@@ -1,0 +1,30 @@
+name: Individu
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/web
+      - run: go test -race ./...
+      - run: go test ./core -fuzz FuzzParse -fuzztime 5s
+      - run: npm ci && npm audit && npm run build
+      - run: |
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps chromium
+          python3 e2e.py
+      - run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          GOOS=js GOARCH=wasm govulncheck ./...
