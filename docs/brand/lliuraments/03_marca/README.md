@@ -54,3 +54,15 @@ L’Albert prefereix la ruta A: «doncs m’agrada més la A... potser un punt m
 
 **Decisió que demano:** el gruix i si la ruta A passa a sistema complet (veu, iconografia i imatge).
  (Literata, Archivo, Instrument Sans, Inter Tight, Instrument Serif, Sora), amb llicència SIL Open Font License; cal confirmar-ho abans de qualsevol ús final.
+
+## Ruta A · color de marca · v0.5 (19/12/2026)
+
+L’Albert fixa el gruix: «ok gruix 700. el vermelló em segueix generant dubtes». Després pregunta: «El turquesa és massa RosmarOps?»
+
+**Per veure-la:** obre [ruta_a_color.html](ruta_a_color.html). Té un selector amb sis colors de marca (vermelló, taronja, cobalt, violeta, turquesa i magenta) que actualitza tota la pàgina, amb el contrast calculat i la prova dels estats del servei.
+
+**Comprovació amb RosmarOps** (variables CSS de rosmarops.com i rosmarops.com/observatory, llegides el 19/12/2026): marca blava #2346B8, accent sàlvia #3F5E49 i #6F8F78, risc #A3361F, fons càlid #F6F5F2.
+
+**Recomanació:** turquesa #00A39A. El cobalt queda descartat perquè és massa proper al blau de RosmarOps. El turquesa és més saturat i lluminós que el sàlvia, però cal comprovar-ho en peces reals. La superfície «Paper» passa a «Boira» (#EEF0F2) per no coincidir amb el fons de RosmarOps.
+
+**Decisió que demano:** el color de marca.
