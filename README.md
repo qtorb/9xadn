@@ -1,3 +1,28 @@
+# 9xadn · Individu
+
+[Laboratorio Xen · Simulación de 365 días](docs/XEN.md)
+[Xen · Lectura de publicaciones reales de arXiv](docs/DIGEST.md)
+
+Experimento local para público general, interfaz en catalán. Esta rama implementa el cambio de producto solicitado tras valorar el GTM. La propuesta defensiva previa se conserva abajo para trazabilidad. No hay diseño aprobado de Qwen para ese encargo en main. Esta prueba independiente no lo implementa ni presupone su aprobación. Licencia pendiente, sin distribución pública.
+
+## Probar en local
+
+Con Go actualizado (mínimo 1.26.12), Node 24, npm y Python 3, desde la raíz:
+
+```sh
+npm ci
+npm run build
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Abre http://127.0.0.1:8080/ en un perfil propio. Tras completar la primera carga se puede recargar sin conexión. Usa siempre el mismo origen y puerto. Pon un nombre, ajusta los intereses y pulsa «Dona-li vida». Elige «Veure descoberta» y «Guarda». Revisa «Memòria» y compara los intereses en «Evolució». En «Opcions» exporta una copia antes de borrar datos o cambiar de dispositivo. Usa otro perfil para probar la restauración.
+
+[Diseño, límites y amenazas](docs/INDIVIDU.md) · [Pruebas](VERIFICATION.md)
+
+---
+
+## Hipótesis defensiva anterior
+
 # 9xadn
 
 **An open-source collective immune system for AI agents.**
