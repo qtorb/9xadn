@@ -21,7 +21,7 @@ Un paquet Go pur `explore/` que, donat un graf fixture, una àncora, un ADN i un
 7. `explore/testdata/graph/synthetic-v1.json` · Graf sintètic **fet a mà i etiquetat com a sintètic**, ~300 nodes amb QID ficticis (`Q900000…`), arestes sortints i entrants explícites amb la seva propietat, tres regions temàtiques, hubs, una desambiguació, una llista, un cicle, un node sense article i una zona sense cap node que compleixi la condició de troballa.
 8. `adapter/fixture/` · Adaptador del port `Graph` que llegeix el JSON anterior. Pot fallar a demanda per a les proves.
 9. `arch_test.go` a l'arrel · Test de la regla de dependències del [06 §2](06_arquitectura_hexagonal.md#2-regla-de-dependències), amb `go/parser`.
-10. Fila nova a VERIFICATION.md i entrada al CI (`go test -race ./explore/...` i fuzz de 5 s).
+10. Fila nova a VERIFICATION.md i entrada al CI (`go test -race ./...` ja cobreix `explore`, `app`, `adapter` i `arch_test.go`; afegir el fuzz de 5 s).
 
 **Fora:** xarxa, `adapter/wikidata`, `adapter/wikipedia`, els ports que no siguin `Graph`, `cmd/xen-run`, Lab, WASM, PWA, `.9x`, feedback (el tipus `feedback` existeix al contracte, però `Cycle` encara no el fa servir per puntuar), IA, i qualsevol canvi a `core/`, `lab/`, `discovery/`, `app.tsx` o `storage.ts`.
 
