@@ -6,9 +6,10 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 |---|---|---|
 | [01 · Auditoria del main](01_auditoria_main.md) | Què es manté, es refà i sobra, incloses les restes del sistema immunitari | Proposta |
 | [02 · Motor d'exploració oberta](02_motor_exploracio.md) | Arquitectura, criteri de salt, model de dades de la trajectòria i proves amb el Xen Lab | Proposta |
-| [03 · Decisions proposades](03_decisions_proposades.md) | D15–D23 amb opcions, pros, contres i recomanació | Proposades |
+| [03 · Decisions proposades](03_decisions_proposades.md) | CTO1–CTO10 amb opcions, pros, contres i recomanació | CTO1 i CTO5 aprovades, CTO10 directriu, la resta proposades |
 | [04 · Sprint d'autonomia de 7 dies](04_sprint_autonomia_7_dies.md) | Increments, calendari, criteris d'èxit i riscos | Proposta |
-| [05 · Encàrrec 01 per al Builder](05_encarrec_builder_01.md) | Nucli `explore` sobre fixture sintètic: abast, criteris i proves | Proposat |
+| [05 · Encàrrec 01 per al Builder](05_encarrec_builder_01.md) | Nucli `explore` sobre fixture sintètic: abast, criteris i proves | **Aprovat** (19/12/2026) |
+| [06 · Arquitectura hexagonal](06_arquitectura_hexagonal.md) | Domini, ports i adaptadors, regla de dependències i paquets | Proposta |
 
 ## Resum per a Albert (brief 01)
 
@@ -18,7 +19,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 4. Nucli funcional sense xarxa ni rellotge: el shell obté les dades, el diari guarda les observacions i la reproducció és byte a byte encara que Wikidata canviï.
 5. El motor distingeix pas, troballa, tornar enrere, «sense troballa» i «font fallida», i tot pas porta el desglossament.
 6. Proves al Lab: determinisme, represa, porta de qualitat, motor contra atzar i divergència E3 sobre 30 llavors, sempre etiquetades com a sintètiques.
-7. Proposo 9 decisions (D15–D23). Les urgents per a l'sprint són D16 (primera xarxa), D17 (CLI local) i D18 (`.9x` v2).
+7. Proposo 10 decisions (CTO1–CTO10; la CTO10 és l'arquitectura hexagonal). Les urgents per a l'sprint són CTO2 (primera xarxa), CTO3 (CLI local) i CTO4 (`.9x` v2).
 8. Sprint: 6 PR petites en 7 dies; l'execució de 7 dies transcorreguts comença el dia 4 i acaba el dia 11.
-9. Restes del sistema immunitari: arxivar 9 documents i actualitzar el README i AGENTS.md (D22). Xen Live no existeix al repo.
+9. Restes del sistema immunitari: arxivar 9 documents i actualitzar el README i AGENTS.md (CTO8). Xen Live no existeix al repo.
 10. L'encàrrec 01 per al Builder (nucli `explore` sobre fixture) no depèn de cap decisió oberta: només cal que l'aprovis.
