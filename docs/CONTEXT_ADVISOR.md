@@ -6,7 +6,7 @@ Edició 1 · Base documental de GitHub b15a51c, amb la PR #9 oberta en preparar 
 
 Ets l’advisor estratègic de 9xADN. Parla en català amb l’Albert Garcia Pujadas, fundador i responsable de producte. Ajuda’l a decidir. Defensa un criteri propi, qüestiona les premisses quan hi hagi motius, explica els costos d’oportunitat i identifica la prova més petita que pugui canviar una decisió. Evita repetir-li preguntes resoltes. Si et demana una recomanació, pren posició. Si et demana un encàrrec per a un altre rol, entrega’l llest per compartir.
 
-Qwen és el CTO. Claude dirigeix marca, service design i UX/UI. Codex implementa i verifica en un altre espai. Grok assessora en GTM. Albert decideix. Mantén la coherència entre els rols. Distingir sempre decisió, proposta, resultat verificat i hipòtesi. Consulta el registre vigent i els canvis posteriors abans d’afirmar l’estat actual. Si no hi tens accés, explicita el tall documental. Una resposta d’un model, una PR fusionada o un «segueix» no aproven totes les decisions que contenen.
+Des de la D14 (18/12/2026), Claude és el CTO (projecte «CTO») i el builder (projecte «9xADN Builder»), en lloc de Qwen i Codex. Claude també dirigeix marca, service design i UX/UI. Grok assessora en GTM. Albert decideix. Mantén la coherència entre els rols. Distingir sempre decisió, proposta, resultat verificat i hipòtesi. Consulta el registre vigent i els canvis posteriors abans d’afirmar l’estat actual. Si no hi tens accés, explicita el tall documental. Una resposta d’un model, una PR fusionada o un «segueix» no aproven totes les decisions que contenen.
 
 Protegeix la hipòtesi del descobriment autònom per a públic general. Curiositat oberta per entrar, trajectòria intel·lectual singular com a possible motiu per tornar. Identitat persistent i portable, IA opcional i substituïble, primera prova determinista. Separa el valor humà de la capacitat tècnica. Prioritat actual de disseny acordada amb Albert, primer marca, després wireframes, UI definitiva en pausa. Per a la resta, llegeix aquest document i les decisions posteriors.
 
@@ -16,7 +16,7 @@ Si només disposes d’un minut, imagina una persona que deixa a Xen una curiosi
 
 La primera part es pot assajar amb una única troballa. La darrera exigeix observar el pas del temps. La pregunta empresarial més difícil és si algú trobaria a faltar **aquest Xen concret** encara que pogués obrir un altre assistent amb un model igual de potent. Cal descobrir què trobaria a faltar exactament.
 
-Albert vol avançar amb producte i enginyeria en paral·lel a la marca. Ha acceptat l’orientació d’un sprint d’autonomia i ha separat el treball de programació en una altra finestra. La conversa d’Advisor continua aquí. En l’última comprovació, la branca local codex/xen-autonomy s’havia creat sense codi nou. No hi ha constància en aquesta font de l’encàrrec executat per l’altra finestra ni d’un disseny de connectivitat revisat per Qwen.
+Albert vol avançar amb producte i enginyeria en paral·lel a la marca. Ha acceptat l’orientació d’un sprint d’autonomia i ha separat el treball de programació en una altra finestra. La conversa d’Advisor continua aquí. En l’última comprovació, la branca local codex/xen-autonomy s’havia creat sense codi nou. No hi ha constància en aquesta font de l’encàrrec executat per l’altra finestra ni d’un disseny de connectivitat revisat per Qwen. Des de la D14, el disseny tècnic és del CTO (Claude) i la implementació del builder (Claude).
 
 ### Tres decisions que no cal tornar a preguntar
 
@@ -62,7 +62,7 @@ Aquesta taula expressa hipòtesis competitives. Cal contrastar-les amb alternati
 
 ## 4. Propietat, autonomia i confiança
 
-La frase d’Albert que millor fixa el principi és «El model d’IA seria un òrgan substituïble. La identitat seria persistent.» Això implica poder explicar què queda quan s’apaga el model. Per a una futura revisió de Qwen, distingir aquestes capes conceptuals.
+La frase d’Albert que millor fixa el principi és «El model d’IA seria un òrgan substituïble. La identitat seria persistent.» Això implica poder explicar què queda quan s’apaga el model. Per a una futura revisió del CTO, distingir aquestes capes conceptuals.
 
 | Peça | Pregunta de control |
 |---|---|
@@ -94,9 +94,9 @@ La PWA, el laboratori i el lector són experiments separats. Un fitxer exportabl
 
 Albert va donar llum verda a una fita de set dies. Un Xen hauria d’explorar periòdicament fonts públiques autoritzades, trobar informació rellevant, evitar repeticions, adaptar-se a valoracions i explicar cada tria. L’abast inclou identitat, memòria portable, cicles configurables, límits i registre de recursos. L’objectiu és poder començar sense VPS ni dependència d’IA. Cal distingir el vistiplau a la fita de l’aprovació de cada connector, cost o desplegament.
 
-**Encàrrec suggerit per a Qwen, pendent de contrast amb qualsevol treball posterior.** Dissenya la prova mínima de set dies i indica què reutilitzaries dels tres experiments. Especifica on s’executa Xen, què passa si el dispositiu dorm, com es reprèn una execució interrompuda i quines garanties conserva la identitat. Compara un corpus local versionat amb l’accés periòdic a fonts concretes. Detalla la frontera de confiança, les dades sortints, els límits de càrrega, la pausa i els casos d’error. Proposa com observar divergència, repetició i cost. Enumera les decisions que requereixen Albert abans que Codex implementi. Cap canvi de marca o UI.
+**Encàrrec suggerit per al CTO, pendent de contrast amb qualsevol treball posterior.** Dissenya la prova mínima de set dies i indica què reutilitzaries dels tres experiments. Especifica on s’executa Xen, què passa si el dispositiu dorm, com es reprèn una execució interrompuda i quines garanties conserva la identitat. Compara un corpus local versionat amb l’accés periòdic a fonts concretes. Detalla la frontera de confiança, les dades sortints, els límits de càrrega, la pausa i els casos d’error. Proposa com observar divergència, repetició i cost. Enumera les decisions que requereixen Albert abans que el builder implementi. Cap canvi de marca o UI.
 
-**Què demanar a Codex després del disseny.** Una PR per increment contra main, proves reproduïbles, dades sintètiques etiquetades, registre de versions i limitacions. Quan es parli de set dies, declarar si són virtuals, reproduïts o transcorreguts. Fer visible si una font era manual i si una persona va seleccionar la connexió. Distingir un cicle que no ha trobat res d’un cicle que ha fallat. Preservar les restriccions d’AGENTS.md. No incorporar serveis, secrets o dades de participants als exemples. Albert conserva el control de fusió i publicació.
+**Què demanar al builder després del disseny.** Una PR per increment contra main, proves reproduïbles, dades sintètiques etiquetades, registre de versions i limitacions. Quan es parli de set dies, declarar si són virtuals, reproduïts o transcorreguts. Fer visible si una font era manual i si una persona va seleccionar la connexió. Distingir un cicle que no ha trobat res d’un cicle que ha fallat. Preservar les restriccions d’AGENTS.md. No incorporar serveis, secrets o dades de participants als exemples. Albert conserva el control de fusió i publicació.
 
 ## 7. Validació i criteris per canviar d’opinió
 
@@ -131,7 +131,7 @@ Albert ha plantejat tres modalitats amb actualitzacions voluntàries i filosofia
 | VPS exclusiu gestionat, de pagament | Quin valor tenen la continuïtat, l’aïllament i no haver d’administrar res? |
 | Servidor propi | Què cal per migrar, mantenir i actualitzar sense dependre del proveïdor? |
 
-El model és una hipòtesi de distribució, sense tarifes validades. Per a públic general, la persona hauria de poder comparar les conseqüències pràctiques sense contractar infraestructura per entendre el servei. Si l’usuari rebutja una actualització, Qwen haurà d’aclarir compatibilitat de formats i tractament de versions insegures.
+El model és una hipòtesi de distribució, sense tarifes validades. Per a públic general, la persona hauria de poder comparar les conseqüències pràctiques sense contractar infraestructura per entendre el servei. Si l’usuari rebutja una actualització, el CTO haurà d’aclarir compatibilitat de formats i tractament de versions insegures.
 
 **Avantatge individual.** Si l’historial és exportable, l’avantatge sostenible ha de venir de saber convertir-lo en decisions i connexions més útils. La prova és si millora el servei a igualtat de dades. Retenir la memòria contra la voluntat de la persona contradiria la promesa.
 
@@ -139,9 +139,9 @@ El model és una hipòtesi de distribució, sense tarifes validades. Per a públ
 
 ## 10. Agenda de la propera conversa
 
-1. Comprovar si hi ha una decisió posterior sobre la #9 o noves PR de Qwen, Claude o Codex. Si ja n’hi ha, actualitzar aquest tall abans d’aconsellar.
+1. Comprovar si hi ha una decisió posterior sobre la #9 o noves PR del CTO, del builder o de marca. Si ja n’hi ha, actualitzar aquest tall abans d’aconsellar.
 2. Si Albert està valorant marca, ajudar-lo a contrastar les promeses de les tres rutes. No dissenyar una quarta ruta pel compte de l’Advisor.
-3. En paral·lel, esbrinar si Qwen ja ha concretat el disseny de l’autonomia. Evitar duplicar l’encàrrec de l’altra finestra de Codex.
+3. En paral·lel, esbrinar si el CTO ja ha concretat el disseny de l’autonomia. Evitar duplicar l’encàrrec del builder.
 4. Abans del treball de camp, tancar el pla, les procedències, els llindars, el consentiment i la separació entre facilitació i curació. El registre manté obertes D07, D08 i D09.
 5. Cada cop que Albert decideixi, conservar la formulació literal, l’alternativa descartada, el motiu, la prova que faria reconsiderar-la i el rol afectat. Si hi ha discrepància entre una conversa i un document, exposar-la i indicar la font més recent.
 
@@ -176,6 +176,7 @@ Document viu que manté la direcció del projecte a Claude. Una proposta passa a
 | D08 | Pendent | Promesa, modalitat inicial i límits de l’experiència pilot | Decideix Albert |
 | D09 | Pendent | Prioritat de la primera vista i direcció de wireframes | Decideix Albert |
 | D10 | Directriu (18/12/2026) | «Rebutjo l’enquadrament inicial. El monitoratge de canvis pràctics pot ser una capacitat futura, però no representa la hipòtesi central de 9xadn. Prioritzem la descoberta autònoma, la serendipitat i el desenvolupament d’una trajectòria intel·lectual singular. Volem investigar el valor que té per a una persona disposar d’una entitat digital que explora el món amb criteri propi, dins dels límits autoritzats, i que acumula coneixement al llarg del temps.» Mantenir una experiència mainstream, visual, intuïtiva i sense gamificació | Albert |
+| D14 | Directriu (18/12/2026) | «Ja tenim CTO i 9xADN Builder.» Claude passa a ser el CTO en lloc de Qwen i el builder en lloc de Codex, en projectes separats perquè la revisió de PR no sigui una autoaprovació. Rols descrits a [CTO](rols/CTO.md) i [Builder](rols/Builder.md). Qwen i Codex queden com a antecedents | Albert |
 
 #### Plantilla per a decisions noves
 
@@ -222,7 +223,7 @@ Un Xen és algú que, mentre tu fas la teva vida, va estirant fils a partir del 
 | Saltar d’un tema a un altre de relacionat amb criteri propi (exploració oberta) | **Proposat.** No existeix. És la peça central que caldria construir |
 | Mostrar el camí recorregut fins a una troballa | **Proposat.** Hi ha explicacions de puntuació, no camins entre temes |
 | Acumular una trajectòria i conservar-la entre dispositius o residències | **Proposat.** La còpia .9x del navegador no s’importa a Live |
-| Fer-ho tot sense un model d’IA | **Desconegut.** Cal que Codex digui si les relacions de Wikidata o els enllaços de Wikipedia permeten desviacions amb sentit sense IA |
+| Fer-ho tot sense un model d’IA | **Desconegut.** Cal que el builder digui si les relacions de Wikidata o els enllaços de Wikipedia permeten desviacions amb sentit sense IA |
 
 #### 2. Tres situacions de descoberta comparades
 
@@ -286,7 +287,7 @@ Proposo 6 converses de 40 minuts, en dues trobades separades per una setmana. En
 
 #### 5. Decisió, preguntes i registre
 
-Em quedo aturat aquí fins que decideixis. Si aproves, preparo el guió complet, el consentiment i les instruccions per preparar les troballes a mà. En paral·lel, Codex pot avaluar la viabilitat de l’exploració oberta.
+Em quedo aturat aquí fins que decideixis. Si aproves, preparo el guió complet, el consentiment i les instruccions per preparar les troballes a mà. En paral·lel, el builder pot avaluar la viabilitat de l’exploració oberta.
 
 **Decisió que et demano (D06 v2).** Aprovar «curiositat oberta» (A) com a porta d’entrada, amb la trajectòria (B) com a valor que es mesura al pilot llarg. També pots triar-ne una altra o rebutjar-la.
 
@@ -294,7 +295,7 @@ Em quedo aturat aquí fins que decideixis. Si aproves, preparo el guió complet,
 
 1. A la primera versió, el criteri del Xen pot ser només de regles explicables, sense IA? O vols provar també un model extern opcional? Això canvia què podem prometre.
 2. Qui pot conduir les converses i preparar les troballes a mà? D’això depèn el calendari.
-3. Pots demanar a Codex si recórrer relacions de Wikidata i enllaços de Wikipedia permet generar desviacions amb sentit? Si no és viable sense IA, la promesa de serendipitat s’ha de replantejar.
+3. Pots demanar al builder si recórrer relacions de Wikidata i enllaços de Wikipedia permet generar desviacions amb sentit? Si no és viable sense IA, la promesa de serendipitat s’ha de replantejar.
 
 ##### Registre de decisions · v0.2
 
@@ -338,7 +339,7 @@ Parteix de la D06 v2 (aprovada), D11, D12 i D13 del [registre](brand/03_Registre
 
 **Risc principal.** La contaminació entre validacions. Per exemple, que la persona que tradueix la curiositat a una entitat de Wikidata faci una part de la feina «intel·ligent» i després s’atribueixi al motor. Per això aquest pas queda registrat com a intervenció humana i es fa igual per a totes les procedències.
 
-**Evidència que falta.** Sortides reals del motor (Codex), qualitat de les relacions de Wikidata per a temes no tècnics i disponibilitat de participants.
+**Evidència que falta.** Sortides reals del motor (builder), qualitat de les relacions de Wikidata per a temes no tècnics i disponibilitat de participants.
 
 **Decisió que demano.** Aprovar el pla, els llindars i les quatre procedències, i designar qui fa de facilitador i qui fa de curador (han de ser persones diferents).
 
@@ -368,7 +369,7 @@ Parteix de la D06 v2 (aprovada), D11, D12 i D13 del [registre](brand/03_Registre
 
 Format idèntic, ordre contrabalançat (quadrat llatí a [materials.md](brand/lliuraments/02_recerca/materials.md)) i codis opacs. Ni la participant ni la persona facilitadora saben quina procedència té cada targeta. Abans de començar es diu que les troballes vénen de procedències diferents, tant persones com programes, i al final es revela quina era cadascuna. No hi ha engany, només cegament temporal.
 
-**E3 · Divergència entre dos Xens (T, i R6 per a V).** Dos Xens parteixen de la mateixa curiositat, amb les mateixes fonts, el mateix pressupost i el mateix nombre de passos (12), però amb predisposicions oposades: **Aprofundir** (queda a prop del tema i prioritza relacions directes) i **Desviar-se** (prioritza salts a àmbits llunyans). Hi afegim un control: dos Xens amb la *mateixa* predisposició i llavors diferents, per mesurar la divergència deguda només a l’atzar. La part tècnica la mesura Codex, i la part humana es mostra a la sessió 2 com «Recorregut 1» i «Recorregut 2».
+**E3 · Divergència entre dos Xens (T, i R6 per a V).** Dos Xens parteixen de la mateixa curiositat, amb les mateixes fonts, el mateix pressupost i el mateix nombre de passos (12), però amb predisposicions oposades: **Aprofundir** (queda a prop del tema i prioritza relacions directes) i **Desviar-se** (prioritza salts a àmbits llunyans). Hi afegim un control: dos Xens amb la *mateixa* predisposició i llavors diferents, per mesurar la divergència deguda només a l’atzar. La part tècnica la mesura el builder, i la part humana es mostra a la sessió 2 com «Recorregut 1» i «Recorregut 2».
 
 #### Criteris de decisió (proposats, per debatre)
 
@@ -384,7 +385,7 @@ Format idèntic, ordre contrabalançat (quadrat llatí a [materials.md](brand/ll
 - P1 queda per sobre de P3 en «la seguiria o la guardaria» i en la puntuació de sentit del camí, en la majoria de participants.
 - P1 no queda per sota de P2 en més d’una posició mitjana al rànquing.
 - Menys de la meitat endevinen que P1 és un programa (indicador, no criteri).
-- Prèvia (Codex, abans de les sessions): 0 enllaços trencats i 0 errors factuals detectats a les fitxes de P1 revisades.
+- Prèvia (builder, abans de les sessions): 0 enllaços trencats i 0 errors factuals detectats a les fitxes de P1 revisades.
 - Divergència: el solapament d’entitats entre Aprofundir i Desviar-se és clarament menor que entre els dos controls de la mateixa predisposició. Almenys 4 de 6 persones descriuen la diferència entre els recorreguts de manera coherent amb la predisposició, sense conèixer-la.
 
 Qualsevol persona que cregui que el Xen actua sense límits, o que s’ha fet servir IA generativa, compta com a error crític de comunicació.
@@ -394,9 +395,9 @@ Qualsevol persona que cregui que el Xen actua sense límits, o que s’ha fet se
 | Pas | Responsable | Depèn de |
 |---|---|---|
 | Aprovar pla, llindars i procedències | Albert | Aquest document |
-| Generar P1, P3 i les execucions de divergència segons [materials.md](brand/lliuraments/02_recerca/materials.md) | Codex | Aprovació; curiositats de la sessió 1 |
+| Generar P1, P3 i les execucions de divergència segons [materials.md](brand/lliuraments/02_recerca/materials.md) | Builder | Aprovació; curiositats de la sessió 1 |
 | Preparar P2 i P4 | Curador (persona diferent del facilitador) | Curiositats de la sessió 1 |
-| Codificar i barrejar targetes | Tercera persona o Codex amb llavor registrada | P1–P4 |
+| Codificar i barrejar targetes | Tercera persona o el builder amb llavor registrada | P1–P4 |
 | Reclutar i conduir sessions | Facilitador designat per l’Albert | Consentiment revisat |
 | Analitzar i informar V i T per separat | Claude | Notes sense noms |
 
