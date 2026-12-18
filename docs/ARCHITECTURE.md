@@ -1,5 +1,7 @@
 # 9xadn — Arquitectura hexagonal v0.2
 
+> **Estado histórico — 18 de diciembre de 2026:** esta etapa de observación local fue sustituida por el posicionamiento de inmunidad colectiva. No es el mandato de implementación vigente. Consulta [VISION.md](VISION.md), [BRIEF_QWEN.md](BRIEF_QWEN.md), [BRIEF_GTM.md](BRIEF_GTM.md) y [BRIEF_CODEX.md](BRIEF_CODEX.md). Se conserva el contenido siguiente para trazabilidad; cualquier reutilización requiere revisión y aprobación del nuevo alcance.
+
 **Estado:** decisión de diseño. Implementación pendiente.  
 **Objetivo de software:** v0.1.0-alpha.  
 **Lenguaje:** Go; contratos independientes del lenguaje.
