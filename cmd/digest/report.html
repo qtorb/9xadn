@@ -1,0 +1,47 @@
+<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';base-uri 'none'">
+<title>Xen · Recerca oberta</title>
+<style>
+body{background:#f5f4ed;color:#173634;font:16px/1.5 system-ui;max-width:900px;margin:auto;padding:28px 5%;overflow-wrap:anywhere}
+header{display:flex;justify-content:space-between;border-bottom:1px solid;padding-bottom:15px;letter-spacing:2px;font-weight:bold}
+h1{font:clamp(38px,6vw,65px)/1.1 Georgia;margin:38px 0 16px}
+article{border-top:1px solid #aebcb1;padding:20px 0}
+a{display:block;color:#154e4b;text-decoration:none;font:bold 22px/1.3 Georgia;margin:8px 0}
+a:hover{text-decoration:underline}
+small{color:#46615c}
+input,select,button{box-sizing:border-box;font:inherit;padding:12px 14px;border:1px solid #89a29d;background:#fffefa;border-radius:8px;max-width:100%;margin:4px 0;color:inherit}
+input{width:100%}button{background:#194740;color:white;cursor:pointer}
+#stats{background:#16423d;color:#dcf7de;padding:20px;border-radius:12px;font-size:18px}
+</style>
+<header><span>9xadn / Xen</span><span>arXiv</span></header>
+<h1>Què s’està investigant?</h1>
+<p id="source"></p><p id="stats"></p>
+<p>Els títols amb més coincidències temàtiques surten primer. Les etiquetes provenen de paraules del títol. Els enllaços obren l’original a arXiv. Els treballs poden estar pendents de revisió científica.</p>
+<input id="search" type="search" aria-label="Cerca" placeholder="Cerca al títol en anglès o per identificador">
+<select id="topic" aria-label="Tema"><option value="">Tots els temes</option><option>Multiagent</option><option>Cooperació</option><option>Adaptació</option><option>Memòria</option><option>Decisions</option></select>
+<select id="status" aria-label="Estat"><option value="All">Tots els treballs</option><option value="New">Incorporacions</option><option value="Updated">Títols modificats</option></select>
+<p id="count" aria-live="polite"></p><main></main><button id="more">Mostra’n més</button>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+const $=id=>document.getElementById(id),{Report:r,Baseline:b}=JSON.parse($('data').textContent)
+$('source').textContent=r.Feeds.map(f=>f.Channel+' · '+f.Date).join('   /   ')
+$('stats').textContent=r.Rows+' entrades · '+r.Duplicates+' duplicats · '+(r.All||[]).length+' treballs únics. '+(b?'Primera lectura, sense historial previ.':(r.New||[]).length+' incorporacions · '+(r.Updated||[]).length+' títols modificats · '+r.Known+' ja coneguts.')
+$('status').hidden=b
+let limit=15
+function show(){
+const q=$('search').value.toLowerCase().trim(),t=$('topic').value
+const rows=(r[$('status').value]||[]).filter(p=>(!t||(p.Tags||[]).includes(t))&&(p.Title.toLowerCase().includes(q)||p.ID.includes(q)))
+$('count').textContent=rows.length+' resultats'
+const main=document.querySelector('main');main.replaceChildren()
+for(const p of rows.slice(0,limit)){
+const article=document.createElement('article'),a=document.createElement('a'),meta=document.createElement('small'),tags=document.createElement('div')
+meta.textContent=p.Sources.join(' + ')+'   /   '+p.ID
+a.href='https://arxiv.org/abs/'+p.ID;a.rel='noreferrer noopener';a.target='_blank';a.textContent=p.Title+' ↗'
+tags.textContent=(p.Tags||[]).join(' · ')
+article.append(meta,a,tags);main.append(article)
+}
+$('more').hidden=rows.length<=limit
+}
+for(const id of ['topic','search','status'])$(id).oninput=()=>{limit=15;show()}
+$('more').onclick=()=>{limit+=30;show()};show()
+</script></html>

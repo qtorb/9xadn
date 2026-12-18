@@ -1,12 +1,13 @@
 # 9xadn · Individu
 
 [Laboratorio Xen · Simulación de 365 días](docs/XEN.md)
+[Xen · Lectura de publicaciones reales de arXiv](docs/DIGEST.md)
 
 Experimento local para público general, interfaz en catalán. Esta rama implementa el cambio de producto solicitado tras valorar el GTM. La propuesta defensiva previa se conserva abajo para trazabilidad. No hay diseño aprobado de Qwen para ese encargo en main. Esta prueba independiente no lo implementa ni presupone su aprobación. Licencia pendiente, sin distribución pública.
 
 ## Probar en local
 
-Con Go actualizado (mínimo 1.25.5), Node 24, npm y Python 3, desde la raíz:
+Con Go actualizado (mínimo 1.26.12), Node 24, npm y Python 3, desde la raíz:
 
 ```sh
 npm ci

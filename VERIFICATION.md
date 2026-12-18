@@ -29,3 +29,13 @@ Fallos iniciales corregidos y repetidos: extracción de metadatos Git en el work
 - passed · CHROMIUM=/usr/bin/chromium python3 cmd/xen/browser.py any.html con informe de 365 días servido en memoria offline a 360 y 1366 px. Reproducción, pausa, cambio de brazo, final y diez opciones. Corregida colisión JS con window.top.
 - passed · govulncheck ./... v1.11.0. Primer intento con html/template dio siete alertas. Eliminado el motor de plantillas, ahora JSON canónico en bloque inerte. Cero símbolos afectados en el reanálisis, cuatro avisos en paquetes y 49 en módulos.
 - not_run · dispositivos físicos y actividad en tiempo real. Los ensayos son enteramente sintéticos.
+
+## Digest · Linux amd64, Go 1.26.12
+
+- failed → passed · govulncheck v1.11.0 ./... detectó GO-2026-6088 en encoding/xml con Go 1.25.5. Tras elevar la versión mínima y recompilar, sin vulnerabilidades detectadas.
+- passed · go vet ./..., go test -race ./... y go test ./discovery -fuzz FuzzRSS -fuzztime 3s -parallel 2 (73.409 ejecuciones). TestDiff y TestReject usan datos sintéticos.
+- passed · cmd/digest con las dos fuentes del 18-12-2026, 504 entradas, 485 IDs y 19 repeticiones. Relectura idéntica con -previous, 485 conocidos sin incorporaciones ni títulos cambiados. HTML idéntico tras actualización de Go. SHA-256 de las entradas públicas (fuera de Git):
+  - cs.MA 19a73d902b7e995afa70253a5623710447e3220efd8ce6f62f1c5d65ce20700d
+  - cs.AI eac5e1af78670cde2253c0147a5e0f5a1025e641c95b248167dfd50510d5f36c
+- passed · Chromium offline, 360 y 1366 px, filtro Cooperació (10), búsqueda por título y comprobación del enlace de una publicación presente en ambas categorías. Las fuentes rotan. Revisar docs/DIGEST.md.
+- not_run · observación durante días distintos, evaluación de relevancia humana, actividad autónoma en servidor.

@@ -20,6 +20,7 @@ jobs:
       - run: go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/web
       - run: go test -race ./...
       - run: go test ./core -fuzz FuzzParse -fuzztime 5s
+      - run: go test ./discovery -fuzz FuzzRSS -fuzztime 5s
       - run: npm ci && npm audit && npm run build
       - run: |
           python3 -m pip install playwright==1.62.0
