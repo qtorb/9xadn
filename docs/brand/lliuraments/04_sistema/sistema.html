@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema 9xadn baixa fidelitat</title>
+<meta name="claude:search" content="Sistema de marca en baixa fidelitat per a 9xadn, ruta Monograma en turquesa: veu i terminologia, color funcional amb contrastos calculats, escala tipogràfica, icones, criteris d'imatge, matriu d'estats del servei i components bàsics. Exploratori, en català. Semblant a un manual de marca inicial o un design system en esborrany.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1112);--ink:light-dark(#0b0b0b,#f1f2f3);--soft:light-dark(#5d6168,#a5a9b0);--fog:light-dark(#eef0f2,#1b1e21);--line:light-dark(#d9dce0,#2c3034);--tq:#00a39a;--aq:light-dark(#d3f1ee,#0e3330);--amb:#ffb21e;--stone:#7d8088}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+p{margin:0 0 12px;max-width:68ch}
+.pad{padding-inline:max(5vw,16px)}
+.sec{padding-block:clamp(32px,5vw,64px);border-top:1px solid var(--line)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.04;letter-spacing:-.035em;margin:0 0 12px;font-weight:700}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 10px;font-weight:700}
+h3{font-size:17px;margin:18px 0 8px;font-weight:700}
+.note{font-size:14px;color:var(--soft)}
+.top{background:var(--tq);color:#0b0b0b;padding-block:clamp(24px,4vw,48px)}
+.top .row{display:flex;flex-wrap:wrap;gap:24px;align-items:end;justify-content:space-between}
+.mono{font-weight:700;letter-spacing:-.06em;line-height:.8;font-size:clamp(110px,20vw,240px)}
+.mono i{font-style:normal;color:#fff}
+.scroll{display:flex;gap:16px;overflow-x:auto;margin-top:18px;font-size:15px;font-weight:500}
+.scroll a{flex:none;color:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:500}
+.yes{color:light-dark(#007a73,#4fd8cf);font-weight:700}
+.no{color:var(--soft);text-decoration:line-through}
+.tok{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:2px}
+.tok div{min-height:140px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;line-height:1.35}
+.tok b{font-size:15px}
+.scale div{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 0}
+.scale span{font-size:13px;color:var(--soft);width:110px;flex:none}
+.icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:2px}
+.icons div{background:var(--fog);padding:18px 10px;display:grid;justify-items:center;gap:8px;font-size:13px;text-align:center}
+.icons svg{width:40px;height:40px}
+.lo{background:var(--fog);border-radius:14px;padding:16px;display:grid;gap:10px}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}
+.ph{background:repeating-linear-gradient(45deg,var(--fog) 0 8px,transparent 8px 16px);border:1px dashed var(--line);border-radius:8px;height:110px;display:grid;place-items:center;font-size:13px;color:var(--soft)}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.path span{border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.path span.f{background:var(--tq);border-color:var(--tq);color:#0b0b0b;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;font-size:15px}
+.b1{background:var(--ink);color:var(--bg)}
+.b2{border:1.5px solid var(--ink)}
+.st{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.st svg{width:24px;height:24px}
+.dec{background:#0b0b0b;color:#fff}
+.dec .note{color:#a5a9b0}
+</style>
+</head>
+<body>
+
+<header class="top pad">
+ <div class="row">
+  <div><p style="font-weight:700;margin:0 0 8px">Sistema 9xadn · ruta A · baixa fidelitat</p><h1>Com parla, com es veu i com avisa</h1><p style="margin:0">Regles per aplicar la marca a qualsevol peça sense demanar instruccions. Esborrany per a wireframes i proves, no UI final.</p></div>
+  <div class="mono" aria-hidden="true">9<i>x</i></div>
+ </div>
+ <nav class="scroll"><a href="#principis">Principis</a><a href="#veu">Veu</a><a href="#termes">Termes</a><a href="#color">Color</a><a href="#tipus">Tipografia</a><a href="#icones">Icones</a><a href="#imatge">Imatge</a><a href="#estats">Estats</a><a href="#components">Components</a><a href="#decisio">Decisió</a></nav>
+ <p class="note" style="color:#073a36;margin-top:12px">Versió 0.1 · 19/12/2026 · Decisions de base: D15.3 gruix 700, D15.4 turquesa, MARCA1 sistema en baixa fidelitat. 9xadn i Xen són noms de treball (D07).</p>
+</header>
+
+<section class="sec pad" id="principis">
+<h2>Quatre principis, convertits en conductes</h2>
+<div class="grid">
+ <div><h3>Cap a fora</h3><p>Sempre es mostra primer el que s’ha trobat al món, i després el Xen. Mai al revés.</p></div>
+ <div><h3>Amb la font a la vista</h3><p>Cada troballa porta l’origen, la data de lectura i el camí. Si no hi ha font, no hi ha troballa.</p></div>
+ <div><h3>Honest amb el que no sap</h3><p>«Res nou», «no ho he pogut llegir» i «en pausa» són estats diferents i es diuen diferent.</p></div>
+ <div><h3>La persona mana</h3><p>Qualsevol pantalla té a l’abast aturar, reduir o canviar. Mai pressió per tornar ni por de perdre res.</p></div>
+</div>
+</section>
+
+<section class="sec pad" id="veu">
+<h2>Veu: breu, concreta, en tercera persona</h2>
+<p>Tractament de <b>tu</b>. El sistema parla del Xen en tercera persona («el teu Xen ha mirat…»), mai com si el Xen fos una persona que sent o pensa. Frases de menys de 12 paraules. Primer el fet, després l’acció.</p>
+<div class="tw"><table><thead><tr><th>Situació</th><th>Sí</th><th>No</th></tr></thead><tbody id="voice"></tbody></table></div>
+</section>
+
+<section class="sec pad" id="termes">
+<h2>Paraules que fem servir i paraules que evitem</h2>
+<div class="tw"><table><thead><tr><th>Diem</th><th>Vol dir</th><th>Evitem</th><th>Per què</th></tr></thead><tbody id="terms"></tbody></table></div>
+<p class="note" style="margin-top:10px">Terminologia de treball. Cal validar-la a les proves de la fase 1 i preparar el castellà i l’anglès.</p>
+</section>
+
+<section class="sec pad" id="color">
+<h2>Color funcional: el turquesa és la marca i la troballa, mai una alerta</h2>
+<div class="tok" id="tok"></div>
+<div class="tw"><table><thead><tr><th>Combinació</th><th>Contrast calculat</th><th>Ús permès</th></tr></thead><tbody id="ctr"></tbody></table></div>
+<p class="note" style="margin-top:10px">Ràtios calculades amb la fórmula WCAG 2.x. Text normal: mínim 4,5:1. Text gran i gràfics: 3:1. Cap estat es comunica només amb color.</p>
+</section>
+
+<section class="sec pad" id="tipus">
+<h2>Una sola família, sis mides</h2>
+<p>Inter Tight (Google Fonts, SIL OFL). 700 per a títols i el monograma, 400 per al text, 500 per a etiquetes. Mai per sota de 13 px.</p>
+<div class="scale" id="scale"></div>
+</section>
+
+<section class="sec pad" id="icones">
+<h2>Icones: traç de 2 px, cantonades rodones, sense metàfores biològiques</h2>
+<p>Retícula de 24 px. Cada icona va sempre acompanyada de text. Esbós de baixa fidelitat, per redibuixar.</p>
+<div class="icons" id="ico"></div>
+</section>
+
+<section class="sec pad" id="imatge">
+<h2>Imatge: del món, amb crèdit, mai inventada</h2>
+<div class="grid">
+ <div><h3 class="yes">Sí</h3><ul><li>La imatge que ve de la font original, amb el seu crèdit i llicència.</li><li>Si no n’hi ha, una composició tipogràfica amb el títol de la troballa sobre boira.</li><li>Mapes i camins dibuixats amb dades reals del recorregut.</li></ul></div>
+ <div><h3 class="no" style="text-decoration:none">No</h3><ul><li>Imatges generades que semblin documentals.</li><li>Personatges, mascotes, cervells, ADN, robots o formes que respiren.</li><li>Fotos d’estoc de persones mirant pantalles.</li></ul></div>
+ <div><div class="ph">Imatge de la font · crèdit a sota</div><p class="note" style="margin-top:6px">Exemple de reserva d’espai. El crèdit sempre és visible, no a dins d’un menú.</p></div>
+</div>
+</section>
+
+<section class="sec pad" id="estats">
+<h2>Estats del servei: què se sap, què es diu i què es pot fer</h2>
+<p>Matriu del brief, aplicada amb el sistema. Una falla mai es presenta com a absència de novetats.</p>
+<div class="tw"><table><thead><tr><th>Estat</th><th>Senyal</th><th>Missatge</th><th>Acció segura</th></tr></thead><tbody id="states"></tbody></table></div>
+</section>
+
+<section class="sec pad" id="components">
+<h2>Components bàsics, en gris</h2>
+<p>Només per fixar jerarquia i regles. La forma definitiva surt dels wireframes (D09).</p>
+<div class="grid">
+ <div class="lo"><p class="note" style="margin:0">Targeta de troballa</p><div class="box"><p class="note" style="margin:0 0 4px">Pas 3 de 12 · ara fa 2 h</p><p style="font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:0 0 8px">Hores canòniques</p><div class="path"><span>Mercats medievals</span>→<span>Campanes</span>→<span class="f">Hores canòniques</span></div><p class="note" style="margin:10px 0">Wikipedia · llegida el 19/12/2026</p><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn b1">Obrir la font</span><span class="btn b2">Seguir aquest camí</span></div></div><p class="note" style="margin:0">Exemple fictici.</p></div>
+ <div class="lo"><p class="note" style="margin:0">Fila d’estat</p><div class="box" id="srow"></div><p class="note" style="margin:0">Icona, color i text sempre junts.</p></div>
+ <div class="lo"><p class="note" style="margin:0">Control de l’activitat</p><div class="box"><p style="font-weight:700;margin:0 0 4px">El teu Xen està actiu</p><p class="note" style="margin:0 0 10px">Mira 4 fonts, un cop al dia cada una.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn b1">Pausar</span><span class="btn b2">Canviar fonts</span></div></div><p class="note" style="margin:0">L’acció de pausar sempre a un toc.</p></div>
+</div>
+</section>
+
+<section class="sec pad dec" id="decisio">
+<h2 style="color:#fff">Recomanació i decisió</h2>
+<p><b>Recomanació.</b> Fer servir aquest sistema com a base dels wireframes i de les targetes de les proves de la fase 1, en lloc dels estímuls neutres, només si el que es vol provar és el producte i no la marca. Per a la comparativa cega, mantenir les targetes neutres (D12).</p>
+<p><b>Risc principal.</b> Que el sistema es converteixi en UI abans d’hora. Per això és en gris i sense pantalles.</p>
+<p><b>Evidència que falta.</b> Proves de comprensió dels termes i dels estats, revisió de contrastos amb eina i en dispositius reals, i verificació jurídica del nom.</p>
+<p><b>Decisió que et demano.</b> Validar la veu (tercera persona, sense «jo» del Xen) i la llista de paraules evitades. Són les dues regles que més condicionen la resta.</p>
+<p class="note">Exploratori, no final. Versió 0.1 · 19/12/2026.</p>
+</section>
+
+<script>
+{
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const V=[
+['Alta','Tria una curiositat. El teu Xen començarà per aquí.','Hola! Sóc el teu Xen i tinc moltes ganes de conèixer-te!'],
+['Troballa','Pas 3 de 12: hores canòniques. Font: Wikipedia.','He descobert una cosa increïble per a tu!'],
+['Res nou','Avui ha mirat 3 camins. Res nou que valgui la pena.','No t’oblidis de mi! Torna demà!'],
+['Font fallada','Wikidata no respon. Última lectura bona: dimarts.','Ups, alguna cosa ha anat malament.'],
+['Incertesa','Coincideix pel títol. No sabem si en parla a fons.','Això t’encantarà segur.'],
+['Pausa','En pausa. No consultarà res fins que ho diguis.','El teu Xen s’ha adormit.'],
+['Canvi de pla','Pla gratuït: 2 fonts. El que ja ha trobat es queda.','Si no pagues, perdràs el teu Xen.'],
+['Sortida','Exporta el teu Xen: camins, troballes i preferències.','Segur que vols abandonar el teu Xen?']];
+document.getElementById('voice').innerHTML=V.map(v=>`<tr><th>${E(v[0])}</th><td class="yes">${E(v[1])}</td><td class="no">${E(v[2])}</td></tr>`).join('');
+const T=[
+['Xen','La teva entitat exploradora','Agent, bot, assistent','Sona a eina tècnica o a xat'],
+['Troballa','Una cosa nova que el Xen ha portat','Recomanació, notícia','Recomanació remet a algoritmes; notícia, a l’actualitat'],
+['Camí','Els passos que han portat a una troballa','Raonament, pensament','Atribueixen una ment al Xen'],
+['Font','D’on surt la informació','Dades, input','Massa tècnic'],
+['Pausa','Atura les consultes noves','Dormir, descansar','Personifica el Xen'],
+['Curiositat','El punt de partida que tries','Interès, prompt','Interès sona a perfil publicitari'],
+['—','—','ADN, evolució, consciència, intel·ligent, autònom','Prometen més del que hi ha (brief, secció 13)']];
+document.getElementById('terms').innerHTML=T.map(t=>`<tr>${t.map((c,i)=>`<td${i==2?' class="no"':''}>${E(c)}</td>`).join('')}</tr>`).join('');
+const K=[['Turquesa','#00a39a','Marca, monograma, troballa'],['Tinta','#0b0b0b','Text, botó principal'],['Blanc','#ffffff','Fons'],['Boira','#eef0f2','Superfícies'],['Aigua','#d3f1ee','Fons de troballa'],['Ambre','#ffb21e','Atenció, font fallada'],['Pedra','#7d8088','Res nou, inactiu']];
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const R=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+document.getElementById('tok').innerHTML=K.map(k=>`<div style="background:${k[1]};color:${R(k[1],'#0b0b0b')>=R(k[1],'#ffffff')?'#0b0b0b':'#fff'};outline:1px solid #0001"><b>${E(k[0])}</b>${k[1].toUpperCase()}<br>${E(k[2])}</div>`).join('');
+const P=[['Tinta sobre turquesa','#0b0b0b','#00a39a'],['Blanc sobre turquesa','#ffffff','#00a39a'],['Turquesa sobre blanc','#00a39a','#ffffff'],['Tinta sobre aigua','#0b0b0b','#d3f1ee'],['Tinta sobre ambre','#0b0b0b','#ffb21e'],['Pedra sobre blanc','#7d8088','#ffffff'],['Tinta sobre boira','#0b0b0b','#eef0f2']];
+document.getElementById('ctr').innerHTML=P.map(p=>{const r=R(p[1],p[2]);const u=r>=4.5?'Text normal i gran':r>=3?'Només text gran, icones i gràfics':'Només decoració';return `<tr><td><span style="background:${p[2]};color:${p[1]};padding:3px 8px;border-radius:4px;outline:1px solid #0002;font-weight:700">Aa</span> ${E(p[0])}</td><td>${r.toFixed(2)}:1</td><td>${u}</td></tr>`}).join('');
+const S=[[64,700,'-.05em','Monograma i portada'],[40,700,'-.035em','Títol de pantalla'],[28,700,'-.025em','Títol de troballa'],[20,500,'-.01em','Subtítol'],[16,400,'0','Text'],[13,500,'0','Etiqueta, font, data']];
+document.getElementById('scale').innerHTML=S.map(s=>`<div><span>${s[0]} px · ${s[1]}</span><b style="font-size:min(${s[0]}px,${s[0]/4}vw + 12px);font-weight:${s[1]};letter-spacing:${s[2]};line-height:1.1">${E(s[3])}</b></div>`).join('');
+const st='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const I={
+troballa:`<svg viewBox="0 0 24 24" ${st}><path d="M3 18h6l4-8 4 4"/><circle cx="19" cy="6" r="3" fill="var(--tq)" stroke="var(--tq)"/></svg>`,
+cami:`<svg viewBox="0 0 24 24" ${st}><circle cx="4" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="6" r="2"/><path d="M6 17l4-4M14 11l4-4"/></svg>`,
+font:`<svg viewBox="0 0 24 24" ${st}><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>`,
+resnou:`<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg>`,
+fallada:`<svg viewBox="0 0 24 24" ${st}><path d="M9 15l-2 2a3 3 0 01-4-4l3-3a3 3 0 014 0M15 9l2-2a3 3 0 014 4l-3 3a3 3 0 01-4 0"/><path d="M10 10l-2-2M14 14l2 2"/></svg>`,
+pausa:`<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/></svg>`,
+curs:`<svg viewBox="0 0 24 24" ${st}><path d="M12 3a9 9 0 109 9"/><path d="M12 7v5l3 2"/></svg>`,
+exportar:`<svg viewBox="0 0 24 24" ${st}><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>`,
+limit:`<svg viewBox="0 0 24 24" ${st}><path d="M4 20h16"/><path d="M6 16h3v4H6zM11 11h3v9h-3zM16 6h3v14h-3z"/></svg>`,
+revocat:`<svg viewBox="0 0 24 24" ${st}><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017-2.6"/><path d="M4 4l16 16"/></svg>`};
+const IN=[['troballa','Troballa'],['cami','Camí'],['font','Font'],['resnou','Res nou'],['fallada','Font fallada'],['pausa','Pausa'],['curs','Consulta en curs'],['exportar','Exportar'],['limit','Límit'],['revocat','Accés revocat']];
+document.getElementById('ico').innerHTML=IN.map(i=>`<div>${I[i[0]]}${E(i[1])}</div>`).join('');
+const sig=(k,c)=>`<span style="color:${c};display:inline-flex">${I[k]}</span>`;
+const ST=[
+['Font sense activar','font','var(--stone)','Aquesta font encara no està autoritzada.','Activar-la, veient què consultarà'],
+['Consulta en curs','curs','var(--ink)','Mirant Wikipedia ara mateix.','Pausar (la consulta iniciada acaba)'],
+['Primera lectura','font','var(--ink)','Primera lectura: 485 registres. Encara no hi ha res «nou».','Esperar la propera lectura'],
+['Cap canvi','resnou','var(--stone)','Avui ha mirat 3 camins. Res nou.','Marxar tranquil'],
+['Troballa','troballa','var(--tq)','Pas 3 de 12: hores canòniques.','Obrir la font · seguir el camí · descartar'],
+['Cobertura parcial','fallada','var(--amb)','2 de 3 fonts llegides. Wikidata no respon.','Veure quina font falla'],
+['Font fallada','fallada','var(--amb)','Wikidata no respon. Última lectura bona: dimarts.','Obrir la font directament'],
+['Sense connexió','fallada','var(--amb)','Sense connexió. Mostrem l’última lectura (dimarts).','Tornar-ho a provar'],
+['En pausa','pausa','var(--ink)','En pausa des de les 10:02. No consultarà res.','Reprendre'],
+['Accés revocat','revocat','var(--amb)','Has retirat el permís a Wikidata. No es consultarà.','Tornar a autoritzar'],
+['Límit assolit','limit','var(--amb)','Límit diari assolit. Continuarà demà a les 8:00.','Veure el pla i els límits'],
+['Recuperació','exportar','var(--ink)','Còpia restaurada: 42 troballes, 12 camins.','Revisar què s’ha recuperat']];
+document.getElementById('states').innerHTML=ST.map(s=>`<tr><th>${E(s[0])}</th><td>${sig(s[1],s[2])}</td><td>${E(s[3])}</td><td>${E(s[4])}</td></tr>`).join('');
+document.getElementById('srow').innerHTML=[ST[4],ST[3],ST[6],ST[8]].map(s=>`<div class="st" style="margin-bottom:10px">${sig(s[1],s[2])}<div><b>${E(s[0])}</b><br><span class="note">${E(s[3])}</span></div></div>`).join('');
+}
+</script>
+</body>
+</html>
