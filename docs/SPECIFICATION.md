@@ -2,8 +2,9 @@
 ## Especificación de un prototipo funcional y encargo de construcción
 
 **Proyecto:** 9xadn · 9xadn.com  
-**Versión:** 0.1 · Diciembre de 2026  
-**Estado:** propuesta de ingeniería, pendiente de validación por Albert Garcia Pujadas  
+**Versión de la especificación:** 0.2 · Diciembre de 2026  
+**Versión objetivo del software:** v0.1.0-alpha  
+**Estado:** revisión de arquitectura y seguridad autorizada por Albert Garcia Pujadas; implementación y pruebas pendientes  
 **Destinatario:** equipo técnico o LLM encargado de construir el prototipo  
 **Relación con RosmarOps:** proyecto independiente; reutilización opcional de su taxonomía y formatos de exportación.  
 **Formato de entrega:** repositorio ejecutable, documentación, pruebas y demostración reproducible.
@@ -11,6 +12,8 @@
 ---
 
 En esta especificación, AADN identifica el concepto y los módulos históricos; 9xadn es el nombre oficial del proyecto. Los contratos y comandos provisionales mantienen el prefijo `aadn` para facilitar la revisión de la propuesta existente.
+
+Cambios respecto a v0.1: arquitectura hexagonal, requisitos de desarrollo seguro, criterios reforzados de CI y una revisión técnica consolidada. La versión v0.2 del documento no implica que exista un binario v0.2.
 
 ## 0. Mandato para el constructor
 
@@ -98,6 +101,14 @@ Tres módulos separables, sin dependencias de servicios externos:
 - No hay servicio de recepción permanente en esta versión.
 
 La red es conceptual y de aportaciones: una federación de contribuciones explícitas, no una red ejecutora sobre los equipos. La evaluación del prototipo debe medir esta diferencia de alcance.
+
+### 3.1. Arquitectura hexagonal obligatoria
+
+El dominio (tipos, reglas e invariantes) no importa el sistema operativo, archivos, bibliotecas de infraestructura, CLI ni red. La aplicación orquesta casos de uso y define puertos estrechos para persistencia, entrada y exportación cuando corresponde. Los adaptadores implementan esos puertos y validan datos en la frontera; la composición reside en cmd/. Evitar abstracciones vacías.
+
+El diseño completo y la regla de dependencias se documentan en [ARCHITECTURE.md](ARCHITECTURE.md). Los requisitos de seguridad se documentan en [THREAT_MODEL.md](THREAT_MODEL.md) y [SECURITY.md](../SECURITY.md), y los hallazgos de la triangulación en [TECHNICAL_REVIEW.md](TECHNICAL_REVIEW.md).
+
+La aplicación se mantiene sin red, sin autoarranque, sin exploración del equipo y sin despliegue o réplica entre equipos. No se introducirán puertos para operaciones remotas en esta versión. La aspiración estratégica de autoreplicabilidad de la visión permanece pendiente de evaluación; este prototipo no la implementa ni valida.
 
 ## 4. Decisiones tecnológicas propuestas
 
@@ -373,42 +384,54 @@ Realizar pruebas de creación, lectura y eliminación dentro de un directorio te
 
 ## 13. Repositorio y entregables
 
-    aadn/
+    9xadn/
       README.md
-      LICENSE
+      AGENTS.md
+      SECURITY.md
       CHANGELOG.md
+      VERIFICATION.md
       go.mod
       cmd/
         aadn/
         aadn-observatory/
       internal/
-        inventory/
-        taxonomy/
-        snapshot/
-        compare/
-        contribution/
-        aggregate/
-        report/
+        domain/
+          agent/
+          taxonomy/
+          observation/
+          contribution/
+        application/
+          usecases/
+          ports/
+        adapters/
+          inbound/
+            cli/
+            inventory/
+          outbound/
+            persistence/
+            export/
+            reporting/
       taxonomy/
-        taxonomy-v0.1.json
       schemas/
-        inventory-v1.schema.json
-        snapshot-v1.schema.json
-        contribution-v1.schema.json
-        report-v1.schema.json
-      testdata/
-        synthetic/
+      testdata/synthetic/
+      tests/
+        integration/
+        acceptance/
+        security/
+        benchmarks/
       docs/
-        architecture.md
-        privacy.md
-        data-dictionary.md
-        acceptance.md
-        decisions.md
-        operator-guide.md
+        ARCHITECTURE.md
+        THREAT_MODEL.md
+        TECHNICAL_REVIEW.md
+        BRIEF_CODEX.md
+        adr/
+      .github/workflows/
+
+La estructura es una guía, no una obligación de crear paquetes vacíos; las pruebas unitarias y de fuzzing de Go se colocan junto a su código cuando proceda. Los nombres de contratos v1 se mantienen mientras no cambie su semántica. Cualquier cambio incompatible exige versionado explícito o una migración documentada.
 
 Entregar código fuente, binarios cuando el entorno lo permita, instrucciones de compilación, ejecución y pruebas, guía de participación, ejemplos sintéticos claramente marcados y muestra de informes locales y agregados. No incluir datos reales de participantes en el repositorio.
 
-Elegir provisionalmente una licencia de código abierto tras confirmar compatibilidad con los componentes reutilizados. Si se reutiliza código de RosmarOps, revisar primero sus términos AGPL; no copiarlo ni cambiar su licencia sin comprobar las obligaciones aplicables. Si no se dispone del repositorio o del permiso pertinente, construir contra el contrato de inventario propio.
+La licencia se mantiene pendiente de aprobación. Si se plantea reutilizar código de RosmarOps, revisar previamente los permisos y las obligaciones de su licencia; hasta entonces no se copiará dicho código.
 
 ## 14. Plan de ejecución por hitos
 
@@ -456,6 +479,8 @@ Las dependencias reales de participación externa pueden impedir completar T21. 
 
 ## 15. Definition of Done
 
+Además de los objetivos funcionales siguientes, aplicar las puertas de salida de seguridad y arquitectura de SECURITY.md y ARCHITECTURE.md. Las pruebas obligatorias deben bloquear la CI si fallan; no se aceptan falsos verdes. Los defectos de TECHNICAL_REVIEW.md deben cerrarse o quedar explícitamente bloqueados con justificación antes de solicitar revisión de la rama.
+
 - Se puede construir el prototipo siguiendo el README.
 - Las pruebas automatizadas se ejecutan sin acceso a datos particulares.
 - Los participantes pueden aportar inventarios reales y revisar cada resumen.
@@ -478,7 +503,7 @@ Las dependencias reales de participación externa pueden impedir completar T21. 
 
 ## 17. Instrucción final al LLM constructor
 
-Empieza construyendo H0 y H1; continúa hasta la entrega si las pruebas lo permiten. No solicites aprobación para decisiones triviales de ingeniería. Sí detente ante decisiones de alcance, acceso a información no prevista, permisos, incorporación de terceros o cambios de privacidad.
+Usa BRIEF_CODEX.md y TECHNICAL_REVIEW.md como encargo y registro de correcciones. Consolida H0–H3 de DeepSeek en una rama de desarrollo, adapta las responsabilidades a la arquitectura hexagonal y trabaja hasta la entrega si las pruebas lo permiten. No solicites aprobación para decisiones triviales de ingeniería. Sí detente ante decisiones de alcance, acceso a información no prevista, permisos, incorporación de terceros o cambios de privacidad.
 
 Evalúa tu implementación frente a esta especificación. Al finalizar, presenta:
 
