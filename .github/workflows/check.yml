@@ -25,6 +25,11 @@ jobs:
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium
           python3 e2e.py
+          go run ./cmd/xen -out "$RUNNER_TEMP/year"
+          python3 cmd/xen/browser.py "$RUNNER_TEMP/year.html"
+      - run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          govulncheck ./...
       - run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           GOOS=js GOARCH=wasm govulncheck ./...

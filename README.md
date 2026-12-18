@@ -1,5 +1,7 @@
 # 9xadn · Individu
 
+[Laboratorio Xen · Simulación de 365 días](docs/XEN.md)
+
 Experimento local para público general, interfaz en catalán. Esta rama implementa el cambio de producto solicitado tras valorar el GTM. La propuesta defensiva previa se conserva abajo para trazabilidad. No hay diseño aprobado de Qwen para ese encargo en main. Esta prueba independiente no lo implementa ni presupone su aprobación. Licencia pendiente, sin distribución pública.
 
 ## Probar en local

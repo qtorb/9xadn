@@ -21,3 +21,11 @@ Fallos iniciales corregidos y repetidos: extracción de metadatos Git en el work
 - passed · go test -race ./... con TestExplanation para puntuación, empate, cambio de tema y salida del séptimo día sin pérdida de historial.
 - passed · go vet de núcleo y adaptador WASM y fuzzing de 3 segundos con dos procesos (83.316 ejecuciones).
 - passed · npm run build y CHROMIUM=/usr/bin/chromium python3 e2e.py en 360 y 1366 px. La primera ficha guardada produce 120 puntos en la siguiente propuesta y una decisión de naturaleza en la semana. Recarga sin conexión y restauración correctas.
+
+## Xen Lab v1 · Linux amd64, Go 1.25.5, Chromium
+
+- passed · go test -v ./cmd/xen. TestResume reproduce 180 + 185 días y rechaza historial alterado. TestCohort verifica saldos, elección máxima y conservación de pistas en 30 pares, semillas 1–30.
+- Resultados adaptativo / fijo: 21.937 / 17.047 hallazgos, 21.885 / 15.623 procesados, 936.676 / 922.777 créditos. 30 de 30 pares favorables en procesados. Exploratorio tras corregir desempate sesgado y ajustar la regla de abandono, sin conjunto de validación independiente.
+- passed · CHROMIUM=/usr/bin/chromium python3 cmd/xen/browser.py any.html con informe de 365 días servido en memoria offline a 360 y 1366 px. Reproducción, pausa, cambio de brazo, final y diez opciones. Corregida colisión JS con window.top.
+- passed · govulncheck ./... v1.11.0. Primer intento con html/template dio siete alertas. Eliminado el motor de plantillas, ahora JSON canónico en bloque inerte. Cero símbolos afectados en el reanálisis, cuatro avisos en paquetes y 49 en módulos.
+- not_run · dispositivos físicos y actividad en tiempo real. Los ensayos son enteramente sintéticos.
