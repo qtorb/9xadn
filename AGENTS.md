@@ -6,9 +6,9 @@ Albert Garcia Pujadas dirige el producto y aprueba prioridades, alcance, privaci
 
 Leer README.md, docs/VISION.md, docs/BRIEF_QWEN.md, docs/BRIEF_GTM.md y docs/BRIEF_CODEX.md. La especificación v0.2 y la arquitectura anterior son antecedentes, no requisitos para empezar a construir el nuevo producto.
 
-- Qwen: diseñador técnico, propone alternativas y contratos; no se autoaprueba la implementación.
+- CTO (Claude, proyecto «CTO», D14; antes Qwen): diseñador técnico, propone alternativas y contratos, revisa las PR del builder; no se autoaprueba la implementación. Ver docs/rols/CTO.md.
 - GTM: investigador independiente de mercado, valida propuesta de valor y recomienda segmento, posicionamiento y canales.
-- Codex: constructor y verificador; inicia implementación solo con alcance escrito y diseño aprobado por Albert.
+- Builder (Claude, proyecto «9xADN Builder», D14; antes Codex): constructor y verificador; inicia implementación solo con alcance escrito y diseño aprobado por Albert. Ver docs/rols/Builder.md.
 - ChatGPT: consolida revisiones y decisiones.
 
 ## Límites no negociables
