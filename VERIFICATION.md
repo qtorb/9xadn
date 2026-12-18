@@ -39,3 +39,15 @@ Fallos iniciales corregidos y repetidos: extracción de metadatos Git en el work
   - cs.AI eac5e1af78670cde2253c0147a5e0f5a1025e641c95b248167dfd50510d5f36c
 - passed · Chromium offline, 360 y 1366 px, filtro Cooperació (10), búsqueda por título y comprobación del enlace de una publicación presente en ambas categorías. Las fuentes rotan. Revisar docs/DIGEST.md.
 - not_run · observación durante días distintos, evaluación de relevancia humana, actividad autónoma en servidor.
+
+## Explore v1 · encàrrec 01 · Linux x86_64, Go 1.26.12 · resultats SINTÈTICS
+
+Graf fet a mà `explore/testdata/graph/synthetic-v1.json` (282 nodes, QID ficticis). Detall i regles a [docs/builder/01_explore_core.md](docs/builder/01_explore_core.md).
+
+- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore`.
+- passed · `go test -race ./...`. explore: A2 determinisme, A3 represa, A4 porta (1.000 cicles, 6.084 passos, 0 violacions), A5 explicació (481 troballes), A6 silenci, A7 font fallida a cada crida, A8 pressupost 1–80, A9 predisposició 30/30, A10 rebuig, A12 cap número màgic, puresa d'imports. source/fixture: càrrega i rebuig de fixtures no etiquetats.
+- passed · `go test ./explore -run '^$' -fuzz FuzzParse -fuzztime 5s -fuzzminimizetime 50x` (374.791 execucions) i `FuzzObservation` (396.226). Sense pànic.
+- passed · `go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json`.
+- failed → passed · A9 donava 19/30 amb `RelUnit` 50. Ajustat a 34 i `NovPenalty` 30 (BUILDER9). Calibrat sobre fixture propi: cal revalidar-ho amb dades reals.
+- blocked · `govulncheck ./...` v1.11.0 en local: l'entorn no permet `vuln.go.dev`. S'executa al CI. Cap dependència nova fora de la biblioteca estàndard.
+- not_run · xarxa, Wikidata real, runner, Lab, WASM, dies transcorreguts. Fora de l'abast.
