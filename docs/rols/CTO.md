@@ -1,6 +1,6 @@
 # Rol · CTO de 9xADN
 
-Estat: **proposta pendent d'aprovació d'Albert** ([D14 al registre](../brand/03_Registre_decisions.md)). Mentre no s'aprovi, aquest document descriu el rol que assumiria Claude i no substitueix les instruccions vigents d'[AGENTS.md](../../AGENTS.md).
+Estat: vigent ([D14 al registre](../brand/03_Registre_decisions.md)). Claude fa de CTO al projecte «CTO». El builder és un altre projecte, [9xADN Builder](Builder.md).
 
 ## Instruccions per enganxar al projecte del CTO
 
@@ -30,5 +30,5 @@ Regles:
 
 ## Notes
 
-- Substitueix el paper de dissenyador tècnic que AGENTS.md atribueix a Qwen. Si Albert aprova la D14, cal actualitzar AGENTS.md i CONTEXT_ADVISOR.md.
-- El builder encara no està decidit. Si també passa a Claude, convé que CTO i builder treballin en projectes o fils separats perquè la revisió de PR no sigui una autoaprovació.
+- Substitueix el paper de dissenyador tècnic que abans tenia Qwen.
+- CTO i builder treballen en projectes separats. El CTO revisa les PR del builder i no implementa; Albert fusiona.
