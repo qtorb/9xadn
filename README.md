@@ -1,38 +1,33 @@
 # 9xadn
 
-**Autonomous Agent Discovery Network** es el concepto de investigación que inspira 9xadn: un observatorio del ecosistema de agentes de IA basado en información aportada voluntariamente.
+**An open-source collective immune system for AI agents.**
 
-- Dominio del proyecto: **9xadn.com**.
-- Estado: experimental · pre-alpha · sin versión ejecutable validada.
-- Proyecto independiente de RosmarOps.
+9xadn investiga cómo convertir señales defensivas aportadas voluntariamente en conocimiento colectivo verificable que ayude a los participantes a identificar riesgos de sus agentes de IA.
 
-## Propósito
+- Dominio: **9xadn.com**.
+- Estado: nueva hipótesis de producto en validación. No hay un MVP de esta nueva etapa verificado.
+- Independiente de RosmarOps; RosmarOps puede ser una fuente compatible, no un requisito ni una dependencia obligatoria.
 
-Obtener conocimiento longitudinal sobre la diversidad, clasificación y evolución de los agentes de IA mediante inventarios explícitos, observaciones locales comparables y agregación de contribuciones revisadas por sus participantes.
+## Principio de producto
 
-## Primera versión — v0.1.0-alpha (especificación v0.2)
+Una observación de riesgo debidamente validada puede ayudar a otros participantes expuestos al mismo riesgo. Quien participa debe recibir valor defensivo, no solo contribuir datos a un observatorio.
 
-La v0.1 es un prototipo local sin red. Importa inventarios elegidos por el usuario, aplica una taxonomía determinista, conserva instantáneas y permite exportar contribuciones agregadas con confirmación expresa. Un observatorio local agrega las aportaciones que recibe voluntariamente.
+El código y los contratos se conciben abiertos. La licencia definitiva, gobernanza y condiciones de aportación de datos están pendientes de aprobación. Las contribuciones privadas no pasan a ser públicas por el hecho de que el proyecto sea open source.
 
-No instala software en otros equipos, no explora dispositivos o redes, no se ejecuta en segundo plano y no transmite información automáticamente.
+## Fuente de verdad de la nueva etapa
 
-## Arquitectura y seguridad
+- [Visión y propuesta de valor](docs/VISION.md)
+- [Brief de diseño técnico — Qwen](docs/BRIEF_QWEN.md)
+- [Brief de construcción — Codex](docs/BRIEF_CODEX.md)
+- [Brief de GTM — LLM responsable de mercado](docs/BRIEF_GTM.md)
+- [AGENTS.md](AGENTS.md)
 
-Arquitectura hexagonal en Go, con dominio independiente de infraestructura, contratos versionados, desarrollo seguro y verificación reproducible. El alcance del ejecutable sigue siendo local, explícito y sin red; la aspiración de crecimiento poblacional de 9xadn no está demostrada por esta entrega.
+El diseño y la investigación de mercado deben validarse antes de iniciar la implementación. Los riesgos y alertas son informativos, con evidencia y procedencia, y no deben ejecutar acciones en los dispositivos participantes.
 
-## Documentación
+## Antecedentes
 
-- [Visión](docs/VISION.md)
-- [Especificación técnica v0.2](docs/SPECIFICATION.md)
-- [Arquitectura hexagonal](docs/ARCHITECTURE.md)
-- [Modelo de amenazas](docs/THREAT_MODEL.md)
-- [Política de seguridad](SECURITY.md)
-- [Revisión técnica consolidada](docs/TECHNICAL_REVIEW.md)
-- [Encargo de construcción a Codex](docs/BRIEF_CODEX.md)
-- [Instrucciones para colaboradores y agentes](AGENTS.md)
+La [especificación v0.2](docs/SPECIFICATION.md), [arquitectura anterior](docs/ARCHITECTURE.md) y [revisión técnica](docs/TECHNICAL_REVIEW.md) documentan la etapa de observación de inventarios. No son un mandato de implementación para la nueva visión. Se conservan para trazabilidad y posible reutilización de componentes no incompatibles.
 
-## Estado de desarrollo
+No se contempla instalación o replicación de software entre equipos, exploración de terceros, ocultación, monitorización no consentida ni ejecución remota. Las incorporaciones y aportaciones son voluntarias.
 
-La especificación y la identidad del proyecto están definidas. Las propuestas H0–H3 de DeepSeek y la auditoría de Qwen se han revisado estáticamente. El código todavía no está incorporado ni compilado en este repositorio. La siguiente fase es materializarlo en una rama de desarrollo, adaptarlo a la arquitectura v0.2 y validar los resultados mediante pruebas reproducibles.
-
-No se atribuyen al proyecto capacidades que todavía no se han probado. La licencia definitiva está pendiente de aprobación.
+Actualizado: 18 de diciembre de 2026.
