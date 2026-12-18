@@ -121,9 +121,9 @@ h3{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--soft)}
  <div style="background:var(--red);color:var(--on)"><b class="cn">Vermelló</b>Marca · <span class="ch">#FF4A1C</span></div>
  <div style="background:#0b0b0b;color:#fff"><b>Negre</b>Text i fons · #0B0B0B</div>
  <div style="background:#fff;color:#0b0b0b;outline:1px solid #ddd"><b>Blanc</b>Fons · #FFFFFF</div>
- <div style="background:#f2efe9;color:#0b0b0b"><b>Paper</b>Superfícies · #F2EFE9</div>
- <div style="background:#2f5bff;color:#fff"><b>Cobalt</b>Troballa i enllaç · #2F5BFF</div>
- <div style="background:#c9dcff;color:#0b0b0b"><b>Cel</b>Fons de troballa · #C9DCFF</div>
+ <div style="background:#eef0f2;color:#0b0b0b"><b>Boira</b>Superfícies · #EEF0F2</div>
+ <div style="background:var(--find);color:#0b0b0b"><b>Troballa</b>Troballa i enllaç</div>
+ <div style="background:#d3f1ee;color:#0b0b0b"><b>Aigua</b>Fons de troballa · #D3F1EE</div>
  <div style="background:#ffb21e;color:#0b0b0b"><b>Ambre</b>Atenció · #FFB21E</div>
  <div style="background:#7d8088;color:#fff"><b>Pedra</b>Res nou, inactiu · #7D8088</div>
 </div>
@@ -160,7 +160,7 @@ h3{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--soft)}
 <div class="specs">
  <div><h3 style="color:#a3a6ac">Colors</h3><div class="sw"><div style="background:var(--red);color:var(--on)"><span class="cn">Vermelló</span><br><span class="ch">#FF4A1C</span></div><div style="background:#0b0b0b;color:#fff;outline:1px solid #333">Negre<br>#0B0B0B</div><div style="background:#fff;color:#0b0b0b">Blanc<br>#FFFFFF</div></div><p class="note" style="color:#a3a6ac;margin-top:10px">Pendent de verificar contrastos. El contrast del color triat es calcula a la secció de color.</p></div>
  <div><h3 style="color:#a3a6ac">Regles de construcció (proposta)</h3><ul style="margin:0;padding-left:18px"><li>Espai lliure al voltant del signe: l’alçada de la «x».</li><li>Mida mínima del monograma: 16 px en pantalla i 6 mm en paper.</li><li>La «x» no canvia mai de color dins d’un mateix suport.</li><li>Res de degradats, ombres ni contorns sobre el signe.</li><li>Dins del producte, el color de marca no indica mai error ni alerta.</li></ul></div>
- <div><h3 style="color:#a3a6ac">Risc i decisió</h3><p><b>Risc principal:</b> la sensació de fredor i que el número remeti a tecnologia o a finances. La veu i les fotografies del món exterior ho han de compensar.</p><p><b>Decisió que et demano:</b> el color de marca, i si continuem amb aquesta ruta cap a un sistema complet (veu, iconografia i imatge).</p><p class="note" style="color:#a3a6ac">Exploratori, no final. 9xadn és nom de treball (D07). Versió 0.4 · 19/12/2026.</p></div>
+ <div><h3 style="color:#a3a6ac">Risc i decisió</h3><p><b>Risc principal:</b> la sensació de fredor i que el número remeti a tecnologia o a finances. La veu i les fotografies del món exterior ho han de compensar.</p><p><b>Decisió que et demano:</b> el color de marca, i si continuem amb aquesta ruta cap a un sistema complet (veu, iconografia i imatge).</p><p class="note" style="color:#a3a6ac">Exploratori, no final. 9xadn és nom de treball (D07). Versió 0.5 · 19/12/2026.</p></div>
 </div>
 </section>
 
@@ -169,24 +169,24 @@ h3{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--soft)}
 const C=[
  ['Vermelló','#ff4a1c',1,'Actual. Màxima energia, però al mòbil es llegeix com a error o alerta.'],
  ['Taronja','#ff7a1a',1,'Conserva la calidesa i rebaixa l’alarma, però encara s’acosta a «atenció».'],
- ['Cobalt','#2f5bff',0,'Recomanat. El color de la marca passa a ser el de la troballa: «9x» i descobrir es veuen igual. Risc: el blau és molt habitual en tecnologia.'],
+ ['Cobalt','#2f5bff',0,'Descartat: massa proper al blau de marca de RosmarOps (#2346B8), i 9xadn ha de ser independent.'],
  ['Violeta','#6a4cff',0,'Distintiu i sense connotació d’error. Risc: pot semblar massa «IA» o fantasiós.'],
- ['Turquesa','#00a39a',0,'Fresc i tranquil, sense alarma. Risc: menys contrast amb el blanc i pot recordar salut o finances.'],
+ ['Turquesa','#00a39a',0,'Recomanat. Fresc, sense alarma i lluny del blau de RosmarOps. El color de la marca pot ser també el de la troballa. Risc: el text ha d’anar en negre i el to pot recordar salut; cal separar-lo del verd sàlvia que RosmarOps fa servir com a accent.'],
  ['Magenta','#e6007e',1,'Molt recognoscible. Risc: al costat del vermell d’error del sistema es confon fàcilment.']];
 const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 const root=document.documentElement,box=document.getElementById('cols'),lbl=document.getElementById('lbl');
-box.innerHTML=C.map((c,i)=>{const t=ratio(c[1],'#0b0b0b')>=ratio(c[1],'#ffffff')?'#0b0b0b':'#fff';return `<button data-i="${i}" aria-pressed="false" style="background:${c[1]};color:${t}"><span class="m" style="color:inherit;font-size:110px">9<i style="color:${t==='#fff'?'#0b0b0b':'#fff'}">x</i></span><span>${c[0]} · ${c[1].toUpperCase()}${i==2?' · Recomanat':''}</span></button>`}).join('');
+box.innerHTML=C.map((c,i)=>{const t=ratio(c[1],'#0b0b0b')>=ratio(c[1],'#ffffff')?'#0b0b0b':'#fff';return `<button data-i="${i}" aria-pressed="false" style="background:${c[1]};color:${t}"><span class="m" style="color:inherit;font-size:110px">9<i style="color:${t==='#fff'?'#0b0b0b':'#fff'}">x</i></span><span>${c[0]} · ${c[1].toUpperCase()}${i==4?' · Recomanat':''}</span></button>`}).join('');
 const pick=i=>{const c=C[i],k=ratio(c[1],'#0b0b0b'),w=ratio(c[1],'#ffffff'),on=k>=w?'#0b0b0b':'#ffffff';
- root.style.setProperty('--red',c[1]);root.style.setProperty('--on',on);root.style.setProperty('--xc',on==='#ffffff'?'#0b0b0b':'#ffffff');root.style.setProperty('--find',c[2]?'#2f5bff':c[1]);
+ root.style.setProperty('--red',c[1]);root.style.setProperty('--on',on);root.style.setProperty('--xc',on==='#ffffff'?'#0b0b0b':'#ffffff');root.style.setProperty('--find',c[2]?'#00a39a':c[1]);
  lbl.textContent='Gruix 700 · '+c[0];
  document.querySelectorAll('.cn').forEach(e=>e.textContent=c[0]);document.querySelectorAll('.ch').forEach(e=>e.textContent=c[1].toUpperCase());
  document.getElementById('cnote').textContent=`${c[3]} Contrast del text ${on==='#0b0b0b'?'negre':'blanc'} sobre ${c[0].toLowerCase()}: ${Math.max(k,w).toFixed(1)}:1 (calculat; objectiu 4,5:1 per a text normal).`;
- document.getElementById('pnote').textContent=c[2]?`El ${c[0].toLowerCase()} és de la família de l’alarma: la troballa passa a cobalt, la falla va en ambre i amb una altra forma, i la pausa en contorn. El color de marca queda només per a la icona i el signe.`:`El ${c[0].toLowerCase()} no té connotació d’error: pot marcar també la troballa, de manera que la marca i el descobriment comparteixen color. La falla va en ambre i amb una altra forma, i la pausa en contorn.`;
+ document.getElementById('pnote').textContent=c[2]?`El ${c[0].toLowerCase()} és de la família de l’alarma: la troballa passa a turquesa, la falla va en ambre i amb una altra forma, i la pausa en contorn. El color de marca queda només per a la icona i el signe.`:`El ${c[0].toLowerCase()} no té connotació d’error: pot marcar també la troballa, de manera que la marca i el descobriment comparteixen color. La falla va en ambre i amb una altra forma, i la pausa en contorn.`;
  box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==i));try{localStorage.setItem('9x-c',i)}catch(e){}};
 box.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
 let s=null;try{s=localStorage.getItem('9x-c')}catch(e){}
-pick(s!==null&&C[+s]?+s:0);
+pick(s!==null&&C[+s]?+s:4);
 document.getElementById('sm').innerHTML=[64,40,32,24,16].map(n=>`<div><span class="t" style="width:${n}px;height:${n}px;border-radius:${n*.22}px"><span class="m" style="font-size:${n*.58}px">9<i>x</i></span></span>${n} px</div>`).join('');
 }
 </script>
