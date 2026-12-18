@@ -18,6 +18,7 @@ Document viu que manté la direcció del projecte a Claude. Una proposta passa a
 | D08 | Pendent | Promesa, modalitat inicial i límits de l’experiència pilot | Decideix Albert |
 | D09 | Pendent | Prioritat de la primera vista i direcció de wireframes | Decideix Albert |
 | D10 | Directriu (18/12/2026) | «Rebutjo l’enquadrament inicial. El monitoratge de canvis pràctics pot ser una capacitat futura, però no representa la hipòtesi central de 9xadn. Prioritzem la descoberta autònoma, la serendipitat i el desenvolupament d’una trajectòria intel·lectual singular. Volem investigar el valor que té per a una persona disposar d’una entitat digital que explora el món amb criteri propi, dins dels límits autoritzats, i que acumula coneixement al llarg del temps.» Mantenir una experiència mainstream, visual, intuïtiva i sense gamificació | Albert |
+| D14 | Proposta (18/12/2026) | Claude passa a ser el CTO i substitueix Qwen en el disseny tècnic, segons el [document de rol](../rols/CTO.md). El builder probablement també passa de Codex a Claude, però queda obert. Alternatives: mantenir Qwen com a CTO; Claude com a CTO i Codex com a builder; Claude en tots dos rols, en espais separats perquè la revisió no sigui autoaprovació. Recomanació: aprovar Claude com a CTO ara i decidir el builder quan hi hagi el primer encàrrec d'implementació. Si s'aprova, cal actualitzar AGENTS.md i CONTEXT_ADVISOR.md | Decideix Albert |
 
 ## Plantilla per a decisions noves
 
