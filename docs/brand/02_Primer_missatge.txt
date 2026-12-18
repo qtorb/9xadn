@@ -1,0 +1,9 @@
+Comença el projecte 9xADN_Brand_UX/UI. Llegeix el brief i l’annex. Fes ara el primer lliurament de descobriment, en català i en un màxim de dues pàgines equivalents.
+
+1. Explica amb paraules quotidianes què podria fer un Xen per a mi en un dia normal. Distingim què funciona avui de què caldria construir.
+2. Compara tres situacions concretes d’ús mainstream, inclosa una de fora del món tecnològic. Què fa avui la persona, què li costa, quan tornaria i quina evidència li faria confiar en el resultat? Recomana una situació prioritària i explica què descartaries de moment.
+3. Identifica el moment en què la persona percep valor i el risc que ho confongui amb un lector de notícies, un videojoc o un chatbot. Inclou el cas en què el Xen no ha trobat res i el cas en què ha fallat una font.
+4. Proposa una prova breu amb persones reals, les preguntes sense induir respostes i un criteri de decisió. Indica què faria canviar la teva recomanació.
+5. Acaba amb una decisió que necessitis de mi i un màxim de tres preguntes que el brief encara no resolgui.
+
+Encara no facis logotips, pantalles ni propostes d’estil. Vull acordar primer quina experiència mereix ser construïda.
