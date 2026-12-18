@@ -1,6 +1,6 @@
 # 03 · Decisions tècniques proposades
 
-18/12/2026 · CTO (Claude) · Totes en estat **Proposada**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
+18/12/2026 · CTO (Claude) · Estat a 19/12/2026: **CTO1 i CTO5 aprovades, CTO10 directriu** (vegeu el [registre](../brand/03_Registre_decisions.md)); la resta, **proposades**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
 
 Cada rol numera les seves decisions amb el seu prefix; les del CTO són CTO1, CTO2…
 
@@ -8,16 +8,16 @@ Resum per decidir ràpid:
 
 | ID | Pregunta | Recomanació | Bloqueja |
 |---|---|---|---|
-| [CTO1](#cto1) | Quin graf fa servir el motor? | Wikidata per saltar, Wikipedia per mostrar | Encàrrec 01 no; sprint sí |
+| [CTO1](#cto1) · **aprovada** | Quin graf fa servir el motor? | Wikidata per saltar, Wikipedia per mostrar | Encàrrec 01 no; sprint sí |
 | [CTO2](#cto2) | Com accedeix a les fonts? | Fixture ara; directe amb gravació per a l'sprint | Sprint dia 3 |
 | [CTO3](#cto3) | On s'executa el Xen durant els 7 dies? | CLI local al teu ordinador | Sprint dia 4 |
 | [CTO4](#cto4) | Com es guarda i s'exporta la trajectòria? | Diari + observacions, `.9x` v2 amb blocs | Sprint dia 2 |
-| [CTO5](#cto5) | Què passa amb la PWA i el contracte v1? | Conviuen; v1 congelat | No |
+| [CTO5](#cto5) · **aprovada** | Què passa amb la PWA i el contracte v1? | Conviuen; v1 congelat | No |
 | [CTO6](#cto6) | Qui converteix la curiositat en entitat? | La persona tria entre candidats; queda registrat | Sprint dia 3 |
 | [CTO7](#cto7) | Quin paper té la IA? | Cap a l'sprint; després només redacció | No |
 | [CTO8](#cto8) | Què fem amb el material del sistema immunitari? | Arxivar-lo i actualitzar README i AGENTS | No |
 | [CTO9](#cto9) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
-| [CTO10](#cto10) | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
+| [CTO10](#cto10) · **directriu** | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
 
 ---
 

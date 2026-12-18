@@ -1,6 +1,6 @@
 # 05 · Encàrrec 01 per al Builder · Nucli `explore` sobre fixture sintètic
 
-18/12/2026 · CTO (Claude) · Estat: **proposat**. El Builder no comença fins que Albert aprovi aquest encàrrec (docs/rols/Builder.md). No depèn de cap altra decisió oberta: no hi ha xarxa, ni UI, ni format de còpia.
+18/12/2026 · CTO (Claude) · Estat: **aprovat per Albert el 19/12/2026** («Aprovo … l'encàrrec 01 del Builder, amb arquitectura hexagonal»), juntament amb CTO1, CTO5 i CTO10. Vegeu el [registre](../brand/03_Registre_decisions.md). No depèn de cap altra decisió oberta: no hi ha xarxa, ni UI, ni format de còpia.
 
 Disseny de referència: [02 · Motor d'exploració oberta](02_motor_exploracio.md), seccions 2 a 5, i [06 · Arquitectura hexagonal](06_arquitectura_hexagonal.md) per a l'estructura de paquets i els ports.
 
