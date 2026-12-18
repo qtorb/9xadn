@@ -124,7 +124,11 @@ func (s Snapshot) Validate() error {
 			return fmt.Errorf("entry %d: %w", idx, err)
 		}
 		switch e.ClassificationState {
-		case "recognized", "ambiguous", "unclassified", "user_corrected":
+		case "recognized", "user_corrected":
+		case "ambiguous", "unclassified":
+			if e.CanonicalID != "" || e.Category != "unknown" {
+				return fmt.Errorf("inconsistent classification")
+			}
 		default:
 			return fmt.Errorf("entry %d: invalid classification_state %q", idx, e.ClassificationState)
 		}

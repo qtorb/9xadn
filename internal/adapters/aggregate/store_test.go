@@ -1,6 +1,7 @@
 package aggregate
 
 import (
+	"aadn/internal/application"
 	"aadn/internal/domain/aggregate"
 	"os"
 	"path/filepath"
@@ -210,5 +211,32 @@ func TestWriteErrorNoPartial(t *testing.T) {
 		if strings.HasSuffix(e.Name(), ".tmp") {
 			t.Errorf("partial tmp file left: %s", e.Name())
 		}
+	}
+}
+
+func NewWorkspace(dir string) (application.Observatory, error) {
+	repo, e := Open(dir)
+	return application.Observatory{Store: repo, Input: ReadContribution}, e
+}
+func TestRollbackAndCorruption(t *testing.T) {
+	dir := t.TempDir()
+	ws, e := NewWorkspace(dir)
+	if e != nil {
+		t.Fatal(e)
+	}
+	id, _ := ids.New()
+	p := writeContrib(t, dir, mkContrib(id, "2026-01", "partial", map[string]int{"unknown": 1}))
+	if _, e := ws.ImportFiles([]string{p, p + ".missing"}); e == nil {
+		t.Fatal("missing I/O error")
+	}
+	r, e := ws.BuildReport()
+	if e != nil || r.ImportsTotal != 0 {
+		t.Fatal("partial transaction")
+	}
+	if e := os.WriteFile(filepath.Join(dir, "contributions", "state.json"), []byte("{}"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := ws.BuildReport(); e == nil {
+		t.Fatal("corrupt state accepted")
 	}
 }

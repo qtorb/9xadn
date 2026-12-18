@@ -1,6 +1,9 @@
 package snapshot
 
 import (
+	"encoding/json"
+	"sort"
+	"strconv"
 	"testing"
 )
 
@@ -53,5 +56,28 @@ func TestCorrectionOfValidated(t *testing.T) {
 	}
 	if err := s.Validate(); err == nil {
 		t.Fatal("expected correction_of validation error")
+	}
+}
+
+func BenchmarkSort(b *testing.B) {
+	src := make([]Entry, 1000)
+	for i := range src {
+		src[i] = Entry{Product: "Codex", VersionDeclared: strconv.Itoa(999 - i)}
+	}
+	for _, legacy := range []bool{false, true} {
+		b.Run("legacy="+strconv.FormatBool(legacy), func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				data := append([]Entry(nil), src...)
+				if legacy {
+					sort.SliceStable(data, func(i, j int) bool {
+						x, _ := json.Marshal(data[i])
+						y, _ := json.Marshal(data[j])
+						return string(x) < string(y)
+					})
+				} else {
+					SortEntries(data)
+				}
+			}
+		})
 	}
 }

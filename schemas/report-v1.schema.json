@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "aadn-report/1"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataset_scope": {
+      "type": "string"
+    },
+    "contributions_accepted": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contributions_excluded": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contributions_active": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "imports_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "imports_accepted": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contributions_duplicate": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contributions_rejected": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "imports_conflict": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "total_observations": {
+      "type": [
+        "null",
+        "integer"
+      ],
+      "minimum": 0
+    },
+    "status": {
+      "type": "string"
+    },
+    "suppressed": {
+      "type": "boolean"
+    },
+    "suppression_reason": {
+      "type": "string"
+    },
+    "caveats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "category_counts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "coding_agent",
+              "orchestrator",
+              "general_agent",
+              "specialized_agent",
+              "hosted_external",
+              "related_tool",
+              "unknown"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "share_str": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "count",
+          "share_str"
+        ]
+      }
+    },
+    "period_breakdown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "contributions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observations": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "period",
+          "contributions",
+          "observations"
+        ]
+      }
+    },
+    "coverage_breakdown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "coverage": {
+            "enum": [
+              "complete_declared",
+              "partial",
+              "unknown"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "coverage",
+          "count"
+        ]
+      }
+    },
+    "environment_breakdown": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "desktop",
+          "server",
+          "cloud_declared",
+          "other",
+          "unknown"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "generated_at",
+    "dataset_scope",
+    "contributions_accepted",
+    "contributions_excluded",
+    "contributions_active",
+    "imports_total",
+    "imports_accepted",
+    "contributions_duplicate",
+    "contributions_rejected",
+    "imports_conflict",
+    "total_observations",
+    "status",
+    "suppressed",
+    "caveats"
+  ]
+}

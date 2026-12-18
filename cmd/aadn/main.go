@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -59,7 +60,7 @@ func run() error {
 		return cmdDelete(os.Args[2:])
 	default:
 		usage()
-		return errs.Invalid("unknown subcommand: " + os.Args[1])
+		return errs.Invalid("unknown subcommand: ")
 	}
 }
 
@@ -86,6 +87,7 @@ func mustWorkspace(dir string) error {
 func cmdInit(args []string) error {
 	fs := flag.NewFlagSet("init", flag.ContinueOnError)
 	ws := fs.String("workspace", "", "directorio de trabajo")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -126,6 +128,7 @@ func cmdObserve(args []string) error {
 	invPath := fs.String("inventory", "", "")
 	taxPath := fs.String("taxonomy", defaultTaxPath, "")
 	save := fs.Bool("save", false, "")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -179,6 +182,7 @@ func cmdCorrect(args []string) error {
 	product := fs.String("product", "", "")
 	category := fs.String("category", "", "")
 	exclude := fs.Bool("exclude", false, "exclude matching entry from new snapshot")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -203,30 +207,9 @@ func cmdCorrect(args []string) error {
 		return errs.IO("id", err)
 	}
 
-	out := []snapshot.Entry{}
-	matched := 0
-	for _, e := range orig.Entries {
-		if strings.EqualFold(e.Product, *product) {
-			matched++
-			if *exclude {
-				continue
-			}
-			e.ClassificationState = "user_corrected"
-			e.Category = *category
-		}
-		out = append(out, e)
-	}
-	if matched == 0 {
-		return errs.Invalid("no entry matches product: ")
-	}
-	corrected := snapshot.Snapshot{
-		Schema:            "aadn-snapshot/1",
-		CapturedAt:        orig.CapturedAt,
-		LocalSnapshotID:   newID,
-		TaxonomyVersion:   orig.TaxonomyVersion,
-		InventoryCoverage: orig.InventoryCoverage,
-		Entries:           out,
-		CorrectionOf:      orig.LocalSnapshotID,
+	corrected, err := application.Correct(orig, newID, *product, *category, *exclude)
+	if err != nil {
+		return err
 	}
 	path := filepath.Join(*ws, "snapshots", newID+".json")
 	if err := files.SaveAtomic(path, corrected); err != nil {
@@ -239,6 +222,7 @@ func cmdCorrect(args []string) error {
 func cmdHistory(args []string) error {
 	fs := flag.NewFlagSet("history", flag.ContinueOnError)
 	ws := fs.String("workspace", "", "")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -265,6 +249,7 @@ func cmdCompare(args []string) error {
 	ws := fs.String("workspace", "", "")
 	a := fs.String("a", "", "")
 	b := fs.String("b", "", "")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -292,6 +277,7 @@ func cmdCompare(args []string) error {
 func cmdReport(args []string) error {
 	fs := flag.NewFlagSet("report", flag.ContinueOnError)
 	p := fs.String("snapshot", "", "")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -314,6 +300,7 @@ func cmdContribute(args []string) error {
 	exclude := fs.String("exclude", "", "comma-separated categories")
 	out := fs.String("out", "", "output JSON file")
 
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -353,6 +340,7 @@ func cmdDelete(args []string) error {
 	ws := fs.String("workspace", "", "")
 	id := fs.String("snapshot", "", "")
 	yes := fs.Bool("yes", false, "")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}

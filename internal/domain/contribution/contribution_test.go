@@ -98,3 +98,34 @@ func TestPeriodMismatchDetection(t *testing.T) {
 		t.Fatal("timestamp leak")
 	}
 }
+
+func FuzzContribution(f *testing.F) {
+	c, _ := Build(mkSnap(map[string]int{"coding_agent": 1}, "2026-12-01T00:00:00Z"), "", nil)
+	b, _ := c.MarshalJSONIndent()
+	f.Add(b)
+	f.Add([]byte("{}"))
+	f.Fuzz(func(t *testing.T, data []byte) {
+		v, e := Unmarshal(data)
+		if e != nil {
+			return
+		}
+		encoded, e := v.MarshalJSONIndent()
+		if e != nil {
+			t.Fatal(e)
+		}
+		again, e := Unmarshal(encoded)
+		if e != nil || v.ContentFingerprint() != again.ContentFingerprint() {
+			t.Fatal("round trip")
+		}
+	})
+}
+func TestMalformed(t *testing.T) {
+	c, _ := Build(mkSnap(map[string]int{"coding_agent": 1}, "2026-12-01T00:00:00Z"), "", nil)
+	b, _ := c.MarshalJSONIndent()
+	for _, x := range []string{`"count":null`, `"Count":1`, `"count":1,"count":2`, `"count":1001`, `"count":1,"extra":2`, `"absent":0`} {
+		bad := bytes.Replace(b, []byte(`"count": 1`), []byte(x), 1)
+		if _, e := Unmarshal(bad); e == nil {
+			t.Fatal(x)
+		}
+	}
+}

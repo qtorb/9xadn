@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "aadn-contribution/1"
+    },
+    "contribution_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "taxonomy_version": {
+      "const": "0.1"
+    },
+    "coverage": {
+      "enum": [
+        "complete_declared",
+        "partial",
+        "unknown"
+      ]
+    },
+    "environment": {
+      "enum": [
+        "desktop",
+        "server",
+        "cloud_declared",
+        "other",
+        "unknown"
+      ]
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "coding_agent",
+              "orchestrator",
+              "general_agent",
+              "specialized_agent",
+              "hosted_external",
+              "related_tool",
+              "unknown"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        },
+        "required": [
+          "category",
+          "count"
+        ]
+      },
+      "maxItems": 7
+    }
+  },
+  "required": [
+    "schema",
+    "contribution_id",
+    "period",
+    "taxonomy_version",
+    "coverage",
+    "environment",
+    "categories"
+  ]
+}

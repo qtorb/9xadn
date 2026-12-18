@@ -1,0 +1,24 @@
+{
+  "schema": "aadn-report/1",
+  "generated_at": "2026-12-18T09:27:35Z",
+  "dataset_scope": "Aportaciones activas tras exclusiones. Operaciones de importación contabilizadas por separado.",
+  "contributions_accepted": 1,
+  "contributions_excluded": 0,
+  "contributions_active": 1,
+  "status": "reservado",
+  "total_observations": null,
+  "imports_total": 1,
+  "imports_accepted": 1,
+  "contributions_duplicate": 0,
+  "contributions_rejected": 0,
+  "imports_conflict": 0,
+  "suppressed": true,
+  "suppression_reason": "cohort has 1 accepted active contributions (\u003c 10); detailed breakdowns suppressed",
+  "caveats": [
+    "Datos procedentes de aportaciones voluntarias; no representan una estimación de la población mundial de agentes.",
+    "Un mismo participante puede producir varias contribuciones; contribution_id no equivale a persona o dispositivo único.",
+    "Capacidades declaradas no han sido verificadas por el prototipo.",
+    "Solo se muestran celdas con al menos diez aportaciones activas distintas. Las categorías cuentan únicamente aportaciones con recuento positivo. Los porcentajes usan todas las observaciones activas.",
+    "El umbral de cohorte pequeña reduce la exposición pero no garantiza anonimato matemático."
+  ]
+}

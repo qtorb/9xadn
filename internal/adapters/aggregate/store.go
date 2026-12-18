@@ -12,13 +12,9 @@ import (
 	"path/filepath"
 )
 
-type Workspace struct {
-	application.Observatory
-	Root string
-}
 type store string
 
-func NewWorkspace(root string) (*Workspace, error) {
+func Open(root string) (application.Repository, error) {
 	if e := files.Dir(root); e != nil {
 		return nil, e
 	}
@@ -31,10 +27,9 @@ func NewWorkspace(root string) (*Workspace, error) {
 			return nil, e
 		}
 	}
-	return &Workspace{application.Observatory{Store: store(filepath.Join(root, "contributions", "state.json")), Input: readContribution}, root}, nil
+	return store(filepath.Join(root, "contributions", "state.json")), nil
 }
-func (w *Workspace) ReportsDir() string { return filepath.Join(w.Root, "reports") }
-func readContribution(path string) (contribution.Contribution, error) {
+func ReadContribution(path string) (contribution.Contribution, error) {
 	b, e := files.Read(path, contribution.MaxBytes)
 	if e != nil {
 		return contribution.Contribution{}, e

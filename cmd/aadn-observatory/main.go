@@ -2,9 +2,11 @@ package main
 
 import (
 	"aadn/internal/adapters/files"
+	"aadn/internal/application"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"time"
@@ -41,7 +43,7 @@ func run() error {
 		return cmdExclude(os.Args[2:])
 	default:
 		usage()
-		return errs.Invalid("unknown subcommand: " + os.Args[1])
+		return errs.Invalid("unknown subcommand: ")
 	}
 }
 
@@ -56,6 +58,7 @@ func usage() {
 func cmdImport(args []string) error {
 	fs := flag.NewFlagSet("import", flag.ContinueOnError)
 	ws := fs.String("workspace", "", "")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -66,7 +69,7 @@ func cmdImport(args []string) error {
 	if len(files) == 0 {
 		return errs.Invalid("at least one contribution file required")
 	}
-	w, err := aggregate.NewWorkspace(*ws)
+	w, err := observatory(*ws)
 	if err != nil {
 		return err
 	}
@@ -87,13 +90,14 @@ func cmdReport(args []string) error {
 	ws := fs.String("workspace", "", "")
 	out := fs.String("out", "", "output file; if omitted, writes to reports/ with timestamp")
 	format := fs.String("format", "json", "json|html")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
 	if *ws == "" {
 		return errs.Invalid("--workspace required")
 	}
-	w, err := aggregate.NewWorkspace(*ws)
+	w, err := observatory(*ws)
 	if err != nil {
 		return err
 	}
@@ -115,7 +119,7 @@ func cmdReport(args []string) error {
 			return errs.IO("render html", err)
 		}
 	default:
-		return errs.Invalid("unknown format " + *format)
+		return errs.Invalid("unknown format ")
 	}
 
 	if *out == "" {
@@ -124,7 +128,7 @@ func cmdReport(args []string) error {
 		if *format == "html" {
 			ext = "html"
 		}
-		*out = filepath.Join(w.ReportsDir(), ts+"."+ext)
+		*out = filepath.Join(*ws, "reports", ts+"."+ext)
 	}
 	if err := files.Write(*out, data, false); err != nil {
 		return errs.IO("write report", err)
@@ -137,6 +141,7 @@ func cmdExclude(args []string) error {
 	fs := flag.NewFlagSet("exclude", flag.ContinueOnError)
 	ws := fs.String("workspace", "", "")
 	id := fs.String("id", "", "")
+	fs.SetOutput(io.Discard)
 	if err := fs.Parse(args); err != nil {
 		return errs.InvalidW("flags", err)
 	}
@@ -146,7 +151,7 @@ func cmdExclude(args []string) error {
 	if err := ids.Validate(*id); err != nil {
 		return errs.InvalidW("id", err)
 	}
-	w, err := aggregate.NewWorkspace(*ws)
+	w, err := observatory(*ws)
 	if err != nil {
 		return err
 	}
@@ -155,4 +160,9 @@ func cmdExclude(args []string) error {
 	}
 	fmt.Printf("excluida: %s\n", *id)
 	return nil
+}
+
+func observatory(dir string) (application.Observatory, error) {
+	repo, e := aggregate.Open(dir)
+	return application.Observatory{Store: repo, Input: aggregate.ReadContribution}, e
 }

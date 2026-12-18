@@ -1,0 +1,38 @@
+{
+  "schema": "aadn-snapshot/1",
+  "captured_at": "2026-12-18T09:27:35Z",
+  "local_snapshot_id": "21a2d72395e928c4b1232e1ef2048674",
+  "taxonomy_version": "0.1",
+  "inventory_coverage": "partial",
+  "entries": [
+    {
+      "product": "Codex",
+      "canonical_id": "codex",
+      "classification_state": "recognized",
+      "category": "coding_agent",
+      "version_declared": "1.0",
+      "capabilities_declared": {
+        "read": "unknown",
+        "write": "unknown",
+        "execute": "unknown",
+        "connectors": "unknown",
+        "supervision": "unknown",
+        "hosting": "unknown"
+      }
+    },
+    {
+      "product": "Synthetic \u003ctest\u003e",
+      "classification_state": "unclassified",
+      "category": "unknown",
+      "capabilities_declared": {
+        "read": "unknown",
+        "write": "unknown",
+        "execute": "unknown",
+        "connectors": "unknown",
+        "supervision": "unknown",
+        "hosting": "unknown"
+      }
+    }
+  ],
+  "integrity": "627d42f1ceee67d1c4c7cbba93a0d81c140815375198734ac3adf8773530c880"
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "aadn-contribution/1",
+  "contribution_id": "f357264df22a6d80448d4e204f7419ac",
+  "period": "2026-12",
+  "taxonomy_version": "0.1",
+  "coverage": "partial",
+  "environment": "unknown",
+  "categories": [
+    {
+      "category": "coding_agent",
+      "count": 1
+    },
+    {
+      "category": "unknown",
+      "count": 1
+    }
+  ]
+}

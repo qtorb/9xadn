@@ -53,11 +53,11 @@ func instanceFP(e snapshot.Entry) InstanceFP {
 		b, _ := json.Marshal(e.CapabilitiesDeclared)
 		capb = string(b)
 	}
-	raw := e.VersionDeclared + "|" + capb
+	raw := e.ClassificationState + "|" + e.Category + "|" + e.VersionDeclared + "|" + capb
 	sum := sha256.Sum256([]byte(raw))
 	return InstanceFP{
 		Version:     e.VersionDeclared,
-		Fingerprint: hex.EncodeToString(sum[:6]),
+		Fingerprint: hex.EncodeToString(sum[:]),
 	}
 }
 

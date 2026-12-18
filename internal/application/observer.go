@@ -6,6 +6,7 @@ import (
 	"aadn/internal/domain/snapshot"
 	"aadn/internal/domain/taxonomy"
 	"aadn/internal/errs"
+	"strings"
 )
 
 func Classify(inv inventory.Inventory, tax *taxonomy.Taxonomy) []snapshot.Entry {
@@ -40,4 +41,34 @@ func Contribute(s snapshot.Snapshot, env string, exclude []string, review func(s
 		return errs.Cancel("cancelado sin escritura")
 	}
 	return save(b)
+}
+
+func Correct(orig snapshot.Snapshot, newID, product, category string, exclude bool) (snapshot.Snapshot, error) {
+	out := []snapshot.Entry{}
+	matched := 0
+	for _, e := range orig.Entries {
+		if strings.EqualFold(e.Product, product) {
+			matched++
+			if exclude {
+				continue
+			}
+			e.ClassificationState = "user_corrected"
+			e.Category = category
+		}
+		out = append(out, e)
+	}
+	if matched == 0 {
+		return snapshot.Snapshot{}, errs.Invalid("producto ausente")
+	}
+	corrected := snapshot.Snapshot{
+		Schema:            "aadn-snapshot/1",
+		CapturedAt:        orig.CapturedAt,
+		LocalSnapshotID:   newID,
+		TaxonomyVersion:   orig.TaxonomyVersion,
+		InventoryCoverage: orig.InventoryCoverage,
+		Entries:           out,
+		CorrectionOf:      orig.LocalSnapshotID,
+	}
+
+	return corrected, nil
 }

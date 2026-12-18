@@ -42,18 +42,14 @@ type CategoryShare struct {
 }
 
 type CoverageShare struct {
-	Coverage   string `json:"coverage"`
-	Count      int    `json:"count"`
-	Suppressed bool   `json:"suppressed,omitempty"`
-	Reason     string `json:"reason,omitempty"`
+	Coverage string `json:"coverage"`
+	Count    int    `json:"count"`
 }
 
 type PeriodShare struct {
 	Period        string `json:"period"`
 	Contributions int    `json:"contributions"`
 	Observations  *int   `json:"observations"`
-	Suppressed    bool   `json:"suppressed,omitempty"`
-	Reason        string `json:"reason,omitempty"`
 }
 
 func Summarize(accepted []contribution.Contribution, excluded map[string]bool, generated string) Report {
@@ -70,7 +66,7 @@ func Summarize(accepted []contribution.Contribution, excluded map[string]bool, g
 	r := Report{
 		Schema:                "aadn-report/1",
 		GeneratedAt:           generated,
-		DatasetScope:          "contributions currently accepted in this workspace, minus exclusions; import-operation counts are tracked separately",
+		DatasetScope:          "Aportaciones activas tras exclusiones. Operaciones de importación contabilizadas por separado.",
 		ContributionsAccepted: len(accepted),
 		ContributionsExcluded: excludedCount,
 		ContributionsActive:   len(active),
@@ -78,6 +74,7 @@ func Summarize(accepted []contribution.Contribution, excluded map[string]bool, g
 			"Datos procedentes de aportaciones voluntarias; no representan una estimación de la población mundial de agentes.",
 			"Un mismo participante puede producir varias contribuciones; contribution_id no equivale a persona o dispositivo único.",
 			"Capacidades declaradas no han sido verificadas por el prototipo.",
+			"Solo se muestran celdas con al menos diez aportaciones activas distintas. Las categorías cuentan únicamente aportaciones con recuento positivo. Los porcentajes usan todas las observaciones activas.",
 			"El umbral de cohorte pequeña reduce la exposición pero no garantiza anonimato matemático.",
 		},
 	}
@@ -104,7 +101,9 @@ func Summarize(accepted []contribution.Contribution, excluded map[string]bool, g
 			periodObs[c.Period] += cc.Count
 		}
 	}
-	if total == 0 {
+	if len(active) < SmallCohortThreshold {
+		r.Status = "reservado"
+	} else if total == 0 {
 		r.Status = "sin datos"
 	} else {
 		r.Status = "datos disponibles"
