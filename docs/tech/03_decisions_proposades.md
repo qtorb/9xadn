@@ -2,26 +2,26 @@
 
 18/12/2026 · CTO (Claude) · Totes en estat **Proposada**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
 
-Numeració a partir de D15, la primera lliure al registre.
+Cada rol numera les seves decisions amb el seu prefix; les del CTO són CTO1, CTO2…
 
 Resum per decidir ràpid:
 
 | ID | Pregunta | Recomanació | Bloqueja |
 |---|---|---|---|
-| [D15](#d15) | Quin graf fa servir el motor? | Wikidata per saltar, Wikipedia per mostrar | Encàrrec 01 no; sprint sí |
-| [D16](#d16) | Com accedeix a les fonts? | Fixture ara; directe amb gravació per a l'sprint | Sprint dia 3 |
-| [D17](#d17) | On s'executa el Xen durant els 7 dies? | CLI local al teu ordinador | Sprint dia 4 |
-| [D18](#d18) | Com es guarda i s'exporta la trajectòria? | Diari + observacions, `.9x` v2 amb blocs | Sprint dia 2 |
-| [D19](#d19) | Què passa amb la PWA i el contracte v1? | Conviuen; v1 congelat | No |
-| [D20](#d20) | Qui converteix la curiositat en entitat? | La persona tria entre candidats; queda registrat | Sprint dia 3 |
-| [D21](#d21) | Quin paper té la IA? | Cap a l'sprint; després només redacció | No |
-| [D22](#d22) | Què fem amb el material del sistema immunitari? | Arxivar-lo i actualitzar README i AGENTS | No |
-| [D23](#d23) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 consultes, ≤ 1 troballa | Sprint dia 4 |
+| [CTO1](#cto1) | Quin graf fa servir el motor? | Wikidata per saltar, Wikipedia per mostrar | Encàrrec 01 no; sprint sí |
+| [CTO2](#cto2) | Com accedeix a les fonts? | Fixture ara; directe amb gravació per a l'sprint | Sprint dia 3 |
+| [CTO3](#cto3) | On s'executa el Xen durant els 7 dies? | CLI local al teu ordinador | Sprint dia 4 |
+| [CTO4](#cto4) | Com es guarda i s'exporta la trajectòria? | Diari + observacions, `.9x` v2 amb blocs | Sprint dia 2 |
+| [CTO5](#cto5) | Què passa amb la PWA i el contracte v1? | Conviuen; v1 congelat | No |
+| [CTO6](#cto6) | Qui converteix la curiositat en entitat? | La persona tria entre candidats; queda registrat | Sprint dia 3 |
+| [CTO7](#cto7) | Quin paper té la IA? | Cap a l'sprint; després només redacció | No |
+| [CTO8](#cto8) | Què fem amb el material del sistema immunitari? | Arxivar-lo i actualitzar README i AGENTS | No |
+| [CTO9](#cto9) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
 
 ---
 
-<a id="d15"></a>
-## D15 · Graf del motor d'exploració
+<a id="cto1"></a>
+## CTO1 · Graf del motor d'exploració
 
 **Context.** El motor necessita saltar entre temes amb un motiu explicable. D11 parla de Wikipedia i Wikidata.
 
@@ -37,8 +37,8 @@ Resum per decidir ràpid:
 
 ---
 
-<a id="d16"></a>
-## D16 · Accés a les fonts (primera xarxa del prototip)
+<a id="cto2"></a>
+## CTO2 · Accés a les fonts (primera xarxa del prototip)
 
 **Context.** AGENTS.md prohibeix introduir xarxa sense disseny aprovat. El [disseny](02_motor_exploracio.md#6-fronteres-de-confiança-i-límits) és al document 02.
 
@@ -48,14 +48,14 @@ Resum per decidir ràpid:
 | B · Consulta en directe amb gravació (record-replay) | Exploració real i reproductibilitat. Només surten QID | Primera xarxa del projecte: cal User-Agent, límits i revisió de la política d'ús de Wikimedia vigent |
 | C · Abocament (dump) complet de Wikidata | Sense dependència d'API | >100 GB. Impossible en mòbil i desproporcionat per a l'sprint |
 
-**Recomanació: A per a l'encàrrec 01, B per a l'sprint.** Concretament: aprovar que `source/wikidata` faci peticions de lectura anònimes, en sèrie, amb pressupost (D23), només a `www.wikidata.org` i `*.wikipedia.org`, executades al CLI local (D17). Cap altre host.
+**Recomanació: A per a l'encàrrec 01, B per a l'sprint.** Concretament: aprovar que `source/wikidata` faci peticions de lectura anònimes, en sèrie, amb pressupost (CTO9), només a `www.wikidata.org` (`wbgetentities` i la cerca `haswbstatement` per als enllaços entrants, [02 §3.7](02_motor_exploracio.md#37-enllaços-entrants)) i `*.wikipedia.org`, executades al CLI local (CTO3). Cap altre host; el servei SPARQL (`query.wikidata.org`) queda fora.
 
 **Condició per revisar.** Si Wikimedia exigeix autenticació o canvia els límits, tornem a A amb fixtures més grans.
 
 ---
 
-<a id="d17"></a>
-## D17 · On s'executa el Xen durant l'sprint de 7 dies
+<a id="cto3"></a>
+## CTO3 · On s'executa el Xen durant l'sprint de 7 dies
 
 **Context.** Una PWA no explora amb el mòbil adormit (el sincronitzat periòdic en segon pla no és fiable i iOS no el suporta). El context de l'Advisor demana començar sense VPS.
 
@@ -69,8 +69,8 @@ Resum per decidir ràpid:
 
 ---
 
-<a id="d18"></a>
-## D18 · Emmagatzematge i còpia de la trajectòria
+<a id="cto4"></a>
+## CTO4 · Emmagatzematge i còpia de la trajectòria
 
 **Context.** El `.9x` actual (`9X01`) porta un sol JSON de fins a 1 MB. Una trajectòria d'un any amb observacions pot fer 10–25 MB.
 
@@ -84,8 +84,8 @@ Resum per decidir ràpid:
 
 ---
 
-<a id="d19"></a>
-## D19 · Convivència amb la PWA i el contracte Life v1
+<a id="cto5"></a>
+## CTO5 · Convivència amb la PWA i el contracte Life v1
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -96,8 +96,8 @@ Resum per decidir ràpid:
 
 ---
 
-<a id="d20"></a>
-## D20 · De la curiositat literal a l'entitat inicial
+<a id="cto6"></a>
+## CTO6 · De la curiositat literal a l'entitat inicial
 
 **Context.** El pla de recerca adverteix que qui tradueix la curiositat a una entitat pot fer la part «intel·ligent» i inflar el mèrit del motor.
 
@@ -111,8 +111,8 @@ Resum per decidir ràpid:
 
 ---
 
-<a id="d21"></a>
-## D21 · Paper de la IA
+<a id="cto7"></a>
+## CTO7 · Paper de la IA
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -123,8 +123,8 @@ Resum per decidir ràpid:
 
 ---
 
-<a id="d22"></a>
-## D22 · Restes del «sistema immunitari»
+<a id="cto8"></a>
+## CTO8 · Restes del «sistema immunitari»
 
 Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sistema-immunitari).
 
@@ -138,12 +138,12 @@ Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sist
 
 ---
 
-<a id="d23"></a>
-## D23 · Ritme, pressupost i límits del Xen a l'sprint
+<a id="cto9"></a>
+## CTO9 · Ritme, pressupost i límits del Xen a l'sprint
 
 | Opció | Pros | Contres |
 |---|---|---|
-| A · 1 cicle al dia, ≤ 60 consultes per cicle, ≤ 12 passos, ≤ 1 troballa per cicle, silenci permès | Poques troballes i bones, coherent amb el lliurament 01. Càrrega mínima a Wikimedia | Pocs punts de dades en 7 dies (≤ 7 troballes) |
+| A · 1 cicle al dia, ≤ 60 peticions HTTP per cicle (unes 4 per pas, comptant els enllaços entrants), ≤ 12 passos, ≤ 1 troballa per cicle, silenci permès | Poques troballes i bones, coherent amb el lliurament 01. Càrrega mínima a Wikimedia | Pocs punts de dades en 7 dies (≤ 7 troballes) |
 | B · 3 cicles al dia | Més dades | Més soroll i més càrrega; la persona del pilot no ho voldria |
 | C · Configurable sense límit | Flexible | Sense límit no hi ha autonomia acotada (AGENTS.md) |
 

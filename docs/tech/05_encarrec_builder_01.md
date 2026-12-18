@@ -6,18 +6,18 @@ Disseny de referència: [02 · Motor d'exploració oberta](02_motor_exploracio.m
 
 ## Objectiu
 
-Un paquet Go pur `explore/` que, donat un graf fixture, una àncora, un ADN i una llavor, fa un cicle de fins a 12 passos i retorna un diari de trajectòria **determinista, explicable i validat**. És el primer increment (B1) de l'[sprint](04_sprint_autonomia_7_dies.md).
+Un paquet Go pur `explore/` que, donat un graf fixture, una àncora, un ADN i una llavor (`Seed`), fa un cicle de fins a 12 passos i retorna un diari de trajectòria **determinista, explicable i validat**. És el primer increment (B1) de l'[sprint](04_sprint_autonomia_7_dies.md).
 
 ## Abast
 
 **Dins:**
 
-1. `explore/types.go` · Tipus del contracte `Trajectory` v1, `Event`, `Score`, `Anchor`, `Engine`, `Observation`, `Edge`, tal com són al [02 §4](02_motor_exploracio.md#4-model-de-dades-de-la-trajectòria). Pots ajustar noms de camps si ho justifiques a la PR.
-2. `explore/rules.go` · Taula de regles v1 com a dades: llista blanca de propietats amb tipus i pes, llista de hubs, llindars de pas i de troballa, sostre de grau, correspondència ADN → pesos. `RulesHash()` = SHA-256 de la serialització canònica.
+1. `explore/types.go` · Tipus del contracte `Trajectory` v1 (amb el camp `Seed uint64` i `Observation.In`), `Event`, `Score`, `Anchor`, `Engine`, `Observation`, `Edge`, tal com són al [02 §4](02_motor_exploracio.md#4-model-de-dades-de-la-trajectòria). Pots ajustar noms de camps si ho justifiques a la PR.
+2. `explore/rules.go` · Taula de regles v1 com a dades: llista blanca de propietats amb tipus i pes, llista de hubs, constants (`CapGrau`, `DistMin`, `EntrantsMax`, llengües) i la **correspondència ADN → pesos i llindars exactament com és al [02 §3.6](02_motor_exploracio.md#36-correspondència-adn--pesos-i-llindars)**, amb els tres ADN de referència. No la canviïs: si una prova falla per culpa seva, deixa-ho escrit a la PR i la revisaré. `RulesHash()` = SHA-256 de la serialització canònica. També `DefaultSeed(xenID string) uint64` = 8 primers bytes de SHA-256(XenID), big-endian, només per al runner.
 3. `explore/source.go` · Interfície `Source { Get(qid string) (Observation, error) }`. Cap implementació de xarxa.
-4. `explore/engine.go` · `Cycle(t Trajectory, src Source, day, cycle, budget int) (Trajectory, error)` que afegeix esdeveniments al diari. Internament: `Replay`, `Need`, candidats, porta de qualitat, puntuació entera, desempat PCG (`math/rand/v2`, llavor derivada de `XenID` i `Seq`), accions `pas`, `troballa`, `torna`, `sense_troballa`, `font_fallida`.
+4. `explore/engine.go` · `Cycle(t Trajectory, src Source, day, cycle, budget int) (Trajectory, error)` que afegeix esdeveniments al diari. Internament: `Replay`, `Need`, candidats, porta de qualitat, puntuació entera, ordenació estable i desempat PCG (`math/rand/v2`, `NewPCG(t.Seed, uint64(seq))`, tal com és al [02 §3.3](02_motor_exploracio.md#33-puntuació)). `Cycle` **no** deriva la llavor del `XenID`: llegeix `t.Seed`. Fa servir tant les arestes sortints (`Edges`) com les entrants (`In`) de cada observació, accions `pas`, `troballa`, `torna`, `sense_troballa`, `font_fallida`.
 5. `explore/replay.go` · `Parse(raw []byte) (Trajectory, State, error)` amb `DisallowUnknownFields`, límits (≤ 4 MB, ≤ 20.000 esdeveniments, QID i PID amb regex), comprovació que `Seq` és consecutiu i que `RulesHash` coincideix.
-6. `explore/testdata/graph/synthetic-v1.json` · Graf sintètic **fet a mà i etiquetat com a sintètic**, ~300 nodes amb QID ficticis (`Q900000…`), tres regions temàtiques, hubs, una desambiguació, una llista, un cicle, un node sense article i una zona sense cap node que compleixi la condició de troballa.
+6. `explore/testdata/graph/synthetic-v1.json` · Graf sintètic **fet a mà i etiquetat com a sintètic**, ~300 nodes amb QID ficticis (`Q900000…`), arestes sortints i entrants explícites amb la seva propietat, tres regions temàtiques, hubs, una desambiguació, una llista, un cicle, un node sense article i una zona sense cap node que compleixi la condició de troballa.
 7. `explore/fixture.go` (o `source/fixture`) · Source que llegeix el JSON anterior. Pot fallar a demanda per a les proves.
 8. Fila nova a VERIFICATION.md i entrada al CI (`go test -race ./explore/...` i fuzz de 5 s).
 
@@ -28,21 +28,23 @@ Un paquet Go pur `explore/` que, donat un graf fixture, una àncora, un ADN i un
 | # | Criteri |
 |---|---|
 | A1 | `go vet ./...`, `go test -race ./...` i `govulncheck ./...` passen amb Go 1.26.12 o posterior. Cap dependència nova fora de la biblioteca estàndard |
-| A2 | **Determinisme:** dues execucions amb el mateix fixture, àncora, ADN, llavor i regles produeixen el mateix JSON byte a byte |
+| A2 | **Determinisme:** dues execucions amb el mateix fixture, àncora, ADN, `Seed` i regles produeixen el mateix JSON byte a byte. Amb dues `Seed` diferents i un fixture amb empats, els diaris difereixen (la llavor es fa servir de debò) |
 | A3 | **Represa:** executar 3 cicles seguits = executar 1 cicle, serialitzar, `Parse`, i executar-ne 2 més (byte a byte) |
-| A4 | **Porta:** en 1.000 cicles amb llavors 1–1.000 sobre el fixture, cap `pas` cap a un hub, llista, desambiguació, node del camí actual o node sense etiqueta |
+| A4 | **Porta:** en 1.000 cicles amb `Seed` 1–1.000 i el mateix `XenID` sobre el fixture, cap `pas` cap a un hub, llista, desambiguació, node del camí actual o node sense etiqueta |
 | A5 | **Explicació:** tot `pas` té `From`, `To`, `Via` de la llista blanca, `Score` complet amb suma correcta i `Cands ≥ 1`. Tota `troballa` té un camí que es pot reconstruir des de l'àncora només amb esdeveniments anteriors |
 | A6 | **Silenci honest:** amb l'àncora a la zona sense troballes, el cicle acaba amb `sense_troballa` i zero troballes |
 | A7 | **Font fallida:** si la Source falla al pas *k*, el cicle acaba amb `font_fallida` (amb QID i error), els esdeveniments 1…*k*−1 queden intactes i no hi ha cap `sense_troballa` en aquell cicle |
 | A8 | **Pressupost:** el nombre de crides a `Source.Get` d'un cicle mai supera `budget`; si s'esgota, el cicle acaba amb `sense_troballa` (no amb error) |
-| A9 | **Predisposició:** amb els dos ADN d'E3 (Aprofundir i Desviar-se) sobre 30 llavors, la distància mitjana a l'àncora de Desviar-se és més gran que la d'Aprofundir en ≥ 25 de 30. És un test de sanitat, no l'experiment E3 |
+| A9 | **Predisposició:** amb els dos ADN d'E3 (Aprofundir i Desviar-se) amb els ADN del 02 §3.6 i `Seed` 1–30, la distància mitjana a l'àncora de Desviar-se és més gran que la d'Aprofundir en ≥ 25 de 30. És un test de sanitat, no l'experiment E3 |
 | A10 | **Validació:** `Parse` rebutja JSON amb camps desconeguts, `Seq` no consecutiu, QID/PID mal formats, `RulesHash` diferent, mida o recompte per sobre del límit |
 | A11 | **Robustesa:** `FuzzParse` i `FuzzObservation` corren 5 s al CI sense pànic |
 | A12 | Cap valor màgic dins `engine.go`: tots els pesos i llindars viuen a `rules.go` |
+| A13 | **Correspondència ADN:** un test de taula comprova cada fórmula del 02 §3.6 als extrems (ADN tot 0 i tot 100) i als tres ADN de referència, inclosos `w_rel = 74` i `w_nov = 32` per a Aprofundir |
+| A14 | **Entrants:** al fixture, almenys un `pas` amb `Dir = -1`; i un candidat entrant que no té cap declaració cap al node actual es descarta sense error |
 
 ## Proves que s'esperen
 
-`explore/engine_test.go` amb `TestDeterminism` (A2), `TestResume` (A3), `TestGate` (A4), `TestExplanation` (A5), `TestSilence` (A6), `TestSourceFailure` (A7), `TestBudget` (A8), `TestPredisposition` (A9). `explore/replay_test.go` amb `TestReject` (A10) i els dos fuzz (A11). Tots amb el fixture sintètic.
+`explore/engine_test.go` amb `TestDeterminism` (A2), `TestResume` (A3), `TestGate` (A4), `TestExplanation` (A5), `TestSilence` (A6), `TestSourceFailure` (A7), `TestBudget` (A8), `TestPredisposition` (A9), `TestDNAMapping` (A13) i `TestIncoming` (A14). `explore/replay_test.go` amb `TestReject` (A10) i els dos fuzz (A11). Tots amb el fixture sintètic.
 
 ## Lliurament
 
