@@ -4,12 +4,13 @@
 <title>Xen · Un any virtual</title>
 <style>
 body{max-width:920px;margin:auto;padding:5vw;background:#091621;color:#ecf5f2;font:16px/1.5 system-ui}small,b{color:#86e5c4}h1{font-size:clamp(34px,6vw,65px);letter-spacing:-.05em;margin:8px 0}p{color:#bdcfda}section{border:1px solid #335064;border-radius:20px;padding:18px;margin:12px 0;background:#112433}input,svg,table{width:100%;accent-color:#86e5c4}button,select{background:#96e9cb;color:#091621;border:0;border-radius:12px;font:inherit;padding:10px;margin:3px}td,th{text-align:right;border-bottom:1px solid #345164;padding:5px}td:first-child,th:first-child{text-align:left}strong{color:#f4ba78}summary{cursor:pointer}h2{font-size:21px}#controls{position:sticky;top:0;background:#091621;padding:8px 0;z-index:1}
+@media(max-width:540px){section{padding:10px}table{table-layout:fixed;font-size:13px;border-spacing:0}td{padding:5px 2px;overflow-wrap:anywhere}#land td:nth-child(2){width:29%}#scores td:first-child{width:50%}#controls{position:static}select{max-width:100%}}
 </style>
 <small>9XADN　 /　 XEN LAB　 ·　 SIMULACIÓ LOCAL</small>
-<h1>Un Xen, dues trajectòries</h1>
-<p>Mateix ADN i 100 crèdits al dia. El Xen ajusta els interessos segons els resultats. El control els manté fixos. L’hàbitat canvia cada 60 dies.</p>
+<h1>Com decideix el Xen?</h1>
+<p>Mateix ADN i 100 unitats de cost al dia. El Xen ajusta els interessos segons els resultats. El control els manté fixos. L’hàbitat canvia cada 60 dies.</p>
 <div id="controls"><div id="clock"></div><input id="time" type="range" min="1" aria-label="Moment virtual">
-<button id="play">Reprodueix</button><select id="speed" aria-label="Velocitat"><option value="1">Torn a torn</option><option value="8" selected>Dia a dia</option><option value="56">Setmana a setmana</option></select>
+<button id="play">Reprodueix</button><select id="speed" aria-label="Velocitat"><option value="1">Decisió a decisió</option><option value="8" selected>Dia a dia</option><option value="56">Setmana a setmana</option></select>
 <button id="end">Final</button></div>
 <section><h2>Troballes processades · <b>Xen</b> / <strong>Control</strong></h2>
 <svg id="plot" viewBox="0 0 720 160" aria-label="Evolució acumulada"></svg><table id="compare"></table></section>
@@ -19,7 +20,7 @@ body{max-width:920px;margin:auto;padding:5vw;background:#091621;color:#ecf5f2;fo
 <table id="land"></table>
 <details><summary>Audita les deu alternatives i els sis impulsos</summary><p id="drives"></p><table id="scores"></table></details>
 </section>
-<p>Les troballes són esdeveniments sintètics. Processar-ne una consumeix un torn i un cost fix. La trobada social és simulada. Els crèdits sobrants caduquen cada dia. Cap connexió externa ni IA generativa.</p>
+<p>Aquest banc de proves mesura com es reparteix un pressupost entre fonts de rendiment variable. Les troballes són esdeveniments sintètics. Processar-ne una consumeix un interval i un cost fix. La trobada social és simulada. Els unitats sobrants caduquen cada dia. Cap connexió externa ni IA generativa.</p>
 <script type="application/json" id="data">{{.}}</script><script>
 const runs=JSON.parse(document.getElementById("data").textContent), el=id=>document.getElementById(id), time=el('time'), n=runs[0].Log.length;
 const places=['Bosc','Oceà','Cosmos'], names=['Explora el bosc','Explora l’oceà','Explora el cosmos','Investiga el bosc','Investiga l’oceà','Investiga el cosmos','Trobada social','Consolida la memòria','Abandona una pista','Descansa'];
@@ -28,14 +29,14 @@ const table=(id,head,rows)=>el(id).innerHTML=[head,...rows].map(r=>'<tr>'+r.map(
 const peak=Math.max(1,...runs.map(r=>r.Log[n-1].After.Confirmed))
 function draw(){
  const i=+time.value-1, steps=runs.map(r=>r.Log[i]),e=steps[+el('arm').value],s=e.After,a=e.Action;
- el('clock').textContent='Dia '+s.Day+' / '+n/8+'　·　Torn '+s.Tick+' de 8';
+ el('clock').textContent='Dia '+s.Day+' / '+n/8+'　·　Decisió '+s.Tick+' de 8';
  el('plot').innerHTML=runs.map((r,j)=>'<polyline fill="none" stroke="'+['#86e5c4','#f4ba78'][j]+'" stroke-width="3" points="'+r.Log.slice(0,i+1).filter((_,k)=>k%8===7||k===i).map(t=>((t.After.Day-1)*8+t.After.Tick)*720/n+','+(158-t.After.Confirmed*155/peak)).join(' ')+'"/>').join('');
  table('compare',['Acumulat','Xen','Control'],[['Troballes','Findings'],['Processades','Confirmed'],['Abandonades','Dropped'],['Arxivades','Archived'],['Despesa','Spent']].map(([label,key])=>[label,...steps.map(x=>x.After[key])]));
- el('action').textContent=names[a]+' · '+e.Cost[a]+' crèdits';
- el('reason').textContent='Millor puntuació disponible: '+e.Scores[a]+'. Saldo: '+s.Balance+'. '+(a<3?(s.Findings>e.Before.Findings?'Pista nova.':'Sense resultats.'):'');
- table('land',['Territori','Rendiment','Interès','Pendents'],places.map((v,k)=>[v,e.Yield[k]+'%',e.Before.Interest[k]+' → '+s.Interest[k],s.Pending[k]]));
+ el('action').textContent=names[a]+' · '+e.Cost[a]+' unitats';
+ el('reason').textContent='Prioritat calculada: '+e.Scores[a]+'. Pressupost restant: '+s.Balance+'. '+(a<3?(s.Findings>e.Before.Findings?'Pista nova.':'Sense resultats.'):'');
+ table('land',['Territori','Taxa','Interès','En cua'],places.map((v,k)=>[v,e.Yield[k]+'%',e.Before.Interest[k]+' → '+s.Interest[k],s.Pending[k]]));
  el('drives').textContent=['Curiositat','Novetat','Socialització','Memòria','Resolució','Descans'].map((v,k)=>v+' '+e.Before.Drives[k]).join(' · ');
- table('scores',['Acció','Cost','Punts'],names.map((v,k)=>[(k===a?'✓ ':'')+v,e.Cost[k],e.Scores[k]===-1?'—':e.Scores[k]]))
+ table('scores',['Acció','Cost','Prioritat'],names.map((v,k)=>[(k===a?'✓ ':'')+v,e.Cost[k],e.Scores[k]===-1?'—':e.Scores[k]]))
 }
 let timer;function stop(){clearInterval(timer);timer=null;el('play').textContent='Reprodueix'}
 el('play').onclick=()=>{if(timer)return stop();if(+time.value===n)time.value=1;draw();el('play').textContent='Pausa';timer=setInterval(()=>{time.value=+time.value+(+el('speed').value);draw();if(+time.value===n)stop()},180)}

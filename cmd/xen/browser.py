@@ -5,7 +5,7 @@ import sys
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
-    for width in (360, 1366):
+    for width in (320, 360, 1366):
         p = browser.new_page(viewport={"width": width, "height": 800})
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
