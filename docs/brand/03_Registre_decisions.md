@@ -10,7 +10,10 @@ Document viu que manté la direcció del projecte a Claude. Una proposta passa a
 | D04 | Directriu | Identitat portable, nucli determinista, IA voluntària i substituïble | Albert |
 | D05 | Directriu | Wireframes revisats abans de detallar la UX/UI. Separar disseny i construcció | Albert |
 | D06 v1 | Rebutjada (18/12/2026) | Proposta: vigilar una cosa pràctica que canvia. Substituïda per D06 v2 | Albert · [lliurament v0.1](lliuraments/01_enquadrament_v0.1.md) |
-| D06 v2 | Pendent | Proposta: curiositat oberta com a entrada; trajectòria mesurada al pilot llarg | Decideix Albert · [lliurament v0.2](lliuraments/01_enquadrament_v0.2.md) |
+| D06 v2 | Aprovada (18/12/2026) | «Aprovo la D06 v2 com a orientació de descobriment, amb la curiositat oberta com a porta d’entrada i la trajectòria intel·lectual singular com a hipòtesi de permanència.» | Albert · [lliurament v0.2](lliuraments/01_enquadrament_v0.2.md) |
+| D11 | Directriu (18/12/2026) | «Mantinc el nucli determinista sense IA generativa com a primera opció experimental.» Codex considera viable explorar relacions estructurades de Wikipedia i Wikidata, pendent de demostrar-ne la qualitat | Albert · viabilitat: Codex |
+| D12 | Directriu (18/12/2026) | «Mantinguem separades la validació del valor de les descobertes i la validació de l’autonomia tecnològica.» El pla ha d’incloure comparativa cega entre procedències, observació de comportaments reals i experiment de divergència entre dos Xens | Albert · [pla de recerca](lliuraments/02_recerca/README.md) |
+| D13 | Directriu (18/12/2026) | «Encara no avancem a la UI definitiva.» Els materials de prova són estímuls neutres, no proposta d’interfície | Albert |
 | D07 | Pendent | Grafia comercial, ús de Xen i revisió de disponibilitat | Decideix Albert amb assessorament especialitzat |
 | D08 | Pendent | Promesa, modalitat inicial i límits de l’experiència pilot | Decideix Albert |
 | D09 | Pendent | Prioritat de la primera vista i direcció de wireframes | Decideix Albert |
