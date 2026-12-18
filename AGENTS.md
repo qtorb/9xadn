@@ -1,52 +1,33 @@
 # AGENTS.md — 9xadn
 
-## Autoridad y objetivo
+## Autoridad, posición y roles
 
-Albert Garcia Pujadas dirige el producto y aprueba cambios de alcance, prioridades, privacidad, lanzamiento y licencia. La fuente de verdad técnica reside en el repositorio. Consulta primero README.md, docs/VISION.md, docs/SPECIFICATION.md, docs/ARCHITECTURE.md, docs/THREAT_MODEL.md y SECURITY.md. Para la incorporación de código, consulta también docs/TECHNICAL_REVIEW.md y docs/BRIEF_CODEX.md. Si detectas contradicciones, registra la decisión pendiente y no amplíes el alcance unilateralmente.
+Albert Garcia Pujadas dirige el producto y aprueba prioridades, alcance, privacidad, licencia y lanzamiento. 9xadn es un proyecto open-source de inmunidad colectiva para agentes de IA, en validación.
 
-## Alcance obligatorio
+Leer README.md, docs/VISION.md, docs/BRIEF_QWEN.md, docs/BRIEF_GTM.md y docs/BRIEF_CODEX.md. La especificación v0.2 y la arquitectura anterior son antecedentes, no requisitos para empezar a construir el nuevo producto.
 
-La implementación v0.1.0-alpha (especificación v0.2) es un observador local de inventarios elegidos expresamente por el participante, con clasificación determinista, instantáneas, exportación voluntaria revisada y agregación fuera de línea.
+- Qwen: diseñador técnico, propone alternativas y contratos; no se autoaprueba la implementación.
+- GTM: investigador independiente de mercado, valida propuesta de valor y recomienda segmento, posicionamiento y canales.
+- Codex: constructor y verificador; inicia implementación solo con alcance escrito y diseño aprobado por Albert.
+- ChatGPT: consolida revisiones y decisiones.
 
-- No escanear dispositivos, procesos, redes o archivos ajenos a la entrada seleccionada.
-- No introducir propagación entre equipos, instalaciones remotas, autoarranque, servicios ocultos, técnicas de elusión ni ejecución remota.
-- No incorporar conexiones a red, telemetría silenciosa ni transmisiones automáticas.
-- Nunca solicitar, recoger o incluir secretos, credenciales, conversaciones o contenidos personales.
-- No ejecutar archivos de inventario, contribución o taxonomía como código.
-- Mantener la revisión y confirmación de las aportaciones; no crear flags o modos que las eludan.
-- No reutilizar código externo de RosmarOps hasta comprobar permiso y compatibilidad de licencia.
+## Límites no negociables
 
-## Requisitos arquitectónicos y de seguridad
+- Open source como objetivo de distribución; esperar aprobación de la licencia antes de distribución pública.
+- Participación explícita de personas u organizaciones autorizadas.
+- Fuentes públicas legítimas y aportaciones voluntarias, minimizadas y expresamente revisadas. No escanear equipos de terceros ni acceder a sus archivos o redes.
+- No replicar binarios entre equipos, no instalar remotamente, no ocultar la ejecución, no eludir protección, no crear canales de mando o ejecución remota.
+- No recoger credenciales, conversaciones, información personal innecesaria ni identificadores ocultos.
+- No ejecutar las señales recibidas como código ni automatizar acciones en agentes o dispositivos de participantes. Los avisos son información defensiva; el propietario decide.
+- El consentimiento auténtico del participante no puede sustituirse por un simple handshake entre programas.
+- No presentar una hipótesis de red o una metáfora de inmunidad como protección demostrada.
 
-- Adoptar arquitectura hexagonal: el dominio no importa infraestructura, adaptadores, CLI, sistema de archivos ni red. Los casos de uso dependen de interfaces pequeñas cuando son necesarias; los adaptadores implementan los puertos. El ensamblaje reside en cmd/.
-- Mantener la clasificación, comparación y agregación como lógica determinista comprobable. No construir marcos genéricos innecesarios.
-- Aplicar validación estricta, límites de entrada y mínimo privilegio; tratar las entradas como datos no confiables.
-- La CI debe fallar ante cualquier fallo obligatorio; prohibido ocultar errores con `|| true`, resultados ficticios o excepciones no justificadas. Registrar las omisiones.
-- Proteger el repositorio y las credenciales de CI; no utilizar datos privados como fixtures. Revisar dependencias y analizar secretos y vulnerabilidades antes de publicación.
-- Cada decisión de arquitectura significativa debe quedar en un ADR, con contexto, alternativas y consecuencias.
-- La hipótesis de autoreplicabilidad permanece estratégica y fuera del alcance de implementación de esta versión. No convertirla en tareas de propagación, exploración lateral o instalación sin autorización.
+## Arquitectura y seguridad
 
-## Flujo de construcción
+Mantener Go como propuesta inicial, arquitectura hexagonal, dominio independiente y desarrollo seguro. Evitar microservicios e infraestructura prematura. Cambios de alcance y conectividad requieren aprobación y modelo de amenazas actualizado. No introducir red en un prototipo sin definición y revisión del diseño aprobado; una primera prueba puede realizarse con archivos seleccionados y publicación explícita.
 
-1. Crear ramas de trabajo pequeñas y utilizar pull requests para cambios de implementación.
-2. Mantener el contrato de datos versionado. Documentar cambios incompatibles.
-3. Probar primero con fixtures sintéticos etiquetados; las aportaciones reales requieren participantes voluntarios.
-4. Ejecutar compilación, análisis estático, pruebas unitarias e integración en un entorno autorizado y aislado.
-5. Registrar cada prueba como passed, failed, blocked o not_run, con evidencia y condiciones.
-6. No presentar estimaciones de memoria, rendimiento o tamaño como mediciones.
-7. No incorporar datos reales de participantes al historial de Git ni a logs.
-8. No realizar acciones irreversibles o publicaciones sin la autorización del propietario.
+## Construcción
 
-## Prioridad de ingeniería
+Trabajar en ramas, PR, revisión y CI bloqueante. Probar con fixtures sintéticos etiquetados y colaboraciones reales voluntarias; no añadir datos privados a Git ni logs. Mantener registros de decisiones y VERIFICATION.md con estados passed, failed, blocked o not_run. No afirmar rendimientos o seguridad que no hayan sido medidos y revisados.
 
-Materializar el código H0–H3 propuesto y revisarlo frente a la especificación. No considerar completo un hito hasta que sus criterios se hayan verificado. Mantener Go y un conjunto de dependencias mínimo salvo justificación registrada.
-
-## Entregables de cada iteración
-
-- Cambios y motivos.
-- Evidencia reproducible de pruebas.
-- Defectos, limitaciones y decisiones no explícitas.
-- Estado de los hitos y próximos pasos.
-- Instrucciones de construcción y operación actualizadas.
-
-La expansión global y la representatividad de la población no se consideran demostradas por la ejecución de la v0.1.
+El encargo anterior de construir v0.1.0-alpha a partir de DeepSeek queda aparcado. Sus entregas son material de referencia no verificado, no un mandato para importar automáticamente código.
