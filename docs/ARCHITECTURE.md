@@ -1,6 +1,6 @@
 # 9xadn — Arquitectura hexagonal v0.2
 
-**Estado:** decisión de diseño. Implementación pendiente.  
+**Estado:** diseño del prototipo en revisión. Véase [ADR 001](adr/001-integracion.md).
 **Objetivo de software:** v0.1.0-alpha.  
 **Lenguaje:** Go; contratos independientes del lenguaje.
 

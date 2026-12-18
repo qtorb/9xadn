@@ -34,7 +34,17 @@ func ReadContribution(path string) (contribution.Contribution, error) {
 	if e != nil {
 		return contribution.Contribution{}, e
 	}
-	return contribution.Unmarshal(b)
+	var c contribution.Contribution
+	if strict.Decode(b, &c) != nil {
+		return c, errs.Invalid("JSON de aportación inválido")
+	}
+	if c.Schema != "aadn-contribution/1" || c.TaxonomyVersion != "0.1" {
+		return c, errs.Incompat("use contribution/1 y taxonomía 0.1")
+	}
+	if c.Validate() != nil {
+		return c, errs.Invalid("aportación inválida")
+	}
+	return c, nil
 }
 
 const maxState = 16 << 20
@@ -51,6 +61,7 @@ func (p store) Read() (*application.State, error) {
 		return nil, e
 	}
 	bad := errs.Invalid("estado dañado, restaure una copia")
+	s.Duplicate, s.Conflict, s.Rejected = -1, -1, -1
 	if strict.Decode(b, s) != nil || s.Accepted == nil || s.Excluded == nil || s.Conflict < 0 || s.Duplicate < 0 || s.Rejected < 0 {
 		return nil, bad
 	}

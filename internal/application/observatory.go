@@ -39,7 +39,11 @@ func (o Observatory) ImportFiles(paths []string) (ImportResult, error) {
 					return e
 				}
 				s.Rejected++
-				r.Rejected = append(r.Rejected, "invalid")
+				reason := "invalid"
+				if errs.ExitCode(e) == 4 {
+					reason = "incompatible"
+				}
+				r.Rejected = append(r.Rejected, reason)
 				continue
 			}
 			id := c.ContributionID

@@ -56,6 +56,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert json.loads(run(*imp, obs=True, expected=2))["rejected"] == ["conflict"]
     out.write_text(body + "{}")
     run(*imp, obs=True, expected=2)
+    out.write_text(body.replace("aadn-contribution/1", "aadn-contribution/2"))
+    run(*imp, obs=True, expected=4)
+    out.write_bytes(b" " * 65537)
+    run(*imp, obs=True, expected=2)
     assert "private-name" not in (root / "contributions/state.json").read_text()
     for fmt in ["html", "json"]:
         dest = root / ("report." + fmt)
@@ -63,7 +67,7 @@ with tempfile.TemporaryDirectory() as tmp:
         report = dest.read_text()
         assert "coding_agent" not in report and c["contribution_id"] not in report
     r = json.loads(report)
-    assert (r["imports_total"], r["contributions_active"], r["imports_conflict"], r["contributions_rejected"]) == (4, 1, 1, 2)
+    assert (r["imports_total"], r["contributions_active"], r["imports_conflict"], r["contributions_rejected"]) == (6, 1, 1, 4)
     run("exclude", *ws, "--id", c["contribution_id"], obs=True)
     run("delete", *ws, "--snapshot", first, expected=5)
     assert path.exists()

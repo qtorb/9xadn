@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"aadn/internal/adapters/aggregate"
@@ -79,6 +80,9 @@ func cmdImport(args []string) error {
 	}
 	out, _ := json.MarshalIndent(res, "", "  ")
 	fmt.Println(string(out))
+	if slices.Contains(res.Rejected, "incompatible") {
+		return errs.Incompat("use contribution/1 y taxonomía 0.1")
+	}
 	if len(res.Rejected) > 0 {
 		return errs.Invalid("aportaciones rechazadas")
 	}
