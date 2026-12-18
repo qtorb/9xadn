@@ -1,0 +1,5 @@
+/bin/
+*.tmp
+/workspace/
+/obs/
+.DS_Store

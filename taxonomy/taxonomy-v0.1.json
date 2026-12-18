@@ -1,0 +1,65 @@
+{
+  "version": "0.1",
+  "rules": [
+    {
+      "id": "claude_code",
+      "names": [
+        "Claude Code"
+      ],
+      "category": "coding_agent",
+      "rule_version": "1",
+      "notes": "Coincidencia nominal declarada",
+      "source": "9xadn spec 0.2 \u00a76"
+    },
+    {
+      "id": "codex",
+      "names": [
+        "Codex"
+      ],
+      "category": "coding_agent",
+      "rule_version": "1",
+      "notes": "Coincidencia nominal declarada",
+      "source": "9xadn spec 0.2 \u00a76"
+    },
+    {
+      "id": "cursor",
+      "names": [
+        "Cursor"
+      ],
+      "category": "coding_agent",
+      "rule_version": "1",
+      "notes": "Coincidencia nominal declarada",
+      "source": "9xadn spec 0.2 \u00a76"
+    },
+    {
+      "id": "gemini_cli",
+      "names": [
+        "Gemini CLI"
+      ],
+      "category": "coding_agent",
+      "rule_version": "1",
+      "notes": "Coincidencia nominal declarada",
+      "source": "9xadn spec 0.2 \u00a76"
+    },
+    {
+      "id": "cline",
+      "names": [
+        "Cline"
+      ],
+      "category": "coding_agent",
+      "rule_version": "1",
+      "notes": "Coincidencia nominal declarada",
+      "source": "9xadn spec 0.2 \u00a76"
+    },
+    {
+      "id": "continue",
+      "names": [
+        "Continue"
+      ],
+      "category": "coding_agent",
+      "rule_version": "1",
+      "notes": "Coincidencia nominal declarada",
+      "source": "9xadn spec 0.2 \u00a76"
+    }
+  ]
+}
