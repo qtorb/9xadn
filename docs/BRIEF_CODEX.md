@@ -1,44 +1,38 @@
-# Encargo a Codex — construcción y validación de 9xadn v0.1.0-alpha
+# Brief Codex — builder de 9xadn
 
-**Repositorio:** https://github.com/qtorb/9xadn (privado)  
-**Propietario:** Albert Garcia Pujadas  
-**Rama propuesta:** v0.1.0-alpha-draft  
-**Documentación vigente:** especificación v0.2.
+**Proyecto:** 9xadn — An open-source collective immune system for AI agents.  
+**Repositorio:** https://github.com/qtorb/9xadn (privado).  
+**Estado:** encargo condicionado a aprobación del diseño de Qwen y al alcance del MVP por Albert.
 
-## Mandato
+## Antes de construir
 
-Materializa la base de código de las dos últimas entregas de DeepSeek, que son complementarias. El propietario facilitará ambas entregas si no están disponibles en tu entorno. No reconstruyas el proyecto solo a partir de resúmenes ni afirmes disponer de archivos que no tienes. No publiques los textos completos de la triangulación ni datos privados en el repositorio.
+Leer README.md, AGENTS.md, VISION.md y BRIEF_QWEN.md. Solicitar el diseño de Qwen aprobado por Albert si no está incorporado al repositorio, y comprobar que el responsable de producto ha priorizado el MVP teniendo en cuenta el trabajo de GTM. No asumir que una respuesta de Qwen es por sí sola aprobación.
 
-Antes de implementar, lee README.md, AGENTS.md, VISION.md, SPECIFICATION.md, ARCHITECTURE.md, THREAT_MODEL.md, SECURITY.md y TECHNICAL_REVIEW.md. Si hay contradicciones, aplica el alcance restrictivo y documenta la decisión.
+No iniciar la especificación v0.2 anterior ni importar en bloque las entregas de DeepSeek: pertenecen a una hipótesis anterior de observación local. Reutilizar únicamente componentes compatibles, con revisión de código, pruebas y licencias.
 
-La primera versión es un observador local consentido y un observatorio de agregados voluntarios sin red. No implementes mecanismos de propagación, instalación remota, ejecución persistente, exploración lateral, recopilación silenciosa o transmisión automática. La visión estratégica de expansión poblacional no constituye una instrucción técnica de autorreplicación en esta entrega.
+## Mandato de construcción (tras aprobación)
 
-## Decisiones
+Materializar el MVP defensivo autorizado, utilizando una arquitectura hexagonal y Go salvo decisión documentada del diseño. Priorizar el valor de una señal revisada que produce un aviso defensivo útil, no el volumen o la complejidad de infraestructura.
 
-Go, arquitectura hexagonal, contratos versionados, CLI y almacenamiento local, sin dependencias externas innecesarias. Mantener la independencia del dominio respecto a adaptadores. No crear interfaces o paquetes vacíos por cumplir un diagrama.
+- Entradas públicas legítimas o aportaciones explícitas y minimizadas. Acciones locales, selección y publicación conscientes del propietario.
+- No acceder a dispositivos, archivos, redes o agentes de terceros, instalar software remotamente, replicar binarios, eludir controles, ocultar procedencia, hacer persistencia encubierta, transmitir datos en secreto ni introducir ejecución remota.
+- No crear una red de distribución de ejecutables ni introducir mecanismos de expansión autónoma.
+- No ejecutar contenido de señales ni aplicar cambios automáticos en sistemas participantes. Mostrar avisos con contexto, evidencia y confianza; el participante decide.
+- Sin privilegios innecesarios, datos sensibles o dependencia obligatoria de LLM.
+- Las conexiones o servicios de red solo se podrán implementar en un alcance específico, aprobado y revisado. La prueba inicial puede funcionar con contribuciones seleccionadas y publicación explícita.
 
-## Orden de trabajo
+## Flujo y entregables
 
-1. Verificar el estado de main y crear una rama de desarrollo; preservar documentos y no publicar cambios directos a main.
-2. Consolidar las dos entregas de DeepSeek en archivos completos, identificar los deltas y los faltantes, revisar los contenidos y evitar incorporar cualquier código fuera de alcance.
-3. Reorganizar según ARCHITECTURE.md sin perder pruebas ni semántica; documentar desviaciones y decisiones.
-4. Corregir R01–R15 de TECHNICAL_REVIEW.md en orden de criticidad. Confirmar privacidad en todos los formatos y que los fallos de E2E bloquean CI.
-5. Compilar, ejecutar análisis estático y tests unitarios/integración/fuzzing relevantes, incluyendo detección de carreras donde sea soportada. Usar fixtures sintéticos y directorios de prueba autorizados.
-6. Medir consumo y funcionamiento reproducible. Registrar condiciones y pruebas fallidas, omitidas o bloqueadas.
-7. Actualizar VERIFICATION.md, documentación de uso y decisiones. Adjuntar evidencia al PR.
-8. Solicitar revisión del propietario antes de fusionar. T21 se mantiene blocked si no hay tres participantes reales voluntarios. No favorecer una etiqueta de versión sobre resultados verificables.
+1. Trabajar en una rama de desarrollo y preparar PR; no modificar directamente main ni publicar releases.
+2. Implementar los contratos y casos de uso del diseño aprobado, respetando la regla de dependencias.
+3. Añadir pruebas unitarias, integración, seguridad básica de formatos, privacidad, correcciones y E2E; fixtures sintéticos claramente etiquetados.
+4. CI bloqueante: build, vet, tests; análisis de dependencias y vulnerabilidades, fuzzing de parsers y detección de carreras según aplique. No ocultar fallos.
+5. VERIFICATION.md con comandos, resultados reales, versiones, plataforma y limitaciones. Declarar not_run/blocked cuando corresponda.
+6. Documentar puesta en marcha, seguridad, licencia pendiente, decisiones y evidencia de funcionamiento. No insertar datos reales en Git.
+7. Presentar PR para revisión con correspondencia entre requisitos aprobados y pruebas.
 
-## Criterios de aceptación
+## Definition of Done
 
-- Domain no importa adaptadores, red, CLI ni persistencia.
-- El observador clasifica inventarios seleccionados y permite comparar instantáneas, corregir y excluir entradas.
-- La contribución es una copia agregada del contenido aprobado y no se escribe al cancelar.
-- El observatorio importa archivos aportados expresamente, distingue operaciones de aportaciones, gestiona conflictos y produce informes con supresión efectiva de datos no publicables.
-- No hay conexiones salientes, privilegios elevados, servicios permanentes, ejecución remota ni propagación.
-- Build y pruebas obligatorias pasan realmente en CI; errores no se ocultan.
-- VERIFICATION.md enumera resultados y evidencias reales; ningún hito funcional se declara verificado sin evidencia.
-- Licencia pendiente, no publicar binarios ni hacer público el repositorio sin decisión de Albert.
+El alcance funcional concreto depende del diseño aprobado. Como mínimo, demostrar con evidencia que un participante puede aportar voluntariamente una señal defensiva minimizada, que se procesa con validación y revisión conforme a las reglas decididas, y que un aviso con evidencia y estado claro puede ser consultado por otro participante sin invadir su privacidad ni modificar su sistema.
 
-## Entrega
-
-PR a main con resumen de cambios, archivos, decisiones, resultados de tests, mediciones reproducibles, riesgos residuales, estado de cada R01–R15, datos de plataformas probadas y siguiente paso. No declarar probada la hipótesis estratégica de crecimiento ni una cobertura mundial.
+No atribuir al prototipo protección efectiva, escala, autonomía poblacional o efecto de red no demostrados. No fusionar ni publicar sin autorización de Albert.
