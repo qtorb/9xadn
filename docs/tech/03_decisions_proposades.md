@@ -17,6 +17,7 @@ Resum per decidir ràpid:
 | [CTO7](#cto7) | Quin paper té la IA? | Cap a l'sprint; després només redacció | No |
 | [CTO8](#cto8) | Què fem amb el material del sistema immunitari? | Arxivar-lo i actualitzar README i AGENTS | No |
 | [CTO9](#cto9) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
+| [CTO10](#cto10) | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
 
 ---
 
@@ -48,7 +49,7 @@ Resum per decidir ràpid:
 | B · Consulta en directe amb gravació (record-replay) | Exploració real i reproductibilitat. Només surten QID | Primera xarxa del projecte: cal User-Agent, límits i revisió de la política d'ús de Wikimedia vigent |
 | C · Abocament (dump) complet de Wikidata | Sense dependència d'API | >100 GB. Impossible en mòbil i desproporcionat per a l'sprint |
 
-**Recomanació: A per a l'encàrrec 01, B per a l'sprint.** Concretament: aprovar que `source/wikidata` faci peticions de lectura anònimes, en sèrie, amb pressupost (CTO9), només a `www.wikidata.org` (`wbgetentities` i la cerca `haswbstatement` per als enllaços entrants, [02 §3.7](02_motor_exploracio.md#37-enllaços-entrants)) i `*.wikipedia.org`, executades al CLI local (CTO3). Cap altre host; el servei SPARQL (`query.wikidata.org`) queda fora.
+**Recomanació: A per a l'encàrrec 01, B per a l'sprint.** Concretament: aprovar que `adapter/wikidata` i `adapter/wikipedia` facin peticions de lectura anònimes, en sèrie, amb pressupost (CTO9), només a `www.wikidata.org` (`wbgetentities` i la cerca `haswbstatement` per als enllaços entrants, [02 §3.7](02_motor_exploracio.md#37-enllaços-entrants)) i `*.wikipedia.org`, executades al CLI local (CTO3). Cap altre host; el servei SPARQL (`query.wikidata.org`) queda fora.
 
 **Condició per revisar.** Si Wikimedia exigeix autenticació o canvia els límits, tornem a A amb fixtures més grans.
 
@@ -148,3 +149,20 @@ Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sist
 | C · Configurable sense límit | Flexible | Sense límit no hi ha autonomia acotada (AGENTS.md) |
 
 **Recomanació: A, amb els valors com a paràmetres del runner** i un sostre dur al codi (p. ex. 200 consultes/dia). Per tenir més dades, el Lab fa centenars de cicles virtuals sobre la gravació.
+
+---
+
+<a id="cto10"></a>
+## CTO10 · Arquitectura hexagonal (ports i adaptadors)
+
+**Context.** Albert vol arquitectura hexagonal explícita. AGENTS.md ja ho demana («arquitectura hexagonal, domini independent»), però el codi actual no té ports: `core` és pur, i l'IndexedDB i el `.9x` viuen directament a `storage.ts`. Disseny complet a [06](06_arquitectura_hexagonal.md).
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Hexagonal amb domini pur (`Need`/`Step`), casos d'ús a `app/` que criden els ports, i sis ports de sortida (`Graph`, `Pages`, `Writer`, `Journal`, `Archive`, `Clock`) | Fonts, IA i emmagatzematge substituïbles sense tocar el domini. La reproducció no necessita simular ports. Funciona igual en natiu i en WASM. Regla de dependències comprovada per un test | Més paquets. `Journal` i `Archive` tenen adaptador en Go i en TypeScript, i cal mantenir-los alineats amb vectors de prova |
+| B · Hexagonal clàssica: el domini crida els ports dins del cicle | Més familiar | El domini queda lligat a l'asincronia del navegador. La reproducció obliga a simular ports. Els errors i el pressupost s'escampen pel domini |
+| C · Sense ports formals, només «nucli pur i shell» | Menys codi | Res no impedeix que un adaptador s'infiltri al nucli. Contradiu AGENTS.md |
+
+**Recomanació: A.** L'encàrrec 01 ja s'hi ajusta: domini a `explore/`, cas d'ús `ExecutarCicle` a `app/`, adaptador `fixture` a `adapter/fixture/` i test de dependències.
+
+**Condició per revisar.** Si algun port no té cap ús real al cap de dos increments, s'elimina en lloc de mantenir-lo.

@@ -20,7 +20,7 @@ Requisits fixats:
                  │                                                                                    │
   curiositat ──► │  runner (cmd/xen-run, Lab, o PWA)                                                  │
   feedback   ──► │     │  1. demana al nucli: Need(state) → llista d'entitats que necessita            │
-                 │     │  2. les obté d'una Source (fixture | registre | Wikidata en directe)          │
+                 │     │  2. les obté del port Graph (fixture | record | wikidata)                     │
                  │     │  3. passa observacions al nucli: Step(state, obs, seed) → Decision            │
                  │     │  4. afegeix Decision i observacions al diari                                  │
                  │     ▼                                                                               │
@@ -37,17 +37,9 @@ Requisits fixats:
 - Executar el mateix nucli al Lab (natiu), al CLI de l'sprint (natiu) i a la PWA (WASM).
 - **Gravar i reproduir.** Wikidata canvia cada minut. Per això el diari guarda les observacions que el nucli ha fet servir (compactades i amb hash). La reproducció no necessita xarxa i sempre dona el mateix resultat. Això resol el conflicte entre «font viva» i «nucli determinista».
 
-### Paquets proposats
+### Ports, adaptadors i paquets
 
-| Paquet | Contingut | Depèn de |
-|---|---|---|
-| `explore/` | Tipus del contracte, `Replay`, `Need`, `Step`, puntuació, porta de qualitat, desempat | Només biblioteca estàndard |
-| `explore/rules/` | Taula de regles v1 (propietats permeses, pesos, llindars, hubs vetats) com a dades Go, amb hash SHA-256 | — |
-| `source/fixture` | Graf local versionat (JSON) per a proves i Lab | `explore` |
-| `source/record` | Embolcall que grava a disc el que retorna una altra font, i la reprodueix | `explore` |
-| `source/wikidata` | Adaptador HTTP real. **No s'escriu fins que s'aprovi [CTO2](03_decisions_proposades.md#cto2)** | `explore` |
-| `cmd/xen-run` | Runner de cicles per a l'sprint: rellotge, pressupost, pausa, represa, exportació | tot l'anterior |
-| `lab/graph` | Hàbitat de graf per a experiments massius (E3, comparació amb atzar) | `explore`, `source/fixture` |
+L'arquitectura és hexagonal: el motor és el domini i Wikidata, Wikipedia, la IA opcional, l'emmagatzematge i la còpia `.9x` són adaptadors darrere de ports. Els ports, la regla de dependències i l'estructura de paquets són al document [06 · Arquitectura hexagonal](06_arquitectura_hexagonal.md) (decisió [CTO10](03_decisions_proposades.md#cto10)). El «shell» d'aquest esquema és la capa `app/` més els adaptadors.
 
 `core/` (Life v1) no es toca. El pont `cmd/web` afegirà `exploreStep` quan es reprengui la PWA.
 
@@ -130,7 +122,7 @@ Llindars que fan servir aquestes accions: vegeu la [secció 3.6](#36-correspond�
 | `troballa` | El node actual compleix: distància ≥ 2 de l'àncora, novetat ≥ llindar, relació ≥ llindar, té article i descripció | node, camí (seq inicial–final), motiu en termes de regla |
 | `torna` | Cap candidat supera el llindar | node al qual torna (l'avantpassat amb més candidats no explorats) |
 | `sense_troballa` | S'acaba el pressupost del cicle sense troballa | passos fets, millor candidat no triat i per què |
-| `font_fallida` | La Source retorna error o dades invàlides | font, entitat, codi d'error, darrera lectura bona |
+| `font_fallida` | El port `Graph` retorna error o dades invàlides | font, entitat, codi d'error, darrera lectura bona |
 
 `sense_troballa` i `font_fallida` són resultats diferents i el runner no pot confondre'ls (requisit del Builder i del lliurament 01, secció 3).
 
@@ -271,11 +263,11 @@ El Lab ja fa el que cal: execucions reproduïbles amb llavor, represa verificada
 | Porta de qualitat | Els vetos funcionen | Cap pas cap a hub, llista, desambiguació o node repetit en 10.000 passos sobre el fixture sintètic |
 | Explicabilitat | Cada pas té motiu | Tots els esdeveniments `pas` tenen `Via`, `Score` i `Cands > 0` |
 | Silenci honest | No farceix | Un fixture sense cap node que compleixi la condició de troballa produeix `sense_troballa`, no una troballa |
-| Font fallida | No confon errors | Una Source que falla al pas *k* produeix `font_fallida` i el diari anterior queda intacte |
+| Font fallida | No confon errors | Un adaptador `Graph` que falla al pas *k* produeix `font_fallida` i el diari anterior queda intacte |
 | Motor contra atzar (T, R4) | Hi ha criteri | Passeig aleatori uniforme amb la mateixa distància i pressupost. Mètriques: % de troballes que passen la porta, relació mitjana amb l'àncora, diversitat de tipus de relació. El motor ha de guanyar en les tres en ≥ 25 de 30 llavors |
 | Divergència (E3, R5) | La predisposició importa | Jaccard d'entitats A–B (predisposicions oposades) clarament menor que A1–A2 i B1–B2 (mateixa predisposició, llavors diferents), sobre 30 parells (`Seed` 1–30; el control fa servir `Seed` i `Seed + 1000`), i corba pas a pas |
 | Adaptació | El feedback canvia el camí | Amb feedback `per_aqui_no` sintètic sobre un tipus de relació, la freqüència d'aquell tipus baixa en els cicles següents; sense feedback, no canvia |
-| Fuzz | Robustesa del contracte | `FuzzReplay` sobre el diari i `FuzzObservation` sobre l'entrada de la Source |
+| Fuzz | Robustesa del contracte | `FuzzReplay` sobre el diari i `FuzzObservation` sobre el que retorna l'adaptador `Graph` |
 
 Les xifres que surtin són **sintètiques o reproduïdes** i s'han d'etiquetar així. No demostren valor per a persones (validació V), només capacitat tècnica (T).
 
