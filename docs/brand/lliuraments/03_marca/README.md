@@ -2,7 +2,7 @@
 
 18/12/2026 · Versió 0.1 · Preparat per Claude per a l’Albert Garcia Pujadas · Estat: v0.1 rebutjada; v0.2 exploratòria, pendent de decisió
 
-Fet a petició de l’Albert (D14 al [registre](../../03_Registre_decisions.md)): «Vull veure primer el disseny de la marca.» Les rutes s’han avançat respecte a l’ordre del brief i no aproven logotip, nom comercial (D07) ni sistema visual.
+Fet a petició de l’Albert (D15 al [registre](../../03_Registre_decisions.md)): «Vull veure primer el disseny de la marca.» Les rutes s’han avançat respecte a l’ordre del brief i no aproven logotip, nom comercial (D07) ni sistema visual.
 
 **Per veure-les:** obre [rutes.html](rutes.html) al navegador.
 
