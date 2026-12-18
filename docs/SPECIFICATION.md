@@ -1,4 +1,6 @@
 # 9xadn — Autonomous Agent Discovery Network
+
+> **Estado histórico — 18 de diciembre de 2026:** esta etapa de observación local fue sustituida por el posicionamiento de inmunidad colectiva. No es el mandato de implementación vigente. Consulta [VISION.md](VISION.md), [BRIEF_QWEN.md](BRIEF_QWEN.md), [BRIEF_GTM.md](BRIEF_GTM.md) y [BRIEF_CODEX.md](BRIEF_CODEX.md). Se conserva el contenido siguiente para trazabilidad; cualquier reutilización requiere revisión y aprobación del nuevo alcance.
 ## Especificación de un prototipo funcional y encargo de construcción
 
 **Proyecto:** 9xadn · 9xadn.com  
