@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rutes de marca 9xadn v2</title>
+<meta name="claude:search" content="Segona tanda de rutes de marca per a 9xadn: tres identitats amb cartell a pantalla completa, monograma, icona d'aplicació, notificació al mòbil, cartell de carrer, colors i tipografia. Exploratori i no final, en català. Semblant a una presentació de branding d'un estudi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800;900&family=Instrument+Serif:ital@0;1&family=Sora:wght@200;300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0f);--ink:light-dark(#0e0e0f,#f1f1f1);--soft:light-dark(#62656b,#a3a6ac)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+p{margin:0 0 12px;max-width:66ch}
+a{color:inherit}
+.pad{padding-inline:max(5vw,16px)}
+.intro{padding-block:clamp(28px,5vw,64px)}
+.intro h1{font-size:clamp(34px,5.4vw,56px);line-height:1.02;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+.tag{display:inline-block;font-size:14px;font-weight:600;border:1.5px solid currentColor;border-radius:99px;padding:3px 12px;margin-bottom:16px}
+.note{font-size:14px;color:var(--soft)}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.nav a{text-decoration:none;font-weight:600;border-radius:99px;padding:10px 16px;min-height:44px;display:inline-flex;align-items:center}
+.hero{min-height:min(92vh,860px);display:grid;align-content:space-between;padding-block:clamp(20px,3vw,40px);position:relative;overflow:hidden}
+.hero .lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;position:relative;z-index:2}
+.hero .cap{position:relative;z-index:2;max-width:46ch;font-size:clamp(17px,1.6vw,20px);line-height:1.35}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2px}
+.app{padding:clamp(20px,3vw,36px);display:grid;place-items:center;gap:16px;min-height:440px;text-align:center}
+.app small{font-size:13px;opacity:.7}
+.ico{width:150px;height:150px;border-radius:34px;display:grid;place-items:center;box-shadow:0 18px 40px #0003;overflow:hidden}
+.phone{width:230px;height:420px;border-radius:38px;padding:12px;background:#111;box-shadow:0 20px 50px #0004}
+.scr{width:100%;height:100%;border-radius:28px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;padding:34px 10px 10px}
+.clock{font-size:56px;font-weight:300;line-height:1;letter-spacing:-.02em}
+.date{font-size:13px;opacity:.8;margin-bottom:auto}
+.notif{width:100%;border-radius:16px;padding:10px 12px;text-align:left;font-size:12.5px;line-height:1.35;background:#ffffffd9;color:#111;backdrop-filter:blur(8px)}
+.notif .h{display:flex;align-items:center;gap:6px;font-size:11px;opacity:.75;margin-bottom:4px}
+.notif .mi{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;overflow:hidden}
+.poster{width:240px;aspect-ratio:2/3;box-shadow:0 18px 40px #0003;position:relative;overflow:hidden;text-align:left}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(20px,3vw,40px);padding-block:clamp(28px,4vw,56px)}
+.facts h3{font-size:15px;margin:0 0 10px;font-weight:600;opacity:.75}
+.sw{display:flex;height:84px;border-radius:6px;overflow:hidden}
+.sw div{flex:1;padding:8px;font-size:12px;display:flex;align-items:flex-end}
+.voice li{margin-bottom:8px}
+.voice{padding-left:18px;margin:0}
+.rec{padding-block:clamp(32px,5vw,72px)}
+.rec h2{font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+svg{display:block}
+
+/* A · Monograma */
+.A{background:#fff;color:#0b0b0b}
+.A .hero{background:#ff4a1c;color:#0b0b0b}
+.A .big{font-weight:900;font-size:clamp(150px,34vw,460px);line-height:.78;letter-spacing:-.075em;margin:0 0 0 -.04em;position:relative;z-index:1}
+.A .big span{color:#fff}
+.A .row{background:#f2f2f0}
+.A .facts{background:#fff}
+/* B · Deriva */
+.B{background:#2b0a10;color:#ffd9de}
+.B .hero{background:#2b0a10}
+.B .word{font-family:"Instrument Serif",serif;font-style:italic;font-size:clamp(110px,24vw,330px);line-height:.85;letter-spacing:-.02em;position:relative;z-index:2;margin:0}
+.B .cap{background:#2b0a10;padding:8px 10px 8px 0}
+.B .river{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.B .row{background:#3a0f17}
+.B .facts{background:#2b0a10}
+.B .serif{font-family:"Instrument Serif",serif}
+/* C · Refracció */
+.C{background:#fff;color:#101114;font-family:Sora,system-ui,sans-serif}
+.C .hero{background:#fff}
+.C .word{font-weight:200;font-size:clamp(76px,16vw,220px);letter-spacing:.02em;line-height:1;position:relative;z-index:2;margin:0}
+.C .beam{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.C .row{background:#f3f4f6}
+.C .facts{background:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .C .hero{background:#0d0e12;color:#f2f2f2}}
+:root[data-theme=dark] .C .hero{background:#0d0e12;color:#f2f2f2}
+.dark{background:#000;color:#fff}
+</style>
+</head>
+<body>
+
+<section class="intro pad">
+<span class="tag">Segona tanda · exploratori, no final</span>
+<h1>Tres identitats per a 9xadn</h1>
+<p>Cada ruta és una marca sencera: una idea, un nom treballat, un sistema gràfic i com viu en una icona, en una notificació i en un cartell al carrer. La troballa d’exemple és la mateixa a totes tres.</p>
+<p class="note">9xadn i Xen són noms de treball (D07). Cap aplicació és UI final (D13). Versió 0.2 · 18/12/2026.</p>
+<nav class="nav"><a href="#A" style="background:#ff4a1c;color:#0b0b0b">A · Monograma</a><a href="#B" style="background:#2b0a10;color:#ffd9de">B · Deriva</a><a href="#C" style="background:#eef0f4;color:#101114">C · Refracció</a></nav>
+</section>
+
+<!-- ============ A ============ -->
+<article class="A" id="A">
+<div class="hero pad">
+ <div class="lab"><b>A · Monograma</b><span>Exploratori</span></div>
+ <p class="big">9<span>x</span></p>
+ <p class="cap"><b>Un signe que es pot dir.</b> «9x» funciona com a monograma, com a icona i com a forma breu de dir el nom. És tipografia pura, amb molta pressió: s’explica per si mateixa, sense dibuixos ni personatges.</p>
+</div>
+<div class="apps row">
+ <div class="app"><div class="ico" style="background:#ff4a1c"><span style="font-weight:900;font-size:86px;letter-spacing:-.08em;line-height:1;color:#0b0b0b">9<span style="color:#fff">x</span></span></div><small>Icona d’aplicació</small></div>
+ <div class="app"><div class="phone"><div class="scr" style="background:#0b0b0b;color:#fff"><div class="clock">8:02</div><div class="date">divendres, 18 de desembre</div><div class="notif"><div class="h"><span class="mi" style="background:#ff4a1c;font-weight:900;font-size:10px;color:#0b0b0b">9x</span>9XADN · ara</div><b>Hores canòniques</b><br>Pas 3 de 12 · des de Mercats medievals</div></div></div><small>Notificació d’una troballa (exemple)</small></div>
+ <div class="app"><div class="poster" style="background:#0b0b0b;color:#fff;padding:16px"><div style="font-weight:900;font-size:190px;line-height:.75;letter-spacing:-.08em;color:#ff4a1c;margin:-6px 0 0 -10px">9x</div><div style="position:absolute;left:16px;right:16px;bottom:16px"><div style="font-size:12px;opacity:.7">Pas 03 / 12</div><div style="font-weight:800;font-size:24px;line-height:1.05;letter-spacing:-.02em">Hores<br>canòniques</div><div style="font-size:11px;margin-top:8px;opacity:.7">Mercats medievals → campanes → hores</div></div></div><small>Cartell de carrer</small></div>
+</div>
+<div class="facts pad">
+ <div><h3>Colors</h3><div class="sw"><div style="background:#ff4a1c">Vermelló<br>#FF4A1C</div><div style="background:#0b0b0b;color:#fff">Negre<br>#0B0B0B</div><div style="background:#fff;color:#0b0b0b;border:1px solid #ddd">Blanc</div></div><h3 style="margin-top:20px">Tipografia</h3><p style="font-weight:900;font-size:34px;letter-spacing:-.05em;line-height:1;margin:0">Inter Tight 900</p><p class="note" style="color:#555">Títols comprimits, amb molta pressió. El text corrent és la mateixa família en pes 400.</p></div>
+ <div><h3>Veu: directa, comptada, sense adjectius</h3><ul class="voice"><li>Pas 3 de 12. Hores canòniques.</li><li>Tres camins mirats. Res a ensenyar.</li><li>Wikidata no respon. Última lectura bona: dimarts.</li><li>Aturat. Continua quan diguis.</li></ul></div>
+ <div><h3>Per què i què ho faria fallar</h3><p>Funciona a qualsevol mida, des d’un rellotge fins a una façana, i el «9x» es pronuncia fàcilment. El risc és que sigui fred, i que el número s’associï a tecnologia o a finances.</p></div>
+</div>
+</article>
+
+<!-- ============ B ============ -->
+<article class="B" id="B">
+<div class="hero pad">
+ <svg class="river" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><path id="rv" d="M-100 600 C 300 640, 560 620, 780 470 S 1100 210, 1300 230"/><path id="rv2" d="M-100 680 C 300 720, 600 700, 840 550 S 1120 350, 1300 370"/></defs>
+  <text font-family="Instrument Serif" font-size="38" fill="#ffd9de" opacity=".9"><textPath href="#rv" id="tp1">mercats medievals · campanes · hores canòniques · rellotges de sol · gnòmon · ombres · Eratòstenes · la mida de la Terra · mercats medievals · campanes · hores canòniques ·</textPath></text>
+  <text font-family="Instrument Serif" font-style="italic" font-size="30" fill="#ff7a66" opacity=".8"><textPath href="#rv2" id="tp2">ocells de ciutat · migració · llum nocturna · fars · navegació · estrelles · calendaris · collites · ocells de ciutat · migració ·</textPath></text>
+ </svg>
+ <div class="lab"><b>B · Deriva</b><span>Exploratori</span></div>
+ <p class="word">9xadn</p>
+ <p class="cap"><b>La marca és el recorregut.</b> El nom s’escriu amb el gest d’una mà i al seu voltant hi corren, com un riu, les paraules per on ha passat cada Xen. Té un to cultural i editorial, més proper a una revista o a un museu que a una aplicació.</p>
+</div>
+<div class="apps row">
+ <div class="app"><div class="ico" style="background:#ffd9de"><span style="font-family:'Instrument Serif';font-style:italic;font-size:92px;line-height:1;color:#2b0a10;margin-top:-6px">9x</span></div><small>Icona d’aplicació</small></div>
+ <div class="app"><div class="phone"><div class="scr" style="background:#2b0a10;color:#ffd9de"><div class="clock" style="font-family:'Instrument Serif'">8:02</div><div class="date">divendres, 18 de desembre</div><div class="notif" style="background:#ffd9deee;color:#2b0a10"><div class="h"><span class="mi" style="background:#2b0a10;color:#ffd9de;font-family:'Instrument Serif';font-style:italic;font-size:12px">9x</span>9xadn · ara</div><span style="font-family:'Instrument Serif';font-size:16px">Dels mercats a les <i>hores canòniques</i>.</span><br>Mira per on hi he arribat.</div></div></div><small>Notificació d’una troballa (exemple)</small></div>
+ <div class="app"><div class="poster" style="background:#ffd9de;color:#2b0a10;padding:16px"><svg viewBox="0 0 240 360" style="position:absolute;inset:0;width:100%;height:100%"><defs><path id="pp" d="M-20 300 C 60 220, 120 330, 170 230 S 230 90, 280 120"/></defs><text font-family="Instrument Serif" font-style="italic" font-size="22" fill="#2b0a10"><textPath href="#pp">mercats · campanes · hores canòniques · rellotges ·</textPath></text></svg><div style="position:relative;font-family:'Instrument Serif';font-style:italic;font-size:70px;line-height:.9">9xadn</div><div style="position:absolute;left:16px;bottom:16px;font-size:11px">Cada recorregut és únic.</div></div><small>Cartell de carrer</small></div>
+</div>
+<div class="facts pad">
+ <div><h3>Colors</h3><div class="sw"><div style="background:#2b0a10;color:#ffd9de;outline:1px solid #ffd9de33">Granat<br>#2B0A10</div><div style="background:#ffd9de;color:#2b0a10">Rosa pàl·lid<br>#FFD9DE</div><div style="background:#ff7a66;color:#2b0a10">Corall<br>#FF7A66</div></div><h3 style="margin-top:20px">Tipografia</h3><p class="serif" style="font-style:italic;font-size:40px;line-height:1;margin:0">Instrument Serif</p><p class="note" style="color:#ffd9dea8">Serif amb cursiva expressiva per al nom i els títols, i Inter Tight per al text i les dades.</p></div>
+ <div><h3>Veu: curiosa, narrativa, breu</h3><ul class="voice"><li>Dels mercats a les hores canòniques. Mira per on hi he arribat.</li><li>Avui he deixat córrer tres camins. Cap valia la teva estona.</li><li>Wikidata no m’ha respost. Tornaré a provar-ho demà.</li><li>Em quedo quiet fins que em diguis.</li></ul></div>
+ <div><h3>Per què i què ho faria fallar</h3><p>És la ruta més distintiva i bonica, i fa que la trajectòria sigui la protagonista. Els riscos són tres: que llegir paraules en corba sigui difícil per a qui llegeix poc, que la primera persona de la veu suggereixi una consciència que no té, i que el to sembli massa elitista.</p></div>
+</div>
+</article>
+
+<!-- ============ C ============ -->
+<article class="C" id="C">
+<div class="hero pad">
+ <svg class="beam" id="beam" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+   <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#ff3d2e"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+   <linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#ff9f1a"/><stop offset="1" stop-color="#ffd21a"/></linearGradient>
+   <linearGradient id="g3" x1="0" x2="1"><stop offset="0" stop-color="#22c7a9"/><stop offset="1" stop-color="#19b3e6"/></linearGradient>
+   <linearGradient id="g4" x1="0" x2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#1f3bd6"/></linearGradient>
+  </defs>
+  <path d="M-10 452 L560 452 L560 456 L-10 456 Z" fill="currentColor"/>
+  <path d="M560 452 L1210 250 L1210 330 L560 456 Z" fill="url(#g1)"/>
+  <path d="M560 453 L1210 345 L1210 425 L560 456 Z" fill="url(#g2)"/>
+  <path d="M560 454 L1210 440 L1210 520 L560 456 Z" fill="url(#g3)"/>
+  <path d="M560 455 L1210 535 L1210 615 L560 457 Z" fill="url(#g4)"/>
+ </svg>
+ <div class="lab"><b>C · Refracció</b><span>Exploratori</span></div>
+ <p class="word">9xadn</p>
+ <p class="cap"><b>Una curiositat entra; en surten molts camins.</b> Com la llum quan travessa un prisma, una sola pregunta s’obre en direccions que no hauries vist. Lluminosa, optimista i neta, pensada per a una aplicació que vol ser de gran públic.</p>
+</div>
+<div class="apps row">
+ <div class="app"><div class="ico" style="background:#fff"><svg viewBox="0 0 100 100" width="150" height="150"><path d="M8 50 H46" stroke="#101114" stroke-width="5"/><path d="M46 50 L96 22 L96 34 Z" fill="url(#g1)"/><path d="M46 50 L96 38 L96 49 Z" fill="url(#g2)"/><path d="M46 50 L96 53 L96 64 Z" fill="url(#g3)"/><path d="M46 50 L96 68 L96 80 Z" fill="url(#g4)"/></svg></div><small>Icona d’aplicació</small></div>
+ <div class="app"><div class="phone"><div class="scr" style="background:linear-gradient(160deg,#1f3bd6,#19b3e6);color:#fff"><div class="clock" style="font-family:Sora;font-weight:200">8:02</div><div class="date">divendres, 18 de desembre</div><div class="notif"><div class="h"><span class="mi" style="background:#fff;border:1px solid #ddd"><svg viewBox="0 0 100 100" width="16" height="16"><path d="M8 50 H46" stroke="#101114" stroke-width="8"/><path d="M46 50 L96 22 L96 40 Z" fill="#ff3d2e"/><path d="M46 50 L96 44 L96 58 Z" fill="#ffd21a"/><path d="M46 50 L96 64 L96 80 Z" fill="#2f6bff"/></svg></span>9xadn · ara</div><b>Un camí nou des de «mercats medievals»</b><br>Hores canòniques</div></div></div><small>Notificació d’una troballa (exemple)</small></div>
+ <div class="app"><div class="poster" style="background:#101114;color:#fff;padding:16px"><svg viewBox="0 0 240 360" style="position:absolute;inset:0;width:100%;height:100%"><path d="M-5 200 H110" stroke="#fff" stroke-width="2"/><path d="M110 200 L245 110 L245 140 Z" fill="url(#g1)"/><path d="M110 200 L245 150 L245 180 Z" fill="url(#g2)"/><path d="M110 200 L245 195 L245 225 Z" fill="url(#g3)"/><path d="M110 200 L245 240 L245 270 Z" fill="url(#g4)"/></svg><div style="position:relative;font-family:Sora;font-weight:200;font-size:44px;letter-spacing:.02em">9xadn</div><div style="position:absolute;left:16px;bottom:16px;font-family:Sora;font-size:12px;line-height:1.4">Una curiositat.<br>Molts camins.</div></div><small>Cartell de carrer</small></div>
+</div>
+<div class="facts pad">
+ <div><h3>Colors</h3><div class="sw"><div style="background:#ff3d2e">Roig</div><div style="background:#ffb31a">Taronja</div><div style="background:#22c7a9">Turquesa</div><div style="background:#2f6bff;color:#fff">Blau</div><div style="background:#101114;color:#fff">Tinta</div></div><h3 style="margin-top:20px">Tipografia</h3><p style="font-family:Sora;font-weight:200;font-size:40px;line-height:1;margin:0;letter-spacing:.02em">Sora 200</p><p class="note">Nom i títols prims i amples, que contrasten amb el color ple. Sora 400 per al text.</p></div>
+ <div><h3>Veu: clara, positiva, sense jerga</h3><ul class="voice"><li>Un camí nou des de «mercats medievals»: hores canòniques.</li><li>Avui no hi ha res nou que valgui la pena.</li><li>No hem pogut llegir Wikidata. Ho tornarem a provar demà.</li><li>En pausa. No mirarem res fins que tu ho diguis.</li></ul></div>
+ <div><h3>Per què i què ho faria fallar</h3><p>És la ruta més accessible i amb més energia, i s’entén sense llegir. Els riscos són que l’espectre de colors recordi altres marques tecnològiques i que el prisma expliqui la sorpresa però no la trajectòria.</p></div>
+</div>
+</article>
+
+<section class="rec pad dark">
+<h2>Recomano B · Deriva, amb la veu de C</h2>
+<p>Deriva és l’única ruta que sembla una marca que la gent voldria portar posada. A més, converteix la trajectòria singular, que és la hipòtesi de permanència, en la imatge de la marca. Per compensar el risc de lectura, la combinaria amb la veu impersonal i clara de C, de manera que el nom tingui el gest però els missatges siguin planers i en plural.</p>
+<p><b>Risc principal.</b> Llegir text en corba a mida petita. Proposo que el riu de paraules s’usi només en peces grans i que a la icona i a les notificacions el text sigui recte.</p>
+<p><b>Evidència que falta.</b> Proves de reconeixement i memòria del nom amb persones, verificació jurídica i de dominis, i llicències de les tipografies (totes són de Google Fonts, amb llicència SIL OFL).</p>
+<p><b>Decisió que et demano.</b> Quina ruta et sembla prou bona per desenvolupar-la, o què n’agafaries de cadascuna.</p>
+</section>
+
+<script>
+{
+const b=document.getElementById('beam');
+const set=()=>{b.style.color=getComputedStyle(b.closest('.hero')).color};
+set();
+const mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener?.('change',set);
+}
+</script>
+</body>
+</html>
