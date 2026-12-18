@@ -9,10 +9,12 @@ Document viu que manté la direcció del projecte a Claude. Una proposta passa a
 | D03 | Directriu | Mòbil primer, escriptori complementari, preparar compatibilitat futura amb dispositius portables | Albert |
 | D04 | Directriu | Identitat portable, nucli determinista, IA voluntària i substituïble | Albert |
 | D05 | Directriu | Wireframes revisats abans de detallar la UX/UI. Separar disseny i construcció | Albert |
-| D06 | Pendent | Primera situació d’ús i capacitat concreta que es provarà | Decideix Albert |
+| D06 v1 | Rebutjada (18/12/2026) | Proposta: vigilar una cosa pràctica que canvia. Substituïda per D06 v2 | Albert · [lliurament v0.1](lliuraments/01_enquadrament_v0.1.md) |
+| D06 v2 | Pendent | Proposta: curiositat oberta com a entrada; trajectòria mesurada al pilot llarg | Decideix Albert · [lliurament v0.2](lliuraments/01_enquadrament_v0.2.md) |
 | D07 | Pendent | Grafia comercial, ús de Xen i revisió de disponibilitat | Decideix Albert amb assessorament especialitzat |
 | D08 | Pendent | Promesa, modalitat inicial i límits de l’experiència pilot | Decideix Albert |
 | D09 | Pendent | Prioritat de la primera vista i direcció de wireframes | Decideix Albert |
+| D10 | Directriu (18/12/2026) | «Rebutjo l’enquadrament inicial. El monitoratge de canvis pràctics pot ser una capacitat futura, però no representa la hipòtesi central de 9xadn. Prioritzem la descoberta autònoma, la serendipitat i el desenvolupament d’una trajectòria intel·lectual singular. Volem investigar el valor que té per a una persona disposar d’una entitat digital que explora el món amb criteri propi, dins dels límits autoritzats, i que acumula coneixement al llarg del temps.» Mantenir una experiència mainstream, visual, intuïtiva i sense gamificació | Albert |
 
 ## Plantilla per a decisions noves
 
