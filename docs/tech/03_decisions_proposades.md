@@ -1,0 +1,150 @@
+# 03 · Decisions tècniques proposades
+
+18/12/2026 · CTO (Claude) · Totes en estat **Proposada**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
+
+Numeració a partir de D15, la primera lliure al registre.
+
+Resum per decidir ràpid:
+
+| ID | Pregunta | Recomanació | Bloqueja |
+|---|---|---|---|
+| [D15](#d15) | Quin graf fa servir el motor? | Wikidata per saltar, Wikipedia per mostrar | Encàrrec 01 no; sprint sí |
+| [D16](#d16) | Com accedeix a les fonts? | Fixture ara; directe amb gravació per a l'sprint | Sprint dia 3 |
+| [D17](#d17) | On s'executa el Xen durant els 7 dies? | CLI local al teu ordinador | Sprint dia 4 |
+| [D18](#d18) | Com es guarda i s'exporta la trajectòria? | Diari + observacions, `.9x` v2 amb blocs | Sprint dia 2 |
+| [D19](#d19) | Què passa amb la PWA i el contracte v1? | Conviuen; v1 congelat | No |
+| [D20](#d20) | Qui converteix la curiositat en entitat? | La persona tria entre candidats; queda registrat | Sprint dia 3 |
+| [D21](#d21) | Quin paper té la IA? | Cap a l'sprint; després només redacció | No |
+| [D22](#d22) | Què fem amb el material del sistema immunitari? | Arxivar-lo i actualitzar README i AGENTS | No |
+| [D23](#d23) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 consultes, ≤ 1 troballa | Sprint dia 4 |
+
+---
+
+<a id="d15"></a>
+## D15 · Graf del motor d'exploració
+
+**Context.** El motor necessita saltar entre temes amb un motiu explicable. D11 parla de Wikipedia i Wikidata.
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Wikidata com a graf, Wikipedia com a pàgina | Relacions tipades, cada salt té un nom («forma part de»). CC0. Fàcil de filtrar i reproduir | Cobertura desigual en temes no tècnics. Algunes relacions són pobres o errònies |
+| B · Enllaços de Wikipedia com a graf | Cobertura enorme, segueix com navega una persona | Enllaços sense tipus: el camí no s'explica sol. Molt soroll (dates, països). Text CC BY-SA |
+| C · Tots dos al mateix nivell | Més candidats | Complexitat doble a la v1 i puntuacions difícils de comparar |
+
+**Recomanació: A.** La promesa és un camí que s'entén. Afegir B més endavant com a font secundària si la cobertura falla en les proves amb temes de la recerca.
+
+**Risc obert.** Qualitat de Wikidata en temes quotidians (cuina, ocells de ciutat). Es mesura amb el fixture real abans de les sessions de recerca.
+
+---
+
+<a id="d16"></a>
+## D16 · Accés a les fonts (primera xarxa del prototip)
+
+**Context.** AGENTS.md prohibeix introduir xarxa sense disseny aprovat. El [disseny](02_motor_exploracio.md#6-fronteres-de-confiança-i-límits) és al document 02.
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Només fixtures locals versionats | Zero xarxa, reproduïble, ideal per a proves | No és exploració real. Un graf petit esgota la novetat |
+| B · Consulta en directe amb gravació (record-replay) | Exploració real i reproductibilitat. Només surten QID | Primera xarxa del projecte: cal User-Agent, límits i revisió de la política d'ús de Wikimedia vigent |
+| C · Abocament (dump) complet de Wikidata | Sense dependència d'API | >100 GB. Impossible en mòbil i desproporcionat per a l'sprint |
+
+**Recomanació: A per a l'encàrrec 01, B per a l'sprint.** Concretament: aprovar que `source/wikidata` faci peticions de lectura anònimes, en sèrie, amb pressupost (D23), només a `www.wikidata.org` i `*.wikipedia.org`, executades al CLI local (D17). Cap altre host.
+
+**Condició per revisar.** Si Wikimedia exigeix autenticació o canvia els límits, tornem a A amb fixtures més grans.
+
+---
+
+<a id="d17"></a>
+## D17 · On s'executa el Xen durant l'sprint de 7 dies
+
+**Context.** Una PWA no explora amb el mòbil adormit (el sincronitzat periòdic en segon pla no és fiable i iOS no el suporta). El context de l'Advisor demana començar sense VPS.
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · CLI Go local (`cmd/xen-run`) al teu ordinador, cicle diari programat | Dies realment transcorreguts. Mateix nucli que la PWA. Sense servidor | No és mòbil. Depèn que l'ordinador estigui encès; si no, el cicle s'executa en tornar i queda marcat com a recuperat |
+| B · PWA que recupera cicles en obrir-la | Mòbil primer | No hi ha exploració mentre està tancada. Requereix tocar la UI (pausada, D13) |
+| C · VPS | Continuïtat real | Infraestructura prematura, contradiu AGENTS.md i el context de l'Advisor. Dades fora del dispositiu |
+
+**Recomanació: A.** Demostra autonomia amb dies transcorreguts sense tocar la UI. B es dissenya quan es reprengui la UI. C, no ara.
+
+---
+
+<a id="d18"></a>
+## D18 · Emmagatzematge i còpia de la trajectòria
+
+**Context.** El `.9x` actual (`9X01`) porta un sol JSON de fins a 1 MB. Una trajectòria d'un any amb observacions pot fer 10–25 MB.
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Diari + magatzem d'observacions per hash; `.9x` v2 amb blocs (identitat, trajectòria, observacions opcionals) | Reproducció garantida amb la còpia completa. Còpia lleugera possible. Migració explícita des de v1 | Format nou a mantenir. Còpies grans |
+| B · Només diari, sense observacions | Còpies petites | La reproducció depèn de Wikidata d'avui: perd el determinisme i l'explicació antiga pot canviar |
+| C · Guardar només l'estat final | Molt petit | Perd la trajectòria, que és la hipòtesi de permanència (D06 v2) |
+
+**Recomanació: A.** Mateix xifrat que v1 (AES-256-GCM, PBKDF2-SHA-256 600.000). `9X01` es continua llegint.
+
+---
+
+<a id="d19"></a>
+## D19 · Convivència amb la PWA i el contracte Life v1
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Conviuen: `core` v1 congelat, `explore` nou al costat | Zero risc per a la PWA que ja funciona. Migració quan hi hagi UI | Dos models durant un temps |
+| B · Substituir el catàleg ara | Un sol model | Obliga a tocar la UI (D13) i trenca les còpies existents |
+
+**Recomanació: A.**
+
+---
+
+<a id="d20"></a>
+## D20 · De la curiositat literal a l'entitat inicial
+
+**Context.** El pla de recerca adverteix que qui tradueix la curiositat a una entitat pot fer la part «intel·ligent» i inflar el mèrit del motor.
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Cerca determinista (`wbsearchentities`) i la persona tria entre 3–5 candidats | Sense IA. La intervenció és de la persona i queda registrada (`Anchor.By = person`) | Demana un pas d'interacció (al CLI és un paràmetre; a la PWA caldrà UI) |
+| B · El curador tria l'entitat | És el que preveu E2 | No escala fora de la recerca |
+| C · IA interpreta el text | Més natural | Contradiu D11 a la primera prova |
+
+**Recomanació: A per a l'sprint, B per a les sessions E2** (ja previst al pla de recerca). Totes dues queden registrades al diari.
+
+---
+
+<a id="d21"></a>
+## D21 · Paper de la IA
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Cap IA a l'sprint; reservar un port `Writer` només per redactar el text d'una troballa a partir del camí | Respecta D11. Si s'apaga el model no canvia cap decisió | Les targetes són més seques |
+| B · IA per puntuar candidats | Potser més criteri | Trenca el determinisme i la substituïbilitat |
+
+**Recomanació: A.** La IA mai tria; com a molt redacta, i la redacció no entra al diari com a fet.
+
+---
+
+<a id="d22"></a>
+## D22 · Restes del «sistema immunitari»
+
+Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sistema-immunitari).
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Moure a `docs/antecedents/`, reescriure el README i el primer paràgraf d'AGENTS.md conservant-ne els límits generals | Qui entri al repo (persona o agent) llegeix el producte actual | Una PR petita fora de `docs/tech/` |
+| B · Deixar-ho com està | Cap feina | Els agents llegeixen AGENTS.md i hi troben un altre producte. Ja passa |
+| C · Esborrar-ho | Repositori net | Es perd traçabilitat (l'historial de Git la conserva, però menys visible) |
+
+**Recomanació: A**, en una PR a part, després d'aquesta. El text del README toca posicionament: el redacta qui decideixis tu.
+
+---
+
+<a id="d23"></a>
+## D23 · Ritme, pressupost i límits del Xen a l'sprint
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · 1 cicle al dia, ≤ 60 consultes per cicle, ≤ 12 passos, ≤ 1 troballa per cicle, silenci permès | Poques troballes i bones, coherent amb el lliurament 01. Càrrega mínima a Wikimedia | Pocs punts de dades en 7 dies (≤ 7 troballes) |
+| B · 3 cicles al dia | Més dades | Més soroll i més càrrega; la persona del pilot no ho voldria |
+| C · Configurable sense límit | Flexible | Sense límit no hi ha autonomia acotada (AGENTS.md) |
+
+**Recomanació: A, amb els valors com a paràmetres del runner** i un sostre dur al codi (p. ex. 200 consultes/dia). Per tenir més dades, el Lab fa centenars de cicles virtuals sobre la gravació.
