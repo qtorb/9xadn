@@ -2,7 +2,7 @@
 
 19/12/2026 · Versió 0.1 · Preparat per Claude per a l’Albert Garcia Pujadas · Estat: exploratori, pendent de validació
 
-Fet a petició de l’Albert (D16): «Endavant amb la ruta A a sistema, en baixa fidelitat.» Parteix de D15.3 (gruix 700) i D15.4 (turquesa #00A39A). No és UI final (D13).
+Fet a petició de l’Albert (MARCA1): «Endavant amb la ruta A a sistema, en baixa fidelitat.» Parteix de D15.3 (gruix 700) i D15.4 (turquesa #00A39A). No és UI final (D13).
 
 **Per veure’l:** obre [sistema.html](sistema.html).
 
