@@ -39,3 +39,20 @@ func FuzzParse(f *testing.F) {
 	f.Add("{}")
 	f.Fuzz(func(t *testing.T, raw string) { Parse(raw, 20) })
 }
+
+func TestExplanation(t *testing.T) {
+	_, s, err := Parse(example, 20)
+	if err != nil || s.Next != 3 || s.Reason != (Choice{Base: 113, Continuity: 7, Total: 120, Ties: 3}) {
+		t.Fatal(s, err)
+	}
+	_, changed, err := Parse(strings.Replace(example, "Explora", "Canvia", 1), 20)
+	if err != nil || changed.Next%3 != 1 || changed.Reason.Total != 77 || changed.Reason.Continuity != 0 {
+		t.Fatal(changed, err)
+	}
+	for _, day := range []int{26, 27} {
+		_, later, err := Parse(example, day)
+		if err != nil || (later.Week[0] == 1) != (day == 26) || len(later.Changes) != 1 {
+			t.Fatal(later, err)
+		}
+	}
+}

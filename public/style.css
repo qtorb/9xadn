@@ -161,3 +161,24 @@ li {
     padding: 18px;
   }
 }
+.score {
+  background: #101525;
+  padding: 14px;
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.score b {
+  color: #adf4bd;
+}
+meter {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+}
+article,
+section {
+  overflow-wrap: anywhere;
+}
+* {
+  scroll-margin-bottom: 90px;
+}

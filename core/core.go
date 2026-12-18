@@ -20,7 +20,14 @@ type Life struct {
 	DNA, Interests []int
 	Events         []Event
 }
+
+// Choice exposes the winning score without persisting derived data.
+type Choice struct {
+	Base, RepeatPenalty, Continuity, LastPenalty, Total, Ties int
+}
 type State struct {
+	Reason           Choice
+	Week             [3]int
 	Traits, Affinity []int
 	Next, Remaining  int
 	Saved            [12]bool
@@ -72,6 +79,9 @@ func Parse(raw string, day int) (Life, State, error) {
 			return l, s, invalid
 		}
 		used++
+		if day-e.Day < 7 {
+			s.Week[e.Card%3]++
+		}
 		i := e.Card % 3
 		seen[e.Card]++
 		k := 1 + t[3]/25
@@ -101,22 +111,27 @@ func Parse(raw string, day int) (Life, State, error) {
 	for j := 0; j < 12; j++ {
 		c := (j + day - l.Born) % 12
 		i := c % 3
-		score := s.Affinity[i]*(100+t[5])/100 - seen[c]*(100+t[0]-t[1])
+		r := Choice{Base: s.Affinity[i] * (100 + t[5]) / 100, RepeatPenalty: seen[c] * (100 + t[0] - t[1]), Ties: 1}
 		if n := len(l.Events); n > 0 {
 			prev := l.Events[n-1]
 			if prev.Card == c {
-				score -= 10000
+				r.LastPenalty = 10000
 			}
 			if prev.Card%3 == i {
 				if prev.Action == "Canvia" {
-					score -= 500
+					r.Continuity = -500
 				} else {
-					score += t[2] / 10
+					r.Continuity = t[2] / 10
 				}
 			}
 		}
-		if score > best {
-			best = score
+		r.Total = r.Base - r.RepeatPenalty + r.Continuity - r.LastPenalty
+		if r.Total == best {
+			s.Reason.Ties++
+		}
+		if r.Total > best {
+			s.Reason = r
+			best = r.Total
 			s.Next = c
 		}
 	}

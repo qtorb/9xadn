@@ -15,3 +15,9 @@ Linux amd64, Go 1.25.5, Node 24.22.3, npm 11.19.1, Python 3.12, Playwright 1.62.
 Para ejecutar E2E instala playwright==1.62.0 y Chromium. Alternativamente usa python3 -m playwright install chromium y omite CHROMIUM. La prueba sirve dist en loopback temporal.
 
 Fallos iniciales corregidos y repetidos: extracción de metadatos Git en el worktree (buildvcs desactivado), JSX clásico sin React global (runtime automático) y selector incompleto de afinidad en E2E. El estado remoto de CI se consulta en el PR. Protección de rama no modificada.
+
+## Iteración de explicabilidad
+
+- passed · go test -race ./... con TestExplanation para puntuación, empate, cambio de tema y salida del séptimo día sin pérdida de historial.
+- passed · go vet de núcleo y adaptador WASM y fuzzing de 3 segundos con dos procesos (83.316 ejecuciones).
+- passed · npm run build y CHROMIUM=/usr/bin/chromium python3 e2e.py en 360 y 1366 px. La primera ficha guardada produce 120 puntos en la siguiente propuesta y una decisión de naturaleza en la semana. Recarga sin conexión y restauración correctas.

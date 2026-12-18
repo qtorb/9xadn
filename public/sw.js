@@ -1,4 +1,4 @@
-const key = "individu-v1";
+const key = "individu-v2";
 self.oninstall = (e) =>
   e.waitUntil(
     caches

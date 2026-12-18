@@ -17,3 +17,7 @@ La plasticidad determina el paso de afinidad, de 1 a 5. Explora suma un paso y a
 - Copia binaria 9X01 (ASCII), sal de 16 bytes, IV de 12, texto JSON UTF-8 cifrado con AES-256-GCM y etiqueta final de 16 bytes. Clave derivada con PBKDF2 SHA-256, 600.000 iteraciones. No hay recuperación de frase. Validación y confirmación antes de sustituir. El cifrado no acredita autoría.
 - Sólo recursos estáticos propios. Sin API, IA, sensores, ejecución de contenido, cuentas ni sincronización. El service worker almacena la aplicación. Cambiar la clave de caché al cambiar recursos. Métricas opcionales derivadas del diario completo, desactivables, descarga manual agregada. Los retornos D1/D7/D30 indican acciones y null indica día aún no alcanzado. El archivo puede revelar patrones de uso.
 - Catálogo editorial de demostración, 12 fichas repetibles. Pendientes revisión de fuentes, ampliación para 30 días, validación de accesibilidad y piloto. Sin conclusiones de utilidad o retención.
+
+## Explicabilidad
+
+«Per què aquesta descoberta?» desglosa el cálculo ganador del núcleo en puntos de afinidad ponderada, continuidad y penalizaciones. El desempate sigue la rotación diaria del catálogo. «Evolució» muestra las decisiones por tema del día UTC actual y los seis anteriores. Las barras se normalizan al tema más frecuente. Son recuentos de actividad que incluyen rechazos. Se reconstruyen desde el diario, sin cambiar el formato de copia ni activar exportaciones.

@@ -25,9 +25,13 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_
         click("Dona-li vida")
         click("Veure descoberta")
         click("Guarda")
+        p.get_by_text("Última tria", exact=False).wait_for()
+        click("Per què aquesta descoberta?")
+        p.get_by_text("120", exact=True).wait_for()
         click("Memòria")
         p.get_by_text("Natura · 70 → 73").wait_for()
         click("Evolució")
+        assert p.locator("meter").first.get_attribute("value") == "1"
         click("Opcions")
         uid = p.locator("section p").first.inner_text()
         p.evaluate("navigator.serviceWorker.ready.then(()=>true)")

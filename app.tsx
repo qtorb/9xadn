@@ -16,6 +16,15 @@ type Life = {
   Events: { Card: number; Action: string; Day: number }[];
 };
 type State = {
+  Week: number[];
+  Reason: {
+    Base: number;
+    RepeatPenalty: number;
+    Continuity: number;
+    LastPenalty: number;
+    Total: number;
+    Ties: number;
+  };
   Next: number;
   Remaining: number;
   Traits: number[];
@@ -287,6 +296,9 @@ function App({ initial }: { initial?: string }) {
             dies: new Set(events.map((e) => e.Day)).size,
           }
         : null;
+  const last = events.at(-1);
+  const why = s?.Reason;
+  const topic = idx % 3;
   const card = (
     <>
       <small>
@@ -294,6 +306,56 @@ function App({ initial }: { initial?: string }) {
       </small>
       <h2>{cards[idx][0]}</h2>
       <p>{cards[idx][1]}</p>
+      {why && s && (
+        <details key={idx}>
+          <summary>Per què aquesta descoberta?</summary>
+          <p>
+            La teva afinitat amb {topics[topic]} és de {s.Affinity[topic]} sobre
+            100.
+            {why.Continuity > 0 &&
+              " La persistència afavoreix continuar amb el tema anterior."}
+            {last?.Action === "Canvia" &&
+              last.Card % 3 !== topic &&
+              " Has demanat un canvi i he donat menys pes al tema anterior."}
+            {!events.some((e) => e.Card === idx) &&
+              " Encara no has triat cap acció per a aquesta fitxa."}
+          </p>
+          <div className="score">
+            <div className="row">
+              Afinitat i especialització <b>{why.Base}</b>
+            </div>
+            {!!why.Continuity && (
+              <div className="row">
+                Continuïtat{" "}
+                <b>
+                  {why.Continuity > 0 ? "+" : ""}
+                  {why.Continuity}
+                </b>
+              </div>
+            )}
+            {!!why.RepeatPenalty && (
+              <div className="row">
+                Repeticions <b>−{why.RepeatPenalty}</b>
+              </div>
+            )}
+            {!!why.LastPenalty && (
+              <div className="row">
+                Última fitxa <b>−{why.LastPenalty}</b>
+              </div>
+            )}
+            <hr />
+            <div className="row">
+              Puntuació guanyadora <b>{why.Total}</b>
+            </div>
+          </div>
+          {why.Ties > 1 && (
+            <p>
+              Hi ha {why.Ties} fitxes empatades. Cada dia canvia l’ordre de
+              desempat.
+            </p>
+          )}
+        </details>
+      )}
     </>
   );
   return (
@@ -394,8 +456,14 @@ function App({ initial }: { initial?: string }) {
             </>
           ) : page === 1 ? (
             <>
+              {last && (
+                <p role="status">
+                  Última tria · {last.Action} · {topics[last.Card % 3]}{" "}
+                  {s.Changes[events.length - 1]}
+                </p>
+              )}
               {card}
-              <details>
+              <details key={idx}>
                 <summary>En vull saber més</summary>
                 <p>{cards[idx][2]}</p>
               </details>
@@ -465,6 +533,23 @@ function App({ initial }: { initial?: string }) {
           ) : page === 3 ? (
             <>
               <h2>Evolució</h2>
+              <h3>Últims 7 dies</h3>
+              <p>
+                Decisions per tema, inclosos els canvis i els descartaments.
+              </p>
+              {topics.map((topic, i) => (
+                <div className="row" key={topic}>
+                  {topic}
+                  <meter
+                    aria-label={topic}
+                    min={0}
+                    max={Math.max(1, ...s.Week)}
+                    value={s.Week[i]}
+                  />
+                  <b>{s.Week[i]}</b>
+                </div>
+              ))}
+              <hr />
               <p>Naixement → avui</p>
               {[...traits, ...topics].map((v, i) => (
                 <p key={v} className="row">
