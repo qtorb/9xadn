@@ -42,4 +42,15 @@ L’Albert va rebutjar les tres primeres rutes: «no m’agrada cap», «ni sím
 
 **Decisió que demano:** quina ruta es desenvolupa, o què s’agafa de cadascuna.
 
-Fonts tipogràfiques de Google Fonts (Literata, Archivo, Instrument Sans, Inter Tight, Instrument Serif, Sora), amb llicència SIL Open Font License; cal confirmar-ho abans de qualsevol ús final.
+## Ruta A en desenvolupament · v0.3 (18/12/2026)
+
+L’Albert prefereix la ruta A: «doncs m’agrada més la A... potser un punt menys bold», i hi afegeix: «tb afegiria més colors compatibles... i veuria si el vermell no genera confusió quan disseny el servei».
+
+**Per veure-la:** obre [ruta_a.html](ruta_a.html). Inclou un selector de gruix (900, 800, 700 i 600; el 700 és el recomanat) que actualitza tota la pàgina, combinacions del signe i el nom, aplicacions (icona, notificació, cartell, rellotge i tanca), una paleta ampliada, la prova del vermell en els estats del servei, mides petites i regles de construcció.
+
+**Paleta ampliada (proposta):** vermelló #FF4A1C (marca), negre #0B0B0B, blanc, paper #F2EFE9, cobalt #2F5BFF (troballa i enllaç), cel #C9DCFF, ambre #FFB21E (atenció) i pedra #7D8088 (res nou, inactiu).
+
+**Regla proposada:** dins del producte, el vermelló no indica mai un estat. Troballa en cobalt, falla en ambre i amb una forma diferent, pausa en contorn, i sempre amb text. S’ha de validar als wireframes i a les proves de comprensió.
+
+**Decisió que demano:** el gruix i si la ruta A passa a sistema complet (veu, iconografia i imatge).
+ (Literata, Archivo, Instrument Sans, Inter Tight, Instrument Serif, Sora), amb llicència SIL Open Font License; cal confirmar-ho abans de qualsevol ús final.
