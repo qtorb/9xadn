@@ -151,7 +151,7 @@ Regles v1, revisió 2 (`RulesHash` `72146f94…2cce`): la relació compta a la p
 Regles v2 (`7ea276c7…`) i v2-control (`fbd678aa…`) sobre la v1 revisió 2 (`72146f94…`). Mons dels bessons nous: `twins-v2.json` (SHA-256 `4f69d201…`) i `twins-v2-erm.json` (`ae1099b4…`), generats amb `gen-v2.go -twins [-erm]` i la llavor 20261221, i pujats en un commit (`277e2a1`) anterior a la primera execució del motor sobre aquests mons. Àncores R = Q930001 (illa) i S = Q940001. Paràmetres: Seed 1–30, fases de 20 cicles, pressupost 60, E4 amb 10.000 cicles i cap xarxa. El detall és a [docs/builder/07_experiencia.md](docs/builder/07_experiencia.md).
 
 - passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
-- passed · `go test -race ./...`.
+- passed · `go test -race ./...`. Al CI, `TestTwins` (el protocol llarg) va sense `-race` en un job `lab` a part, amb un límit de 15 minuts: amb `-race` triga 201 s fins i tot reduït, i el job `verify` (12 minuts) es cancel·lava (proposta del CTO a la PR 35).
 - passed · F1 · el diari de referència v1 es reprodueix byte a byte, sense cap `ajust`. **El diari s'ha regenerat amb el codi de main `3065255` (revisió 2), per decisió d'Albert.**
 - passed · capacitat dels mons dels bessons (`TestCapacityTwins`, només atzar):
   - normal, R: C-a 11, C-b 257 ‰, C-c 45 ‰;
