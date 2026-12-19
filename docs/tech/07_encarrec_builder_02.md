@@ -1,9 +1,9 @@
 # 07 · Encàrrec 02 per al Builder · Diari persistent i represa (B2)
 
-19/12/2026 · CTO (Claude) · Estat: **aprovat per Albert el 19/12/2026** («aprovat»; vegeu CTO-E02 al [registre](../brand/03_Registre_decisions.md)). L'aprovació no inclou la CTO4. El Builder no hi comença fins que:
+19/12/2026 · CTO (Claude) · Estat: **aprovat per Albert el 19/12/2026** («aprovat»; vegeu CTO-E02 al [registre](../brand/03_Registre_decisions.md)). La part d'emmagatzematge de la CTO4 es va aprovar el mateix dia: fitxers locals a l'ordinador d'Albert, en una carpeta configurable. Condicions d'inici, ja complertes:
 
 1. ~~la PR 16 (encàrrec 01, B1) estigui fusionada~~ **Fet el 19/12/2026.** La PR 16 es va fusionar amb la segona versió del Builder (`e60b020`), que ja aplica els cinc canvis de la [revisió del CTO](https://github.com/qtorb/9xadn/pull/16#pullrequestreview-6422294389). No cal cap encàrrec de correcció. Les decisions BUILDER2 i BUILDER12–18 continuen **proposades**: fusionar no les aprova;
-2. ~~Albert aprovi aquest encàrrec~~ (fet) i Albert aprovi la part d'emmagatzematge de [CTO4](03_decisions_proposades.md#cto4) (diari i observacions desades pel seu hash). El format `.9x` v2 de la CTO4 queda per a B6.
+2. ~~Albert aprovi aquest encàrrec i la part d'emmagatzematge de la [CTO4](03_decisions_proposades.md#cto4)~~ **Fet el 19/12/2026.** El diari i les observacions per hash es desen en fitxers locals, en una carpeta configurable. El format `.9x` v2 de la CTO4 queda per a B6.
 
 **No hi ha xarxa.** No depèn de CTO2 ni de CTO3. Tot funciona sobre `adapter/fixture`.
 
