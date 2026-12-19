@@ -26,6 +26,8 @@ jobs:
       - run: go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json
       - run: go run explore/testdata/graph/gen-v2.go | cmp - explore/testdata/graph/synthetic-v2.json
       - run: go run explore/testdata/graph/gen-v2.go -v3 | cmp - explore/testdata/graph/synthetic-v3.json
+      - run: go run explore/testdata/graph/gen-v2.go -twins | cmp - explore/testdata/graph/twins-v2.json
+      - run: go run explore/testdata/graph/gen-v2.go -twins -erm | cmp - explore/testdata/graph/twins-v2-erm.json
       - run: npm ci && npm audit && npm run build
       - run: |
           python3 -m pip install playwright==1.62.0

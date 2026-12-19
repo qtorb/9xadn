@@ -95,6 +95,7 @@ type Config struct {
 	Cycles      int      // 7
 	Budget      int
 	Purpose     string // PurposeValidation or PurposeDevelopment (default)
+	Rules       string // RulesHash: v1 (empty), v2 or v2-control (F6)
 }
 
 // TRow is one seed of experiment T.
@@ -174,14 +175,19 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 		return Results{}, errors.New("lab: invalid config")
 	}
 	r := explore.RulesV1()
+	hash := cmp.Or(cfg.Rules, explore.RulesHash())
+	_, engineVersion, ok := explore.RulesByHash(hash)
+	if !ok {
+		return Results{}, errors.New("lab: unknown rules")
+	}
 	need := (25*cfg.Seeds + 29) / 30
 	res := Results{
-		Version: 1, Label: Label, Purpose: cmp.Or(cfg.Purpose, PurposeDevelopment), Engine: explore.EngineVersion, RulesHash: explore.RulesHash(),
+		Version: 1, Label: Label, Purpose: cmp.Or(cfg.Purpose, PurposeDevelopment), Engine: engineVersion, RulesHash: hash,
 		Fixture: cfg.FixtureHash, Anchors: slices.Clone(cfg.Anchors), Seeds: cfg.Seeds, Cycles: cfg.Cycles, Budget: cfg.Budget,
 		T: TResult{Need: need}, R5: R5Result{Need: need},
 	}
 	spec := func(dna [explore.Traits]int, seed uint64, anchor string) Spec {
-		return Spec{DNA: dna[:], Seed: seed, Worlds: []World{{From: 1, Data: cfg.Data}}, Anchors: []AnchorAt{{From: 1, QID: anchor}}, Cycles: cfg.Cycles, Budget: cfg.Budget}
+		return Spec{Rules: hash, DNA: dna[:], Seed: seed, Worlds: []World{{From: 1, Data: cfg.Data}}, Anchors: []AnchorAt{{From: 1, QID: anchor}}, Cycles: cfg.Cycles, Budget: cfg.Budget}
 	}
 	engine := func(s Spec) ([]CycleRec, error) {
 		t, store, err := Run(ctx, s)

@@ -3,13 +3,14 @@
 // package app. It contains no network code: the only Graph is the synthetic
 // fixture.
 //
-//	xen-run new     --life FILE --day N
+//	xen-run new     --life FILE --day N [--rules v1|v2|v2-control]
 //	xen-run anchor  --xen ID --qid Q --text TEXT
 //	xen-run cycle   --xen ID --day N [--budget B] [--fixture FILE]
 //	xen-run pause   --xen ID --day N
 //	xen-run resume  --xen ID --day N
 //	xen-run verify  --xen ID
-//	xen-run show    --xen ID
+//	xen-run show    --xen ID [--experiencia]
+//	xen-run experiencia restaura --xen ID --day N --cicle N
 //
 // Every command takes --data DIR (default: a folder in the user's config
 // directory, outside the repository). Errors go to stderr as a short code and,
@@ -59,10 +60,17 @@ func defaultData() string {
 // failed, 2 usage.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: new | anchor | cycle | pause | resume | verify | show")
+		fmt.Fprintln(stderr, "xen-run: usage: new | anchor | cycle | pause | resume | verify | show | experiencia restaura")
 		return 2
 	}
 	cmd := args[0]
+	if cmd == "experiencia" {
+		if len(args) < 2 || args[1] != "restaura" {
+			fmt.Fprintln(stderr, "xen-run: usage (experiencia restaura)")
+			return 2
+		}
+		cmd, args = "restaura", args[1:]
+	}
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	dataDir := fl.String("data", defaultData(), "data folder")
@@ -73,16 +81,24 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	text := fl.String("text", "", "literal curiosity")
 	budget := fl.Int("budget", defaultBudget, "request budget of the cycle")
 	fixturePath := fl.String("fixture", defaultFixture, "synthetic graph")
+	rulesName := fl.String("rules", "v1", "rules of a new Xen: v1, v2 or v2-control")
+	cycleN := fl.Int("cicle", -1, "closed cycle whose tendencies to restore (0: to zero)")
+	experience := fl.Bool("experiencia", false, "show the experience")
 	if err := fl.Parse(args[1:]); err != nil || fl.NArg() != 0 || *dataDir == "" {
 		fmt.Fprintln(stderr, "xen-run: usage")
 		return 2
 	}
 	switch cmd {
-	case "new", "cycle", "pause", "resume":
+	case "new", "cycle", "pause", "resume", "restaura":
 		if *day < 1 {
 			fmt.Fprintln(stderr, "xen-run: usage (--day N, N ≥ 1)")
 			return 2
 		}
+	}
+	rulesHash, ok := map[string]string{"v1": explore.RulesHash(), "v2": explore.RulesHashV2(), "v2-control": explore.RulesHashV2Control()}[*rulesName]
+	if !ok || (cmd == "restaura" && *cycleN < 0) {
+		fmt.Fprintln(stderr, "xen-run: usage")
+		return 2
 	}
 	j, err := files.Open(*dataDir)
 	if err != nil {
@@ -97,7 +113,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return fail(stderr, app.ErrInvalidLife)
 		}
-		id, err := app.CrearXen(j, clock, raw)
+		id, err := app.CrearXenAmb(j, clock, raw, rulesHash)
 		if err != nil {
 			return fail(stderr, err)
 		}
@@ -121,8 +137,17 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "cicle %d ja fet el dia %d: no s'ha escrit res\n", res.Cycle, *day)
 			return 0
 		}
-		last := res.Events[len(res.Events)-1]
-		fmt.Fprintf(stdout, "cicle %d (sintètic): %d esdeveniments, %d peticions, final %s %s\n", res.Cycle, len(res.Events), res.Requests, last.Kind, last.Reason)
+		last, adjusts := res.Events[len(res.Events)-1], 0
+		for i := len(res.Events) - 1; i > 0 && last.Kind == explore.KindAdjust; i-- {
+			last, adjusts = res.Events[i-1], adjusts+1 // ajust follow the event that closes the cycle
+		}
+		fmt.Fprintf(stdout, "cicle %d (sintètic): %d esdeveniments, %d peticions, final %s %s", res.Cycle, len(res.Events), res.Requests, last.Kind, last.Reason)
+		if adjusts > 0 {
+			fmt.Fprintf(stdout, " · %d ajust d'experiència", adjusts)
+		}
+		fmt.Fprintln(stdout)
+	case "restaura":
+		err = app.RestaurarExperiencia(j, clock, *xenID, *cycleN)
 	case "pause":
 		err = app.Pausar(j, clock, *xenID)
 	case "resume":
@@ -137,6 +162,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		t, store, _, err := j.Load(*xenID)
 		if err != nil {
 			return fail(stderr, err)
+		}
+		if *experience {
+			return showExperience(stdout, stderr, t, store)
 		}
 		show(stdout, t, store)
 	default:
@@ -181,6 +209,10 @@ func fail(stderr io.Writer, err error) int {
 		return code(stderr, "anchor_waiting", "")
 	case errors.Is(err, app.ErrInvalidLife):
 		return code(stderr, "invalid_life", "")
+	case errors.Is(err, app.ErrNoExperience):
+		return code(stderr, "no_experience", "")
+	case errors.Is(err, app.ErrNoCycle):
+		return code(stderr, "no_cycle", "")
 	case errors.Is(err, explore.ErrNoXen):
 		return code(stderr, "no_xen", "")
 	case errors.Is(err, explore.ErrExists):
@@ -225,6 +257,7 @@ func show(w io.Writer, t explore.Trajectory, store explore.Store) {
 		fmt.Fprintf(w, "àncora des de #%d: %s · %q (%s)\n", a.Seq, name(a.QID), a.Text, a.By)
 	}
 	steps := map[int]explore.Event{}
+	chains := explore.Chains(t)
 	for _, e := range t.Events {
 		head := fmt.Sprintf("#%d dia %d", e.Seq, e.Day)
 		if e.Cycle > 0 {
@@ -241,8 +274,10 @@ func show(w io.Writer, t explore.Trajectory, store explore.Store) {
 				dir = "entrant"
 			}
 			fmt.Fprintf(w, "%s pas %s → %s via %s (%s) · %s · %d candidats, %d empats\n", head, name(e.From), name(e.To), e.Via, dir, breakdown(e.Score), e.Cands, e.Ties)
+			retouched(w, t, chains[e.Seq])
 		case explore.KindFinding:
 			fmt.Fprintf(w, "%s TROBALLA %s · %s\n", head, name(e.To), breakdown(e.Score))
+			retouched(w, t, chains[e.Seq])
 			path := []string{name(e.From)}
 			for _, s := range e.Path {
 				p := steps[s]
@@ -261,6 +296,10 @@ func show(w io.Writer, t explore.Trajectory, store explore.Store) {
 			fmt.Fprintf(w, "%s font fallida a %s: %s\n", head, e.To, e.Err)
 		case explore.KindFeedback:
 			fmt.Fprintf(w, "%s resposta %q a la troballa #%d\n", head, e.Answer, e.Ref)
+		case explore.KindAdjust:
+			fmt.Fprintf(w, "%s %s\n", head, adjustLine(e))
+		case explore.KindRestore:
+			fmt.Fprintf(w, "%s %s\n", head, restoreLine(e))
 		default:
 			fmt.Fprintf(w, "%s %s\n", head, e.Kind)
 		}

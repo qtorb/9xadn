@@ -50,39 +50,47 @@ func spec(t testing.TB, dna [explore.Traits]int, seed uint64, anchor string, cyc
 // so engine and random walk are measured with the same formula.
 func TestTrackerMatchesEngine(t *testing.T) {
 	r := explore.RulesV1()
-	runs, moves := 0, 0
-	for _, dna := range [][explore.Traits]int{r.Balanced, r.Deepen, r.Drift} {
-		for seed := uint64(1); seed <= 5; seed++ {
-			for _, a := range append(anchors, "Q904001") {
-				tr, store, err := Run(context.Background(), spec(t, dna, seed, a, 7, 60))
-				if err != nil {
-					t.Fatal(err)
-				}
-				recs, err := EngineCycles(tr, store)
-				if err != nil {
-					t.Fatalf("seed %d anchor %s: %v", seed, a, err)
-				}
-				steps := 0
-				for _, e := range tr.Events {
-					if e.Kind == explore.KindStep {
-						steps++
+	runs, moves, adjusts := 0, 0, 0
+	for _, rules := range []string{explore.RulesHash(), explore.RulesHashV2(), explore.RulesHashV2Control()} {
+		for _, dna := range [][explore.Traits]int{r.Balanced, r.Deepen, r.Drift} {
+			for seed := uint64(1); seed <= 5; seed++ {
+				for _, a := range append(anchors, "Q904001") {
+					sp := spec(t, dna, seed, a, 7, 60)
+					sp.Rules = rules
+					tr, store, err := Run(context.Background(), sp)
+					if err != nil {
+						t.Fatal(err)
 					}
-				}
-				for _, c := range recs {
-					moves += len(c.Moves)
-				}
-				runs++
-				got := 0
-				for _, d := range dists(recs) {
-					got += len(d)
-				}
-				if got < steps {
-					t.Fatalf("tracker lost moves: %d < %d", got, steps)
+					recs, err := EngineCycles(tr, store)
+					if err != nil {
+						t.Fatalf("seed %d anchor %s: %v", seed, a, err)
+					}
+					steps := 0
+					for _, e := range tr.Events {
+						if e.Kind == explore.KindStep {
+							steps++
+						}
+					}
+					for _, c := range recs {
+						moves += len(c.Moves)
+						adjusts += len(c.Adjusts)
+					}
+					runs++
+					got := 0
+					for _, d := range dists(recs) {
+						got += len(d)
+					}
+					if got < steps {
+						t.Fatalf("tracker lost moves: %d < %d", got, steps)
+					}
 				}
 			}
 		}
 	}
-	t.Logf("synthetic: tracker equals the engine on %d runs, %d moves", runs, moves)
+	if adjusts == 0 {
+		t.Fatal("no v2 run adjusted: the tracker was not checked with retouched weights")
+	}
+	t.Logf("synthetic: tracker equals the engine on %d runs (v1, v2, v2-control), %d moves, %d ajust", runs, moves, adjusts)
 }
 
 // L3: a Lab trajectory is the engine's; an altered one is not accepted.

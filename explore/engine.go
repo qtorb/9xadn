@@ -87,7 +87,7 @@ type cand struct {
 }
 
 func (s State) decide() (State, Decision) {
-	p := Derive(s.DNA)
+	p := s.Params()
 	if s.Steps >= p.StepsMax {
 		return s.nothing(ReasonSteps)
 	}
@@ -313,7 +313,16 @@ func (s State) emit(e Event, done bool) (State, Decision) {
 	if err := apply(&s, e); err != nil {
 		return s, Decision{Err: errors.New("engine produced an invalid event: " + err.Error())}
 	}
-	return s, Decision{Events: []Event{e}, Done: done}
+	out := []Event{e}
+	// A cycle that closes owes its ajust (rules v2): the domain emits them now.
+	for len(s.expect) > 0 {
+		a := s.expect[0]
+		if err := apply(&s, a); err != nil {
+			return s, Decision{Err: errors.New("engine produced an invalid ajust: " + err.Error())}
+		}
+		out = append(out, a)
+	}
+	return s, Decision{Events: out, Done: done}
 }
 
 func (s State) top() PathStep { return s.Path[len(s.Path)-1] }
