@@ -24,11 +24,11 @@
 - No hi ha xarxa, ni `rules` v2, ni experiència (B3b), ni `.9x`, ni PWA.
 - No toca `explore/`, `app/`, els adaptadors, `core/`, `discovery/`, el Lab antic (`lab/year.go`, `cmd/xen`), la marca ni el GTM.
 - No canvia ni les regles v1 ni el fixture.
-- **No es pot reprendre a mig experiment.** L'objectiu de l'encàrrec diu que el Lab «ha de poder reprendre», però cap criteri L1–L8 ho concreta. Una execució completa triga uns 25 s i és determinista: per reprendre, es torna a executar. Si cal represa real (per exemple, per a dades reals a B4), ho ha de concretar el CTO.
+- **No es pot reprendre a mig experiment.** La revisió del CTO a la PR 27 diu que no cal: l'execució és determinista i triga uns 25 s, de manera que, si s'interromp, es torna a executar sencera.
 
 ## Decisions BUILDER33–BUILDER42
 
-Totes estan **proposades**. Les decideix Albert; fusionar la PR no n'aprova cap.
+Les decideix Albert; fusionar la PR no n'aprova cap. **Revisió del CTO a la PR 27:** aprovades la BUILDER33–35, la 37–39, la 41 i la 42; la BUILDER36 s'aprova amb una condició (qualsevol canvi de regles s'ha de fer al motor i al `tracker`, i `TestTrackerMatchesEngine` ha de continuar en verd); la BUILDER40 s'aprova amb un canvi, ja incorporat.
 
 | ID | Decisió | Motiu |
 |---|---|---|
@@ -39,7 +39,7 @@ Totes estan **proposades**. Les decideix Albert; fusionar la PR no n'aprova cap.
 | BUILDER37 | **Línia base d'atzar.** Fa servir els mateixos filtres que el motor (prefiltre, llista blanca d'arestes, porta de qualitat i candidats vius) i tria a l'atzar amb distribució uniforme entre els candidats, ordenats de forma estable. Té el mateix `StepsMax` per cicle i, quan no hi ha cap candidat, torna un pas enrere, fins a `BacksMax`. S'atura a l'àncora i en trobar una troballa. Té el mateix pressupost (`usades + CallMax ≤ pressupost`, BUILDER14), el mateix cost per lots i la BUILDER15 (una entitat coneguda no es torna a demanar). El camí persisteix entre cicles, com al motor. El generador és PCG(`Seed`, `0x6c6162`). No aplica `StepMin` ni cap puntuació | «Les mateixes arestes, porta, distància i pressupost» (encàrrec §2). El que la distingeix del motor és només l'elecció del pas |
 | BUILDER38 | **Fitxer d'àncores** (`version` 1, `fixture`, `note` i entre 1 i 20 àncores amb `qid` i `note`). Es llegeix de manera estricta: camps desconeguts, dades al final del fitxer, QID invàlids o més de 64 KiB donen error. Les àncores sintètiques les he triat jo (una per regió: A, B i C). **Per a dades reals les ha de fixar el CTO abans de veure resultats** (CTO11) | Encàrrec §6. Que les àncores estiguin separades del fixture permet fixar-les abans de veure cap resultat |
 | BUILDER39 | **Identitat de les execucions.** Tots els Xen del Lab tenen el mateix `XenID` fix (`…00b`). L'àncora es desa amb el text «àncora del Lab (sintètica)» i `By: "curator"`, a la `Seq` del primer esdeveniment del cicle on comença | El `results.json` no depèn de cap identificador aleatori (L2). Les trajectòries no surten del procés |
-| BUILDER40 | **Fases:** un `World{From, Data}` s'aplica des del cicle `From` fins al següent. El primer `From` ha de ser 1 i els següents han de ser estrictament creixents. Les entitats ja conegudes d'un món anterior no es tornen a llegir (BUILDER15) | És el que necessiten els bessons de B3b. **Risc:** amb la BUILDER15, un node que canvia entre mons manté les dades del primer món que el va servir. Ho haurà de tenir en compte el disseny de B3b |
+| BUILDER40 | **Fases:** un `World{From, Data}` s'aplica des del cicle `From` fins al següent. El primer `From` ha de ser 1 i els següents han de ser estrictament creixents. Les entitats ja conegudes no es tornen a llegir (BUILDER15). **Canvi demanat pel CTO:** quan comença un món posterior, si canvia o treu una entitat que el Xen ja ha llegit, `Run` i `RandomRun` s'aturen amb `ErrPhaseChanged`, en lloc de continuar en silenci amb les dades velles. Per tant, un món posterior només pot afegir nodes i arestes nous | Bessons de B3b. Amb la BUILDER15, el motor serviria les dades velles sense avisar. B3b ha de dissenyar els bessons amb nodes i arestes nous |
 | BUILDER41 | **`xen-lab-graph`.** `results.json` és el `json.Marshal` d'estructures sense mapes, amb un ordre fix: és canònic. Conté el `RulesHash`, el SHA-256 del fixture, les àncores i els paràmetres. `report.html` no té JavaScript, ni enllaços, ni recursos externs. La seva CSP és `default-src 'none'; style-src 'unsafe-inline'`. Cada taula porta l'etiqueta «virtual · sintètic» i el `RulesHash`. La carpeta de sortida que se suggereix és `/lab-out/`, a `.gitignore` | L2, L8 i encàrrec §5 |
 | BUILDER42 | **Execució de les proves.** `TestExperiments` executa T i R5 complets (30 llavors) i en registra els resultats, però no n'exigeix el `passed`. Sí que exigeix que totes les trajectòries del motor (450) passin L3 | Un criteri que falla és un resultat, no una prova trencada (CTO11). La suite ha de continuar en verd sense ajustar res |
 
@@ -53,19 +53,20 @@ Totes estan **proposades**. Les decideix Albert; fusionar la PR no n'aprova cap.
 | L4 | passed | `TestRandomWalk`: les llavors 1 i 2 donen recorreguts diferents. En 2.520 cicles i 12.794 moviments (30 llavors, 4 àncores i pressupostos de 3, 10 i 60), cap pas va a un node que no passi la porta (hub, llista o desambiguació) i cap cicle supera el pressupost ni `StepsMax` |
 | L5 | **failed** | **T:** el motor guanya les tres mètriques en **9 de 30** llavors, i en calen 25. Per mètrica: troballes 15/30, relació 30/30 i diversitat 22/30. No s'ha ajustat res |
 | L6 | **failed** | **R5:** **19 de 30** parells, i en calen 25. Mitjanes: A–B 0,257, A–A 0,448 i B–B 0,277. També hi ha la corba de 70 passos. No s'ha ajustat res |
-| L7 | passed | `TestPhases`: un `Spec` de dues fases (fixture `phase2` generat a la prova, cadena Q906001–Q906008) canvia de món i d'àncora al cicle 3. El diari resultant passa `Replay` i `Verificar` |
+| L7 | passed | `TestPhases`: un `Spec` de dues fases canvia de món i d'àncora al cicle 3. El segon món és el primer més una cadena nova, Q906001–Q906008. El diari resultant passa `Replay` i `Verificar`. Si el segon món canvia l'etiqueta de l'àncora ja llegida o treu el primer món, el motor i l'atzar s'aturen amb `ErrPhaseChanged` (BUILDER40), comprovat també a la inversa |
 | L8 | passed | `TestReportInert` (paquet) i `TestHostileLabel` (CLI, de punta a punta): una etiqueta del fixture amb `<script>alert(1)</script>` surt com a `&lt;script&gt;…` a l'informe. L'informe no conté `<script`, `<img`, `<a `, `<link`, `<iframe`, `http://`, `https://`, `src=`, `href=`, `javascript:`, `url(` ni `@import` |
 
 ### Lectura dels resultats (no és una correcció)
 
 - **T.** El motor troba en els cicles 1 i 2 de cada àncora, i després acaba per `passos`. Com que el camí persisteix entre cicles, s'allunya de l'àncora i ja no compleix la condició de troballa. La taxa de troballes és de 285‰ (6 de 21 cicles) a totes les llavors. L'atzar fa entre 190‰ i 285‰. Per això hi ha molts empats, i un empat no compta com a victòria (BUILDER33). En relació, el motor guanya sempre (mitjana aproximada de 37,7 contra 18,3 a la llavor 1).
 - **R5.** A–B és més petit que A–A en 28 de 30 parells, però només és més petit que B–B en 20 (mitjanes: 0,257, 0,448 i 0,277): Desviar-se divergeix gairebé tant amb ell mateix com amb Aprofundir. La corba mostra que A–B és mínim cap al pas 18 (0,055) i que puja quan els camins tornen a les mateixes regions.
-- Tant el `tracker` com la verificació confirmen que el que es mesura és el motor real. **Decideix el CTO (CTO11):** si es revisen les regles, les mètriques o el criteri, o si es manté `failed`. Un `passed` sobre el graf sintètic tampoc no demostraria res sobre Wikidata.
+- Tant el `tracker` com la verificació confirmen que el que es mesura és el motor real.
+- **Diagnosi del CTO (revisió de la PR 27):** el problema és el camí que persisteix entre cicles (R5), la definició de novetat i la capacitat del fixture (T). Amb 4 subclasses per regió, el sostre és de 3 troballes per àncora en 7 cicles (428‰) per a qualsevol explorador, i per això T no pot passar amb aquest fixture. La correcció va en un encàrrec nou i es validarà amb aquest Lab sobre un món sintètic nou. El fixture v1 queda com a dades de desenvolupament. Un `passed` sobre el graf sintètic tampoc no demostraria res sobre Wikidata.
 
 ## Riscos i coses obertes
 
-- **`adapter/fixture` exigeix `Synthetic: true`.** Per això el futur `wd-sample-v1` (B4) no entrarà per `--fixture` sense canviar aquesta comprovació o el format. Va contra l'encàrrec §6 («sense canvis de codi»), i ho ha de decidir el CTO a B4.
+- **`adapter/fixture` exigeix `Synthetic: true`.** Segons el CTO, aquesta guarda no s'ha de relaxar. B4 hi afegirà una via separada per a la mostra real congelada (per exemple, `--sample`), amb una etiqueta pròpia a cada sortida i àncores reservades que fixa el CTO abans de l'execució.
 - **Lògica duplicada al `tracker`** (BUILDER36), vigilada per proves que fallen de manera explícita.
-- **BUILDER15 i fases** (BUILDER40): un node que canvia entre mons no es torna a llegir.
-- **Represa** del Lab sense implementar (vegeu «Què no fa»).
+- **BUILDER15 i fases** (BUILDER40): resolt amb una aturada explícita (`ErrPhaseChanged`).
+- **Represa** del Lab: segons el CTO, no cal.
 - **Temps:** l'experiment complet triga uns 25 s; amb `-race`, `lab/graph` triga uns quants minuts al CI (vegeu VERIFICATION.md).

@@ -69,6 +69,33 @@ func (s Spec) check() error {
 	return nil
 }
 
+// ErrPhaseChanged means that a later world changes or drops an entity the Xen
+// has already read. With BUILDER15 the engine would keep serving the old data
+// in silence, so the Lab stops instead (BUILDER40, CTO review of PR 27).
+var ErrPhaseChanged = errors.New("lab: a later world changes or drops an entity already read")
+
+// opens returns the world that begins at cycle c, if a later phase does.
+func (s Spec) opens(c int) (*fixture.Data, bool) {
+	for i, w := range s.Worlds {
+		if i > 0 && w.From == c {
+			return w.Data, true
+		}
+	}
+	return nil, false
+}
+
+// unchanged checks that world d serves every observation already read exactly
+// as it was read.
+func unchanged(d *fixture.Data, read []explore.Observation) error {
+	for _, o := range read {
+		now, ok := d.Peek(o.QID)
+		if !ok || explore.ObsHash(now) != explore.ObsHash(o) {
+			return ErrPhaseChanged
+		}
+	}
+	return nil
+}
+
 // worldAt returns the world in force at cycle c.
 func (s Spec) worldAt(c int) *fixture.Data {
 	d := s.Worlds[0].Data
@@ -94,6 +121,11 @@ func Run(ctx context.Context, s Spec) (explore.Trajectory, explore.Store, error)
 	store := explore.Store{}
 	next := 0
 	for c := 1; c <= s.Cycles; c++ {
+		if d, ok := s.opens(c); ok {
+			if err := unchanged(d, slices.Collect(maps.Values(store))); err != nil {
+				return explore.Trajectory{}, nil, err
+			}
+		}
 		if next < len(s.Anchors) && s.Anchors[next].From == c {
 			t.Anchors = append(t.Anchors, explore.Anchor{Seq: len(t.Events) + 1, Text: "àncora del Lab (sintètica)", QID: s.Anchors[next].QID, By: "curator"})
 			next++

@@ -3,6 +3,7 @@ package graph
 import (
 	"cmp"
 	"context"
+	"maps"
 	"math/rand/v2"
 	"slices"
 
@@ -295,6 +296,11 @@ func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
 	for c := 1; c <= s.Cycles; c++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
+		}
+		if d, ok := s.opens(c); ok {
+			if err := unchanged(d, slices.Collect(maps.Values(known))); err != nil {
+				return nil, err
+			}
 		}
 		if next < len(s.Anchors) && s.Anchors[next].From == c {
 			k.setAnchor(s.Anchors[next].QID)

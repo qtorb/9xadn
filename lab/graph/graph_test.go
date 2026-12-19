@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -144,11 +145,26 @@ func TestRandomWalk(t *testing.T) {
 	t.Logf("synthetic: %d random moves in %d cycles, none to a hub, list, disambiguation or unlabeled node, none over budget", moves, cycles)
 }
 
-// phase2 is a small synthetic world with a chain of 8 nodes that the first
-// world does not have.
-func phase2(t testing.TB) *fixture.Data {
+// phase2 is the first synthetic world plus a chain of 8 new nodes (BUILDER40:
+// a later world adds entities and never changes one already read). With base
+// false it is the chain alone; edit changes the label of one node of world 1.
+func phase2(t testing.TB, base bool, edit string) *fixture.Data {
 	t.Helper()
 	f := fixture.File{Version: 1, Synthetic: true, Note: "món sintètic de la fase 2 (prova L7)"}
+	if base {
+		raw, err := os.ReadFile("../../explore/testdata/graph/synthetic-v1.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(raw, &f); err != nil {
+			t.Fatal(err)
+		}
+		for i := range f.Nodes {
+			if f.Nodes[i].QID == edit {
+				f.Nodes[i].Label = map[string]string{"ca": "Etiqueta canviada a la fase 2"}
+			}
+		}
+	}
 	for i := 1; i <= 8; i++ {
 		n := fixture.Node{QID: fmt.Sprintf("Q90600%d", i), Rev: "1", InDegree: 0,
 			Label: map[string]string{"ca": fmt.Sprintf("Fase dos %d", i)}, Desc: map[string]string{"ca": "node sintètic"},
@@ -174,7 +190,7 @@ func phase2(t testing.TB) *fixture.Data {
 func TestPhases(t *testing.T) {
 	r := explore.RulesV1()
 	s := Spec{DNA: r.Balanced[:], Seed: 1, Cycles: 5, Budget: 60,
-		Worlds:  []World{{From: 1, Data: load(t)}, {From: 3, Data: phase2(t)}},
+		Worlds:  []World{{From: 1, Data: load(t)}, {From: 3, Data: phase2(t, true, "")}},
 		Anchors: []AnchorAt{{From: 1, QID: anchors[0]}, {From: 3, QID: "Q906001"}}}
 	tr, store, err := Run(context.Background(), s)
 	if err != nil {
@@ -203,6 +219,21 @@ func TestPhases(t *testing.T) {
 	}
 	if len(tr.Anchors) != 2 || tr.Anchors[1].Seq == 1 {
 		t.Fatalf("anchors %+v", tr.Anchors)
+	}
+	// BUILDER40: a later world that changes or drops an entity already read stops
+	// the Lab, for the engine and for the random walk.
+	for name, d := range map[string]*fixture.Data{"changed anchor": phase2(t, true, anchors[0]), "dropped world 1": phase2(t, false, "")} {
+		bad := s
+		bad.Worlds = []World{{From: 1, Data: load(t)}, {From: 3, Data: d}}
+		if _, _, err := Run(context.Background(), bad); !errors.Is(err, ErrPhaseChanged) {
+			t.Errorf("%s: engine run gives %v", name, err)
+		}
+		if _, err := RandomRun(context.Background(), bad); !errors.Is(err, ErrPhaseChanged) {
+			t.Errorf("%s: random run gives %v", name, err)
+		}
+	}
+	if _, err := RandomRun(context.Background(), s); err != nil {
+		t.Fatal(err)
 	}
 	for _, bad := range []Spec{
 		{DNA: r.Balanced[:], Cycles: 5, Budget: 60, Worlds: []World{{From: 2, Data: load(t)}}, Anchors: []AnchorAt{{From: 1, QID: anchors[0]}}},

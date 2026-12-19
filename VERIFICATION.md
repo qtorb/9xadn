@@ -87,10 +87,10 @@ Graf sintètic `explore/testdata/graph/synthetic-v1.json` (SHA-256 `0c25e76e…a
   - L2 · dues execucions de `xen-lab-graph` donen el mateix `results.json` i el mateix `report.html`, byte a byte.
   - L3 · les 450 trajectòries del motor passen `Replay` i `Verificar`. El `tracker` del Lab coincideix amb el `Score` del motor en 3.386 moviments.
   - L4 · 12.794 passos aleatoris en 2.520 cicles: cap supera la porta, el pressupost ni `StepsMax`.
-  - L7 · un `Spec` de dues fases dona un diari vàlid.
+  - L7 · un `Spec` de dues fases dona un diari vàlid. Si un món posterior canvia o treu una entitat ja llegida, el Lab s'atura amb `ErrPhaseChanged` (BUILDER40). Comprovat també a la inversa: amb la guarda desactivada, la prova falla.
   - L8 · una etiqueta amb `<script>` surt escapada, i l'informe no conté cap script ni cap URL.
 - **failed** · L5 · T (motor contra atzar): el motor guanya les tres mètriques en 9 de 30 llavors, i en calen 25. Per mètrica: troballes 15, relació 30 i diversitat 22. No s'ha ajustat res: decideix el CTO (CTO11).
 - **failed** · L6 · R5 (divergència per predisposició): 19 de 30 parells, i en calen 25. Mitjanes de Jaccard: A–B 0,257, A–A 0,448 i B–B 0,277. No s'ha ajustat res: decideix el CTO (CTO11).
 - passed · L1 i encàrrec §7 comprovats a la inversa. `TestArchitecture` falla si s'injecta temporalment `net` a `lab/graph` («cmd/xen-lab-graph reaches net through lab/graph»). Injecció desfeta; no s'ha desat cap fitxer.
 - blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI. Cap dependència nova fora de la biblioteca estàndard.
-- not_run · represa del Lab a mig experiment, dades reals (`wd-sample-v1`, B4), Windows i macOS, xarxa. Fora de l'abast o pendents.
+- not_run · dades reals (`wd-sample-v1`, B4), Windows i macOS, xarxa. Fora de l'abast o pendents.
