@@ -54,7 +54,7 @@ Albert ha decidit, abans de mesurar sobre el v3, que la diversitat ha de compara
 | C · Grups diferents a tota la setmana (7 cicles) | Simple | L'atzar fa més moviments en total i, per tant, en veu més. A més, hi ha pocs grups i tots dos poden arribar al màxim, cosa que dona empats |
 | D · **Mateix nombre de passos.** Es posen en ordre tots els moviments de la setmana (els 7 cicles seguits) per a cada àncora i llavor. Es compten els grups diferents dins dels primers *k* moviments, amb *k* = el menor dels dos totals (motor o atzar), i es fa la mitjana sobre les 3 àncores | Mateixa mostra per als dos: ni trobar aviat ni fer cicles curts dona avantatge. Fàcil de dir: «amb els mateixos passos, quants tipus de camí diferents ha fet servir». Determinista | La mètrica depèn de la parella (motor, atzar) de cada llavor. Si *k* és molt petit, la comparació diu poc |
 
-**Fixada per Albert (19/12/2026), abans de generar el v3: D.** És l'única que compara amb la mateixa mida de mostra, que és el que vol dir «en igualtat». Detalls fixats ara:
+**Fixada per Albert (19/12/2026), abans de generar el v3: D.** (A la targeta de decisió, aquesta opció anava marcada com a A, «Mateix nombre de passos».) És l'única que compara amb la mateixa mida de mostra, que és el que vol dir «en igualtat». Detalls fixats ara:
 - l'ordre és el del diari;
 - un pas enrere no és cap moviment;
 - si *k* < 7 en una àncora, aquella àncora no compta per a aquella llavor i es reporta;
