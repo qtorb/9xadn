@@ -17,15 +17,16 @@ Llegenda: **real** = al codi i provat; **dissenyat** = aprovat sense codi; **hip
 | MARCA4 | Publicar és opt-in, troballa a troballa; el perfil públic del Xen, desactivat i sense indexar per defecte | **Aprovar** | Sense confiança no hi ha memòria pròpia. Perdem portes d’entrada, però cap que la persona no vulgui obrir | Publicar: no existeix encara (encàrrec al CTO quan s’aprovi) |
 | MARCA5 | Pàgines públiques obertes a cercadors i cercadors d’IA; `/app` i `/i` tancats | **Aprovar, amb robots d’entrenament permesos** | Les troballes estan fetes per ser citades (GEO). Es pot tancar demà amb una línia al `robots.txt` | Res publicat encara |
 | MARCA6 | Lloc públic en ca, es i en des del primer dia; app en català primer | **Aprovar** | Les etiquetes surten de Wikidata en cada idioma: el cost és baix i l’abast, molt més gran. Si una troballa no té article en un idioma, aquella versió no es publica | Dissenyat |
-| MARCA7 · ampliada | Surten de la llista de paraules evitades: **«ADN», «vida sintètica», «autònom / pel seu compte» i «evoluciona»**, sempre amb el límit al costat. Continuen fora: «consciència», «intel·ligent», «bot». «Agent» només com a contrast («no és un agent») | **Aprovar ampliada** | Sense aquestes paraules no diem res que un LLM no faci. El límit al costat evita la promesa buida | Vegeu la taula de sota |
+| MARCA7 · vida sintètica al centre | **«Vida sintètica» és el concepte central de la marca** i va a la primera frase («Un experiment de vida sintètica»). «ADN», «autònom», «evoluciona» i «descendència» en són les proves i surten de la llista de paraules evitades, sempre amb el límit al costat. Continuen fora: «consciència», «intel·ligent», «bot». «Agent» només com a contrast | **Aprovar** | L'Albert, 19/12/2026: «el concepte de "vida sintètica" és essencial». És la categoria que cap xat ni agent pot dir de si mateix. «Experiment» la fa creïble mentre no hi hagi dies reals | Vegeu la taula de sota |
 | MARCA8 | Com es llegeix el 9 de 9xADN. Origen (Albert, 19/12/2026): «Vaig escollir 9, perquè en anglès són millor que 1, 2, 3, 4, 5, 6, 7 i 8». Lectures aportades per l'Albert: evolució, multiplicador, «nou» (la seva preferida) i la reducció digital (qualsevol múltiple de 9 torna a 9) | **Tres capes: «nou» com a signe, el 9 que torna com a història, els nou trets com a prova. Evolució i multiplicador, no en públic** | El doble sentit de «nou» només és exacte en català i francès; el lloc és ca/es/en. La reducció del 9 funciona en tots els idiomes i diu que la identitat persisteix encara que el model canviï (real: identitat i diari no depenen de cap model). Multiplicador: el Xen no t'amplifica. Evolució: suggereix un salt que encara no podem demostrar | Nou trets: real |
 
-### MARCA7: cada paraula, amb el límit que l’acompanya
+### MARCA7: vida sintètica i les paraules que la sostenen
+
+Concepte central: **vida sintètica** («Un experiment de vida sintètica»), sempre amb «experiment» fins que hi hagi dies reals. Les paraules següents expliquen de quina vida parlem:
 
 | Paraula | Es pot dir així | Límit que va al costat | Estat |
 |---|---|---|---|
 | ADN | «Neix amb un ADN de nou trets» | L’ADN no canvia mai | Real |
-| Vida sintètica | «Un experiment de vida sintètica» | Sempre «experiment» fins que hi hagi dies reals | Posicionament |
 | Autònom / pel seu compte | «Surt sol un cop al dia» | «Dins dels límits que poses. El pots aturar» | Dissenyat (primer dia real: dia 5 de l’sprint) |
 | Evoluciona | Avui: «canvia amb el que viu, i diu per què». Quan la CTO12 sigui al codi (B3b): «evoluciona» en present | L’experiència es pot desfer; l’ADN no es toca | Dissenyat (CTO12 aprovada, sense codi) |
 | Descendència / herència | Només com a «en estudi» | Dins del teu dispositiu i amb permís | Hipòtesi |
@@ -80,7 +81,7 @@ Tall del 18/12/2026, anterior a la ruta A i al gir cap a vida sintètica. Són p
 ```
 MARCA2, MARCA3, MARCA4 i MARCA6 aprovades tal com estan al lliurament 05 (PR 32).
 MARCA5 aprovada amb robots d'entrenament permesos.
-MARCA7 aprovada ampliada: «ADN», «vida sintètica», «autònom» i «evoluciona» surten de la llista de paraules evitades, cadascuna amb el seu límit al costat (06_decisions). «Evoluciona» en present només quan la CTO12 sigui al codi. Continuen fora «consciència», «intel·ligent» i «bot».
+MARCA7 aprovada: «vida sintètica» és el concepte central de la marca i va a la primera frase («Un experiment de vida sintètica»). «ADN», «autònom», «evoluciona» i «descendència» en són les proves i surten de la llista de paraules evitades, cadascuna amb el seu límit al costat (06_decisions). «Evoluciona» en present només quan la CTO12 sigui al codi. Continuen fora «consciència», «intel·ligent» i «bot».
 MARCA8 aprovada: el 9 es llegeix com a «nou» (un ADN nou); la història universal és que qualsevol múltiple de 9 torna a 9, com una identitat que persisteix encara que el model canviï; i la prova són els nou trets. Frase per idioma: «Nou trets. Un ADN nou.» / «Nueve rasgos. Un ADN nuevo.» / «Nine traits. A brand-new DNA.» El nou passa a ser constant de marca; evolució i multiplicador no es fan servir en públic.
 Registra-les com a decisions meves.
 ```
