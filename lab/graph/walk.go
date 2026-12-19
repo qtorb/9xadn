@@ -185,7 +185,7 @@ func (k *tracker) score(o explore.Observation, prop explore.Property) explore.Sc
 	p := k.p
 	anchor, _ := k.known(k.anchor)
 	cur, _ := k.known(k.top())
-	sc := explore.Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub}
+	sc := explore.Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub, RelSat: p.RelSat}
 	sc.Rel = jaccard(o.Classes, anchor.Classes)
 	if !k.visited[o.QID] {
 		sc.Nov = explore.Scale - k.nearest(o.Classes)

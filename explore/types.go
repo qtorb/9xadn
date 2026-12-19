@@ -81,6 +81,7 @@ type Event struct {
 type Score struct {
 	Rel, Nov, Str, Pref, Cont, Rep, Hub        int
 	WRel, WNov, WStr, WPref, WCont, WRep, WHub int
+	RelSat                                     int // relation at which Rel stops adding (CTO21): the score uses RelEf
 	Total                                      int
 }
 

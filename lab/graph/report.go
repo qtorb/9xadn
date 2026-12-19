@@ -46,8 +46,14 @@ var page = template.Must(template.New("report").Funcs(template.FuncMap{
 <h2>T · Motor contra atzar · {{state .R.T.Passed}}</h2>
 <p class="tag">{{.R.Label}} · {{.R.Purpose}} · RulesHash {{.R.RulesHash}}</p>
 <p>Criteri: el motor guanya les tres mètriques en almenys {{.R.T.Need}} de {{.R.Seeds}} llavors. Resultat: {{.R.T.WinsAll}}. Per mètrica: troballes {{.R.T.WinsFindings}}, relació {{.R.T.WinsRelation}}, diversitat {{.R.T.WinsDiv}}.</p>
-<table><tr><th>Llavor</th><th>Troballes motor</th><th>Troballes atzar</th><th>Relació motor</th><th>Relació atzar</th><th>Diversitat motor</th><th>Diversitat atzar</th><th>Guanya les tres</th></tr>
-{{range .R.T.Rows}}<tr><td>{{.Seed}}</td><td>{{pct .Engine.Findings}}</td><td>{{pct .Random.Findings}}</td><td>{{fix .Engine.Relation}}</td><td>{{fix .Random.Relation}}</td><td>{{fix .Engine.Diversity}}</td><td>{{fix .Random.Diversity}}</td><td>{{yes .All}}</td></tr>
+<p>{{.DivDef}} Àncores fora de la diversitat (k &lt; 7): {{.R.T.DivLeftOut}}.</p>
+<table><tr><th>Llavor</th><th>Troballes motor</th><th>Troballes atzar</th><th>Relació motor</th><th>Relació atzar</th><th>Diversitat motor</th><th>Diversitat atzar</th><th>k per àncora</th><th>Guanya les tres</th></tr>
+{{range .R.T.Rows}}<tr><td>{{.Seed}}</td><td>{{pct .Engine.Findings}}</td><td>{{pct .Random.Findings}}</td><td>{{fix .Engine.Relation}}</td><td>{{fix .Random.Relation}}</td><td>{{fix .Engine.Diversity}}</td><td>{{fix .Random.Diversity}}</td><td>{{range $i, $k := .DivK}}{{if $i}} · {{end}}{{$k}}{{end}}</td><td>{{yes .All}}</td></tr>
+{{end}}</table>
+<h3>Troballes per cicle (llavors × àncores que troben en aquell cicle)</h3>
+<p class="tag">{{.R.Label}} · {{.R.Purpose}} · RulesHash {{.R.RulesHash}}</p>
+<table><tr><th>Cicle</th><th>Motor</th><th>Atzar</th></tr>
+{{range .R.T.PerCycle}}<tr><td>{{.Cycle}}</td><td>{{.Engine}}</td><td>{{.Random}}</td></tr>
 {{end}}</table>
 <h3>Profunditat mitjana des de l'àncora, pas a pas dins del cicle (cada cicle comença a l'àncora)</h3>
 <p class="tag">{{.R.Label}} · {{.R.Purpose}} · RulesHash {{.R.RulesHash}}</p>
@@ -75,5 +81,6 @@ func Report(w io.Writer, r Results, labels map[string]string) error {
 	return page.Execute(w, struct {
 		R      Results
 		Labels map[string]string
-	}{r, labels})
+		DivDef string
+	}{r, labels, DiversityDef})
 }

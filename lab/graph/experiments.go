@@ -26,33 +26,63 @@ const (
 type Metrics struct {
 	Findings  int // ‰ of cycles whose final node meets the troballa condition
 	Relation  int // mean Jaccard of the nodes reached with the anchor, ×1000 (0–100000)
-	Diversity int // mean number of distinct relation groups per cycle, ×1000
+	Diversity int // CTO22: distinct relation groups in the first k moves of the week, k the same for engine and random, mean over anchors, ×1000
 }
 
-// Measure computes the metrics over cycle records.
+// DivMinK is the smallest common number of moves for which an anchor counts
+// in the diversity of a seed (CTO22, doc 17 §3): with fewer, it is left out
+// and reported.
+const DivMinK = 7
+
+// DiversityDef is written on every table that shows diversity (CTO22).
+const DiversityDef = "Diversitat (CTO22): per a cada àncora, els moviments de la setmana en l'ordre del diari (un pas enrere no compta); k = el menor dels dos totals, motor o atzar; grups de relació diferents en els primers k moviments de cadascun; mitjana sobre les àncores amb k ≥ 7. Guanyar és ser estrictament més gran."
+
+// sameSteps is the diversity of engine and random on one anchor with the same
+// number of moves k (CTO22). ok is false when k < DivMinK.
+func sameSteps(engine, random []CycleRec) (de, dr, k int, ok bool) {
+	moves := func(recs []CycleRec) []Move {
+		var out []Move
+		for _, c := range recs {
+			out = append(out, c.Moves...)
+		}
+		return out
+	}
+	groups := func(ms []Move) int {
+		seen := map[string]bool{}
+		for _, m := range ms {
+			seen[m.Group] = true
+		}
+		return len(seen)
+	}
+	me, mr := moves(engine), moves(random)
+	k = min(len(me), len(mr))
+	if k < DivMinK {
+		return 0, 0, k, false
+	}
+	return groups(me[:k]), groups(mr[:k]), k, true
+}
+
+// Measure computes the findings and relation over cycle records. Diversity
+// compares engine and random as a pair, so Experiments sets it (sameSteps).
 func Measure(recs []CycleRec) Metrics {
 	var m Metrics
 	if len(recs) == 0 {
 		return m
 	}
-	found, rel, moves, groups := 0, 0, 0, 0
+	found, rel, moves := 0, 0, 0
 	for _, c := range recs {
 		if c.Found {
 			found++
 		}
-		seen := map[string]bool{}
 		for _, mv := range c.Moves {
 			rel += mv.Score.Rel
 			moves++
-			seen[mv.Group] = true
 		}
-		groups += len(seen)
 	}
 	m.Findings = 1000 * found / len(recs)
 	if moves > 0 {
 		m.Relation = 1000 * rel / moves
 	}
-	m.Diversity = 1000 * groups / len(recs)
 	return m
 }
 
@@ -71,8 +101,16 @@ type Config struct {
 type TRow struct {
 	Seed           uint64
 	Engine, Random Metrics
-	Wins           int  // metrics the engine wins (strictly greater)
-	All            bool // the engine wins the three
+	Wins           int      // metrics the engine wins (strictly greater)
+	All            bool     // the engine wins the three
+	DivK           []int    // CTO22: common number of moves k per anchor, in anchor order
+	DivLeftOut     []string // CTO22: anchors with k < DivMinK, not counted in the diversity
+}
+
+// CycleFinds counts, for one cycle of the week, the runs (seed × anchor) whose
+// cycle ended in a troballa (doc 17 §6, M7).
+type CycleFinds struct {
+	Cycle, Engine, Random int
 }
 
 // Point is one step of a curve, as a mean ×1000 over the runs that reach it.
@@ -89,6 +127,8 @@ type TResult struct {
 	Need                                int
 	Passed                              bool
 	Curve                               []Point // distance to the anchor: engine, random
+	PerCycle                            []CycleFinds
+	DivLeftOut                          int // anchor × seed pairs left out of the diversity (k < DivMinK)
 }
 
 // R5Row is one pair of experiment R5.
@@ -156,8 +196,26 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 	}
 
 	var eDist, rDist [][]int
+	res.T.PerCycle = make([]CycleFinds, cfg.Cycles)
+	for i := range res.T.PerCycle {
+		res.T.PerCycle[i].Cycle = i + 1
+	}
+	perCycle := func(recs []CycleRec, engine bool) {
+		for _, c := range recs {
+			if c.Found && c.Cycle >= 1 && c.Cycle <= cfg.Cycles {
+				if engine {
+					res.T.PerCycle[c.Cycle-1].Engine++
+				} else {
+					res.T.PerCycle[c.Cycle-1].Random++
+				}
+			}
+		}
+	}
 	for seed := uint64(1); seed <= uint64(cfg.Seeds); seed++ {
 		var eAll, rAll []CycleRec
+		divE, divR, divN := 0, 0, 0
+		var divK []int
+		var leftOut []string
 		for _, a := range cfg.Anchors {
 			e, err := engine(spec(r.Balanced, seed, a))
 			if err != nil {
@@ -169,8 +227,21 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 			}
 			eAll, rAll = append(eAll, e...), append(rAll, w...)
 			eDist, rDist = append(eDist, dists(e)...), append(rDist, dists(w)...)
+			perCycle(e, true)
+			perCycle(w, false)
+			de, dr, k, ok := sameSteps(e, w)
+			divK = append(divK, k)
+			if !ok {
+				leftOut = append(leftOut, a)
+				res.T.DivLeftOut++
+				continue
+			}
+			divE, divR, divN = divE+de, divR+dr, divN+1
 		}
-		row := TRow{Seed: seed, Engine: Measure(eAll), Random: Measure(rAll)}
+		row := TRow{Seed: seed, Engine: Measure(eAll), Random: Measure(rAll), DivK: divK, DivLeftOut: leftOut}
+		if divN > 0 { // with every anchor left out both stay 0: a tie, not a win
+			row.Engine.Diversity, row.Random.Diversity = 1000*divE/divN, 1000*divR/divN
+		}
 		counters := []*int{&res.T.WinsFindings, &res.T.WinsRelation, &res.T.WinsDiv}
 		for i, win := range []bool{row.Engine.Findings > row.Random.Findings, row.Engine.Relation > row.Random.Relation, row.Engine.Diversity > row.Random.Diversity} {
 			if win {

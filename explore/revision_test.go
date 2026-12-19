@@ -14,30 +14,114 @@ import (
 // The rules changed identity: the revision is part of the hashed table.
 func TestRulesRevision(t *testing.T) {
 	r := explore.RulesV1()
-	if r.Version != 1 || r.Revision != 1 {
-		t.Fatalf("version %d revision %d", r.Version, r.Revision)
+	if r.Version != 1 || r.Revision != 2 || r.RelSatMul != 2 {
+		t.Fatalf("version %d revision %d RelSatMul %d", r.Version, r.Revision, r.RelSatMul)
 	}
-	if h := explore.RulesHash(); h != "8f789a8bf96b742fdbe812e23a38dcb28ece3e15b182bfca21272bee80e4aae5" {
+	if h := explore.RulesHash(); h != "72146f9407cbbd75c6e55d88361ba154c94b222b9f2b1d61a8bbdd77635e2cce" {
 		t.Fatalf("RulesHash changed: %s", h)
 	}
 }
 
-// K5: a journal written with the hash of revision 0 fails, and says why.
-func TestRulesRevision0Rejected(t *testing.T) {
+// K5 (encàrrec 05), M5 (encàrrec 06): a journal written with the hash of an
+// earlier revision fails, and says which.
+func TestRulesRevisionRejected(t *testing.T) {
+	for rev, hash := range []string{
+		"ad16ba7c05573b7f94dc9b633596eaeda0f3dff52e4cc9d551b175efa3810aa3",
+		"8f789a8bf96b742fdbe812e23a38dcb28ece3e15b182bfca21272bee80e4aae5",
+	} {
+		tr, _ := drive(t, start(t, 1, anchorA), explore.Store{}, 1, 1)
+		tr.Engine.RulesHash = hash
+		var re explore.RulesRevisionError
+		_, err := explore.Replay(tr, nil)
+		if !errors.As(err, &re) || re.Revision != rev || !strings.Contains(err.Error(), "revision") {
+			t.Fatalf("revision %d journal: %v", rev, err)
+		}
+		raw, _ := explore.Encode(tr)
+		if _, _, err := explore.Parse(raw, nil); !errors.As(err, &re) {
+			t.Fatalf("parse of a revision %d journal: %v", rev, err)
+		}
+	}
 	tr, _ := drive(t, start(t, 1, anchorA), explore.Store{}, 1, 1)
-	tr.Engine.RulesHash = "ad16ba7c05573b7f94dc9b633596eaeda0f3dff52e4cc9d551b175efa3810aa3"
-	_, err := explore.Replay(tr, nil)
-	if !errors.As(err, new(explore.RulesRevision0Error)) || !strings.Contains(err.Error(), "revision 0") {
-		t.Fatalf("revision 0 journal: %v", err)
-	}
-	raw, _ := explore.Encode(tr)
-	if _, _, err := explore.Parse(raw, nil); !errors.As(err, new(explore.RulesRevision0Error)) {
-		t.Fatalf("parse of a revision 0 journal: %v", err)
-	}
 	tr.Engine.RulesHash = strings.Repeat("0", 64)
-	if _, err := explore.Replay(tr, nil); err == nil || errors.As(err, new(explore.RulesRevision0Error)) {
-		t.Fatalf("an unknown hash is not revision 0: %v", err)
+	if _, err := explore.Replay(tr, nil); err == nil || errors.As(err, new(explore.RulesRevisionError)) {
+		t.Fatalf("an unknown hash is not an earlier revision: %v", err)
 	}
+}
+
+// M2 (CTO21): relation counts up to RelSat = 2·RelacióMin and no more; below
+// it, its contribution is proportional.
+func TestRelationSaturates(t *testing.T) {
+	p := explore.Derive(balanced())
+	if p.RelSat != 2*p.RelMin || p.RelSat != 34 {
+		t.Fatalf("RelSat %d, RelMin %d", p.RelSat, p.RelMin)
+	}
+	score := func(rel int) explore.Score {
+		s := explore.Score{Rel: rel, Nov: 60, Str: 70, WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, RelSat: p.RelSat}
+		s.Total = s.Sum()
+		return s
+	}
+	if a, b := score(40), score(100); a.RelEf() != 100 || b.RelEf() != 100 || a.Total != b.Total {
+		t.Fatalf("Rel 40 and 100: RelEf %d, %d; Total %d, %d", a.RelEf(), b.RelEf(), a.Total, b.Total)
+	}
+	if s := score(17); s.RelEf() != 100*17/34 {
+		t.Fatalf("Rel 17: RelEf %d", s.RelEf())
+	}
+	if a, b := score(10), score(20); b.RelEf() != 2*a.RelEf()+1 && b.RelEf() != 2*a.RelEf() {
+		t.Fatalf("not proportional: %d, %d", a.RelEf(), b.RelEf())
+	}
+}
+
+// M3 (CTO21): the breakdown of every pas carries RelSat, so the effective
+// relation and the total can be rebuilt; Replay rejects a wrong RelSat or a
+// total computed on the raw relation.
+func TestRelationBreakdown(t *testing.T) {
+	p := explore.Derive(balanced())
+	var tr explore.Trajectory
+	var store explore.Store
+	saturated, satSeed := 0, 0
+	for seed := uint64(1); seed <= 20; seed++ {
+		x, st := drive(t, start(t, seed, anchorA), explore.Store{}, 1, 3)
+		for _, e := range x.Events {
+			if e.Score == nil {
+				continue
+			}
+			if e.Score.RelSat != p.RelSat || e.Score.Total != e.Score.Sum() {
+				t.Fatalf("seed %d seq %d: breakdown %+v", seed, e.Seq, *e.Score)
+			}
+			if e.Kind == explore.KindStep && e.Score.Rel > p.RelSat {
+				saturated++
+				if satSeed == 0 {
+					satSeed, tr, store = int(seed), x, st
+				}
+			}
+		}
+	}
+	if saturated == 0 {
+		t.Fatal("no saturated relation in the journal: the test is vacuous")
+	}
+	tamper := func(name string, f func(*explore.Score)) {
+		x := tr
+		x.Events = slices.Clone(tr.Events)
+		for i, e := range x.Events {
+			if e.Kind == explore.KindStep && e.Score.Rel > p.RelSat {
+				sc := *e.Score
+				f(&sc)
+				x.Events[i].Score = &sc
+				break
+			}
+		}
+		if _, err := explore.Replay(x, store); err == nil {
+			t.Fatalf("%s: replay accepted it", name)
+		}
+	}
+	tamper("RelSat changed", func(s *explore.Score) { s.RelSat++; s.Total = s.Sum() })
+	tamper("total on the raw relation", func(s *explore.Score) {
+		s.Total = (s.Rel*s.WRel + s.Nov*s.WNov + s.Str*s.WStr + s.Pref*s.WPref + s.Cont*s.WCont - s.Rep*s.WRep - s.Hub*s.WHub) / explore.Scale
+		if s.Total == s.Sum() {
+			s.Total++
+		}
+	})
+	t.Logf("synthetic: %d scores with a saturated relation, breakdown rebuilt", saturated)
 }
 
 // K2: the first pas of every cycle leaves from the active anchor, and Replay

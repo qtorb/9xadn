@@ -183,7 +183,7 @@ func (s State) candidates(p Params) []cand {
 func (s State) score(o Observation, prop Property, p Params) Score {
 	r := v1()
 	anchor, cur := s.Known[s.Anchor.QID], s.Known[s.top().QID]
-	sc := Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub}
+	sc := Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub, RelSat: p.RelSat}
 	sc.Rel = jaccard(o.Classes, anchor.Classes)
 	if !s.Visited[o.QID] {
 		sc.Nov = Scale - s.nearest(o.Classes)
