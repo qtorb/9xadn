@@ -19,6 +19,7 @@ Resum per decidir ràpid:
 | [CTO9](#cto9) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
 | [CTO10](#cto10) · **directriu** | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
 | [CTO11](#cto11) | Com es calibren les regles amb dades reals? | Àncores reservades i fixades abans de veure les dades; només el CTO canvia `rules` | Sprint dia 3 (B4) |
+| [CTO13](#cto13) | Quan es congela el contracte `Trajectory` v1? | Després de B4 i abans del primer cicle real de B5, amb un vector de prova; després, qualsevol canvi és v2 | Sprint dia 4 (B5) |
 
 ---
 
@@ -197,4 +198,19 @@ Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sist
 **Recomanació: A.** Cal tenir les àncores reservades fixades abans de B4 (dia 3). Qualsevol canvi de regles genera una `rules` v2 amb un `RulesHash` nou, el fa el CTO (no el Builder) i es comunica a Albert. Si amb les àncores reservades no s'arriba a 25 de 30, l'execució de 7 dies no comença amb aquelles regles i la decisió torna a Albert.
 
 **Condició per revisar.** Quan hi hagi persones a l'estudi, la validació de valor (V) substitueix aquest criteri de capacitat (T).
+
+---
+
+<a id="cto13"></a>
+## CTO13 · Congelació del contracte `Trajectory` v1
+
+**Context.** B2 va afegir camps obligatoris (`Budget`, `Req`) sense canviar de `Version: 1`, i B4 en tornarà a canviar el significat (BUILDER14). Encara no hi ha cap diari real. Detall a [09 §3](09_revisio_b2_builder_19_32.md#3-versió-del-contracte).
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Mantenir la v1 oberta fins a B4 i congelar-la abans del primer cicle real de B5, amb un vector de prova | Cap codi de migració inútil. L'execució de 7 dies queda escrita amb un contracte fix | Fins a B5, un diari sintètic desat en local pot deixar de llegir-se |
+| B · Passar ara a la v2 | Les versions queden netes des del principi | Calen una migració i un lector de la v1 per a diaris que no existeixen. Probablement caldria una v3 després de B4 |
+| C · No congelar-la | Més flexible | Un diari de l'sprint es podria tornar il·legible i trencaria la reproducció des del `.9x` |
+
+**Recomanació: A.** El CTO revisa el vector de prova a la PR de B5.
 
