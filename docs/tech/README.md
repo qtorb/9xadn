@@ -24,6 +24,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [20 · Comptes d'usuari amb 2FA](20_comptes_identitat_custodia.md) | Identitat (correu, contrasenya, TOTP, codis, restabliment), què guarda el servidor, custòdia de la clau, `.9x` v2 amb ranures, stack, RGPD, calendari i ports `Identitat` i `Custòdia` (CTO30); recuperació en diferit de 7 dies amb la clau partida en dos servidors i còpia xifrada del diari (CTO31) | Marc decidit per Albert; CTO30.1–30.7 i CTO31 proposades |
 | [21 · Segur per disseny](21_seguretat_per_disseny.md) | Model d'amenaces STRIDE de tot el sistema, riscos d'IA (injecció de prompts, agents que escriuen el codi), gate de seguretat al CI, enduriment del servidor de comptes, revisió obligatòria, auditoria externa, `security.txt` i calendari (CTO32) | Principi decidit per Albert; CTO32.1–32.6 proposades |
 | [22 · Encàrrecs 09 i 10 (B4 i B5)](22_encarrec_builder_09_10_b4_b5.md) | Wikidata real (contracte `Graph` llegir/expandir, hubs per nombre de Viquipèdies, preferència pel feedback, gravació `wd-sample-v1` i T amb dades reals) i runner al VPS (`tick`, bloqueig orfe, feedback, informe, `deploy/`, congelació CTO13) per al primer dia real, el dia 6 | Aprovat; CTO33–CTO38 aprovades |
+| [23 · Naixement de laboratori](23_naixement_laboratori.md) | D'on surt el Life del Xen del dia 6: la PWA no hi serveix; ordre `xen-run neix` al VPS amb ADN sortejat (MARCA3), camp `Birth` al diari i còpia del `life.json` (CTO39) | Proposat; CTO39 proposada |
 
 ## Resum per a Albert (brief 01)
 
