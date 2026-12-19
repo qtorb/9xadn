@@ -1,6 +1,13 @@
-# 17 · Encàrrec 06 per al Builder · Relació saturada, diversitat per moviment i món v3
+# 17 · Encàrrec 06 per al Builder · Relació saturada, diversitat en igualtat i món v3
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**. Albert ha de decidir la CTO21, la CTO22 i la CTO23 i aprovar l'encàrrec. Va després de l'[encàrrec 05](16_encarrec_builder_05_correccio_lab.md) (PR 29) i **abans de B3b**.
+19/12/2026 · CTO (Claude) · Estat:
+- **CTO21: aprovada per Albert el 19/12/2026** («Aprovo el sostre a la relació.»).
+- **CTO22 (diversitat): Albert la fixa abans que el Builder generi el v3.** Ha decidit que les dues opcions es comparin en igualtat. Aquí hi ha la proposta.
+- **CTO23: proposta.**
+
+Va després de l'[encàrrec 05](16_encarrec_builder_05_correccio_lab.md) (PR 29, ja a `main`) i **abans de B3b**, que continua aturada fins que el sostre sigui a `main`.
+
+**Decisions del Builder a la PR 29.** Albert ha aprovat les BUILDER43–50 el 19/12/2026, i la BUILDER45 només de moment: «BUILDER43–50 aprovades, i la BUILDER45 de moment, com proposes.»
 
 Ve de la [revisió de la PR 29](https://github.com/qtorb/9xadn/pull/29#pullrequestreview-6423307619). Al món v2, R5 passa 30/30 i T falla 19/30, sense cap ajust. **No hi ha xarxa.** El llindar de 25/30 i la regla «guanya les tres mètriques» no canvien.
 
@@ -33,20 +40,25 @@ Troballes per cicle sobre el v2, en 90 execucions (30 llavors × 3 àncores):
 | C · Una bonificació per «seria una troballa» | Directe | El motor perseguiria la condició, no el criteri. Difícil d'explicar a la persona |
 | D · No fer res | Res | Als primers cicles, el motor no supera l'atzar |
 
-**Recomanació: A.** El `Rel` cru continua servint per a la condició de troballa i per a les mètriques. Només canvia el pes que té a la puntuació.
+**Aprovada per Albert (19/12/2026): A.** El `Rel` cru continua servint per a la condició de troballa i per a les mètriques. Només canvia el pes que té a la puntuació.
 
 <a id="cto22"></a>
-## 3. CTO22 · Diversitat per moviment
+## 3. CTO22 · Com es mesura la diversitat a T
 
-Aquest és un **canvi de definició d'una mètrica de T**, no del llindar. Per això el decideix Albert, abans de mesurar sobre el v3.
+Albert ha decidit, abans de mesurar sobre el v3, que la diversitat ha de comparar motor i atzar **en igualtat**. No pot penalitzar trobar aviat, però tampoc premiar-ho. Cap opció s'ha calculat sobre cap món: el v3 encara no existeix, i aquesta definició no s'ha provat ni sobre el v1 ni sobre el v2.
 
 | Opció | Pros | Contres |
 |---|---|---|
-| A · Mantenir-la per cicle (BUILDER34) | Res a canviar | Castiga el motor per trobar abans. T pot fallar per això encara que el motor trobi el doble |
-| B · Grups diferents dividit pel nombre de moviments del cicle (‰), de mitjana | No depèn de la llargada del cicle. Mesura la varietat de camins, que és el que es volia | Un cicle d'un sol moviment hi té diversitat màxima: compta igualment, però és un límit conegut |
-| C · Treure la diversitat de T | Simple | Un motor que només fes servir una aresta passaria T |
+| A · Grups per cicle (BUILDER34, com ara) | Res a canviar | Un cicle que troba aviat té menys moviments i menys grups: castiga trobar |
+| B · Grups dividit pels moviments de cada cicle | No castiga els cicles curts | Ho premia al revés: un cicle d'un sol moviment té diversitat màxima, i amb més moviments és més fàcil repetir grup. Afavoreix qui fa cicles curts, no qui varia |
+| C · Grups diferents a tota la setmana (7 cicles) | Simple | L'atzar fa més moviments en total i, per tant, en veu més. A més, hi ha pocs grups i tots dos poden arribar al màxim, cosa que dona empats |
+| D · **Mateix nombre de passos.** Es posen en ordre tots els moviments de la setmana (els 7 cicles seguits) per a cada àncora i llavor. Es compten els grups diferents dins dels primers *k* moviments, amb *k* = el menor dels dos totals (motor o atzar), i es fa la mitjana sobre les 3 àncores | Mateixa mostra per als dos: ni trobar aviat ni fer cicles curts dona avantatge. Fàcil de dir: «amb els mateixos passos, quants tipus de camí diferents ha fet servir». Determinista | La mètrica depèn de la parella (motor, atzar) de cada llavor. Si *k* és molt petit, la comparació diu poc |
 
-**Recomanació: B.** No l'he mesurada abans de proposar-la. Ha de ser el v3 qui digui si el motor guanya.
+**Recomanació: D.** És l'única que compara amb la mateixa mida de mostra, que és el que vol dir «en igualtat». Detalls fixats ara:
+- l'ordre és el del diari;
+- un pas enrere no és cap moviment;
+- si *k* < 7 en una àncora, aquella àncora no compta per a aquella llavor i es reporta;
+- guanyar continua volent dir ser estrictament més gran, i un empat no és victòria (BUILDER33).
 
 <a id="cto23"></a>
 ## 4. CTO23 · Món de validació v3
@@ -60,7 +72,7 @@ El v2 passa a ser de desenvolupament. **Regla nova per al CTO:** cap diagnosi ni
 **Dins:**
 
 1. La CTO21 al motor i al `tracker`. Regles v1 revisió 2, amb `RulesHash` nou. Un diari de la revisió 1 falla a `Replay` amb un error que ho diu.
-2. La CTO22 a `lab/graph` i a l'informe.
+2. La CTO22, amb l'opció que fixi Albert, a `lab/graph` i a l'informe (amb la definició escrita a cada taula).
 3. La CTO23: `synthetic-v3.json`, `anchors-synthetic-v3.json`, `TestCapacityV3`, i el v3 per defecte a `xen-lab-graph`.
 4. T i R5 sobre el v3 (validació) i sobre el v2 i el v1 (desenvolupament).
 
