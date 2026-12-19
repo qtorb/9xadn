@@ -32,6 +32,12 @@
 // can be a troballa. B, C and Z, where S (anchor Q940001) lies, are byte for
 // byte the same in both files. Without -twins the output is unchanged.
 //
+//	go run explore/testdata/graph/gen-v2.go -twins3 > explore/testdata/graph/twins-v3.json
+//	go run explore/testdata/graph/gen-v2.go -twins3 -erm > explore/testdata/graph/twins-v3-erm.json
+//
+// -twins3 writes the twins validation worlds of encàrrec 08 (CTO28): the same
+// recipe as -twins with seed 20261222. twins-v2 becomes development data.
+//
 // Recipe (doc 16 §4, fixed before any engine result on this world):
 //   - deterministic, PCG seeded with 20261219;
 //   - three regions (A, B, C), each with Subs ≥ 12 specific subclasses, links
@@ -70,6 +76,7 @@ const (
 	SeedV3     = 20261220
 	SeedV4     = 20261223
 	SeedTwins  = 20261221 // -twins and -twins -erm
+	SeedTwins3 = 20261222 // -twins3 and -twins3 -erm (CTO28)
 	Regions    = 3
 	PerRegion  = 600 // entities per region
 	Subs       = 12  // specific subclasses per region
@@ -124,8 +131,17 @@ func main() {
 	v3 := flag.Bool("v3", false, "write the v3 world (CTO23): seed 20261220")
 	v4 := flag.Bool("v4", false, "write the v4 world (CTO25): seed 20261223")
 	twins := flag.Bool("twins", false, "write the twins world (B3b): seed 20261221, region A an island R")
-	erm := flag.Bool("erm", false, "with -twins: region R barren")
+	twins3 := flag.Bool("twins3", false, "write the twins v3 world (CTO28): -twins with seed 20261222")
+	erm := flag.Bool("erm", false, "with -twins or -twins3: region R barren")
 	flag.Parse()
+	if *twins && *twins3 {
+		fmt.Fprintln(os.Stderr, "gen-v2: -twins and -twins3 exclude each other")
+		os.Exit(2)
+	}
+	tv := "v2"
+	if *twins3 {
+		*twins, tv = true, "v3"
+	}
 	if *erm && !*twins || *twins && (*v3 || *v4) || *v3 && *v4 {
 		fmt.Fprintln(os.Stderr, "gen-v2: -erm needs -twins, and -v3, -v4 and -twins exclude each other")
 		os.Exit(2)
@@ -134,6 +150,10 @@ func main() {
 	switch {
 	case *v3:
 		seed, note = SeedV3, "Graf SINTÈTIC v3 de validació (encàrrec 06, CTO23), generat amb gen-v2.go -v3 i la llavor 20261220. "
+	case *erm && tv == "v3":
+		seed, note = SeedTwins3, "Graf SINTÈTIC dels bessons v3 de validació, món erm (encàrrec 08, CTO28), generat amb gen-v2.go -twins3 -erm i la llavor 20261222: la regió A és una illa R sense descripcions ni articles. "
+	case *twins && tv == "v3":
+		seed, note = SeedTwins3, "Graf SINTÈTIC dels bessons v3 de validació, món normal (encàrrec 08, CTO28), generat amb gen-v2.go -twins3 i la llavor 20261222: la regió A és una illa R. "
 	case *erm:
 		seed, note = SeedTwins, "Graf SINTÈTIC dels bessons, món erm (B3b, encàrrec 03), generat amb gen-v2.go -twins -erm i la llavor 20261221: la regió A és una illa R sense descripcions ni articles. "
 	case *twins:
