@@ -1,6 +1,6 @@
 # 22 · Encàrrecs 09 (B4, Wikidata real) i 10 (B5, runner al VPS)
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**. Albert ha de decidir les CTO33–CTO38 i aprovar els dos encàrrecs. Venen després de l'encàrrec 08 ([PR 42](https://github.com/qtorb/9xadn/pull/42), a `main`) i porten el Xen al **primer dia real, el dia 6**, amb regles v2 (fila DIA6-v2).
+19/12/2026 · CTO (Claude) · Estat: **aprovat**. Albert va aprovar les CTO33–CTO38 i els encàrrecs 09 i 10 el 19/12/2026, tal com són aquí. Venen després de l'encàrrec 08 ([PR 42](https://github.com/qtorb/9xadn/pull/42), a `main`) i porten el Xen al **primer dia real, el dia 6**, amb regles v2 (fila DIA6-v2).
 
 **Primer cop amb xarxa real (CTO2).** Només `www.wikidata.org` i `*.wikipedia.org`, només des del VPS, i només amb el `User-Agent` amb https://qtorb.com.
 
