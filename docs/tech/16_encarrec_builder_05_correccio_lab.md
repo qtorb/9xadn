@@ -1,6 +1,6 @@
 # 16 · Encàrrec 05 per al Builder · On comença el cicle, novetat i món de validació
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**. Albert ha de decidir la CTO18, la CTO19 i la CTO20 i aprovar l'encàrrec. **Va abans de B3b**: les proves bessones de B3b fan servir aquest Lab i aquesta regla d'inici de cicle.
+19/12/2026 · CTO (Claude) · Estat: **aprovat per Albert el 19/12/2026** (CTO18, CTO19 i CTO20: «CTO18, CTO19 i CTO20 aprovades tal com estan a la PR 28.»; calendari: «Accepto que el primer dia real passi al dia 6 (7 dies reals del 6 al 13) si la correcció no és a main abans d'acabar el dia 3.»). **Va abans de B3b**: les proves bessones de B3b fan servir aquest Lab i aquesta regla d'inici de cicle.
 
 Prové de la [revisió de la PR 27](https://github.com/qtorb/9xadn/pull/27#pullrequestreview-6422905226) (Lab de graf, encàrrec 04). Al Lab, T va fallar (9/30) i R5 també (19/30), tots dos sense cap ajust. **No hi ha xarxa.** La PR 27 ja és a `main` (19/12). S'ha de fer **abans de B3b** ([encàrrec 03](10_encarrec_builder_03.md)).
 
@@ -28,7 +28,7 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 | B · Sempre a l'àncora activa | R5 30/30 al Lab. Cada cicle és una sortida nova des de la curiositat de la persona. El diari ja guarda l'àncora | La profunditat màxima de cada cicle és `PassosMax` |
 | C · A la darrera troballa | Una certa continuïtat | Torna a encadenar cicles. Sense cap prova |
 
-**Recomanació: B.** El motor i la línia base d'atzar fan servir la mateixa regla.
+**Aprovada per Albert (19/12/2026): B.** El motor i la línia base d'atzar fan servir la mateixa regla.
 
 <a id="cto19"></a>
 ## 3. CTO19 · Contra què es mesura la novetat
@@ -39,7 +39,7 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 | B · L'àncora (o àncores) i les troballes | «Nou» vol dir nou respecte del que el Xen ja ha trobat, no respecte del que ha travessat. Amb la CTO18, el motor arriba al sostre de troballes en totes les llavors | Pot tornar a passar pels mateixos nodes de pas (és normal si sempre surt de l'àncora) |
 | C · Finestra dels darrers N visitats | Flexible | Un paràmetre nou per calibrar, sense dades netes per fer-ho (CTO11) |
 
-**Recomanació: B.** Un node ja visitat continua tenint novetat 0, com ara.
+**Aprovada per Albert (19/12/2026): B.** Un node ja visitat continua tenint novetat 0, com ara.
 
 **Avís (CTO11).** La B és una correcció de principi, però l'he provat al fixture v1, que per tant ja no és net. Per això la validació es fa en un món nou (CTO20), i els pesos i llindars no es toquen.
 
@@ -52,7 +52,7 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 | B · Món sintètic v2 generat amb una recepta fixada en aquest document abans de veure'n cap resultat. El v1 queda com a dades de desenvolupament | Mateix Lab i mateixos criteris sobre dades que ningú ha vist. La capacitat es comprova sense executar el motor | Un generador nou, que cal ajustar fins que compleixi la recepta (mig dia o un dia) |
 | C · Anar directament a `wd-sample-v1` (B4) | Dades reals | Depèn de B4 i de la xarxa. Si falla, no sabríem si és el motor o la mostra |
 
-**Recomanació: B.** Després, `wd-sample-v1` amb àncores reservades, com ja preveia la CTO11.
+**Aprovada per Albert (19/12/2026): B.** Després, `wd-sample-v1` amb àncores reservades, com ja preveia la CTO11.
 
 **Recepta del món v2 (fixada ara; no es canvia en veure resultats):**
 
@@ -114,7 +114,7 @@ El Builder té la B3b aturada a la branca `claude/b3b-experiencia`. És feina en
 
 S'intercala entre B3 (fet, PR 27) i B3b. Els dos canvis al motor són petits, però el generador del v2 s'ha d'ajustar fins que compleixi la recepta: entre un dia i un dia i mig de feina que no hi era.
 
-- **Previsió del CTO: el dia 5 es mou al dia 6**, i els 7 dies reals passen a ser del 6 al 13. Motiu: la cadena fins al primer dia real (B3b, B4, B5 i la congelació del diari de la CTO13) ja anava justa, i ara hi entra aquest encàrrec al davant. Si el Builder el té a `main` abans d'acabar el dia 3, el dia 5 es manté.
+- **Regla acceptada per Albert: el dia 5 es mou al dia 6**, i els 7 dies reals passen a ser del 6 al 13. Motiu: la cadena fins al primer dia real (B3b, B4, B5 i la congelació del diari de la CTO13) ja anava justa, i ara hi entra aquest encàrrec al davant. Si el Builder el té a `main` abans d'acabar el dia 3, el dia 5 es manté.
 - **Si R5 falla sobre el v2:** el primer dia real no comença. Sense R5 no es pot dir que la predisposició importi, i això és el cor de l'E3. Torna al CTO.
 - **Si només falla T:** decideix Albert entre esperar o començar igualment, amb el motor etiquetat «sense criteri demostrat contra l'atzar».
 
