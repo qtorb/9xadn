@@ -1,6 +1,6 @@
-# 11 · Superpoders com a packs d'expansió
+# 12 · Superpoders com a packs d'expansió
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**, pendent de decisió d'Albert (CTO13, CTO14 i CTO15). Res d'aquest document no és vigent fins que Albert ho digui. És disseny per **després** de l'sprint de 7 dies i no en canvia el calendari.
+19/12/2026 · CTO (Claude) · Estat: **proposta**, pendent de decisió d'Albert (CTO14, CTO15 i CTO16). Res d'aquest document no és vigent fins que Albert ho digui. És disseny per **després** de l'sprint de 7 dies i no en canvia el calendari.
 
 ## 0. En poques paraules
 
@@ -24,9 +24,9 @@ Tres decisions per a Albert:
 
 | ID | Pregunta | Recomanació |
 |---|---|---|
-| [CTO13](#3-cto13--quina-forma-té-un-pack) | Quina forma té un pack? | Mòdul de codi dins del programa, amb un endoll comú i proves comunes |
-| [CTO14](#5-cto14--on-sescriu-el-que-fa-cada-pack) | On s'escriu el que fa cada pack? | Un diari per pack, més un registre petit del Xen |
-| [CTO15](#9-cto15--els-packs-a-la-còpia-9x) | Com viatgen els packs al `.9x`? | Un bloc per pack; un pack desconegut es guarda intacte |
+| [CTO14](#3-cto14--quina-forma-té-un-pack) | Quina forma té un pack? | Mòdul de codi dins del programa, amb un endoll comú i proves comunes |
+| [CTO15](#5-cto15--on-sescriu-el-que-fa-cada-pack) | On s'escriu el que fa cada pack? | Un diari per pack, més un registre petit del Xen |
+| [CTO16](#9-cto16--els-packs-a-la-còpia-9x) | Com viatgen els packs al `.9x`? | Un bloc per pack; un pack desconegut es guarda intacte |
 
 ## 1. Què és un pack i què no
 
@@ -76,7 +76,7 @@ Tres decisions per a Albert:
 - **Endoll.** Un paquet Go petit (`pack/`) amb el contracte: el manifest, la interfície i les proves comunes. És l'únic que coneixen l'amfitrió i els packs.
 - **Pack.** Domini pur, com `explore` avui: no fa E/S, no té rellotge, no crida mai cap port. Diu què necessita i decideix amb el que li donen (el mateix patró `Need`/`Step` del [06 §3](06_arquitectura_hexagonal.md#3-per-què-el-domini-no-crida-els-ports-directament)).
 
-## 3. CTO13 · Quina forma té un pack
+## 3. CTO14 · Quina forma té un pack
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -170,7 +170,7 @@ S'afegeix a les cinc regles del [06 §2](06_arquitectura_hexagonal.md#2-regla-de
 
 A la v1 un pack **no llegeix** res d'un altre pack. És el que garanteix l'aïllament (prova K2). Un pack com «Retorn» necessitaria llegir les troballes de la curiositat. La porta que queda oberta: el manifest declararia quins tipus d'esdeveniment són **públics** i quins packs en llegeixen, amb referències `(pack, seq)`. Si el pack llegit no hi és, el pack que en depèn queda en repòs. Es proposaria amb el primer pack que ho necessiti, amb una decisió pròpia.
 
-## 5. CTO14 · On s'escriu el que fa cada pack
+## 5. CTO15 · On s'escriu el que fa cada pack
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -234,7 +234,7 @@ Les proves de conformitat (§10) fallen si algun esdeveniment no té explicació
 
 El catàleg és **tancat** i el fixa el CTO: avui `Graph`, `Pages` i `Writer` ([06 §4](06_arquitectura_hexagonal.md#4-ports-de-sortida)). `Clock`, `Journal` i `Archive` són de l'amfitrió; cap pack els veu. Un port nou (per exemple `Feed` per a arXiv) és una decisió del CTO amb aprovació d'Albert i model d'amenaces actualitzat, perquè canvia la connectivitat (AGENTS.md). Un pack no pot portar el seu propi port.
 
-## 9. CTO15 · Els packs a la còpia `.9x`
+## 9. CTO16 · Els packs a la còpia `.9x`
 
 El format `.9x` v2 és pendent (CTO4, segona part). Aquesta decisió **no el tria**: diu què ha de complir perquè els packs hi càpiguen.
 
@@ -251,7 +251,7 @@ El format `.9x` v2 és pendent (CTO4, segona part). Aquesta decisió **no el tri
 Sense canvi de comportament:
 
 - `explore/` no es mou. Es crea `packs/curiositat/`, que embolcalla `explore` i compleix l'endoll.
-- La Trajectory v1 (o v2 amb CTO12) és el diari del pack. No es reescriu cap diari.
+- La Trajectory (v1, o amb `rules` v2 si s'aplica la CTO12) és el diari del pack, amb el contracte que quedi congelat abans del primer cicle real (CTO13, proposada a la PR 22). L'endoll no hi afegeix cap camp. No es reescriu cap diari.
 - Un Xen que només té una Trajectory (com el de l'sprint) s'obre com un Xen amb el pack curiositat actiu des de l'inici. En la primera escriptura, l'amfitrió afegeix al registre un `activa` amb `By = migracio`. Es veu i es pot verificar.
 - L'experiència de CTO12 és **de la curiositat**. No hi ha experiència compartida entre packs a la v1.
 
@@ -287,9 +287,9 @@ Res d'això entra a l'sprint. L'endoll toca `app/`, que és el que fa córrer el
 
 | Increment | Què | Proves | Depèn de |
 |---|---|---|---|
-| PK1 · Endoll i curiositat com a pack | `pack/`, `pack/packtest`, `packs/curiositat`, `app` genèric, regles 6–8 a `arch_test.go`. Sense canvi de comportament | K1, K5, conformitat | CTO13 |
-| PK2 · Registre del Xen i diversos packs | `XenRegister` v1, activar/pausar/retirar per CLI, pressupost per pack, pack de prova `eco` | K2, K3, K6 | PK1, CTO14 |
-| PK3 · Packs al `.9x` | Blocs amb nom, pack desconegut conservat, verificació per pack | K4 | PK2, CTO15 i `.9x` v2 (CTO4) |
+| PK1 · Endoll i curiositat com a pack | `pack/`, `pack/packtest`, `packs/curiositat`, `app` genèric, regles 6–8 a `arch_test.go`. Sense canvi de comportament | K1, K5, conformitat | CTO14 |
+| PK2 · Registre del Xen i diversos packs | `XenRegister` v1, activar/pausar/retirar per CLI, pressupost per pack, pack de prova `eco` | K2, K3, K6 | PK1, CTO15 |
+| PK3 · Packs al `.9x` | Blocs amb nom, pack desconegut conservat, verificació per pack | K4 | PK2, CTO16 i `.9x` v2 (CTO4) |
 
 Quan Albert hagi decidit, preparo l'encàrrec per al Builder (PK1), amb criteris d'acceptació com els anteriors.
 
