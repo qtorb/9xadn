@@ -1,10 +1,12 @@
 # 9xADN · GTM 01 · Mapa de canals i pla abans del llançament
 
-19/12/2026 · Versió 0.3 · Preparat per Claude (rol GTM, [docs/rols/GTM.md](../rols/GTM.md)) per a l'Albert Garcia Pujadas · Estat: proposta, pendent de decisió
+19/12/2026 · Versió 0.4 · Preparat per Claude (rol GTM, [docs/rols/GTM.md](../rols/GTM.md)) per a l'Albert Garcia Pujadas · Estat: proposta, pendent de decisió
 
 **Canvi respecte a la v0.1.** L'Albert, 19/12/2026: «qtorb.com, linkedin i X són insuficients. Necessito alternatives clares, de canals més "automàtics" i menys depenents del meu capital social». La v0.2 posa al centre canals que funcionen sols un cop muntats. Els comptes de l'Albert passen a ser un complement.
 
 **Canvi a la v0.3.** L'Albert: «vull plantejaments radicals, no vull només el playbook habitual». S'afegeixen deu apostes poc convencionals (§2.6) i la GTM6.
+
+**Canvi a la v0.4 (19/12/2026).** Decisions de l'Albert sobre les PR 47 i 49. Literal: «Ordre d'apostes: 1) Xen que viu un any a la vista (comença amb el meu el dia 6), 2) ser la definició de «vida sintètica digital», 3) «Persona o Xen?» després dels 7 dies reals. Camins com a dades obertes: en espera fins que Marca (MARCA4) i el CTO decideixin què és públic.» També: «la de la PR 47 es queda GTM6 i les de la PR 49 es renumeren a partir de GTM7». Equivalències amb el [02](02_seo_geo.md): R2 d'aquí = R5 del 02 (però amb el Xen de l'Albert, no un de demostració); «ser la definició» = R6 del 02; R8 d'aquí = R2 del 02. Aquest canvi reformula la GTM3, la GTM4 i la GTM6 (§6). La GTM3 ja l'havia modificat la PR 49 per a les pàgines fixes.
 
 ## Primera pàgina
 
@@ -172,6 +174,8 @@ L'Albert, 19/12/2026: «vull plantejaments radicals, no vull només el playbook 
 
 Avui (19/12/2026) la prova encara no ha començat: el VPS és al runbook del dia 0 ([ops/01](../ops/01_vps_dia0.md)). Res es publica sense el teu sí.
 
+**Actualització v0.4.** L'Albert ha decidit que el seu Xen viu en públic des del dia 6 (GTM6). El «resum quan acabin» passa a ser el resum del dia 13, i la pàgina «Dia N» és la de la GTM4 reformulada. Els límits d'aquesta secció continuen valent.
+
 **Dos usos:**
 
 - **Prova del canal automàtic (el principal).** Comptar quants dels 7 cicles donen una troballa que mereix una pàgina. Si no n'hi ha cap, el motor automàtic no té combustible i cal repensar-lo abans de construir-lo. És la dada que decideix si la GTM5 val la pena.
@@ -284,15 +288,17 @@ Ara pesa més que a la v0.1: les pàgines indexades porten el nom a l'URL i al t
 
 **Recomanació: B.** La D07 passa a ser un requisit del motor automàtic.
 
-### GTM4 · Què es publica dels 7 dies reals
+### GTM4 · Què es publica dels 7 dies reals (reformulada a la v0.4)
+
+L'Albert ha decidit que el seu Xen comença la vida en públic el dia 6 (R2). La GTM4 ja no és si es publica, sinó què es veu.
 
 | Opció | Pros | Contres |
 |---|---|---|
-| **A. Un resum quan acabin, amb el teu sí, i les dades de qualitat per decidir la GTM5** (recomanada) | Tu tries què s'ensenya. Dona la dada clau | Cap tensió de directe |
-| B. Un post diari durant la prova | Seguiment en temps real | 7 dies de feina i exposició sense revisió |
-| C. No publicar res | Prova privada intacta | Es perd el primer contingut real |
+| **A. Pàgina «Dia N» a 9xadn.com des del dia 6: estat de cada dia (troballa, res nou, font fallida o pausa), troballes amb camí i font, i el punt de partida que triïs tu. Sense el diari complet. Sense indexar fins a la D07. Resum a qtorb.com, X i LinkedIn el dia 13** (recomanada) | Història de debò des del primer dia. El diari ja rebutja historials alterats | Els dies sense res es veuen. Demana al CTO generar la pàgina des del diari abans del dia 6. Si no arriba a temps, la pàgina comença tard amb els dies anteriors reconstruïts del diari |
+| B. Igual que A, però sense punt de partida | Protegeix la teva curiositat | Costa entendre el camí sense saber d'on surt |
+| C. Només el resum del dia 13 | Menys exposició | No és «viure a la vista» |
 
-**Recomanació: A.**
+**Recomanació: A.** Límits de la §4 (un sol Xen, sense xifres del Lab, MARCA7) i l'excepció de la CTO4 v2: les dades són al VPS i la pàgina les ha de llegir d'una còpia, no del diari viu.
 
 ### GTM5 · Xens públics de demostració que publiquen sols
 
@@ -304,26 +310,27 @@ Ara pesa més que a la v0.1: les pàgines indexades porten el nom a l'URL i al t
 
 **Recomanació: A**, amb la revisió setmanal d'una mostra (15 minuts).
 
-### GTM6 · Quina aposta radical provem primer
+### GTM6 · Ordre de les apostes radicals (reformulada a la v0.4 amb l'ordre de l'Albert)
 
-| Opció | Pros | Contres |
-|---|---|---|
-| **A. R1 (test «persona o Xen?») i R2 (una vida en públic), sobre el motor de la GTM5** (recomanada) | Poc cost afegit. Història que es pot explicar sola. R1 alimenta la recerca de la D12 | Depenen de la GTM5 i del lloc públic. R1 demana camins humans amb consentiment. R2 és un compromís d'un any |
-| B. R4 (el Xen dins dels assistents d'IA) | Abast enorme sense el teu capital social | No abans del llançament. Tensió amb «no és un agent» (MARCA7) |
-| C. R5 (vídeos curts automàtics) | Arriba al públic general i mòbil | Cost de Marca i CTO alt. Risc amb les polítiques de contingut repetitiu |
-| D. Cap aposta radical fins al llançament | Focus | Ens quedem amb el playbook habitual |
-
-**Recomanació: A**, i deixar R4 preparada per al llançament.
+| Ordre | Aposta | Quan | Depèn de |
+|---|---|---|---|
+| 1 | R2 · Una vida en públic, amb el Xen de l'Albert | Des del dia 6 | GTM4, pàgina generada pel CTO |
+| 2 | Ser la definició de «vida sintètica digital» (R6 del [02](02_seo_geo.md)) | Ara | Marca revisa el text |
+| 3 | R1 · «Persona o Xen?» | Després dels 7 dies reals | Camins humans amb consentiment; GTM5 per tenir camins de Xen |
+| En espera | R8 · Camins com a dades obertes | Quan Marca (MARCA4) i el CTO decideixin què és públic | MARCA4, CTO |
+| Preparada | R4 · El Xen dins dels assistents d'IA | Llançament | D07, CTO |
+| Sense data | R3, R5, R6 (insercions), R7, R9 | — | — |
+| Descartada ara | R10 · Tornar dades a Wikidata | — | — |
 
 **Per aprovar-les tal com estan:**
 
 ```
 GTM1: opció A (motor automàtic de Xens de demostració, pàgines, RSS i bot; llançaments a BetaList, Product Hunt i Show HN; els meus comptes només per a moments concrets).
 GTM2: opció A (naixements i clics per origen; recomptes amb n < 20).
-GTM3: opció B («9xADN (nom de treball)» i res d'indexar fins a la D07).
-GTM4: opció A (un resum quan acabin els 7 dies, amb el meu sí, i dades de qualitat per a la GTM5).
+GTM3: opció B amb el canvi de la PR 49 («9xADN (nom de treball)» als textos; pàgines fixes indexades ja; troballes i pàgina «Dia N» sense indexar fins a la D07).
+GTM4: opció A (el meu Xen en públic des del dia 6 a 9xadn.com amb el punt de partida que jo triï, sense diari complet, sense indexar fins a la D07, i resum el dia 13).
 GTM5: opció A (fins a nou Xens de demostració que publiquen sols, amb llindar d'indexació, després dels 7 dies i de la D07).
-GTM6: opció A (R1, test «persona o Xen?», i R2, una vida en públic; R4 preparada per al llançament).
+GTM6: ordre 1) vida en públic amb el meu Xen des del dia 6, 2) definició de «vida sintètica digital», 3) «Persona o Xen?» després dels 7 dies; camins com a dades obertes en espera de MARCA4 i el CTO; Xen als assistents preparat per al llançament.
 Registra-les com a decisions meves.
 ```
 
