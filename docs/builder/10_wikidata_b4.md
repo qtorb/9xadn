@@ -76,7 +76,7 @@
 | G1 | `go vet`, `-race` i `lab` dins dels límits; cap dependència nova | **passed** (en local) | `verify` en 3 min 37 s (límit de 12) i `lab` en 527 s (límit de 25 min). `go.mod` igual. Al CI es confirma a la PR |
 | G2 | Regressió sintètica amb les regles noves, sense feedback | **passed** | v4: T 30/30 i R5 30/30 amb v1, v2 i v2-control. twins-v3: F2, F3, F4, F5 i F7 passed. Xifra per xifra igual que la PR 42 |
 | G3 | Cap crida declara més de `CallMax`; el client en refusa més; un cicle real gravat ≤ 60 | **passed** (prova) · **blocked** (real) | `TestCallMax` i el control del cicle a `app`. Màxim per cicle en una gravació falsa: 32. El valor real surt a la línia `mostra:` de `xen-record` |
-| G4 | Criteri d'adaptació en verd i `Pref` al desglossament de `show` | **failed** | `Pref` a `show`: passed (`TestPreferenceInShow`). Adaptació al v4: el grup baixa en **20 de 30** llavors (en calen 25). Sense feedback, tots els `Pref` són 0 |
+| G4 | Criteri d'adaptació en verd i `Pref` al desglossament de `show` | **failed (informatiu)** | `Pref` a `show`: passed (`TestPreferenceInShow`). Adaptació al v4: el grup baixa en **20 de 30** llavors (en calen 25). Sense feedback, tots els `Pref` són 0 |
 | G5 | Llista blanca de hosts (també per redirecció) i `User-Agent`, amb proves | **passed** | `TestAllowed`, `TestNoOtherHost` (també redirecció), `TestHeaders` |
 | G6 | CTO36: T per àncora sobre `wd-sample-v1`, amb l'alarma | **blocked** | Falta la gravació al VPS. L'eina és a punt i provada (`TestRealT`, `TestSample`, `TestRecord`) |
 
@@ -95,7 +95,12 @@ G7 i G8 són de l'encàrrec 10.
   - En d'altres puja. Exemple: la 7 (grup `us`, 179‰ amb la resposta i 90‰ sense).
   - Cap llavor sense troballa.
 - **No s'ha ajustat res.** No faig cap diagnosi sobre el món de validació (CTO11).
-- **Pendent del CTO.** El 19/12/2026 Albert va decidir que què es fa amb aquest resultat ho decideix el CTO. Fins aleshores, el G4 continua com a `failed`.
+- **Decisió d'Albert (19/12/2026), per recomanació del CTO (revisió de la PR 53):** el criteri d'adaptació passa a ser **informatiu**, com l'A9. No exigeix 25 de 30, i la regla no es toca.
+- La diagnosi del CTO, feta només al v3 (desenvolupament):
+  - la regla actua, però és suau per disseny i s'esvaeix en 5 dies;
+  - la comparació llavor per llavor fa soroll, perquè les dues branques exploren llocs diferents.
+- Corregir-la ara seria calibrar sobre el món de validació i obligaria a refer els hashos i els vectors congelats.
+- L'efecte real es mirarà al diari dels 7 dies. Si es vol més fort, es decideix després.
 
 ## 4. Gravar `wd-sample-v1` al VPS (Albert, una sola vegada)
 
@@ -157,12 +162,14 @@ S'ha llegit abans de començar l'adaptador, tal com demana l'encàrrec. Fonts: l
 - **No demana registre ni testimoni** per a un client com aquest. Per tant, no s'ha parat.
 - Un client sense autenticar amb un `User-Agent` correcte té un límit de 200 peticions per minut. Nosaltres en fem com a molt 60 per minut, i 60 per dia en el funcionament normal.
 - A l'API d'accions: una petició alhora i menys de 5 per segon. Nosaltres en fem una cada segon, en sèrie.
-- El `User-Agent` ha de portar un contacte (adreça o web). Porta https://qtorb.com. Afegir-hi «bot» és recomanat, no obligatori: no l'hi he afegit perquè la CTO2 en fixa la forma. **Ho deixo a la teva decisió.**
+- El `User-Agent` ha de portar un contacte (adreça o web). Porta https://qtorb.com. Afegir-hi «bot» és recomanat, no obligatori: no l'hi he afegit perquè la CTO2 en fixa la forma. **Albert ho va aprovar així (19/12/2026).**
 - `Accept-Encoding: gzip` (l'envia el transport de Go, que també descomprimeix la resposta; la prova ho comprova al servidor), `maxlag` (5) i `Retry-After` (es respecta, amb un mínim de 5 s si no en diu cap).
 - La *Robot policy* demana autenticar-se o publicar les adreces quan es fa un «nombre significatiu» de peticions. El nostre volum és molt per sota dels límits.
 - `haswbstatement` amb `|` és la forma documentada de fer una disjunció. Les propietats P1433 i P2860 no estan indexades, i no són a la llista blanca.
 
 ## 6. Decisions (BUILDER89–BUILDER104)
+
+**Aprovades per Albert el 19/12/2026**, també el `User-Agent` sense «bot» (secció 5).
 
 | | Decisió | Per què |
 |---|---|---|
@@ -185,6 +192,6 @@ S'ha llegit abans de començar l'adaptador, tal com demana l'encàrrec. Fonts: l
 
 ## 7. Riscos
 
-- **G4 falla** (20 de 30). El dia 6 el Xen comença amb v2, i les respostes d'Albert mouen el `Pref`, però al v4 no es demostra que el grup es triï menys en 25 de 30 llavors.
+- **G4 informatiu** (20 de 30). El dia 6 el Xen comença amb v2, i les respostes d'Albert mouen el `Pref`, però al v4 no es demostra que el grup es triï menys en 25 de 30 llavors. Es mirarà al diari dels 7 dies.
 - **Mostra amb entitats fora**: vegeu la BUILDER98. Amb 600 peticions per àncora, l'atzar, que s'escampa més, és el que més probablement trobarà entitats fora.
 - **Wikidata canvia**: la mostra és d'un dia. La CTO37 diu que no es refresca res durant els 7 dies.
