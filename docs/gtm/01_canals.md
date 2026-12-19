@@ -1,6 +1,6 @@
 # 9xADN · GTM 01 · Mapa de canals i pla abans del llançament
 
-19/12/2026 · Versió 0.4 · Preparat per Claude (rol GTM, [docs/rols/GTM.md](../rols/GTM.md)) per a l'Albert Garcia Pujadas · Estat: proposta, pendent de decisió
+19/12/2026 · Versió 0.4 · Preparat per Claude (rol GTM, [docs/rols/GTM.md](../rols/GTM.md)) per a l'Albert Garcia Pujadas · Estat: **GTM1–GTM6 aprovades per l'Albert el 19/12/2026**, amb un matís a la GTM4 (vegeu el [registre](../brand/03_Registre_decisions.md)). Una PR fusionada no aprova cap decisió
 
 **Canvi respecte a la v0.1.** L'Albert, 19/12/2026: «qtorb.com, linkedin i X són insuficients. Necessito alternatives clares, de canals més "automàtics" i menys depenents del meu capital social». La v0.2 posa al centre canals que funcionen sols un cop muntats. Els comptes de l'Albert passen a ser un complement.
 
