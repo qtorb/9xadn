@@ -1,8 +1,8 @@
 # 16 · Encàrrec 05 per al Builder · On comença el cicle, novetat i món de validació
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**. Albert ha de decidir la CTO18, la CTO19 i la CTO20 i aprovar l'encàrrec.
+19/12/2026 · CTO (Claude) · Estat: **proposta**. Albert ha de decidir la CTO18, la CTO19 i la CTO20 i aprovar l'encàrrec. **Va abans de B3b**: les proves bessones de B3b fan servir aquest Lab i aquesta regla d'inici de cicle.
 
-Prové de la [revisió de la PR 27](https://github.com/qtorb/9xadn/pull/27#pullrequestreview-6422905226) (Lab de graf, encàrrec 04). Al Lab, T va fallar (9/30) i R5 també (19/30), tots dos sense cap ajust. **No hi ha xarxa.** Depèn que la PR 27 sigui a `main` i s'ha de fer **abans de B3b** ([encàrrec 03](10_encarrec_builder_03.md)).
+Prové de la [revisió de la PR 27](https://github.com/qtorb/9xadn/pull/27#pullrequestreview-6422905226) (Lab de graf, encàrrec 04). Al Lab, T va fallar (9/30) i R5 també (19/30), tots dos sense cap ajust. **No hi ha xarxa.** La PR 27 ja és a `main` (19/12). S'ha de fer **abans de B3b** ([encàrrec 03](10_encarrec_builder_03.md)).
 
 ## 1. Diagnosi (resum)
 
@@ -49,7 +49,7 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 | Opció | Pros | Contres |
 |---|---|---|
 | A · Només el fixture v1 | Res de nou | T no pot passar mai, per construcció. A més, ja n'hem vist els resultats |
-| B · Món sintètic v2 generat amb una recepta fixada en aquest document abans de veure'n cap resultat. El v1 queda com a dades de desenvolupament | Mateix Lab i mateixos criteris sobre dades que ningú ha vist. La capacitat es comprova sense executar el motor | Un generador nou (mig dia) |
+| B · Món sintètic v2 generat amb una recepta fixada en aquest document abans de veure'n cap resultat. El v1 queda com a dades de desenvolupament | Mateix Lab i mateixos criteris sobre dades que ningú ha vist. La capacitat es comprova sense executar el motor | Un generador nou, que cal ajustar fins que compleixi la recepta (mig dia o un dia) |
 | C · Anar directament a `wd-sample-v1` (B4) | Dades reals | Depèn de B4 i de la xarxa. Si falla, no sabríem si és el motor o la mostra |
 
 **Recomanació: B.** Després, `wd-sample-v1` amb àncores reservades, com ja preveia la CTO11.
@@ -61,10 +61,14 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 3. Tres regions. Cada regió té almenys **12 subclasses específiques**, i hi ha enllaços entre regions.
 4. **Requisits de capacitat.** Una prova del generador els comprova sense executar el motor:
    - **C-a.** Cada àncora té almenys **10 conjunts de classes diferents** a distància 2 o més i a menys de `PassosMax` passos. Han de tenir descripció, article i `Rel ≥ RelacióMin` (ADN Equilibrada), i un Jaccard de classes ≤ 50 entre ells i amb l'àncora. Són més troballes possibles que els 7 cicles.
-   - **C-b.** Entre tots els nodes a menys de `PassosMax` passos d'una àncora, els que compleixen la condició estàtica de C-a són **com a màxim el 25 %**, perquè caminar a cegues no n'hi hagi prou.
-   - **C-c.** Almenys el 10 % dels nodes són trampes de la porta.
+   - **C-b · Marge per sobre de l'atzar.** La línia base d'atzar del Lab (BUILDER37, amb la CTO18), executada sola amb les llavors **501–530** (no les 1–30 de T), troba com a **màxim en el 40 % dels cicles** sobre cada àncora. Si l'atzar ja troba gairebé sempre, motor i atzar empaten a dalt i T no mesura res.
+   - **C-c · Rarera.** Entre els nodes a menys de `PassosMax` passos d'una àncora, els que compleixen la condició estàtica de C-a són **com a màxim el 10 %**.
+   - **C-d.** Almenys el 10 % dels nodes són trampes de la porta.
+
+   Amb C-a, un explorador amb criteri pot trobar en tots 7 cicles (1000‰). Amb C-b, l'atzar no passa de 400‰. Hi ha marge perquè T distingeixi el criteri de la sort, i aquest marge **no** depèn del motor.
 5. **Àncores.** En cada regió, el node de QID més baix que té descripció, article i com a mínim 3 arestes de la llista blanca. Es desen a `anchors-synthetic-v2.json`.
-6. **Ordre.** El generador, la prova de capacitat i el fitxer d'àncores entren en un commit **anterior** a la primera execució del Lab sobre el v2. Si la recepta no es pot complir, s'atura i es consulta el CTO, sense adaptar-la als resultats.
+6. **Mida i ajust.** La mida (nodes per regió, subclasses, densitat d'arestes i proporció de nodes que compleixen) és lliure mentre es compleixin C-a, C-b, C-c i C-d. Es pot ajustar el generador fins que les compleixi, mirant **només** aquestes proves i l'atzar amb les llavors 501–530. **Mai el motor.** El registre d'intents va a la PR.
+7. **Ordre.** El generador, la prova de capacitat i el fitxer d'àncores entren en un commit **anterior** a la primera execució del motor sobre el v2. Després, el món ja no es toca. Si les quatre condicions no es poden complir alhora, s'atura i es consulta el CTO.
 
 ## 5. Abast de l'encàrrec
 
@@ -74,7 +78,7 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 2. **CTO19.** La novetat es calcula contra les àncores i les troballes. Un node visitat continua tenint novetat 0.
 3. Les regles canvien d'identitat (`RulesHash` nou, amb una versió que digui que és una revisió de la v1). Un diari escrit amb el hash anterior falla a `Replay` de manera explícita. No cal migrar res, perquè encara no hi ha cap diari real (CTO13: el format no canvia, només el comportament).
 4. **Lab.** El `tracker` i la línia base d'atzar apliquen la CTO18 i la CTO19 (BUILDER36 i BUILDER37). La distància passa a ser la profunditat dins del cicle (BUILDER34).
-5. **BUILDER40 (canvi).** El Lab falla amb un error explícit si un món posterior modifica una entitat que el Xen ja ha llegit.
+5. **BUILDER40 (canvi).** Ja és a `main` (commit 7116ad9, `ErrPhaseChanged`). Només cal que continuï en verd amb les regles noves.
 6. **CTO20.** El món v2 i les seves àncores segons la recepta del §4, i el v2 passa a ser el fixture per defecte de `cmd/xen-lab-graph`.
 7. Resultats de T i R5 sobre el v2. Es tornen a executar també sobre el v1, etiquetats «desenvolupament».
 
@@ -91,18 +95,18 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 | K3 | Prova: la novetat d'un node no visitat no canvia pels nodes de pas, sinó només per les àncores i les troballes |
 | K4 | `TestTrackerMatchesEngine` en verd amb les regles noves, i les 450 trajectòries del Lab passen L3 |
 | K5 | Un diari amb el `RulesHash` anterior falla a `Replay` amb un error que ho diu |
-| K6 | Prova de capacitat del v2 (C-a, C-b i C-c) en verd, en un commit anterior al primer resultat sobre el v2 |
+| K6 | Prova de capacitat del v2 (C-a, C-b, C-c i C-d) en verd, en un commit anterior a la primera execució del motor sobre el v2 |
 | K7 | Prova: un `Spec` de dues fases on el segon món canvia una entitat ja llegida falla amb un error explícit |
 | K8 | T i R5 sobre el v2, amb les taules completes, `passed` o `failed`. També v1 (desenvolupament). Tot etiquetat «virtual · sintètic» |
 | K9 | El determinisme (L2) i l'informe inert (L8) es mantenen |
 
 ## 7. Calendari
 
-S'intercala entre B3 i B3b. Són dos canvis petits al motor i el generador del v2: aproximadament un dia de feina.
+S'intercala entre B3 (fet, PR 27) i B3b. Els dos canvis al motor són petits, però el generador del v2 s'ha d'ajustar fins que compleixi la recepta: entre un dia i un dia i mig de feina que no hi era.
 
-- **Si R5 i T passen sobre el v2:** B3b comença a sobre i **el dia 5 es manté**, sempre que aquest encàrrec sigui a `main` abans de començar B3b. Si arriba més tard, el dia 5 es mou tants dies com s'endarrereixi.
-- **Si R5 falla sobre el v2:** el dia 5 es mou. Sense R5 no es pot dir que la predisposició importi, i això és el cor de l'E3.
-- **Si només falla T:** decideix Albert entre moure el dia 5 o començar igualment, amb el motor etiquetat «sense criteri demostrat contra l'atzar».
+- **Previsió del CTO: el dia 5 es mou al dia 6**, i els 7 dies reals passen a ser del 6 al 13. Motiu: la cadena fins al primer dia real (B3b, B4, B5 i la congelació del diari de la CTO13) ja anava justa, i ara hi entra aquest encàrrec al davant. Si el Builder el té a `main` abans d'acabar el dia 3, el dia 5 es manté.
+- **Si R5 falla sobre el v2:** el primer dia real no comença. Sense R5 no es pot dir que la predisposició importi, i això és el cor de l'E3. Torna al CTO.
+- **Si només falla T:** decideix Albert entre esperar o començar igualment, amb el motor etiquetat «sense criteri demostrat contra l'atzar».
 
 La CTO13 (congelar el diari abans del primer dia real) no canvia: aquest encàrrec no toca el format.
 
