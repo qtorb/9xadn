@@ -51,7 +51,7 @@ Les decideix Albert; fusionar la PR no n'aprova cap. Les candidates de B3b es re
 
 | # | Estat | Prova i resultat |
 |---|---|---|
-| M1 | **failed (A9)** / CI | `go vet ./...` (també wasm) passa. A `go test -race ./...` tot passa **excepte A9** (`TestPredisposition`, vegeu més avall). `govulncheck` està blocat en local i corre al CI. Cap dependència nova |
+| M1 | passed / CI | `go vet ./...` (també wasm) i `go test -race ./...` passen. A9 és informativa per decisió d'Albert (vegeu més avall). `govulncheck` està blocat en local i corre al CI. Cap dependència nova |
 | M2 | passed | `TestRelationSaturates`: amb `Rel` 40 i 100, `RelEf` = 100 i el mateix total; amb `Rel` 17, 50; per sota de `RelSat`, proporcional |
 | M3 | passed | `TestRelationBreakdown`: cada `Score` del diari porta `RelSat` = 34 i `Total = Sum()` amb `RelEf`. `Replay` rebutja un `RelSat` canviat i un total calculat amb el `Rel` cru |
 | M4 | passed | `TestTrackerMatchesEngine` en verd. Les 450 trajectòries de cada experiment (v3, v2 i v1) passen `Replay` i `Verificar` |
@@ -84,19 +84,15 @@ Cap àncora no ha quedat fora de la diversitat en cap món (*k* ≥ 44 a tot arr
 - Al cicle 5, motor i atzar empaten (21 i 21).
 - Segons el doc 17 §7, si T no passa, el CTO torna a Albert amb la diagnosi abans de tocar res, i el dia real es mou. R5 passa, i per tant no hi ha cap aturada per R5.
 
-## Punt obert: A9 (`TestPredisposition`) falla amb la CTO21
+## A9 (`TestPredisposition`) passa a ser informativa · decisió d'Albert
 
-A9 és la prova de sanitat de l'encàrrec 01: àncora fixa, llavors 1–30 i fixture v1. Comprova que Desviar-se arriba més lluny que Aprofundir en almenys 25 de 30 llavors.
+A9 és la prova de sanitat de l'encàrrec 01: àncora fixa, llavors 1–30 i fixture v1. Comprova que Desviar-se arriba més lluny que Aprofundir. Amb la revisió 1 donava 26/30; amb la CTO21 dona **23/30**. No s'ha ajustat res (CTO11).
 
-- Amb la revisió 1 (encàrrec 05) donava 26/30. Amb la CTO21 dona **23/30** i falla.
-- **No he ajustat res** (CTO11): ni el llindar, ni el fixture, ni la prova.
-- El CI de la PR quedarà en vermell per aquesta prova fins que es decideixi.
-
-Opcions, que ha de decidir Albert amb el CTO:
-
-1. Mantenir A9 tal com és. El CI queda vermell i la CTO21 no es pot fusionar.
-2. Convertir A9 en una prova que informa del resultat sense exigir el 25/30, com la BUILDER42. Té sentit perquè el fixture v1 ja és de desenvolupament, i l'E3 es mesura amb R5 al Lab, que passa 30/30 sobre el v3.
-3. Una altra definició o un altre món per a A9, decidida abans de mesurar.
+**Decisió d'Albert (19/12/2026, PR 31):**
+- A9 passa a ser **informativa**: registra el resultat sense exigir 25/30, igual que T i R5 al Lab (BUILDER42).
+- Només exigeix que la mesura s'hagi fet (30 llavors).
+- Motiu: el fixture v1 és de desenvolupament, i l'E3 es mesura amb R5 al Lab, que passa 30/30 sobre el v3.
+- Resultat actual: **23/30** (virtual · sintètic).
 
 ## Riscos
 

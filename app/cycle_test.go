@@ -371,6 +371,10 @@ func TestBudget(t *testing.T) {
 }
 
 // A9: sanity check, not experiment E3. Fixed anchor, Seed 1–30, DNAs of 02 §3.6.
+// Informative since encàrrec 06 (Albert's decision, PR 31): the result is
+// reported, not required to reach 25/30, as T and R5 in the Lab (BUILDER42).
+// The v1 fixture is development data and E3 is measured by R5 in the Lab.
+// What is required is that the measurement ran.
 func TestPredisposition(t *testing.T) {
 	r := explore.RulesV1()
 	dist := distances(load(t), anchorA)
@@ -385,8 +389,8 @@ func TestPredisposition(t *testing.T) {
 		report = append(report, fmt.Sprintf("%d:%.2f/%.2f", seed, a, b))
 	}
 	t.Logf("synthetic: Desviar-se farther than Aprofundir in %d/30 seeds (seed:deepen/drift) %s", wins, strings.Join(report, " "))
-	if wins < 25 {
-		t.Fatalf("Desviar-se farther in only %d of 30 seeds", wins)
+	if len(report) != 30 {
+		t.Fatalf("measured %d of 30 seeds", len(report))
 	}
 }
 

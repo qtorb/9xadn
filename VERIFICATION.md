@@ -122,7 +122,8 @@ Regles v1, revisió 1 (`RulesHash` `8f789a8b…4aae5`): cada cicle comença a l'
 Regles v1, revisió 2 (`RulesHash` `72146f94…2cce`): la relació compta a la puntuació fins a `RelSat = 2·RelacióMin` (CTO21), i la diversitat de T es compara amb el mateix nombre de passos (CTO22, opció D). El món de validació és ara `synthetic-v3.json` (SHA-256 `766e35a2…`, `gen-v2.go -v3`, llavor 20261220), amb les àncores Q930001, Q940001 i Q950001. El v2 i el v1 passen a ser de desenvolupament. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall és a [docs/builder/06_relacio_saturada.md](docs/builder/06_relacio_saturada.md).
 
 - passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
-- **failed** · M1 · `go test -race ./...`: tot passa excepte **A9** (`TestPredisposition`, encàrrec 01, fixture v1). Desviar-se arriba més lluny que Aprofundir en 23 de 30 llavors, i en calen 25; amb la revisió 1 eren 26. No s'ha ajustat res: ho decideix Albert amb el CTO.
+- passed · M1 · `go test -race ./...`.
+- failed (informativa) · A9 (`TestPredisposition`, encàrrec 01, fixture v1): Desviar-se arriba més lluny que Aprofundir en **23 de 30** llavors (amb la revisió 1 eren 26). No s'ha ajustat res. Per decisió d'Albert (PR 31), A9 és informativa: no exigeix 25/30, igual que T i R5 al Lab (BUILDER42).
 - passed · M2 · el sostre de la relació: `Rel` 40 i 100 donen la mateixa contribució. Per sota de `RelSat`, és proporcional.
 - passed · M3 · `RelSat` és al desglossament de cada `Score`. `Replay` rebutja un `RelSat` canviat i un total calculat amb el `Rel` cru.
 - passed · M4 · el `tracker` coincideix amb el motor. Les 450 trajectòries de cada món passen `Replay` i `Verificar`.
