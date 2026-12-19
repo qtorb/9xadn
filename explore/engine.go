@@ -11,27 +11,29 @@ import (
 
 // Every weight, threshold and limit used here comes from rules.go.
 
-// Need lists, sorted by QID number, the entities the domain needs before it can
-// take its next decision. Empty means Step can decide with what it knows.
-func Need(s State) []string {
+// Need says what the domain needs before it can take its next decision
+// (CTO33): first the expansion of the anchor and of the node it stands on,
+// one at a time, and then a read of the targets of that node it does not
+// know, sorted by QID number. Empty means Step can decide with what it knows.
+func Need(s State) Request {
 	if !s.Open {
-		return nil
+		return Request{}
 	}
-	var need []string
 	for _, q := range []string{s.Anchor.QID, s.top().QID} {
-		if _, ok := s.Known[q]; !ok {
-			need = append(need, q)
+		if !s.Known[q].Expanded {
+			return Request{Expand: q}
 		}
 	}
-	if len(need) > 0 || s.Steps >= Derive(s.DNA).StepsMax {
-		return sortQIDs(need)
+	if s.Steps >= Derive(s.DNA).StepsMax {
+		return Request{}
 	}
+	var read []string
 	for _, q := range s.targets(s.Known[s.top().QID]) {
 		if _, ok := s.Known[q]; !ok {
-			need = append(need, q)
+			read = append(read, q)
 		}
 	}
-	return sortQIDs(need)
+	return Request{Read: sortQIDs(read)}
 }
 
 // Step takes the observations of the last Need, and the requests the call
@@ -51,13 +53,14 @@ func Step(s State, obs []Observation, req int) (State, Decision) {
 		s.PendingReq = append(s.PendingReq, req)
 	}
 	for _, o := range obs {
-		if !slices.Contains(want, o.QID) || ValidateObservation(o, s.Langs) != nil {
+		asked := o.Expanded && o.QID == want.Expand || !o.Expanded && slices.Contains(want.Read, o.QID)
+		if !asked || ValidateObservation(o, s.Langs) != nil {
 			return s, Decision{Err: errors.New("unrequested or invalid observation " + o.QID)}
 		}
 		s.Known[o.QID] = o
 		s.Pending = append(s.Pending, ObsHash(o))
 	}
-	if len(Need(s)) > 0 {
+	if !Need(s).Empty() {
 		return s, Decision{}
 	}
 	return s.decide()
@@ -156,7 +159,7 @@ func (s State) candidates(p Params) []cand {
 		}
 		seen[k] = true
 		o := s.Known[q]
-		if !hasAny(o.Label, s.Langs, "") || o.InDegree > r.CapGrau || slices.ContainsFunc(o.Classes, func(k string) bool { return contains(r.Banned, k) }) {
+		if !hasAny(o.Label, s.Langs, "") || o.Wikis > r.WikisCap || slices.ContainsFunc(o.Classes, func(k string) bool { return contains(r.Banned, k) }) {
 			return
 		}
 		out = append(out, cand{q: q, via: pid, dir: dir, group: prop.Group, score: s.score(o, prop, p)})
@@ -199,7 +202,8 @@ func (s State) score(o Observation, prop Property, p Params) Score {
 		}
 	}
 	sc.Rep = min(Scale, sc.Rep)
-	sc.Hub = min(Scale, Scale*o.InDegree/r.CapGrau)
+	sc.Pref = s.pref[prop.Group] * Scale / r.PrefMax
+	sc.Hub = min(Scale, Scale*o.Wikis/r.WikisCap)
 	sc.Total = sc.Sum()
 	return sc
 }

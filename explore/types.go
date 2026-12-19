@@ -6,6 +6,8 @@
 // the observations it references are the truth: State is always rebuilt.
 package explore
 
+import "slices"
+
 // Trajectory is the v1 contract: an append-only journal of one Xen's exploration.
 type Trajectory struct {
 	Version int      // 1
@@ -121,9 +123,31 @@ type Observation struct {
 	Desc      map[string]string // lang → description, accepted languages only
 	Classes   []string          // direct P31/P279
 	Edges     []Edge            // outgoing statements
-	In        []string          // QIDs that point here, sorted, at most EntrantsMax
-	InDegree  int               // total incoming statements
+	In        []string          // QIDs that point here, sorted, at most EntrantsMax; expanded only
+	InDegree  int               // total incoming statements; expanded only
 	Sitelinks map[string]string // "cawiki" → title, accepted languages only
+	Wikis     int               // sitelinks on every wiki, whatever the language (CTO34)
+	Expanded  bool              // read with its incoming links (CTO33); a read-only entity has no In and no InDegree
+}
+
+// Request is what the domain needs before its next decision (CTO33): the
+// entities to read, without incoming links, and at most one to expand, with
+// them. The Graph port answers the reads in order and then the expansion.
+type Request struct {
+	Read   []string
+	Expand string
+}
+
+// Empty reports whether nothing is needed.
+func (r Request) Empty() bool { return len(r.Read) == 0 && r.Expand == "" }
+
+// QIDs lists the request in the order the port answers it.
+func (r Request) QIDs() []string {
+	out := slices.Clone(r.Read)
+	if r.Expand != "" {
+		out = append(out, r.Expand)
+	}
+	return out
 }
 
 // Store holds observations by hash.
@@ -177,8 +201,10 @@ type State struct {
 
 	anchors    []Anchor
 	nextAnchor int
-	found      []string // QIDs of the troballes, in order: with the anchors, the base of novelty (CTO19)
-	fresh      bool     // the open cycle has no event yet
+	pref       map[string]int // relation group → preference in thousandths (CTO35)
+	findGroup  map[int]string // seq of a troballa → group of the pas that reached it (CTO35)
+	found      []string       // QIDs of the troballes, in order: with the anchors, the base of novelty (CTO19)
+	fresh      bool           // the open cycle has no event yet
 
 	exp       *Experience    // nil without experience (v1, v2-control before activa_experiencia)
 	control   bool           // v2-control journal, experience not activated yet (CTO29)

@@ -21,6 +21,7 @@ const (
 	maxClasses          = 64
 	maxEdges            = 1000
 	maxInDegree         = 1_000_000_000
+	maxWikis            = 10_000 // sitelinks of one entity: far above any real one
 	maxEngineLangs      = 5
 )
 
@@ -80,7 +81,8 @@ func ValidateObservation(o Observation, langs []string) error {
 	if !texts(o.Label, "", maxText) || !texts(o.Desc, "", maxText) || !texts(o.Sitelinks, "wiki", maxTitle) {
 		return bad
 	}
-	if len(o.Classes) > maxClasses || len(o.Edges) > maxEdges || len(o.In) > r.EntrantsMax || len(o.In) > o.InDegree {
+	if len(o.Classes) > maxClasses || len(o.Edges) > maxEdges || len(o.In) > r.EntrantsMax || len(o.In) > o.InDegree ||
+		o.Wikis < 0 || o.Wikis > maxWikis || (!o.Expanded && (o.In != nil || o.InDegree != 0)) {
 		return bad
 	}
 	for _, c := range o.Classes {

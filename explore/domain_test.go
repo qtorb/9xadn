@@ -68,10 +68,14 @@ func drive(t testing.TB, tr explore.Trajectory, store explore.Store, from, n int
 		}
 		for {
 			var obs []explore.Observation
-			for _, q := range explore.Need(s) {
+			need := explore.Need(s)
+			for _, q := range need.QIDs() {
 				o, ok := d.Peek(q)
 				if !ok {
 					t.Fatalf("fixture has no %s", q)
+				}
+				if q != need.Expand {
+					o = fixture.Read(o)
 				}
 				obs = append(obs, o)
 				store[explore.ObsHash(o)] = o
@@ -80,6 +84,9 @@ func drive(t testing.TB, tr explore.Trajectory, store explore.Store, from, n int
 			req := 0
 			if len(obs) > 0 {
 				req = 1
+			}
+			if need.Expand != "" {
+				req = 2
 			}
 			s, dec = explore.Step(s, obs, req)
 			if dec.Err != nil {
@@ -141,7 +148,7 @@ func TestDNAMapping(t *testing.T) {
 func TestStaleIncoming(t *testing.T) {
 	langs := explore.RulesV1().Langs
 	mk := func(q string, in []string, edges ...explore.Edge) explore.Observation {
-		return explore.Observation{QID: q, Rev: "1", Label: map[string]string{"ca": "sintètic " + q}, Classes: []string{"Q900011"}, In: in, InDegree: len(in), Edges: edges}
+		return explore.Observation{QID: q, Rev: "1", Label: map[string]string{"ca": "sintètic " + q}, Classes: []string{"Q900011"}, In: in, InDegree: len(in), Edges: edges, Expanded: in != nil}
 	}
 	anchor := mk("Q1", []string{"Q2", "Q3"})
 	stale := mk("Q2", nil, explore.Edge{P: "P361", Q: "Q99"})                                // points elsewhere
@@ -161,7 +168,7 @@ func TestStaleIncoming(t *testing.T) {
 	if d.Err != nil || len(d.Events) != 0 {
 		t.Fatalf("unexpected decision %+v", d)
 	}
-	if need := explore.Need(s); strings.Join(need, ",") != "Q2,Q3" {
+	if need := explore.Need(s); strings.Join(need.Read, ",") != "Q2,Q3" || need.Expand != "" {
 		t.Fatalf("need %v", need)
 	}
 	_, d = explore.Step(s, []explore.Observation{stale, live}, 1)

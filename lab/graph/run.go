@@ -99,6 +99,9 @@ func (s Spec) opens(c int) (*fixture.Data, bool) {
 func unchanged(d *fixture.Data, read []explore.Observation) error {
 	for _, o := range read {
 		now, ok := d.Peek(o.QID)
+		if !o.Expanded {
+			now = fixture.Read(now) // CTO33: a read has no incoming links to compare
+		}
 		if !ok || explore.ObsHash(now) != explore.ObsHash(o) {
 			return ErrPhaseChanged
 		}

@@ -161,7 +161,7 @@ func checkGate(t *testing.T, tr explore.Trajectory) (steps, finds, incoming int)
 			o, ok := load(t).Peek(e.To)
 			hasLabel := slices.ContainsFunc(r.Langs, func(l string) bool { return o.Label[l] != "" })
 			banned := slices.ContainsFunc(o.Classes, func(k string) bool { return slices.Contains(r.Banned, k) })
-			if !ok || slices.Contains(r.Hubs, e.To) || o.InDegree > r.CapGrau || banned || !hasLabel || slices.Contains(path, e.To) {
+			if !ok || slices.Contains(r.Hubs, e.To) || o.Wikis > r.WikisCap || banned || !hasLabel || slices.Contains(path, e.To) {
 				t.Fatalf("gate let through %s (%v)", e.To, o.Label)
 			}
 			path = append(path, e.To)
@@ -313,7 +313,9 @@ func TestGraphFailure(t *testing.T) {
 
 type stub func([]string) ([]explore.Observation, int, error)
 
-func (f stub) Observe(_ context.Context, q []string) ([]explore.Observation, int, error) { return f(q) }
+func (f stub) Observe(_ context.Context, read []string, expand string) ([]explore.Observation, int, error) {
+	return f(explore.Request{Read: read, Expand: expand}.QIDs())
+}
 
 // A8
 func TestBudget(t *testing.T) {

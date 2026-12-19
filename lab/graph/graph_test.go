@@ -146,7 +146,7 @@ func TestRandomWalk(t *testing.T) {
 						moves++
 						o, _ := d.Peek(m.To)
 						banned := slices.ContainsFunc(o.Classes, func(k string) bool { return slices.Contains(r.Banned, k) })
-						if slices.Contains(r.Hubs, m.To) || banned || o.InDegree > r.CapGrau || len(o.Label) == 0 || m.To == "Q905001" || m.To == "Q905002" {
+						if slices.Contains(r.Hubs, m.To) || banned || o.Wikis > r.WikisCap || len(o.Label) == 0 || m.To == "Q905001" || m.To == "Q905002" {
 							t.Fatalf("random step to %s passes no gate", m.To)
 						}
 					}

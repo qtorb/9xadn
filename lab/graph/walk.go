@@ -136,7 +136,7 @@ func (k *tracker) targets(cur explore.Observation) []string {
 func (k *tracker) gate(o explore.Observation) bool {
 	label := slices.ContainsFunc(k.langs, func(l string) bool { return o.Label[l] != "" })
 	banned := slices.ContainsFunc(o.Classes, func(c string) bool { return slices.Contains(k.r.Banned, c) })
-	return label && o.InDegree <= k.r.CapGrau && !banned
+	return label && o.Wikis <= k.r.WikisCap && !banned
 }
 
 // candidates lists the moves out of the current node that pass the gate, by
@@ -219,7 +219,7 @@ func (k *tracker) score(o explore.Observation, prop explore.Property) explore.Sc
 		}
 	}
 	sc.Rep = min(explore.Scale, sc.Rep)
-	sc.Hub = min(explore.Scale, explore.Scale*o.InDegree/k.r.CapGrau)
+	sc.Hub = min(explore.Scale, explore.Scale*o.Wikis/k.r.WikisCap) // Pref stays 0: the Lab gives no feedback (CTO35)
 	sc.Total = sc.Sum()
 	return sc
 }
@@ -375,7 +375,7 @@ func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
 					return false
 				}
 				ask := need[:min(len(need), r.BatchMax)]
-				obs, req, err := g.Observe(ctx, ask)
+				obs, req, err := g.Observe(ctx, ask, "")
 				used += max(0, req)
 				rec.Requests += max(0, req)
 				if err != nil || len(obs) != len(ask) {
@@ -388,9 +388,26 @@ func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
 			}
 			return true
 		}
+		// expand asks for the incoming links of q, one call each, as the engine (CTO33).
+		expand := func(q string) bool {
+			if known[q].Expanded {
+				return true
+			}
+			if used+r.CallMax > s.Budget {
+				return false
+			}
+			obs, req, err := g.Observe(ctx, nil, q)
+			used += max(0, req)
+			rec.Requests += max(0, req)
+			if err != nil || len(obs) != 1 {
+				return false
+			}
+			known[q] = obs[0]
+			return true
+		}
 		steps, backs := 0, 0
 		for steps < k.p.StepsMax {
-			if !read([]string{k.anchor, k.top()}) {
+			if !expand(k.anchor) || !expand(k.top()) {
 				break
 			}
 			cur := known[k.top()]

@@ -406,15 +406,16 @@ func cycleOn(ctx context.Context, s explore.State, g *fixture.Graph, c, budget i
 		var d explore.Decision
 		need := explore.Need(s)
 		switch {
-		case len(need) == 0:
+		case need.Empty():
 			s, d = explore.Step(s, nil, 0)
 		case used+r.CallMax > budget:
 			s, d = explore.OutOfBudget(s)
 		default:
-			obs, req, err := g.Observe(ctx, need[:min(len(need), r.BatchMax)])
+			ask := explore.Request{Read: need.Read[:min(len(need.Read), r.BatchMax)], Expand: need.Expand}
+			obs, req, err := g.Observe(ctx, ask.Read, ask.Expand)
 			used += req
 			if err != nil {
-				s, d = explore.Failure(s, need[0], "font sintètica")
+				s, d = explore.Failure(s, ask.QIDs()[0], "font sintètica")
 			} else {
 				s, d = explore.Step(s, obs, req)
 			}
