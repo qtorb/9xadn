@@ -1,0 +1,113 @@
+# 16 · Encàrrec 05 per al Builder · On comença el cicle, novetat i món de validació
+
+19/12/2026 · CTO (Claude) · Estat: **proposta**. Albert ha de decidir la CTO18, la CTO19 i la CTO20 i aprovar l'encàrrec.
+
+Prové de la [revisió de la PR 27](https://github.com/qtorb/9xadn/pull/27#pullrequestreview-6422905226) (Lab de graf, encàrrec 04). Al Lab, T va fallar (9/30) i R5 també (19/30), tots dos sense cap ajust. **No hi ha xarxa.** Depèn que la PR 27 sigui a `main` i s'ha de fer **abans de B3b** ([encàrrec 03](10_encarrec_builder_03.md)).
+
+## 1. Diagnosi (resum)
+
+He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
+
+| Variant | T (cal 25 de 30) | Troballes: motor guanya / empat | R5 (cal 25 de 30) |
+|---|---|---|---|
+| Motor v1 (PR 27) | 9 | 15 / 12 | 19 |
+| Cada cicle comença a l'àncora | 7 | 8 / 10 | **30** |
+| Igual i, a més, novetat contra l'àncora i les troballes | 3 | 3 / **27** | **30** |
+
+- **El camí no torna mai a l'àncora.** El cicle 3 continua des d'on va acabar el 2. Per això el motor s'allunya, i un desempat diferent al cicle 1 fa que Desviar-se divergeixi d'ell mateix tant com d'Aprofundir. El doc 02 no deia on comença un cicle: aquest buit és del CTO.
+- **La novetat es gasta en nodes de pas.** Es mesura contra tots els nodes visitats, a nivell de classe. Travessar un node sense quedar-s'hi ja fa que tots els seus germans deixin de ser nous. Si cada cicle torna a l'àncora i la novetat no canvia, el motor troba menys que l'atzar (142‰ contra 190‰ a la llavor 1).
+- **El fixture v1 té un sostre.** Té 4 subclasses per regió i, per tant, 3 troballes possibles per àncora en 7 cicles (428‰), per a qualsevol explorador. Amb les dues correccions, el motor arriba al sostre a les 30 llavors i l'atzar a 27: tot són empats, i T no pot passar. `gen.go` el va dissenyar per a proves unitàries, no per mesurar capacitat.
+- **La CTO12 ho empitjoraria.** L'obertura puja amb la sequera i empeny més lluny de l'àncora, i afegeix una altra font de diferència entre execucions. B3b ha de començar quan hi hagi aquesta correcció.
+
+<a id="cto18"></a>
+## 2. CTO18 · On comença cada cicle
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · On va acabar l'anterior (motor v1) | Sense canvis | S'allunya de l'àncora i amplifica qualsevol desempat. R5 falla (19/30) |
+| B · Sempre a l'àncora activa | R5 30/30 al Lab. Cada cicle és una sortida nova des de la curiositat de la persona. El diari ja guarda l'àncora | La profunditat màxima de cada cicle és `PassosMax` |
+| C · A la darrera troballa | Una certa continuïtat | Torna a encadenar cicles. Sense cap prova |
+
+**Recomanació: B.** El motor i la línia base d'atzar fan servir la mateixa regla.
+
+<a id="cto19"></a>
+## 3. CTO19 · Contra què es mesura la novetat
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Tots els nodes visitats (v1) | Sense canvis | Els nodes de pas gasten la novetat. Amb la CTO18, el motor troba menys que l'atzar |
+| B · L'àncora (o àncores) i les troballes | «Nou» vol dir nou respecte del que el Xen ja ha trobat, no respecte del que ha travessat. Amb la CTO18, el motor arriba al sostre de troballes en totes les llavors | Pot tornar a passar pels mateixos nodes de pas (és normal si sempre surt de l'àncora) |
+| C · Finestra dels darrers N visitats | Flexible | Un paràmetre nou per calibrar, sense dades netes per fer-ho (CTO11) |
+
+**Recomanació: B.** Un node ja visitat continua tenint novetat 0, com ara.
+
+**Avís (CTO11).** La B és una correcció de principi, però l'he provat al fixture v1, que per tant ja no és net. Per això la validació es fa en un món nou (CTO20), i els pesos i llindars no es toquen.
+
+<a id="cto20"></a>
+## 4. CTO20 · Món de validació
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Només el fixture v1 | Res de nou | T no pot passar mai, per construcció. A més, ja n'hem vist els resultats |
+| B · Món sintètic v2 generat amb una recepta fixada en aquest document abans de veure'n cap resultat. El v1 queda com a dades de desenvolupament | Mateix Lab i mateixos criteris sobre dades que ningú ha vist. La capacitat es comprova sense executar el motor | Un generador nou (mig dia) |
+| C · Anar directament a `wd-sample-v1` (B4) | Dades reals | Depèn de B4 i de la xarxa. Si falla, no sabríem si és el motor o la mostra |
+
+**Recomanació: B.** Després, `wd-sample-v1` amb àncores reservades, com ja preveia la CTO11.
+
+**Recepta del món v2 (fixada ara; no es canvia en veure resultats):**
+
+1. Un generador nou al costat de `gen.go` (que no es toca), que escriu `synthetic-v2.json`. Ha de ser determinista, amb la llavor `20261219`, i fer servir QID fictius d'un rang que no se solapi amb el v1.
+2. Els mateixos tipus de nodes trampa que el v1, perquè la porta es posi a prova igual: hubs, llistes, desambiguacions, nodes sense article, nodes sense etiqueta i una zona sense articles.
+3. Tres regions. Cada regió té almenys **12 subclasses específiques**, i hi ha enllaços entre regions.
+4. **Requisits de capacitat.** Una prova del generador els comprova sense executar el motor:
+   - **C-a.** Cada àncora té almenys **10 conjunts de classes diferents** a distància 2 o més i a menys de `PassosMax` passos. Han de tenir descripció, article i `Rel ≥ RelacióMin` (ADN Equilibrada), i un Jaccard de classes ≤ 50 entre ells i amb l'àncora. Són més troballes possibles que els 7 cicles.
+   - **C-b.** Entre tots els nodes a menys de `PassosMax` passos d'una àncora, els que compleixen la condició estàtica de C-a són **com a màxim el 25 %**, perquè caminar a cegues no n'hi hagi prou.
+   - **C-c.** Almenys el 10 % dels nodes són trampes de la porta.
+5. **Àncores.** En cada regió, el node de QID més baix que té descripció, article i com a mínim 3 arestes de la llista blanca. Es desen a `anchors-synthetic-v2.json`.
+6. **Ordre.** El generador, la prova de capacitat i el fitxer d'àncores entren en un commit **anterior** a la primera execució del Lab sobre el v2. Si la recepta no es pot complir, s'atura i es consulta el CTO, sense adaptar-la als resultats.
+
+## 5. Abast de l'encàrrec
+
+**Dins:**
+
+1. **CTO18.** En obrir un cicle, el camí es redueix a l'àncora activa. `Replay` ho aplica igual, i un primer `pas` d'un cicle que no surti de l'àncora és invàlid.
+2. **CTO19.** La novetat es calcula contra les àncores i les troballes. Un node visitat continua tenint novetat 0.
+3. Les regles canvien d'identitat (`RulesHash` nou, amb una versió que digui que és una revisió de la v1). Un diari escrit amb el hash anterior falla a `Replay` de manera explícita. No cal migrar res, perquè encara no hi ha cap diari real (CTO13: el format no canvia, només el comportament).
+4. **Lab.** El `tracker` i la línia base d'atzar apliquen la CTO18 i la CTO19 (BUILDER36 i BUILDER37). La distància passa a ser la profunditat dins del cicle (BUILDER34).
+5. **BUILDER40 (canvi).** El Lab falla amb un error explícit si un món posterior modifica una entitat que el Xen ja ha llegit.
+6. **CTO20.** El món v2 i les seves àncores segons la recepta del §4, i el v2 passa a ser el fixture per defecte de `cmd/xen-lab-graph`.
+7. Resultats de T i R5 sobre el v2. Es tornen a executar també sobre el v1, etiquetats «desenvolupament».
+
+**Fora:** canviar pesos, llindars o la porta, els criteris T i R5 (llavors 1–30, 7 cicles, ≥ 25 de 30, empat ≠ victòria), la CTO12 i B3b, la xarxa, `wd-sample-v1`, i `gen.go` i el fixture v1.
+
+**Si un criteri falla, no s'ajusta res**, com a l'encàrrec 04. El resultat queda escrit com a `failed` i decideix el CTO.
+
+## 6. Criteris d'acceptació
+
+| # | Criteri |
+|---|---|
+| K1 | `go vet ./...`, `go test -race ./...` i `govulncheck ./...` passen. Cap dependència nova |
+| K2 | Prova: el primer `pas` de cada cicle surt de l'àncora, i `Replay` rebutja un diari que no ho compleix |
+| K3 | Prova: la novetat d'un node no visitat no canvia pels nodes de pas, sinó només per les àncores i les troballes |
+| K4 | `TestTrackerMatchesEngine` en verd amb les regles noves, i les 450 trajectòries del Lab passen L3 |
+| K5 | Un diari amb el `RulesHash` anterior falla a `Replay` amb un error que ho diu |
+| K6 | Prova de capacitat del v2 (C-a, C-b i C-c) en verd, en un commit anterior al primer resultat sobre el v2 |
+| K7 | Prova: un `Spec` de dues fases on el segon món canvia una entitat ja llegida falla amb un error explícit |
+| K8 | T i R5 sobre el v2, amb les taules completes, `passed` o `failed`. També v1 (desenvolupament). Tot etiquetat «virtual · sintètic» |
+| K9 | El determinisme (L2) i l'informe inert (L8) es mantenen |
+
+## 7. Calendari
+
+S'intercala entre B3 i B3b. Són dos canvis petits al motor i el generador del v2: aproximadament un dia de feina.
+
+- **Si R5 i T passen sobre el v2:** B3b comença a sobre i **el dia 5 es manté**, sempre que aquest encàrrec sigui a `main` abans de començar B3b. Si arriba més tard, el dia 5 es mou tants dies com s'endarrereixi.
+- **Si R5 falla sobre el v2:** el dia 5 es mou. Sense R5 no es pot dir que la predisposició importi, i això és el cor de l'E3.
+- **Si només falla T:** decideix Albert entre moure el dia 5 o començar igualment, amb el motor etiquetat «sense criteri demostrat contra l'atzar».
+
+La CTO13 (congelar el diari abans del primer dia real) no canvia: aquest encàrrec no toca el format.
+
+## 8. Lliurament
+
+- Una PR contra `main` des d'una branca nova creada a partir de `main`, amb decisions numerades des de BUILDER43.
+- VERIFICATION.md amb els resultats sobre el v2 i el v1.
+- Sense distribució pública.
