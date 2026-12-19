@@ -21,6 +21,7 @@ Resum per decidir ràpid:
 | [CTO11](#cto11) | Com es calibren les regles amb dades reals? | Àncores reservades i fixades abans de veure les dades; només el CTO canvia `rules` | Sprint dia 3 (B4) |
 | [CTO12](#cto12) · **aprovada** | Com evoluciona el Xen per la seva pròpia experiència? | Perfil d'experiència (obertura i tenacitat) calculat del diari, amb sostre i retorn; ADN i `rules` intactes | Sprint dia 4 (B3b) |
 | [CTO13](#cto13) · **aprovada** | Quan es congela el contracte `Trajectory` v1? | Després de B3b i B4, abans del primer cicle real de B5, amb un vector de prova; després, qualsevol canvi és v2 | Sprint dia 4 (B5) |
+| [CTO17](15_pack_pollinitzacio_creuada.md#7-cto17--decisions) | Com fa el Xen ponts entre els projectes d'Albert? | Resum sense text fet a l'ordinador d'Albert i empès al VPS; ponts per elements rars compartits; cap xarxa nova; defenses contra l'eco | No (després de PK2) |
 
 ---
 

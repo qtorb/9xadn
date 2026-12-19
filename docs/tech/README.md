@@ -15,8 +15,10 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [09 · Evolució pròpia del Xen](09_evolucio_propia.md) | Com canvia el criteri del Xen per la seva experiència: senyals, perfil d'experiència, verificació, desfer, prova bessona al Lab i encaix a l'sprint (CTO12) | **Aprovat** (19/12/2026) |
 | [10 · Encàrrec 03 per al Builder](10_encarrec_builder_03.md) | Experiència pròpia del Xen (B3b): perfil, esdeveniments `ajust` i `restaura`, `rules` v2 i prova bessona al Lab. Sense xarxa | Derivat de la CTO12 aprovada; es passa al Builder quan B3 estigui fusionat |
 | [11 · Revisió de B2 i BUILDER19–32](11_revisio_b2_builder_19_32.md) | Veredicte sobre la PR 20, requisits per a B4 i B5 (bloqueig orfe) i congelació del contracte (CTO13) | Revisió |
+| [12 · Superpoders com a packs](12_packs_superpoders.md) | Packs d'expansió endollats al Xen: manifest, interfície, registre del Xen, diari per pack, blocs al `.9x` (CTO14–16) | **Aprovat** (19/12/2026) |
 | [13 · Encàrrec 04 per al Builder](13_encarrec_builder_04_lab_graf.md) | Lab de graf (B3): motor contra atzar i divergència E3 sobre fixture, informe inert. Sense xarxa | **Aprovat** (19/12/2026) |
 | [14 · El Xen en un VPS](14_vps_desplegament.md) | Especificació mínima, pla de desplegament i requisits per a B5 (CTO3 v2) | Proposta per executar |
+| [15 · Pack «Pol·linització creuada»](15_pack_pollinitzacio_creuada.md) | Ponts entre els projectes d'Albert a partir d'un resum sense text fet al seu ordinador; port `Corpus`, mètrica de novetat, privacitat al VPS i protecció contra l'eco (CTO17) | Proposta |
 
 ## Resum per a Albert (brief 01)
 
