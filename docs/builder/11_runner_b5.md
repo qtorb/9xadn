@@ -105,7 +105,7 @@ Quadra amb els passos 1–5 i 7:
 
 ## 8. Annex · bloqueig sense finestra buida (BUILDER129)
 
-Ho va demanar el CTO a la revisió de la PR 54, i Albert ho va encarregar el 19/12/2026 perquè fos a `main` abans del dia 6.
+Ho va demanar el CTO a la revisió de la PR 54, i Albert ho va encarregar el 19/12/2026 perquè fos a `main` abans del dia 6. **Aprovada per Albert el 19/12/2026.**
 
 - **Abans:** el bloqueig es creava buit (`O_EXCL`) i el contingut s'hi escrivia després. Un procés que morís just entre totes dues coses deixava un bloqueig buit, que no es trenca mai (BUILDER30), i el Xen perdia dies fins que algú l'esborrava a mà.
 - **Ara:** el contingut s'escriu primer a un fitxer temporal amb nom aleatori (`lock.<hex>.tmp`, amb `fsync`), i després se'n fa un enllaç dur a `lock`. L'enllaç falla si `lock` ja existeix, igual que `O_EXCL`. Finalment s'esborra el temporal.
