@@ -62,7 +62,7 @@ func forbidden(p string) bool {
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -87,27 +87,35 @@ func TestArchitecture(t *testing.T) {
 			// 4. cmd/… and lab/… compose; they are free.
 		}
 	}
-	// cmd/xen-run contains no network code: no package it reaches in the
-	// project imports net or net/… (encàrrec 02, C10).
-	seen := map[string]bool{}
-	var walk func(dir string)
-	walk = func(dir string) {
-		if seen[dir] {
-			return
-		}
-		seen[dir] = true
-		for _, p := range pkgs[dir] {
-			if own, internal := project(p); internal {
-				walk(own)
-			} else if p == "net" || strings.HasPrefix(p, "net/") {
-				t.Errorf("cmd/xen-run reaches %s through %s", p, dir)
+	// cmd/xen-run and the graph Lab contain no network code: no package they
+	// reach in the project imports net or net/… (encàrrec 02, C10; encàrrec 04).
+	for _, root := range []struct {
+		cmd  string
+		need []string
+	}{
+		{"cmd/xen-run", []string{"app", "adapter/fixture", "adapter/journal/files"}},
+		{"cmd/xen-lab-graph", []string{"lab/graph", "app", "adapter/fixture", "adapter/journal/memory"}},
+	} {
+		seen := map[string]bool{}
+		var walk func(dir string)
+		walk = func(dir string) {
+			if seen[dir] {
+				return
+			}
+			seen[dir] = true
+			for _, p := range pkgs[dir] {
+				if own, internal := project(p); internal {
+					walk(own)
+				} else if p == "net" || strings.HasPrefix(p, "net/") {
+					t.Errorf("%s reaches %s through %s", root.cmd, p, dir)
+				}
 			}
 		}
-	}
-	walk("cmd/xen-run")
-	for _, need := range []string{"app", "adapter/fixture", "adapter/journal/files"} {
-		if !seen[need] {
-			t.Errorf("cmd/xen-run does not compose %s: the closure check is not looking at it", need)
+		walk(root.cmd)
+		for _, need := range root.need {
+			if !seen[need] {
+				t.Errorf("%s does not compose %s: the closure check is not looking at it", root.cmd, need)
+			}
 		}
 	}
 }
