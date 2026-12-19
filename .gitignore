@@ -8,3 +8,4 @@ public/wasm_exec.js
 
 # Sortida de xen-lab-graph (BUILDER41)
 /lab-out/
+/xen-run

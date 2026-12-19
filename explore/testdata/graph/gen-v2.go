@@ -17,6 +17,21 @@
 // seed 20261223, Albert's decision instead of the 20261221 of doc 18, which
 // the twins worlds of B3b already use. The v3 becomes development data.
 //
+//	go run explore/testdata/graph/gen-v2.go -twins > explore/testdata/graph/twins-v2.json
+//	go run explore/testdata/graph/gen-v2.go -twins -erm > explore/testdata/graph/twins-v2-erm.json
+//
+// -twins writes the worlds of the twins test of B3b (encàrrec 03, 09 §5; doc 16
+// §5.1), fixed before any engine run on them: the same recipe with seed
+// 20261221, and region A made an island R. No statement leaves A for B, C or
+// Z, and none of B or C enters A: a draw that would cross is kept inside its
+// own region (A) or sent to the other region (B ↔ C), A's links into Z are
+// dropped, and A's generic entities take generic classes of their own
+// (Q920951–Q920970) instead of the shared ones, so that not even a class joins
+// R to the rest; the random draws are the same as without the island. With
+// -erm, R is barren: A's entities have no description and no article, so none
+// can be a troballa. B, C and Z, where S (anchor Q940001) lies, are byte for
+// byte the same in both files. Without -twins the output is unchanged.
+//
 // Recipe (doc 16 §4, fixed before any engine result on this world):
 //   - deterministic, PCG seeded with 20261219;
 //   - three regions (A, B, C), each with Subs ≥ 12 specific subclasses, links
@@ -54,6 +69,7 @@ const (
 	Seed       = 20261219 // v2; -v3 uses SeedV3
 	SeedV3     = 20261220
 	SeedV4     = 20261223
+	SeedTwins  = 20261221 // -twins and -twins -erm
 	Regions    = 3
 	PerRegion  = 600 // entities per region
 	Subs       = 12  // specific subclasses per region
@@ -70,9 +86,12 @@ var props = []string{"P361", "P527", "P828", "P1542", "P737", "P366", "P2283", "
 
 func q(n int) string { return "Q" + strconv.Itoa(n) }
 
+func qnum(s string) int { v, _ := strconv.Atoi(s[1:]); return v }
+
 func regionClass(r int) string  { return q(920000 + r) }
 func subClass(r, k int) string  { return q(920000 + r*100 + k) }
 func genericClass(g int) string { return q(920900 + g) }
+func islandClass(g int) string  { return q(920950 + g) }           // -twins: A's own generic classes
 func entity(r, i int) string    { return q(920000 + r*10000 + i) } // A: Q930001…, B: Q940001…, C: Q950001…, Z (r = 4): Q960001…
 func names(r int) string        { return string(rune('A' + r - 1)) }
 func zoneClass() string         { return q(920990) }
@@ -104,16 +123,22 @@ func (n *node) article() {
 func main() {
 	v3 := flag.Bool("v3", false, "write the v3 world (CTO23): seed 20261220")
 	v4 := flag.Bool("v4", false, "write the v4 world (CTO25): seed 20261223")
+	twins := flag.Bool("twins", false, "write the twins world (B3b): seed 20261221, region A an island R")
+	erm := flag.Bool("erm", false, "with -twins: region R barren")
 	flag.Parse()
-	if *v3 && *v4 {
-		fmt.Fprintln(os.Stderr, "gen-v2: -v3 and -v4 exclude each other")
+	if *erm && !*twins || *twins && (*v3 || *v4) || *v3 && *v4 {
+		fmt.Fprintln(os.Stderr, "gen-v2: -erm needs -twins, and -v3, -v4 and -twins exclude each other")
 		os.Exit(2)
 	}
 	seed, note := uint64(Seed), "Graf SINTÈTIC v2 de validació (encàrrec 05, CTO20), generat amb gen-v2.go i la llavor 20261219. "
-	if *v3 {
+	switch {
+	case *v3:
 		seed, note = SeedV3, "Graf SINTÈTIC v3 de validació (encàrrec 06, CTO23), generat amb gen-v2.go -v3 i la llavor 20261220. "
-	}
-	if *v4 {
+	case *erm:
+		seed, note = SeedTwins, "Graf SINTÈTIC dels bessons, món erm (B3b, encàrrec 03), generat amb gen-v2.go -twins -erm i la llavor 20261221: la regió A és una illa R sense descripcions ni articles. "
+	case *twins:
+		seed, note = SeedTwins, "Graf SINTÈTIC dels bessons, món normal (B3b, encàrrec 03), generat amb gen-v2.go -twins i la llavor 20261221: la regió A és una illa R. "
+	case *v4:
 		seed, note = SeedV4, "Graf SINTÈTIC v4 de validació (encàrrec 07, CTO25), generat amb gen-v2.go -v4 i la llavor 20261223. "
 	}
 	rng := rand.New(rand.NewPCG(seed, 0))
@@ -135,6 +160,11 @@ func main() {
 		class(genericClass(g), fmt.Sprintf("Classe sintètica v2 genèrica %d", g), fmt.Sprintf("Synthetic v2 generic class %d", g))
 	}
 	class(zoneClass(), "Classe sintètica v2 Z", "Synthetic v2 class Z")
+	if *twins {
+		for g := 1; g <= Generics; g++ {
+			class(islandClass(g), fmt.Sprintf("Classe sintètica v2 genèrica de l'illa R %d", g), fmt.Sprintf("Synthetic v2 generic class of island R %d", g))
+		}
+	}
 
 	for r := 1; r <= Regions; r++ {
 		// Kinds: entity 1 is the head; gems and the rest are placed at shuffled indexes.
@@ -176,6 +206,9 @@ func main() {
 				n.Classes = []string{subClass(r, sub[i]), regionClass(r)}
 			case "generic":
 				n.Classes = []string{genericClass(1 + rng.IntN(Generics))}
+				if *twins && r == 1 {
+					n.Classes[0] = islandClass(qnum(n.Classes[0]) - 920900)
+				}
 				n.article()
 			case "trap":
 				switch traps % 4 {
@@ -203,13 +236,24 @@ func main() {
 				if rng.IntN(100) < CrossPct {
 					tr = 1 + (r+rng.IntN(Regions-1))%Regions
 				}
+				switch { // the island R: A stays in A, B and C do not enter A
+				case *twins && r == 1:
+					tr = 1
+				case *twins && tr == 1:
+					tr = 5 - r // B ↔ C
+				}
 				if tr == r && ti == i {
 					continue
 				}
 				n.to(props[rng.IntN(len(props))], entity(tr, ti))
 			}
 			if i%50 == 0 { // into the zone without articles
-				n.to("P921", entity(4, 1+rng.IntN(ZoneSize)))
+				if z := entity(4, 1+rng.IntN(ZoneSize)); !*twins || r != 1 {
+					n.to("P921", z)
+				}
+			}
+			if *erm && r == 1 { // barren R: no description, no article
+				n.Desc, n.Sitelinks = map[string]string{}, nil
 			}
 			if i%37 == 0 { // excluded property and vetoed hub classes, referenced only
 				n.to("P17", "Q6256")

@@ -9,7 +9,7 @@ import (
 // The report is inert (encàrrec 04, L8): html/template escapes every value,
 // there is no script, no external resource and no link. Labels come from the
 // fixture and are treated as untrusted text.
-var page = template.Must(template.New("report").Funcs(template.FuncMap{
+var funcs = template.FuncMap{
 	"fix": func(v int) string {
 		if v < 0 {
 			return "—" // no run reaches this step
@@ -29,7 +29,9 @@ var page = template.Must(template.New("report").Funcs(template.FuncMap{
 		}
 		return "failed"
 	},
-}).Parse(`<!DOCTYPE html>
+}
+
+var page = template.Must(template.New("report").Funcs(funcs).Parse(`<!DOCTYPE html>
 <html lang="ca"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Xen Lab de graf · {{.R.Label}}</title>
@@ -83,4 +85,50 @@ func Report(w io.Writer, r Results, labels map[string]string) error {
 		Labels map[string]string
 		DivDef string
 	}{r, labels, DiversityDef})
+}
+
+// twinsPage is the inert report of the twins test (09 §5), with the same rules
+// as page.
+var twinsPage = template.Must(template.New("twins").Funcs(funcs).Parse(`<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Xen Lab · bessons · {{.Label}}</title>
+<style>body{font:14px/1.4 system-ui,sans-serif;margin:2em;max-width:70em}table{border-collapse:collapse;margin:1em 0}td,th{border:1px solid #999;padding:.2em .5em;text-align:right}th{background:#eee}.tag{font-weight:bold}</style>
+</head><body>
+<h1>Xen Lab · bessons (experiència pròpia)</h1>
+<p class="tag">{{.Label}} · capacitat tècnica (T), no valor per a persones</p>
+<p>Motor {{.Engine}} · regles v2 {{.RulesHash}} · control {{.ControlHash}} · món normal {{.Normal}} · món erm {{.Barren}} · {{.Seeds}} llavors · {{.Phase}} cicles per fase · pressupost {{.Budget}} · {{.Verified}} trajectòries verificades amb Replay i Verificar</p>
+
+<h2>E1 · Mateix món, mateix diari · {{state .E1.Passed}}</h2>
+<p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>
+<p>{{.E1.Identical}} de {{.E1.Pairs}} parells de bessons al mateix món donen diaris idèntics byte a byte.</p>
+
+<h2>E2 · Divergència per experiència · {{state .E2.Passed}}</h2>
+<p class="tag">{{.Label}} · RulesHash {{.RulesHash}} · control {{.ControlHash}}</p>
+<p>Criteri: Jaccard mitjà A–B a la fase 2 amb experiència ≤ control − 0,150, menor que el control en almenys {{.E2.Need}} llavors, i obertura de B &gt; A en començar la fase 2 en almenys {{.E2.Need}}. Resultat: mitjana {{fix .E2.MeanEvo}} amb experiència i {{fix .E2.MeanCtl}} amb control; menor en {{.E2.Lower}}; obertura de B &gt; A en {{.E2.Opener}}.</p>
+<table><tr><th>Llavor</th><th>Jaccard amb experiència</th><th>Jaccard control</th><th>Menor</th><th>Obertura A</th><th>Obertura B</th><th>B &gt; A</th></tr>
+{{range .E2.Rows}}<tr><td>{{.Seed}}</td><td>{{fix .Evo}}</td><td>{{fix .Ctl}}</td><td>{{yes .Lower}}</td><td>{{.OpenA}}</td><td>{{.OpenB}}</td><td>{{yes .Opener}}</td></tr>
+{{end}}</table>
+
+<h2>E3 · Tot s'explica · {{state .E3.Passed}}</h2>
+<p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>
+<p>{{.E3.Explained}} de {{.E3.Retouched}} decisions de la fase 2 amb pesos diferents de l'ADN tenen una cadena d'ajust vàlida; {{.E3.FromPhase1}} baules tenen el senyal a la fase 1.</p>
+
+<h2>E4 · Fitat i homeostàtic · {{state .E4.Passed}}</h2>
+<p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>
+<p>{{.E4.Cycles}} cicles al món erm: obertura entre {{.E4.MinOpen}} i {{.E4.MaxOpen}}, tenacitat fins a {{.E4.MaxTenac}} (sostre {{.E4.Cap}}); pesos dins del rang: {{yes .E4.WeightsInRange}}. Tornada a la regió normal S durant {{.E4.ReturnCycles}} cicles: {{.E4.Windows}} tirades de {{.E4.Cap}}·{{.E4.Rest}} cicles sense senyal que començaven lluny de 0, {{.E4.Violations}} que no hi acaben; senyals recalculats pel Lab i comparats amb els ajust en {{.E4.SignalsChecked}} cicles.</p>
+
+<h2>E6 · Desfer · {{state .E6.Passed}}</h2>
+<p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>
+<p>Restaura a zero abans de la fase 2: pesos de l'ADN a tot el primer cicle, {{yes .E6.ZeroWeights}}. Restaura al cicle {{.Half}}: tendències iguals a les d'aquell cicle, {{yes .E6.ToCycle}}. Verificar accepta els dos diaris: {{yes .E6.Verified}}.</p>
+<p>Un criteri que passa sobre un graf sintètic no demostra res sobre Wikidata.</p>
+</body></html>
+`))
+
+// TwinsReport writes the inert HTML report of the twins test.
+func TwinsReport(w io.Writer, r TwinsResults) error {
+	return twinsPage.Execute(w, struct {
+		TwinsResults
+		Half int
+	}{r, r.Phase / 2})
 }

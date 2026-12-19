@@ -22,11 +22,20 @@ type Move struct {
 // CycleRec is what the metrics read from one cycle, for the engine and for
 // the random walk alike.
 type CycleRec struct {
-	Cycle    int
-	Anchor   string
-	Moves    []Move
-	Found    bool  // the last move met the troballa condition
-	Dists    []int // depth of the path in this cycle (from the anchor, CTO18) after each move or step back
+	Cycle  int
+	Anchor string
+	Moves  []Move
+	Found  bool  // the last move met the troballa condition
+	Dists  []int // depth of the path in this cycle (from the anchor, CTO18) after each move or step back
+
+	// Engine cycles only.
+	Tend     [2]int          // obertura and tenacitat in force during the cycle
+	Close    string          // kind of the event that closed the cycle
+	Reason   string          // its reason, for sense_troballa
+	Backs    int             // torna in the cycle
+	FindTo   string          // the troballa, if any
+	FindRel  int             // its relation with the anchor
+	Adjusts  []explore.Event // ajust written when the cycle closed
 	Requests int
 }
 
@@ -40,7 +49,10 @@ type hop struct{ q, via string }
 // troballa decisions.
 type tracker struct {
 	r       explore.Rules
-	p       explore.Params
+	dna     []int
+	p       explore.Params // weights in force: the DNA plus the experience (rules v2)
+	tend    [2]int         // obertura, tenacitat in force
+	hist    map[int][2]int // closed cycle → tendencies after its ajust
 	langs   []string
 	known   func(string) (explore.Observation, bool)
 	anchor  string
@@ -51,9 +63,15 @@ type tracker struct {
 	dead    map[string]bool
 }
 
-func newTracker(dna []int, known func(string) (explore.Observation, bool)) *tracker {
-	r := explore.RulesV1()
-	return &tracker{r: r, p: explore.Derive(dna), langs: r.Langs, known: known, visited: map[string]bool{}, dead: map[string]bool{}}
+func newTracker(dna []int, r explore.Rules, known func(string) (explore.Observation, bool)) *tracker {
+	return &tracker{r: r, dna: dna, p: explore.Derive(dna), hist: map[int][2]int{}, langs: r.Langs, known: known, visited: map[string]bool{}, dead: map[string]bool{}}
+}
+
+// setTend sets the tendencies in force and the weights they give (BUILDER36:
+// the same rule as the engine, explore.Effective).
+func (k *tracker) setTend(v [2]int) {
+	k.tend = v
+	k.p = explore.Effective(k.dna, k.r, v[0], v[1])
 }
 
 // setAnchor activates a new anchor; visited and abandoned nodes stay, as in
@@ -231,10 +249,18 @@ func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error)
 	for _, o := range store {
 		known[o.QID] = o
 	}
-	k := newTracker(t.DNA, func(q string) (explore.Observation, bool) { o, ok := known[q]; return o, ok })
+	rules, _, ok := explore.RulesByHash(t.Engine.RulesHash)
+	if !ok {
+		return nil, errTracker(0)
+	}
+	k := newTracker(t.DNA, rules, func(q string) (explore.Observation, bool) { o, ok := known[q]; return o, ok })
 	var out []CycleRec
 	anchor := 0
 	for _, e := range t.Events {
+		if e.Kind == explore.KindRestore {
+			k.setTend(k.hist[e.Ref]) // Ref 0: zero
+			continue
+		}
 		if e.Cycle == 0 {
 			continue
 		}
@@ -244,9 +270,10 @@ func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error)
 				anchor++
 			}
 			k.startCycle()
-			out = append(out, CycleRec{Cycle: e.Cycle, Anchor: k.anchor})
+			out = append(out, CycleRec{Cycle: e.Cycle, Anchor: k.anchor, Tend: k.tend})
 		}
 		c := &out[len(out)-1]
+		k.hist[e.Cycle] = k.tend
 		for _, r := range e.Req {
 			c.Requests += r
 		}
@@ -268,11 +295,21 @@ func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error)
 			}
 			k.back(i)
 			c.Dists = append(c.Dists, len(k.path)-1)
+			c.Backs++
 		case explore.KindFinding:
 			if !c.Found || e.To != k.top() {
 				return nil, errTracker(e.Seq)
 			}
 			k.found = append(k.found, e.To)
+			c.Close, c.FindTo, c.FindRel = e.Kind, e.To, e.Score.Rel
+		case explore.KindNothing, explore.KindFailure:
+			c.Close, c.Reason = e.Kind, e.Reason
+		case explore.KindAdjust:
+			v := k.tend
+			v[slices.Index([]string{explore.AxisOpenness, explore.AxisTenacity}, e.Axis)] = e.Value
+			k.setTend(v)
+			k.hist[e.Cycle] = v
+			c.Adjusts = append(c.Adjusts, e)
 		}
 	}
 	// A cycle whose last move met the condition must have ended in a troballa, and vice versa.
@@ -303,7 +340,7 @@ func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
 	}
 	r := explore.RulesV1()
 	known := map[string]explore.Observation{}
-	k := newTracker(s.DNA, func(q string) (explore.Observation, bool) { o, ok := known[q]; return o, ok })
+	k := newTracker(s.DNA, explore.RulesV1(), func(q string) (explore.Observation, bool) { o, ok := known[q]; return o, ok })
 	rng := rand.New(rand.NewPCG(s.Seed, 0x6c6162)) // "lab"
 	var out []CycleRec
 	next := 0

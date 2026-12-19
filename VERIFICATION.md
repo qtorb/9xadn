@@ -146,6 +146,32 @@ Regles v1, revisió 2 (`RulesHash` `72146f94…2cce`): la relació compta a la p
 - blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI.
 - not_run · dades reals (`wd-sample-v1`), B3b, Windows i macOS, xarxa.
 
+## Experiència pròpia · B3b (encàrrec 03) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles v2 (`7ea276c7…`) i v2-control (`fbd678aa…`) sobre la v1 revisió 2 (`72146f94…`). Mons dels bessons nous: `twins-v2.json` (SHA-256 `4f69d201…`) i `twins-v2-erm.json` (`ae1099b4…`), generats amb `gen-v2.go -twins [-erm]` i la llavor 20261221, i pujats en un commit (`277e2a1`) anterior a la primera execució del motor sobre aquests mons. Àncores R = Q930001 (illa) i S = Q940001. Paràmetres: Seed 1–30, fases de 20 cicles, pressupost 60, E4 amb 10.000 cicles i cap xarxa. El detall és a [docs/builder/07_experiencia.md](docs/builder/07_experiencia.md).
+
+- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
+- passed · `go test -race ./...`. Al CI, `TestTwins` (el protocol llarg) va sense `-race` en un job `lab` a part, amb un límit de 15 minuts: amb `-race` triga 201 s fins i tot reduït, i el job `verify` (12 minuts) es cancel·lava (proposta del CTO a la PR 35).
+- passed · F1 · el diari de referència v1 es reprodueix byte a byte, sense cap `ajust`. **El diari s'ha regenerat amb el codi de main `3065255` (revisió 2), per decisió d'Albert.**
+- passed · capacitat dels mons dels bessons (`TestCapacityTwins`, només atzar):
+  - normal, R: C-a 11, C-b 257 ‰, C-c 45 ‰;
+  - normal, S: C-a 11, C-b 209 ‰, C-c 21 ‰;
+  - erm, S: igual que al normal;
+  - C-d: 111 ‰ als dos mons.
+
+  S és idèntica als dos fitxers i no toca R.
+- passed · F2 · 30 de 30 parells idèntics.
+- **failed** · F3 · Jaccard A–B a la fase 2: 0,455 amb evolució i 0,823 amb control (passa), i és menor en 30 de 30. Obertura de B > A: **0 de 30** (els dos bessons arriben a la fase 2 amb obertura 4 = `Cap`). No s'ha ajustat res.
+- passed · F4 · 5.844 de 5.844 passos retocats tenen una cadena d'`ajust` vàlida.
+- **failed** · F5 · 10.000 cicles erms dins del `Cap` (obertura 0…4, tenacitat 0) i dels rangs. Retorn a 0 no demostrat: 0 trams de 12 cicles quiets en els 60 cicles a S, i 0 violacions. No s'ha ajustat res.
+- failed · F6 · T amb v2 sobre el v3 (validació): 0 de 30 (troballes 30, relació 30, diversitat 0). R5: 30 de 30. Amb v1 al mateix món: T 0 de 30, R5 30 de 30. v2-control: T 0 de 30, R5 30 de 30. Desenvolupament: v2 T 1/30, v1 T 1/30, R5 30/30 tots dos. A9 amb v2 (informativa): 23 de 30.
+- passed · F7 · `restaura` (a 0 i a un cicle intermedi) i `verify`.
+- passed · F8 · `verify` rebutja els `ajust` manipulats, els que falten, els pesos retocats i els `restaura` a cicles inexistents.
+- passed · F9 · els cicles amb `font_fallida` o `pressupost` no mouen cap tendència ni compten per al repòs.
+- passed · F10 · `FuzzReplay` (20 s en local) i `TestArchitecture`.
+- **Conseqüència (doc 10):** com que F3 i F5 fallen, B5 ha de començar amb `rules` v2-control.
+- blocked · `govulncheck ./...` en local: corre al CI.
+- not_run · dades reals (`wd-sample-v1`), CTO24 i v4, Windows i macOS, xarxa.
 ## Diversitat no inferior i món v4 · encàrrec 07 (CTO24, CTO25) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
 
 T amb la regla CTO24: troballes i relació, guanya; diversitat, no inferior, amb un marge d'1 grup (−1000 en ×1000). Regles v1, revisió 2 (`72146f94…2cce`), sense canvis. El món de validació és ara `synthetic-v4.json` (SHA-256 `8ff185f3…`, `gen-v2.go -v4`, llavor 20261223 per decisió d'Albert, en lloc de la 20261221 que fan servir els bessons de B3b), amb les àncores Q930001, Q940001 i Q950001. El v3 passa a ser de desenvolupament. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall és a [docs/builder/08_no_inferioritat.md](docs/builder/08_no_inferioritat.md).

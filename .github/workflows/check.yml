@@ -18,7 +18,8 @@ jobs:
         with:
           node-version: 24
       - run: go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/web
-      - run: go test -race ./...
+      # The long twins protocol runs without -race in the lab job (CTO, PR 35).
+      - run: go test -race -skip '^TestTwins$' ./...
       - run: go test ./core -fuzz FuzzParse -fuzztime 5s
       - run: go test ./discovery -fuzz FuzzRSS -fuzztime 5s
       - run: go test ./explore -run '^$' -fuzz FuzzParse -fuzztime 5s -fuzzminimizetime 50x
@@ -27,6 +28,8 @@ jobs:
       - run: go run explore/testdata/graph/gen-v2.go | cmp - explore/testdata/graph/synthetic-v2.json
       - run: go run explore/testdata/graph/gen-v2.go -v3 | cmp - explore/testdata/graph/synthetic-v3.json
       - run: go run explore/testdata/graph/gen-v2.go -v4 | cmp - explore/testdata/graph/synthetic-v4.json
+      - run: go run explore/testdata/graph/gen-v2.go -twins | cmp - explore/testdata/graph/twins-v2.json
+      - run: go run explore/testdata/graph/gen-v2.go -twins -erm | cmp - explore/testdata/graph/twins-v2-erm.json
       - run: npm ci && npm audit && npm run build
       - run: |
           python3 -m pip install playwright==1.62.0
@@ -40,3 +43,15 @@ jobs:
       - run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           GOOS=js GOARCH=wasm govulncheck ./...
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - run: go test -run '^TestTwins$' -count=1 -v ./lab/graph
