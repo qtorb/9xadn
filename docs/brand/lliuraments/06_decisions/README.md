@@ -1,0 +1,57 @@
+# 9xADN · Full de decisions MARCA2–MARCA8
+
+19/12/2026 · Claude (marca, UX i UI) per a l’Albert · Estat: **proposades**. Cap no és vigent fins que l’Albert ho digui. Fusionar aquesta PR no aprova res.
+
+Detall i pantalles de MARCA2–MARCA7: [lliurament 05](https://claude.ai/artifact/57sEQkqg5MUabhvPtKWxh1) i PR 32. Aquest full només resumeix i afegeix dos canvis: amplio MARCA7 amb «autònom» i proposo MARCA8 (d’on ve el «9x»).
+
+Llegenda: **real** = al codi i provat; **dissenyat** = aprovat sense codi; **hipòtesi** = en estudi.
+
+## Les decisions, amb la meva recomanació
+
+| # | Què decideixes | Recomano | Per què, en una línia | Què és real avui |
+|---|---|---|---|---|
+| MARCA2 · respon D09 | Primera vista de l’app: el que el Xen ha fet avui (troballa, res, font fallida o pausa). ADN i recorregut a un toc. El naixement acaba amb el primer cicle en directe | **Aprovar** | És el que cap xat fa: tornes i ell ja ha fet alguna cosa sol. Començar per l’ADN torna al mirall de la persona | Cicle i diari: real amb dades de prova. Cicle diari al VPS amb Wikidata: dissenyat (dies 5–12 de l’sprint) |
+| MARCA3 | L’ADN surt a l’atzar en néixer i no es torna a sortejar | **Aprovar** | Una vida, no un creador de personatges (D02). És el primer argument d’«individu» | ADN de nou trets: real |
+| MARCA4 | Publicar és opt-in, troballa a troballa; el perfil públic del Xen, desactivat i sense indexar per defecte | **Aprovar** | Sense confiança no hi ha memòria pròpia. Perdem portes d’entrada, però cap que la persona no vulgui obrir | Publicar: no existeix encara (encàrrec al CTO quan s’aprovi) |
+| MARCA5 | Pàgines públiques obertes a cercadors i cercadors d’IA; `/app` i `/i` tancats | **Aprovar, amb robots d’entrenament permesos** | Les troballes estan fetes per ser citades (GEO). Es pot tancar demà amb una línia al `robots.txt` | Res publicat encara |
+| MARCA6 | Lloc públic en ca, es i en des del primer dia; app en català primer | **Aprovar** | Les etiquetes surten de Wikidata en cada idioma: el cost és baix i l’abast, molt més gran. Si una troballa no té article en un idioma, aquella versió no es publica | Dissenyat |
+| MARCA7 · ampliada | Surten de la llista de paraules evitades: **«ADN», «vida sintètica», «autònom / pel seu compte» i «evoluciona»**, sempre amb el límit al costat. Continuen fora: «consciència», «intel·ligent», «bot». «Agent» només com a contrast («no és un agent») | **Aprovar ampliada** | Sense aquestes paraules no diem res que un LLM no faci. El límit al costat evita la promesa buida | Vegeu la taula de sota |
+| MARCA8 · nova | D’on ve el «9x» i com s’explica | **Que l’Albert en digui l’origen real; si no en té cap de concret, fixar «9 × ADN = nou trets d’ADN»** | Al repositori no consta enlloc. Només hi ha que AADN era el concepte i 9xadn el nom oficial (SPECIFICATION.md). La lectura «nou per ADN» és nostra | Nou trets: real. Origen del nom: desconegut |
+
+### MARCA7: cada paraula, amb el límit que l’acompanya
+
+| Paraula | Es pot dir així | Límit que va al costat | Estat |
+|---|---|---|---|
+| ADN | «Neix amb un ADN de nou trets» | L’ADN no canvia mai | Real |
+| Vida sintètica | «Un experiment de vida sintètica» | Sempre «experiment» fins que hi hagi dies reals | Posicionament |
+| Autònom / pel seu compte | «Surt sol un cop al dia» | «Dins dels límits que poses. El pots aturar» | Dissenyat (primer dia real: dia 5 de l’sprint) |
+| Evoluciona | Avui: «canvia amb el que viu, i diu per què». Quan la CTO12 sigui al codi (B3b): «evoluciona» en present | L’experiència es pot desfer; l’ADN no es toca | Dissenyat (CTO12 aprovada, sense codi) |
+| Descendència / herència | Només com a «en estudi» | Dins del teu dispositiu i amb permís | Hipòtesi |
+
+Motiu del matís a «evoluciona»: l’argument en contra més fort és «sense població ni selecció no hi ha evolució». Fins que la CTO12 funcioni, dir-ho en present seria prometre més del que fa.
+
+### MARCA8: les lectures possibles del «9x»
+
+| Lectura | A favor | En contra |
+|---|---|---|
+| **A · 9 × ADN = nou trets d’ADN** (recomanada si no hi ha origen previ) | Es pot comprovar: cada Xen té nou trets. Lliga el signe amb el producte | Si mai canvia el nombre de trets, el nom deixa d’explicar-se. Cal fixar nou com a constant de marca |
+| B · Origen personal de l’Albert | És la història verdadera, i les històries verdaderes es recorden | Desconeguda: l’ha de dir l’Albert |
+| C · Sense explicació (signe abstracte) | Zero risc de contradicció | Desaprofita l’única pista que dona el nom |
+
+## Risc principal, evidència que falta, decisió que demano
+
+- **Risc principal.** El primer cicle en directe (MARCA2) torna sense res. Mitigació ja dibuixada (O7b): ensenyar els camins descartats i el motiu.
+- **Evidència que falta.** Cap persona ha vist les pantalles. Cap cicle real en públic. No sabem si la gent entén «vida sintètica» sense explicació.
+- **Decisió que demano.** Enganxa el text de sota al fil, tal com està o amb els canvis.
+
+## Text per enganxar
+
+```
+MARCA2, MARCA3, MARCA4 i MARCA6 aprovades tal com estan al lliurament 05 (PR 32).
+MARCA5 aprovada amb robots d'entrenament permesos.
+MARCA7 aprovada ampliada: «ADN», «vida sintètica», «autònom» i «evoluciona» surten de la llista de paraules evitades, cadascuna amb el seu límit al costat (06_decisions). «Evoluciona» en present només quan la CTO12 sigui al codi. Continuen fora «consciència», «intel·ligent» i «bot».
+MARCA8: el «9x» ve de [escriu aquí l'origen real]. / MARCA8: fixem la lectura «9 × ADN = nou trets d'ADN».
+Registra-les com a decisions meves.
+```
+
+Per a MARCA8, deixa només una de les dues frases.
