@@ -97,5 +97,5 @@ Dada per a la CTO9: en 900 cicles amb pressupost 200, les consultes per cicle te
 - **BUILDER9:** la v1 està calibrada sobre un fixture sintètic que he fet jo mateix. A9 és una prova de sanitat circular, no l'experiment E3.
 - **Llavors:** amb una àncora fixa gairebé no hi ha empats, i les 30 llavors donen el mateix recorregut. Per això, a A9 la llavor també tria l'àncora.
 - **Mida del diari:** `Obs` desa el hash de totes les observacions avaluades a cada pas. Un any de cicles hauria de cabre en 4 MB, però no ho he mesurat amb dades reals.
-- **govulncheck** no s'ha pogut executar en local, perquè la xarxa de l'entorn bloqueja `vuln.go.dev`. Queda `blocked` aquí i s'executa al CI.
+- **govulncheck** no s'ha pogut executar en local, perquè la xarxa de l'entorn bloqueja `vuln.go.dev`. Ha passat al CI de la PR 16.
 - No hi ha ni xarxa, ni runner, ni Lab, ni WASM, ni feedback actiu. És el que diu l'encàrrec.

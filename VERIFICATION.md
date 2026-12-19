@@ -49,5 +49,5 @@ Graf fet a mà `explore/testdata/graph/synthetic-v1.json` (282 nodes, QID fictic
 - passed · `go test ./explore -run '^$' -fuzz FuzzParse -fuzztime 5s -fuzzminimizetime 50x` (374.791 execucions) i `FuzzObservation` (396.226). Sense pànic.
 - passed · `go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json`.
 - failed → passed · A9 donava 19/30 amb `RelUnit` 50. Ajustat a 34 i `NovPenalty` 30 (BUILDER9). Calibrat sobre fixture propi: cal revalidar-ho amb dades reals.
-- blocked · `govulncheck ./...` v1.11.0 en local: l'entorn no permet `vuln.go.dev`. S'executa al CI. Cap dependència nova fora de la biblioteca estàndard.
+- blocked → passed · `govulncheck ./...` v1.11.0: bloquejat en local (l'entorn no permet `vuln.go.dev`), passat al CI de la PR 16 (https://github.com/qtorb/9xadn/actions/runs/50412705597/job/155542915627) juntament amb la resta de passos. Cap dependència nova fora de la biblioteca estàndard.
 - not_run · xarxa, Wikidata real, runner, Lab, WASM, dies transcorreguts. Fora de l'abast.
