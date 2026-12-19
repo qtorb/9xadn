@@ -226,3 +226,25 @@ Regles v2, revisió 1 (CTO26): v2 `194a39e3…f489` i v2-control `11f05707…f10
 - passed / failed · desenvolupament, `twins-v2`: F2, F3 (0,453 contra 0,823; B > A en 30), F4 i F7 passen. **F5b failed:** 12 finestres, 0 violacions i 12 de 30 llavors amb una finestra. No s'ha ajustat res.
 - blocked · `govulncheck ./...` en local: corre al CI.
 - not_run · dades reals (`wd-sample-v1`), Windows i macOS, xarxa.
+
+## Wikidata real, preferència per grup i mostra gravada · encàrrec 09 (B4: CTO33–CTO36) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles noves (una sola revisió): v1 revisió 3 `32132853…bf3ba`, v2 `d80382a8…ce561` i v2-control `87a69ead…4c9c6`. Tots els hashos anteriors donen `RulesRevisionError`. Cap petició a Wikidata des d'aquest entorn: l'adaptador es prova amb un servidor fals local. El detall és a [docs/builder/10_wikidata_b4.md](docs/builder/10_wikidata_b4.md).
+
+- passed · G1 · `go vet ./...`, `GOOS=js GOARCH=wasm go vet ./...` i `go test -short ./...`. Cap dependència nova.
+- passed · G1 · job `verify` en local: `go test -race -skip '^TestTwins$' ./...` en 3 min 37 s (límit de 12 minuts). `lab/graph` triga 188 s, i `TestAdaptation`, 10 s.
+- passed · G1 · job `lab` en local: `go test -count=1 ./lab/graph` sense `-race` en 527 s (límit de 25 minuts). `TestTwins` triga 502 s.
+- passed · G1 · job `lab` al CI: en una execució de la PR 54, `TestTwins` va passar dels 10 minuts que `go test` dona per defecte, i el job va fallar per temps (`panic: test timed out after 10m0s`). El job té un límit de 25 minuts, però la línia `go test` no tenia `-timeout`. Ara porta `-timeout 22m`. No s'ha tocat cap prova.
+- passed · G2 · v4 (validació), T i R5 amb v1, v2 i v2-control: T 30 de 30 (troballes 30, relació 30, diversitat no inferior 30, guanya les tres 3) i R5 30 de 30. Igual que la PR 42.
+- passed · G2 · `twins-v3`: E1 30 de 30 idèntics; E2 0,348 contra 0,638, menor en 30 i obertura B > A en 30; E3 5.498 de 5.498; E4 34 finestres, 0 violacions, 27 de 30; E6 en verd. F2, F3, F4, F5 i F7 passed. Xifra per xifra igual que la PR 42.
+- passed · G2 · el diari de referència v1 (`v1-b2`), regenerat amb la revisió 3 (BUILDER100), es reprodueix byte a byte (`TestV1Unchanged`).
+- passed · G3 · `TestCallMax`: el client refusa la petició número `CallMax + 1` d'una crida. `app.Cicle` no passa mai de 60 peticions per cicle. En una gravació amb un Wikidata fals, el màxim per cicle és 32.
+- blocked · G3 · màxim de peticions per cicle en la gravació real: el dona `xen-record` al VPS.
+- passed · G4 · `TestPreferenceInShow`: `Pref` surt al desglossament de `show` (-15 dos dies després d'un `per_aqui_no`), i `verify` passa.
+- passed · G4 · `TestPreferenceFromFeedback` i `TestPreferenceArithmetic`: +250, +125, −250 i 0, límit ±1000, oblit de `25·Oblit` en el primer cicle de cada dia nou, i `Replay` rebutja un `Pref` manipulat.
+- failed (informatiu) · G4 · adaptació al v4 (`TestAdaptation`): després d'un `per_aqui_no`, el grup es tria menys en **20 de 30** llavors. No s'exigeix el 25 de 30 (fila G4-info del registre, PR 55). Cap llavor sense troballa en 7 cicles. Sense feedback, tots els `Pref` són 0. No s'ha ajustat res. Per decisió d'Albert (19/12/2026, per recomanació del CTO a la PR 53), el criteri és informatiu, com l'A9, i la regla no es toca.
+- passed · G5 · `TestAllowed`, `TestNoOtherHost` (també per redirecció) i `TestHeaders` (`User-Agent: 9xADN-Xen/0.1 (https://qtorb.com)`, gzip, `maxlag=5`). `TestRetryAfter` i `TestGap`: una crida dins d'un `Retry-After` falla sense enviar res, i hi ha ≥ 1 s entre peticions.
+- passed · G5 · `TestArchitecture`: només `adapter/wikidata` i `cmd/xen-record` importen `net`. `cmd/xen-run`, `cmd/xen-lab-graph`, `lab/graph` i `adapter/record` no hi arriben.
+- passed · CTO36 (eina) · `TestRecordAndServe`, `TestLeftOutIsStable` i `TestRealT`: la mostra servida dona el mateix T que la gravació, crida per crida, sense cap petició. `TestRecord` i `TestLabelMismatch` (`xen-record`): sostre de 3.000, només `www.wikidata.org`, i para sense gravar res si una etiqueta no coincideix. `TestSample` (`xen-lab-graph --sample`).
+- blocked · G6 · CTO36 sobre `wd-sample-v1`: falta que Albert la gravi al VPS (doc del Builder, secció 4).
+- not_run · Windows i macOS, xarxa real.

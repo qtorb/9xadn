@@ -46,7 +46,7 @@ func v2run(t testing.TB) (explore.Trajectory, explore.Store) {
 }
 
 func TestRulesRegistry(t *testing.T) {
-	if explore.RulesHash() != "72146f9407cbbd75c6e55d88361ba154c94b222b9f2b1d61a8bbdd77635e2cce" {
+	if explore.RulesHash() != "321328538efa7c083ed353b638fec92df827af96ba9bff8cad1397d9078bf3ba" {
 		t.Fatal("the v1 rules hash changed")
 	}
 	hashes := []string{explore.RulesHash(), explore.RulesHashV2(), explore.RulesHashV2Control()}

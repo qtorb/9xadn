@@ -7,15 +7,17 @@ import "context"
 
 // Graph is the knowledge graph.
 //
-// Observe returns one complete Observation per requested QID (outgoing Edges
-// and incoming In) and how many requests the call cost. A call with at most
-// Rules.BatchMax QIDs must declare at most Rules.CallMax requests (one batched
-// entity read plus one search for incoming links); the use case refuses a
-// call it cannot pay for and treats a larger declaration as a port failure.
+// Observe reads the entities of read, without their incoming links, and
+// expands expand (at most one, CTO33): its Observation carries In, InDegree
+// and Expanded. It returns the reads in order and then the expansion, and how
+// many requests the call cost. A call with at most Rules.BatchMax QIDs in all
+// must declare at most Rules.CallMax requests (one batched entity read plus
+// one search for the incoming links of expand); the use case refuses a call it
+// cannot pay for and treats a larger declaration as a port failure.
 // ctx lets the caller interrupt a call (BUILDER20); an interrupted cycle is
 // never recorded, so it is never a font_fallida.
 type Graph interface {
-	Observe(ctx context.Context, qids []string) (obs []Observation, requests int, err error)
+	Observe(ctx context.Context, read []string, expand string) (obs []Observation, requests int, err error)
 }
 
 // ObserveError lets an adapter say which entity failed. Any other error is

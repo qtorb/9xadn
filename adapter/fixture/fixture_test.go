@@ -53,16 +53,25 @@ func TestObserve(t *testing.T) {
 	for _, q := range load(t).Nodes()[:batch+1] {
 		many = append(many, q)
 	}
-	if obs, req, err := g.Observe(context.Background(), many); err != nil || len(obs) != batch+1 || req != 2 {
+	if obs, req, err := g.Observe(context.Background(), many, ""); err != nil || len(obs) != batch+1 || req != 2 || obs[0].Expanded || obs[0].In != nil {
 		t.Fatalf("batch of %d: %d obs, %d requests, %v", batch+1, len(obs), req, err)
 	}
-	if _, req, err := g.Observe(context.Background(), []string{"Q5"}); err == nil || req != 1 {
-		t.Fatalf("missing node: %d requests, %v", req, err)
+	// CTO33: the expansion comes last, with its incoming links, and costs a search more.
+	obs, req, err := g.Observe(context.Background(), []string{"Q901001"}, "Q901010")
+	if err != nil || len(obs) != 2 || req != 2 || obs[0].Expanded || !obs[1].Expanded || obs[1].QID != "Q901010" || len(obs[1].In) == 0 {
+		t.Fatalf("read and expand: %+v, %d requests, %v", obs, req, err)
 	}
-	if _, _, err := g.Observe(context.Background(), []string{"Q901001"}); err == nil {
+	// CTO34: Wikis follows the in-degree.
+	if o, _ := load(t).Peek("Q901010"); o.Wikis != o.InDegree*explore.RulesV1().WikisCap/fixture.SyntheticDegreeCap {
+		t.Fatalf("Wikis %d for in-degree %d", o.Wikis, o.InDegree)
+	}
+	if _, _, err := g.Observe(context.Background(), []string{"Q901001"}, ""); err == nil {
 		t.Fatal("FailOnCall ignored")
 	}
-	if g.Requests != 4 || g.Calls != 3 {
+	if _, req, err := g.Observe(context.Background(), []string{"Q5"}, ""); err == nil || req != 1 {
+		t.Fatalf("missing node: %d requests, %v", req, err)
+	}
+	if g.Requests != 6 || g.Calls != 4 {
 		t.Fatalf("counted %d requests in %d calls", g.Requests, g.Calls)
 	}
 }

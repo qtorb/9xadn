@@ -21,7 +21,7 @@ var ErrInterrupted = errors.New("cycle interrupted, nothing written")
 // It returns the observations and their declared cost, or the QID and message
 // of a font_fallida.
 type source interface {
-	observe(ctx context.Context, ask, langs []string) (obs []explore.Observation, req int, qid, problem string)
+	observe(ctx context.Context, ask explore.Request, langs []string) (obs []explore.Observation, req int, qid, problem string)
 }
 
 // Cicle runs one cycle in memory: Need → Graph.Observe → Step until a troballa,
@@ -69,12 +69,12 @@ func run(ctx context.Context, t explore.Trajectory, store explore.Store, src sou
 		}
 		var d explore.Decision
 		need := explore.Need(s)
-		if len(need) == 0 {
+		if need.Empty() {
 			s, d = explore.Step(s, nil, 0)
 		} else if used+r.CallMax > budget {
 			s, d = explore.OutOfBudget(s)
 		} else {
-			ask := need[:min(len(need), r.BatchMax)]
+			ask := explore.Request{Read: need.Read[:min(len(need.Read), r.BatchMax)], Expand: need.Expand}
 			obs, req, qid, problem := src.observe(ctx, ask, s.Langs)
 			declared += max(0, req)
 			// Checked before the answer is looked at: a call cut by the
@@ -111,14 +111,15 @@ func run(ctx context.Context, t explore.Trajectory, store explore.Store, src sou
 // live is the source of a real cycle: the Graph port.
 type live struct{ g explore.Graph }
 
-func (l live) observe(ctx context.Context, ask, langs []string) ([]explore.Observation, int, string, string) {
-	obs, req, err := l.g.Observe(ctx, ask)
+func (l live) observe(ctx context.Context, ask explore.Request, langs []string) ([]explore.Observation, int, string, string) {
+	obs, req, err := l.g.Observe(ctx, ask.Read, ask.Expand)
 	qid, problem := check(ask, obs, req, err, explore.RulesV1().CallMax, langs)
 	return obs, req, qid, problem
 }
 
 // check turns anything wrong with a port answer into the QID and message of a font_fallida.
-func check(ask []string, obs []explore.Observation, req int, err error, callMax int, langs []string) (string, string) {
+func check(req0 explore.Request, obs []explore.Observation, req int, err error, callMax int, langs []string) (string, string) {
+	ask := req0.QIDs()
 	if err != nil {
 		var oe *explore.ObserveError
 		if errors.As(err, &oe) && slices.Contains(ask, oe.QID) {
@@ -133,7 +134,8 @@ func check(ask []string, obs []explore.Observation, req int, err error, callMax 
 		return ask[0], "el port no ha retornat totes les entitats demanades"
 	}
 	for i, o := range obs {
-		if o.QID != ask[i] || explore.ValidateObservation(o, langs) != nil {
+		expanded := req0.Expand != "" && i == len(ask)-1
+		if o.QID != ask[i] || o.Expanded != expanded || explore.ValidateObservation(o, langs) != nil {
 			return ask[i], "observació invàlida"
 		}
 	}
