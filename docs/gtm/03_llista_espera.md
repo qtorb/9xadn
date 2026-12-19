@@ -1,14 +1,14 @@
 # GTM · 03 · Llista d'espera a 9xadn.com amb MailerLite (GTM9)
 
-19/12/2026 · GTM (Claude) per a l'Albert · Estat: **proposta**. La decisió de fer una llista d'espera amb MailerLite des del primer dia és de l'Albert (19/12/2026). Aquí es proposa *com* (GTM9). Una PR fusionada no aprova res. Els textos legals estan **pendents de revisió de l'advocat**.
+19/12/2026 · GTM (Claude) per a l'Albert · Estat: **GTM9 aprovada amb dos canvis per l'Albert (19/12/2026)**: pla gratuït fins al primer butlletí i pla B si falla la prova real (vegeu el §8 i el [registre](../brand/03_Registre_decisions.md)). Els textos legals estan **pendents de revisió de l'advocat**.
 
 ## Primera pàgina
 
-1. **Què has de fer tu:** obrir el compte de MailerLite, verificar el domini (registres DNS a OVH, llestos per enganxar), crear tres formularis i tres automatitzacions de benvinguda, i passar-me les tres adreces de formulari (§2). Jo regenero la web amb el formulari i la deixo a punt al repositori `9xadn-web`.
-2. **Temps:** uns **90 minuts** en una sessió, més l'espera del DNS (de minuts a 24 hores). La prova final, 10 minuts.
-3. **Què has d'aprovar (GTM9):** pla **Comfort (12 $/mes)** en lloc del gratuït, perquè al gratuït no es pot editar el correu de confirmació (sortiria el de MailerLite, no en la teva veu ni en el teu idioma) i té un límit de 250 persones; el formulari **propi a la nostra web, sense scripts ni galetes de MailerLite**; i el ritme: **com a molt un correu al mes**, el primer amb el resum del dia 13.
-4. **Risc principal:** l'adreça a què el formulari envia les dades no està documentada per MailerLite com a API pública. Ho he provat amb una simulació, no amb un compte real. El pas 2.6 és la prova que ho confirma; si falla, hi ha un pla B (§2, enllaç a la pàgina de MailerLite) que perd l'origen del canal.
-5. **Privacitat:** la web continua sense galetes. MailerLite és l'encarregat del tractament; el seu DPA diu que guarda les dades a la UE (Google Cloud, Alemanya i Països Baixos), però també que les pot tractar «anywhere in the world» amb clàusules tipus. Això ho ha de mirar l'advocat (§5).
+1. **Què has de fer tu:** fer l'adreça hola@9xadn.com i obrir el compte gratuït de MailerLite. Després, verificar el domini (els registres DNS per a OVH ja estan escrits), crear tres formularis i tres correus de benvinguda, i passar-me les tres adreces de formulari (§1.5). Jo regenero la web amb el formulari i et passo el que cal copiar a `9xadn-web`.
+2. **Temps:** uns **80 minuts** en una sessió, més l'espera del DNS (de minuts a 24 hores). Després, 10 minuts de prova real (§1.7).
+3. **Aprovat (GTM9):** pla **gratuït** fins al primer butlletí (després del dia 13), amb el correu de confirmació estàndard de MailerLite i la benvinguda en la teva veu. Formulari **propi, sense galetes ni JS de tercers**. Com a molt **un correu al mes**.
+4. **Si la prova real falla:** pla B, enllaç a la pàgina d'alta de MailerLite (§2). Es perd l'origen del canal, però la web continua sense galetes.
+5. **Pendent:** l'advocat ha de revisar els textos legals (§5) abans d'obrir el formulari, i tu has de passar a Comfort abans del primer butlletí (§1.2).
 
 ## 1. Configuració de MailerLite, pas a pas
 
@@ -24,8 +24,9 @@ Cal una adreça del domini per enviar i per rebre respostes. Proposo **hola@9xad
 ### 1.2 Compte i pla (10 min)
 
 1. Crea el compte a [mailerlite.com](https://www.mailerlite.com/) amb el teu correu. Nom de l'organització: `9xADN`. Adreça física: la que vulguis que surti al peu dels correus (és obligatòria als correus comercials).
-2. Pla: **Comfort** (GTM9). Si vols començar gratis, es pot pujar de pla després, però el correu de confirmació no es podrà editar fins aleshores.
-3. *Account settings* → *Subscribe settings*: deixa el doble opt-in **activat** (ja ve activat per defecte als formularis).
+2. Pla: **gratuït** (GTM9). Límits avui: 250 persones, 2.500 correus al mes, 3 formularis, 3 automatitzacions i el logo de MailerLite als correus.
+3. **Abans del primer butlletí (després del dia 13), o si arribes a 200 persones**, passa al pla Comfort (12 $/mes). Llavors edita també el correu de confirmació amb els textos del §4.
+4. *Account settings* → *Subscribe settings*: deixa el doble opt-in **activat** (ja ve activat per defecte als formularis).
 
 ### 1.3 Domini i remitent (15 min + espera)
 
@@ -68,7 +69,7 @@ Per a cada idioma (`ca`, `es`, `en`), *Forms* → *Embedded forms* → *Create*:
 3. *Settings* → *Hidden segmentation field*: camp `idioma`, valor `ca` (o `es`, `en`).
 4. Afegeix també el camp `origen` al formulari i amaga'l (cal que el formulari el conegui perquè MailerLite el desi). Si el constructor no permet amagar-lo, deixa'l: el nostre formulari no fa servir el disseny de MailerLite, només l'adreça d'enviament.
 5. *Settings*: sense casella de privacitat (el text va al costat del nostre formulari), sense reCAPTCHA de moment (carrega Google a la nostra web; el doble opt-in ja filtra les altes falses).
-6. *Double opt-in*: activat. Edita el correu de confirmació amb el text del §4 del seu idioma. Pàgina després de confirmar: **redirecció a la nostra web**: `https://9xadn.com/ca/?confirmat=1` (i `/es/`, `/en/`).
+6. *Double opt-in*: activat. Al pla gratuït el correu de confirmació **no es pot editar**: sortirà el de MailerLite. Si et deixa triar-ne l'idioma, posa el del formulari. Pàgina després de confirmar: si es pot, **redirecció a la nostra web**: `https://9xadn.com/ca/?confirmat=1` (i `/es/`, `/en/`).
 7. *Overview* → *Embed form* → pestanya **HTML**. Copia només l'**adreça de l'atribut `action`** del `<form>` i, si hi ha camps `<input type="hidden">` que no siguin `fields[...]`, copia'n el nom i el valor. **Passa-m'ho** (no és secret: és públic a qualsevol web que el fa servir).
 
 ### 1.6 Benvinguda (15 min)
@@ -84,11 +85,11 @@ El pla gratuït en permet tres; el Comfort, més.
 
 1. Obre `https://9xadn.com/ca/?o=linkedin#llista` en una finestra privada i apunta-t'hi amb un correu teu.
 2. Ha de sortir «Fet. Ara mira el correu…», sense canviar de pàgina.
-3. Arriba la confirmació en català des de `hola@9xadn.com`, sense anar a correu brossa. Confirma.
+3. Arriba la confirmació estàndard de MailerLite, sense anar a correu brossa. Apunta en quin idioma arriba (al pla gratuït potser no és el del formulari). Confirma.
 4. Arriba la benvinguda. A MailerLite, el subscriptor té `idioma` = `ca` i `origen` = `linkedin`.
 5. Repeteix amb `/es/` i `/en/`. Després esborra els tres subscriptors de prova.
 
-Si el pas 2 o el 4 falla, digues-m'ho amb el que veus i ho arreglo abans d'obrir la web.
+Si el pas 2 o el 4 falla, digues-m'ho amb el que veus. Si no es pot arreglar, passem al **pla B** (§2).
 
 ## 2. El formulari a la nostra web
 
@@ -99,7 +100,7 @@ Cap de les dues tal com venen. Recomano una **tercera via: el nostre propi formu
 | Opció | Galetes o tercers a la nostra web | Origen del canal | Veredicte |
 |---|---|---|---|
 | Embed de MailerLite (script) | **Sí**: carrega JavaScript de dominis de MailerLite i, segons [ConsentStack](https://www.consentstack.io/vendors/mailerlite), desa `ml_subscriber_id` (1 any) a la nostra web en enviar. Demanaria bàner de galetes | Només amb JS propi afegit | No |
-| Pàgina pròpia de MailerLite (enllaç) | No, a la nostra web | **No**: MailerLite no omple camps des de l'URL | Pla B |
+| Pàgina d'alta de MailerLite (enllaç) | No, a la nostra web | **No**: MailerLite no omple camps des de l'URL | **Pla B aprovat** si falla la prova real |
 | **Formulari propi** (recomanat) | **No.** Cap script de MailerLite; l'enviament surt del navegador amb `credentials: 'omit'` i sense referent | Sí: un script nostre d'1 KB llegeix `?o=` de l'URL, d'una llista tancada | **Sí** |
 
 Detalls del formulari propi (ja és al generador, `docs/gtm/02_web/generar.py`):
@@ -109,6 +110,12 @@ Detalls del formulari propi (ja és al generador, `docs/gtm/02_web/generar.py`):
 - Provat amb una simulació de MailerLite a 360 px: envia `fields[email]`, `fields[idioma]` i `fields[origen]=linkedin` amb `?o=LinkedIn`, i `altre` amb `?o=tiktok`. **No provat contra MailerLite real** (cal el compte: pas 1.7).
 - Afegeix les pàgines de privacitat (`/ca/privacitat/`, `/es/privacidad/`, `/en/privacy/`), amb `noindex` i fora del sitemap.
 - Per publicar-lo: `ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site`. Sense les tres adreces, la web surt igual que ara, sense formulari.
+
+### Pla B (si la prova 1.7 falla)
+
+1. A cada formulari de MailerLite, copia l'adreça **Share URL** (la versió independent del formulari, allotjada a MailerLite).
+2. Passa-me-les. La web substituirà el formulari per un botó «Apunta't a la llista d'espera» que porta a aquella pàgina. No hi haurà cap script ni galeta de MailerLite a la nostra web; la pàgina de MailerLite sí que en pot tenir, i el text de privacitat ho dirà.
+3. L'`idioma` es continua desant (camp ocult fix de cada formulari). L'`origen` es perd: totes les altes compten com a `web`.
 
 ### On va
 
@@ -161,6 +168,8 @@ MailerLite també desa la data d'alta, la de confirmació i, segons el pla, la I
 En la teva veu: primera persona, sense to comercial, sense emojis. MailerLite afegeix sol l'enllaç de baixa i l'adreça al peu.
 
 ### Confirmació (doble opt-in)
+
+Al pla gratuït surt la confirmació estàndard de MailerLite (GTM9). Aquests textos són per quan passis a Comfort, abans del primer butlletí.
 
 **Català**
 ```
@@ -325,25 +334,20 @@ Quan arribi el moment, et faig l'script de conversió.
 
 ## 8. Decisió GTM9 · Com es fa la llista d'espera
 
-| Part | Proposta (recomanada) | Alternativa | Per què |
-|---|---|---|---|
-| Pla | **Comfort (12 $/mes, uns 130 $/any)** des que el formulari sigui públic | Gratuït (250 persones, 2.500 correus/mes, logo de MailerLite, correu de confirmació no editable) | El correu de confirmació és el primer contacte de cada persona: ha de ser teu i en el seu idioma |
-| Formulari | **Propi, sense scripts ni galetes de MailerLite** | Pàgina de MailerLite enllaçada (perd l'origen) | Web sense galetes i amb origen per canal |
-| Camps | **Correu, més `idioma` i `origen` ocults** | — | Mínim que demana la GTM2 |
-| Ritme | **Com a molt un correu al mes, el primer després del dia 13** | Setmanal | Promesa curta que es pot complir |
-| Remitent | **hola@9xadn.com**, redirigit al teu correu | El teu correu personal | No exposa la teva adreça i ja és la del domini |
+**Aprovada amb dos canvis (19/12/2026).** Literal: «GTM9: aprovat amb dos canvis. 1) Pla gratuït de MailerLite fins al primer butlletí (després del dia 13); confirmació estàndard i benvinguda amb la meva veu. 2) Formulari propi sense galetes ni JS de tercers, però si la prova real amb el meu compte falla, enllaç a la pàgina d'alta de MailerLite com a pla B. Màxim un correu al mes: aprovat.»
 
-Per aprovar-la tal com està:
-
-```
-GTM9 aprovada: llista d'espera amb MailerLite, pla Comfort quan el formulari sigui públic,
-formulari propi sense scripts de tercers, camps correu + idioma + origen, com a molt
-un correu al mes (el primer després del dia 13), remitent hola@9xadn.com.
-Textos legals pendents de l'advocat.
-```
+| Part | Decidit | Proposat abans |
+|---|---|---|
+| Pla | **Gratuït fins al primer butlletí** (després del dia 13); després, Comfort | Comfort des del primer dia |
+| Confirmació | **Estàndard de MailerLite**; la nostra quan es passi a Comfort | La nostra des del primer dia |
+| Benvinguda | **En la veu de l'Albert**, ca/es/en (§4) | Igual |
+| Formulari | **Propi, sense galetes ni JS de tercers**; **pla B**: enllaç a la pàgina d'alta de MailerLite si falla la prova real | Igual, sense pla B aprovat |
+| Camps | Correu, més `idioma` i `origen` ocults | Igual |
+| Ritme | **Com a molt un correu al mes**, el primer després del dia 13 | Igual |
+| Remitent | hola@9xadn.com, redirigit al correu de l'Albert | Igual (no s'hi ha dit res en contra) |
 
 ## 9. Què em faria canviar
 
-- Si la prova 1.7 falla perquè MailerLite rebutja l'enviament des de la nostra web: pla B, enllaç a la pàgina pròpia de MailerLite i origen perdut (o un camp visible «Com ens has conegut?», que no recomano).
+- Si al pla B l'origen ens fa molta falta: un camp visible «Com ens has conegut?», que no recomano (més fricció i dades menys fiables).
 - Si al primer mes més d'un terç de les altes queden sense confirmar: revisar el correu de confirmació i el lliurament (SPF, DKIM, DMARC).
 - Si la llista passa de 1.000 persones abans del llançament: valorar Listmonk autoallotjat (§7) pel cost.
