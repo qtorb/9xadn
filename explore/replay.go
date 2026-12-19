@@ -136,8 +136,8 @@ func Replay(t Trajectory, store Store) (State, error) {
 			return State{}, invalid("dna")
 		}
 	}
-	if t.Engine.RulesHash == rulesHashR0 {
-		return State{}, RulesRevision0Error{}
+	if rev, old := priorRules(t.Engine.RulesHash); old {
+		return State{}, RulesRevisionError{Revision: rev}
 	}
 	if t.Engine.Version != EngineVersion || t.Engine.RulesHash != RulesHash() || !validLangs(t.Engine.Langs) {
 		return State{}, invalid("engine, rules hash or langs")
@@ -393,7 +393,7 @@ func checkScore(p Params, s *Score, strength int) error {
 	if s.Pref < -Scale || s.Pref > Scale {
 		return bad
 	}
-	if s.WRel != p.WRel || s.WNov != p.WNov || s.WStr != p.WStr || s.WPref != p.WPref || s.WCont != p.WCont || s.WRep != p.WRep || s.WHub != p.WHub {
+	if s.RelSat != p.RelSat || s.WRel != p.WRel || s.WNov != p.WNov || s.WStr != p.WStr || s.WPref != p.WPref || s.WCont != p.WCont || s.WRep != p.WRep || s.WHub != p.WHub {
 		return bad
 	}
 	if (strength >= 0 && s.Str != strength) || s.Total != s.Sum() {

@@ -45,20 +45,24 @@ func TestDeterministic(t *testing.T) {
 	}
 }
 
-// K8, K9: the v2 world is labelled validation, the v1 fixture development,
-// and the v2 run is deterministic too (L2).
+// K8, K9, M8: the v3 world is labelled validation, the v1 and v2 worlds
+// development, and the v3 run is deterministic too (L2).
 func TestPurpose(t *testing.T) {
-	v2, v2a := "../../explore/testdata/graph/synthetic-v2.json", "../../explore/testdata/graph/anchors-synthetic-v2.json"
+	v3, v3a := "../../explore/testdata/graph/synthetic-v3.json", "../../explore/testdata/graph/anchors-synthetic-v3.json"
 	a, b, c := t.TempDir(), t.TempDir(), t.TempDir()
 	for _, dir := range []string{a, b} {
-		if code, msg := lab(t, "--out", dir, "--fixture", v2, "--anchors", v2a, "--seeds", "2", "--cycles", "2"); code != 0 || !strings.Contains(msg, "validació") {
+		if code, msg := lab(t, "--out", dir, "--fixture", v3, "--anchors", v3a, "--seeds", "2", "--cycles", "2"); code != 0 || !strings.Contains(msg, "validació") {
 			t.Fatal(msg)
 		}
 	}
 	x, _ := os.ReadFile(filepath.Join(a, "results.json"))
 	y, _ := os.ReadFile(filepath.Join(b, "results.json"))
 	if len(x) == 0 || !bytes.Equal(x, y) || !strings.Contains(string(x), `"Purpose":"validació"`) {
-		t.Fatal("v2 results differ between runs or lack the validation purpose")
+		t.Fatal("v3 results differ between runs or lack the validation purpose")
+	}
+	if code, msg := lab(t, "--out", t.TempDir(), "--fixture", "../../explore/testdata/graph/synthetic-v2.json", "--anchors", "../../explore/testdata/graph/anchors-synthetic-v2.json",
+		"--seeds", "1", "--cycles", "1"); code != 0 || !strings.Contains(msg, "desenvolupament") {
+		t.Fatalf("v2 is not labelled development: %s", msg)
 	}
 	if code, msg := lab(t, "--out", c, "--fixture", fixturePath, "--anchors", anchorsPath, "--seeds", "1", "--cycles", "1"); code != 0 || !strings.Contains(msg, "desenvolupament") {
 		t.Fatalf("v1 is not labelled development: %s", msg)

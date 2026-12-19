@@ -116,3 +116,32 @@ Regles v1, revisió 1 (`RulesHash` `8f789a8b…4aae5`): cada cicle comença a l'
 - failed / passed · K8 · v1 (desenvolupament, ja vist): T 3 de 30 (sostre de 428 ‰, 27 empats en troballes) i R5 30 de 30. Coincideix amb la diagnosi local del CTO.
 - blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI. Cap dependència nova.
 - not_run · dades reals (`wd-sample-v1`), B3b, Windows i macOS, xarxa. Fora de l'abast.
+
+## Relació saturada i món v3 · encàrrec 06 (CTO21–CTO23) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles v1, revisió 2 (`RulesHash` `72146f94…2cce`): la relació compta a la puntuació fins a `RelSat = 2·RelacióMin` (CTO21), i la diversitat de T es compara amb el mateix nombre de passos (CTO22, opció D). El món de validació és ara `synthetic-v3.json` (SHA-256 `766e35a2…`, `gen-v2.go -v3`, llavor 20261220), amb les àncores Q930001, Q940001 i Q950001. El v2 i el v1 passen a ser de desenvolupament. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall és a [docs/builder/06_relacio_saturada.md](docs/builder/06_relacio_saturada.md).
+
+- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
+- passed · M1 · `go test -race ./...`.
+- failed (informativa) · A9 (`TestPredisposition`, encàrrec 01, fixture v1): Desviar-se arriba més lluny que Aprofundir en **23 de 30** llavors (amb la revisió 1 eren 26). No s'ha ajustat res. Per decisió d'Albert (PR 31), A9 és informativa: no exigeix 25/30, igual que T i R5 al Lab (BUILDER42).
+- passed · M2 · el sostre de la relació: `Rel` 40 i 100 donen la mateixa contribució. Per sota de `RelSat`, és proporcional.
+- passed · M3 · `RelSat` és al desglossament de cada `Score`. `Replay` rebutja un `RelSat` canviat i un total calculat amb el `Rel` cru.
+- passed · M4 · el `tracker` coincideix amb el motor. Les 450 trajectòries de cada món passen `Replay` i `Verificar`.
+- passed · M5 · un diari de la revisió 0 o de la 1 falla amb `RulesRevisionError`, que diu quina revisió és.
+- passed · M6 · capacitat del v3, mesurada en un commit (`acc6831`) anterior a la primera execució del motor sobre el v3, al primer intent:
+  - C-a: 11 conjunts per àncora (cal ≥ 10).
+  - C-b: l'atzar troba en 271, 214 i 238 ‰ dels cicles (cal ≤ 400).
+  - C-c: 14 ‰ (cal ≤ 100).
+  - C-d: 111 ‰ (cal ≥ 100).
+- **failed** · M7 · T sobre el v3 (validació): **0 de 30**. Per mètrica:
+  - troballes: 29 (437 ‰ contra 255 ‰);
+  - relació: 30;
+  - diversitat: 0 (6,83 contra 6,98 grups amb el mateix nombre de passos; 17 empats i 13 derrotes).
+
+  No s'ha ajustat res.
+- passed · M7 · R5 sobre el v3: **30 de 30**. Mitjanes de Jaccard: A–B 0,142, A–A 0,776 i B–B 0,490.
+- M7 · troballes per cicle sobre el v3 (motor / atzar, sobre 90 execucions): 71/21, 31/24, 42/26, 27/24, 21/21, 54/21 i 30/24.
+- failed / passed · M7 · v2 (desenvolupament): T 2 de 30 i R5 30 de 30. v1 (desenvolupament): T 1 de 30 i R5 30 de 30.
+- passed · M8 · L2: dues execucions completes del v3 donen el mateix `results.json` i `report.html`, byte a byte. L8: l'informe continua inert.
+- blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI.
+- not_run · dades reals (`wd-sample-v1`), B3b, Windows i macOS, xarxa.
