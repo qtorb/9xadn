@@ -2,7 +2,7 @@
 
 18/12/2026 · CTO (Claude) · Estat: **proposta**, pendent de revisió d'Albert. Cap acció d'aquest document s'ha executat; la PR que el conté només afegeix documents a `docs/tech/`.
 
-Base: `main` a `fa08a57` (merge de la PR #11). Contrast amb [`docs/CONTEXT_ADVISOR.md`](https://github.com/qtorb/9xadn/blob/docs/advisor-context/docs/CONTEXT_ADVISOR.md), que és a la PR #10 oberta i encara **no és a main**.
+Base: `main` a `fa08a57` (merge de la PR #11). Contrast amb [`docs/CONTEXT_ADVISOR.md`](../CONTEXT_ADVISOR.md) (PR #10, ja a main).
 
 ## Veredicte
 
@@ -42,7 +42,7 @@ El que falla per a l'exploració oberta és el **model de dades**: el catàleg, 
 | Catàleg de 12 fitxes (`app.tsx`, `core`) | Món tancat i repetible; els tres interessos (naturalesa, cosmos, ment) són índexs fixos `Card % 3` | El motor nou treballa amb entitats de Wikidata. El catàleg es queda a la PWA v1 fins que es reprengui la UI |
 | `Life.Events{Day, Card, Action}` | `Card` és un enter de 0 a 11; no pot dir *quina entitat*, *per quina relació* ni *des d'on* | Contracte nou de trajectòria, vegeu [02](02_motor_exploracio.md#4-model-de-dades-de-la-trajectòria) |
 | `State.Saved [12]bool`, `Week [3]int` | Mides fixes | Estat derivat amb mapes ordenats per clau |
-| Còpia `.9x` (`9X01`, fitxer `individu.9x`) | El *magic* no diu quin contracte porta dins, la mida màxima és 1 MB i només hi ha una clau `life` | `9X02`: capçalera amb tipus i versió de contracte, diversos blocs (identitat, trajectòria, observacions). Migració explícita des de `9X01`. Decisió [D18](03_decisions_proposades.md#d18) |
+| Còpia `.9x` (`9X01`, fitxer `individu.9x`) | El *magic* no diu quin contracte porta dins, la mida màxima és 1 MB i només hi ha una clau `life` | `9X02`: capçalera amb tipus i versió de contracte, diversos blocs (identitat, trajectòria, observacions). Migració explícita des de `9X01`. Decisió [CTO4](03_decisions_proposades.md#cto4) |
 | `lab/year.go` | Els tres territoris amb rendiment rotatiu mesuren adaptació, no criteri de salt | Hàbitat nou sobre un graf fix (fixture) que fa córrer el motor real. El brau sintètic es manté com a control |
 | Valors màgics al nucli (`6+t[7]/20`, `10000`, `-500`) | Difícils de revisar | Al motor nou, tots els pesos en una taula de regles versionada i amb hash |
 
@@ -56,15 +56,15 @@ El que falla per a l'exploració oberta és el **model de dades**: el catàleg, 
 | `AGENTS.md`, primer paràgraf i «Llegir…» | Diu que 9xadn és un projecte d'immunitat col·lectiva i remet als BRIEF | Actualitzar l'objecte del projecte. **Conservar** els límits generals (no ocultar execució, cap canal de mando, cap credencial, res de xarxa sense disseny aprovat), que continuen sent bons per a un Xen que llegeix fonts públiques |
 | Branca `v0.1.0-alpha-draft` i branques `codex/*` ja fusionades | Sense feina pendent (`codex/xen-sources` i `codex/xen-lab` estan 0 commits per davant de main) | Esborrar-les si Albert vol; no és urgent |
 
-Tot això és la decisió [D22](03_decisions_proposades.md#d22). No ho moc en aquesta PR perquè el brief la limita a `docs/tech/`.
+Tot això és la decisió [CTO8](03_decisions_proposades.md#cto8). No ho moc en aquesta PR perquè el brief la limita a `docs/tech/`.
 
 ## Inconsistències detectades
 
 1. **Xen Live no existeix al repositori.** El lliurament 01 v0.2 i el context de l'Advisor el citen com a «comprovat, en local, amb 4 fonts fixes». No és a main ni a cap branca remota (la #4 diu explícitament que en queda fora). Cal tractar-lo com a inexistent fins que algú l'aporti.
-2. **`CONTEXT_ADVISOR.md` no és a main.** `docs/rols/CTO.md` hi remet, però viu a la PR #10. A més, la seva secció 6 encara assigna el disseny a Qwen i la implementació a Codex, cosa que D14 ja ha canviat.
+2. **`CONTEXT_ADVISOR.md` encara cita els rols antics.** Ja és a main (PR #10), però la seva secció 6 assigna el disseny a Qwen i la implementació a Codex, cosa que D14 ja ha canviat.
 3. **VERIFICATION.md barreja versions de Go.** Les proves d'Individu i del Lab consten amb Go 1.25.5, però `go.mod` exigeix 1.26.12 des del digest. Els resultats antics no són reproduïbles amb el mínim actual. Avui `go test` passa amb 1.26.12 (vegeu més amunt); caldria tornar a registrar la PWA i el Lab.
 4. **Llengües barrejades.** README, ADR i VERIFICATION estan en castellà; registre i rols en català. No bloqueja res. Proposo que els documents tècnics nous siguin en català.
-5. **AGENTS.md diu «No introducir red en un prototipo sin definición y revisión del diseño aprobado».** El motor d'exploració necessita xarxa (Wikidata, Wikipedia). Aquest document i el [02](02_motor_exploracio.md) són la definició; l'aprovació és la decisió [D16](03_decisions_proposades.md#d16).
+5. **AGENTS.md diu «No introducir red en un prototipo sin definición y revisión del diseño aprobado».** El motor d'exploració necessita xarxa (Wikidata, Wikipedia). Aquest document i el [02](02_motor_exploracio.md) són la definició; l'aprovació és la decisió [CTO2](03_decisions_proposades.md#cto2).
 
 ## Respostes directes al brief
 
