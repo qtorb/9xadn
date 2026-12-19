@@ -233,7 +233,7 @@ func varied(t testing.TB) *memory.Journal {
 	j := newXen(t, anchorA)
 	cycleOn(t, j, &fixture.Graph{D: load(t)}, 1, budget)
 	cycleOn(t, j, &fixture.Graph{D: load(t), FailOnCall: 2}, 2, budget)
-	cycleOn(t, j, &fixture.Graph{D: load(t)}, 3, 3)
+	cycleOn(t, j, &fixture.Graph{D: load(t)}, 3, 1) // CTO18: from the anchor, already known, budget 3 no longer runs out
 	if err := app.Pausar(j, fixed.Clock(4), xen); err != nil {
 		t.Fatal(err)
 	}
@@ -317,8 +317,8 @@ func TestVerify(t *testing.T) {
 	damage("budget of the pressupost cycle", func(_ []byte, obs map[string][]byte) ([]byte, map[string][]byte) {
 		x, _, _, _ := j.Load(xen)
 		for i, e := range x.Events {
-			if e.Budget == 3 {
-				x.Events[i].Budget = 4
+			if e.Budget == 1 {
+				x.Events[i].Budget = 2
 			}
 		}
 		b, _ := explore.Encode(x)

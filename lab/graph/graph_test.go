@@ -72,7 +72,11 @@ func TestTrackerMatchesEngine(t *testing.T) {
 					moves += len(c.Moves)
 				}
 				runs++
-				if got := len(dists(recs)); got < steps {
+				got := 0
+				for _, d := range dists(recs) {
+					got += len(d)
+				}
+				if got < steps {
 					t.Fatalf("tracker lost moves: %d < %d", got, steps)
 				}
 			}

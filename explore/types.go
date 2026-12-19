@@ -153,5 +153,6 @@ type State struct {
 
 	anchors    []Anchor
 	nextAnchor int
-	fresh      bool // the open cycle has no event yet
+	found      []string // QIDs of the troballes, in order: with the anchors, the base of novelty (CTO19)
+	fresh      bool     // the open cycle has no event yet
 }

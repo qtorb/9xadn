@@ -94,3 +94,25 @@ Graf sintètic `explore/testdata/graph/synthetic-v1.json` (SHA-256 `0c25e76e…a
 - passed · L1 i encàrrec §7 comprovats a la inversa. `TestArchitecture` falla si s'injecta temporalment `net` a `lab/graph` («cmd/xen-lab-graph reaches net through lab/graph»). Injecció desfeta; no s'ha desat cap fitxer.
 - blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI. Cap dependència nova fora de la biblioteca estàndard.
 - not_run · dades reals (`wd-sample-v1`, B4), Windows i macOS, xarxa. Fora de l'abast o pendents.
+
+## Correcció del Lab · encàrrec 05 (CTO18–CTO20) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles v1, revisió 1 (`RulesHash` `8f789a8b…4aae5`): cada cicle comença a l'àncora (CTO18) i la novetat es mesura contra les àncores i les troballes (CTO19). Hi ha un món de validació sintètic nou, `explore/testdata/graph/synthetic-v2.json` (SHA-256 `6122627e…`, `gen-v2.go`, llavor 20261219), amb les àncores Q930001, Q940001 i Q950001. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall, els criteris K1–K9, el registre d'intents del v2 i les decisions BUILDER43–BUILDER50 són a [docs/builder/05_correccio_lab.md](docs/builder/05_correccio_lab.md).
+
+- passed · `go vet ./...`, `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app` i `go test -race ./...`.
+- passed · K2 · 210 cicles comencen amb un `pas` des de l'àncora. `Replay` rebutja 10 diaris en què un cicle continua des del final de l'anterior.
+- passed · K3 · s'han recalculat 1.447 `Nov` contra àncores i troballes. En 533 d'aquests, la regla antiga hauria donat un altre valor.
+- passed · K4 · el `tracker` coincideix amb el motor en 3.240 moviments. Les 450 trajectòries de cada experiment passen `Replay` i `Verificar`.
+- passed · K5 · un diari amb el hash `ad16ba7c…` (revisió 0) falla amb `RulesRevision0Error`.
+- passed · K6 · capacitat del v2, mesurada sense el motor i en un commit (`e2de35a`) anterior a la primera execució del motor sobre el v2:
+  - C-a: 11 conjunts per àncora (cal ≥ 10).
+  - C-b: l'atzar, amb les llavors 501–530, troba en 271, 238 i 247 ‰ dels cicles (cal ≤ 400).
+  - C-c: 14 ‰ (cal ≤ 100).
+  - C-d: 111 ‰ (cal ≥ 100).
+- passed · K7 · `ErrPhaseChanged` (BUILDER40) continua en verd.
+- passed · K9 · L2: dues execucions completes del v2 donen el mateix `results.json`, byte a byte. L8: l'informe continua inert.
+- **failed** · K8 · T sobre el v2 (validació): el motor guanya les tres mètriques en **19 de 30** llavors, i en calen 25. Per mètrica: troballes 23 (316 ‰ contra 216 ‰ de mitjana), relació 27 i diversitat 29. No s'ha ajustat res. Segons el doc 16 §7, si només falla T, decideix Albert.
+- passed · K8 · R5 sobre el v2 (validació): **30 de 30** parells. Mitjanes de Jaccard: A–B 0,087, A–A 0,565 i B–B 0,511.
+- failed / passed · K8 · v1 (desenvolupament, ja vist): T 3 de 30 (sostre de 428 ‰, 27 empats en troballes) i R5 30 de 30. Coincideix amb la diagnosi local del CTO.
+- blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI. Cap dependència nova.
+- not_run · dades reals (`wd-sample-v1`), B3b, Windows i macOS, xarxa. Fora de l'abast.

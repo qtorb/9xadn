@@ -136,6 +136,9 @@ func Replay(t Trajectory, store Store) (State, error) {
 			return State{}, invalid("dna")
 		}
 	}
+	if t.Engine.RulesHash == rulesHashR0 {
+		return State{}, RulesRevision0Error{}
+	}
 	if t.Engine.Version != EngineVersion || t.Engine.RulesHash != RulesHash() || !validLangs(t.Engine.Langs) {
 		return State{}, invalid("engine, rules hash or langs")
 	}
@@ -187,7 +190,6 @@ func (s State) PendingAnchor() bool { return s.nextAnchor < len(s.anchors) }
 
 func setAnchor(s *State) {
 	s.Anchor = s.anchors[s.nextAnchor]
-	s.Path = []PathStep{{QID: s.Anchor.QID}}
 	s.Visited[s.Anchor.QID] = true
 	s.nextAnchor++
 }
@@ -215,9 +217,11 @@ func openCycle(s *State, day, cycle, budget int) error {
 	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= s.Next {
 		setAnchor(s)
 	}
-	if s.Path == nil {
+	if s.Anchor.QID == "" {
 		return invalid("no anchor")
 	}
+	// CTO18: every cycle starts at the active anchor, so its first pas leaves from it.
+	s.Path = []PathStep{{QID: s.Anchor.QID}}
 	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= s.Next {
 		return invalid("an anchor was skipped")
 	}
@@ -307,6 +311,7 @@ func apply(s *State, e Event) error {
 			return invalid("troballa without article or description")
 		}
 		s.Findings = append(s.Findings, e.Seq)
+		s.found = append(s.found, e.To)
 		closeCycle(s)
 	case KindNothing:
 		if !slices.Contains(nothingReasons(), e.Reason) || e.From != "" || e.Via != "" || e.Dir != 0 || e.Path != nil || e.Cands != 0 || e.Ties != 0 ||
@@ -411,7 +416,7 @@ func pathSeqs(p []PathStep) []int {
 
 func (s State) clone() State {
 	c := s
-	c.DNA, c.Langs, c.Path, c.Findings = slices.Clone(s.DNA), slices.Clone(s.Langs), slices.Clone(s.Path), slices.Clone(s.Findings)
+	c.DNA, c.Langs, c.Path, c.Findings, c.found = slices.Clone(s.DNA), slices.Clone(s.Langs), slices.Clone(s.Path), slices.Clone(s.Findings), slices.Clone(s.found)
 	c.Pending, c.PendingReq, c.anchors = slices.Clone(s.Pending), slices.Clone(s.PendingReq), slices.Clone(s.anchors)
 	c.Visited, c.Dead, c.Known = maps.Clone(s.Visited), maps.Clone(s.Dead), maps.Clone(s.Known)
 	c.Unchosen, c.Stepped = maps.Clone(s.Unchosen), maps.Clone(s.Stepped)
