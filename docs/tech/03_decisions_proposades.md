@@ -1,6 +1,6 @@
 # 03 · Decisions tècniques proposades
 
-18/12/2026 · CTO (Claude) · Estat a 19/12/2026: **CTO1, CTO3 (v2, VPS), CTO5, CTO12 i CTO13 aprovades, CTO4 aprovada en la part d'emmagatzematge (cal confirmar-la amb el VPS), CTO10 directriu** (vegeu el [registre](../brand/03_Registre_decisions.md)); la resta, **proposades**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
+18/12/2026 · CTO (Claude) · Estat a 19/12/2026: **CTO1, CTO2, CTO3 v2 (VPS), CTO4 v2 (diari al VPS; `.9x` v2 pendent), CTO5, CTO9, CTO12 i CTO13 aprovades, CTO10 directriu** (vegeu el [registre](../brand/03_Registre_decisions.md)); la resta, **proposades**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
 
 Cada rol numera les seves decisions amb el seu prefix; les del CTO són CTO1, CTO2…
 
@@ -9,14 +9,14 @@ Resum per decidir ràpid:
 | ID | Pregunta | Recomanació | Bloqueja |
 |---|---|---|---|
 | [CTO1](#cto1) · **aprovada** | Quin graf fa servir el motor? | Wikidata per saltar, Wikipedia per mostrar | Encàrrec 01 no; sprint sí |
-| [CTO2](#cto2) | Com accedeix a les fonts? | Fixture ara; directe amb gravació per a l'sprint | Sprint dia 3 |
+| [CTO2](#cto2) · **aprovada** | Com accedeix a les fonts? | Fixture ara; directe amb gravació per a l'sprint | Sprint dia 3 |
 | [CTO3](#cto3) · **aprovada (v2)** | On s'executa el Xen durant els 7 dies? | Decidit per Albert: en un VPS (v1 era l'ordinador d'Albert) | Sprint dia 5 |
-| [CTO4](#cto4) · **emmagatzematge aprovat** (`.9x` v2 pendent) | Com es guarda i s'exporta la trajectòria? | Diari + observacions, `.9x` v2 amb blocs | Sprint dia 2 |
+| [CTO4](#cto4) · **v2 aprovada** (diari al VPS; `.9x` v2 pendent) | Com es guarda i s'exporta la trajectòria? | Diari + observacions, `.9x` v2 amb blocs | Sprint dia 2 |
 | [CTO5](#cto5) · **aprovada** | Què passa amb la PWA i el contracte v1? | Conviuen; v1 congelat | No |
 | [CTO6](#cto6) | Qui converteix la curiositat en entitat? | La persona tria entre candidats; queda registrat | Sprint dia 3 |
 | [CTO7](#cto7) | Quin paper té la IA? | Cap a l'sprint; després només redacció | No |
 | [CTO8](#cto8) | Què fem amb el material del sistema immunitari? | Arxivar-lo i actualitzar README i AGENTS | No |
-| [CTO9](#cto9) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
+| [CTO9](#cto9) · **aprovada** | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
 | [CTO10](#cto10) · **directriu** | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
 | [CTO11](#cto11) | Com es calibren les regles amb dades reals? | Àncores reservades i fixades abans de veure les dades; només el CTO canvia `rules` | Sprint dia 3 (B4) |
 | [CTO12](#cto12) · **aprovada** | Com evoluciona el Xen per la seva pròpia experiència? | Perfil d'experiència (obertura i tenacitat) calculat del diari, amb sostre i retorn; ADN i `rules` intactes | Sprint dia 4 (B3b) |
@@ -43,6 +43,8 @@ Resum per decidir ràpid:
 
 <a id="cto2"></a>
 ## CTO2 · Accés a les fonts (primera xarxa del prototip)
+
+**Aprovada per Albert el 19/12/2026:** només Wikidata i Wikipedia, des del VPS (CTO3 v2), amb `User-Agent` que porta el contacte https://qtorb.com i cap correu personal.
 
 **Context.** AGENTS.md prohibeix introduir xarxa sense disseny aprovat. El [disseny](02_motor_exploracio.md#6-fronteres-de-confiança-i-límits) és al document 02.
 
@@ -77,6 +79,8 @@ Resum per decidir ràpid:
 
 <a id="cto4"></a>
 ## CTO4 · Emmagatzematge i còpia de la trajectòria
+
+**Aprovada per Albert, v2 (19/12/2026):** el diari i les observacions viuen al VPS, amb una còpia diària a l'ordinador d'Albert. És una excepció al principi de memòria local només per a aquesta prova. El format `.9x` v2 continua pendent (B6).
 
 **Context.** El `.9x` actual (`9X01`) porta un sol JSON de fins a 1 MB. Una trajectòria d'un any amb observacions pot fer 10–25 MB.
 
@@ -146,6 +150,8 @@ Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sist
 
 <a id="cto9"></a>
 ## CTO9 · Ritme, pressupost i límits del Xen a l'sprint
+
+**Aprovada per Albert el 19/12/2026:** un cicle al dia, 60 peticions HTTP per cicle.
 
 | Opció | Pros | Contres |
 |---|---|---|

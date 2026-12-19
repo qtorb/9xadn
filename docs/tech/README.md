@@ -6,7 +6,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 |---|---|---|
 | [01 · Auditoria del main](01_auditoria_main.md) | Què es manté, es refà i sobra, incloses les restes del sistema immunitari | Proposta |
 | [02 · Motor d'exploració oberta](02_motor_exploracio.md) | Arquitectura, criteri de salt, model de dades de la trajectòria i proves amb el Xen Lab | Proposta |
-| [03 · Decisions proposades](03_decisions_proposades.md) | CTO1–CTO12 amb opcions, pros, contres i recomanació | CTO1, CTO3 i CTO5 aprovades, CTO4 (emmagatzematge) i CTO12 aprovades, CTO10 directriu, la resta proposades |
+| [03 · Decisions proposades](03_decisions_proposades.md) | CTO1–CTO13 amb opcions, pros, contres i recomanació (CTO14–16 al 12) | CTO1, CTO2, CTO3 v2, CTO4 v2, CTO5, CTO9, CTO12 i CTO13 aprovades, CTO10 directriu, la resta proposades |
 | [04 · Sprint d'autonomia de 7 dies](04_sprint_autonomia_7_dies.md) | Increments, calendari, criteris d'èxit i riscos | Proposta |
 | [05 · Encàrrec 01 per al Builder](05_encarrec_builder_01.md) | Nucli `explore` sobre fixture sintètic: abast, criteris i proves | **Aprovat** (19/12/2026) |
 | [06 · Arquitectura hexagonal](06_arquitectura_hexagonal.md) | Domini, ports i adaptadors, regla de dependències i paquets | Proposta |
@@ -15,7 +15,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [09 · Evolució pròpia del Xen](09_evolucio_propia.md) | Com canvia el criteri del Xen per la seva experiència: senyals, perfil d'experiència, verificació, desfer, prova bessona al Lab i encaix a l'sprint (CTO12) | **Aprovat** (19/12/2026) |
 | [10 · Encàrrec 03 per al Builder](10_encarrec_builder_03.md) | Experiència pròpia del Xen (B3b): perfil, esdeveniments `ajust` i `restaura`, `rules` v2 i prova bessona al Lab. Sense xarxa | Derivat de la CTO12 aprovada; es passa al Builder quan B3 estigui fusionat |
 | [11 · Revisió de B2 i BUILDER19–32](11_revisio_b2_builder_19_32.md) | Veredicte sobre la PR 20, requisits per a B4 i B5 (bloqueig orfe) i congelació del contracte (CTO13) | Revisió |
-| [13 · Encàrrec 04 per al Builder](13_encarrec_builder_04_lab_graf.md) | Lab de graf (B3): motor contra atzar i divergència E3 sobre fixture, informe inert. Sense xarxa | Proposta |
+| [13 · Encàrrec 04 per al Builder](13_encarrec_builder_04_lab_graf.md) | Lab de graf (B3): motor contra atzar i divergència E3 sobre fixture, informe inert. Sense xarxa | **Aprovat** (19/12/2026) |
 | [14 · El Xen en un VPS](14_vps_desplegament.md) | Especificació mínima, pla de desplegament i requisits per a B5 (CTO3 v2) | Proposta per executar |
 
 ## Resum per a Albert (brief 01)
