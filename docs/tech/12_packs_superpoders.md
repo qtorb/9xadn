@@ -1,6 +1,6 @@
 # 12 · Superpoders com a packs d'expansió
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**, pendent de decisió d'Albert (CTO14, CTO15 i CTO16). Res d'aquest document no és vigent fins que Albert ho digui. És disseny per **després** de l'sprint de 7 dies i no en canvia el calendari.
+19/12/2026 · CTO (Claude) · Estat: **CTO14, CTO15 i CTO16 aprovades per Albert** el 19/12/2026, tal com estan en aquest document (vegeu el [registre](../brand/03_Registre_decisions.md)). Literal: «CTO14, CTO15 i CTO16 aprovades tal com estan a la PR 23.» El format `.9x` v2 continua pendent (CTO4). És disseny per **després** de l'sprint de 7 dies i no en canvia el calendari.
 
 ## 0. En poques paraules
 
@@ -20,7 +20,7 @@ Tres coses que es mantenen igual que ara:
 
 Els packs **no es descarreguen**: venen dins del programa i els activa la persona. Res de codi de tercers mentre no hi hagi llicència i model d'amenaces (AGENTS.md).
 
-Tres decisions per a Albert:
+Tres decisions, aprovades per Albert el 19/12/2026:
 
 | ID | Pregunta | Recomanació |
 |---|---|---|
@@ -291,7 +291,7 @@ Res d'això entra a l'sprint. L'endoll toca `app/`, que és el que fa córrer el
 | PK2 · Registre del Xen i diversos packs | `XenRegister` v1, activar/pausar/retirar per CLI, pressupost per pack, pack de prova `eco` | K2, K3, K6 | PK1, CTO15 |
 | PK3 · Packs al `.9x` | Blocs amb nom, pack desconegut conservat, verificació per pack | K4 | PK2, CTO16 i `.9x` v2 (CTO4) |
 
-Quan Albert hagi decidit, preparo l'encàrrec per al Builder (PK1), amb criteris d'acceptació com els anteriors.
+Amb les decisions preses, l'encàrrec per al Builder (PK1) es prepara abans del dia 12, amb criteris d'acceptació com els anteriors.
 
 ## 13. Fora d'aquesta proposta
 
