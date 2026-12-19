@@ -31,6 +31,12 @@ func nothingReasons() []string {
 	return []string{ReasonSteps, ReasonBacks, ReasonBudget, ReasonNoCands}
 }
 
+// Births of a Xen, recorded in the header (CTO39).
+const (
+	BirthLab  = "laboratori" // born with xen-run neix: DNA drawn at random by the program
+	BirthLife = "life"       // born from an external Life v1 (xen-run new)
+)
+
 // Create starts an empty trajectory with rules v1, without anchors yet. The
 // seed is recorded as given.
 func Create(xenID string, seed uint64, dna []int) (Trajectory, error) {
@@ -38,14 +44,19 @@ func Create(xenID string, seed uint64, dna []int) (Trajectory, error) {
 }
 
 // CreateWith starts an empty trajectory with the rule table named by
-// rulesHash (v1, v2 or v2-control).
+// rulesHash (v1, v2 or v2-control), born from a Life (BirthLife).
 func CreateWith(xenID string, seed uint64, dna []int, rulesHash string) (Trajectory, error) {
+	return CreateBorn(xenID, seed, dna, rulesHash, BirthLife)
+}
+
+// CreateBorn is CreateWith with the birth recorded in the header.
+func CreateBorn(xenID string, seed uint64, dna []int, rulesHash, birth string) (Trajectory, error) {
 	r, engine, ok := RulesByHash(rulesHash)
 	if !ok {
 		return Trajectory{}, invalid("unknown rules hash")
 	}
 	t := Trajectory{
-		Version: 1, XenID: xenID, DNA: slices.Clone(dna), Seed: seed,
+		Version: 1, XenID: xenID, Birth: birth, DNA: slices.Clone(dna), Seed: seed,
 		Engine:  Engine{Version: engine, RulesHash: rulesHash, Langs: slices.Clone(r.Langs)},
 		Anchors: []Anchor{}, Events: []Event{},
 	}
@@ -139,7 +150,7 @@ func Parse(raw []byte, store Store) (Trajectory, State, error) {
 // store is given, from the observations the events reference. It is pure.
 func Replay(t Trajectory, store Store) (State, error) {
 	r := v1()
-	if t.Version != 1 || !uuidRe.MatchString(t.XenID) || len(t.DNA) != Traits {
+	if t.Version != 1 || !uuidRe.MatchString(t.XenID) || (t.Birth != BirthLab && t.Birth != BirthLife) || len(t.DNA) != Traits {
 		return State{}, invalid("header")
 	}
 	for _, v := range t.DNA {
