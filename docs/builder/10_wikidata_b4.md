@@ -162,7 +162,7 @@ S'ha llegit abans de començar l'adaptador, tal com demana l'encàrrec. Fonts: l
 - **No demana registre ni testimoni** per a un client com aquest. Per tant, no s'ha parat.
 - Un client sense autenticar amb un `User-Agent` correcte té un límit de 200 peticions per minut. Nosaltres en fem com a molt 60 per minut, i 60 per dia en el funcionament normal.
 - A l'API d'accions: una petició alhora i menys de 5 per segon. Nosaltres en fem una cada segon, en sèrie.
-- El `User-Agent` ha de portar un contacte (adreça o web). Porta https://qtorb.com. Afegir-hi «bot» és recomanat, no obligatori: no l'hi he afegit perquè la CTO2 en fixa la forma. **Ho deixo a la teva decisió.**
+- El `User-Agent` ha de portar un contacte (adreça o web). Porta https://qtorb.com. Afegir-hi «bot» és recomanat, no obligatori: no l'hi he afegit perquè la CTO2 en fixa la forma. **Albert ho va aprovar així (19/12/2026).**
 - `Accept-Encoding: gzip` (l'envia el transport de Go, que també descomprimeix la resposta; la prova ho comprova al servidor), `maxlag` (5) i `Retry-After` (es respecta, amb un mínim de 5 s si no en diu cap).
 - La *Robot policy* demana autenticar-se o publicar les adreces quan es fa un «nombre significatiu» de peticions. El nostre volum és molt per sota dels límits.
 - `haswbstatement` amb `|` és la forma documentada de fer una disjunció. Les propietats P1433 i P2860 no estan indexades, i no són a la llista blanca.
