@@ -70,8 +70,10 @@ func (f *fakeWD) RoundTrip(r *http.Request) (*http.Response, error) {
 // at is a fake world on day d (2026-12-19 is day 20806) with the Wikidata f.
 func at(d int, f *fakeWD) env {
 	return env{
-		now:   func() time.Time { return time.Unix(int64(d)*86400+4*3600, 0) },
-		graph: func(day int) explore.Graph { return wikidata.New(wikidata.Options{Transport: f, Gap: time.Nanosecond, Day: day}) },
+		now: func() time.Time { return time.Unix(int64(d)*86400+4*3600, 0) },
+		graph: func(day int) explore.Graph {
+			return wikidata.New(wikidata.Options{Transport: f, Gap: time.Nanosecond, Day: day})
+		},
 	}
 }
 
