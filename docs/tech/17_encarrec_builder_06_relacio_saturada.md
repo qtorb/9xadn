@@ -3,7 +3,7 @@
 19/12/2026 · CTO (Claude) · Estat:
 - **CTO21: aprovada per Albert el 19/12/2026** («Aprovo el sostre a la relació.»).
 - **CTO22: fixada per Albert el 19/12/2026, abans de generar el v3: opció D, mateix nombre de passos.**
-- **CTO23: proposta.**
+- **CTO23 i encàrrec 06: aprovats per Albert el 19/12/2026.** Literal: «Diversitat: opció A (mateix nombre de passos). CTO21 (sostre de relació), CTO23 (món v3, mateixa recepta i una altra llavor) i encàrrec 06 aprovats tal com estan a la PR 30.»
 
 Va després de l'[encàrrec 05](16_encarrec_builder_05_correccio_lab.md) (PR 29, ja a `main`) i **abans de B3b**, que continua aturada fins que el sostre sigui a `main`.
 
@@ -63,7 +63,7 @@ Albert ha decidit, abans de mesurar sobre el v3, que la diversitat ha de compara
 <a id="cto23"></a>
 ## 4. CTO23 · Món de validació v3
 
-**Recomanació:** el mateix generador i la mateixa recepta de la CTO20 (BUILDER48), amb la llavor **20261220**, i àncores triades amb la mateixa regla. La prova de capacitat (C-a–C-d) ha d'estar en un commit anterior a la primera execució del motor.
+**Aprovada per Albert (19/12/2026):** el mateix generador i la mateixa recepta de la CTO20 (BUILDER48), amb la llavor **20261220**, i àncores triades amb la mateixa regla. La prova de capacitat (C-a–C-d) ha d'estar en un commit anterior a la primera execució del motor.
 
 El v2 passa a ser de desenvolupament. **Regla nova per al CTO:** cap diagnosi ni prova local sobre el món de validació, només sobre els de desenvolupament.
 

@@ -18,7 +18,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [13 · Encàrrec 04 per al Builder](13_encarrec_builder_04_lab_graf.md) | Lab de graf (B3): motor contra atzar i divergència E3 sobre fixture, informe inert. Sense xarxa | **Aprovat** (19/12/2026) |
 | [14 · El Xen en un VPS](14_vps_desplegament.md) | Especificació mínima, pla de desplegament i requisits per a B5 (CTO3 v2) | Proposta per executar |
 | [16 · Encàrrec 05 per al Builder](16_encarrec_builder_05_correccio_lab.md) | Correcció després del Lab de graf: cada cicle comença a l'àncora (CTO18), novetat contra les troballes (CTO19) i món sintètic v2 de validació (CTO20). Sense xarxa | **Aprovat** (19/12/2026): CTO18, CTO19 i CTO20 |
-| [17 · Encàrrec 06 per al Builder](17_encarrec_builder_06_relacio_saturada.md) | Després del Lab sobre el v2: la relació compta fins a «prou relacionat» (CTO21), diversitat en igualtat (CTO22) i món de validació v3 (CTO23). Sense xarxa | CTO21 i CTO22 **aprovades** (19/12/2026); CTO23 per decidir |
+| [17 · Encàrrec 06 per al Builder](17_encarrec_builder_06_relacio_saturada.md) | Després del Lab sobre el v2: la relació compta fins a «prou relacionat» (CTO21), diversitat en igualtat (CTO22) i món de validació v3 (CTO23). Sense xarxa | **Aprovat** (19/12/2026): CTO21, CTO22 i CTO23 |
 
 ## Resum per a Albert (brief 01)
 
