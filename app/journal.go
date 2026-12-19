@@ -18,17 +18,29 @@ var (
 	ErrNoAnchor      = errors.New("the Xen has no anchor yet")
 	ErrAnchorWaiting = errors.New("an anchor is already waiting for the next cycle")
 	ErrInvalidLife   = errors.New("not a valid Life v1")
+	ErrNoExperience  = errors.New("the rules of this Xen have no experience")
+	ErrNoCycle       = errors.New("no closed cycle with that number")
+	ErrUnknownRules  = errors.New("unknown rules")
 )
 
 // CrearXen creates the trajectory of a Xen from its Life v1. It reads only the
 // ID and the DNA, never the name or the events (CTO5, BUILDER26), and records
 // Seed = DefaultSeed(ID).
 func CrearXen(j explore.Journal, c explore.Clock, life []byte) (string, error) {
+	return CrearXenAmb(j, c, life, explore.RulesHash())
+}
+
+// CrearXenAmb is CrearXen with the rule table named by rulesHash: v1, v2 (with
+// experience) or v2-control (BUILDER62).
+func CrearXenAmb(j explore.Journal, c explore.Clock, life []byte, rulesHash string) (string, error) {
+	if _, _, ok := explore.RulesByHash(rulesHash); !ok {
+		return "", ErrUnknownRules
+	}
 	l, _, err := core.Parse(string(life), c.Today())
 	if err != nil {
 		return "", ErrInvalidLife
 	}
-	t, err := explore.Create(l.ID, explore.DefaultSeed(l.ID), l.DNA)
+	t, err := explore.CreateWith(l.ID, explore.DefaultSeed(l.ID), l.DNA, rulesHash)
 	if err != nil {
 		return "", err
 	}
@@ -93,6 +105,37 @@ func mark(j explore.Journal, c explore.Clock, xenID, kind string) (err error) {
 		return ErrNotPaused
 	}
 	e := explore.Event{Seq: s.Next, Day: c.Today(), Kind: kind}
+	_, err = j.Append(xenID, version, nil, []explore.Event{e}, nil)
+	return err
+}
+
+// RestaurarExperiencia appends a restaura: the tendencies go back to their
+// value when cycle n closed, or to zero with n = 0 (09 §4). It rewrites
+// nothing: the journal stays append-only and the restaura can itself be undone.
+func RestaurarExperiencia(j explore.Journal, c explore.Clock, xenID string, n int) (err error) {
+	unlock, err := j.Lock(xenID)
+	if err != nil {
+		return err
+	}
+	defer release(unlock, &err)
+	t, store, version, err := j.Load(xenID)
+	if err != nil {
+		return err
+	}
+	s, err := explore.Replay(t, store)
+	if err != nil {
+		return err
+	}
+	if !s.Experienced() {
+		return ErrNoExperience
+	}
+	if _, ok := s.History()[n]; n != 0 && !ok {
+		return ErrNoCycle
+	}
+	e, err := explore.Restore(s, c.Today(), n)
+	if err != nil {
+		return err
+	}
 	_, err = j.Append(xenID, version, nil, []explore.Event{e}, nil)
 	return err
 }
@@ -177,7 +220,7 @@ func (e *MismatchError) Error() string {
 // Verificar re-runs every cycle from an empty trajectory, with no source: the
 // observations, the declared costs and the failures all come from what the
 // journal stored (BUILDER25). The result must equal the stored journal byte for
-// byte. Events outside cycles (pausa, represa, feedback) are the person's and are
+// byte. Events outside cycles (pausa, represa, feedback, restaura) are the person's and are
 // carried over, then validated by Replay. It requires a complete store (BUILDER13).
 func Verificar(j explore.Journal, xenID string) (Report, error) {
 	t, store, _, err := j.Load(xenID)
@@ -266,8 +309,13 @@ func newStored(recorded []explore.Event, store explore.Store) *stored {
 		}
 		st.costs = append(st.costs, e.Req...)
 	}
-	if last := recorded[len(recorded)-1]; last.Kind == explore.KindFailure {
-		st.fail = &last
+	for _, e := range slices.Backward(recorded) {
+		if e.Kind != explore.KindAdjust { // ajust follow the event that closes the cycle
+			if e.Kind == explore.KindFailure {
+				st.fail = &e
+			}
+			break
+		}
 	}
 	return st
 }

@@ -42,6 +42,20 @@ const (
 	KindFeedback = "feedback"
 	KindPause    = "pausa"
 	KindResume   = "represa"
+	KindAdjust   = "ajust"    // rules v2: a tendency moved when a cycle closed (09 §3.1)
+	KindRestore  = "restaura" // rules v2: the person restores the tendencies of a closed cycle (09 §4)
+)
+
+// Axes and signals of an ajust (09 §1.1 and §2.2).
+const (
+	AxisOpenness = "obertura"
+	AxisTenacity = "tenacitat"
+
+	SignalDrought  = "sequera"
+	SignalRepeated = "zona_repetida"
+	SignalFar      = "troballa_llunyana"
+	SignalDeadEnd  = "atzucac"
+	SignalRest     = "repos"
 )
 
 // Reason recorded on a sense_troballa (why the cycle closed) or a troballa.
@@ -72,8 +86,12 @@ type Event struct {
 	Req    []int    `json:",omitempty"` // requests declared by each Graph call whose observations are in Obs, in order (BUILDER19)
 	Reason string   `json:",omitempty"`
 	Answer string   `json:",omitempty"` // feedback answer
-	Ref    int      `json:",omitempty"` // feedback: seq of the troballa it answers
+	Ref    int      `json:",omitempty"` // feedback: seq of the troballa it answers; ajust: seq of the signal; restaura: cycle (0 = zero)
 	Err    string   `json:",omitempty"` // font_fallida: error reported through the port
+	Axis   string   `json:",omitempty"` // ajust: obertura | tenacitat
+	Delta  int      `json:",omitempty"` // ajust: −1 | +1
+	Signal string   `json:",omitempty"` // ajust: sequera | zona_repetida | troballa_llunyana | atzucac | repos
+	Value  int      `json:",omitempty"` // ajust: the tendency after the change
 }
 
 // Score is the integer breakdown of one candidate (02 §3.3).
@@ -81,6 +99,7 @@ type Event struct {
 type Score struct {
 	Rel, Nov, Str, Pref, Cont, Rep, Hub        int
 	WRel, WNov, WStr, WPref, WCont, WRep, WHub int
+	RelSat                                     int // relation at which Rel stops adding (CTO21): the score uses RelEf
 	Total                                      int
 }
 
@@ -142,6 +161,9 @@ type State struct {
 	Paused    bool // between a pausa and its represa no cycle opens (BUILDER23)
 	CycleDay  int  // day of the last cycle (0 before the first)
 
+	// Experience (rules v2, 09 §2.2): rebuilt from the journal, never stored.
+	Openness, Tenacity int
+
 	// Cycle in progress.
 	Open                     bool
 	Day, Cycle, Steps, Backs int
@@ -155,4 +177,13 @@ type State struct {
 	nextAnchor int
 	found      []string // QIDs of the troballes, in order: with the anchors, the base of novelty (CTO19)
 	fresh      bool     // the open cycle has no event yet
+
+	exp       *Experience    // nil without experience (v1, v2-control)
+	quiet     [2]int         // cycles without a signal, per axis, since the last move or signal
+	history   map[int][2]int // closed cycle → tendencies after its ajust
+	expect    []Event        // ajust the closed cycle owes, in order (complete state)
+	adjusting bool           // incomplete state: the last cycle just closed, ajust may follow
+	adjAxes   [2]bool        // incomplete state: axes already adjusted after the last cycle
+	first     int            // seq of the first event of the open or last cycle
+	lastBack  int            // seq of the last torna of the open or last cycle
 }

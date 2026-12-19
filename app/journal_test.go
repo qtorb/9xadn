@@ -104,25 +104,36 @@ func (c *cutter) Observe(cx context.Context, q []string) ([]explore.Observation,
 
 // C3
 func TestInterrupt(t *testing.T) {
+	// The cycle interrupted is the first one after cycle 1 that makes at least
+	// two calls: which one it is depends on the rules, the criterion does not.
 	ref := newXen(t, anchorA)
 	cycleOn(t, ref, &fixture.Graph{D: load(t)}, 1, budget)
-	counter := &fixture.Graph{D: load(t)}
-	want := cycleOn(t, ref, counter, 2, budget)
+	day, counter := 2, &fixture.Graph{D: load(t)}
+	want := app.Result{}
+	for ; day <= 8; day++ {
+		counter = &fixture.Graph{D: load(t)}
+		want = cycleOn(t, ref, counter, day, budget)
+		if counter.Calls >= 2 {
+			break
+		}
+	}
 	wantRaw := raw(t, ref)
 	if counter.Calls < 2 {
-		t.Fatal("cycle too short to interrupt")
+		t.Fatal("no cycle long enough to interrupt")
 	}
 	cuts := 0
 	for k := 0; k <= counter.Calls; k++ {
 		for _, pass := range []bool{false, true} {
 			j := newXen(t, anchorA)
-			cycleOn(t, j, &fixture.Graph{D: load(t)}, 1, budget)
+			for d := 1; d < day; d++ {
+				cycleOn(t, j, &fixture.Graph{D: load(t)}, d, budget)
+			}
 			before := raw(t, j)
 			cx, cancel := context.WithCancel(ctx)
 			if k == 0 {
 				cancel() // cancelled before the first call
 			}
-			_, err := app.ExecutarCicle(cx, j, &cutter{g: &fixture.Graph{D: load(t)}, at: k, pass: pass, cancel: cancel}, fixed.Clock(2), xen, budget)
+			_, err := app.ExecutarCicle(cx, j, &cutter{g: &fixture.Graph{D: load(t)}, at: k, pass: pass, cancel: cancel}, fixed.Clock(day), xen, budget)
 			cancel()
 			if !errors.Is(err, app.ErrInterrupted) {
 				t.Fatalf("cut at call %d (pass %v): %v", k, pass, err)
@@ -130,7 +141,7 @@ func TestInterrupt(t *testing.T) {
 			if !bytes.Equal(raw(t, j), before) {
 				t.Fatalf("cut at call %d wrote to the journal", k)
 			}
-			again := cycleOn(t, j, &fixture.Graph{D: load(t)}, 2, budget)
+			again := cycleOn(t, j, &fixture.Graph{D: load(t)}, day, budget)
 			if !bytes.Equal(encode(t, again.Events), encode(t, want.Events)) || !bytes.Equal(raw(t, j), wantRaw) {
 				t.Fatalf("cut at call %d: re-run differs from the continuous run", k)
 			}
@@ -232,8 +243,8 @@ func varied(t testing.TB) *memory.Journal {
 	t.Helper()
 	j := newXen(t, anchorA)
 	cycleOn(t, j, &fixture.Graph{D: load(t)}, 1, budget)
-	cycleOn(t, j, &fixture.Graph{D: load(t), FailOnCall: 2}, 2, budget)
-	cycleOn(t, j, &fixture.Graph{D: load(t)}, 3, 1) // CTO18: from the anchor, already known, budget 3 no longer runs out
+	cycleOn(t, j, &fixture.Graph{D: load(t), FailOnCall: 1}, 2, budget) // CTO21: cycle 2 now makes a single call
+	cycleOn(t, j, &fixture.Graph{D: load(t)}, 3, 1)                     // CTO18: from the anchor, already known, budget 3 no longer runs out
 	if err := app.Pausar(j, fixed.Clock(4), xen); err != nil {
 		t.Fatal(err)
 	}

@@ -119,11 +119,11 @@ func TestDNAMapping(t *testing.T) {
 		dna  []int
 		want explore.Params
 	}{
-		{"tot 0", all(0), explore.Params{WNov: 20, WRel: 20, WStr: 30, WPref: 10, WCont: 0, WRep: 10, WHub: 10, StepMin: 10, FindMin: 40, NovMin: 50, RelMin: 5, StepsMax: 8, BacksMax: 1, Oblit: 4}},
-		{"tot 100", all(100), explore.Params{WNov: 80, WRel: 80, WStr: 30, WPref: 50, WCont: 30, WRep: 40, WHub: 60, StepMin: 30, FindMin: 70, NovMin: 50, RelMin: 30, StepsMax: 12, BacksMax: 3, Oblit: 0}},
-		{"Equilibrada", r.Balanced[:], explore.Params{WNov: 50, WRel: 50, WStr: 30, WPref: 30, WCont: 15, WRep: 25, WHub: 35, StepMin: 20, FindMin: 55, NovMin: 50, RelMin: 17, StepsMax: 10, BacksMax: 2, Oblit: 2}},
-		{"Aprofundir", r.Deepen[:], explore.Params{WNov: 32, WRel: 74, WStr: 30, WPref: 30, WCont: 24, WRep: 16, WHub: 40, StepMin: 22, FindMin: 58, NovMin: 50, RelMin: 27, StepsMax: 10, BacksMax: 2, Oblit: 2}},
-		{"Desviar-se", r.Drift[:], explore.Params{WNov: 74, WRel: 32, WStr: 30, WPref: 30, WCont: 6, WRep: 37, WHub: 30, StepMin: 18, FindMin: 52, NovMin: 50, RelMin: 10, StepsMax: 10, BacksMax: 2, Oblit: 2}},
+		{"tot 0", all(0), explore.Params{WNov: 20, WRel: 20, WStr: 30, WPref: 10, WCont: 0, WRep: 10, WHub: 10, StepMin: 10, FindMin: 40, NovMin: 50, RelMin: 5, RelSat: 10, StepsMax: 8, BacksMax: 1, Oblit: 4}},
+		{"tot 100", all(100), explore.Params{WNov: 80, WRel: 80, WStr: 30, WPref: 50, WCont: 30, WRep: 40, WHub: 60, StepMin: 30, FindMin: 70, NovMin: 50, RelMin: 30, RelSat: 60, StepsMax: 12, BacksMax: 3, Oblit: 0}},
+		{"Equilibrada", r.Balanced[:], explore.Params{WNov: 50, WRel: 50, WStr: 30, WPref: 30, WCont: 15, WRep: 25, WHub: 35, StepMin: 20, FindMin: 55, NovMin: 50, RelMin: 17, RelSat: 34, StepsMax: 10, BacksMax: 2, Oblit: 2}},
+		{"Aprofundir", r.Deepen[:], explore.Params{WNov: 32, WRel: 74, WStr: 30, WPref: 30, WCont: 24, WRep: 16, WHub: 40, StepMin: 22, FindMin: 58, NovMin: 50, RelMin: 27, RelSat: 54, StepsMax: 10, BacksMax: 2, Oblit: 2}},
+		{"Desviar-se", r.Drift[:], explore.Params{WNov: 74, WRel: 32, WStr: 30, WPref: 30, WCont: 6, WRep: 37, WHub: 30, StepMin: 18, FindMin: 52, NovMin: 50, RelMin: 10, RelSat: 20, StepsMax: 10, BacksMax: 2, Oblit: 2}},
 	}
 	for _, c := range cases {
 		if got := explore.Derive(c.dna); got != c.want {

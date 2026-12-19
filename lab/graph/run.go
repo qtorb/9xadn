@@ -7,6 +7,7 @@
 package graph
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -33,15 +34,24 @@ type AnchorAt struct {
 	QID  string
 }
 
+// RestoreAt is a restaura recorded just before cycle Before: the tendencies go
+// back to their value when cycle Cycle closed (0: to zero).
+type RestoreAt struct {
+	Before, Cycle int
+}
+
 // Spec describes one virtual run. The same Spec gives the same result, byte
 // for byte.
 type Spec struct {
+	Rules   string // RulesHash of the table; empty is v1
 	DNA     []int
 	Seed    uint64
 	Worlds  []World    // sorted by From; the first must start at cycle 1
 	Anchors []AnchorAt // sorted by From; the first must start at cycle 1
 	Cycles  int
 	Budget  int // requests per cycle
+
+	Restores []RestoreAt // rules v2 only (09 §4)
 }
 
 func (s Spec) check() error {
@@ -114,7 +124,7 @@ func Run(ctx context.Context, s Spec) (explore.Trajectory, explore.Store, error)
 	if err := s.check(); err != nil {
 		return explore.Trajectory{}, nil, err
 	}
-	t, err := explore.Create(LabXen, s.Seed, s.DNA)
+	t, err := explore.CreateWith(LabXen, s.Seed, s.DNA, cmp.Or(s.Rules, explore.RulesHash()))
 	if err != nil {
 		return explore.Trajectory{}, nil, err
 	}
@@ -124,6 +134,19 @@ func Run(ctx context.Context, s Spec) (explore.Trajectory, explore.Store, error)
 		if d, ok := s.opens(c); ok {
 			if err := unchanged(d, slices.Collect(maps.Values(store))); err != nil {
 				return explore.Trajectory{}, nil, err
+			}
+		}
+		for _, r := range s.Restores {
+			if r.Before == c {
+				st, err := explore.Replay(t, store)
+				if err != nil {
+					return explore.Trajectory{}, nil, err
+				}
+				e, err := explore.Restore(st, c, r.Cycle)
+				if err != nil {
+					return explore.Trajectory{}, nil, err
+				}
+				t.Events = append(t.Events, e)
 			}
 		}
 		if next < len(s.Anchors) && s.Anchors[next].From == c {

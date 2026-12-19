@@ -50,39 +50,47 @@ func spec(t testing.TB, dna [explore.Traits]int, seed uint64, anchor string, cyc
 // so engine and random walk are measured with the same formula.
 func TestTrackerMatchesEngine(t *testing.T) {
 	r := explore.RulesV1()
-	runs, moves := 0, 0
-	for _, dna := range [][explore.Traits]int{r.Balanced, r.Deepen, r.Drift} {
-		for seed := uint64(1); seed <= 5; seed++ {
-			for _, a := range append(anchors, "Q904001") {
-				tr, store, err := Run(context.Background(), spec(t, dna, seed, a, 7, 60))
-				if err != nil {
-					t.Fatal(err)
-				}
-				recs, err := EngineCycles(tr, store)
-				if err != nil {
-					t.Fatalf("seed %d anchor %s: %v", seed, a, err)
-				}
-				steps := 0
-				for _, e := range tr.Events {
-					if e.Kind == explore.KindStep {
-						steps++
+	runs, moves, adjusts := 0, 0, 0
+	for _, rules := range []string{explore.RulesHash(), explore.RulesHashV2(), explore.RulesHashV2Control()} {
+		for _, dna := range [][explore.Traits]int{r.Balanced, r.Deepen, r.Drift} {
+			for seed := uint64(1); seed <= 5; seed++ {
+				for _, a := range append(anchors, "Q904001") {
+					sp := spec(t, dna, seed, a, 7, 60)
+					sp.Rules = rules
+					tr, store, err := Run(context.Background(), sp)
+					if err != nil {
+						t.Fatal(err)
 					}
-				}
-				for _, c := range recs {
-					moves += len(c.Moves)
-				}
-				runs++
-				got := 0
-				for _, d := range dists(recs) {
-					got += len(d)
-				}
-				if got < steps {
-					t.Fatalf("tracker lost moves: %d < %d", got, steps)
+					recs, err := EngineCycles(tr, store)
+					if err != nil {
+						t.Fatalf("seed %d anchor %s: %v", seed, a, err)
+					}
+					steps := 0
+					for _, e := range tr.Events {
+						if e.Kind == explore.KindStep {
+							steps++
+						}
+					}
+					for _, c := range recs {
+						moves += len(c.Moves)
+						adjusts += len(c.Adjusts)
+					}
+					runs++
+					got := 0
+					for _, d := range dists(recs) {
+						got += len(d)
+					}
+					if got < steps {
+						t.Fatalf("tracker lost moves: %d < %d", got, steps)
+					}
 				}
 			}
 		}
 	}
-	t.Logf("synthetic: tracker equals the engine on %d runs, %d moves", runs, moves)
+	if adjusts == 0 {
+		t.Fatal("no v2 run adjusted: the tracker was not checked with retouched weights")
+	}
+	t.Logf("synthetic: tracker equals the engine on %d runs (v1, v2, v2-control), %d moves, %d ajust", runs, moves, adjusts)
 }
 
 // L3: a Lab trajectory is the engine's; an altered one is not accepted.
@@ -261,8 +269,32 @@ func TestExperiments(t *testing.T) {
 	if len(res.T.Rows) != 30 || len(res.R5.Rows) != 30 || res.Verified != 30*3*5 || len(res.T.Curve) == 0 || len(res.R5.Curve) == 0 {
 		t.Fatalf("incomplete results: %d %d %d", len(res.T.Rows), len(res.R5.Rows), res.Verified)
 	}
-	t.Logf("%s: T %v (all three %d/30; findings %d, relation %d, diversity %d) · R5 %v (%d/30) · %d trajectories verified",
-		res.Label, res.T.Passed, res.T.WinsAll, res.T.WinsFindings, res.T.WinsRelation, res.T.WinsDiv, res.R5.Passed, res.R5.Count, res.Verified)
+	t.Logf("%s: T %v (%d/30; findings %d, relation %d, diversity not inferior %d, wins %d; old rule, all three %d/30) · R5 %v (%d/30) · %d trajectories verified",
+		res.Label, res.T.Passed, res.T.Count, res.T.WinsFindings, res.T.WinsRelation, res.T.DivNotInferior, res.T.WinsDiv, res.T.WinsAll, res.R5.Passed, res.R5.Count, res.Verified)
+}
+
+// N2 (CTO24): diversity is not inferior down to random − 1000 (one group), and
+// inferior at random − 1001; troballes and relació still need a strict win.
+func TestTNonInferiority(t *testing.T) {
+	m := func(f, r, d int) Metrics { return Metrics{Findings: f, Relation: r, Diversity: d} }
+	for _, c := range []struct {
+		name              string
+		engine, random    Metrics
+		notInferior, pass bool
+		all               bool
+	}{
+		{"one group below", m(500, 500, 5000), m(400, 400, 6000), true, true, false},
+		{"one group and a thousandth below", m(500, 500, 4999), m(400, 400, 6000), false, false, false},
+		{"diversity wins", m(500, 500, 7000), m(400, 400, 6000), true, true, true},
+		{"troballes tie", m(400, 500, 6000), m(400, 400, 6000), true, false, false},
+		{"relació tie", m(500, 400, 6000), m(400, 400, 6000), true, false, false},
+	} {
+		row := TRow{Engine: c.engine, Random: c.random}
+		judge(&row)
+		if row.DivNotInferior != c.notInferior || row.Pass != c.pass || row.All != c.all {
+			t.Errorf("%s: not inferior %v pass %v all %v", c.name, row.DivNotInferior, row.Pass, row.All)
+		}
+	}
 }
 
 // L8: labels are escaped, and the report has no script, no tag from the data,

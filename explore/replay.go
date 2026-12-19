@@ -31,11 +31,22 @@ func nothingReasons() []string {
 	return []string{ReasonSteps, ReasonBacks, ReasonBudget, ReasonNoCands}
 }
 
-// Create starts an empty trajectory, without anchors yet. The seed is recorded as given.
+// Create starts an empty trajectory with rules v1, without anchors yet. The
+// seed is recorded as given.
 func Create(xenID string, seed uint64, dna []int) (Trajectory, error) {
+	return CreateWith(xenID, seed, dna, RulesHash())
+}
+
+// CreateWith starts an empty trajectory with the rule table named by
+// rulesHash (v1, v2 or v2-control).
+func CreateWith(xenID string, seed uint64, dna []int, rulesHash string) (Trajectory, error) {
+	r, engine, ok := RulesByHash(rulesHash)
+	if !ok {
+		return Trajectory{}, invalid("unknown rules hash")
+	}
 	t := Trajectory{
 		Version: 1, XenID: xenID, DNA: slices.Clone(dna), Seed: seed,
-		Engine:  Engine{Version: EngineVersion, RulesHash: RulesHash(), Langs: v1().Langs},
+		Engine:  Engine{Version: engine, RulesHash: rulesHash, Langs: slices.Clone(r.Langs)},
 		Anchors: []Anchor{}, Events: []Event{},
 	}
 	if _, err := Replay(t, Store{}); err != nil {
@@ -136,10 +147,11 @@ func Replay(t Trajectory, store Store) (State, error) {
 			return State{}, invalid("dna")
 		}
 	}
-	if t.Engine.RulesHash == rulesHashR0 {
-		return State{}, RulesRevision0Error{}
+	if rev, old := priorRules(t.Engine.RulesHash); old {
+		return State{}, RulesRevisionError{Revision: rev}
 	}
-	if t.Engine.Version != EngineVersion || t.Engine.RulesHash != RulesHash() || !validLangs(t.Engine.Langs) {
+	rules, engine, known := RulesByHash(t.Engine.RulesHash)
+	if !known || t.Engine.Version != engine || !validLangs(t.Engine.Langs) {
 		return State{}, invalid("engine, rules hash or langs")
 	}
 	if t.Events == nil || len(t.Events) > MaxEvents {
@@ -157,7 +169,10 @@ func Replay(t Trajectory, store Store) (State, error) {
 	s := State{
 		XenID: t.XenID, DNA: slices.Clone(t.DNA), Seed: t.Seed, Langs: slices.Clone(t.Engine.Langs),
 		Visited: map[string]bool{}, Dead: map[string]bool{}, Known: map[string]Observation{},
-		Next: 1, Complete: store != nil, anchors: slices.Clone(t.Anchors),
+		Next: 1, Complete: store != nil, anchors: slices.Clone(t.Anchors), history: map[int][2]int{},
+	}
+	if e := rules.Experiencia; e != nil && e.Enabled {
+		s.exp = e
 	}
 	for _, e := range t.Events {
 		if err := checkObs(e.Obs); err != nil {
@@ -178,6 +193,9 @@ func Replay(t Trajectory, store Store) (State, error) {
 	}
 	if s.Open {
 		return State{}, invalid("last cycle not closed")
+	}
+	if len(s.expect) > 0 {
+		return State{}, invalid("ajust missing after the last cycle")
 	}
 	if len(s.anchors)-s.nextAnchor > 1 {
 		return State{}, invalid("more than one anchor waiting for a cycle")
@@ -238,9 +256,19 @@ func closeCycle(s *State) {
 // apply validates one event against State and applies it. Replay and Step share it.
 func apply(s *State, e Event) error {
 	r := v1()
-	p := Derive(s.DNA)
+	p := s.Params()
 	if e.Seq != s.Next {
 		return invalid("seq not consecutive")
+	}
+	if e.Kind == KindAdjust {
+		return applyAdjust(s, e)
+	}
+	if len(s.expect) > 0 {
+		return invalid("ajust missing after the cycle")
+	}
+	s.adjusting = false
+	if e.Axis != "" || e.Delta != 0 || e.Signal != "" || e.Value != 0 {
+		return invalid("experience fields outside an ajust")
 	}
 	inCycle := e.Kind == KindStep || e.Kind == KindBack || e.Kind == KindFinding || e.Kind == KindNothing || e.Kind == KindFailure
 	if inCycle {
@@ -251,6 +279,9 @@ func apply(s *State, e Event) error {
 		}
 		if (s.fresh && e.Budget != s.Budget) || (!s.fresh && e.Budget != 0) {
 			return invalid("the budget goes on the first event of a cycle, and only there")
+		}
+		if s.fresh {
+			s.first = e.Seq
 		}
 		s.fresh = false
 		if e.Cycle != s.Cycle || e.Day != s.Day {
@@ -296,6 +327,7 @@ func apply(s *State, e Event) error {
 		}
 		s.Dead[e.From] = true
 		s.Path = s.Path[:i+1]
+		s.lastBack = e.Seq
 		if s.Backs++; s.Backs > p.BacksMax {
 			return invalid("too many torna")
 		}
@@ -340,10 +372,20 @@ func apply(s *State, e Event) error {
 			return invalid("pausa or represa out of order")
 		}
 		s.Paused = e.Kind == KindPause
+	case KindRestore:
+		if !bare || e.Path != nil || e.Reason != "" || e.Answer != "" || e.Err != "" || e.Obs != nil {
+			return invalid("restaura")
+		}
+		if err := applyRestore(s, e); err != nil {
+			return err
+		}
 	default:
 		return invalid("kind")
 	}
 	s.Next++
+	if inCycle && !s.Open && s.exp != nil {
+		s.afterCycle(e)
+	}
 	return nil
 }
 
@@ -393,7 +435,7 @@ func checkScore(p Params, s *Score, strength int) error {
 	if s.Pref < -Scale || s.Pref > Scale {
 		return bad
 	}
-	if s.WRel != p.WRel || s.WNov != p.WNov || s.WStr != p.WStr || s.WPref != p.WPref || s.WCont != p.WCont || s.WRep != p.WRep || s.WHub != p.WHub {
+	if s.RelSat != p.RelSat || s.WRel != p.WRel || s.WNov != p.WNov || s.WStr != p.WStr || s.WPref != p.WPref || s.WCont != p.WCont || s.WRep != p.WRep || s.WHub != p.WHub {
 		return bad
 	}
 	if (strength >= 0 && s.Str != strength) || s.Total != s.Sum() {
@@ -420,5 +462,6 @@ func (s State) clone() State {
 	c.Pending, c.PendingReq, c.anchors = slices.Clone(s.Pending), slices.Clone(s.PendingReq), slices.Clone(s.anchors)
 	c.Visited, c.Dead, c.Known = maps.Clone(s.Visited), maps.Clone(s.Dead), maps.Clone(s.Known)
 	c.Unchosen, c.Stepped = maps.Clone(s.Unchosen), maps.Clone(s.Stepped)
+	c.history, c.expect = maps.Clone(s.history), slices.Clone(s.expect)
 	return c
 }

@@ -116,3 +116,86 @@ Regles v1, revisió 1 (`RulesHash` `8f789a8b…4aae5`): cada cicle comença a l'
 - failed / passed · K8 · v1 (desenvolupament, ja vist): T 3 de 30 (sostre de 428 ‰, 27 empats en troballes) i R5 30 de 30. Coincideix amb la diagnosi local del CTO.
 - blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI. Cap dependència nova.
 - not_run · dades reals (`wd-sample-v1`), B3b, Windows i macOS, xarxa. Fora de l'abast.
+
+## Relació saturada i món v3 · encàrrec 06 (CTO21–CTO23) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles v1, revisió 2 (`RulesHash` `72146f94…2cce`): la relació compta a la puntuació fins a `RelSat = 2·RelacióMin` (CTO21), i la diversitat de T es compara amb el mateix nombre de passos (CTO22, opció D). El món de validació és ara `synthetic-v3.json` (SHA-256 `766e35a2…`, `gen-v2.go -v3`, llavor 20261220), amb les àncores Q930001, Q940001 i Q950001. El v2 i el v1 passen a ser de desenvolupament. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall és a [docs/builder/06_relacio_saturada.md](docs/builder/06_relacio_saturada.md).
+
+- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
+- passed · M1 · `go test -race ./...`.
+- failed (informativa) · A9 (`TestPredisposition`, encàrrec 01, fixture v1): Desviar-se arriba més lluny que Aprofundir en **23 de 30** llavors (amb la revisió 1 eren 26). No s'ha ajustat res. Per decisió d'Albert (PR 31), A9 és informativa: no exigeix 25/30, igual que T i R5 al Lab (BUILDER42).
+- passed · M2 · el sostre de la relació: `Rel` 40 i 100 donen la mateixa contribució. Per sota de `RelSat`, és proporcional.
+- passed · M3 · `RelSat` és al desglossament de cada `Score`. `Replay` rebutja un `RelSat` canviat i un total calculat amb el `Rel` cru.
+- passed · M4 · el `tracker` coincideix amb el motor. Les 450 trajectòries de cada món passen `Replay` i `Verificar`.
+- passed · M5 · un diari de la revisió 0 o de la 1 falla amb `RulesRevisionError`, que diu quina revisió és.
+- passed · M6 · capacitat del v3, mesurada en un commit (`acc6831`) anterior a la primera execució del motor sobre el v3, al primer intent:
+  - C-a: 11 conjunts per àncora (cal ≥ 10).
+  - C-b: l'atzar troba en 271, 214 i 238 ‰ dels cicles (cal ≤ 400).
+  - C-c: 14 ‰ (cal ≤ 100).
+  - C-d: 111 ‰ (cal ≥ 100).
+- **failed** · M7 · T sobre el v3 (validació): **0 de 30**. Per mètrica:
+  - troballes: 29 (437 ‰ contra 255 ‰);
+  - relació: 30;
+  - diversitat: 0 (6,83 contra 6,98 grups amb el mateix nombre de passos; 17 empats i 13 derrotes).
+
+  No s'ha ajustat res.
+- passed · M7 · R5 sobre el v3: **30 de 30**. Mitjanes de Jaccard: A–B 0,142, A–A 0,776 i B–B 0,490.
+- M7 · troballes per cicle sobre el v3 (motor / atzar, sobre 90 execucions): 71/21, 31/24, 42/26, 27/24, 21/21, 54/21 i 30/24.
+- failed / passed · M7 · v2 (desenvolupament): T 2 de 30 i R5 30 de 30. v1 (desenvolupament): T 1 de 30 i R5 30 de 30.
+- passed · M8 · L2: dues execucions completes del v3 donen el mateix `results.json` i `report.html`, byte a byte. L8: l'informe continua inert.
+- blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI.
+- not_run · dades reals (`wd-sample-v1`), B3b, Windows i macOS, xarxa.
+
+## Experiència pròpia · B3b (encàrrec 03) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles v2 (`7ea276c7…`) i v2-control (`fbd678aa…`) sobre la v1 revisió 2 (`72146f94…`). Mons dels bessons nous: `twins-v2.json` (SHA-256 `4f69d201…`) i `twins-v2-erm.json` (`ae1099b4…`), generats amb `gen-v2.go -twins [-erm]` i la llavor 20261221, i pujats en un commit (`277e2a1`) anterior a la primera execució del motor sobre aquests mons. Àncores R = Q930001 (illa) i S = Q940001. Paràmetres: Seed 1–30, fases de 20 cicles, pressupost 60, E4 amb 10.000 cicles i cap xarxa. El detall és a [docs/builder/07_experiencia.md](docs/builder/07_experiencia.md).
+
+- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
+- passed · `go test -race ./...`. Al CI, `TestTwins` (el protocol llarg) va sense `-race` en un job `lab` a part, amb un límit de 15 minuts: amb `-race` triga 201 s fins i tot reduït, i el job `verify` (12 minuts) es cancel·lava (proposta del CTO a la PR 35).
+- passed · F1 · el diari de referència v1 es reprodueix byte a byte, sense cap `ajust`. **El diari s'ha regenerat amb el codi de main `3065255` (revisió 2), per decisió d'Albert.**
+- passed · capacitat dels mons dels bessons (`TestCapacityTwins`, només atzar):
+  - normal, R: C-a 11, C-b 257 ‰, C-c 45 ‰;
+  - normal, S: C-a 11, C-b 209 ‰, C-c 21 ‰;
+  - erm, S: igual que al normal;
+  - C-d: 111 ‰ als dos mons.
+
+  S és idèntica als dos fitxers i no toca R.
+- passed · F2 · 30 de 30 parells idèntics.
+- **failed** · F3 · Jaccard A–B a la fase 2: 0,455 amb evolució i 0,823 amb control (passa), i és menor en 30 de 30. Obertura de B > A: **0 de 30** (els dos bessons arriben a la fase 2 amb obertura 4 = `Cap`). No s'ha ajustat res.
+- passed · F4 · 5.844 de 5.844 passos retocats tenen una cadena d'`ajust` vàlida.
+- **failed** · F5 · 10.000 cicles erms dins del `Cap` (obertura 0…4, tenacitat 0) i dels rangs. Retorn a 0 no demostrat: 0 trams de 12 cicles quiets en els 60 cicles a S, i 0 violacions. No s'ha ajustat res.
+- failed · F6 · T amb v2 sobre el v3 (validació): 0 de 30 (troballes 30, relació 30, diversitat 0). R5: 30 de 30. Amb v1 al mateix món: T 0 de 30, R5 30 de 30. v2-control: T 0 de 30, R5 30 de 30. Desenvolupament: v2 T 1/30, v1 T 1/30, R5 30/30 tots dos. A9 amb v2 (informativa): 23 de 30.
+- passed · F7 · `restaura` (a 0 i a un cicle intermedi) i `verify`.
+- passed · F8 · `verify` rebutja els `ajust` manipulats, els que falten, els pesos retocats i els `restaura` a cicles inexistents.
+- passed · F9 · els cicles amb `font_fallida` o `pressupost` no mouen cap tendència ni compten per al repòs.
+- passed · F10 · `FuzzReplay` (20 s en local) i `TestArchitecture`.
+- **Conseqüència (doc 10):** com que F3 i F5 fallen, B5 ha de començar amb `rules` v2-control.
+- blocked · `govulncheck ./...` en local: corre al CI.
+- not_run · dades reals (`wd-sample-v1`), CTO24 i v4, Windows i macOS, xarxa.
+## Diversitat no inferior i món v4 · encàrrec 07 (CTO24, CTO25) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+T amb la regla CTO24: troballes i relació, guanya; diversitat, no inferior, amb un marge d'1 grup (−1000 en ×1000). Regles v1, revisió 2 (`72146f94…2cce`), sense canvis. El món de validació és ara `synthetic-v4.json` (SHA-256 `8ff185f3…`, `gen-v2.go -v4`, llavor 20261223 per decisió d'Albert, en lloc de la 20261221 que fan servir els bessons de B3b), amb les àncores Q930001, Q940001 i Q950001. El v3 passa a ser de desenvolupament. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall és a [docs/builder/08_no_inferioritat.md](docs/builder/08_no_inferioritat.md).
+
+- passed · N1 · `go vet ./...`, el vet de wasm i `go test -race ./...`. Cap dependència nova.
+- passed · N2 · `TestTNonInferiority`: amb atzar − 1000 compleix, amb − 1001 no, i troballes i relació demanen victòria estricta.
+- passed · N3 · el `RulesHash` no canvia.
+- passed · N4 · capacitat del v4, mesurada en un commit (`500d142`) anterior a la primera execució del motor sobre el v4, al primer intent:
+  - C-a: 11 conjunts per àncora;
+  - C-b: 166, 233 i 233 ‰;
+  - C-c: 14 ‰;
+  - C-d: 111 ‰.
+- **passed** · N5 · T sobre el v4 (validació): **30 de 30**. Per mètrica:
+  - troballes: 30 (512 ‰ contra 238 ‰);
+  - relació: 30;
+  - diversitat no inferior: 30 (7,00 contra 6,97 grups; guanya en 3).
+
+  Informatiu, regla anterior («guanya les tres»): 3 de 30.
+- passed · N5 · R5 sobre el v4: **30 de 30**. Mitjanes de Jaccard: A–B 0,164, A–A 0,597 i B–B 0,428.
+- N5 · troballes per cicle sobre el v4 (motor / atzar, sobre 90 execucions): 55/24, 51/14, 65/26, 50/16, 54/27, 27/26 i 21/17.
+- passed / failed · N5 · desenvolupament, amb la regla nova (la regla anterior, entre parèntesis):
+  - v3: T 29 de 30 (0) i R5 30 de 30;
+  - v2: T 30 de 30 (2) i R5 30 de 30;
+  - v1: T **3 de 30, failed** (1) i R5 30 de 30.
+- passed · N6 · L2: dues execucions del v4 donen el mateix `results.json` i `report.html`, byte a byte. L8: l'informe continua inert.
+- blocked · `govulncheck ./...` en local: corre al CI.
+- not_run · dades reals (`wd-sample-v1`), Windows i macOS, xarxa.
