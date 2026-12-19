@@ -13,7 +13,7 @@ type Trajectory struct {
 	DNA     []int    // 9 integers 0–100, copied from the Life when the trajectory starts
 	Seed    uint64   // tie-break seed, a recorded fact (default: DefaultSeed(XenID))
 	Engine  Engine   // engine and rules that wrote the journal
-	Anchors []Anchor // curiosities; an anchor applies from the cycle whose first event has its Seq
+	Anchors []Anchor // curiosities; may be empty until the first one (BUILDER22)
 	Events  []Event  // append only, never rewritten
 }
 
@@ -26,7 +26,7 @@ type Engine struct {
 
 // Anchor is a curiosity resolved to an entity, with who resolved it.
 type Anchor struct {
-	Seq  int    // first event seq the anchor applies to
+	Seq  int    // the anchor applies from the first cycle that opens at or after this seq
 	Text string // literal curiosity, at most 200 characters
 	QID  string
 	By   string // person | curator | engine
@@ -59,6 +59,7 @@ type Event struct {
 	Day    int // supplied by the caller; the domain never reads a clock
 	Cycle  int // 0 for events outside a cycle (feedback, pausa, represa)
 	Kind   string
+	Budget int      `json:",omitempty"` // first event of a cycle: the request budget of the cycle (BUILDER19)
 	From   string   `json:",omitempty"` // QID
 	To     string   `json:",omitempty"` // QID
 	Via    string   `json:",omitempty"` // PID of the whitelisted property used by a pas
@@ -68,6 +69,7 @@ type Event struct {
 	Ties   int      `json:",omitempty"` // candidates sharing the winning total
 	Path   []int    `json:",omitempty"` // troballa: seqs of the pas events from the anchor
 	Obs    []string `json:",omitempty"` // hashes of the observations delivered for this decision, sorted
+	Req    []int    `json:",omitempty"` // requests declared by each Graph call whose observations are in Obs, in order (BUILDER19)
 	Reason string   `json:",omitempty"`
 	Answer string   `json:",omitempty"` // feedback answer
 	Ref    int      `json:",omitempty"` // feedback: seq of the troballa it answers
@@ -137,14 +139,19 @@ type State struct {
 	LastCycle int
 	Next      int  // seq of the next event
 	Complete  bool // Known was rebuilt from a store; required to continue
+	Paused    bool // between a pausa and its represa no cycle opens (BUILDER23)
+	CycleDay  int  // day of the last cycle (0 before the first)
 
 	// Cycle in progress.
 	Open                     bool
 	Day, Cycle, Steps, Backs int
+	Budget, Used             int      // request budget of the cycle and requests recorded so far
 	Pending                  []string // hashes delivered and not yet attached to an event
+	PendingReq               []int    // cost of each call delivered and not yet attached
 	Unchosen                 map[string]Score
 	Stepped                  map[string]bool
 
 	anchors    []Anchor
 	nextAnchor int
+	fresh      bool // the open cycle has no event yet
 }

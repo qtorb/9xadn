@@ -1,6 +1,7 @@
 package fixture_test
 
 import (
+	"context"
 	"os"
 	"strings"
 	"testing"
@@ -52,13 +53,13 @@ func TestObserve(t *testing.T) {
 	for _, q := range load(t).Nodes()[:batch+1] {
 		many = append(many, q)
 	}
-	if obs, req, err := g.Observe(many); err != nil || len(obs) != batch+1 || req != 2 {
+	if obs, req, err := g.Observe(context.Background(), many); err != nil || len(obs) != batch+1 || req != 2 {
 		t.Fatalf("batch of %d: %d obs, %d requests, %v", batch+1, len(obs), req, err)
 	}
-	if _, req, err := g.Observe([]string{"Q5"}); err == nil || req != 1 {
+	if _, req, err := g.Observe(context.Background(), []string{"Q5"}); err == nil || req != 1 {
 		t.Fatalf("missing node: %d requests, %v", req, err)
 	}
-	if _, _, err := g.Observe([]string{"Q901001"}); err == nil {
+	if _, _, err := g.Observe(context.Background(), []string{"Q901001"}); err == nil {
 		t.Fatal("FailOnCall ignored")
 	}
 	if g.Requests != 4 || g.Calls != 3 {
