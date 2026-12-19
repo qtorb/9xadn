@@ -20,6 +20,7 @@ var (
 	ErrInvalidLife   = errors.New("not a valid Life v1")
 	ErrNoExperience  = errors.New("the rules of this Xen have no experience")
 	ErrNoCycle       = errors.New("no closed cycle with that number")
+	ErrNotActivable  = errors.New("the experience can only be activated once, on a v2-control Xen")
 	ErrUnknownRules  = errors.New("unknown rules")
 )
 
@@ -140,6 +141,34 @@ func RestaurarExperiencia(j explore.Journal, c explore.Clock, xenID string, n in
 	return err
 }
 
+// ActivarExperiencia appends an activa_experiencia (CTO29): a v2-control Xen
+// switches to the v2 rules from now on, with the tendencies at 0. It goes only
+// forward and only once; the journal stays append-only.
+func ActivarExperiencia(j explore.Journal, c explore.Clock, xenID string) (err error) {
+	unlock, err := j.Lock(xenID)
+	if err != nil {
+		return err
+	}
+	defer release(unlock, &err)
+	t, store, version, err := j.Load(xenID)
+	if err != nil {
+		return err
+	}
+	s, err := explore.Replay(t, store)
+	if err != nil {
+		return err
+	}
+	if !s.Activable() {
+		return ErrNotActivable
+	}
+	e, err := explore.Activate(s, c.Today())
+	if err != nil {
+		return err
+	}
+	_, err = j.Append(xenID, version, nil, []explore.Event{e}, nil)
+	return err
+}
+
 // release gives the lock back; a failure to release is reported if nothing
 // else failed.
 func release(unlock func() error, err *error) {
@@ -220,7 +249,7 @@ func (e *MismatchError) Error() string {
 // Verificar re-runs every cycle from an empty trajectory, with no source: the
 // observations, the declared costs and the failures all come from what the
 // journal stored (BUILDER25). The result must equal the stored journal byte for
-// byte. Events outside cycles (pausa, represa, feedback, restaura) are the person's and are
+// byte. Events outside cycles (pausa, represa, feedback, restaura, activa_experiencia) are the person's and are
 // carried over, then validated by Replay. It requires a complete store (BUILDER13).
 func Verificar(j explore.Journal, xenID string) (Report, error) {
 	t, store, _, err := j.Load(xenID)

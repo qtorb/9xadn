@@ -464,3 +464,102 @@ func TestChains(t *testing.T) {
 		checkChains(t, c)
 	}
 }
+
+// G4 (CTO29): a v2-control journal, then activa_experiencia, then v2 cycles,
+// replays and round-trips byte for byte; the experience starts at 0 at the
+// activation. It is rejected backwards, twice, inside a cycle and towards
+// other rules. Synthetic fixture.
+func TestActivateExperience(t *testing.T) {
+	tr, store := drive(t, startWith(t, explore.RulesHashV2Control(), 4, anchorA), explore.Store{}, 1, 4)
+	s, err := explore.Replay(tr, store)
+	if err != nil || s.Experienced() || !s.Activable() {
+		t.Fatalf("v2-control before activation: %v", err)
+	}
+	last := tr.Events[len(tr.Events)-1]
+	act, err := explore.Activate(s, last.Day)
+	if err != nil || act.Kind != explore.KindActivate || act.Rules != explore.RulesHashV2() || act.Cycle != 0 {
+		t.Fatalf("activate: %+v %v", act, err)
+	}
+	before := len(tr.Events)
+	tr.Events = append(tr.Events, act)
+	tr, store = drive(t, tr, store, last.Day+1, 8)
+	if count(tr, explore.KindAdjust) == 0 {
+		t.Fatal("no ajust after the activation: the test does not exercise the experience")
+	}
+	for _, e := range tr.Events[:before] {
+		if e.Kind == explore.KindAdjust {
+			t.Fatal("ajust before the activation")
+		}
+	}
+	s, err = explore.Replay(tr, store)
+	if err != nil || !s.Experienced() || s.Activable() {
+		t.Fatalf("after activation: %v", err)
+	}
+	raw, _ := explore.Encode(tr)
+	back, _, err := explore.Parse(raw, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, _ := explore.Encode(back)
+	if !bytes.Equal(raw, again) || tr.Engine.RulesHash != explore.RulesHashV2Control() {
+		t.Fatal("the activated journal does not round-trip, or its header changed")
+	}
+	// The cycles before the activation have no experience to restore.
+	if _, ok := s.History()[1]; ok {
+		t.Fatal("history before the activation")
+	}
+	if _, err := explore.Restore(s, 99, 1); err == nil {
+		t.Fatal("restaura to a cycle before the activation accepted")
+	}
+	// Rejections.
+	n := len(tr.Events)
+	end := tr.Events[n-1]
+	bad := map[string]explore.Trajectory{}
+	twice := tr
+	twice.Events = append(slices.Clone(tr.Events), explore.Event{Seq: n + 1, Day: end.Day, Kind: explore.KindActivate, Rules: explore.RulesHashV2()})
+	bad["twice"] = twice
+	v2tr, v2store := drive(t, startWith(t, explore.RulesHashV2(), 4, anchorA), explore.Store{}, 1, 2)
+	m := len(v2tr.Events)
+	for name, rules := range map[string]string{"from v2": explore.RulesHashV2(), "back to v2-control": explore.RulesHashV2Control()} {
+		x := v2tr
+		x.Events = append(slices.Clone(v2tr.Events), explore.Event{Seq: m + 1, Day: v2tr.Events[m-1].Day, Kind: explore.KindActivate, Rules: rules})
+		if _, err := explore.Replay(x, v2store); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	ctl, ctlStore := drive(t, startWith(t, explore.RulesHashV2Control(), 4, anchorA), explore.Store{}, 1, 2)
+	k := len(ctl.Events)
+	day := ctl.Events[k-1].Day
+	for name, e := range map[string]explore.Event{
+		"towards v1":         {Seq: k + 1, Day: day, Kind: explore.KindActivate, Rules: explore.RulesHash()},
+		"towards v2-control": {Seq: k + 1, Day: day, Kind: explore.KindActivate, Rules: explore.RulesHashV2Control()},
+		"without rules":      {Seq: k + 1, Day: day, Kind: explore.KindActivate},
+		"inside a cycle":     {Seq: k + 1, Day: day, Cycle: ctl.Events[k-1].Cycle, Kind: explore.KindActivate, Rules: explore.RulesHashV2()},
+		"rules on a pausa":   {Seq: k + 1, Day: day, Kind: explore.KindPause, Rules: explore.RulesHashV2()},
+	} {
+		x := ctl
+		x.Events = append(slices.Clone(ctl.Events), e)
+		bad[name] = x
+	}
+	// In the middle of a cycle: insert it between the first two events of cycle 2.
+	mid := ctl
+	i := slices.IndexFunc(ctl.Events, func(e explore.Event) bool { return e.Cycle == 2 })
+	mid.Events = slices.Clone(ctl.Events[:i+1])
+	mid.Events = append(mid.Events, explore.Event{Seq: i + 2, Day: ctl.Events[i].Day, Kind: explore.KindActivate, Rules: explore.RulesHashV2()})
+	bad["in the middle of a cycle"] = mid
+	for name, x := range bad {
+		st := ctlStore
+		if name == "twice" {
+			st = store
+		}
+		if _, err := explore.Replay(x, st); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	v1tr, v1store := drive(t, start(t, 1, anchorA), explore.Store{}, 1, 1)
+	j := len(v1tr.Events)
+	v1tr.Events = append(v1tr.Events, explore.Event{Seq: j + 1, Day: v1tr.Events[j-1].Day, Kind: explore.KindActivate, Rules: explore.RulesHashV2()})
+	if _, err := explore.Replay(v1tr, v1store); err == nil {
+		t.Error("activation of a v1 journal accepted")
+	}
+}

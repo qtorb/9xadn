@@ -67,9 +67,14 @@ func capacity(t *testing.T, world string) {
 // on the normal world for R and S, and on the barren world for S (R is barren
 // by design, so C-a cannot hold there) with C-d. Random baseline only; the
 // engine never runs here. Figures are synthetic.
-func TestCapacityTwins(t *testing.T) {
-	normal, barren := loadFile(t, "twins-v2.json"), loadFile(t, "twins-v2-erm.json")
-	raw, err := os.ReadFile("../../explore/testdata/graph/anchors-twins-v2.json")
+func TestCapacityTwins(t *testing.T) { capacityTwins(t, "v2") }
+
+// G5 (CTO28): the twins validation worlds v3, the same checks.
+func TestCapacityTwinsV3(t *testing.T) { capacityTwins(t, "v3") }
+
+func capacityTwins(t *testing.T, v string) {
+	normal, barren := loadFile(t, "twins-"+v+".json"), loadFile(t, "twins-"+v+"-erm.json")
+	raw, err := os.ReadFile("../../explore/testdata/graph/anchors-twins-" + v + ".json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +95,7 @@ func TestCapacityTwins(t *testing.T) {
 		name    string
 		d       *fixture.Data
 		anchors []string
-	}{{"twins-v2", normal, anchors}, {"twins-v2-erm", barren, anchors[1:]}} {
+	}{{"twins-" + v, normal, anchors}, {"twins-" + v + "-erm", barren, anchors[1:]}} {
 		rep, err := Capacity(context.Background(), w.d, w.anchors)
 		if err != nil {
 			t.Fatal(err)

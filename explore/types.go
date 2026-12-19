@@ -42,8 +42,9 @@ const (
 	KindFeedback = "feedback"
 	KindPause    = "pausa"
 	KindResume   = "represa"
-	KindAdjust   = "ajust"    // rules v2: a tendency moved when a cycle closed (09 §3.1)
-	KindRestore  = "restaura" // rules v2: the person restores the tendencies of a closed cycle (09 §4)
+	KindAdjust   = "ajust"              // rules v2: a tendency moved when a cycle closed (09 §3.1)
+	KindRestore  = "restaura"           // rules v2: the person restores the tendencies of a closed cycle (09 §4)
+	KindActivate = "activa_experiencia" // v2-control → v2: the person turns the experience on (CTO29)
 )
 
 // Axes and signals of an ajust (09 §1.1 and §2.2).
@@ -92,6 +93,7 @@ type Event struct {
 	Delta  int      `json:",omitempty"` // ajust: −1 | +1
 	Signal string   `json:",omitempty"` // ajust: sequera | zona_repetida | troballa_llunyana | atzucac | repos
 	Value  int      `json:",omitempty"` // ajust: the tendency after the change
+	Rules  string   `json:",omitempty"` // activa_experiencia: hash of the rules it switches to (CTO29)
 }
 
 // Score is the integer breakdown of one candidate (02 §3.3).
@@ -178,8 +180,10 @@ type State struct {
 	found      []string // QIDs of the troballes, in order: with the anchors, the base of novelty (CTO19)
 	fresh      bool     // the open cycle has no event yet
 
-	exp       *Experience    // nil without experience (v1, v2-control)
+	exp       *Experience    // nil without experience (v1, v2-control before activa_experiencia)
+	control   bool           // v2-control journal, experience not activated yet (CTO29)
 	quiet     [2]int         // cycles without a signal, per axis, since the last move or signal
+	drought   int            // closed cycles without troballa in a row, neutral ones skipped (CTO26)
 	history   map[int][2]int // closed cycle → tendencies after its ajust
 	expect    []Event        // ajust the closed cycle owes, in order (complete state)
 	adjusting bool           // incomplete state: the last cycle just closed, ajust may follow

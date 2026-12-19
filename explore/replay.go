@@ -147,8 +147,8 @@ func Replay(t Trajectory, store Store) (State, error) {
 			return State{}, invalid("dna")
 		}
 	}
-	if rev, old := priorRules(t.Engine.RulesHash); old {
-		return State{}, RulesRevisionError{Revision: rev}
+	if ver, rev, old := priorRules(t.Engine.RulesHash); old {
+		return State{}, RulesRevisionError{Version: ver, Revision: rev}
 	}
 	rules, engine, known := RulesByHash(t.Engine.RulesHash)
 	if !known || t.Engine.Version != engine || !validLangs(t.Engine.Langs) {
@@ -173,6 +173,8 @@ func Replay(t Trajectory, store Store) (State, error) {
 	}
 	if e := rules.Experiencia; e != nil && e.Enabled {
 		s.exp = e
+	} else if e != nil {
+		s.control = true
 	}
 	for _, e := range t.Events {
 		if err := checkObs(e.Obs); err != nil {
@@ -269,6 +271,9 @@ func apply(s *State, e Event) error {
 	s.adjusting = false
 	if e.Axis != "" || e.Delta != 0 || e.Signal != "" || e.Value != 0 {
 		return invalid("experience fields outside an ajust")
+	}
+	if (e.Rules != "") != (e.Kind == KindActivate) {
+		return invalid("rules hash outside an activa_experiencia")
 	}
 	inCycle := e.Kind == KindStep || e.Kind == KindBack || e.Kind == KindFinding || e.Kind == KindNothing || e.Kind == KindFailure
 	if inCycle {
@@ -372,6 +377,13 @@ func apply(s *State, e Event) error {
 			return invalid("pausa or represa out of order")
 		}
 		s.Paused = e.Kind == KindPause
+	case KindActivate:
+		if !bare || !none || e.Obs != nil {
+			return invalid("activa_experiencia")
+		}
+		if err := applyActivate(s, e); err != nil {
+			return err
+		}
 	case KindRestore:
 		if !bare || e.Path != nil || e.Reason != "" || e.Answer != "" || e.Err != "" || e.Obs != nil {
 			return invalid("restaura")

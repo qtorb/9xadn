@@ -13,7 +13,7 @@ import (
 // reasons is the fixed table of phrases for each signal (09 §3.3): no AI, no
 // text from the journal other than numbers.
 var reasons = map[string]string{
-	explore.SignalDrought:  "el cicle %d s'ha tancat sense troballa (#%d)",
+	explore.SignalDrought:  "el cicle %d ha completat una ratxa de cicles seguits sense troballa (#%d)",
 	explore.SignalRepeated: "el cicle %d ha trobat una cosa massa semblant a una troballa anterior (#%d)",
 	explore.SignalFar:      "el cicle %d ha trobat una cosa gairebé fora de la curiositat (#%d)",
 	explore.SignalDeadEnd:  "el cicle %d ha hagut de tornar enrere fins al límit (#%d)",
@@ -34,6 +34,8 @@ func restoreLine(e explore.Event) string {
 	}
 	return fmt.Sprintf("restaura: l'experiència torna a com estava en tancar el cicle %d", e.Ref)
 }
+
+const activateLine = "activa_experiencia: a partir d'aquí, regles v2 amb l'experiència a zero"
 
 func total(c []explore.Event) int {
 	v := 0
@@ -76,11 +78,15 @@ func showExperience(w, stderr io.Writer, t explore.Trajectory, store explore.Sto
 	if err != nil {
 		return fail(stderr, err)
 	}
-	r, _, _ := explore.RulesByHash(t.Engine.RulesHash)
 	if !s.Experienced() {
-		fmt.Fprintf(w, "Xen %s · regles %s · sense experiència\n", t.XenID, t.Engine.RulesHash[:12])
+		note := ""
+		if s.Activable() {
+			note = " (v2-control: es pot activar amb «experiencia activa»)"
+		}
+		fmt.Fprintf(w, "Xen %s · regles %s · sense experiència%s\n", t.XenID, t.Engine.RulesHash[:12], note)
 		return 0
 	}
+	r := explore.RulesV2() // the same block in v2 and v2-control; an activated journal still names v2-control in its header
 	capacity, rest := explore.Bounds(t.DNA, r.Experiencia)
 	fmt.Fprintf(w, "Xen %s · regles %s · dades sintètiques\n", t.XenID, t.Engine.RulesHash[:12])
 	fmt.Fprintf(w, "obertura %s, tenacitat %s (sostre %d, repòs %d cicles)\n", signed(s.Openness), signed(s.Tenacity), capacity, rest)
@@ -92,6 +98,8 @@ func showExperience(w, stderr io.Writer, t explore.Trajectory, store explore.Sto
 			fmt.Fprintf(w, "#%d dia %d %s\n", e.Seq, e.Day, adjustLine(e))
 		case explore.KindRestore:
 			fmt.Fprintf(w, "#%d dia %d %s\n", e.Seq, e.Day, restoreLine(e))
+		case explore.KindActivate:
+			fmt.Fprintf(w, "#%d dia %d %s\n", e.Seq, e.Day, activateLine)
 		}
 	}
 	cycles := slices.Sorted(maps.Keys(s.History()))

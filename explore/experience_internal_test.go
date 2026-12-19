@@ -75,8 +75,9 @@ func TestExperienceRule(t *testing.T) {
 	for _, dna := range [][9]int{v1().Balanced, v1().Deepen, v1().Drift, {100, 100, 100, 100, 100, 100, 100, 100, 100}, {}} {
 		capacity, rest := Bounds(dna[:], v2(true).Experiencia)
 		l := newLab(t, dna[:])
-		// Drought and dead ends up to the cap, and beyond: never over it.
-		for range 3 * capacity {
+		// Drought and dead ends up to the cap, and beyond: never over it. The
+		// sequera signal fires once every Repòs cycles (CTO26).
+		for range 3 * capacity * rest {
 			l.close(t, drought, Derive(dna[:]).BacksMax)
 			if l.s.Openness > capacity || l.s.Tenacity > capacity {
 				t.Fatalf("over the cap: %d %d", l.s.Openness, l.s.Tenacity)
@@ -143,7 +144,14 @@ func TestExperienceSignals(t *testing.T) {
 	if adj := l.close(t, finding(100), 0, "Qa"); len(adj) != 0 && adj[0].Signal == SignalRepeated {
 		t.Fatalf("a troballa older than 5 counted: %+v", adj)
 	}
-	// Drought ref is the sense_troballa; dead end ref is the last torna.
+	// Drought ref is the sense_troballa; dead end ref is the last torna. The
+	// sequera needs Repòs cycles in a row without troballa (CTO26).
+	_, rest := Bounds(bal[:], l.s.exp)
+	for range rest - 1 {
+		if adj := l.close(t, drought, 0); len(adj) != 0 {
+			t.Fatalf("sequera before Repòs cycles in a row: %+v", adj)
+		}
+	}
 	adj := l.close(t, drought, Derive(bal[:]).BacksMax)
 	if len(adj) != 2 || adj[0].Axis != AxisOpenness || adj[0].Ref != l.s.Next-3 || adj[1].Axis != AxisTenacity || adj[1].Signal != SignalDeadEnd || adj[1].Ref != l.s.first {
 		t.Fatalf("drought + dead end: %+v (next %d)", adj, l.s.Next)
@@ -152,3 +160,85 @@ func TestExperienceSignals(t *testing.T) {
 		t.Fatalf("history %v", h)
 	}
 }
+
+// G2 (CTO26): with Repòs r, the sequera signal fires at the r-th, 2r-th…
+// cycle without troballa in a row; a troballa resets the run, and a neutral
+// cycle neither resets it nor adds to it. For every Repòs from 1 to 5.
+func TestDroughtRuns(t *testing.T) {
+	for _, con := range []int{0, 25, 50, 75, 100} {
+		dna := v1().Balanced
+		dna[TraitRetention] = con
+		_, rest := Bounds(dna[:], v2(true).Experiencia)
+		if rest != 1+con/25 {
+			t.Fatalf("Con %d: Repòs %d", con, rest)
+		}
+		l := newLab(t, dna[:])
+		fired := func(adj []Event) bool {
+			return len(adj) > 0 && adj[0].Signal == SignalDrought
+		}
+		run := 0
+		for i := 1; i <= 3*rest; i++ {
+			adj := l.close(t, drought, 0)
+			run++
+			if fired(adj) != (run%rest == 0) {
+				t.Fatalf("Repòs %d: cycle %d of the run, signal %v", rest, run, fired(adj))
+			}
+			if i == rest-1 || rest == 1 && i == 1 { // a neutral cycle inside the run: it does not count
+				for _, e := range []Event{failure, budget} {
+					if adj := l.close(t, e, 0); len(adj) != 0 {
+						t.Fatalf("Repòs %d: neutral cycle adjusted: %+v", rest, adj)
+					}
+				}
+			}
+		}
+		if l.s.drought != 3*rest {
+			t.Fatalf("Repòs %d: run %d", rest, l.s.drought)
+		}
+		l.fresh(t) // a troballa resets the run
+		if l.s.drought != 0 {
+			t.Fatal("a troballa did not reset the run")
+		}
+		for i := 1; i <= rest; i++ {
+			if adj := l.close(t, drought, 0); fired(adj) != (i == rest) {
+				t.Fatalf("Repòs %d: after a troballa, cycle %d signal %v", rest, i, fired(adj))
+			}
+		}
+	}
+}
+
+// F5a (CTO27, obligatory): for every DNA with Cap 2–6 and Repòs 1–5, from
+// every value of each tendency, quiet cycles bring it back to 0 in at most
+// Cap·Repòs cycles, one step every Repòs cycles, and it stays there.
+func TestReturnAllDNA(t *testing.T) {
+	for _, pla := range []int{0, 25, 50, 75, 100} {
+		for _, con := range []int{0, 25, 50, 75, 100} {
+			dna := v1().Balanced
+			dna[TraitPlasticity], dna[TraitRetention] = pla, con
+			capacity, rest := Bounds(dna[:], v2(true).Experiencia)
+			if capacity != 2+pla/25 || rest != 1+con/25 {
+				t.Fatalf("Pla %d Con %d: Cap %d Repòs %d", pla, con, capacity, rest)
+			}
+			for o := -capacity; o <= capacity; o++ {
+				for ten := 0; ten <= capacity; ten++ {
+					l := newLab(t, dna[:])
+					l.s.Openness, l.s.Tenacity = o, ten
+					steps := max(abs(o), ten) * rest
+					for n := 1; n <= capacity*rest+rest; n++ {
+						l.fresh(t)
+						if n == steps && (l.s.Openness != 0 || l.s.Tenacity != 0) {
+							t.Fatalf("Cap %d Repòs %d from (%d,%d): not at 0 after %d quiet cycles", capacity, rest, o, ten, n)
+						}
+						if n%rest != 0 && n < steps && (l.s.Openness != o-sign(o)*min(abs(o), n/rest) && o != 0) {
+							t.Fatalf("Cap %d Repòs %d from (%d,%d): moved between steps", capacity, rest, o, ten)
+						}
+					}
+					if l.s.Openness != 0 || l.s.Tenacity != 0 || steps > capacity*rest {
+						t.Fatalf("Cap %d Repòs %d from (%d,%d): ends at (%d,%d)", capacity, rest, o, ten, l.s.Openness, l.s.Tenacity)
+					}
+				}
+			}
+		}
+	}
+}
+
+func abs(v int) int { return max(v, -v) }

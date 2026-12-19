@@ -41,6 +41,22 @@ func TestRulesRevisionRejected(t *testing.T) {
 			t.Fatalf("parse of a revision %d journal: %v", rev, err)
 		}
 	}
+	// CTO26: the v2 and v2-control tables of B3b (revision 0, sequera on every
+	// cycle without troballa) are an earlier revision of v2.
+	for _, hash := range []string{
+		"7ea276c7bbe4c46d97e79258b75f8b5a794da851dc0f2b66294bb63af156d246",
+		"fbd678aad54ac6f7b240baa9dce81146a278ab42f82d94fd47176fd1ca3935bd",
+	} {
+		tr, _ := drive(t, startWith(t, explore.RulesHashV2(), 1, anchorA), explore.Store{}, 1, 1)
+		tr.Engine.RulesHash = hash
+		var re explore.RulesRevisionError
+		if _, err := explore.Replay(tr, nil); !errors.As(err, &re) || re.Version != 2 || re.Revision != 0 || !strings.Contains(err.Error(), "CTO26") {
+			t.Fatalf("v2 revision 0 journal: %v", err)
+		}
+	}
+	if r := explore.RulesV2(); r.Experiencia.Revision != 1 || explore.RulesV2Control().Experiencia.Revision != 1 {
+		t.Fatal("v2 is not at revision 1 (CTO26)")
+	}
 	tr, _ := drive(t, start(t, 1, anchorA), explore.Store{}, 1, 1)
 	tr.Engine.RulesHash = strings.Repeat("0", 64)
 	if _, err := explore.Replay(tr, nil); err == nil || errors.As(err, new(explore.RulesRevisionError)) {

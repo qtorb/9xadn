@@ -30,6 +30,8 @@ jobs:
       - run: go run explore/testdata/graph/gen-v2.go -v4 | cmp - explore/testdata/graph/synthetic-v4.json
       - run: go run explore/testdata/graph/gen-v2.go -twins | cmp - explore/testdata/graph/twins-v2.json
       - run: go run explore/testdata/graph/gen-v2.go -twins -erm | cmp - explore/testdata/graph/twins-v2-erm.json
+      - run: go run explore/testdata/graph/gen-v2.go -twins3 | cmp - explore/testdata/graph/twins-v3.json
+      - run: go run explore/testdata/graph/gen-v2.go -twins3 -erm | cmp - explore/testdata/graph/twins-v3-erm.json
       - run: npm ci && npm audit && npm run build
       - run: |
           python3 -m pip install playwright==1.62.0
@@ -45,7 +47,7 @@ jobs:
           GOOS=js GOARCH=wasm govulncheck ./...
   lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
@@ -54,4 +56,5 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - run: go test -run '^TestTwins$' -count=1 -v ./lab/graph
+      # Full Lab without -race (doc 19 §6.5): T, R5 and the twins protocol.
+      - run: go test -count=1 -v ./lab/graph
