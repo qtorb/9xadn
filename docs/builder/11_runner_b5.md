@@ -81,6 +81,8 @@ Quadra amb els passos 1–5 i 7:
 
 ## 5. Decisions (BUILDER105–BUILDER116)
 
+**Aprovades per Albert el 19/12/2026.** La correcció del runbook (secció 4) la fa el CTO en una PR de docs. La millora del bloqueig buit (revisió del CTO a la PR 54) va en una PR pròpia abans del dia 6.
+
 | | Decisió | Per què |
 |---|---|---|
 | BUILDER105 | `cmd/xen-run` arriba a `net`, però només a través d'`adapter/wikidata`. La prova d'arquitectura ho fa complir (abans, la C10 de l'encàrrec 02 no li en deixava gens) | `tick` ha de llegir Wikidata (encàrrec 10 §3.1) |
