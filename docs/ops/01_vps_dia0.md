@@ -459,7 +459,7 @@ Són les portes que se salten tot l'anterior (doc 21: F7, A7, A8).
    sudo -u xen xen-run neix --data /var/lib/xen --name "NOM" --rules v2
    ```
 
-   Escriu l'identificador del Xen i l'ADN que li ha tocat. El `life.json` queda a `/var/lib/xen/<identificador>/` i viatja amb la còpia diària; el primer dia, desa'n també una còpia a part (per exemple, al gestor de contrasenyes). Afegeix `XEN_ID=<identificador>` a `/etc/xen-run/xen-run.env` (`sudo nano /etc/xen-run/xen-run.env`) i ancora la teva curiositat:
+   Escriu l'identificador del Xen i l'ADN que li ha tocat. Si respon `exists` i a `/var/lib/xen` no hi ha cap Xen, vol dir que un `neix` anterior es va tallar abans d'acabar, i l'ADN no es va arribar a ensenyar. En aquest cas, esborra la carpeta `/var/lib/xen/.neix` (`sudo rm -r /var/lib/xen/.neix`) i torna-ho a fer. El `life.json` queda a `/var/lib/xen/<identificador>/` i viatja amb la còpia diària; el primer dia, desa'n també una còpia a part (per exemple, al gestor de contrasenyes). Afegeix `XEN_ID=<identificador>` a `/etc/xen-run/xen-run.env` (`sudo nano /etc/xen-run/xen-run.env`) i ancora la teva curiositat:
 
    ```bash
    sudo -u xen xen-run anchor --data /var/lib/xen --xen <identificador> --qid Q… --text "…"
