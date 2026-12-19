@@ -453,13 +453,13 @@ Són les portes que se salten tot l'anterior (doc 21: F7, A7, A8).
 3. Instal·lar-ho amb `sudo sh deploy/install.sh ./xen-run <SHA-256>`. Si el SHA-256 no coincideix, no instal·la res. Fa servir `XEN_DATA` d'`/etc/xen-run/xen-run.env`, posa `ReadWritePaths` igual i **no** activa el temporitzador.
 4. Comprovar que `systemd-analyze security xen.service` dona ≤ 2,0 (`install.sh` ja ho ensenya).
 5. El `User-Agent` (https://qtorb.com) i la llista blanca de hosts els porta el programa (B4): no cal tocar res.
-6. Crear el Xen amb regles v2 i el dia UTC en número. El fitxer Life l'ha de poder llegir l'usuari `xen`:
+6. Fer néixer el Xen (CTO39). L'ADN es sorteja sol, no es tria i no es torna a sortejar. Posa-hi el nom que vulguis:
 
    ```bash
-   sudo -u xen xen-run new --data /var/lib/xen --life /var/lib/xen/life.json --rules v2 --day $(( $(date -u +%s) / 86400 ))
+   sudo -u xen xen-run neix --data /var/lib/xen --name "NOM" --rules v2
    ```
 
-   Apunta't l'identificador que torna, afegeix `XEN_ID=<identificador>` a `/etc/xen-run/xen-run.env` (`sudo nano /etc/xen-run/xen-run.env`) i ancora la teva curiositat:
+   Escriu l'identificador del Xen i l'ADN que li ha tocat. El `life.json` queda a `/var/lib/xen/<identificador>/` i viatja amb la còpia diària; el primer dia, desa'n també una còpia a part (per exemple, al gestor de contrasenyes). Afegeix `XEN_ID=<identificador>` a `/etc/xen-run/xen-run.env` (`sudo nano /etc/xen-run/xen-run.env`) i ancora la teva curiositat:
 
    ```bash
    sudo -u xen xen-run anchor --data /var/lib/xen --xen <identificador> --qid Q… --text "…"

@@ -1,6 +1,6 @@
 # 23 · D'on surt el Life del Xen del dia 6 · naixement de laboratori (CTO39)
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**. Albert ha de decidir la CTO39. Afecta la PR 54 (B5) **abans de fusionar-la**, perquè toca el format del diari, que es congela (CTO13).
+19/12/2026 · CTO (Claude) · Estat: **aprovat**. Albert va aprovar la CTO39 el 19/12/2026, tal com és aquí. Afecta la PR 54 (B5) **abans de fusionar-la**, perquè toca el format del diari, que es congela (CTO13).
 
 ## 1. Què hi ha avui
 
@@ -49,6 +49,6 @@
    - no hi ha cap opció que deixi donar l'ADN.
 3. `xen-run new` posa `Birth: "life"`.
 4. Vectors CTO13 regenerats amb `Birth` i SHA-256 nous, en el mateix commit.
-5. Runbook §10, pas 6: `neix` en lloc de `new` (ho faig jo a la PR 55 quan Albert ho aprovi).
+5. Runbook §10, pas 6: `neix` en lloc de `new` (fet a la PR 55).
 
 Decisions a partir de BUILDER117.
