@@ -264,7 +264,7 @@ Es construeix sobre B4 (PR 53). Cap petició real ni cap instal·lació en un VP
 - not_run · `install.sh` i les unitats en un VPS real amb `systemd`: es fa el dia 6 (runbook §10).
 - not_run · Windows i macOS; fora de Linux, un bloqueig no es trenca mai.
 
-## Naixement de laboratori · CTO39 (PR 54) · Linux x86_64, Go 1.26.12 · ADN sortejat en carpetes temporals
+## Naixement de laboratori · CTO39 (PR pròpia després de la 54) · Linux x86_64, Go 1.26.12 · ADN sortejat en carpetes temporals
 
 El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7 (BUILDER117–128).
 
@@ -278,5 +278,5 @@ El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7
 - passed · `new` posa `Birth = life`. `show` i `show --experiencia` mostren el naixement (`TestNewBirthLife`, `TestNeix`).
 - passed · Vectors CTO13 regenerats en el mateix commit: l'única diferència és `"Birth":"life"`. A `v1-b2.json` només s'hi ha afegit el camp, i `TestV1Unchanged` el reprodueix byte a byte.
 - passed · `go vet ./...`, el vet de wasm, `go test -race -skip '^TestTwins$' ./...`, el fuzz de `explore.Parse` (5 s) i `go test ./...` amb el Lab.
-- not_run · `neix` al VPS real: es fa el dia 6, al pas 6 del runbook (PR 55).
+- not_run · `neix` al VPS real: es fa el dia 6, al pas 6 del runbook.
 

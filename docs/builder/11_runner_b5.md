@@ -105,7 +105,7 @@ Quadra amb els passos 1–5 i 7:
 
 ## 7. Naixement de laboratori (CTO39, BUILDER117–BUILDER128)
 
-Albert va aprovar la CTO39 el 19/12/2026 ([docs/tech/23](../tech/23_naixement_laboratori.md), a la PR 55), i s'ha d'incloure en aquesta PR abans de fusionar-la, perquè canvia el format del diari.
+Albert va aprovar la CTO39 el 19/12/2026 ([docs/tech/23](../tech/23_naixement_laboratori.md)). Havia d'entrar a la PR 54, però aquella PR es va fusionar abans que hi arribés aquest commit. Per això va en una PR pròpia des de `main`, que s'ha de fusionar abans del dia 6: canvia el format del diari, i el Xen real ha de néixer amb `neix` i amb aquest format.
 
 **Què fa:**
 
