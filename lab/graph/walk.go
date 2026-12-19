@@ -1,0 +1,373 @@
+package graph
+
+import (
+	"cmp"
+	"context"
+	"maps"
+	"math/rand/v2"
+	"slices"
+
+	"github.com/qtorb/9xadn/adapter/fixture"
+	"github.com/qtorb/9xadn/explore"
+)
+
+// Move is one step of a walk, with the score the engine's formula gives it.
+type Move struct {
+	From, To, Via string
+	Dir           int8
+	Group         string
+	Score         explore.Score
+}
+
+// CycleRec is what the metrics read from one cycle, for the engine and for
+// the random walk alike.
+type CycleRec struct {
+	Cycle    int
+	Anchor   string
+	Moves    []Move
+	Found    bool  // the last move met the troballa condition
+	Dists    []int // distance to the anchor after each move or step back
+	Requests int
+}
+
+// hop is one node of the tracked path.
+type hop struct{ q, via string }
+
+// tracker follows a path with the engine's own bookkeeping (path, visited,
+// abandoned) and evaluates moves with the engine's formulas, read from the
+// exported rule table. It lives in the Lab so that the engine is not changed;
+// TestTrackerMatchesEngine checks that it gives the engine's exact scores and
+// troballa decisions.
+type tracker struct {
+	r       explore.Rules
+	p       explore.Params
+	langs   []string
+	known   func(string) (explore.Observation, bool)
+	anchor  string
+	path    []hop
+	visited map[string]bool
+	dead    map[string]bool
+}
+
+func newTracker(dna []int, known func(string) (explore.Observation, bool)) *tracker {
+	r := explore.RulesV1()
+	return &tracker{r: r, p: explore.Derive(dna), langs: r.Langs, known: known, visited: map[string]bool{}, dead: map[string]bool{}}
+}
+
+// setAnchor starts a path at a new anchor; visited and abandoned nodes stay,
+// as in the engine.
+func (k *tracker) setAnchor(q string) {
+	k.anchor = q
+	k.path = []hop{{q: q}}
+	k.visited[q] = true
+}
+
+func (k *tracker) top() string { return k.path[len(k.path)-1].q }
+
+func (k *tracker) onPath(q string) bool {
+	return slices.ContainsFunc(k.path, func(h hop) bool { return h.q == q })
+}
+
+func (k *tracker) property(pid string) (explore.Property, bool) {
+	i := slices.IndexFunc(k.r.Properties, func(p explore.Property) bool { return p.PID == pid })
+	if i < 0 {
+		return explore.Property{}, false
+	}
+	return k.r.Properties[i], true
+}
+
+// prefilter is the engine's veto before reading a target.
+func (k *tracker) prefilter(cur, q string) bool {
+	return q != cur && !k.onPath(q) && !k.dead[q] && !slices.Contains(k.r.Hubs, q) && !slices.Contains(k.r.Banned, q)
+}
+
+// targets are the QIDs that must be known to list the candidates of cur.
+func (k *tracker) targets(cur explore.Observation) []string {
+	var out []string
+	for _, e := range cur.Edges {
+		if _, ok := k.property(e.P); ok && k.prefilter(cur.QID, e.Q) {
+			out = append(out, e.Q)
+		}
+	}
+	for _, q := range cur.In {
+		if k.prefilter(cur.QID, q) {
+			out = append(out, q)
+		}
+	}
+	return out
+}
+
+// gate is the engine's quality gate on a read candidate.
+func (k *tracker) gate(o explore.Observation) bool {
+	label := slices.ContainsFunc(k.langs, func(l string) bool { return o.Label[l] != "" })
+	banned := slices.ContainsFunc(o.Classes, func(c string) bool { return slices.Contains(k.r.Banned, c) })
+	return label && o.InDegree <= k.r.CapGrau && !banned
+}
+
+// candidates lists the moves out of the current node that pass the gate, by
+// edge (target, property, direction), as the engine does.
+func (k *tracker) candidates() []Move {
+	cur, _ := k.known(k.top())
+	type key struct {
+		q, pid string
+		dir    int8
+	}
+	seen := map[key]bool{}
+	var out []Move
+	add := func(q, pid string, dir int8) {
+		prop, ok := k.property(pid)
+		if !ok || seen[key{q, pid, dir}] {
+			return
+		}
+		seen[key{q, pid, dir}] = true
+		o, ok := k.known(q)
+		if !ok || !k.gate(o) {
+			return
+		}
+		out = append(out, Move{From: cur.QID, To: q, Via: pid, Dir: dir, Group: prop.Group, Score: k.score(o, prop)})
+	}
+	for _, e := range cur.Edges {
+		if k.prefilter(cur.QID, e.Q) {
+			add(e.Q, e.P, 1)
+		}
+	}
+	for _, q := range cur.In {
+		if !k.prefilter(cur.QID, q) {
+			continue
+		}
+		if src, ok := k.known(q); ok {
+			for _, e := range src.Edges {
+				if e.Q == cur.QID {
+					add(q, e.P, -1)
+				}
+			}
+		}
+	}
+	return out
+}
+
+func jaccard(a, b []string) int {
+	a, b = uniq(a), uniq(b)
+	inter := 0
+	for _, x := range a {
+		if slices.Contains(b, x) {
+			inter++
+		}
+	}
+	return explore.Scale * inter / max(1, len(a)+len(b)-inter)
+}
+
+func uniq(list []string) []string {
+	out := slices.Clone(list)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// score is the engine's formula (02 §3.3) for moving to o by prop.
+func (k *tracker) score(o explore.Observation, prop explore.Property) explore.Score {
+	p := k.p
+	anchor, _ := k.known(k.anchor)
+	cur, _ := k.known(k.top())
+	sc := explore.Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub}
+	sc.Rel = jaccard(o.Classes, anchor.Classes)
+	if !k.visited[o.QID] {
+		near := 0
+		for v := range k.visited {
+			vo, _ := k.known(v)
+			near = max(near, jaccard(o.Classes, vo.Classes))
+		}
+		sc.Nov = explore.Scale - near
+	}
+	sc.Str = prop.Weight
+	if slices.ContainsFunc(o.Classes, func(c string) bool { return slices.Contains(cur.Classes, c) }) {
+		sc.Cont = explore.Scale
+	}
+	steps := k.path[1:]
+	for _, h := range steps[max(0, len(steps)-k.r.RepWindow):] {
+		if q, _ := k.property(h.via); q.Group == prop.Group {
+			sc.Rep += k.r.RepUnit
+		}
+	}
+	sc.Rep = min(explore.Scale, sc.Rep)
+	sc.Hub = min(explore.Scale, explore.Scale*o.InDegree/k.r.CapGrau)
+	sc.Total = sc.Sum()
+	return sc
+}
+
+// move applies m and says whether the node reached meets the troballa
+// condition of the rules (depth, thresholds, description and article).
+func (k *tracker) move(m Move) bool {
+	k.path = append(k.path, hop{q: m.To, via: m.Via})
+	k.visited[m.To] = true
+	o, _ := k.known(m.To)
+	desc := slices.ContainsFunc(k.langs, func(l string) bool { return o.Desc[l] != "" })
+	link := slices.ContainsFunc(k.langs, func(l string) bool { return o.Sitelinks[l+"wiki"] != "" })
+	return len(k.path)-1 >= k.r.DistMin && m.Score.Total >= k.p.FindMin && m.Score.Nov >= k.p.NovMin && m.Score.Rel >= k.p.RelMin && desc && link
+}
+
+// back abandons the top of the path and returns to node index i.
+func (k *tracker) back(i int) {
+	k.dead[k.top()] = true
+	k.path = k.path[:i+1]
+}
+
+// EngineCycles reads the cycles of an engine trajectory with the tracker. It
+// fails if the tracker does not give the engine's exact scores, so that the
+// metrics of the engine and of the random walk come from the same formula.
+func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error) {
+	known := map[string]explore.Observation{}
+	for _, o := range store {
+		known[o.QID] = o
+	}
+	k := newTracker(t.DNA, func(q string) (explore.Observation, bool) { o, ok := known[q]; return o, ok })
+	var out []CycleRec
+	anchor := 0
+	for _, e := range t.Events {
+		if e.Cycle == 0 {
+			continue
+		}
+		if len(out) == 0 || out[len(out)-1].Cycle != e.Cycle {
+			if anchor < len(t.Anchors) && t.Anchors[anchor].Seq <= e.Seq {
+				k.setAnchor(t.Anchors[anchor].QID)
+				anchor++
+			}
+			out = append(out, CycleRec{Cycle: e.Cycle, Anchor: k.anchor})
+		}
+		c := &out[len(out)-1]
+		for _, r := range e.Req {
+			c.Requests += r
+		}
+		switch e.Kind {
+		case explore.KindStep:
+			prop, _ := k.property(e.Via)
+			o := known[e.To]
+			m := Move{From: e.From, To: e.To, Via: e.Via, Dir: e.Dir, Group: prop.Group, Score: k.score(o, prop)}
+			if e.Score == nil || m.Score != *e.Score {
+				return nil, errTracker(e.Seq)
+			}
+			c.Moves = append(c.Moves, m)
+			c.Found = k.move(m)
+			c.Dists = append(c.Dists, len(k.path)-1)
+		case explore.KindBack:
+			i := slices.IndexFunc(k.path, func(h hop) bool { return h.q == e.To })
+			if i < 0 {
+				return nil, errTracker(e.Seq)
+			}
+			k.back(i)
+			c.Dists = append(c.Dists, len(k.path)-1)
+		case explore.KindFinding:
+			if !c.Found {
+				return nil, errTracker(e.Seq)
+			}
+		}
+	}
+	// A cycle whose last move met the condition must have ended in a troballa, and vice versa.
+	for _, e := range t.Events {
+		if e.Kind == explore.KindNothing || e.Kind == explore.KindFailure {
+			for i := range out {
+				if out[i].Cycle == e.Cycle && out[i].Found {
+					return nil, errTracker(e.Seq)
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
+type trackerError int
+
+func (e trackerError) Error() string { return "lab: tracker disagrees with the engine" }
+func errTracker(seq int) error       { return trackerError(seq) }
+
+// RandomRun is the random baseline (encàrrec 04 §2): a uniform walk over the
+// same whitelisted edges, with the same gate, the same steps and backs per
+// cycle, the same request budget and cost per call, and PCG seeded with the
+// spec's Seed. It records what it does as CycleRec, never as a Trajectory.
+func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
+	if err := s.check(); err != nil {
+		return nil, err
+	}
+	r := explore.RulesV1()
+	known := map[string]explore.Observation{}
+	k := newTracker(s.DNA, func(q string) (explore.Observation, bool) { o, ok := known[q]; return o, ok })
+	rng := rand.New(rand.NewPCG(s.Seed, 0x6c6162)) // "lab"
+	var out []CycleRec
+	next := 0
+	for c := 1; c <= s.Cycles; c++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if d, ok := s.opens(c); ok {
+			if err := unchanged(d, slices.Collect(maps.Values(known))); err != nil {
+				return nil, err
+			}
+		}
+		if next < len(s.Anchors) && s.Anchors[next].From == c {
+			k.setAnchor(s.Anchors[next].QID)
+			next++
+		}
+		g := &fixture.Graph{D: s.worldAt(c)}
+		rec := CycleRec{Cycle: c, Anchor: k.anchor}
+		used := 0
+		// read fetches unknown QIDs in batches; false means the budget or the source stopped the cycle.
+		read := func(qs []string) bool {
+			var need []string
+			for _, q := range qs {
+				if _, ok := known[q]; !ok && !slices.Contains(need, q) {
+					need = append(need, q)
+				}
+			}
+			slices.SortFunc(need, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+			for len(need) > 0 {
+				if used+r.CallMax > s.Budget {
+					return false
+				}
+				ask := need[:min(len(need), r.BatchMax)]
+				obs, req, err := g.Observe(ctx, ask)
+				used += max(0, req)
+				rec.Requests += max(0, req)
+				if err != nil || len(obs) != len(ask) {
+					return false
+				}
+				for _, o := range obs {
+					known[o.QID] = o
+				}
+				need = need[len(ask):]
+			}
+			return true
+		}
+		steps, backs := 0, 0
+		for steps < k.p.StepsMax {
+			if !read([]string{k.anchor, k.top()}) {
+				break
+			}
+			cur := known[k.top()]
+			if !read(k.targets(cur)) {
+				break
+			}
+			cands := k.candidates()
+			if len(cands) == 0 {
+				if backs >= k.p.BacksMax || len(k.path) == 1 {
+					break
+				}
+				k.back(len(k.path) - 2)
+				backs++
+				rec.Dists = append(rec.Dists, len(k.path)-1)
+				continue
+			}
+			slices.SortFunc(cands, func(a, b Move) int {
+				return cmp.Or(cmp.Compare(len(a.To), len(b.To)), cmp.Compare(a.To, b.To), cmp.Compare(a.Via, b.Via), cmp.Compare(a.Dir, b.Dir))
+			})
+			m := cands[rng.IntN(len(cands))]
+			rec.Moves = append(rec.Moves, m)
+			rec.Found = k.move(m)
+			rec.Dists = append(rec.Dists, len(k.path)-1)
+			steps++
+			if rec.Found {
+				break
+			}
+		}
+		out = append(out, rec)
+	}
+	return out, nil
+}
