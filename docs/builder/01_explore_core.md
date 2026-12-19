@@ -2,7 +2,7 @@
 
 18/12/2026 · 9xADN_Builder1 · Encàrrec: [docs/tech/05](../tech/05_encarrec_builder_01.md) · Disseny: [docs/tech/02](../tech/02_motor_exploracio.md) §2–5.
 
-Decisions aprovades per Albert que s'apliquen a aquest increment: **CTO1** (Wikidata com a graf, Wikipedia com a pàgina) i **CTO5** (`core` v1 congelat i `explore` nou al costat). Entenc que CTO1–CTO9 són les D15–D23 del document 03, renumerades per rols de la mateixa manera que la D16 de marca ara és MARCA1. Si l'equivalència no és aquesta, cal corregir-la.
+Decisions aprovades per Albert que s'apliquen a aquest increment: **CTO1** (Wikidata com a graf, Wikipedia com a pàgina) i **CTO5** (`core` v1 congelat i `explore` nou al costat). Numeració per rols (confirmada per Albert el 19/12/2026): les decisions del CTO són CTOn (les antigues D15–D23 del document 03 són CTO1–CTO9) i les del Builder són BUILDERn.
 
 Totes les xifres d'aquest document són **sintètiques**. Demostren capacitat tècnica (T) sobre un graf fet a mà, no valor per a persones (V).
 
@@ -32,7 +32,7 @@ El nucli no importa `os`, `net`, `time` ni cap paquet de fora de la biblioteca e
 | BUILDER6 | La novetat i la memòria cau de les observacions són locals a cada cicle. Entre cicles només es conserva el diari | Si `State` depengués de les observacions, `Parse` no el podria reconstruir sense el magatzem de la CTO4. Com que els cicles són igual de llargs en tots dos casos, A3 es compleix byte a byte |
 | BUILDER7 | Relació = classes directes compartides amb l'àncora (sense profunditat 2) | Amb profunditat 2 caldria consultar les classes de les classes, i això gasta pressupost. Es pot afegir com a regla v2 |
 | BUILDER8 | La llavor de l'encàrrec és el `XenID`. El desempat fa servir PCG(SHA-256(XenID)[0:8], seq). A les proves, cada llavor *n* genera un UUID v4 fix | Ho diu el 02 §3.3. A A9, la llavor també tria l'àncora dins de la regió A (vegeu els riscos) |
-| BUILDER9 | Per ajustar la v1 he passat `RelUnit` de 50 a 34 i `NovPenalty` de 40 a 30 | Amb 50, compartir només la classe genèrica de la regió ja superava el llindar de relació (40). Llavors qualsevol node de la regió era una troballa a distància 2, i A9 donava 19 de 30. Amb 34 cal compartir una classe específica. **Risc:** l'ajust s'ha fet sobre el meu propi fixture. S'ha de tornar a validar amb dades reals (CTO2) |
+| BUILDER9 · **provisional** (19/12/2026, Albert) | Per ajustar la v1 he passat `RelUnit` de 50 a 34 i `NovPenalty` de 40 a 30 | Amb 50, compartir només la classe genèrica de la regió ja superava el llindar de relació (40). Llavors qualsevol node de la regió era una troballa a distància 2, i A9 donava 19 de 30. Amb 34 cal compartir una classe específica. **Risc de calibratge circular:** he fet el fixture i també he ajustat els valors fins que A9 ha passat, de manera que el 30/30 no demostra res fora d'aquest graf. Els valors no es poden donar per bons fins que es tornin a validar amb dades reals (CTO2) |
 | BUILDER10 | El graf «fet a mà» el produeix un generador determinista amb regles escrites a mà (`gen.go`), no cap extracció. Els nodes tenen QID ficticis `Q900000+`. Els únics QID reals que apareixen són els vetats (Q5, Q6256, Q4167410, Q13406463), i només com a referència: el fixture no els serveix | Amb ~300 nodes, editar el fitxer a mà provocaria errors. El CI regenera el fitxer i comprova que és idèntic |
 | BUILDER11 | Al CI, el fuzz fa servir `-fuzzminimizetime 50x` | Amb el valor per defecte (60 s), la minimització d'entrades grans deixava `FuzzParse` en ~200 execucions en 5 s. Ara en fa ~375.000 |
 
@@ -94,7 +94,7 @@ Dada per a la CTO9: en 900 cicles amb pressupost 200, les consultes per cicle te
 
 ## Riscos i límits
 
-- **BUILDER9:** la v1 està calibrada sobre un fixture sintètic que he fet jo mateix. A9 és una prova de sanitat circular, no l'experiment E3.
+- **BUILDER9 (provisional):** `RelUnit` 34 i `NovPenalty` 30 estan calibrats sobre un fixture sintètic que he fet jo mateix, i A9 és circular: valida els valors amb el mateix graf amb què els he ajustat. No és l'experiment E3. Abans de la primera execució amb dades reals cal recalibrar-los o confirmar-los, i si canvien, el `RulesHash` canvia i els diaris v1 deixen de ser vàlids.
 - **Llavors:** amb una àncora fixa gairebé no hi ha empats, i les 30 llavors donen el mateix recorregut. Per això, a A9 la llavor també tria l'àncora.
 - **Mida del diari:** `Obs` desa el hash de totes les observacions avaluades a cada pas. Un any de cicles hauria de cabre en 4 MB, però no ho he mesurat amb dades reals.
 - **govulncheck** no s'ha pogut executar en local, perquè la xarxa de l'entorn bloqueja `vuln.go.dev`. Ha passat al CI de la PR 16.

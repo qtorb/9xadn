@@ -104,8 +104,8 @@ var v1 = Rules{
 	FindDist:   2,
 	FindNov:    40,
 	FindRel:    Weight{Base: 30, Trait: TraitPrudence, Div: 5},
-	RelUnit:    34,
-	NovPenalty: 30,
+	RelUnit:    34, // BUILDER9, provisional: calibrated on the synthetic fixture only
+	NovPenalty: 30, // BUILDER9, provisional
 	NovVisited: 0,
 	RepUnit:    25,
 	WRel:       Weight{Base: 1, Trait: TraitSpecialization, Div: 10},
