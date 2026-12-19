@@ -76,7 +76,7 @@
 | G1 | `go vet`, `-race` i `lab` dins dels límits; cap dependència nova | **passed** (en local) | `verify` en 3 min 37 s (límit de 12) i `lab` en 527 s (límit de 25 min). `go.mod` igual. Al CI es confirma a la PR |
 | G2 | Regressió sintètica amb les regles noves, sense feedback | **passed** | v4: T 30/30 i R5 30/30 amb v1, v2 i v2-control. twins-v3: F2, F3, F4, F5 i F7 passed. Xifra per xifra igual que la PR 42 |
 | G3 | Cap crida declara més de `CallMax`; el client en refusa més; un cicle real gravat ≤ 60 | **passed** (prova) · **blocked** (real) | `TestCallMax` i el control del cicle a `app`. Màxim per cicle en una gravació falsa: 32. El valor real surt a la línia `mostra:` de `xen-record` |
-| G4 | Criteri d'adaptació en verd i `Pref` al desglossament de `show` | **informatiu** | `Pref` a `show`: passed (`TestPreferenceInShow`). Adaptació al v4: el grup baixa en **20 de 30** llavors; no s'exigeix el 25 de 30 (fila G4-info del registre, PR 55). Sense feedback, tots els `Pref` són 0 |
+| G4 | Criteri d'adaptació en verd i `Pref` al desglossament de `show` | **failed (informatiu)** | `Pref` a `show`: passed (`TestPreferenceInShow`). Adaptació al v4: el grup baixa en **20 de 30** llavors; no s'exigeix el 25 de 30 (fila G4-info del registre, PR 55). Sense feedback, tots els `Pref` són 0 |
 | G5 | Llista blanca de hosts (també per redirecció) i `User-Agent`, amb proves | **passed** | `TestAllowed`, `TestNoOtherHost` (també redirecció), `TestHeaders` |
 | G6 | CTO36: T per àncora sobre `wd-sample-v1`, amb l'alarma | **blocked** | Falta la gravació al VPS. L'eina és a punt i provada (`TestRealT`, `TestSample`, `TestRecord`) |
 
