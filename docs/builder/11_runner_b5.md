@@ -145,3 +145,13 @@ Albert va aprovar la CTO39 el 19/12/2026 ([docs/tech/23](../tech/23_naixement_la
 
 - Un `new` que s'executi mentre un `neix` és a mitges, a la mateixa carpeta, hi pot deixar dos Xens. El runbook fa servir només `neix`, una sola vegada i a mà.
 - `.neix` pot quedar-hi després d'un tall de corrent: llavors cal esborrar-lo a mà (BUILDER122).
+
+## 8. Annex · bloqueig sense finestra buida (BUILDER129)
+
+Ho va demanar el CTO a la revisió de la PR 54, i Albert ho va encarregar el 19/12/2026 perquè fos a `main` abans del dia 6. **Aprovada per Albert el 19/12/2026.**
+
+- **Abans:** el bloqueig es creava buit (`O_EXCL`) i el contingut s'hi escrivia després. Un procés que morís just entre totes dues coses deixava un bloqueig buit, que no es trenca mai (BUILDER30), i el Xen perdia dies fins que algú l'esborrava a mà.
+- **Ara:** el contingut s'escriu primer a un fitxer temporal amb nom aleatori (`lock.<hex>.tmp`, amb `fsync`), i després se'n fa un enllaç dur a `lock`. L'enllaç falla si `lock` ja existeix, igual que `O_EXCL`. Finalment s'esborra el temporal.
+  - Un procés que mor abans de l'enllaç no deixa cap bloqueig. Com a molt queda un fitxer temporal petit, que només porta el PID, la màquina i l'hora d'inici, i que no llegeix ningú.
+  - Un bloqueig buit d'abans d'aquest canvi continua sense trencar-se (`busy`).
+- **Prova:** `TestLockNeverEmpty`. Simula una mort entre l'escriptura i l'enllaç, comprova que no queda cap bloqueig, que el cicle següent funciona i que no queda cap temporal. També comprova que un segon escriptor rep `busy` i que el bloqueig del primer queda intacte.

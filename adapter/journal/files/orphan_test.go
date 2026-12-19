@@ -129,3 +129,50 @@ func TestLockOwner(t *testing.T) {
 		t.Fatalf("lock content %s", raw)
 	}
 }
+
+// A process that dies after writing its lock but before placing it leaves no
+// lock at all, never an empty one that could not be broken (review of the
+// CTO, PR 54); the next writer takes the Xen at once.
+func TestLockNeverEmpty(t *testing.T) {
+	dir := t.TempDir()
+	build(t, dir, 1)
+	j := open(t, dir)
+	j.beforeLink = func() error { return errors.New("mort simulada") }
+	if _, err := j.Lock(xen); err == nil {
+		t.Fatal("lock taken past a crash")
+	}
+	if _, err := os.Lstat(filepath.Join(dir, xen, lockFile)); !os.IsNotExist(err) {
+		t.Fatal("a crash before the link left a lock")
+	}
+	j.beforeLink = nil
+	if _, err := app.ExecutarCicle(context.Background(), j, graph(t), fixed.Clock(2), xen, budget); err != nil {
+		t.Fatalf("the cycle after the crash: %v", err)
+	}
+	// Nothing temporary is left in the Xen's folder.
+	entries, err := os.ReadDir(filepath.Join(dir, xen))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if filepath.Ext(e.Name()) == tmpSuffix {
+			t.Fatalf("temporary file left: %s", e.Name())
+		}
+	}
+	// Two writers: the second gets busy, and the first lock is intact.
+	other := open(t, dir)
+	unlock, err := j.Lock(xen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(filepath.Join(dir, xen, lockFile))
+	if _, err := other.Lock(xen); !errors.Is(err, explore.ErrBusy) {
+		t.Fatalf("second writer: %v", err)
+	}
+	after, _ := os.ReadFile(filepath.Join(dir, xen, lockFile))
+	if len(before) == 0 || string(after) != string(before) {
+		t.Fatal("the lock was empty or changed")
+	}
+	if err := unlock(); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -280,3 +280,6 @@ El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7
 - passed · `go vet ./...`, el vet de wasm, `go test -race -skip '^TestTwins$' ./...`, el fuzz de `explore.Parse` (5 s) i `go test ./...` amb el Lab.
 - not_run · `neix` al VPS real: es fa el dia 6, al pas 6 del runbook.
 
+## Bloqueig sense finestra buida · BUILDER129 (revisió del CTO a la PR 54) · Linux x86_64, Go 1.26.12
+
+- passed · `TestLockNeverEmpty`: una mort entre l'escriptura del bloqueig i l'enllaç dur no deixa cap bloqueig ni cap fitxer temporal, i el cicle següent funciona. Un segon escriptor rep `busy` i no toca el bloqueig del primer. També passen `TestLock`, les proves del bloqueig orfe, `app` i `cmd/xen-run`, i `adapter/journal/files` amb `-race`.
