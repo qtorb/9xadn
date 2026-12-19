@@ -36,6 +36,9 @@ var (
 // ValidQID reports whether s is a well formed Wikidata item id.
 func ValidQID(s string) bool { return qidRe.MatchString(s) }
 
+// ValidXenID reports whether s is a UUID v4 in the Life v1 form.
+func ValidXenID(s string) bool { return uuidRe.MatchString(s) }
+
 // ValidPID reports whether s is a well formed Wikidata property id.
 func ValidPID(s string) bool { return pidRe.MatchString(s) }
 
@@ -115,10 +118,14 @@ func ParseObservation(raw []byte, langs []string) (Observation, error) {
 	return o, nil
 }
 
+// EncodeObservation returns the canonical JSON of an observation: the bytes a
+// store keeps and ObsHash hashes.
+func EncodeObservation(o Observation) ([]byte, error) { return json.Marshal(o) }
+
 // ObsHash is the content address of an observation: SHA-256 of its canonical
 // JSON (struct field order, sorted map keys).
 func ObsHash(o Observation) string {
-	raw, err := json.Marshal(o)
+	raw, err := EncodeObservation(o)
 	if err != nil {
 		return ""
 	}

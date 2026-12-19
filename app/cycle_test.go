@@ -5,6 +5,7 @@ package app_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +27,8 @@ const (
 	anchorZ = "Q904001"                              // zone without findings
 	budget  = 200
 )
+
+var ctx = context.Background()
 
 var (
 	dataOnce sync.Once
@@ -71,7 +74,7 @@ func run(t testing.TB, tr explore.Trajectory, store explore.Store, from, n int) 
 		all[k] = v
 	}
 	for c := from; c < from+n; c++ {
-		next, added, err := app.ExecutarCicle(tr, all, &fixture.Graph{D: load(t)}, c, c, budget)
+		next, added, err := app.Cicle(ctx, tr, all, &fixture.Graph{D: load(t)}, c, c, budget)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -256,14 +259,14 @@ func TestGraphFailure(t *testing.T) {
 	for c := 1; c <= 3; c++ {
 		base, store := run(t, start(t, 3, refs()[0], anchorA), nil, 1, c-1)
 		counter := &fixture.Graph{D: load(t)}
-		full, _, err := app.ExecutarCicle(base, store, counter, c, c, budget)
+		full, _, err := app.Cicle(ctx, base, store, counter, c, c, budget)
 		if err != nil {
 			t.Fatal(err)
 		}
 		reference := full.Events[len(base.Events):]
 		for k := 1; k <= counter.Calls; k++ {
 			tried++
-			got, _, err := app.ExecutarCicle(base, store, &fixture.Graph{D: load(t), FailOnCall: k}, c, c, budget)
+			got, _, err := app.Cicle(ctx, base, store, &fixture.Graph{D: load(t), FailOnCall: k}, c, c, budget)
 			if err != nil {
 				t.Fatalf("cycle %d k=%d: a port failure must not be an error: %v", c, k, err)
 			}
@@ -295,7 +298,7 @@ func TestGraphFailure(t *testing.T) {
 		"cost above contract": stub(func(q []string) ([]explore.Observation, int, error) { return nil, explore.RulesV1().CallMax + 1, nil }),
 		"plain error":         stub(func(q []string) ([]explore.Observation, int, error) { return nil, 1, errors.New("timeout") }),
 	} {
-		got, _, err := app.ExecutarCicle(start(t, 1, refs()[0], anchorA), nil, g, 1, 1, budget)
+		got, _, err := app.Cicle(ctx, start(t, 1, refs()[0], anchorA), nil, g, 1, 1, budget)
 		if err != nil || got.Events[len(got.Events)-1].Kind != explore.KindFailure {
 			t.Fatalf("%s: not reported as font_fallida (%v)", name, err)
 		}
@@ -304,7 +307,7 @@ func TestGraphFailure(t *testing.T) {
 
 type stub func([]string) ([]explore.Observation, int, error)
 
-func (f stub) Observe(q []string) ([]explore.Observation, int, error) { return f(q) }
+func (f stub) Observe(_ context.Context, q []string) ([]explore.Observation, int, error) { return f(q) }
 
 // A8
 func TestBudget(t *testing.T) {
@@ -314,7 +317,7 @@ func TestBudget(t *testing.T) {
 			tr, store := start(t, uint64(b), refs()[0], anchor), explore.Store{}
 			for c := 1; c <= 2; c++ {
 				g := &fixture.Graph{D: load(t)}
-				next, added, err := app.ExecutarCicle(tr, store, g, c, c, b)
+				next, added, err := app.Cicle(ctx, tr, store, g, c, c, b)
 				if err != nil {
 					t.Fatalf("budget %d: %v", b, err)
 				}
@@ -350,12 +353,12 @@ func TestBudget(t *testing.T) {
 	})
 	for b := 1; b <= 30; b++ {
 		spent = 0
-		if _, _, err := app.ExecutarCicle(start(t, 1, refs()[0], anchorA), nil, costly, 1, 1, b); err != nil || spent > b {
+		if _, _, err := app.Cicle(ctx, start(t, 1, refs()[0], anchorA), nil, costly, 1, 1, b); err != nil || spent > b {
 			t.Fatalf("budget %d: spent %d (%v)", b, spent, err)
 		}
 	}
 	for _, b := range []int{0, -1, explore.RulesV1().MaxBudget + 1} {
-		if _, _, err := app.ExecutarCicle(start(t, 1, refs()[0], anchorA), nil, &fixture.Graph{D: load(t)}, 1, 1, b); err == nil {
+		if _, _, err := app.Cicle(ctx, start(t, 1, refs()[0], anchorA), nil, &fixture.Graph{D: load(t)}, 1, 1, b); err == nil {
 			t.Fatalf("budget %d accepted", b)
 		}
 	}

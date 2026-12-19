@@ -34,14 +34,22 @@ func Need(s State) []string {
 	return sortQIDs(need)
 }
 
-// Step takes the observations of the last Need and returns the next State and
-// Decision. It is pure: the input State is not modified and no port is called.
-func Step(s State, obs []Observation) (State, Decision) {
+// Step takes the observations of the last Need, and the requests the call
+// declared, and returns the next State and Decision. With no observations no
+// call was made and req must be 0. It is pure: the input State is not modified
+// and no port is called.
+func Step(s State, obs []Observation, req int) (State, Decision) {
 	if !s.Open {
 		return s, Decision{Err: errors.New("no cycle open")}
 	}
+	if req < 0 || req > v1().CallMax || (len(obs) == 0 && req != 0) {
+		return s, Decision{Err: errors.New("request count outside the contract")}
+	}
 	want := Need(s)
 	s = s.clone()
+	if len(obs) > 0 {
+		s.PendingReq = append(s.PendingReq, req)
+	}
 	for _, o := range obs {
 		if !slices.Contains(want, o.QID) || ValidateObservation(o, s.Langs) != nil {
 			return s, Decision{Err: errors.New("unrequested or invalid observation " + o.QID)}
@@ -287,8 +295,11 @@ func (s State) nothing(reason string) (State, Decision) {
 func (s State) emit(e Event, done bool) (State, Decision) {
 	e.Seq, e.Day, e.Cycle = s.Next, s.Day, s.Cycle
 	if len(s.Pending) > 0 {
-		e.Obs = sortedSet(s.Pending)
-		s.Pending = nil
+		e.Obs, e.Req = sortedSet(s.Pending), s.PendingReq
+		s.Pending, s.PendingReq = nil, nil
+	}
+	if s.fresh {
+		e.Budget = s.Budget
 	}
 	if err := apply(&s, e); err != nil {
 		return s, Decision{Err: errors.New("engine produced an invalid event: " + err.Error())}

@@ -32,12 +32,14 @@ func sources(t *testing.T) map[string]*ast.File {
 }
 
 // The domain imports only these standard packages: no I/O, clock, network or entropy.
+// context is only named by the Graph port signature (BUILDER20); the domain never calls it.
 func TestPurity(t *testing.T) {
-	allowed := []string{"bytes", "cmp", "crypto/sha256", "encoding/binary", "encoding/hex", "encoding/json", "errors", "io",
+	allowed := []string{"bytes", "cmp", "context", "crypto/sha256", "encoding/binary", "encoding/hex", "encoding/json", "errors", "io",
 		"maps", "math/rand/v2", "regexp", "slices", "strconv", "strings", "unicode/utf8"}
 	for name, f := range sources(t) {
 		for _, imp := range f.Imports {
-			if p, _ := strconv.Unquote(imp.Path.Value); !slices.Contains(allowed, p) {
+			p, _ := strconv.Unquote(imp.Path.Value)
+			if !slices.Contains(allowed, p) || (p == "context" && name != "ports.go") {
 				t.Errorf("%s imports %s", name, p)
 			}
 		}

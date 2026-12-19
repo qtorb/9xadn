@@ -1,0 +1,276 @@
+// Command xen-run is the sprint CLI (06 §5): it composes the fixture graph, the
+// journal on local files (CTO4) and a fixed clock, and calls the use cases of
+// package app. It contains no network code: the only Graph is the synthetic
+// fixture.
+//
+//	xen-run new     --life FILE --day N
+//	xen-run anchor  --xen ID --qid Q --text TEXT
+//	xen-run cycle   --xen ID --day N [--budget B] [--fixture FILE]
+//	xen-run pause   --xen ID --day N
+//	xen-run resume  --xen ID --day N
+//	xen-run verify  --xen ID
+//	xen-run show    --xen ID
+//
+// Every command takes --data DIR (default: a folder in the user's config
+// directory, outside the repository). Errors go to stderr as a short code and,
+// at most, a QID: never the anchor text, labels or file contents.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/qtorb/9xadn/adapter/clock/fixed"
+	"github.com/qtorb/9xadn/adapter/fixture"
+	"github.com/qtorb/9xadn/adapter/journal/files"
+	"github.com/qtorb/9xadn/app"
+	"github.com/qtorb/9xadn/explore"
+)
+
+// defaultBudget is CTO9's proposed ceiling of requests per cycle (not yet decided).
+const defaultBudget = 60
+
+const defaultFixture = "explore/testdata/graph/synthetic-v1.json"
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
+}
+
+func defaultData() string {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(dir, "9xadn", "xens")
+}
+
+// run executes one command and returns the exit code: 0 done, 1 refused or
+// failed, 2 usage.
+func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "xen-run: usage: new | anchor | cycle | pause | resume | verify | show")
+		return 2
+	}
+	cmd := args[0]
+	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	fl.SetOutput(io.Discard)
+	dataDir := fl.String("data", defaultData(), "data folder")
+	xenID := fl.String("xen", "", "XenID")
+	day := fl.Int("day", 0, "UTC day")
+	life := fl.String("life", "", "Life v1 file")
+	qid := fl.String("qid", "", "QID of the anchor")
+	text := fl.String("text", "", "literal curiosity")
+	budget := fl.Int("budget", defaultBudget, "request budget of the cycle")
+	fixturePath := fl.String("fixture", defaultFixture, "synthetic graph")
+	if err := fl.Parse(args[1:]); err != nil || fl.NArg() != 0 || *dataDir == "" {
+		fmt.Fprintln(stderr, "xen-run: usage")
+		return 2
+	}
+	switch cmd {
+	case "new", "cycle", "pause", "resume":
+		if *day < 1 {
+			fmt.Fprintln(stderr, "xen-run: usage (--day N, N ≥ 1)")
+			return 2
+		}
+	}
+	j, err := files.Open(*dataDir)
+	if err != nil {
+		return fail(stderr, err)
+	}
+	defer j.Close()
+	clock := fixed.Clock(*day)
+
+	switch cmd {
+	case "new":
+		raw, err := readSmall(*life, 1<<20)
+		if err != nil {
+			return fail(stderr, app.ErrInvalidLife)
+		}
+		id, err := app.CrearXen(j, clock, raw)
+		if err != nil {
+			return fail(stderr, err)
+		}
+		fmt.Fprintln(stdout, id)
+	case "anchor":
+		err = app.Ancorar(j, *xenID, *qid, *text)
+	case "cycle":
+		raw, rerr := readSmall(*fixturePath, 64<<20)
+		var d *fixture.Data
+		if rerr == nil {
+			d, rerr = fixture.Load(raw, explore.RulesV1().Langs)
+		}
+		if rerr != nil {
+			return code(stderr, "fixture_unreadable", "")
+		}
+		res, err := app.ExecutarCicle(ctx, j, &fixture.Graph{D: d}, clock, *xenID, *budget)
+		if err != nil {
+			return fail(stderr, err)
+		}
+		if res.Skipped {
+			fmt.Fprintf(stdout, "cicle %d ja fet el dia %d: no s'ha escrit res\n", res.Cycle, *day)
+			return 0
+		}
+		last := res.Events[len(res.Events)-1]
+		fmt.Fprintf(stdout, "cicle %d (sintètic): %d esdeveniments, %d peticions, final %s %s\n", res.Cycle, len(res.Events), res.Requests, last.Kind, last.Reason)
+	case "pause":
+		err = app.Pausar(j, clock, *xenID)
+	case "resume":
+		err = app.Reprendre(j, clock, *xenID)
+	case "verify":
+		rep, err := app.Verificar(j, *xenID)
+		if err != nil {
+			return fail(stderr, err)
+		}
+		fmt.Fprintf(stdout, "verificat sense cap font: %d cicles, %d esdeveniments, %d observacions\n", rep.Cycles, rep.Events, rep.Observations)
+	case "show":
+		t, store, _, err := j.Load(*xenID)
+		if err != nil {
+			return fail(stderr, err)
+		}
+		show(stdout, t, store)
+	default:
+		fmt.Fprintln(stderr, "xen-run: usage")
+		return 2
+	}
+	if err != nil {
+		return fail(stderr, err)
+	}
+	return 0
+}
+
+func readSmall(name string, limit int64) ([]byte, error) {
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil || int64(len(b)) > limit {
+		return nil, errors.New("unreadable")
+	}
+	return b, nil
+}
+
+// fail maps an error to a code. Messages of unknown errors are not printed:
+// they could carry data from the journal.
+func fail(stderr io.Writer, err error) int {
+	var mm *app.MismatchError
+	switch {
+	case errors.As(err, &mm):
+		return code(stderr, "verify_mismatch", "seq "+strconv.Itoa(mm.Seq))
+	case errors.Is(err, app.ErrInterrupted):
+		return code(stderr, "interrupted", "")
+	case errors.Is(err, app.ErrPaused):
+		return code(stderr, "paused", "")
+	case errors.Is(err, app.ErrNotPaused):
+		return code(stderr, "not_paused", "")
+	case errors.Is(err, app.ErrNoAnchor):
+		return code(stderr, "no_anchor", "")
+	case errors.Is(err, app.ErrAnchorWaiting):
+		return code(stderr, "anchor_waiting", "")
+	case errors.Is(err, app.ErrInvalidLife):
+		return code(stderr, "invalid_life", "")
+	case errors.Is(err, explore.ErrNoXen):
+		return code(stderr, "no_xen", "")
+	case errors.Is(err, explore.ErrExists):
+		return code(stderr, "exists", "")
+	case errors.Is(err, explore.ErrStale):
+		return code(stderr, "stale", "")
+	case errors.Is(err, explore.ErrBusy):
+		return code(stderr, "busy", "lock file present; remove it only if no xen-run is running")
+	case errors.Is(err, files.ErrUnsafe):
+		return code(stderr, "unsafe_entry", "")
+	case errors.Is(err, files.ErrDamaged):
+		return code(stderr, "damaged", "")
+	}
+	return code(stderr, "refused", "")
+}
+
+func code(stderr io.Writer, c, detail string) int {
+	if detail != "" {
+		c += " (" + detail + ")"
+	}
+	fmt.Fprintln(stderr, "xen-run: "+c)
+	return 1
+}
+
+// show prints the journal for the person who owns it: each step with its
+// property and breakdown, and the path of each troballa.
+func show(w io.Writer, t explore.Trajectory, store explore.Store) {
+	known := map[string]explore.Observation{}
+	for _, o := range store {
+		known[o.QID] = o
+	}
+	name := func(q string) string {
+		for _, l := range t.Engine.Langs {
+			if s := known[q].Label[l]; s != "" {
+				return q + " «" + s + "»"
+			}
+		}
+		return q
+	}
+	fmt.Fprintf(w, "Xen %s · motor %s · regles %s · llavor %d · dades sintètiques\n", t.XenID, t.Engine.Version, t.Engine.RulesHash[:12], t.Seed)
+	for _, a := range t.Anchors {
+		fmt.Fprintf(w, "àncora des de #%d: %s · %q (%s)\n", a.Seq, name(a.QID), a.Text, a.By)
+	}
+	steps := map[int]explore.Event{}
+	for _, e := range t.Events {
+		head := fmt.Sprintf("#%d dia %d", e.Seq, e.Day)
+		if e.Cycle > 0 {
+			head += fmt.Sprintf(" cicle %d", e.Cycle)
+		}
+		if e.Budget > 0 {
+			fmt.Fprintf(w, "%s · pressupost %d peticions\n", head, e.Budget)
+		}
+		switch e.Kind {
+		case explore.KindStep:
+			steps[e.Seq] = e
+			dir := "sortint"
+			if e.Dir < 0 {
+				dir = "entrant"
+			}
+			fmt.Fprintf(w, "%s pas %s → %s via %s (%s) · %s · %d candidats, %d empats\n", head, name(e.From), name(e.To), e.Via, dir, breakdown(e.Score), e.Cands, e.Ties)
+		case explore.KindFinding:
+			fmt.Fprintf(w, "%s TROBALLA %s · %s\n", head, name(e.To), breakdown(e.Score))
+			path := []string{name(e.From)}
+			for _, s := range e.Path {
+				p := steps[s]
+				path = append(path, "("+p.Via+") "+name(p.To))
+			}
+			fmt.Fprintf(w, "    camí: %s\n", strings.Join(path, " → "))
+		case explore.KindBack:
+			fmt.Fprintf(w, "%s torna de %s a %s\n", head, name(e.From), name(e.To))
+		case explore.KindNothing:
+			line := fmt.Sprintf("%s sense troballa (%s)", head, e.Reason)
+			if e.To != "" {
+				line += fmt.Sprintf(" · millor no triat %s · %s", name(e.To), breakdown(e.Score))
+			}
+			fmt.Fprintln(w, line)
+		case explore.KindFailure:
+			fmt.Fprintf(w, "%s font fallida a %s: %s\n", head, e.To, e.Err)
+		case explore.KindFeedback:
+			fmt.Fprintf(w, "%s resposta %q a la troballa #%d\n", head, e.Answer, e.Ref)
+		default:
+			fmt.Fprintf(w, "%s %s\n", head, e.Kind)
+		}
+	}
+}
+
+func breakdown(s *explore.Score) string {
+	if s == nil {
+		return ""
+	}
+	return fmt.Sprintf("rel %d·%d nov %d·%d str %d·%d pref %d·%d cont %d·%d − rep %d·%d − hub %d·%d = %d",
+		s.Rel, s.WRel, s.Nov, s.WNov, s.Str, s.WStr, s.Pref, s.WPref, s.Cont, s.WCont, s.Rep, s.WRep, s.Hub, s.WHub, s.Total)
+}

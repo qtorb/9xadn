@@ -2,3 +2,6 @@ node_modules/
 dist/
 public/*.wasm
 public/wasm_exec.js
+
+# Dades de xen-run si es fa servir --data dins del repositori (BUILDER32)
+/xen-data/

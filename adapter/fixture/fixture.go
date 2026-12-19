@@ -4,6 +4,7 @@ package fixture
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -133,8 +134,12 @@ type Graph struct {
 	Requests   int
 }
 
-// Observe implements explore.Graph.
-func (g *Graph) Observe(qids []string) ([]explore.Observation, int, error) {
+// Observe implements explore.Graph. A cancelled ctx is reported before any
+// work, as a real source would.
+func (g *Graph) Observe(ctx context.Context, qids []string) ([]explore.Observation, int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
 	if len(qids) == 0 {
 		return nil, 0, nil
 	}

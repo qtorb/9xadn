@@ -2,6 +2,8 @@ package explore
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -29,18 +31,75 @@ func nothingReasons() []string {
 	return []string{ReasonSteps, ReasonBacks, ReasonBudget, ReasonNoCands}
 }
 
-// New starts a trajectory with its first anchor. The seed is recorded as given.
-func New(xenID string, seed uint64, dna []int, a Anchor) (Trajectory, error) {
-	a.Seq = 1
+// Create starts an empty trajectory, without anchors yet. The seed is recorded as given.
+func Create(xenID string, seed uint64, dna []int) (Trajectory, error) {
 	t := Trajectory{
 		Version: 1, XenID: xenID, DNA: slices.Clone(dna), Seed: seed,
 		Engine:  Engine{Version: EngineVersion, RulesHash: RulesHash(), Langs: v1().Langs},
-		Anchors: []Anchor{a}, Events: []Event{},
+		Anchors: []Anchor{}, Events: []Event{},
 	}
 	if _, err := Replay(t, Store{}); err != nil {
 		return Trajectory{}, err
 	}
 	return t, nil
+}
+
+// New starts a trajectory with its first anchor, which applies from seq 1.
+func New(xenID string, seed uint64, dna []int, a Anchor) (Trajectory, error) {
+	t, err := Create(xenID, seed, dna)
+	if err != nil {
+		return Trajectory{}, err
+	}
+	a.Seq = 1
+	t.Anchors = []Anchor{a}
+	if _, err := Replay(t, Store{}); err != nil {
+		return Trajectory{}, err
+	}
+	return t, nil
+}
+
+// Version identifies a stored journal: the hex SHA-256 of its canonical JSON.
+func Version(t Trajectory) (string, error) {
+	raw, err := Encode(t)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+// Extend appends anchors, events and observations to a complete trajectory and
+// returns the result only if it replays. Every new observation must be valid
+// and referenced by a new event. Neither input is modified (BUILDER28).
+func Extend(t Trajectory, store Store, anchors []Anchor, events []Event, obs []Observation) (Trajectory, Store, error) {
+	if store == nil {
+		return Trajectory{}, nil, errors.New("extend needs the observations of the journal")
+	}
+	if _, err := Replay(t, store); err != nil {
+		return Trajectory{}, nil, err
+	}
+	refs := map[string]bool{}
+	for _, e := range events {
+		for _, h := range e.Obs {
+			refs[h] = true
+		}
+	}
+	all := maps.Clone(store)
+	for _, o := range obs {
+		h := ObsHash(o)
+		if ValidateObservation(o, t.Engine.Langs) != nil || !refs[h] {
+			return Trajectory{}, nil, invalid("observation " + o.QID + " invalid or not referenced")
+		}
+		all[h] = o
+	}
+	out := t
+	out.DNA, out.Engine.Langs = slices.Clone(t.DNA), slices.Clone(t.Engine.Langs)
+	out.Anchors = append(slices.Clip(slices.Clone(t.Anchors)), anchors...)
+	out.Events = append(slices.Clip(slices.Clone(t.Events)), events...)
+	if _, err := Replay(out, all); err != nil {
+		return Trajectory{}, nil, err
+	}
+	return out, all, nil
 }
 
 // Encode returns the canonical JSON of a trajectory.
@@ -83,11 +142,11 @@ func Replay(t Trajectory, store Store) (State, error) {
 	if t.Events == nil || len(t.Events) > MaxEvents {
 		return State{}, invalid("events")
 	}
-	if len(t.Anchors) < 1 || len(t.Anchors) > maxAnchors || t.Anchors[0].Seq != 1 {
+	if t.Anchors == nil || len(t.Anchors) > maxAnchors {
 		return State{}, invalid("anchors")
 	}
 	for i, a := range t.Anchors {
-		if (i > 0 && a.Seq <= t.Anchors[i-1].Seq) || a.Seq > len(t.Events)+1 || !ValidQID(a.QID) || !slices.Contains(anchorBy(), a.By) ||
+		if a.Seq < 1 || (i > 0 && a.Seq <= t.Anchors[i-1].Seq) || a.Seq > len(t.Events)+1 || !ValidQID(a.QID) || !slices.Contains(anchorBy(), a.By) ||
 			strings.TrimSpace(a.Text) == "" || !utf8.ValidString(a.Text) || utf8.RuneCountInString(a.Text) > maxAnchorText {
 			return State{}, invalid("anchors")
 		}
@@ -97,7 +156,6 @@ func Replay(t Trajectory, store Store) (State, error) {
 		Visited: map[string]bool{}, Dead: map[string]bool{}, Known: map[string]Observation{},
 		Next: 1, Complete: store != nil, anchors: slices.Clone(t.Anchors),
 	}
-	setAnchor(&s)
 	for _, e := range t.Events {
 		if err := checkObs(e.Obs); err != nil {
 			return State{}, err
@@ -118,11 +176,14 @@ func Replay(t Trajectory, store Store) (State, error) {
 	if s.Open {
 		return State{}, invalid("last cycle not closed")
 	}
-	if rest := len(s.anchors) - s.nextAnchor; rest > 1 || (rest == 1 && s.anchors[s.nextAnchor].Seq != s.Next) {
-		return State{}, invalid("anchors")
+	if len(s.anchors)-s.nextAnchor > 1 {
+		return State{}, invalid("more than one anchor waiting for a cycle")
 	}
 	return s, nil
 }
+
+// PendingAnchor reports whether an anchor is waiting for the next cycle.
+func (s State) PendingAnchor() bool { return s.nextAnchor < len(s.anchors) }
 
 func setAnchor(s *State) {
 	s.Anchor = s.anchors[s.nextAnchor]
@@ -131,33 +192,43 @@ func setAnchor(s *State) {
 	s.nextAnchor++
 }
 
-// Begin opens a cycle on a complete State.
-func Begin(s State, day, cycle int) (State, error) {
+// Begin opens a cycle on a complete State with a request budget.
+func Begin(s State, day, cycle, budget int) (State, error) {
 	if !s.Complete {
 		return State{}, errors.New("state rebuilt without observations cannot continue")
 	}
 	s = s.clone()
-	if err := openCycle(&s, day, cycle); err != nil {
+	if err := openCycle(&s, day, cycle, budget); err != nil {
 		return State{}, err
 	}
 	return s, nil
 }
 
-func openCycle(s *State, day, cycle int) error {
-	if s.Open || cycle < 1 || cycle <= s.LastCycle || day < s.LastDay || day > maxDay {
-		return invalid("cycle or day")
+// openCycle opens a cycle and activates the anchor waiting for it, if any.
+func openCycle(s *State, day, cycle, budget int) error {
+	if s.Open || s.Paused || cycle < 1 || cycle <= s.LastCycle || day < s.LastDay || day > maxDay {
+		return invalid("cycle or day, or the Xen is paused")
 	}
-	s.Open, s.Day, s.Cycle, s.LastDay, s.LastCycle = true, day, cycle, day, cycle
-	s.Steps, s.Backs, s.Pending = 0, 0, nil
-	s.Unchosen, s.Stepped = map[string]Score{}, map[string]bool{}
-	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq == s.Next {
+	if budget < 1 || budget > v1().MaxBudget {
+		return invalid("cycle budget")
+	}
+	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= s.Next {
 		setAnchor(s)
 	}
+	if s.Path == nil {
+		return invalid("no anchor")
+	}
+	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= s.Next {
+		return invalid("an anchor was skipped")
+	}
+	s.Open, s.Day, s.Cycle, s.LastDay, s.LastCycle, s.CycleDay = true, day, cycle, day, cycle, day
+	s.Budget, s.Used, s.Steps, s.Backs, s.Pending, s.PendingReq = budget, 0, 0, 0, nil, nil
+	s.Unchosen, s.Stepped, s.fresh = map[string]Score{}, map[string]bool{}, true
 	return nil
 }
 
 func closeCycle(s *State) {
-	s.Open, s.Pending, s.Unchosen, s.Stepped = false, nil, nil, nil
+	s.Open, s.Pending, s.PendingReq, s.Unchosen, s.Stepped = false, nil, nil, nil, nil
 }
 
 // apply validates one event against State and applies it. Replay and Step share it.
@@ -170,23 +241,33 @@ func apply(s *State, e Event) error {
 	inCycle := e.Kind == KindStep || e.Kind == KindBack || e.Kind == KindFinding || e.Kind == KindNothing || e.Kind == KindFailure
 	if inCycle {
 		if !s.Open {
-			if err := openCycle(s, e.Day, e.Cycle); err != nil {
+			if err := openCycle(s, e.Day, e.Cycle, e.Budget); err != nil {
 				return err
 			}
 		}
+		if (s.fresh && e.Budget != s.Budget) || (!s.fresh && e.Budget != 0) {
+			return invalid("the budget goes on the first event of a cycle, and only there")
+		}
+		s.fresh = false
 		if e.Cycle != s.Cycle || e.Day != s.Day {
 			return invalid("event outside its cycle")
 		}
+		if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= e.Seq {
+			return invalid("anchor must start a cycle")
+		}
+		if err := checkReq(s, e, r.CallMax); err != nil {
+			return err
+		}
 	} else {
-		if e.Cycle != 0 || s.Open || e.Day < s.LastDay || e.Day > maxDay {
+		if e.Cycle != 0 || e.Budget != 0 || e.Req != nil || s.Open || e.Day < s.LastDay || e.Day > maxDay {
 			return invalid("event outside cycle")
 		}
 		s.LastDay = e.Day
 	}
-	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= e.Seq {
-		return invalid("anchor must start a cycle")
+	var top PathStep
+	if len(s.Path) > 0 {
+		top = s.Path[len(s.Path)-1]
 	}
-	top := s.Path[len(s.Path)-1]
 	none := e.Path == nil && e.Reason == "" && e.Answer == "" && e.Ref == 0 && e.Err == ""
 	bare := e.From == "" && e.To == "" && e.Via == "" && e.Dir == 0 && e.Score == nil && e.Cands == 0 && e.Ties == 0
 	switch e.Kind {
@@ -235,6 +316,9 @@ func apply(s *State, e Event) error {
 		if e.Score != nil && checkScore(p, e.Score, -1) != nil {
 			return invalid("sense_troballa score")
 		}
+		if e.Reason == ReasonBudget && s.Used+r.CallMax <= s.Budget {
+			return invalid("pressupost does not match the recorded requests")
+		}
 		closeCycle(s)
 	case KindFailure:
 		if !ValidQID(e.To) || e.Err == "" || len(e.Err) > r.ErrMax || !utf8.ValidString(e.Err) || e.From != "" || e.Via != "" || e.Dir != 0 ||
@@ -247,13 +331,30 @@ func apply(s *State, e Event) error {
 			return invalid("feedback")
 		}
 	case KindPause, KindResume:
-		if !bare || !none || e.Obs != nil {
-			return invalid("pausa")
+		if !bare || !none || e.Obs != nil || s.Paused != (e.Kind == KindResume) {
+			return invalid("pausa or represa out of order")
 		}
+		s.Paused = e.Kind == KindPause
 	default:
 		return invalid("kind")
 	}
 	s.Next++
+	return nil
+}
+
+// checkReq validates the cost of each call attached to an in-cycle event: one
+// entry per call that delivered observations, each within CallMax, and each
+// call affordable before it was made (BUILDER14, BUILDER19).
+func checkReq(s *State, e Event, callMax int) error {
+	if (e.Req == nil) != (e.Obs == nil) || len(e.Req) > len(e.Obs) {
+		return invalid("req does not match obs")
+	}
+	for _, c := range e.Req {
+		if c < 0 || c > callMax || s.Used+callMax > s.Budget {
+			return invalid("req outside the budget")
+		}
+		s.Used += c
+	}
 	return nil
 }
 
@@ -311,7 +412,7 @@ func pathSeqs(p []PathStep) []int {
 func (s State) clone() State {
 	c := s
 	c.DNA, c.Langs, c.Path, c.Findings = slices.Clone(s.DNA), slices.Clone(s.Langs), slices.Clone(s.Path), slices.Clone(s.Findings)
-	c.Pending, c.anchors = slices.Clone(s.Pending), slices.Clone(s.anchors)
+	c.Pending, c.PendingReq, c.anchors = slices.Clone(s.Pending), slices.Clone(s.PendingReq), slices.Clone(s.anchors)
 	c.Visited, c.Dead, c.Known = maps.Clone(s.Visited), maps.Clone(s.Dead), maps.Clone(s.Known)
 	c.Unchosen, c.Stepped = maps.Clone(s.Unchosen), maps.Clone(s.Stepped)
 	return c

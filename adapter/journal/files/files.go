@@ -1,0 +1,380 @@
+// Package files is an explore.Journal on local files, in a folder the person
+// chooses (CTO4, decided by Albert on 19/12/2026):
+//
+//	<dir>/<XenID>/trajectory.json   canonical JSON of the trajectory
+//	<dir>/<XenID>/obs/<sha256>.json one observation per file, named by its hash
+//	<dir>/<XenID>/lock              exists while a writer holds the Xen
+//
+// Every file is written atomically (temporary file, fsync, rename, fsync of
+// the folder), folders are 0700 and files 0600. All access goes through an
+// os.Root on <dir>, so nothing is read or written outside it, and symbolic
+// links and files over the contract limits are refused. The version of a
+// journal is the SHA-256 of trajectory.json.
+package files
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"sync"
+
+	"github.com/qtorb/9xadn/explore"
+)
+
+const (
+	trajectoryFile = "trajectory.json"
+	obsDir         = "obs"
+	lockFile       = "lock"
+	tmpSuffix      = ".tmp"
+	dirPerm        = 0o700
+	filePerm       = 0o600
+)
+
+// ErrUnsafe means a path in the data folder is a symbolic link, not of the
+// expected kind, or over the size limit. Nothing is followed or overwritten.
+var ErrUnsafe = errors.New("journal files: unsafe or oversized entry")
+
+// ErrDamaged means a stored file does not parse, is not canonical or does not
+// match its hash.
+var ErrDamaged = errors.New("journal files: damaged entry")
+
+// Journal implements explore.Journal on a folder.
+type Journal struct {
+	root *os.Root
+
+	mu   sync.Mutex
+	held map[string]bool // Xens whose lock this instance holds
+
+	// beforeRename, when set by tests, runs between writing a temporary
+	// file and renaming it; an error simulates a crash at that point.
+	beforeRename func(name string) error
+}
+
+// Open uses dir as the data folder, creating it with 0700 if needed. dir
+// itself must not be a symbolic link.
+func Open(dir string) (*Journal, error) {
+	if err := os.MkdirAll(dir, dirPerm); err != nil {
+		return nil, err
+	}
+	if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
+		return nil, ErrUnsafe
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	return &Journal{root: root, held: map[string]bool{}}, nil
+}
+
+// Close releases the folder.
+func (j *Journal) Close() error { return j.root.Close() }
+
+func xenDir(xenID string) (string, error) {
+	if !explore.ValidXenID(xenID) {
+		return "", errors.New("journal files: invalid XenID")
+	}
+	return xenID, nil
+}
+
+// Lock implements explore.Journal with a file created with O_EXCL. A lock left
+// by a process that died is never broken automatically (BUILDER30): the
+// writes are atomic, so the journal is consistent, and the person removes the
+// file after checking that no xen-run is running.
+func (j *Journal) Lock(xenID string) (func() error, error) {
+	dir, err := xenDir(xenID)
+	if err != nil {
+		return nil, err
+	}
+	if err := j.checkDir(dir); err != nil {
+		return nil, err
+	}
+	if _, err := j.root.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+		return nil, explore.ErrNoXen
+	}
+	name := path.Join(dir, lockFile)
+	f, err := j.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+	if errors.Is(err, fs.ErrExist) {
+		return nil, explore.ErrBusy
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := f.Close(); err != nil {
+		_ = j.root.Remove(name)
+		return nil, err
+	}
+	j.mu.Lock()
+	j.held[xenID] = true
+	j.mu.Unlock()
+	return func() error {
+		j.mu.Lock()
+		delete(j.held, xenID)
+		j.mu.Unlock()
+		return j.root.Remove(name)
+	}, nil
+}
+
+// own takes the lock unless this instance already holds it.
+func (j *Journal) own(xenID string) (func() error, error) {
+	j.mu.Lock()
+	held := j.held[xenID]
+	j.mu.Unlock()
+	if held {
+		return func() error { return nil }, nil
+	}
+	return j.Lock(xenID)
+}
+
+// checkDir refuses a Xen folder (or its obs folder) that is a symbolic link or
+// not a folder. A missing folder is not an error here.
+func (j *Journal) checkDir(dir string) error {
+	for _, d := range []string{dir, path.Join(dir, obsDir)} {
+		fi, err := j.root.Lstat(d)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !fi.IsDir() {
+			return ErrUnsafe
+		}
+	}
+	return nil
+}
+
+// Create implements explore.Journal.
+func (j *Journal) Create(t explore.Trajectory) (v string, err error) {
+	dir, err := xenDir(t.XenID)
+	if err != nil {
+		return "", err
+	}
+	if len(t.Events) != 0 {
+		return "", errors.New("journal files: a new trajectory has no events")
+	}
+	if _, err := explore.Replay(t, explore.Store{}); err != nil {
+		return "", err
+	}
+	raw, err := explore.Encode(t)
+	if err != nil {
+		return "", err
+	}
+	if err := j.checkDir(dir); err != nil {
+		return "", err
+	}
+	// A folder left without trajectory.json by an interrupted Create is reused.
+	if err := j.root.Mkdir(dir, dirPerm); err != nil && !errors.Is(err, fs.ErrExist) {
+		return "", err
+	}
+	if err := j.root.Mkdir(path.Join(dir, obsDir), dirPerm); err != nil && !errors.Is(err, fs.ErrExist) {
+		return "", err
+	}
+	if err := j.checkDir(dir); err != nil {
+		return "", err
+	}
+	unlock, err := j.own(t.XenID)
+	if err != nil {
+		return "", err
+	}
+	defer release(unlock, &err)
+	if _, err := j.root.Lstat(path.Join(dir, trajectoryFile)); !errors.Is(err, fs.ErrNotExist) {
+		if err == nil {
+			return "", explore.ErrExists
+		}
+		return "", err
+	}
+	if err := j.syncDir("."); err != nil {
+		return "", err
+	}
+	if err := j.write(dir, trajectoryFile, raw); err != nil {
+		return "", err
+	}
+	return explore.Version(t)
+}
+
+func release(unlock func() error, err *error) {
+	if e := unlock(); e != nil && *err == nil {
+		*err = e
+	}
+}
+
+// Load implements explore.Journal.
+func (j *Journal) Load(xenID string) (explore.Trajectory, explore.Store, string, error) {
+	dir, err := xenDir(xenID)
+	if err != nil {
+		return explore.Trajectory{}, nil, "", err
+	}
+	if err := j.checkDir(dir); err != nil {
+		return explore.Trajectory{}, nil, "", err
+	}
+	raw, err := j.read(path.Join(dir, trajectoryFile), explore.MaxTrajectoryBytes)
+	if errors.Is(err, fs.ErrNotExist) {
+		return explore.Trajectory{}, nil, "", explore.ErrNoXen
+	}
+	if err != nil {
+		return explore.Trajectory{}, nil, "", err
+	}
+	t, _, err := explore.Parse(raw, nil)
+	if err != nil {
+		return explore.Trajectory{}, nil, "", errors.Join(ErrDamaged, err)
+	}
+	if canon, err := explore.Encode(t); err != nil || !bytes.Equal(canon, raw) || t.XenID != xenID {
+		return explore.Trajectory{}, nil, "", ErrDamaged
+	}
+	store := explore.Store{}
+	for _, e := range t.Events {
+		for _, h := range e.Obs {
+			b, err := j.read(path.Join(dir, obsDir, h+".json"), explore.MaxObservationBytes)
+			if err != nil {
+				return explore.Trajectory{}, nil, "", errors.Join(ErrDamaged, errors.New("observation "+h), err)
+			}
+			o, err := explore.ParseObservation(b, t.Engine.Langs)
+			if err != nil || explore.ObsHash(o) != h {
+				return explore.Trajectory{}, nil, "", errors.Join(ErrDamaged, errors.New("observation "+h+" does not match its name"))
+			}
+			store[h] = o
+		}
+	}
+	if _, err := explore.Replay(t, store); err != nil {
+		return explore.Trajectory{}, nil, "", errors.Join(ErrDamaged, err)
+	}
+	v, err := explore.Version(t)
+	return t, store, v, err
+}
+
+// Append implements explore.Journal. Observations are written first, then
+// trajectory.json: a crash in between leaves unreferenced observation files,
+// which Load ignores, and the previous journal intact.
+func (j *Journal) Append(xenID, expected string, anchors []explore.Anchor, events []explore.Event, obs []explore.Observation) (v string, err error) {
+	dir, err := xenDir(xenID)
+	if err != nil {
+		return "", err
+	}
+	unlock, err := j.own(xenID)
+	if err != nil {
+		return "", err
+	}
+	defer release(unlock, &err)
+	t, store, version, err := j.Load(xenID)
+	if err != nil {
+		return "", err
+	}
+	if version != expected {
+		return "", explore.ErrStale
+	}
+	next, _, err := explore.Extend(t, store, anchors, events, obs)
+	if err != nil {
+		return "", err
+	}
+	raw, err := explore.Encode(next)
+	if err != nil {
+		return "", err
+	}
+	od := path.Join(dir, obsDir)
+	for _, o := range obs {
+		b, err := explore.EncodeObservation(o)
+		if err != nil {
+			return "", err
+		}
+		name := explore.ObsHash(o) + ".json"
+		old, err := j.read(path.Join(od, name), explore.MaxObservationBytes)
+		switch {
+		case err == nil && bytes.Equal(old, b):
+			continue // content-addressed: already there
+		case err == nil:
+			return "", errors.Join(ErrDamaged, errors.New("observation "+name+" exists with other content"))
+		case !errors.Is(err, fs.ErrNotExist):
+			return "", err
+		}
+		if err := j.write(od, name, b); err != nil {
+			return "", err
+		}
+	}
+	if err := j.write(dir, trajectoryFile, raw); err != nil {
+		return "", err
+	}
+	return explore.Version(next)
+}
+
+// read returns a regular file of at most limit bytes, refusing links.
+func (j *Journal) read(name string, limit int) ([]byte, error) {
+	fi, err := j.root.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !fi.Mode().IsRegular() || fi.Size() > int64(limit) {
+		return nil, ErrUnsafe
+	}
+	f, err := j.root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, int64(limit)+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > limit {
+		return nil, ErrUnsafe
+	}
+	return b, nil
+}
+
+// write replaces dir/name atomically: temporary file, fsync, rename, fsync of
+// the folder. The caller holds the lock, so the temporary name is free; one
+// left by a crash is removed first. A link at the final name is refused.
+func (j *Journal) write(dir, name string, data []byte) (err error) {
+	final, tmp := path.Join(dir, name), path.Join(dir, name+tmpSuffix)
+	if fi, err := j.root.Lstat(final); err == nil && !fi.Mode().IsRegular() {
+		return ErrUnsafe
+	}
+	if fi, err := j.root.Lstat(tmp); err == nil {
+		if !fi.Mode().IsRegular() {
+			return ErrUnsafe
+		}
+		if err := j.root.Remove(tmp); err != nil {
+			return err
+		}
+	}
+	f, err := j.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = j.root.Remove(tmp)
+		}
+	}()
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if j.beforeRename != nil {
+		if err := j.beforeRename(final); err != nil {
+			return err
+		}
+	}
+	if err := j.root.Rename(tmp, final); err != nil {
+		return err
+	}
+	return j.syncDir(dir)
+}
+
+func (j *Journal) syncDir(dir string) error {
+	d, err := j.root.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
+}

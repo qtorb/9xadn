@@ -19,6 +19,7 @@ import (
 const (
 	xen     = "00000000-0000-4000-8000-000000000001"
 	anchorA = "Q901001"
+	budget  = 60
 )
 
 var (
@@ -60,7 +61,7 @@ func drive(t testing.TB, tr explore.Trajectory, store explore.Store, from, n int
 	for c := from; c < from+n; c++ {
 		s, err := explore.Replay(tr, store)
 		if err == nil {
-			s, err = explore.Begin(s, c, c)
+			s, err = explore.Begin(s, c, c, budget)
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -76,7 +77,11 @@ func drive(t testing.TB, tr explore.Trajectory, store explore.Store, from, n int
 				store[explore.ObsHash(o)] = o
 			}
 			var dec explore.Decision
-			s, dec = explore.Step(s, obs)
+			req := 0
+			if len(obs) > 0 {
+				req = 1
+			}
+			s, dec = explore.Step(s, obs, req)
 			if dec.Err != nil {
 				t.Fatal(dec.Err)
 			}
@@ -151,15 +156,15 @@ func TestStaleIncoming(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, _ := explore.Replay(tr, explore.Store{})
-	s, _ = explore.Begin(s, 1, 1)
-	s, d := explore.Step(s, []explore.Observation{anchor})
+	s, _ = explore.Begin(s, 1, 1, budget)
+	s, d := explore.Step(s, []explore.Observation{anchor}, 1)
 	if d.Err != nil || len(d.Events) != 0 {
 		t.Fatalf("unexpected decision %+v", d)
 	}
 	if need := explore.Need(s); strings.Join(need, ",") != "Q2,Q3" {
 		t.Fatalf("need %v", need)
 	}
-	_, d = explore.Step(s, []explore.Observation{stale, live})
+	_, d = explore.Step(s, []explore.Observation{stale, live}, 1)
 	if d.Err != nil || len(d.Events) == 0 {
 		t.Fatalf("decision %+v", d)
 	}
@@ -254,7 +259,11 @@ func TestReject(t *testing.T) {
 	}
 	many := start(t, 4, anchorA)
 	for i := 1; i <= explore.MaxEvents+1; i++ {
-		many.Events = append(many.Events, explore.Event{Seq: i, Kind: explore.KindPause})
+		kind := explore.KindPause
+		if i%2 == 0 {
+			kind = explore.KindResume
+		}
+		many.Events = append(many.Events, explore.Event{Seq: i, Kind: kind})
 	}
 	b, _ := explore.Encode(many)
 	if _, _, err := explore.Parse(b, explore.Store{}); err == nil {
@@ -274,7 +283,7 @@ func TestParseWithoutStore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := explore.Begin(s, 99, 99); err == nil {
+	if _, err := explore.Begin(s, 99, 99, budget); err == nil {
 		t.Fatal("incomplete state allowed to continue")
 	}
 }
@@ -343,4 +352,89 @@ func FuzzObservation(f *testing.F) {
 			t.Fatal("accepted observation is not stable")
 		}
 	})
+}
+
+// Contract rules added for encàrrec 02: budget, request costs, pausa and
+// deferred anchors (BUILDER19, BUILDER22, BUILDER23).
+func TestContractB2(t *testing.T) {
+	raw, store := valid(t)
+	clone := func() explore.Trajectory {
+		var x explore.Trajectory
+		if err := json.Unmarshal(raw, &x); err != nil {
+			t.Fatal(err)
+		}
+		return x
+	}
+	base := clone()
+	first, second := 0, -1
+	for i, e := range base.Events {
+		if i > 0 && e.Cycle == base.Events[0].Cycle && e.Req != nil && second < 0 {
+			second = i
+		}
+	}
+	if base.Events[first].Budget != budget || second < 0 {
+		t.Fatalf("base journal lacks a budget or a second event with requests")
+	}
+	n := len(base.Events)
+	lastDay := base.Events[n-1].Day
+	mutate := map[string]func(*explore.Trajectory){
+		"no budget on the first event":   func(x *explore.Trajectory) { x.Events[first].Budget = 0 },
+		"budget over MaxBudget":          func(x *explore.Trajectory) { x.Events[first].Budget = explore.RulesV1().MaxBudget + 1 },
+		"budget on a later event":        func(x *explore.Trajectory) { x.Events[second].Budget = 5 },
+		"request cost over CallMax":      func(x *explore.Trajectory) { x.Events[second].Req[0] = explore.RulesV1().CallMax + 1 },
+		"negative request cost":          func(x *explore.Trajectory) { x.Events[second].Req[0] = -1 },
+		"costs without observations":     func(x *explore.Trajectory) { x.Events[second].Obs = nil },
+		"more calls than observations":   func(x *explore.Trajectory) { x.Events[second].Req = make([]int, len(x.Events[second].Obs)+1) },
+		"calls the budget could not pay": func(x *explore.Trajectory) { x.Events[first].Budget = 2 },
+		"req on a pausa": func(x *explore.Trajectory) {
+			x.Events = append(x.Events, explore.Event{Seq: n + 1, Day: lastDay, Kind: explore.KindPause, Req: []int{1}})
+		},
+		"represa without pausa": func(x *explore.Trajectory) {
+			x.Events = append(x.Events, explore.Event{Seq: n + 1, Day: lastDay, Kind: explore.KindResume})
+		},
+		"two pausas": func(x *explore.Trajectory) {
+			x.Events = append(x.Events, explore.Event{Seq: n + 1, Day: lastDay, Kind: explore.KindPause}, explore.Event{Seq: n + 2, Day: lastDay, Kind: explore.KindPause})
+		},
+		"cycle while paused": func(x *explore.Trajectory) {
+			c := x.Events[0]
+			c.Seq, c.Day, c.Cycle = n+2, lastDay+1, x.Events[n-1].Cycle+1
+			x.Events = append(x.Events, explore.Event{Seq: n + 1, Day: lastDay, Kind: explore.KindPause}, c)
+		},
+		"two anchors waiting": func(x *explore.Trajectory) {
+			x.Anchors = append(x.Anchors, explore.Anchor{Seq: n, Text: "a", QID: "Q2", By: "person"}, explore.Anchor{Seq: n + 1, Text: "b", QID: "Q3", By: "person"})
+		},
+		"anchor inside a cycle": func(x *explore.Trajectory) {
+			x.Anchors = append(x.Anchors, explore.Anchor{Seq: second + 1, Text: "a", QID: "Q2", By: "person"})
+		},
+		"anchor seq 0": func(x *explore.Trajectory) { x.Anchors[0].Seq = 0 },
+	}
+	for name, m := range mutate {
+		x := clone()
+		m(&x)
+		if _, err := explore.Replay(x, store); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Accepted: no anchor before the first cycle, pausa/represa before it,
+	// and an anchor recorded after pausa events applies at the next cycle.
+	empty, err := explore.Create(xen, 1, balanced())
+	if err != nil || len(empty.Anchors) != 0 {
+		t.Fatalf("create without anchor: %v", err)
+	}
+	empty.Events = append(empty.Events, explore.Event{Seq: 1, Day: 1, Kind: explore.KindPause}, explore.Event{Seq: 2, Day: 1, Kind: explore.KindResume})
+	empty.Anchors = []explore.Anchor{{Seq: 2, Text: "curiositat sintètica", QID: anchorA, By: "person"}}
+	if _, err := explore.Replay(empty, explore.Store{}); err != nil {
+		t.Fatalf("anchor after pausa events rejected: %v", err)
+	}
+	s, _ := explore.Replay(empty, explore.Store{})
+	if !s.PendingAnchor() || s.Paused {
+		t.Fatal("anchor should wait for the next cycle")
+	}
+	drive(t, empty, explore.Store{}, 2, 1)
+	if _, err := explore.Begin(s, 2, 1, 0); err == nil {
+		t.Fatal("cycle without budget opened")
+	}
+	if _, d := explore.Step(s, nil, 0); d.Err == nil {
+		t.Fatal("step outside a cycle")
+	}
 }

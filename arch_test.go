@@ -62,7 +62,7 @@ func forbidden(p string) bool {
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "core"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -74,8 +74,8 @@ func TestArchitecture(t *testing.T) {
 			// 1. The domain imports only the standard library, and no I/O, clock or network.
 			case dir == "explore" && (internal || forbidden(p) || strings.Contains(strings.Split(p, "/")[0], ".")):
 				t.Errorf("explore imports %s", p)
-			// 2. app imports explore and nothing else from the project.
-			case dir == "app" && internal && own != "explore":
+			// 2. app imports explore and, to read a Life v1 in CrearXen, core (rule 5).
+			case dir == "app" && internal && own != "explore" && own != "core":
 				t.Errorf("app imports %s", p)
 			// 3. An adapter imports explore, never app or another adapter (record may wrap via the interface).
 			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore":
@@ -85,6 +85,29 @@ func TestArchitecture(t *testing.T) {
 				t.Errorf("core imports %s", p)
 			}
 			// 4. cmd/… and lab/… compose; they are free.
+		}
+	}
+	// cmd/xen-run contains no network code: no package it reaches in the
+	// project imports net or net/… (encàrrec 02, C10).
+	seen := map[string]bool{}
+	var walk func(dir string)
+	walk = func(dir string) {
+		if seen[dir] {
+			return
+		}
+		seen[dir] = true
+		for _, p := range pkgs[dir] {
+			if own, internal := project(p); internal {
+				walk(own)
+			} else if p == "net" || strings.HasPrefix(p, "net/") {
+				t.Errorf("cmd/xen-run reaches %s through %s", p, dir)
+			}
+		}
+	}
+	walk("cmd/xen-run")
+	for _, need := range []string{"app", "adapter/fixture", "adapter/journal/files"} {
+		if !seen[need] {
+			t.Errorf("cmd/xen-run does not compose %s: the closure check is not looking at it", need)
 		}
 	}
 }
