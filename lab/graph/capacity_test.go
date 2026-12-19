@@ -31,6 +31,9 @@ func TestCapacityV2(t *testing.T) { capacity(t, "v2") }
 
 func TestCapacityV3(t *testing.T) { capacity(t, "v3") }
 
+// N4 (CTO25, doc 18): the v4 validation world, fixed before any engine run on it.
+func TestCapacityV4(t *testing.T) { capacity(t, "v4") }
+
 func capacity(t *testing.T, world string) {
 	d := loadFile(t, "synthetic-"+world+".json")
 	raw, err := os.ReadFile("../../explore/testdata/graph/anchors-synthetic-" + world + ".json")
