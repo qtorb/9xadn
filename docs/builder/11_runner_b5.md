@@ -102,3 +102,46 @@ Quadra amb els passos 1–5 i 7:
 
 - **Encara no s'ha provat en una màquina real** amb `systemd`: ni el temporitzador, ni el `ReadWritePaths`, ni el DNS dins de l'aïllament. Es comprova el dia 6 amb el primer cicle a mà (`systemctl start xen.service` i `journalctl -u xen`).
 - `ProtectProc=invisible` amaga els processos d'altres usuaris. Un `xen-run` d'un altre usuari no pot fer servir la carpeta (0700). L'excepció és `root`: si algú executa `xen-run` amb `sudo` sense `-u xen` mentre corre el servei, el servei no veuria aquell procés i en podria trencar el bloqueig. El runbook diu sempre `sudo -u xen`.
+
+## 7. Naixement de laboratori (CTO39, BUILDER117–BUILDER128)
+
+Albert va aprovar la CTO39 el 19/12/2026 ([docs/tech/23](../tech/23_naixement_laboratori.md), a la PR 55), i s'ha d'incloure en aquesta PR abans de fusionar-la, perquè canvia el format del diari.
+
+**Què fa:**
+
+- **`Trajectory.Birth`** és un camp nou de la capçalera, amb dos valors possibles:
+  - `laboratori` si el Xen ha nascut amb `xen-run neix`;
+  - `life` si ha nascut amb `xen-run new` a partir d'un Life extern.
+
+  És obligatori: `Replay` rebutja qualsevol altre valor, també el buit. Surt a `show` i a `show --experiencia` («naixement laboratori»).
+- **`xen-run neix --data DIR --name NOM --rules v2`**:
+  - sorteja amb `crypto/rand` els 9 valors de l'ADN i els 3 interessos, cadascun uniforme entre 0 i 100;
+  - genera un `ID` UUID v4 nou;
+  - pren `Born` del dia UTC del rellotge del sistema;
+  - escriu `DIR/<XenID>/life.json` (0600) i el diari amb `Birth = laboratori`, tot alhora;
+  - treu per la sortida l'`ID` i l'ADN.
+
+  Si `DIR` ja té un Xen, s'hi nega amb el codi `exists`. No té cap opció per donar l'ADN, els interessos, una llavor o el dia.
+- **`xen-run new`** posa `Birth = life`. Les regles i els seus hashos no canvien.
+
+**Decisions:**
+
+| Decisió | Què | Per què |
+|---|---|---|
+| BUILDER117 | `Birth` va just després de `XenID` a la capçalera, i per tant també al JSON canònic. Els valors són les constants `explore.BirthLab` (`laboratori`) i `explore.BirthLife` (`life`). Un diari sense `Birth` ja no es llegeix | La CTO39 el fa obligatori. Encara no hi ha cap diari real: només les fixtures, que es regeneren aquí |
+| BUILDER118 | `CreateWith`, `Create` i `New` posen `life`. La funció nova `CreateBorn` rep el naixement. Els Xens del Lab (`lab/graph`) també són `life` | `laboratori` vol dir «nascut amb `neix`» (doc 23 §2.3). Els diaris del Lab són en memòria i el camp no canvia cap resultat seu |
+| BUILDER119 | A la fixture `explore/testdata/journal/v1-b2.json` només s'hi afegeix `"Birth":"life"`. Les observacions no canvien. `TestV1Unchanged` continua comparant byte a byte | És el diari de referència de B2. Cal que continuï essent llegible, i el canvi ha de quedar a la vista |
+| BUILDER120 | Els vectors CTO13 es regeneren en aquest mateix commit, i l'única diferència és `"Birth":"life"`. Ara `v2.json` és `ee3d772b…` i `v2-control.json` és `6b40d5d5…`. Les observacions no canvien (`c6317d0e…`, `93ef2d54…`) | CTO39 §3.4. S'ha comprovat que, si es treu `Birth`, els fitxers nous són idèntics als anteriors |
+| BUILDER121 | Tot alhora: `neix` crea la carpeta oculta `DIR/.neix` (`Mkdir`, que falla si ja existeix) i hi escriu `life.json`, `obs/` i `trajectory.json`, amb `fsync`. Després la reanomena a `DIR/<XenID>` i fa `fsync` de `DIR`. Si alguna cosa falla abans de reanomenar-la, l'esborra | Reanomenar una carpeta és atòmic. Mentre no es reanomena, a `DIR` no hi ha cap Xen |
+| BUILDER122 | Si el procés mor a mitges (un `kill -9` o un tall de corrent), pot quedar-hi `.neix`. En aquest cas `neix` es nega amb `exists` i no l'esborra mai: ho ha de fer la persona, a mà | Esborrar sol una carpeta que pot ser d'un altre `neix` en marxa seria pitjor. A més, es veu (doc 23 §2.2) |
+| BUILDER123 | «`DIR` ja té un Xen» vol dir que hi ha qualsevol entrada amb nom de XenID, completa o no, o bé la carpeta `.neix`. Dos `neix` alhora a la mateixa carpeta: el segon troba `.neix` i surt amb `exists` | Un Xen només neix una vegada a cada carpeta (MARCA3) |
+| BUILDER124 | Valor uniforme entre 0 i 100: es llegeix un byte, es rebutgen els valors de 202 a 255 i es fa `mod 101`. Cada valor surt exactament de 2 dels 202 bytes acceptats (`TestUniform101`). L'UUID v4 surt de 16 bytes aleatoris (RFC 9562). La font és `crypto/rand.Reader`, fixada a `cmd/xen-run`. `app.Neixer` rep un `io.Reader` | Uniforme sense biaix i fàcil de comprovar. El `io.Reader` serveix per provar una font que falla a mitges, mai per donar l'ADN |
+| BUILDER125 | `neix` només accepta `--data`, `--name` i `--rules`. `--name` i `--rules` són obligatoris: no hi ha valor per defecte, i fora de `neix` el valor per defecte és v1. Qualsevol altra opció (`--day`, `--life`, `--xen`, `--dna`, etc.) és un error d'ús (codi 2) i no escriu res | No hi ha cap camí per donar l'ADN, la llavor o el dia (doc 23 §2.2). Que un Xen real nasqués amb v1 per oblit seria un error |
+| BUILDER126 | La sortida té dues línies. La primera és només l'`ID`, perquè es pugui copiar a `XEN_ID`. La segona és `ADN sortejat: a b c … · naixement laboratori · dia N`. Els interessos i el nom no hi surten: són a `life.json` | Doc 23 §2.1 demana l'`ID` i l'ADN |
+| BUILDER127 | `life.json` és `json.Marshal(core.Life)`, amb `Events: []`. Abans d'escriure'l, es valida amb `core.Parse`. Després, el programa no el torna a llegir: com amb `new`, el diari només en copia l'`ID` i l'ADN, amb `Seed = DefaultSeed(ID)` | Només és la còpia del naixement (doc 23 §2.4) |
+| BUILDER128 | Codi nou, `bad_name`: el nom és buit, només té espais o passa de 100 bytes | Són els límits de `core.Parse` |
+
+**Riscos:**
+
+- Un `new` que s'executi mentre un `neix` és a mitges, a la mateixa carpeta, hi pot deixar dos Xens. El runbook fa servir només `neix`, una sola vegada i a mà.
+- `.neix` pot quedar-hi després d'un tall de corrent: llavors cal esborrar-lo a mà (BUILDER122).
