@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -17,30 +18,26 @@ const (
 	maxAnchors         = 1000
 	maxAnchorText      = 200
 	maxDay             = 1_000_000
-	maxObsPerEvent     = 256
-	maxEngineLangs     = 5
+	maxObsPerEvent     = 512
 )
-
-var errInvalid = errors.New("invalid trajectory")
 
 func invalid(why string) error { return errors.New("invalid trajectory: " + why) }
 
-var answers = []string{"segueix", "guarda", "per_aqui_no", "ja_ho_sabia"}
-var anchorBy = []string{"person", "curator", "engine"}
-var nothingReasons = []string{ReasonSteps, ReasonBudget, ReasonNoCands}
+func answers() []string  { return []string{"segueix", "guarda", "per_aqui_no", "ja_ho_sabia"} }
+func anchorBy() []string { return []string{"person", "curator", "engine"} }
+func nothingReasons() []string {
+	return []string{ReasonSteps, ReasonBacks, ReasonBudget, ReasonNoCands}
+}
 
-// New starts a trajectory for a Xen with its first anchor.
-func New(xenID string, dna []int, a Anchor) (Trajectory, error) {
+// New starts a trajectory with its first anchor. The seed is recorded as given.
+func New(xenID string, seed uint64, dna []int, a Anchor) (Trajectory, error) {
 	a.Seq = 1
 	t := Trajectory{
-		Version: 1,
-		XenID:   xenID,
-		DNA:     append([]int(nil), dna...),
-		Engine:  Engine{Version: EngineVersion, RulesHash: RulesHash(), Langs: append([]string(nil), v1.Langs...)},
-		Anchors: []Anchor{a},
-		Events:  []Event{},
+		Version: 1, XenID: xenID, DNA: slices.Clone(dna), Seed: seed,
+		Engine:  Engine{Version: EngineVersion, RulesHash: RulesHash(), Langs: v1().Langs},
+		Anchors: []Anchor{a}, Events: []Event{},
 	}
-	if _, err := Replay(t); err != nil {
+	if _, err := Replay(t, Store{}); err != nil {
 		return Trajectory{}, err
 	}
 	return t, nil
@@ -49,8 +46,9 @@ func New(xenID string, dna []int, a Anchor) (Trajectory, error) {
 // Encode returns the canonical JSON of a trajectory.
 func Encode(t Trajectory) ([]byte, error) { return json.Marshal(t) }
 
-// Parse decodes a journal strictly, validates it and rebuilds its State.
-func Parse(raw []byte) (Trajectory, State, error) {
+// Parse decodes a journal strictly and rebuilds its State. With a nil store it
+// only validates the journal: the State is then incomplete and cannot continue.
+func Parse(raw []byte, store Store) (Trajectory, State, error) {
 	var t Trajectory
 	if len(raw) > MaxTrajectoryBytes {
 		return Trajectory{}, State{}, invalid("too large")
@@ -60,37 +58,27 @@ func Parse(raw []byte) (Trajectory, State, error) {
 	if d.Decode(&t) != nil || d.Decode(new(any)) != io.EOF {
 		return Trajectory{}, State{}, invalid("not strict JSON")
 	}
-	s, err := Replay(t)
+	s, err := Replay(t, store)
 	if err != nil {
 		return Trajectory{}, State{}, err
 	}
 	return t, s, nil
 }
 
-// Replay validates a trajectory and rebuilds the derived State from its events.
-func Replay(t Trajectory) (State, error) {
-	r := v1
-	if t.Version != 1 || !uuidRe.MatchString(t.XenID) {
+// Replay validates a trajectory and rebuilds State from its events and, when a
+// store is given, from the observations the events reference. It is pure.
+func Replay(t Trajectory, store Store) (State, error) {
+	r := v1()
+	if t.Version != 1 || !uuidRe.MatchString(t.XenID) || len(t.DNA) != Traits {
 		return State{}, invalid("header")
-	}
-	if len(t.DNA) != Traits {
-		return State{}, invalid("dna")
 	}
 	for _, v := range t.DNA {
 		if v < 0 || v > r.Scale {
 			return State{}, invalid("dna")
 		}
 	}
-	if t.Engine.Version != EngineVersion || t.Engine.RulesHash != RulesHash() {
-		return State{}, invalid("engine or rules hash")
-	}
-	if len(t.Engine.Langs) < 1 || len(t.Engine.Langs) > maxEngineLangs {
-		return State{}, invalid("langs")
-	}
-	for i, l := range t.Engine.Langs {
-		if !langRe.MatchString(l) || slices.Contains(t.Engine.Langs[:i], l) {
-			return State{}, invalid("langs")
-		}
+	if t.Engine.Version != EngineVersion || t.Engine.RulesHash != RulesHash() || !validLangs(t.Engine.Langs) {
+		return State{}, invalid("engine, rules hash or langs")
 	}
 	if t.Events == nil || len(t.Events) > MaxEvents {
 		return State{}, invalid("events")
@@ -99,134 +87,174 @@ func Replay(t Trajectory) (State, error) {
 		return State{}, invalid("anchors")
 	}
 	for i, a := range t.Anchors {
-		if (i > 0 && a.Seq <= t.Anchors[i-1].Seq) || a.Seq > len(t.Events)+1 || !ValidQID(a.QID) || !slices.Contains(anchorBy, a.By) ||
+		if (i > 0 && a.Seq <= t.Anchors[i-1].Seq) || a.Seq > len(t.Events)+1 || !ValidQID(a.QID) || !slices.Contains(anchorBy(), a.By) ||
 			strings.TrimSpace(a.Text) == "" || !utf8.ValidString(a.Text) || utf8.RuneCountInString(a.Text) > maxAnchorText {
 			return State{}, invalid("anchors")
 		}
 	}
-	w := weights(r, t.DNA)
-	s := State{Visited: map[string]bool{}, Dead: map[string]bool{}, Next: 1}
-	next := 0 // index of the next anchor to apply
-	setAnchor := func() {
-		s.Anchor = t.Anchors[next]
-		s.Path = []PathStep{{QID: s.Anchor.QID}}
-		s.Visited[s.Anchor.QID] = true
-		next++
+	s := State{
+		XenID: t.XenID, DNA: slices.Clone(t.DNA), Seed: t.Seed, Langs: slices.Clone(t.Engine.Langs),
+		Visited: map[string]bool{}, Dead: map[string]bool{}, Known: map[string]Observation{},
+		Next: 1, Complete: store != nil, anchors: slices.Clone(t.Anchors),
 	}
-	setAnchor()
-	open, steps, found := false, 0, 0
-	for i, e := range t.Events {
-		if e.Seq != i+1 {
-			return State{}, invalid("seq not consecutive")
-		}
-		if e.Day < s.LastDay || e.Day > maxDay {
-			return State{}, invalid("day")
-		}
-		s.LastDay = e.Day
-		inCycle := e.Kind == KindStep || e.Kind == KindBack || e.Kind == KindFinding || e.Kind == KindNothing || e.Kind == KindFailure
-		if inCycle {
-			if e.Cycle < 1 {
-				return State{}, invalid("cycle")
-			}
-			if !open {
-				if e.Cycle <= s.LastCycle {
-					return State{}, invalid("cycle order")
-				}
-				open, steps, found = true, 0, 0
-				s.LastCycle = e.Cycle
-				if next < len(t.Anchors) && t.Anchors[next].Seq == e.Seq {
-					setAnchor()
-				}
-			} else if e.Cycle != s.LastCycle {
-				return State{}, invalid("cycle not closed")
-			}
-		} else if e.Cycle != 0 || open {
-			return State{}, invalid("event outside cycle")
-		}
-		if next < len(t.Anchors) && t.Anchors[next].Seq <= e.Seq {
-			return State{}, invalid("anchor must start a cycle")
-		}
+	setAnchor(&s)
+	for _, e := range t.Events {
 		if err := checkObs(e.Obs); err != nil {
 			return State{}, err
 		}
-		top := s.Path[len(s.Path)-1]
-		switch e.Kind {
-		case KindStep:
-			p, ok := r.property(e.Via)
-			if !ok || e.From != top.QID || !ValidQID(e.To) || onPath(s.Path, e.To) || s.Dead[e.To] || (e.Dir != 1 && e.Dir != -1) ||
-				e.Cands < 1 || e.Ties < 1 || e.Ties > e.Cands || e.Path != nil || e.Reason != "" || e.Answer != "" || e.Ref != 0 || e.Err != "" {
-				return State{}, invalid("pas")
-			}
-			if err := checkScore(r, w, e.Score, p.Weight); err != nil || e.Score.Total < r.StepMin {
-				return State{}, invalid("pas score")
-			}
-			s.Path = append(s.Path, PathStep{QID: e.To, Via: e.Via, Seq: e.Seq})
-			s.Visited[e.To] = true
-			steps++
-		case KindBack:
-			if len(s.Path) < 2 || e.From != top.QID || e.To != s.Path[len(s.Path)-2].QID || e.Via != "" || e.Dir != 0 || e.Score != nil ||
-				e.Cands != 0 || e.Ties != 0 || e.Path != nil || e.Reason != "" || e.Answer != "" || e.Ref != 0 || e.Err != "" {
-				return State{}, invalid("torna")
-			}
-			s.Dead[e.From] = true
-			s.Path = s.Path[:len(s.Path)-1]
-			steps++
-		case KindFinding:
-			if e.From != s.Anchor.QID || e.To != top.QID || len(s.Path)-1 < r.FindDist || e.Reason != ReasonFindingHit || !slices.Equal(e.Path, pathSeqs(s.Path)) ||
-				e.Via != "" || e.Dir != 0 || e.Cands != 0 || e.Ties != 0 || e.Answer != "" || e.Ref != 0 || e.Err != "" || found >= r.MaxFound {
-				return State{}, invalid("troballa")
-			}
-			if err := checkScore(r, w, e.Score, -1); err != nil || e.Score.Nov < r.FindNov || e.Score.Rel < r.FindRel.of(t.DNA, r.Scale) {
-				return State{}, invalid("troballa score")
-			}
-			found++
-			s.Findings = append(s.Findings, e.Seq)
-			open = false
-		case KindNothing:
-			if !slices.Contains(nothingReasons, e.Reason) || e.From != "" || e.Via != "" || e.Dir != 0 || e.Path != nil || e.Cands != 0 || e.Ties != 0 ||
-				e.Answer != "" || e.Ref != 0 || e.Err != "" || (e.To == "") != (e.Score == nil) || (e.To != "" && !ValidQID(e.To)) {
-				return State{}, invalid("sense_troballa")
-			}
-			if e.Score != nil {
-				if err := checkScore(r, w, e.Score, -1); err != nil {
-					return State{}, invalid("sense_troballa score")
+		if store != nil {
+			for _, h := range e.Obs {
+				o, ok := store[h]
+				if !ok || ObsHash(o) != h || ValidateObservation(o, s.Langs) != nil {
+					return State{}, invalid("observation " + h + " missing or altered")
 				}
+				s.Known[o.QID] = o
 			}
-			open = false
-		case KindFailure:
-			if !ValidQID(e.To) || e.Err == "" || len(e.Err) > r.ErrMax || !utf8.ValidString(e.Err) || e.From != "" || e.Via != "" || e.Dir != 0 ||
-				e.Score != nil || e.Cands != 0 || e.Ties != 0 || e.Path != nil || e.Reason != "" || e.Answer != "" || e.Ref != 0 || e.Obs != nil {
-				return State{}, invalid("font_fallida")
-			}
-			open = false
-		case KindFeedback:
-			if !slices.Contains(answers, e.Answer) || !slices.Contains(s.Findings, e.Ref) || e.From != "" || e.To != "" || e.Via != "" || e.Dir != 0 ||
-				e.Score != nil || e.Cands != 0 || e.Ties != 0 || e.Path != nil || e.Reason != "" || e.Err != "" || e.Obs != nil {
-				return State{}, invalid("feedback")
-			}
-		case KindPause, KindResume:
-			if e.From != "" || e.To != "" || e.Via != "" || e.Dir != 0 || e.Score != nil || e.Cands != 0 || e.Ties != 0 || e.Path != nil ||
-				e.Reason != "" || e.Answer != "" || e.Ref != 0 || e.Err != "" || e.Obs != nil {
-				return State{}, invalid("pausa")
-			}
-		default:
-			return State{}, invalid("kind")
 		}
-		if steps > r.MaxSteps {
-			return State{}, invalid("too many steps in cycle")
+		if err := apply(&s, e); err != nil {
+			return State{}, err
 		}
 	}
-	if open {
+	if s.Open {
 		return State{}, invalid("last cycle not closed")
 	}
-	s.Next = len(t.Events) + 1
-	if next < len(t.Anchors) {
-		if next != len(t.Anchors)-1 || t.Anchors[next].Seq != s.Next {
-			return State{}, invalid("anchors")
-		}
-		setAnchor()
+	if rest := len(s.anchors) - s.nextAnchor; rest > 1 || (rest == 1 && s.anchors[s.nextAnchor].Seq != s.Next) {
+		return State{}, invalid("anchors")
 	}
 	return s, nil
+}
+
+func setAnchor(s *State) {
+	s.Anchor = s.anchors[s.nextAnchor]
+	s.Path = []PathStep{{QID: s.Anchor.QID}}
+	s.Visited[s.Anchor.QID] = true
+	s.nextAnchor++
+}
+
+// Begin opens a cycle on a complete State.
+func Begin(s State, day, cycle int) (State, error) {
+	if !s.Complete {
+		return State{}, errors.New("state rebuilt without observations cannot continue")
+	}
+	s = s.clone()
+	if err := openCycle(&s, day, cycle); err != nil {
+		return State{}, err
+	}
+	return s, nil
+}
+
+func openCycle(s *State, day, cycle int) error {
+	if s.Open || cycle < 1 || cycle <= s.LastCycle || day < s.LastDay || day > maxDay {
+		return invalid("cycle or day")
+	}
+	s.Open, s.Day, s.Cycle, s.LastDay, s.LastCycle = true, day, cycle, day, cycle
+	s.Steps, s.Backs, s.Pending = 0, 0, nil
+	s.Unchosen, s.Stepped = map[string]Score{}, map[string]bool{}
+	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq == s.Next {
+		setAnchor(s)
+	}
+	return nil
+}
+
+func closeCycle(s *State) {
+	s.Open, s.Pending, s.Unchosen, s.Stepped = false, nil, nil, nil
+}
+
+// apply validates one event against State and applies it. Replay and Step share it.
+func apply(s *State, e Event) error {
+	r := v1()
+	p := Derive(s.DNA)
+	if e.Seq != s.Next {
+		return invalid("seq not consecutive")
+	}
+	inCycle := e.Kind == KindStep || e.Kind == KindBack || e.Kind == KindFinding || e.Kind == KindNothing || e.Kind == KindFailure
+	if inCycle {
+		if !s.Open {
+			if err := openCycle(s, e.Day, e.Cycle); err != nil {
+				return err
+			}
+		}
+		if e.Cycle != s.Cycle || e.Day != s.Day {
+			return invalid("event outside its cycle")
+		}
+	} else {
+		if e.Cycle != 0 || s.Open || e.Day < s.LastDay || e.Day > maxDay {
+			return invalid("event outside cycle")
+		}
+		s.LastDay = e.Day
+	}
+	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= e.Seq {
+		return invalid("anchor must start a cycle")
+	}
+	top := s.Path[len(s.Path)-1]
+	none := e.Path == nil && e.Reason == "" && e.Answer == "" && e.Ref == 0 && e.Err == ""
+	bare := e.From == "" && e.To == "" && e.Via == "" && e.Dir == 0 && e.Score == nil && e.Cands == 0 && e.Ties == 0
+	switch e.Kind {
+	case KindStep:
+		prop, ok := r.property(e.Via)
+		if !ok || e.From != top.QID || !ValidQID(e.To) || onPath(s.Path, e.To) || s.Dead[e.To] || (e.Dir != 1 && e.Dir != -1) ||
+			e.Cands < 1 || e.Ties < 1 || e.Ties > e.Cands || !none {
+			return invalid("pas")
+		}
+		if checkScore(p, e.Score, prop.Weight) != nil || e.Score.Total < p.StepMin {
+			return invalid("pas score")
+		}
+		s.Path = append(s.Path, PathStep{QID: e.To, Via: e.Via, Seq: e.Seq})
+		s.Visited[e.To], s.Stepped[e.To] = true, true
+		if s.Steps++; s.Steps > p.StepsMax {
+			return invalid("too many steps")
+		}
+	case KindBack:
+		i := slices.IndexFunc(s.Path[:len(s.Path)-1], func(n PathStep) bool { return n.QID == e.To })
+		if i < 0 || e.From != top.QID || e.Via != "" || e.Dir != 0 || e.Score != nil || e.Cands != 0 || e.Ties != 0 || !none {
+			return invalid("torna")
+		}
+		s.Dead[e.From] = true
+		s.Path = s.Path[:i+1]
+		if s.Backs++; s.Backs > p.BacksMax {
+			return invalid("too many torna")
+		}
+	case KindFinding:
+		if e.From != s.Anchor.QID || e.To != top.QID || len(s.Path)-1 < r.DistMin || e.Reason != ReasonFindingHit || !slices.Equal(e.Path, pathSeqs(s.Path)) ||
+			e.Via != "" || e.Dir != 0 || e.Cands != 0 || e.Ties != 0 || e.Answer != "" || e.Ref != 0 || e.Err != "" {
+			return invalid("troballa")
+		}
+		if checkScore(p, e.Score, -1) != nil || e.Score.Total < p.FindMin || e.Score.Nov < p.NovMin || e.Score.Rel < p.RelMin {
+			return invalid("troballa score")
+		}
+		if o, ok := s.Known[e.To]; s.Complete && (!ok || !hasAny(o.Desc, s.Langs, "") || !hasAny(o.Sitelinks, s.Langs, "wiki")) {
+			return invalid("troballa without article or description")
+		}
+		s.Findings = append(s.Findings, e.Seq)
+		closeCycle(s)
+	case KindNothing:
+		if !slices.Contains(nothingReasons(), e.Reason) || e.From != "" || e.Via != "" || e.Dir != 0 || e.Path != nil || e.Cands != 0 || e.Ties != 0 ||
+			e.Answer != "" || e.Ref != 0 || e.Err != "" || (e.To == "") != (e.Score == nil) || (e.To != "" && !ValidQID(e.To)) {
+			return invalid("sense_troballa")
+		}
+		if e.Score != nil && checkScore(p, e.Score, -1) != nil {
+			return invalid("sense_troballa score")
+		}
+		closeCycle(s)
+	case KindFailure:
+		if !ValidQID(e.To) || e.Err == "" || len(e.Err) > r.ErrMax || !utf8.ValidString(e.Err) || e.From != "" || e.Via != "" || e.Dir != 0 ||
+			e.Score != nil || e.Cands != 0 || e.Ties != 0 || e.Path != nil || e.Reason != "" || e.Answer != "" || e.Ref != 0 {
+			return invalid("font_fallida")
+		}
+		closeCycle(s)
+	case KindFeedback:
+		if !slices.Contains(answers(), e.Answer) || !slices.Contains(s.Findings, e.Ref) || !bare || e.Path != nil || e.Reason != "" || e.Err != "" || e.Obs != nil {
+			return invalid("feedback")
+		}
+	case KindPause, KindResume:
+		if !bare || !none || e.Obs != nil {
+			return invalid("pausa")
+		}
+	default:
+		return invalid("kind")
+	}
+	s.Next++
+	return nil
 }
 
 func checkObs(obs []string) error {
@@ -244,41 +272,32 @@ func checkObs(obs []string) error {
 	return nil
 }
 
-// checkScore verifies ranges, DNA-derived weights and the sum. strength is the
-// property weight the Str factor must equal, or −1 when it is not checked.
-func checkScore(r Rules, w Score, s *Score, strength int) error {
+// checkScore verifies ranges, DNA-derived weights and the total. strength is
+// the property weight Str must equal, or −1 when it is not checked.
+func checkScore(p Params, s *Score, strength int) error {
+	bad := errors.New("invalid score")
 	if s == nil {
-		return errInvalid
+		return bad
 	}
-	for _, f := range []int{s.Rel, s.Nov, s.Str, s.Pref, s.Rep, s.Hub} {
-		if f < 0 || f > r.Scale {
-			return errInvalid
+	for _, f := range []int{s.Rel, s.Nov, s.Str, s.Cont, s.Rep, s.Hub} {
+		if f < 0 || f > Scale {
+			return bad
 		}
 	}
-	if s.WRel != w.WRel || s.WNov != w.WNov || s.WStr != w.WStr || s.WPref != w.WPref || s.WRep != w.WRep || s.WHub != w.WHub {
-		return errInvalid
+	if s.Pref < -Scale || s.Pref > Scale {
+		return bad
+	}
+	if s.WRel != p.WRel || s.WNov != p.WNov || s.WStr != p.WStr || s.WPref != p.WPref || s.WCont != p.WCont || s.WRep != p.WRep || s.WHub != p.WHub {
+		return bad
 	}
 	if (strength >= 0 && s.Str != strength) || s.Total != s.Sum() {
-		return errInvalid
+		return bad
 	}
 	return nil
 }
 
-// weights returns a Score carrying only the DNA-derived weights.
-func weights(r Rules, dna []int) Score {
-	return Score{
-		WRel: r.WRel.of(dna, r.Scale), WNov: r.WNov.of(dna, r.Scale), WStr: r.WStr.of(dna, r.Scale),
-		WPref: r.WPref.of(dna, r.Scale), WRep: r.WRep.of(dna, r.Scale), WHub: r.WHub.of(dna, r.Scale),
-	}
-}
-
 func onPath(p []PathStep, q string) bool {
-	for _, n := range p {
-		if n.QID == q {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(p, func(n PathStep) bool { return n.QID == q })
 }
 
 func pathSeqs(p []PathStep) []int {
@@ -287,4 +306,13 @@ func pathSeqs(p []PathStep) []int {
 		out = append(out, n.Seq)
 	}
 	return out
+}
+
+func (s State) clone() State {
+	c := s
+	c.DNA, c.Langs, c.Path, c.Findings = slices.Clone(s.DNA), slices.Clone(s.Langs), slices.Clone(s.Path), slices.Clone(s.Findings)
+	c.Pending, c.anchors = slices.Clone(s.Pending), slices.Clone(s.anchors)
+	c.Visited, c.Dead, c.Known = maps.Clone(s.Visited), maps.Clone(s.Dead), maps.Clone(s.Known)
+	c.Unchosen, c.Stepped = maps.Clone(s.Unchosen), maps.Clone(s.Stepped)
+	return c
 }

@@ -1,316 +1,305 @@
 package explore
 
 import (
-	"crypto/sha256"
-	"encoding/binary"
+	"cmp"
 	"errors"
-	"math"
 	"math/rand/v2"
 	"slices"
 	"strings"
 	"unicode/utf8"
 )
 
-// Every weight, threshold and limit used here comes from Rules (rules.go).
+// Every weight, threshold and limit used here comes from rules.go.
 
-// Cycle runs one exploration cycle and returns the trajectory with the new
-// events appended. The input is not modified. Source problems never produce an
-// error: they end the cycle with font_fallida. An error means the trajectory or
-// the parameters are invalid.
-func Cycle(t Trajectory, src Source, day, cycle, budget int) (Trajectory, error) {
-	r := v1
-	s, err := Replay(t)
-	if err != nil {
-		return Trajectory{}, err
+// Need lists, sorted by QID number, the entities the domain needs before it can
+// take its next decision. Empty means Step can decide with what it knows.
+func Need(s State) []string {
+	if !s.Open {
+		return nil
 	}
-	if src == nil || day < s.LastDay || day > maxDay || cycle <= s.LastCycle || budget < 1 || budget > r.MaxBudget {
-		return Trajectory{}, errors.New("invalid cycle parameters")
+	var need []string
+	for _, q := range []string{s.Anchor.QID, s.top().QID} {
+		if _, ok := s.Known[q]; !ok {
+			need = append(need, q)
+		}
 	}
-	c := &run{
-		r: r, t: t, s: s, src: src, day: day, cycle: cycle, budget: budget,
-		w: weights(r, t.DNA), cache: map[string]Observation{}, hash: map[string]string{},
-		seen: map[string]bool{}, unchosen: map[string]Score{}, stepped: map[string]bool{},
+	if len(need) > 0 || s.Steps >= Derive(s.DNA).StepsMax {
+		return sortQIDs(need)
 	}
-	c.explore()
-	out := t
-	out.DNA = slices.Clone(t.DNA)
-	out.Anchors = slices.Clone(t.Anchors)
-	out.Engine.Langs = slices.Clone(t.Engine.Langs)
-	out.Events = append(slices.Clip(slices.Clone(t.Events)), c.events...)
-	if _, err := Replay(out); err != nil {
-		return Trajectory{}, errors.New("engine produced an invalid journal: " + err.Error())
+	for _, q := range s.targets(s.Known[s.top().QID]) {
+		if _, ok := s.Known[q]; !ok {
+			need = append(need, q)
+		}
 	}
-	return out, nil
+	return sortQIDs(need)
 }
 
-type run struct {
-	r                  Rules
-	t                  Trajectory
-	s                  State
-	src                Source
-	day, cycle, budget int
-	calls              int
-	w                  Score
-	cache              map[string]Observation
-	hash               map[string]string
-	seen               map[string]bool  // classes of the path nodes observed in this cycle
-	unchosen           map[string]Score // candidates that passed the gate and were not taken
-	stepped            map[string]bool
-	events             []Event
-	done               bool
+// Step takes the observations of the last Need and returns the next State and
+// Decision. It is pure: the input State is not modified and no port is called.
+func Step(s State, obs []Observation) (State, Decision) {
+	if !s.Open {
+		return s, Decision{Err: errors.New("no cycle open")}
+	}
+	want := Need(s)
+	s = s.clone()
+	for _, o := range obs {
+		if !slices.Contains(want, o.QID) || ValidateObservation(o, s.Langs) != nil {
+			return s, Decision{Err: errors.New("unrequested or invalid observation " + o.QID)}
+		}
+		s.Known[o.QID] = o
+		s.Pending = append(s.Pending, ObsHash(o))
+	}
+	if len(Need(s)) > 0 {
+		return s, Decision{}
+	}
+	return s.decide()
+}
+
+// Failure closes the open cycle with font_fallida: the port failed on qid.
+func Failure(s State, qid, msg string) (State, Decision) {
+	if !s.Open || !ValidQID(qid) {
+		return s, Decision{Err: errors.New("failure outside a cycle or without a valid QID")}
+	}
+	return s.clone().emit(Event{Kind: KindFailure, To: qid, Err: clip(msg, v1().ErrMax)}, true)
+}
+
+// OutOfBudget closes the open cycle with sense_troballa / pressupost.
+func OutOfBudget(s State) (State, Decision) {
+	if !s.Open {
+		return s, Decision{Err: errors.New("no cycle open")}
+	}
+	return s.clone().nothing(ReasonBudget)
 }
 
 type cand struct {
 	q, via string
 	dir    int8
-	str    int
 	group  string
 	score  Score
-	obs    Observation
 }
 
-func (c *run) explore() {
-	anchor, ok := c.fetch(c.s.Anchor.QID)
-	if !ok {
-		return
+func (s State) decide() (State, Decision) {
+	p := Derive(s.DNA)
+	if s.Steps >= p.StepsMax {
+		return s.nothing(ReasonSteps)
 	}
-	steps := 0
-	for {
-		cur, ok := c.fetch(c.top().QID)
-		if !ok {
-			return
+	cands := s.candidates(p)
+	best, ties := s.choose(cands, p)
+	top := s.top().QID
+	if best == nil {
+		if s.Backs >= p.BacksMax {
+			return s.nothing(ReasonBacks)
 		}
-		for _, k := range cur.Classes {
-			c.seen[k] = true
+		a := s.ancestor()
+		if a < 0 {
+			return s.nothing(ReasonNoCands)
 		}
-		if steps >= c.r.MaxSteps {
-			c.nothing(ReasonSteps)
-			return
-		}
-		cands, used, ok := c.candidates(cur, anchor)
-		if !ok {
-			return
-		}
-		best, ties := c.choose(cands)
-		if best == nil {
-			rest := c.s.Path[:len(c.s.Path)-1]
-			if len(rest) == 0 {
-				c.nothing(ReasonNoCands)
-				return
-			}
-			c.emit(Event{Kind: KindBack, From: cur.QID, To: rest[len(rest)-1].QID})
-			c.s.Dead[cur.QID] = true
-			c.s.Path = rest
-			steps++
-			continue
-		}
-		sc := best.score
-		seq := c.emit(Event{Kind: KindStep, From: cur.QID, To: best.q, Via: best.via, Dir: best.dir, Score: &sc, Cands: len(cands), Ties: ties, Obs: used})
-		c.s.Path = append(c.s.Path, PathStep{QID: best.q, Via: best.via, Seq: seq})
-		c.s.Visited[best.q] = true
-		c.stepped[best.q] = true
-		steps++
-		if c.isFinding(best) {
-			fs := best.score
-			c.emit(Event{Kind: KindFinding, From: c.s.Anchor.QID, To: best.q, Score: &fs, Path: pathSeqs(c.s.Path),
-				Reason: ReasonFindingHit, Obs: sortedSet(c.hash[best.q], c.hash[anchor.QID])})
-			return
-		}
+		return s.emit(Event{Kind: KindBack, From: top, To: s.Path[a].QID}, false)
 	}
+	sc := best.score
+	s, d := s.emit(Event{Kind: KindStep, From: top, To: best.q, Via: best.via, Dir: best.dir, Score: &sc, Cands: len(cands), Ties: ties}, false)
+	if d.Err != nil || !s.isFinding(best, p) {
+		return s, d
+	}
+	fs := best.score
+	s, f := s.emit(Event{Kind: KindFinding, From: s.Anchor.QID, To: best.q, Score: &fs, Path: pathSeqs(s.Path), Reason: ReasonFindingHit}, true)
+	f.Events = append(d.Events, f.Events...)
+	return s, f
 }
 
-// candidates applies the gate and scores every whitelisted neighbour of cur.
-func (c *run) candidates(cur, anchor Observation) ([]cand, []string, bool) {
-	byTarget := map[string]cand{}
+// prefilter rejects a target before reading it: current node, path, abandoned,
+// vetoed hubs and meta classes.
+func (s State) prefilter(cur, q string) bool {
+	r := v1()
+	return q != cur && !onPath(s.Path, q) && !s.Dead[q] && !contains(r.Hubs, q) && !contains(r.Banned, q)
+}
+
+// targets are the QIDs the domain must know to list the candidates of cur.
+func (s State) targets(cur Observation) []string {
+	r := v1()
+	var out []string
 	for _, e := range cur.Edges {
-		p, ok := c.r.property(e.P)
-		if !ok || onPath(c.s.Path, e.Q) || c.s.Dead[e.Q] || contains(c.r.Hubs, e.Q) || contains(c.r.Banned, e.Q) {
-			continue
+		if _, ok := r.property(e.P); ok && s.prefilter(cur.QID, e.Q) {
+			out = append(out, e.Q)
 		}
-		n := cand{q: e.Q, via: e.P, dir: e.Dir, str: p.Weight, group: p.Group}
-		if old, ok := byTarget[e.Q]; ok && !better(n, old) {
-			continue
+	}
+	for _, q := range cur.In {
+		if s.prefilter(cur.QID, q) {
+			out = append(out, q)
 		}
-		byTarget[e.Q] = n
 	}
-	targets := make([]string, 0, len(byTarget))
-	for q := range byTarget {
-		targets = append(targets, q)
+	return out
+}
+
+func (s State) candidates(p Params) []cand {
+	r := v1()
+	cur := s.Known[s.top().QID]
+	type key struct {
+		q, pid string
+		dir    int8
 	}
-	slices.Sort(targets) // never depend on map order
-	used := []string{c.hash[cur.QID], c.hash[anchor.QID]}
+	seen := map[key]bool{}
 	var out []cand
-	for _, q := range targets {
-		o, ok := c.fetch(q)
-		if !ok {
-			return nil, nil, false
+	add := func(q, pid string, dir int8) {
+		prop, ok := r.property(pid)
+		k := key{q, pid, dir}
+		if !ok || seen[k] {
+			return
 		}
-		used = append(used, c.hash[q])
-		if !hasAny(o.Label, c.t.Engine.Langs, "") || o.InDegree > c.r.MaxDegree || slices.ContainsFunc(o.Classes, func(k string) bool { return contains(c.r.Banned, k) }) {
+		seen[k] = true
+		o := s.Known[q]
+		if !hasAny(o.Label, s.Langs, "") || o.InDegree > r.CapGrau || slices.ContainsFunc(o.Classes, func(k string) bool { return contains(r.Banned, k) }) {
+			return
+		}
+		out = append(out, cand{q: q, via: pid, dir: dir, group: prop.Group, score: s.score(o, prop, p)})
+	}
+	for _, e := range cur.Edges {
+		if s.prefilter(cur.QID, e.Q) {
+			add(e.Q, e.P, 1)
+		}
+	}
+	for _, q := range cur.In {
+		if !s.prefilter(cur.QID, q) {
 			continue
 		}
-		n := byTarget[q]
-		n.obs = o
-		n.score = c.score(n, o, anchor)
-		out = append(out, n)
-	}
-	return out, sortedSet(used...), true
-}
-
-func better(a, b cand) bool {
-	if a.str != b.str {
-		return a.str > b.str
-	}
-	if a.via != b.via {
-		return a.via < b.via
-	}
-	return a.dir > b.dir
-}
-
-func (c *run) score(n cand, o, anchor Observation) Score {
-	r := c.r
-	s := c.w
-	shared := 0
-	for _, k := range uniq(o.Classes) {
-		if contains(anchor.Classes, k) {
-			shared++
-		}
-	}
-	if contains(anchor.Classes, o.QID) || contains(o.Classes, anchor.QID) {
-		shared++
-	}
-	s.Rel = min(r.Scale, shared*r.RelUnit)
-	if c.s.Visited[o.QID] {
-		s.Nov = r.NovVisited
-	} else {
-		known := 0
-		for _, k := range uniq(o.Classes) {
-			if c.seen[k] {
-				known++
+		// The incoming index may be stale: keep q only if it still declares a statement to cur.
+		for _, e := range s.Known[q].Edges {
+			if e.Q == cur.QID {
+				add(q, e.P, -1)
 			}
 		}
-		s.Nov = max(0, r.Scale-known*r.NovPenalty)
 	}
-	s.Str = n.str
-	rep := 0
-	for _, p := range c.s.Path[1:] {
-		if q, _ := r.property(p.Via); q.Group == n.group {
-			rep++
-		}
-	}
-	s.Rep = min(r.Scale, rep*r.RepUnit)
-	s.Hub = min(r.Scale, o.InDegree*r.Scale/r.MaxDegree)
-	s.Total = s.Sum()
-	return s
+	return out
 }
 
-// choose returns the winner above StepMin, breaking ties with a PCG seeded by
-// the XenID and the seq of the pas it would become. Candidates arrive sorted.
-func (c *run) choose(cands []cand) (*cand, int) {
-	top := math.MinInt
-	for _, n := range cands {
-		top = max(top, n.score.Total)
+func (s State) score(o Observation, prop Property, p Params) Score {
+	r := v1()
+	anchor, cur := s.Known[s.Anchor.QID], s.Known[s.top().QID]
+	sc := Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub}
+	sc.Rel = jaccard(o.Classes, anchor.Classes)
+	if !s.Visited[o.QID] {
+		near := 0
+		for v := range s.Visited {
+			near = max(near, jaccard(o.Classes, s.Known[v].Classes))
+		}
+		sc.Nov = Scale - near
 	}
-	var tied []int
-	for i, n := range cands {
-		if n.score.Total == top {
-			tied = append(tied, i)
+	sc.Str = prop.Weight
+	if slices.ContainsFunc(o.Classes, func(k string) bool { return slices.Contains(cur.Classes, k) }) {
+		sc.Cont = Scale
+	}
+	steps := s.Path[1:]
+	for _, n := range steps[max(0, len(steps)-r.RepWindow):] {
+		if q, _ := r.property(n.Via); q.Group == prop.Group {
+			sc.Rep += r.RepUnit
 		}
 	}
-	pick := -1
-	if len(cands) > 0 && top >= c.r.StepMin {
-		pick = tied[0]
-		if len(tied) > 1 {
-			pick = tied[c.rng().IntN(len(tied))]
+	sc.Rep = min(Scale, sc.Rep)
+	sc.Hub = min(Scale, Scale*o.InDegree/r.CapGrau)
+	sc.Total = sc.Sum()
+	return sc
+}
+
+// jaccard is 100·|A∩B| / max(1, |A∪B|) over distinct classes.
+func jaccard(a, b []string) int {
+	a, b = uniq(a), uniq(b)
+	inter := 0
+	for _, k := range a {
+		if slices.Contains(b, k) {
+			inter++
+		}
+	}
+	return Scale * inter / max(1, len(a)+len(b)-inter)
+}
+
+// choose orders by (score desc, QID, PID, Dir) and breaks ties on the score with
+// PCG(Seed, seq). It records the candidates not taken.
+func (s *State) choose(cands []cand, p Params) (*cand, int) {
+	slices.SortFunc(cands, func(a, b cand) int {
+		return cmp.Or(cmp.Compare(b.score.Total, a.score.Total), cmp.Compare(qnum(a.q), qnum(b.q)),
+			cmp.Compare(qnum("Q"+a.via[1:]), qnum("Q"+b.via[1:])), cmp.Compare(a.dir, b.dir))
+	})
+	pick, ties := -1, 0
+	if len(cands) > 0 && cands[0].score.Total >= p.StepMin {
+		for ties < len(cands) && cands[ties].score.Total == cands[0].score.Total {
+			ties++
+		}
+		pick = 0
+		if ties > 1 {
+			pick = rand.New(rand.NewPCG(s.Seed, uint64(s.Next))).IntN(ties)
 		}
 	}
 	for i, n := range cands {
-		if i != pick {
-			if old, ok := c.unchosen[n.q]; !ok || n.score.Total > old.Total {
-				c.unchosen[n.q] = n.score
-			}
+		if old, ok := s.Unchosen[n.q]; i != pick && (!ok || n.score.Total > old.Total) {
+			s.Unchosen[n.q] = n.score
 		}
 	}
 	if pick < 0 {
 		return nil, 0
 	}
-	return &cands[pick], len(tied)
+	return &cands[pick], ties
 }
 
-func (c *run) rng() *rand.Rand {
-	h := sha256.Sum256([]byte(c.t.XenID))
-	return rand.New(rand.NewPCG(binary.BigEndian.Uint64(h[:]), uint64(c.s.Next+len(c.events))))
+// ancestor returns the index of the path node with most unexplored targets
+// (the deepest on a tie), or −1 at the anchor.
+func (s State) ancestor() int {
+	best, most := -1, -1
+	for i, n := range s.Path[:len(s.Path)-1] {
+		count := 0
+		for _, q := range s.targets(s.Known[n.QID]) {
+			if !s.Visited[q] {
+				count++
+			}
+		}
+		if count >= most {
+			best, most = i, count
+		}
+	}
+	return best
 }
 
-func (c *run) isFinding(n *cand) bool {
-	r := c.r
-	return len(c.s.Path)-1 >= r.FindDist && n.score.Nov >= r.FindNov && n.score.Rel >= r.FindRel.of(c.t.DNA, r.Scale) &&
-		hasAny(n.obs.Desc, c.t.Engine.Langs, "") && hasAny(n.obs.Sitelinks, c.t.Engine.Langs, "wiki")
+func (s State) isFinding(n *cand, p Params) bool {
+	o := s.Known[n.q]
+	return len(s.Path)-1 >= v1().DistMin && n.score.Total >= p.FindMin && n.score.Nov >= p.NovMin && n.score.Rel >= p.RelMin &&
+		hasAny(o.Desc, s.Langs, "") && hasAny(o.Sitelinks, s.Langs, "wiki")
 }
 
-// fetch reads through the cache, enforces the budget and turns any Source
-// problem into a terminal event. ok is false once the cycle has ended.
-func (c *run) fetch(q string) (Observation, bool) {
-	if c.done {
-		return Observation{}, false
-	}
-	if o, ok := c.cache[q]; ok {
-		return o, true
-	}
-	if c.calls >= c.budget {
-		c.nothing(ReasonBudget)
-		return Observation{}, false
-	}
-	c.calls++
-	o, err := c.src.Get(q)
-	if err == nil && (ValidateObservation(o) != nil || o.QID != q) {
-		err = errors.New("observació invàlida")
-	}
-	if err != nil {
-		c.emit(Event{Kind: KindFailure, To: q, Err: clip(err.Error(), c.r.ErrMax)})
-		c.done = true
-		return Observation{}, false
-	}
-	c.cache[q] = o
-	c.hash[q] = ObsHash(o)
-	return o, true
-}
-
-func (c *run) nothing(reason string) {
+func (s State) nothing(reason string) (State, Decision) {
 	e := Event{Kind: KindNothing, Reason: reason}
 	best := ""
-	for q, s := range c.unchosen {
-		if c.stepped[q] || onPath(c.s.Path, q) {
+	for q, sc := range s.Unchosen {
+		if s.Stepped[q] || onPath(s.Path, q) {
 			continue
 		}
-		if b, ok := c.unchosen[best]; best == "" || !ok || s.Total > b.Total || s.Total == b.Total && q < best {
+		if b, ok := s.Unchosen[best]; !ok || sc.Total > b.Total || (sc.Total == b.Total && qnum(q) < qnum(best)) {
 			best = q
 		}
 	}
 	if best != "" {
-		sc := c.unchosen[best]
+		sc := s.Unchosen[best]
 		e.To, e.Score = best, &sc
 	}
-	c.emit(e)
-	c.done = true
+	return s.emit(e, true)
 }
 
-func (c *run) emit(e Event) int {
-	e.Seq = c.s.Next + len(c.events)
-	e.Day, e.Cycle = c.day, c.cycle
-	c.events = append(c.events, e)
-	return e.Seq
+// emit stamps an event, attaches the pending observations and applies it with
+// the same validation Replay uses.
+func (s State) emit(e Event, done bool) (State, Decision) {
+	e.Seq, e.Day, e.Cycle = s.Next, s.Day, s.Cycle
+	if len(s.Pending) > 0 {
+		e.Obs = sortedSet(s.Pending)
+		s.Pending = nil
+	}
+	if err := apply(&s, e); err != nil {
+		return s, Decision{Err: errors.New("engine produced an invalid event: " + err.Error())}
+	}
+	return s, Decision{Events: []Event{e}, Done: done}
 }
 
-func (c *run) top() PathStep { return c.s.Path[len(c.s.Path)-1] }
+func (s State) top() PathStep { return s.Path[len(s.Path)-1] }
 
 func hasAny(m map[string]string, langs []string, suffix string) bool {
-	for _, l := range langs {
-		if m[l+suffix] != "" {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(langs, func(l string) bool { return m[l+suffix] != "" })
 }
 
 func uniq(list []string) []string {
@@ -319,8 +308,14 @@ func uniq(list []string) []string {
 	return slices.Compact(out)
 }
 
-func sortedSet(list ...string) []string {
-	out := uniq(slices.DeleteFunc(slices.Clone(list), func(s string) bool { return s == "" }))
+func sortQIDs(list []string) []string {
+	out := uniq(list)
+	slices.SortFunc(out, func(a, b string) int { return cmp.Compare(qnum(a), qnum(b)) })
+	return out
+}
+
+func sortedSet(list []string) []string {
+	out := uniq(list)
 	if len(out) == 0 {
 		return nil
 	}

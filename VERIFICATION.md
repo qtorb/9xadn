@@ -40,14 +40,19 @@ Fallos iniciales corregidos y repetidos: extracción de metadatos Git en el work
 - passed · Chromium offline, 360 y 1366 px, filtro Cooperació (10), búsqueda por título y comprobación del enlace de una publicación presente en ambas categorías. Las fuentes rotan. Revisar docs/DIGEST.md.
 - not_run · observación durante días distintos, evaluación de relevancia humana, actividad autónoma en servidor.
 
-## Explore v1 · encàrrec 01 · Linux x86_64, Go 1.26.12 · resultats SINTÈTICS
+## Explore v1 · encàrrec 01 (segona versió, després de la revisió del CTO) · Linux x86_64, Go 1.26.12 · resultats SINTÈTICS
 
-Graf fet a mà `explore/testdata/graph/synthetic-v1.json` (282 nodes, QID ficticis). Detall i regles a [docs/builder/01_explore_core.md](docs/builder/01_explore_core.md).
+Graf fet a mà `explore/testdata/graph/synthetic-v1.json` (286 nodes, QID ficticis). Regles del 02 §3.6 sense cap canvi. Detall i decisions BUILDER1–BUILDER18 a [docs/builder/01_explore_core.md](docs/builder/01_explore_core.md).
 
-- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore`.
-- passed · `go test -race ./...`. explore: A2 determinisme, A3 represa, A4 porta (1.000 cicles, 6.084 passos, 0 violacions), A5 explicació (481 troballes), A6 silenci, A7 font fallida a cada crida, A8 pressupost 1–80, A9 predisposició 30/30, A10 rebuig, A12 cap número màgic, puresa d'imports. source/fixture: càrrega i rebuig de fixtures no etiquetats.
-- passed · `go test ./explore -run '^$' -fuzz FuzzParse -fuzztime 5s -fuzzminimizetime 50x` (374.791 execucions) i `FuzzObservation` (396.226). Sense pànic.
+- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
+- passed · `go test -race ./...`:
+  - explore: A10, A12, A13, A14 (domini), puresa d'imports i AST.
+  - app: A2–A9 i A14 (port).
+  - adapter/fixture: càrrega, filtre de llengües i cost per lots.
+  - arrel: A15 `TestArchitecture`.
+- passed · A15 i el punt 5 comprovats a la inversa. `TestArchitecture` i `TestDeterminismAST` fallen si s'hi injecta temporalment `net/http`, `os`, `time`, un import d'`app` o d'un altre adaptador, `rand.IntN` global, una sentència `go` o una `var` mutable. Injeccions desfetes; no s'ha desat cap fitxer.
+- passed · `FuzzParse` (264.140 execucions) i `FuzzObservation` (304.344), 5 s cadascun amb `-fuzzminimizetime 50x`.
 - passed · `go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json`.
-- failed → passed · A9 donava 19/30 amb `RelUnit` 50. Ajustat a 34 i `NovPenalty` 30 (BUILDER9, provisional). Calibratge circular sobre fixture propi: cal revalidar-ho amb dades reals.
-- blocked → passed · `govulncheck ./...` v1.11.0: bloquejat en local (l'entorn no permet `vuln.go.dev`), passat al CI de la PR 16 (https://github.com/qtorb/9xadn/actions/runs/50412705597/job/155542915627) juntament amb la resta de passos. Cap dependència nova fora de la biblioteca estàndard.
-- not_run · xarxa, Wikidata real, runner, Lab, WASM, dies transcorreguts. Fora de l'abast.
+- passed · A9 30/30 amb la taula del CTO, sense ajustar cap regla. BUILDER9 queda retirada. El fixture conserva els ponts més densos que es van afegir a la primera ronda mentre A9 fallava: és una prova de sanitat sobre dades pròpies.
+- blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`). Al CI de la primera versió, «No vulnerabilities found». Cap dependència nova fora de la biblioteca estàndard.
+- not_run · xarxa, Wikidata real, cost real de peticions, runner, Lab, WASM en execució, dies transcorreguts. Fora de l'abast.

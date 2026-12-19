@@ -9,11 +9,15 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
+	"strconv"
 
-	"github.com/qtorb/9xadn/source/fixture"
+	"github.com/qtorb/9xadn/adapter/fixture"
+	"github.com/qtorb/9xadn/explore"
 )
 
 const perRegion = 80
@@ -26,6 +30,7 @@ func q(n int) string { return fmt.Sprintf("Q%d", n) }
 func entity(region, i int) string   { return q(900000 + region*1000 + i) }
 func regionClass(region int) string { return q(900000 + region) }
 func subClass(region, k int) string { return q(900000 + region*10 + k) }
+func tie(i int) string              { return q(905010 + i) }
 
 const (
 	crossClass = "Q900090" // shared by some nodes of every region
@@ -37,8 +42,13 @@ const (
 	noArticle  = "Q905005"
 )
 
-func node(id, ca, en, desc string) fixture.Node {
-	n := fixture.Node{QID: id, Rev: "1", Label: map[string]string{}, Desc: map[string]string{}}
+type node struct {
+	fixture.Node
+	extra int // simulated incoming statements from outside the fixture
+}
+
+func newNode(id, ca, en, desc string) *node {
+	n := &node{Node: fixture.Node{QID: id, Rev: "1", Label: map[string]string{}, Desc: map[string]string{}}}
 	if ca != "" {
 		n.Label["ca"], n.Label["en"] = ca, en
 	}
@@ -48,33 +58,35 @@ func node(id, ca, en, desc string) fixture.Node {
 	return n
 }
 
+func (n *node) to(p, target string) { n.Edges = append(n.Edges, fixture.Link{P: p, Q: target}) }
+
 func main() {
-	var nodes []fixture.Node
+	var nodes []*node
 	names := map[int]string{1: "A", 2: "B", 3: "C"}
-	// Classes: very high in-degree, like real classes.
+	// Classes: very high in-degree, like real classes, so they are hubs.
 	for r := 1; r <= 3; r++ {
-		c := node(regionClass(r), "Classe sintètica "+names[r], "Synthetic class "+names[r], "Classe fictícia de prova")
-		c.ExtraInDegree = 5000
+		c := newNode(regionClass(r), "Classe sintètica "+names[r], "Synthetic class "+names[r], "Classe fictícia de prova")
+		c.extra = 6000
 		nodes = append(nodes, c)
 		for k := 1; k <= 4; k++ {
-			s := node(subClass(r, k), fmt.Sprintf("Subclasse sintètica %s%d", names[r], k), fmt.Sprintf("Synthetic subclass %s%d", names[r], k), "Subclasse fictícia de prova")
+			s := newNode(subClass(r, k), fmt.Sprintf("Subclasse sintètica %s%d", names[r], k), fmt.Sprintf("Synthetic subclass %s%d", names[r], k), "Subclasse fictícia de prova")
 			s.Classes = []string{regionClass(r)}
-			s.Edges = []fixture.Out{{"P279", regionClass(r)}}
-			s.ExtraInDegree = 500
+			s.to("P279", regionClass(r))
+			s.extra = 6000
 			nodes = append(nodes, s)
 		}
 	}
-	for _, c := range []fixture.Node{
-		node(crossClass, "Classe sintètica compartida", "Shared synthetic class", "Classe fictícia comuna a les tres regions"),
-		node(zoneClass, "Classe sintètica Z", "Synthetic class Z", "Classe fictícia de la zona sense troballes"),
+	for _, c := range []*node{
+		newNode(crossClass, "Classe sintètica compartida", "Shared synthetic class", "Classe fictícia comuna a les tres regions"),
+		newNode(zoneClass, "Classe sintètica Z", "Synthetic class Z", "Classe fictícia de la zona sense troballes"),
 	} {
-		c.ExtraInDegree = 500
+		c.extra = 6000
 		nodes = append(nodes, c)
 	}
 	// Regions A, B, C.
 	for r := 1; r <= 3; r++ {
 		for i := 1; i <= perRegion; i++ {
-			n := node(entity(r, i), fmt.Sprintf("Entitat sintètica %s%d", names[r], i), fmt.Sprintf("Synthetic entity %s%d", names[r], i),
+			n := newNode(entity(r, i), fmt.Sprintf("Entitat sintètica %s%d", names[r], i), fmt.Sprintf("Synthetic entity %s%d", names[r], i),
 				fmt.Sprintf("Node fictici de prova de la regió %s", names[r]))
 			n.Classes = []string{subClass(r, 1+i%4), regionClass(r)}
 			if i%5 == 0 {
@@ -83,74 +95,126 @@ func main() {
 			if i%9 != 0 {
 				n.Sitelinks = map[string]string{"cawiki": n.Label["ca"], "enwiki": n.Label["en"]}
 			}
-			n.Edges = []fixture.Out{{"P31", n.Classes[0]}, {"P31", n.Classes[1]}, {props[i%len(props)], entity(r, i%perRegion+1)}}
+			if i%11 == 0 { // languages outside Engine.Langs: the adapter must drop them
+				n.Label["fr"] = fmt.Sprintf("Entité synthétique %s%d", names[r], i)
+				n.Sitelinks["frwiki"] = n.Label["fr"]
+			}
+			n.to("P31", n.Classes[0])
+			n.to("P31", n.Classes[1])
+			n.to(props[i%len(props)], entity(r, i%perRegion+1))
 			if j := (i*7)%perRegion + 1; j != i && j != i%perRegion+1 {
-				n.Edges = append(n.Edges, fixture.Out{props[(i+3)%len(props)], entity(r, j)})
+				n.to(props[(i+3)%len(props)], entity(r, j))
 			}
 			if i%4 == 0 { // bridge to another region, alternating direction
 				other := r%3 + 1
 				if i%8 == 0 {
 					other = (r+1)%3 + 1
 				}
-				n.Edges = append(n.Edges, fixture.Out{"P921", entity(other, i)})
+				n.to("P921", entity(other, i))
 			}
 			if i%13 == 0 { // excluded property and hub classes
-				n.Edges = append(n.Edges, fixture.Out{"P17", "Q6256"}, fixture.Out{"P138", "Q5"})
+				n.to("P17", "Q6256")
+				n.to("P138", "Q5")
 			}
 			if i%20 == 5 {
-				n.Edges = append(n.Edges, fixture.Out{"P361", disamb})
+				n.to("P361", disamb)
 			}
 			if i%20 == 15 {
-				n.Edges = append(n.Edges, fixture.Out{"P527", list})
+				n.to("P527", list)
 			}
 			if i%25 == 7 {
-				n.Edges = append(n.Edges, fixture.Out{"P366", unlabeled})
+				n.to("P366", unlabeled)
 			}
 			if i%16 == 3 {
-				n.Edges = append(n.Edges, fixture.Out{"P101", bigHub})
+				n.to("P101", bigHub)
 			}
 			if r == 1 && i == 3 { // explicit short cycle A1 → A2 → A3 → A1
-				n.Edges = append(n.Edges, fixture.Out{"P361", entity(1, 1)})
+				n.to("P361", entity(1, 1))
 			}
 			if r == 1 && i == 2 {
-				n.Edges = append(n.Edges, fixture.Out{"P737", noArticle})
+				n.to("P737", noArticle)
+			}
+			if r == 1 && i == 1 { // four symmetric neighbours: exact ties for the seed
+				for k := 1; k <= 4; k++ {
+					n.to("P828", tie(k))
+				}
 			}
 			nodes = append(nodes, n)
 		}
 	}
+	for k := 1; k <= 4; k++ {
+		n := newNode(tie(k), fmt.Sprintf("Entitat sintètica simètrica T%d", k), fmt.Sprintf("Synthetic symmetric entity T%d", k), "Node fictici per provocar empats")
+		n.Classes = []string{subClass(1, 3), regionClass(1)}
+		n.Sitelinks = map[string]string{"cawiki": n.Label["ca"]}
+		n.to("P361", entity(1, 20+k*10))
+		nodes = append(nodes, n)
+	}
 	// Zone Z: labelled, described, no article anywhere, closed except vetoed nodes.
 	for i := 1; i <= 20; i++ {
-		n := node(entity(4, i), fmt.Sprintf("Entitat sintètica Z%d", i), fmt.Sprintf("Synthetic entity Z%d", i), "Node fictici sense article")
+		n := newNode(entity(4, i), fmt.Sprintf("Entitat sintètica Z%d", i), fmt.Sprintf("Synthetic entity Z%d", i), "Node fictici sense article")
 		n.Classes = []string{zoneClass}
-		n.Edges = []fixture.Out{{"P31", zoneClass}, {props[i%len(props)], entity(4, i%20+1)}}
+		n.to("P31", zoneClass)
+		n.to(props[i%len(props)], entity(4, i%20+1))
 		if j := (i*3)%20 + 1; j != i && j != i%20+1 {
-			n.Edges = append(n.Edges, fixture.Out{props[(i+5)%len(props)], entity(4, j)})
+			n.to(props[(i+5)%len(props)], entity(4, j))
 		}
 		if i%4 == 0 {
-			n.Edges = append(n.Edges, fixture.Out{"P138", "Q5"}, fixture.Out{"P361", disamb})
+			n.to("P138", "Q5")
+			n.to("P361", disamb)
 		}
 		nodes = append(nodes, n)
 	}
 	// Special nodes.
-	d := node(disamb, "Desambiguació sintètica", "Synthetic disambiguation", "Pàgina de desambiguació fictícia")
+	d := newNode(disamb, "Desambiguació sintètica", "Synthetic disambiguation", "Pàgina de desambiguació fictícia")
 	d.Classes = []string{"Q4167410"}
-	l := node(list, "Llista sintètica", "Synthetic list", "Article de llista fictici")
+	l := newNode(list, "Llista sintètica", "Synthetic list", "Article de llista fictici")
 	l.Classes = []string{"Q13406463"}
-	u := node(unlabeled, "", "", "")
+	u := newNode(unlabeled, "", "", "")
 	u.Label = map[string]string{"de": "Synthetische Entität ohne Etikett"}
 	u.Classes = []string{subClass(1, 1), regionClass(1)}
-	h := node(bigHub, "Hub sintètic", "Synthetic hub", "Node fictici amb grau d'entrada artificial")
+	h := newNode(bigHub, "Hub sintètic", "Synthetic hub", "Node fictici amb grau d'entrada artificial")
 	h.Classes = []string{regionClass(1)}
 	h.Sitelinks = map[string]string{"cawiki": "Hub sintètic"}
-	h.ExtraInDegree = 900
-	na := node(noArticle, "Entitat sintètica sense article", "Synthetic entity without article", "Node fictici sense article a cap llengua")
+	h.extra = 9000
+	na := newNode(noArticle, "Entitat sintètica sense article", "Synthetic entity without article", "Node fictici sense article a cap llengua")
 	na.Classes = []string{subClass(1, 2), regionClass(1)}
-	na.Edges = []fixture.Out{{"P366", entity(1, 40)}}
+	na.to("P366", entity(1, 40))
 	nodes = append(nodes, d, l, u, h, na)
 
+	// Incoming links: whitelisted statements only, like a haswbstatement search,
+	// sorted by number and capped at EntrantsMax; InDegree is the total.
+	r := explore.RulesV1()
+	white := func(p string) bool {
+		return slices.ContainsFunc(r.Properties, func(x explore.Property) bool { return x.PID == p })
+	}
+	byQID := map[string]*node{}
+	for _, n := range nodes {
+		byQID[n.QID] = n
+	}
+	for _, n := range nodes {
+		for _, e := range n.Edges {
+			if t, ok := byQID[e.Q]; ok && white(e.P) {
+				t.In = append(t.In, fixture.Link{P: e.P, Q: n.QID})
+			}
+		}
+	}
+	// One stale incoming link (A14): B33 is listed as pointing to A10 but declares nothing.
+	byQID[entity(1, 10)].In = append(byQID[entity(1, 10)].In, fixture.Link{P: "P361", Q: entity(2, 33), Stale: true})
+	num := func(s string) int { v, _ := strconv.Atoi(s[1:]); return v }
+	var out []fixture.Node
+	for _, n := range nodes {
+		slices.SortFunc(n.In, func(a, b fixture.Link) int {
+			return cmp.Or(cmp.Compare(num(a.Q), num(b.Q)), cmp.Compare(num(a.P), num(b.P)))
+		})
+		n.In = slices.CompactFunc(n.In, func(a, b fixture.Link) bool { return a.Q == b.Q })
+		n.InDegree = len(n.In) + n.extra
+		n.In = n.In[:min(len(n.In), r.EntrantsMax)]
+		out = append(out, n.Node)
+	}
 	f := fixture.File{Version: 1, Synthetic: true,
-		Note:  "Graf SINTÈTIC fet a mà per a proves de explore. Cap dada real; QID ficticis Q900000+. Regions A, B, C, zona Z sense articles, hubs, desambiguació, llista, cicle, node sense etiqueta i node sense article.",
-		Nodes: nodes}
+		Note: "Graf SINTÈTIC fet a mà per a proves de explore. Cap dada real; QID ficticis Q900000+. Regions A, B, C, zona Z sense articles, hubs, " +
+			"desambiguació, llista, cicle, node sense etiqueta, node sense article, quatre nodes simètrics per a empats i un entrant obsolet.",
+		Nodes: out}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", " ")
 	if err := enc.Encode(f); err != nil {
