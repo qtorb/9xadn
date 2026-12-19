@@ -37,6 +37,8 @@ Motiu del matís a «evoluciona»: l’argument en contra més fort és «sense 
 
 Multiplica per 9 qualsevol nombre enter més gran que zero i suma'n les xifres fins que en quedi una: surt 9 (2026 × 9 = 18234 → 18 → 9). Una identitat que persisteix malgrat les transformacions. Funciona en tots els idiomes, però s'ha d'explicar.
 
+Per què funciona: 10 = 9 + 1, de manera que cada xifra val ella mateixa més un múltiple de 9, i sumar xifres conserva el residu mòdul 9. Altres propietats: sumar 9 no canvia l'arrel digital (element neutre); la prova del nou serveix per verificar multiplicacions; 9 = 3 × 3, i nou trets caben en una graella de 3 per 3. A la història pública només hi van les dues primeres; la prova del nou i la graella són idees per al sistema visual.
+
 ### MARCA8: on funciona el doble sentit de «nou»
 
 | Idioma | 9 · nou | Frase proposada |
