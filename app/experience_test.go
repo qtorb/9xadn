@@ -121,3 +121,36 @@ func sorted(store explore.Store) []explore.Observation {
 	}
 	return out
 }
+
+// F6 (encàrrec 03): A9 with rules v2, informative as A9 (Albert's decision,
+// PR 31). Fixed anchor, Seed 1–30, the DNAs of 02 §3.6, 3 cycles; synthetic.
+func TestPredispositionV2(t *testing.T) {
+	r := explore.RulesV2()
+	dist := distances(load(t), anchorA)
+	mean := func(seed uint64, d []int) float64 {
+		tr, err := explore.CreateWith(xen, seed, d, explore.RulesHashV2())
+		if err != nil {
+			t.Fatal(err)
+		}
+		tr.Anchors = []explore.Anchor{{Seq: 1, Text: "curiositat sintètica", QID: anchorA, By: "curator"}}
+		tr, _ = run(t, tr, nil, 1, 3)
+		sum, n := 0, 0
+		for _, e := range tr.Events {
+			if e.Kind == explore.KindStep {
+				sum += dist[e.To]
+				n++
+			}
+		}
+		if n == 0 {
+			t.Fatal("no steps")
+		}
+		return float64(sum) / float64(n)
+	}
+	wins := 0
+	for seed := uint64(1); seed <= 30; seed++ {
+		if mean(seed, dna(r.Drift)) > mean(seed, dna(r.Deepen)) {
+			wins++
+		}
+	}
+	t.Logf("synthetic, rules v2: Desviar-se farther than Aprofundir in %d/30 seeds", wins)
+}
