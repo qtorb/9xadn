@@ -1,8 +1,10 @@
 # 9xADN · GTM 01 · Mapa de canals i pla abans del llançament
 
-19/12/2026 · Versió 0.2 · Preparat per Claude (rol GTM, [docs/rols/GTM.md](../rols/GTM.md)) per a l'Albert Garcia Pujadas · Estat: proposta, pendent de decisió
+19/12/2026 · Versió 0.3 · Preparat per Claude (rol GTM, [docs/rols/GTM.md](../rols/GTM.md)) per a l'Albert Garcia Pujadas · Estat: proposta, pendent de decisió
 
 **Canvi respecte a la v0.1.** L'Albert, 19/12/2026: «qtorb.com, linkedin i X són insuficients. Necessito alternatives clares, de canals més "automàtics" i menys depenents del meu capital social». La v0.2 posa al centre canals que funcionen sols un cop muntats. Els comptes de l'Albert passen a ser un complement.
+
+**Canvi a la v0.3.** L'Albert: «vull plantejaments radicals, no vull només el playbook habitual». S'afegeixen deu apostes poc convencionals (§2.6) i la GTM6.
 
 ## Primera pàgina
 
@@ -13,9 +15,9 @@
 5. **Risc principal:** Google penalitza com a «scaled content abuse» les pàgines fetes a escala «without adding value», incloent-hi enganxar contingut d'altres webs. Una troballa que només copia Wikipedia hi cau. Es mitiga publicant indexable només el que aporta camí propi i deixant la resta amb `noindex` (§2.1).
 6. Segon risc: avui no sabem quantes troballes valen la pena. Els 7 dies reals del teu Xen (dies 6 a 13) en són la prova.
 7. Tercer risc: el nom. Si 9xADN canvia a la D07, les pàgines indexades es perden o s'han de redirigir. Proposo «nom de treball» i no indexar res fins a la D07 (GTM3).
-8. **Et demano decidir:** GTM1 (canals), GTM2 (mètrica de cada canal), GTM3 (nom abans de la D07), GTM4 (què es publica dels 7 dies) i GTM5 (Xens de demostració que publiquen sols).
+8. **Et demano decidir:** GTM1 (canals), GTM2 (mètrica de cada canal), GTM3 (nom abans de la D07), GTM4 (què es publica dels 7 dies), GTM5 (Xens de demostració que publiquen sols) i GTM6 (quina aposta radical provem).
 9. Res d'això es pot engegar abans que el CTO dissenyi el lloc públic, que ell mateix situa després de l'sprint. El bloc per aprovar és a la §6. Una PR fusionada no aprova cap decisió.
-10. No he publicat ni enviat res.
+10. **Apostes radicals (§2.6):** recomano un test públic «persona o Xen?» sobre camins reals (R1) i un Xen que viu un any sencer a la vista (R2). Fan servir el mateix motor i converteixen la incertesa en la història. Decisió GTM6. No he publicat ni enviat res.
 
 ---
 
@@ -120,6 +122,25 @@ Donen un pic de visites, no un flux. Només valen quan hi ha alguna cosa a veure
 ### 2.5 Complement: canals de l'Albert
 
 Els de la v0.1, ara com a amplificador i no com a base: qtorb.com (castellà, RSS), X @qtorb (6.049 seguidors) i LinkedIn. Serveixen per dir «ja és aquí» en moments concrets: el resum dels 7 dies i el llançament. Cost: 0,5–1 h per moment. Hacker News, Reddit i Lobsters no canvien: no abans que es pugui provar (vegeu les normes a la v0.1 d'aquesta PR).
+
+### 2.6 Apostes radicals
+
+L'Albert, 19/12/2026: «vull plantejaments radicals, no vull només el playbook habitual». Aquestes apostes surten de les coses que el Xen té i un xat no: un camí verificable, un ADN, una vida que dura i dades obertes. Cap no demana propagació, contactes importats ni missatges automàtics a persones, i cap no distribueix programari. Les que trenquen alguna regla de 9xADN ho diuen.
+
+| # | Aposta | Què és | A qui arriba | Cost | Risc | Com es mesura |
+|---|---|---|---|---|---|---|
+| R1 | **Test de Turing de la curiositat** | Una pàgina pública amb dos camins que surten del mateix punt: un l'ha fet un Xen i l'altre una persona. El visitant endevina quin és quin i veu el resultat acumulat. Cada setmana, una parella nova | Públic general, mitjans («la màquina que explora com nosaltres»), docents | Albert 0,25 h/setmana. CTO: una pàgina i un comptador agregat. Recerca: camins humans amb consentiment | D02: no pot tenir punts, rànquings ni ratxes; és un test, no un joc. Els camins humans són dades personals: només amb consentiment i sense nom | Respostes per setmana, compartits (`compartit`), percentatge d'encerts amb n ≥ 20. És la comparativa cega de la D12 feta en públic, i les dades serveixen a la recerca |
+| R2 | **Una vida en públic** | El primer Xen de demostració viu un any sencer a la vista: «dia 47 de vida», cada cicle, cada dia sense res, cada ajust d'experiència (CTO12). Sense edició | Mitjans, comunitat de vida artificial, curiosos que tornen | 0 h un cop muntat. El mateix motor que els Xens de demostració | Dies avorrits; un error en públic. És un compromís de 365 dies: si s'atura, s'ha de dir | Retorns a la pàgina (visites recurrents agregades), enllaços entrants, mencions en mitjans |
+| R3 | **Arbre genealògic públic** | Qui fa néixer un Xen pot triar que neixi com a descendent d'un Xen públic. L'arbre de tots els Xens que ho han triat és una pàgina viva | Usuaris que volen ensenyar d'on ve el seu Xen | CTO alt. Depèn de la «descendència», que és en estudi (P4) | Exposa dades dels participants: només amb opt-in i sense res que identifiqui ningú. Si es converteix en «convida per créixer l'arbre», trenca la regla de no forçar | Naixements com a descendent, visites a l'arbre |
+| R4 | **El Xen dins dels assistents d'IA** | Un servei remot (MCP) i una app al directori de ChatGPT perquè qualsevol pugui demanar al seu assistent «què ha trobat avui el Xen?» o fer-ne néixer un | Milions d'usuaris d'assistents, sense passar pels teus comptes | CTO mitjà. El registre MCP és en «preview» ([registre](https://modelcontextprotocol.io/registry/about)). El directori de ChatGPT no accepta «trial or demo plugins» ([normes](https://developers.openai.com/plugins/plugin-guidelines)): només després del llançament | Posicionament: el Xen «no és un agent» (MARCA7) i aquí viuria dins d'un. Dependència de plataformes alienes | Crides al servei per dia, naixements amb origen `assistent` |
+| R5 | **Vídeos curts automàtics del camí** | Cada troballa indexable genera un vídeo vertical de 15–30 s on es veu el camí pas a pas, i el compte del projecte el publica a YouTube Shorts, Reels i TikTok | El públic general i mòbil del Xen, que no és el teu | CTO: generació de vídeo en construir. Marca: animació i so. 0 h teves | La política de YouTube prohibeix «contingut repetitiu o basat en plantilles» que vulgui inflar la implicació ([política](https://support.google.com/youtube/answer/2801973)). Cal que cada vídeo sigui diferent de debò i que no s'insisteixi a publicar-ne. Normes de TikTok i Instagram sense revisar | Visualitzacions completes, clics al perfil, naixements amb origen `video` |
+| R6 | **La troballa del dia, com el temps** | Una peça gratuïta i lleugera que mitjans, blogs o biblioteques poden posar a la seva web: la troballa d'avui d'un Xen públic, amb el camí i l'enllaç | Lectors dels mitjans que la incloguin | CTO mitjà. 1–2 h teves per cada mitjà que hi vulgui entrar | Que ningú la vulgui. Privacitat de la peça: res de seguiment dins de webs d'altres (07) | Llocs que la fan servir, visites amb origen `insercio` |
+| R7 | **Xens institucionals** | Un museu o una biblioteca adopta un Xen que explora les seves col·leccions a Wikidata i en publica les troballes a la seva web | El públic del museu, sense el teu capital social | 4–8 h per institució; CTO per limitar l'exploració a una col·lecció | Molt lent: cada aliança és una negociació. Les institucions demanen rigor i continuïtat | Institucions actives, visites amb origen `institucio` |
+| R8 | **Els camins, com a dades obertes** | Publicar cada mes els camins dels Xens públics com a conjunt de dades (Zenodo o Hugging Face), amb DOI | Recerca en vida artificial, ciència de xarxes i Wikidata, que ho citen | CTO baix un cop automatitzat. Decisió de llicència de les dades (diferent de la del codi) | La llicència està pendent. Wikidata és CC0, però els extractes de Wikipedia són CC BY-SA | Descàrregues, citacions |
+| R9 | **El Xen en paper** | Una impressora de tiquets en un espai físic (biblioteca, cafè, escola d'adults) que imprimeix cada matí la troballa d'un Xen amb un codi QR | Gent que no busca res de tecnologia | Uns 100–200 € de maquinari (no verificat) i un lloc que l'aculli | Logística i manteniment. Molt local | Escanejos del QR (origen `paper`) |
+| R10 | **Tornar alguna cosa a Wikidata** | Els Xens detecten relacions trencades o absents i el projecte les proposa a Wikidata | Comunitat de Wikidata | Alt | Editar Wikidata amb un bot demana aprovació de la comunitat, i fer-ho per promocionar-se seria mal vist. **No el recomano** ara | — |
+
+**On aposto.** R1 i R2. Les dues fan servir el motor de la GTM5 i no demanen gaire més. Converteixen la incertesa del producte (pot tornar sense res, no sabem si és millor que una persona) en la història, que és el que fa que un mitjà o una persona ho expliqui sense que tu ho empenyis. R1, a més, és la recerca de la D12 feta en públic. R4 és la més gran si funciona, però no es pot fer abans del llançament i toca el posicionament: la deixaria preparada.
 
 ---
 
@@ -283,6 +304,17 @@ Ara pesa més que a la v0.1: les pàgines indexades porten el nom a l'URL i al t
 
 **Recomanació: A**, amb la revisió setmanal d'una mostra (15 minuts).
 
+### GTM6 · Quina aposta radical provem primer
+
+| Opció | Pros | Contres |
+|---|---|---|
+| **A. R1 (test «persona o Xen?») i R2 (una vida en públic), sobre el motor de la GTM5** (recomanada) | Poc cost afegit. Història que es pot explicar sola. R1 alimenta la recerca de la D12 | Depenen de la GTM5 i del lloc públic. R1 demana camins humans amb consentiment. R2 és un compromís d'un any |
+| B. R4 (el Xen dins dels assistents d'IA) | Abast enorme sense el teu capital social | No abans del llançament. Tensió amb «no és un agent» (MARCA7) |
+| C. R5 (vídeos curts automàtics) | Arriba al públic general i mòbil | Cost de Marca i CTO alt. Risc amb les polítiques de contingut repetitiu |
+| D. Cap aposta radical fins al llançament | Focus | Ens quedem amb el playbook habitual |
+
+**Recomanació: A**, i deixar R4 preparada per al llançament.
+
 **Per aprovar-les tal com estan:**
 
 ```
@@ -291,6 +323,7 @@ GTM2: opció A (naixements i clics per origen; recomptes amb n < 20).
 GTM3: opció B («9xADN (nom de treball)» i res d'indexar fins a la D07).
 GTM4: opció A (un resum quan acabin els 7 dies, amb el meu sí, i dades de qualitat per a la GTM5).
 GTM5: opció A (fins a nou Xens de demostració que publiquen sols, amb llindar d'indexació, després dels 7 dies i de la D07).
+GTM6: opció A (R1, test «persona o Xen?», i R2, una vida en públic; R4 preparada per al llançament).
 Registra-les com a decisions meves.
 ```
 
@@ -332,4 +365,4 @@ Description: You leave a Xen an open curiosity. It follows it on its own, once a
 
 ## Fonts
 
-Consultades el 19/12/2026: [qtorb.com](https://www.qtorb.com/), [x.com/qtorb](https://x.com/qtorb), [rosmarops.com/sitemap.xml](https://rosmarops.com/sitemap.xml), [Google, spam policies](https://developers.google.com/search/docs/essentials/spam-policies), [Reusing Wikipedia content](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content), [normes de Bluesky](https://bsky.social/about/support/community-guidelines), [BetaList, criteris](https://betalist.com/criteria), [Product Hunt, productes no llançats](https://help.producthunt.com/en/articles/484932-can-i-submit-an-unreleased-product), [Show HN](https://news.ycombinator.com/showhn.html), [normes de HN](https://news.ycombinator.com/newsguidelines.html), [Lobsters](https://lobste.rs/about), [política d'spam de Reddit](https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam), [PPC Land sobre r/opensource](https://ppc.land/r-opensource-bans-ai-built-projects-for-its-98-000-weekly-visitors/), [Toolhub](https://meta.wikimedia.org/wiki/Toolhub/About), [Wikidata Status updates](https://www.wikidata.org/wiki/Wikidata:Status_updates/Next), [ALife Newsletter](https://alife-newsletter.github.io/Newsletter/RSS.xml). Cerca a hn.algolia.com de «rosmarops» i de l'usuari «qtorb». Al repo: [GTM.md](../rols/GTM.md), [registre](../brand/03_Registre_decisions.md), [05](../brand/lliuraments/05_wireframes/README.md), [06](../brand/lliuraments/06_decisions/README.md), lliurament 07 (PR 38) i [ops/01](../ops/01_vps_dia0.md).
+Consultades el 19/12/2026: [qtorb.com](https://www.qtorb.com/), [x.com/qtorb](https://x.com/qtorb), [rosmarops.com/sitemap.xml](https://rosmarops.com/sitemap.xml), [Google, spam policies](https://developers.google.com/search/docs/essentials/spam-policies), [Reusing Wikipedia content](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content), [normes de Bluesky](https://bsky.social/about/support/community-guidelines), [BetaList, criteris](https://betalist.com/criteria), [Product Hunt, productes no llançats](https://help.producthunt.com/en/articles/484932-can-i-submit-an-unreleased-product), [Show HN](https://news.ycombinator.com/showhn.html), [normes de HN](https://news.ycombinator.com/newsguidelines.html), [Lobsters](https://lobste.rs/about), [política d'spam de Reddit](https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam), [PPC Land sobre r/opensource](https://ppc.land/r-opensource-bans-ai-built-projects-for-its-98-000-weekly-visitors/), [Toolhub](https://meta.wikimedia.org/wiki/Toolhub/About), [registre MCP](https://modelcontextprotocol.io/registry/about), [directori de ChatGPT](https://developers.openai.com/plugins/plugin-guidelines), [política de contingut brossa de YouTube](https://support.google.com/youtube/answer/2801973), [Wikidata Status updates](https://www.wikidata.org/wiki/Wikidata:Status_updates/Next), [ALife Newsletter](https://alife-newsletter.github.io/Newsletter/RSS.xml). Cerca a hn.algolia.com de «rosmarops» i de l'usuari «qtorb». Al repo: [GTM.md](../rols/GTM.md), [registre](../brand/03_Registre_decisions.md), [05](../brand/lliuraments/05_wireframes/README.md), [06](../brand/lliuraments/06_decisions/README.md), lliurament 07 (PR 38) i [ops/01](../ops/01_vps_dia0.md).
