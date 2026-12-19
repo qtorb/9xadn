@@ -6,6 +6,10 @@
 // hub classes and Wikimedia meta classes, so that the v1 rules veto them.
 //
 //	go run explore/testdata/graph/gen-v2.go > explore/testdata/graph/synthetic-v2.json
+//	go run explore/testdata/graph/gen-v2.go -v3 > explore/testdata/graph/synthetic-v3.json
+//
+// -v3 is the validation world of encàrrec 06 (CTO23): the same recipe with
+// seed 20261220. The v2 world, already looked at, is development data.
 //
 // Recipe (doc 16 §4, fixed before any engine result on this world):
 //   - deterministic, PCG seeded with 20261219;
@@ -28,6 +32,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -40,7 +45,8 @@ import (
 
 // Size knobs (CTO20 §4.6).
 const (
-	Seed       = 20261219
+	Seed       = 20261219 // v2; -v3 uses SeedV3
+	SeedV3     = 20261220
 	Regions    = 3
 	PerRegion  = 600 // entities per region
 	Subs       = 12  // specific subclasses per region
@@ -89,7 +95,13 @@ func (n *node) article() {
 }
 
 func main() {
-	rng := rand.New(rand.NewPCG(Seed, 0))
+	v3 := flag.Bool("v3", false, "write the v3 world (CTO23): seed 20261220")
+	flag.Parse()
+	seed, note := uint64(Seed), "Graf SINTÈTIC v2 de validació (encàrrec 05, CTO20), generat amb gen-v2.go i la llavor 20261219. "
+	if *v3 {
+		seed, note = SeedV3, "Graf SINTÈTIC v3 de validació (encàrrec 06, CTO23), generat amb gen-v2.go -v3 i la llavor 20261220. "
+	}
+	rng := rand.New(rand.NewPCG(seed, 0))
 	var nodes []*node
 	class := func(id, ca, en string) {
 		c := newNode(id, ca, en, "Classe fictícia de prova")
@@ -234,7 +246,7 @@ func main() {
 		out = append(out, n.Node)
 	}
 	f := fixture.File{Version: 1, Synthetic: true,
-		Note: "Graf SINTÈTIC v2 de validació (encàrrec 05, CTO20), generat amb gen-v2.go i la llavor 20261219. Cap dada real; QID ficticis Q920000–Q969999. " +
+		Note: note + "Cap dada real; QID ficticis Q920000–Q969999. " +
 			"Regions A, B, C amb 12 subclasses cadascuna, enllaços entre regions, zona Z sense articles, hubs, llistes, desambiguacions, nodes sense etiqueta i sense article.",
 		Nodes: out}
 	enc := json.NewEncoder(os.Stdout)
