@@ -3,6 +3,7 @@
 //
 //	<dir>/<XenID>/trajectory.json   canonical JSON of the trajectory
 //	<dir>/<XenID>/obs/<sha256>.json one observation per file, named by its hash
+//	<dir>/<XenID>/life.json         only for a Xen born with Neix (CTO39): its Life v1
 //	<dir>/<XenID>/lock              exists while a writer holds the Xen: PID, machine and process start
 //
 // Every file is written atomically (temporary file, fsync, rename, fsync of
@@ -31,6 +32,8 @@ const (
 	trajectoryFile = "trajectory.json"
 	obsDir         = "obs"
 	lockFile       = "lock"
+	lifeFile       = "life.json"
+	nurseryDir     = ".neix"
 	tmpSuffix      = ".tmp"
 	dirPerm        = 0o700
 	filePerm       = 0o600
@@ -298,6 +301,95 @@ func (j *Journal) Create(t explore.Trajectory) (v string, err error) {
 		return "", err
 	}
 	return explore.Version(t)
+}
+
+// ErrNotEmpty means Neix found a Xen, or a birth left by a crash, in the data
+// folder: a Xen is born only once there (CTO39, MARCA3).
+var ErrNotEmpty = errors.New("journal files: the data folder already has a Xen")
+
+// Neix stores a Xen born in the laboratory (CTO39): its Life v1, as life.json,
+// and its new trajectory, all at once. Both are written in a hidden folder
+// (.neix), created with O_EXCL, which is then renamed to <XenID>. If anything
+// fails before the rename the folder is removed and nothing is left; a crash
+// can leave .neix behind, and then Neix refuses until the person removes it.
+// It refuses with ErrNotEmpty when the data folder already has any Xen.
+func (j *Journal) Neix(t explore.Trajectory, life []byte) (v string, err error) {
+	dir, err := xenDir(t.XenID)
+	if err != nil {
+		return "", err
+	}
+	if len(t.Events) != 0 || len(t.Anchors) != 0 {
+		return "", errors.New("journal files: a new trajectory has no events")
+	}
+	if _, err := explore.Replay(t, explore.Store{}); err != nil {
+		return "", err
+	}
+	raw, err := explore.Encode(t)
+	if err != nil {
+		return "", err
+	}
+	if err := j.root.Mkdir(nurseryDir, dirPerm); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return "", ErrNotEmpty
+		}
+		return "", err
+	}
+	defer func() {
+		if err != nil {
+			_ = j.root.RemoveAll(nurseryDir)
+		}
+	}()
+	if found, err := j.hasXen(); err != nil || found {
+		return "", cmpErr(err, ErrNotEmpty)
+	}
+	if err := j.root.Mkdir(path.Join(nurseryDir, obsDir), dirPerm); err != nil {
+		return "", err
+	}
+	if err := j.write(nurseryDir, lifeFile, life); err != nil {
+		return "", err
+	}
+	if err := j.write(nurseryDir, trajectoryFile, raw); err != nil {
+		return "", err
+	}
+	if j.beforeRename != nil {
+		if err := j.beforeRename(dir); err != nil {
+			return "", err
+		}
+	}
+	if err := j.root.Rename(nurseryDir, dir); err != nil {
+		return "", err
+	}
+	if err := j.syncDir("."); err != nil {
+		return "", err
+	}
+	return explore.Version(t)
+}
+
+// hasXen reports whether the data folder holds a Xen folder (named by a
+// XenID), complete or not.
+func (j *Journal) hasXen() (bool, error) {
+	d, err := j.root.Open(".")
+	if err != nil {
+		return false, err
+	}
+	defer d.Close()
+	names, err := d.Readdirnames(-1)
+	if err != nil {
+		return false, err
+	}
+	for _, n := range names {
+		if explore.ValidXenID(n) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func cmpErr(err, otherwise error) error {
+	if err != nil {
+		return err
+	}
+	return otherwise
 }
 
 func release(unlock func() error, err *error) {

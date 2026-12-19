@@ -258,11 +258,27 @@ Es construeix sobre B4 (PR 53). Cap petició real ni cap instal·lació en un VP
 - passed · G7 · `tick` dues vegades el mateix dia: el segon no fa cap petició ni reescriu l'informe. Un dia sense `tick` surt com a dia perdut, amb la data. Ni l'informe ni la sortida porten el text de l'àncora o cap etiqueta. `verify` passa (`TestTick`).
 - passed · G7 · criteri 4 de l'sprint: amb la xarxa tallada a mig cicle, el cicle tanca amb `font_fallida`, i el de l'endemà va bé (`TestNetworkCut`).
 - passed · `feedback`: amb el rellotge del sistema, `bad_answer`, `no_finding`, la resposta a `show` i `verify` (`TestFeedbackCommand`).
-- passed · G8 · CTO13: `TestFrozenVectors`. Els vectors són `explore/testdata/frozen/v2.json` (`51974c90…`) amb les seves observacions (`c6317d0e…`), i `v2-control.json` (`a9c2262e…`) amb les seves observacions (`93ef2d54…`). Es reprodueixen i es tornen a codificar byte a byte. Regenerar-los dona els mateixos bytes.
+- passed · G8 · CTO13: `TestFrozenVectors`. Els vectors són `explore/testdata/frozen/v2.json` (`ee3d772b…`, amb `Birth`, CTO39; abans `51974c90…`) amb les seves observacions (`c6317d0e…`), i `v2-control.json` (`6b40d5d5…`; abans `a9c2262e…`) amb les seves observacions (`93ef2d54…`). Es reprodueixen i es tornen a codificar byte a byte. Regenerar-los dona els mateixos bytes.
 - passed · `deploy/`: `systemd-analyze verify` (només avisa que falta el binari) i `systemd-analyze security --offline=true xen.service`: **1,1** (cal ≤ 2,0).
 - passed · `TestArchitecture`: `cmd/xen-run` arriba a `net` només a través d'`adapter/wikidata`.
 - not_run · `install.sh` i les unitats en un VPS real amb `systemd`: es fa el dia 6 (runbook §10).
 - not_run · Windows i macOS; fora de Linux, un bloqueig no es trenca mai.
+
+## Naixement de laboratori · CTO39 (PR pròpia després de la 54) · Linux x86_64, Go 1.26.12 · ADN sortejat en carpetes temporals
+
+El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7 (BUILDER117–128, aprovades per Albert el 19/12/2026).
+
+- passed · `Birth` és obligatori: `Replay` rebutja el valor buit i qualsevol valor que no sigui `laboratori` o `life`, i un diari sense el camp no es llegeix (`TestBirthRequired`).
+- passed · `neix`: l'ADN i els interessos són entre 0 i 100, l'`ID` és un UUID v4 i `Born` és el dia del rellotge (`TestNeixer`, `TestNeix` a `adapter/journal/files`). Dues execucions en carpetes diferents donen `ID` i ADN diferents (`TestNeix` a `cmd/xen-run`, cada execució en un procés).
+- passed · Cada valor entre 0 i 100 surt exactament de 2 dels 202 bytes acceptats, i els bytes de 202 a 255 es tornen a sortejar (`TestUniform101`).
+- passed · Una segona execució a la mateixa carpeta, o en una que ja té un Xen fet amb `new`, surt amb `exists` i no canvia res (`TestNeix`, `TestNeixAfterNew`).
+- passed · Si es talla a mitges, ja sigui en escriure `life.json`, en escriure `trajectory.json`, en reanomenar la carpeta o perquè falla la font aleatòria, no queda res escrit, i el `neix` següent funciona (`TestNeixCut`, `TestNeixerRandomFails`). Si el tall deixa `.neix`, el programa no l'esborra mai i es nega a continuar (`TestNeixLeftByCrash`).
+- passed · `core.Parse` llegeix el `life.json` escrit, que té el mateix `ID` i el mateix ADN que el diari, amb `Birth = laboratori`. El fitxer és 0600 i la carpeta, 0700 (`TestNeix`, `TestNeixer`).
+- passed · Cap opció deixa donar l'ADN, la llavor, el dia ni el Life: `--dna`, `--seed`, `--day`, `--life`, `--xen` i les altres opcions surten amb el codi 2 i no escriuen res. Sense `--name` o sense `--rules` també surt amb el codi 2 (`TestNeixOptions`).
+- passed · `new` posa `Birth = life`. `show` i `show --experiencia` mostren el naixement (`TestNewBirthLife`, `TestNeix`).
+- passed · Vectors CTO13 regenerats en el mateix commit: l'única diferència és `"Birth":"life"`. A `v1-b2.json` només s'hi ha afegit el camp, i `TestV1Unchanged` el reprodueix byte a byte.
+- passed · `go vet ./...`, el vet de wasm, `go test -race -skip '^TestTwins$' ./...`, el fuzz de `explore.Parse` (5 s) i `go test ./...` amb el Lab.
+- not_run · `neix` al VPS real: es fa el dia 6, al pas 6 del runbook.
 
 ## Bloqueig sense finestra buida · BUILDER129 (revisió del CTO a la PR 54) · Linux x86_64, Go 1.26.12
 

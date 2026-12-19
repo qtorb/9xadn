@@ -22,9 +22,9 @@ import (
 )
 
 var frozen = map[string]string{
-	"v2.json":             "51974c90c554fbf3096a8f4bdd1e5846e33951017c8d974f36856ee7e80bf011",
+	"v2.json":             "ee3d772bf3f73f5ee60e9a90716856ca4264046a66ccce93105720bb41738ae2",
 	"v2-obs.json":         "c6317d0e1b1f379cb5b49ec28fa9ab465298c4becfa6a2227b9efcd165f24f5a",
-	"v2-control.json":     "a9c2262e8ed4c78bc273158341b3bc6e957c86ba036f990a0f58817c2b06d294",
+	"v2-control.json":     "6b40d5d5b8ce03954eaad84063334cf7c5ce6579e39d2db32e0c44964b0a4f1f",
 	"v2-control-obs.json": "93ef2d54259a90cc9093642ac3d507b4e7d4c10e21192f9718037a73dd61f261",
 }
 

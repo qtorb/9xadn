@@ -12,6 +12,7 @@ import "slices"
 type Trajectory struct {
 	Version int      // 1
 	XenID   string   // UUID v4, the same as Life.ID
+	Birth   string   // BirthLab or BirthLife: how the Xen was born (CTO39); header, never changes
 	DNA     []int    // 9 integers 0–100, copied from the Life when the trajectory starts
 	Seed    uint64   // tie-break seed, a recorded fact (default: DefaultSeed(XenID))
 	Engine  Engine   // engine and rules that wrote the journal
