@@ -1,9 +1,9 @@
 # 07 · Encàrrec 02 per al Builder · Diari persistent i represa (B2)
 
-19/12/2026 · CTO (Claude) · Estat: **proposat**. El Builder no hi comença fins que:
+19/12/2026 · CTO (Claude) · Estat: **aprovat per Albert el 19/12/2026** («aprovat»; vegeu CTO-E02 al [registre](../brand/03_Registre_decisions.md)). L'aprovació no inclou la CTO4. El Builder no hi comença fins que:
 
-1. la PR 16 (encàrrec 01, B1) estigui fusionada amb els canvis de la [revisió del CTO](https://github.com/qtorb/9xadn/pull/16#pullrequestreview-6422294389);
-2. Albert aprovi aquest encàrrec i la part d'emmagatzematge de [CTO4](03_decisions_proposades.md#cto4) (diari i observacions desades pel seu hash). El format `.9x` v2 de la CTO4 queda per a B6.
+1. ~~la PR 16 (encàrrec 01, B1) estigui fusionada~~ **Fet el 19/12/2026.** La PR 16 es va fusionar amb la segona versió del Builder (`e60b020`), que ja aplica els cinc canvis de la [revisió del CTO](https://github.com/qtorb/9xadn/pull/16#pullrequestreview-6422294389). No cal cap encàrrec de correcció. Les decisions BUILDER2 i BUILDER12–18 continuen **proposades**: fusionar no les aprova;
+2. ~~Albert aprovi aquest encàrrec~~ (fet) i Albert aprovi la part d'emmagatzematge de [CTO4](03_decisions_proposades.md#cto4) (diari i observacions desades pel seu hash). El format `.9x` v2 de la CTO4 queda per a B6.
 
 **No hi ha xarxa.** No depèn de CTO2 ni de CTO3. Tot funciona sobre `adapter/fixture`.
 
@@ -34,12 +34,11 @@ Que la trajectòria d'un Xen es conservi al disc d'una execució del programa a 
 5. **Casos d'ús a `app/`:**
    - `CrearXen`: llegeix un Life v1 amb `core.Parse` (només lectura, CTO5) i en treu l'`ID` i l'ADN. Fixa `Seed = DefaultSeed(ID)`.
    - `Ancorar`: rep un QID i el text literal, amb `By = "person"`. La cerca de candidats de la CTO6 queda per a B4.
-   - `ExecutarCicle(ctx, …)`: en acabar el cicle, desa amb un sol `Append` els esdeveniments i totes les observacions llegides. Si el `ctx` es cancel·la, el cicle no escriu res i retorna `ErrInterrupted`, que mai no es converteix en `font_fallida`.
+   - `ExecutarCicle(ctx, …)`: parteix de la signatura actual, `ExecutarCicle(t, store, g, day, cycle, budget) (Trajectory, Store, error)` (BUILDER12), i hi afegeix el `ctx` i el `Journal`. En acabar el cicle, desa amb un sol `Append` els esdeveniments i totes les observacions llegides. Si el `ctx` es cancel·la, el cicle no escriu res i retorna `ErrInterrupted`, que mai no es converteix en `font_fallida`.
    - `Pausar` i `Reprendre`: esdeveniments `pausa` i `represa`. Mentre el Xen està en pausa no s'executa cap cicle.
    - `Verificar`: tornar a executar cada cicle des de la trajectòria buida, amb un adaptador `Graph` que només serveix observacions desades, i comparar el resultat byte a byte.
 6. **`cmd/xen-run`**, amb les ordres `new`, `anchor`, `cycle --day N`, `pause`, `resume`, `verify` i `show`. `show` mostra en text cada pas, amb la propietat, el desglossament i el camí de cada troballa. Només hi ha l'adaptador `fixture`: aquest binari no conté cap codi de xarxa. Les dades viuen fora del repositori (`--data`, per defecte un directori de l'usuari) i s'afegeix el que calgui a `.gitignore`.
-7. **Ajustos del contracte que calen per verificar** (es registren com a BUILDERn i els reviso):
-   - Cada esdeveniment ha de referenciar a `Obs` totes les observacions llegides per prendre aquella decisió. També `font_fallida` i `sense_troballa`, que ara no en poden portar. Sense això, `Verificar` no pot reproduir un cicle que s'ha aturat a mig pas.
+7. **Ajust del contracte que cal per verificar** (es registra com a BUILDERn i el reviso). Que cada esdeveniment referenciï les observacions que ha fet servir ja ho resol BUILDER18. Queda pendent això:
    - El pressupost de cada cicle ha de quedar al diari: un camp nou o el primer esdeveniment del cicle. Sense aquesta dada, un `sense_troballa/pressupost` no es pot reproduir.
 8. **`arch_test.go`**: s'hi afegeixen `app/`, `adapter/journal/*`, `adapter/clock/*` i `cmd/xen-run`. `cmd/xen-run` no pot importar `net` ni `net/http`.
 9. **VERIFICATION.md i CI.** Tots els resultats s'etiqueten com a **sintètics**.
@@ -76,7 +75,11 @@ Que la trajectòria d'un Xen es conservi al disc d'una execució del programa a 
 
 Que interrompre un cicle no es pugui confondre mai amb una font fallida, que l'escriptura sigui atòmica de debò, que `Verificar` no faci servir cap font, i que el domini continuï sense E/S.
 
+**Memòria cau (BUILDER15).** A B2 es manté així: una entitat ja coneguda no es torna a demanar. Com i quan es refresca una entitat amb Wikidata real es decideix a B4.
+
 ## Després d'aquest encàrrec
+
+**Cal corregir el port `Graph` abans de B4 (ho farà el CTO).** El contracte actual demana els entrants (`In`) de **cada** QID que es consulta, però el sostre `CallMax = 2` (BUILDER14) suposa una sola cerca d'entrants per crida. Amb Wikidata, un lot de 50 candidats costaria 1 lectura més 50 cerques. Segons el 02 §3.7, només cal cercar els entrants del node que s'expandeix. Abans de l'encàrrec de B4 actualitzaré el 06 §4 perquè `Need` distingeixi les entitats que només cal llegir de la que cal expandir. A B2 no afecta res, perquè el fixture ja porta els entrants.
 
 | Increment | Xarxa | Decisions que cal tenir preses |
 |---|---|---|

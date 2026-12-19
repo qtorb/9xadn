@@ -1,0 +1,15 @@
+# 08 · Revisió posterior de les decisions BUILDER12–BUILDER18
+
+19/12/2026 · CTO (Claude). La [PR 16](https://github.com/qtorb/9xadn/pull/16) es va fusionar (`2069720`) sense que el CTO hagués revisat aquestes set decisions. Albert ha demanat revisar-les a posteriori i dir, per a cadascuna, si s'aprova, es canvia o es rebutja. Les decisions són a [docs/builder/01_explore_core.md](../builder/01_explore_core.md).
+
+| ID | Veredicte | Motiu i condicions |
+|---|---|---|
+| BUILDER12 · `ExecutarCicle` rep i retorna un `Store` | **Aprovada** | Encaixa amb el 02 §4 (el diari i les observacions per hash). El port `Journal` de l'[encàrrec 02](07_encarrec_builder_02.md) el desarà. Ningú no ha de fer servir un `Store` nil per continuar un cicle |
+| BUILDER13 · `Parse(raw, nil)` valida, deixa `Complete = false` i `Begin` es nega a continuar | **Aprovada** | Impedeix que una represa sense observacions deixi de ser determinista sense que ningú se n'adoni. `Verificar` (encàrrec 02) ha d'exigir `Complete = true` |
+| BUILDER14 · Pressupost en peticions: es comprova `usades + CallMax ≤ pressupost`, lots de 50 i `CallMax = 2` | **Canviada (s'aplica a B4)** | La idea de comprovar abans de cridar és bona i es manté. Però `CallMax = 2` suposa una sola cerca d'entrants per crida, i el contracte actual demana `In` per a **cada** QID: amb Wikidata, un lot de 50 candidats costaria 51 peticions. A més, comprovar el cost *després* de la crida no garanteix que el pressupost no se superi, perquè la petició ja s'ha fet. Canvis: (1) `Need` separa les entitats que només cal llegir, sense entrants, del node que cal expandir (≤ 1 per crida, amb la cerca d'entrants). Així `CallMax = 2` (un lot més una cerca) passa a ser cert. (2) L'adaptador HTTP comptarà les peticions i es negarà a fer-ne una tercera dins la mateixa crida. El límit s'aplica a l'origen, i la detecció com a `font_fallida` queda com a segona barrera. (3) Ho especificaré al 06 §4 abans de l'encàrrec de B4. A B2, amb el fixture, no canvia res |
+| BUILDER15 · Una entitat ja coneguda no es torna a demanar | **Aprovada fins a B4** | Al fixture és correcte i fa que la represa sigui exacta. Amb Wikidata real, una entitat es quedaria congelada per sempre. A B4 es decidirà una política de refresc explícita (per exemple, tornar-la a llegir com a molt una vegada cada *N* dies, amb el fet registrat al diari) i se'n mesurarà el cost |
+| BUILDER16 · `Label` i `Desc` també es limiten a `Engine.Langs` | **Aprovada** | És la minimització del 02 §4 i coincideix amb la porta del 02 §3.2: una entitat sense etiqueta en una llengua acceptada no és candidata |
+| BUILDER17 · Candidats per aresta i ordre numèric del QID | **Aprovada** | Coincideix amb l'ordre d'`In`, i l'ordre lexicogràfic d'un QID (per exemple, `Q10` abans que `Q9`) no té sentit. S'aclarirà al 02 §3.3 |
+| BUILDER18 · `Event.Obs` porta les observacions rebudes des de l'esdeveniment anterior, cadascuna una sola vegada | **Aprovada** | És el que necessita `Verificar` per reproduir un cicle aturat a mig pas, i ja inclou `font_fallida` i `sense_troballa` |
+
+Són veredictes del CTO com a revisor. Les decisions del registre les pren Albert.
