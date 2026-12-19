@@ -35,9 +35,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("xen-lab-graph", flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	out := fl.String("out", "", "output folder (outside Git)")
-	fixturePath := fl.String("fixture", "explore/testdata/graph/synthetic-v2.json", "graph fixture (default: the v2 validation world, CTO20)")
-	anchorsPath := fl.String("anchors", "explore/testdata/graph/anchors-synthetic-v2.json", "anchor file, fixed before seeing results")
-	purpose := fl.String("purpose", "", "validacio or desenvolupament (default: validacio only for synthetic-v2.json)")
+	fixturePath := fl.String("fixture", "explore/testdata/graph/synthetic-v3.json", "graph fixture (default: the v3 validation world, CTO23)")
+	anchorsPath := fl.String("anchors", "explore/testdata/graph/anchors-synthetic-v3.json", "anchor file, fixed before seeing results")
+	purpose := fl.String("purpose", "", "validacio or desenvolupament (default: validacio only for synthetic-v3.json)")
 	seeds := fl.Int("seeds", 30, "seeds 1..N")
 	cycles := fl.Int("cycles", 7, "virtual cycles per run")
 	budget := fl.Int("budget", 60, "requests per cycle")
@@ -48,7 +48,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	if *purpose == "" {
 		*purpose = "desenvolupament"
-		if filepath.Base(*fixturePath) == "synthetic-v2.json" {
+		if filepath.Base(*fixturePath) == "synthetic-v3.json" { // v2 is development since encàrrec 06 (CTO23)
 			*purpose = "validacio"
 		}
 	}
