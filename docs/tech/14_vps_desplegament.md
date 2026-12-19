@@ -37,7 +37,7 @@ Qualsevol proveïdor europeu amb aquest perfil serveix. No cal un pla gestionat 
 5. **Actualitzacions automàtiques de seguretat** (`unattended-upgrades`) i hora sincronitzada (`timedatectl`: zona UTC i NTP actiu).
 6. **Usuari del servei** `xen`, sense intèrpret d'ordres ni contrasenya, i la carpeta de dades `/var/lib/xen` (propietari `xen`, permisos 0700).
 
-Els passos 2–6 ja estan escrits com a guió (`setup-vps.sh`), que el CTO lliura a Albert quan tingui el VPS contractat. A B5, el Builder el copia a `deploy/` i el manté.
+Els passos 2–6 estan escrits en dos guions que el CTO ha lliurat a Albert fora del repositori: `1-preparar.sh` (usuari, tallafoc, fail2ban, actualitzacions, hora i usuari `xen`) i `2-tancar-ssh.sh` (SSH només amb clau i sense `root`, que només s'executa després d'haver comprovat que es pot entrar amb l'usuari nou). A B5, el Builder els copia a `deploy/` sense cap IP ni nom d'usuari, i els manté.
 
 ### El dia 5: quan B5 estigui fusionada
 
