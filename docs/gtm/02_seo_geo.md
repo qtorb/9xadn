@@ -10,7 +10,7 @@ Encàrrec de l'Albert (19/12/2026): «d'entrada s'ha d'optimitzar la web per SEO
 2. **He fet la web mínima, llesta per pujar:** 9 pàgines (inici, com funciona, què és real avui) en ca/es/en, sense JS, ~7 KB cadascuna, amb hreflang, dades estructurades, sitemap, robots.txt obert a les IA (MARCA5), `llms.txt` i una versió Markdown de cada pàgina per als lectors d'IA. Provada en local amb nginx. És a [`02_web/`](02_web/README.md).
 3. **Apostes radicals (§3):** que 9xADN sigui *font primària* i *eina*, no un web més. Les tres que recomano: publicar els camins dels Xens com a dades obertes amb DOI (R2), un informe públic d'errors que els Xens troben a Wikidata (R4) i ser la definició de «vida sintètica digital» en català i castellà (R6).
 4. **Risc principal:** «vida sintètica» és un terme que a la xarxa vol dir sobretot biologia sintètica. Si no ho desambiguem a cada pàgina, Google i les IA ens barrejaran amb laboratoris de cèl·lules. Les pàgines ja ho fan («no és biologia sintètica»).
-5. **Et demano:** GTM6 (on viu la web, avui), GTM7 (quines apostes radicals) i 30 minuts teus per a DNS, Search Console i Bing (§4).
+5. **Et demano:** GTM7 (on viu la web, avui), GTM8 (quines apostes radicals) i 30 minuts teus per a DNS, Search Console i Bing (§4).
 
 ## 1. Diagnòstic
 
@@ -64,9 +64,9 @@ Recomanació: **R1 (fet), R6 i R8 ara; R2 i R4 quan el motor real tingui camins;
 
 ## 4. El que cal fer, per qui
 
-### Albert (30 minuts, quan triïs la GTM6)
+### Albert (30 minuts, quan triïs la GTM7)
 
-1. Apuntar el DNS de 9xadn.com al panell d'OVH (el CTO et donarà els valors segons la GTM6).
+1. Apuntar el DNS de 9xadn.com al panell d'OVH (el CTO et donarà els valors segons la GTM7).
 2. [Google Search Console](https://search.google.com/search-console): afegir la propietat de **domini** `9xadn.com` (verificació per registre TXT a OVH) i enviar `https://9xadn.com/sitemap.xml`.
 3. [Bing Webmaster Tools](https://www.bing.com/webmasters): importar des de Search Console. L'índex de Bing alimenta Copilot i altres cercadors.
 4. Llegir els textos de les 9 pàgines (`02_web/site/*/index.md`, és el més ràpid) i dir si hi ha alguna frase que no vols en públic.
@@ -82,7 +82,7 @@ Hi ha un paquet estàtic llest a docs/gtm/02_web/ (PR del GTM):
 - nginx.conf: proposta provada en local (HTTPS, www->arrel, barra final,
   capçaleres de seguretat en un snippet, noindex per capçalera a /app/ i /i/).
 
-Et demano, segons la GTM6 que triï l'Albert:
+Et demano, segons la GTM7 que triï l'Albert:
 1. On viu: VPS del Xen (obre 80/443: revisa-ho contra CTO32 i el runbook del dia 0),
    un allotjament estàtic separat, o un altre. El GTM recomana separat del VPS.
 2. HTTPS amb certificat automàtic i redirecció de www i HTTP.
@@ -107,7 +107,7 @@ decideixis l'enfocament de marca.
 
 ## 5. Decisions que proposo
 
-### GTM6 · On viu la web, avui
+### GTM7 · On viu la web, avui
 
 | Opció | A favor | En contra |
 |---|---|---|
@@ -117,7 +117,7 @@ decideixis l'enfocament de marca.
 
 **Recomanació: A ara i B quan el CTO tingui el lloc generat.** Les URL no canvien, així que el pas d'A a B no perd res.
 
-### GTM7 · Quines apostes radicals
+### GTM8 · Quines apostes radicals
 
 | Opció | A favor | En contra |
 |---|---|---|
@@ -128,8 +128,8 @@ decideixis l'enfocament de marca.
 Per aprovar-les tal com estan:
 
 ```
-GTM6: opció A (allotjament estàtic separat ara; VPS quan hi hagi lloc generat).
-GTM7: opció A (R6 i R8 ara; R2 i R4 amb el motor real; R3 i R5 després de D07 i GTM5).
+GTM7: opció A (allotjament estàtic separat ara; VPS quan hi hagi lloc generat).
+GTM8: opció A (R6 i R8 ara; R2 i R4 amb el motor real; R3 i R5 després de D07 i GTM5).
 ```
 
 ## 6. Què em faria canviar
