@@ -2,7 +2,7 @@
 
 Proposta del GTM (19/12/2026), explicada a [02_seo_geo.md](../02_seo_geo.md). No és UI final (D13) ni configuració aprovada pel CTO.
 
-- `site/`: el que es puja a l'arrel del domini. 10 HTML sense JS (selector d'idioma a `/` i 9 pàgines en ca/es/en), un `index.md` al costat de cada pàgina, `robots.txt`, `sitemap.xml`, `llms.txt`, `404.html` i `icon.svg` (còpia de `public/`).
+- `site/`: el que es puja a l'arrel del domini, amb `CNAME` i `.nojekyll` per a GitHub Pages (GTM7). 10 HTML sense JS (selector d'idioma a `/` i 9 pàgines en ca/es/en), un `index.md` al costat de cada pàgina, `robots.txt`, `sitemap.xml`, `llms.txt`, `404.html` i `icon.svg` (còpia de `public/`).
 - `nginx.conf`: proposta de servidor, provada en local amb nginx 1.24 (200, 301, 404, `noindex` a `/app/`, `canonical` als Markdown).
 
 Per veure-ho en local:
