@@ -21,6 +21,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [17 · Encàrrec 06 per al Builder](17_encarrec_builder_06_relacio_saturada.md) | Després del Lab sobre el v2: la relació compta fins a «prou relacionat» (CTO21), diversitat en igualtat (CTO22) i món de validació v3 (CTO23). Sense xarxa | **Aprovat** (19/12/2026): CTO21, CTO22 i CTO23 |
 | [18 · Encàrrec 07 per al Builder](18_encarrec_builder_07_no_inferioritat.md) | Després del v3: a T, la diversitat ha de ser no inferior a l'atzar amb un marge d'1 grup (CTO24), i el món de validació v4 (CTO25). Sense xarxa | Proposta: decideix Albert |
 | [19 · Encàrrec 08 per al Builder](19_encarrec_builder_08_experiencia.md) | Després de B3b: sequera per ratxes (CTO26), F5 demostrable (CTO27), mons bessons v3 (CTO28) i activació posterior de l'experiència sense trencar el diari (CTO29). Sense xarxa | Proposta: decideix Albert |
+| [20 · Comptes d'usuari amb 2FA](20_comptes_identitat_custodia.md) | Identitat (correu, contrasenya, TOTP, codis, restabliment), què guarda el servidor, custòdia de la clau, `.9x` v2 amb ranures, stack, RGPD, calendari i ports `Identitat` i `Custòdia` (CTO30) | Marc decidit per Albert; CTO30.1–30.7 proposades |
 
 ## Resum per a Albert (brief 01)
 

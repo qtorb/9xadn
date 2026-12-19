@@ -10,7 +10,7 @@ Requisits fixats:
 
 - **Nucli determinista** (D04, D11). Mateixa història + mateixes observacions + mateixa llavor ⇒ mateix recorregut, byte a byte.
 - **IA opcional i substituïble.** El motor funciona sense IA. Si algun dia n'hi ha, només redacta o resumeix; mai tria el salt (vegeu [CTO7](03_decisions_proposades.md#cto7)).
-- **Memòria local i portable.** La trajectòria és un diari exportable en `.9x`. Cap servidor de 9xADN guarda res.
+- **Memòria local i portable.** La trajectòria és un diari exportable en `.9x`. Cap servidor de 9xADN guarda res. *(Substituït el 19/12/2026 pel marc de la CTO30: hi haurà comptes amb 2FA i servidor de 9xadn. Què hi guarda el servidor és la CTO30.2, al [20](20_comptes_identitat_custodia.md).)*
 - **Separar valor i capacitat** (D12). El motor ha de poder generar P1 (motor) i P3 (atzar) de l'estudi E2, i les execucions A/B de l'experiment E3, amb el mateix codi.
 
 ## 2. Arquitectura
