@@ -158,7 +158,7 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 				return Results{}, err
 			}
 			eAll, rAll = append(eAll, e...), append(rAll, w...)
-			eDist, rDist = append(eDist, dists(e)), append(rDist, dists(w))
+			eDist, rDist = append(eDist, dists(e)...), append(rDist, dists(w)...)
 		}
 		row := TRow{Seed: seed, Engine: Measure(eAll), Random: Measure(rAll)}
 		counters := []*int{&res.T.WinsFindings, &res.T.WinsRelation, &res.T.WinsDiv}
@@ -216,11 +216,13 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 	return res, nil
 }
 
-// dists is the distance to the anchor after each move or step back, all cycles in a row.
-func dists(recs []CycleRec) []int {
-	var out []int
+// dists is, per cycle, the depth reached from the anchor after each move or
+// step back. Every cycle starts at the anchor (CTO18), so each one is a series
+// of its own and the curve is the mean depth at each step of a cycle.
+func dists(recs []CycleRec) [][]int {
+	out := make([][]int, 0, len(recs))
 	for _, c := range recs {
-		out = append(out, c.Dists...)
+		out = append(out, c.Dists)
 	}
 	return out
 }

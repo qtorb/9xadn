@@ -144,8 +144,14 @@ func TestResume(t *testing.T) {
 func checkGate(t *testing.T, tr explore.Trajectory) (steps, finds, incoming int) {
 	t.Helper()
 	r := explore.RulesV1()
-	path := []string{tr.Anchors[0].QID}
+	path, cycle := []string{tr.Anchors[0].QID}, 0
 	for _, e := range tr.Events {
+		if e.Cycle != 0 && e.Cycle != cycle {
+			path, cycle = []string{tr.Anchors[0].QID}, e.Cycle // CTO18: every cycle starts at the anchor
+			if e.Kind == explore.KindStep && e.From != path[0] {
+				t.Fatalf("cycle %d starts at %s, not at the anchor", e.Cycle, e.From)
+			}
+		}
 		switch e.Kind {
 		case explore.KindStep:
 			steps++

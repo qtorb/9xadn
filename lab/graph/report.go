@@ -49,7 +49,7 @@ var page = template.Must(template.New("report").Funcs(template.FuncMap{
 <table><tr><th>Llavor</th><th>Troballes motor</th><th>Troballes atzar</th><th>Relació motor</th><th>Relació atzar</th><th>Diversitat motor</th><th>Diversitat atzar</th><th>Guanya les tres</th></tr>
 {{range .R.T.Rows}}<tr><td>{{.Seed}}</td><td>{{pct .Engine.Findings}}</td><td>{{pct .Random.Findings}}</td><td>{{fix .Engine.Relation}}</td><td>{{fix .Random.Relation}}</td><td>{{fix .Engine.Diversity}}</td><td>{{fix .Random.Diversity}}</td><td>{{yes .All}}</td></tr>
 {{end}}</table>
-<h3>Distància mitjana a l'àncora, pas a pas</h3>
+<h3>Profunditat mitjana des de l'àncora, pas a pas dins del cicle (cada cicle comença a l'àncora)</h3>
 <p class="tag">{{.R.Label}} · RulesHash {{.R.RulesHash}}</p>
 <table><tr><th>Pas</th><th>Motor</th><th>Atzar</th></tr>
 {{range .R.T.Curve}}<tr><td>{{.Step}}</td>{{range .Values}}<td>{{fix .}}</td>{{end}}</tr>

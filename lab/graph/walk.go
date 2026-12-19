@@ -26,7 +26,7 @@ type CycleRec struct {
 	Anchor   string
 	Moves    []Move
 	Found    bool  // the last move met the troballa condition
-	Dists    []int // distance to the anchor after each move or step back
+	Dists    []int // depth of the path in this cycle (from the anchor, CTO18) after each move or step back
 	Requests int
 }
 
@@ -44,6 +44,8 @@ type tracker struct {
 	langs   []string
 	known   func(string) (explore.Observation, bool)
 	anchor  string
+	anchors []string // anchors activated so far
+	found   []string // troballes so far; with the anchors, the base of novelty (CTO19)
 	path    []hop
 	visited map[string]bool
 	dead    map[string]bool
@@ -54,12 +56,27 @@ func newTracker(dna []int, known func(string) (explore.Observation, bool)) *trac
 	return &tracker{r: r, p: explore.Derive(dna), langs: r.Langs, known: known, visited: map[string]bool{}, dead: map[string]bool{}}
 }
 
-// setAnchor starts a path at a new anchor; visited and abandoned nodes stay,
-// as in the engine.
+// setAnchor activates a new anchor; visited and abandoned nodes stay, as in
+// the engine.
 func (k *tracker) setAnchor(q string) {
 	k.anchor = q
-	k.path = []hop{{q: q}}
+	k.anchors = append(k.anchors, q)
 	k.visited[q] = true
+}
+
+// startCycle puts the path back at the active anchor (CTO18), as the engine
+// does when a cycle opens.
+func (k *tracker) startCycle() { k.path = []hop{{q: k.anchor}} }
+
+// nearest is the engine's novelty base (CTO19): the highest class Jaccard with
+// the anchors and the troballes, not with every node walked through.
+func (k *tracker) nearest(classes []string) int {
+	near := 0
+	for _, q := range slices.Concat(k.anchors, k.found) {
+		o, _ := k.known(q)
+		near = max(near, jaccard(classes, o.Classes))
+	}
+	return near
 }
 
 func (k *tracker) top() string { return k.path[len(k.path)-1].q }
@@ -171,12 +188,7 @@ func (k *tracker) score(o explore.Observation, prop explore.Property) explore.Sc
 	sc := explore.Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub}
 	sc.Rel = jaccard(o.Classes, anchor.Classes)
 	if !k.visited[o.QID] {
-		near := 0
-		for v := range k.visited {
-			vo, _ := k.known(v)
-			near = max(near, jaccard(o.Classes, vo.Classes))
-		}
-		sc.Nov = explore.Scale - near
+		sc.Nov = explore.Scale - k.nearest(o.Classes)
 	}
 	sc.Str = prop.Weight
 	if slices.ContainsFunc(o.Classes, func(c string) bool { return slices.Contains(cur.Classes, c) }) {
@@ -231,6 +243,7 @@ func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error)
 				k.setAnchor(t.Anchors[anchor].QID)
 				anchor++
 			}
+			k.startCycle()
 			out = append(out, CycleRec{Cycle: e.Cycle, Anchor: k.anchor})
 		}
 		c := &out[len(out)-1]
@@ -256,9 +269,10 @@ func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error)
 			k.back(i)
 			c.Dists = append(c.Dists, len(k.path)-1)
 		case explore.KindFinding:
-			if !c.Found {
+			if !c.Found || e.To != k.top() {
 				return nil, errTracker(e.Seq)
 			}
+			k.found = append(k.found, e.To)
 		}
 	}
 	// A cycle whose last move met the condition must have ended in a troballa, and vice versa.
@@ -306,6 +320,7 @@ func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
 			k.setAnchor(s.Anchors[next].QID)
 			next++
 		}
+		k.startCycle()
 		g := &fixture.Graph{D: s.worldAt(c)}
 		rec := CycleRec{Cycle: c, Anchor: k.anchor}
 		used := 0
@@ -364,6 +379,7 @@ func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
 			rec.Dists = append(rec.Dists, len(k.path)-1)
 			steps++
 			if rec.Found {
+				k.found = append(k.found, m.To)
 				break
 			}
 		}

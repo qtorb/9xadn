@@ -45,6 +45,7 @@ type Formula struct {
 // Rules is the versioned rule table (02 §3.6). Every number the engine uses lives here.
 type Rules struct {
 	Version     int
+	Revision    int // 1: each cycle starts at the anchor (CTO18) and novelty is measured against anchors and troballes (CTO19)
 	Scale       int // 100: factors, traits and the final division of the score
 	Langs       []string
 	Properties  []Property
@@ -77,9 +78,10 @@ type Params struct {
 
 func v1() Rules {
 	return Rules{
-		Version: 1,
-		Scale:   Scale,
-		Langs:   []string{"ca", "es", "en"},
+		Version:  1,
+		Revision: 1,
+		Scale:    Scale,
+		Langs:    []string{"ca", "es", "en"},
 		Properties: []Property{
 			{"P31", "taxonomia", "és un tipus de", 40},
 			{"P279", "taxonomia", "és un tipus de", 40},
@@ -139,6 +141,19 @@ func v1() Rules {
 
 // RulesV1 returns a fresh copy of the v1 rule table.
 func RulesV1() Rules { return v1() }
+
+// rulesHashR0 is the hash of the v1 table before revision 1 (encàrrec 05). A
+// journal written with it does not replay: its cycles continued from the last
+// node and its novelty counted every visited node.
+const rulesHashR0 = "ad16ba7c05573b7f94dc9b633596eaeda0f3dff52e4cc9d551b175efa3810aa3"
+
+// RulesRevision0Error rejects a journal written with the v1 rules before
+// revision 1. Callers recognise it with errors.As.
+type RulesRevision0Error struct{}
+
+func (RulesRevision0Error) Error() string {
+	return "invalid trajectory: rules hash ad16ba7c… is v1 revision 0 (cycles continued from the last node, novelty against every visited node); this engine replays only v1 revision 1 (CTO18, CTO19) and does not migrate journals"
+}
 
 // RulesHash is the SHA-256 of the canonical JSON serialisation of the v1 table.
 func RulesHash() string {
