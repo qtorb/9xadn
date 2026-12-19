@@ -94,7 +94,8 @@ G7 i G8 són de l'encàrrec 10.
   - En algunes llavors queda igual. Exemples: la 9 (34‰ i 34‰) i la 23.
   - En d'altres puja. Exemple: la 7 (grup `us`, 179‰ amb la resposta i 90‰ sense).
   - Cap llavor sense troballa.
-- **No s'ha ajustat res.** No faig cap diagnosi sobre el món de validació (CTO11). Decideix el CTO o Albert.
+- **No s'ha ajustat res.** No faig cap diagnosi sobre el món de validació (CTO11).
+- **Pendent del CTO.** El 19/12/2026 Albert va decidir que què es fa amb aquest resultat ho decideix el CTO. Fins aleshores, el G4 continua com a `failed`.
 
 ## 4. Gravar `wd-sample-v1` al VPS (Albert, una sola vegada)
 
