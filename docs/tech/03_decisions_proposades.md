@@ -1,6 +1,6 @@
 # 03 · Decisions tècniques proposades
 
-18/12/2026 · CTO (Claude) · Estat a 19/12/2026: **CTO1, CTO3 i CTO5 aprovades, CTO4 aprovada en la part d'emmagatzematge, CTO10 directriu** (vegeu el [registre](../brand/03_Registre_decisions.md)); la resta, **proposades**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
+18/12/2026 · CTO (Claude) · Estat a 19/12/2026: **CTO1, CTO3 i CTO5 aprovades, CTO4 aprovada en la part d'emmagatzematge, CTO12 aprovada, CTO10 directriu** (vegeu el [registre](../brand/03_Registre_decisions.md)); la resta, **proposades**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
 
 Cada rol numera les seves decisions amb el seu prefix; les del CTO són CTO1, CTO2…
 
@@ -19,7 +19,7 @@ Resum per decidir ràpid:
 | [CTO9](#cto9) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
 | [CTO10](#cto10) · **directriu** | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
 | [CTO11](#cto11) | Com es calibren les regles amb dades reals? | Àncores reservades i fixades abans de veure les dades; només el CTO canvia `rules` | Sprint dia 3 (B4) |
-| [CTO12](#cto12) | Com evoluciona el Xen per la seva pròpia experiència? | Perfil d'experiència (obertura i tenacitat) calculat del diari, amb sostre i retorn; ADN i `rules` intactes | Sprint dia 4 (B3b) |
+| [CTO12](#cto12) · **aprovada** | Com evoluciona el Xen per la seva pròpia experiència? | Perfil d'experiència (obertura i tenacitat) calculat del diari, amb sostre i retorn; ADN i `rules` intactes | Sprint dia 4 (B3b) |
 
 ---
 
@@ -203,6 +203,8 @@ Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sist
 
 <a id="cto12"></a>
 ## CTO12 · Evolució pròpia del Xen
+
+**Aprovada per Albert el 19/12/2026**, tal com està (opció C, increment B3b el dia 4). Literal: «CTO12 aprovada tal com està a la PR 21. Registra-la com a decisió meva. Accepto que la prova de 7 dies acabi el dia 12. Passa-li al Builder quan toqui segons l'sprint.» Encàrrec: [10](10_encarrec_builder_03.md).
 
 **Context.** Albert vol que el Xen evolucioni sense que la persona el configuri ni li ordeni res. Avui el criteri només canvia per la memòria del recorregut i pel feedback; l'ADN és fix. Disseny complet, senyals, prova al Lab i encaix a l'sprint a [09](09_evolucio_propia.md).
 

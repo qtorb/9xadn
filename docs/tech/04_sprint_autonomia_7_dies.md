@@ -27,11 +27,12 @@ Els dies són dies de feina del Builder. Cada increment és **una PR contra main
 | 2 | **B2 · Diari persistent i represa** (`cmd/xen-run` amb `adapter/fixture` i `adapter/journal` de fitxers, pausa/represa, sense duplicats) | B1, CTO4 | Interrompre al pas *k* i reprendre ⇒ diari idèntic a l'execució contínua |
 | 3 | **B3 · Lab de graf** (`lab/graph`: motor contra atzar i divergència E3 sobre 30 llavors, informe HTML inert) | B1 | Taula de 30 parells etiquetada «virtual»; criteris del [02 §5.2](02_motor_exploracio.md#52-proves) |
 | 3 | **B4 · Adaptador Wikidata amb gravació** (`adapter/wikidata`, `adapter/wikipedia` i `adapter/record`: `wbgetentities` en lots i entrants per cerca `haswbstatement` segons el [02 §3.7](02_motor_exploracio.md#37-enllaços-entrants), User-Agent, pressupost, límits de mida) | **CTO1, CTO2, CTO6** | Fixture real `wd-sample-v1` amb 3–5 àncores extret i versionat. Confirmat que l'OR amb `|` funciona a `list=search`. Sense CTO2, queda `blocked` i B5 corre sobre fixture |
-| 4 | **B5 · Runner de cicles** (rellotge real, 1 cicle diari, pressupost CTO9, feedback per CLI, informe diari local) | B2, B4, **CTO3, CTO9** | Primer cicle real. Comença el comptador de 7 dies transcorreguts |
-| 5 | **B6 · Còpia `.9x` v2** (`adapter/ninex`, vectors de prova compartits amb el navegador, blocs, migració de lectura `9X01`, exportació des del CLI) | B2, CTO4 | Exportar, importar en un altre directori o equip i reproduir ⇒ mateix diari |
-| 6–7 | Correccions de revisió, VERIFICATION.md, documentació | — | — |
+| 4 | **B3b · Experiència pròpia** ([encàrrec 03](10_encarrec_builder_03.md), [CTO12](03_decisions_proposades.md#cto12)): perfil d'experiència, `ajust` i `restaura`, `rules` v2 i v2-control, prova bessona al Lab | B3, **CTO12** | Proves E1–E6 del [09 §5](09_evolucio_propia.md#5-prova-al-xen-lab-bessons). Si E2 o E4 fallen, B5 corre amb `rules` v2-control |
+| 5 | **B5 · Runner de cicles** (rellotge real, 1 cicle diari, pressupost CTO9, feedback per CLI, informe diari local) | B2, B3b, B4, **CTO3, CTO9** | Primer cicle real. Comença el comptador de 7 dies transcorreguts |
+| 6 | **B6 · Còpia `.9x` v2** (`adapter/ninex`, vectors de prova compartits amb el navegador, blocs, migració de lectura `9X01`, exportació des del CLI) | B2, CTO4 | Exportar, importar en un altre directori o equip i reproduir ⇒ mateix diari |
+| 7 | Correccions de revisió, VERIFICATION.md, documentació | — | — |
 
-**Execució de 7 dies transcorreguts.** Comença el dia 4 i acaba el dia 11, és a dir, 4 dies després de tancar la feina de construcció. És inevitable: no es poden comptar 7 dies reals dins d'un sprint de 7 dies si el runner no existeix fins al dia 4. En paral·lel, el Lab dona 7 dies *virtuals* des del dia 3, i cada nit es pot *reproduir* el que el runner ha fet.
+**Execució de 7 dies transcorreguts.** Comença el dia 5 i acaba el dia 12 (un dia més tard per la [CTO12](03_decisions_proposades.md#cto12), acceptat per Albert el 19/12/2026), és a dir, 5 dies després de tancar la feina de construcció. És inevitable: no es poden comptar 7 dies reals dins d'un sprint de 7 dies si el runner no existeix fins al dia 5. En paral·lel, el Lab dona 7 dies *virtuals* des del dia 3, i cada nit es pot *reproduir* el que el runner ha fet.
 
 ## Seguiment diari durant l'execució
 

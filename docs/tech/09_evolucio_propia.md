@@ -1,6 +1,6 @@
 # 09 · Evolució pròpia del Xen
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**, pendent de decisió d'Albert ([CTO12](03_decisions_proposades.md#cto12)). Res d'aquest document no és vigent fins que Albert ho digui.
+19/12/2026 · CTO (Claude) · Estat: **aprovat per Albert el 19/12/2026** tal com està ([CTO12](03_decisions_proposades.md#cto12) al [registre](../brand/03_Registre_decisions.md)). Encàrrec per al Builder: [10](10_encarrec_builder_03.md).
 
 ## 0. En poques paraules
 
