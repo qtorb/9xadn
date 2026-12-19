@@ -12,7 +12,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [06 · Arquitectura hexagonal](06_arquitectura_hexagonal.md) | Domini, ports i adaptadors, regla de dependències i paquets | Proposta |
 | [07 · Encàrrec 02 per al Builder](07_encarrec_builder_02.md) | Diari persistent i represa (B2): ports `Journal` i `Clock`, `cmd/xen-run`, verificació sense font. Sense xarxa | **Aprovat** (19/12/2026), amb la CTO4 (emmagatzematge) aprovada |
 | [08 · Revisió BUILDER12–18](08_revisio_builder_12_18.md) | Veredicte del CTO sobre les decisions del Builder a la PR 16 | Revisió |
-| [09 · Revisió de B2 i BUILDER19–32](09_revisio_b2_builder_19_32.md) | Veredicte sobre la PR 20, requisits per a B4 i B5 (bloqueig orfe) i congelació del contracte (CTO13) | Revisió |
+| [11 · Revisió de B2 i BUILDER19–32](11_revisio_b2_builder_19_32.md) | Veredicte sobre la PR 20, requisits per a B4 i B5 (bloqueig orfe) i congelació del contracte (CTO13) | Revisió |
 
 ## Resum per a Albert (brief 01)
 

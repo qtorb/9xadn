@@ -1,4 +1,4 @@
-# 09 · Revisió de B2 (PR 20) i de les decisions BUILDER19–BUILDER32
+# 11 · Revisió de B2 (PR 20) i de les decisions BUILDER19–BUILDER32
 
 19/12/2026 · CTO (Claude). La [PR 20](https://github.com/qtorb/9xadn/pull/20) (encàrrec 02, diari en fitxers) es va fusionar (`252b5bb`) abans d'aquesta revisió, que per tant és a posteriori. L'he comprovat sobre `main` amb Go 1.26.12: `go vet ./...` i `go test -race ./...` passen a tots els paquets. Les decisions són a [docs/builder/02_diari_persistent.md](../builder/02_diari_persistent.md).
 
@@ -43,7 +43,7 @@ Albert decideix: aquests són els veredictes del CTO com a revisor. Fusionar no 
 
 **Recomanació (proposta CTO13):**
 
-1. `Trajectory` v1 continua oberta fins que B4 estigui fusionada.
+1. `Trajectory` v1 continua oberta fins que B3b (CTO12, que hi afegeix els esdeveniments `ajust` i `restaura`) i B4 estiguin fusionades.
 2. **Abans del primer cicle real de B5**, es congela la v1: s'afegeix un vector de prova (un diari i les seves observacions a `explore/testdata/`) i una prova que l'ha de llegir i verificar sempre, byte a byte.
 3. A partir d'aquí, qualsevol canvi de camps passa a ser la `Version: 2`, amb lectura de la v1. Un canvi de regles ja el detecta el `RulesHash`.
 
