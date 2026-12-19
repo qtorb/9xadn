@@ -6,10 +6,11 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 |---|---|---|
 | [01 · Auditoria del main](01_auditoria_main.md) | Què es manté, es refà i sobra, incloses les restes del sistema immunitari | Proposta |
 | [02 · Motor d'exploració oberta](02_motor_exploracio.md) | Arquitectura, criteri de salt, model de dades de la trajectòria i proves amb el Xen Lab | Proposta |
-| [03 · Decisions proposades](03_decisions_proposades.md) | CTO1–CTO10 amb opcions, pros, contres i recomanació | CTO1 i CTO5 aprovades, CTO10 directriu, la resta proposades |
+| [03 · Decisions proposades](03_decisions_proposades.md) | CTO1–CTO11 amb opcions, pros, contres i recomanació | CTO1 i CTO5 aprovades, CTO10 directriu, la resta proposades |
 | [04 · Sprint d'autonomia de 7 dies](04_sprint_autonomia_7_dies.md) | Increments, calendari, criteris d'èxit i riscos | Proposta |
 | [05 · Encàrrec 01 per al Builder](05_encarrec_builder_01.md) | Nucli `explore` sobre fixture sintètic: abast, criteris i proves | **Aprovat** (19/12/2026) |
 | [06 · Arquitectura hexagonal](06_arquitectura_hexagonal.md) | Domini, ports i adaptadors, regla de dependències i paquets | Proposta |
+| [07 · Encàrrec 02 per al Builder](07_encarrec_builder_02.md) | Diari persistent i represa (B2): ports `Journal` i `Clock`, `cmd/xen-run`, verificació sense font. Sense xarxa | Proposta |
 
 ## Resum per a Albert (brief 01)
 

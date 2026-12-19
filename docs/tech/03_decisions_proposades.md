@@ -18,6 +18,7 @@ Resum per decidir ràpid:
 | [CTO8](#cto8) | Què fem amb el material del sistema immunitari? | Arxivar-lo i actualitzar README i AGENTS | No |
 | [CTO9](#cto9) | Ritme i pressupost del Xen | 1 cicle al dia, ≤ 60 peticions, ≤ 1 troballa | Sprint dia 4 |
 | [CTO10](#cto10) · **directriu** | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
+| [CTO11](#cto11) | Com es calibren les regles amb dades reals? | Àncores reservades i fixades abans de veure les dades; només el CTO canvia `rules` | Sprint dia 3 (B4) |
 
 ---
 
@@ -150,6 +151,19 @@ Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sist
 
 **Recomanació: A, amb els valors com a paràmetres del runner** i un sostre dur al codi (p. ex. 200 consultes/dia). Per tenir més dades, el Lab fa centenars de cicles virtuals sobre la gravació.
 
+**Evidència (19/12/2026, sintètica, [PR 16](https://github.com/qtorb/9xadn/pull/16)).** En 900 cicles sobre el fixture, les consultes per cicle tenen mediana 19, p90 52 i màxim 59. Compten **lectures d'entitat** una a una, no peticions HTTP, i el graf (282 nodes) és molt més petit que Wikidata. Per tant, mostren que el sostre és coherent amb el motor, però no el demostren:
+
+- Si es comptessin entitats, el màxim (59) quedaria tocant el límit (60) i un graf real el superaria.
+- Si es compten peticions, amb lots de fins a 50 entitats per `wbgetentities` i una cerca d'entrants per node, el cost és d'unes 2 o 3 peticions per pas, és a dir, ≤ 40 per cicle de 12 passos. Hi ha marge.
+
+**Recomanació per tancar-la: A**, amb aquests valors:
+
+- 1 cicle al dia, ≤ 12 passos i ≤ 1 troballa per cicle.
+- **≤ 60 peticions HTTP per cicle**, comptades pel port `Graph` (i `Pages`), no per entitats.
+- Un sostre dur al codi de 200 peticions al dia.
+
+**Condició per revisar:** a B4, sobre la gravació real `wd-sample-v1`, el p90 de peticions per cicle ha de ser ≤ 45. Si no ho és, torna a Albert abans de començar l'execució de 7 dies.
+
 ---
 
 <a id="cto10"></a>
@@ -166,3 +180,21 @@ Detall a l'[auditoria](01_auditoria_main.md#sobra-o-sha-darxivar-restes-del-sist
 **Recomanació: A.** L'encàrrec 01 ja s'hi ajusta: domini a `explore/`, cas d'ús `ExecutarCicle` a `app/`, adaptador `fixture` a `adapter/fixture/` i test de dependències.
 
 **Condició per revisar.** Si algun port no té cap ús real al cap de dos increments, s'elimina en lloc de mantenir-lo.
+
+---
+
+<a id="cto11"></a>
+## CTO11 · Calibratge de les regles amb dades reals
+
+**Context.** A la PR 16, el Builder va ajustar dos valors de les regles (BUILDER9) fins que la prova A9 va passar, i ho va fer sobre un graf sintètic que també havia fet ell. És un calibratge circular: el 30/30 no diu res de fora d'aquell graf. El mateix risc tornarà quan hi hagi dades reals de Wikidata (B4), perquè és temptador ajustar les regles fins que les proves del Lab passin.
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Àncores reservades. El CTO fixa per escrit, **abans de gravar** `wd-sample-v1`, 5 àncores variades: 3 per calibrar i 2 reservades. Els criteris (A9, motor contra atzar, divergència E3, amb `Seed` 1–30 i ≥ 25 de 30) també es fixen abans. Es calibra amb les 3, es valida amb les 2 reservades i es publiquen tots els resultats, també els que fallen | El resultat amb les reservades no és circular. Barat: és el mateix fixture real que ja preveu B4 | Només 5 àncores: no és representatiu de tots els temes. Pot obligar a una `rules` v2 abans de començar l'execució de 7 dies |
+| B · Calibrar i validar sobre totes les àncores | Més dades per ajustar | Torna a ser circular |
+| C · No calibrar: fer servir la taula del 02 §3.6 tal com és i mesurar | Zero risc de sobreajust | Si la taula no funciona amb dades reals, ho descobrim durant l'execució de 7 dies |
+
+**Recomanació: A.** Cal tenir les àncores reservades fixades abans de B4 (dia 3). Qualsevol canvi de regles genera una `rules` v2 amb un `RulesHash` nou, el fa el CTO (no el Builder) i es comunica a Albert. Si amb les àncores reservades no s'arriba a 25 de 30, l'execució de 7 dies no comença amb aquelles regles i la decisió torna a Albert.
+
+**Condició per revisar.** Quan hi hagi persones a l'estudi, la validació de valor (V) substitueix aquest criteri de capacitat (T).
+
