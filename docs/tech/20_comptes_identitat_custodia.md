@@ -2,6 +2,8 @@
 
 19/12/2026 · CTO (Claude) · Estat: **proposta**. El marc ja el va decidir Albert; els set punts de la CTO30 (CTO30.1–CTO30.7) els ha de decidir ell. **Res de codi fins que els decideixi.**
 
+**Ajust d'Albert (19/12/2026, després de fusionar la PR 39):** «perdre tota la memòria no és acceptable, encara que la persona hagi perdut la contrasenya, els codis de recuperació i tots els dispositius. Cal un darrer mecanisme de recuperació en diferit.» La proposta és la **CTO31**, al [§10](#10-cto31--recuperació-en-diferit). Allà on aquest document diu que, si es perd tot, la memòria es perd, ara cal llegir-ho amb la CTO31.
+
 ## 0. En poques paraules
 
 - **Què va decidir Albert** (19/12/2026, 17:55): «el Xen tindrà COMPTES d'usuari amb 2FA i recuperació de contrasenya des de l'inici, amb servidor de 9xadn. Rebutjades les passkeys locals.» Això substitueix el principi «sense comptes / cap servidor de 9xADN guarda res» ([02 §1](02_motor_exploracio.md#1-què-ha-de-fer) i `docs/INDIVIDU.md`, «Amenazas y límites»).
@@ -119,8 +121,8 @@ Avui (`9X01`) la còpia es xifra directament amb una clau derivada de la frase. 
 | Contrasenya + un codi de recuperació | Sí | Sí |
 | Correu + TOTP (ha oblidat la contrasenya) i encara té el dispositiu amb el Xen | Sí, amb contrasenya nova | Sí: el dispositiu torna a embolcallar la clau amb la contrasenya nova |
 | Correu + un codi de recuperació, sense dispositiu | Sí | Sí, si té alguna `.9x` (el codi obre la clau) |
-| Correu + TOTP, sense dispositiu ni codis | Sí | **No** |
-| Només el correu | Sí, després de 7 dies d'espera | Només si encara té el dispositiu |
+| Correu + TOTP, sense dispositiu ni codis | Sí | **No** sense la CTO31. **Sí, després de 7 dies**, amb la CTO31 activada |
+| Només el correu | Sí, després de 7 dies d'espera | Sense la CTO31, només si encara té el dispositiu. **Sí, en els mateixos 7 dies**, amb la CTO31 activada |
 
 ## 4. CTO30.4 · Stack i allotjament
 
@@ -246,6 +248,161 @@ Si un dia s'aprova la sincronització (b), és un port nou `Rèplica` (pujar i b
 
 Es pot aprovar sencera («CTO30 tal com està») o per punts.
 
+## 10. CTO31 · Recuperació en diferit
+
+19/12/2026 · Estat: **proposta**. El termini de 7 dies ja el va fixar Albert; la resta la decideix ell.
+
+### 10.0 En poques paraules
+
+- Si la persona ho perd tot (contrasenya, codis i dispositius), demana la recuperació amb el seu correu. Durant **7 dies** se l'avisa per correu i a tots els seus dispositius, i la pot aturar des de qualsevol. Si ningú l'atura, la memòria s'obre sola al seu dispositiu nou.
+- Perquè hi hagi **memòria** a recuperar, el servidor ha de guardar també una **còpia de seguretat xifrada del diari**. Amb l'opció a de la CTO30.2 no n'hi havia cap. És un canvi a la CTO30.2 (§10.2): no és sincronització entre dispositius, és només una còpia.
+- La clau de recuperació es parteix en **dos trossos, en dos servidors separats**. Cap dels dos no la pot obrir sol, i els trossos només s'ajunten al dispositiu de la persona. No hi ha cap botó perquè ningú de 9xadn l'alliberi a mà.
+- **Dit honestament:** qui controlés alhora els dos servidors i la còpia del diari podria obrir la memòria sense avisar. La partició i el registre ho fan difícil i visible; no ho fan impossible. Per això la frase pública ha de canviar (§10.6).
+- **Calendari:** B4, B5 i el primer dia real no es mouen. Són uns 3–4 dies més de feina del Builder (C5–C7), que han d'arribar **abans del primer usuari extern**.
+
+### 10.1 Com funciona
+
+1. **En activar el compte**, el dispositiu de la persona crea una **clau de recuperació** a l'atzar, hi embolcalla la clau de dades del Xen (una ranura nova, `diferit`, a la `.9x` v2 i a la custòdia) i la **parteix en dos trossos**. Envia un tros a cada servidor. Cap servidor no veu mai la clau sencera.
+2. **Còpia de seguretat:** el dispositiu puja periòdicament la seva `.9x` xifrada al servidor de comptes (§10.2).
+3. **Sol·licitud:** la persona la demana amb el correu (§10.3). Els dos servidors l'anoten, cadascun amb **el seu propi rellotge**, i comencen a avisar.
+4. **Espera de 7 dies.** Correus d'avís el dia 0, 1, 3, 5, 6 i 7, i un avís a cada dispositiu que s'obri. Qualsevol sessió oberta o l'enllaç «No he estat jo» de qualsevol correu **atura** la sol·licitud als dos servidors.
+5. **Alliberament automàtic.** Passats 7 dies sense cancel·lació, i després de confirmar un darrer enllaç al correu, cada servidor lliura el seu tros **al dispositiu nou** de la persona (sessió autenticada amb la contrasenya nova). El dispositiu ajunta els trossos, obre la clau de dades, baixa la còpia, posa la contrasenya nova, crea codis nous i **una clau de recuperació nova** (els trossos vells s'esborren).
+6. **Mai a mà:** cap dels dos servidors té cap ordre, pantalla o via d'administració per alliberar un tros o escurçar l'espera. Només hi ha la màquina d'estats: `sol·licitada → en espera → alliberada | cancel·lada | caducada`.
+7. **Registre d'auditoria** a cada servidor: cada pas (sol·licitud, avís enviat, obertura de cada dispositiu, cancel·lació, alliberament), amb hora, IP i resultat, encadenat amb hash perquè no es pugui esborrar un pas sense que es noti. La persona el veu des del seu compte, i els dos registres s'han de poder comparar.
+
+### 10.2 Canvi a la CTO30.2: còpia de seguretat xifrada
+
+Sense una còpia del diari al servidor, recuperar la clau no serveix de res a qui ha perdut tots els dispositius.
+
+| Opció | Què és | Pros | Contres |
+|---|---|---|---|
+| **a + còpia** | El dispositiu puja la `.9x` v2 sencera (xifrada) cada dia que el Xen canvia. El servidor en guarda les **3 darreres**. Un sol escriptor per Xen; si n'hi ha dos, guanya la més recent i es conserva l'altra | Petita: cap fusió de diaris. Fa possible la CTO31. És la mateixa `.9x` que ja existeix | El servidor guarda la memòria xifrada, i amb la CTO31 algú que controlés tot el sistema la podria obrir. Veu la mida i quan canvia |
+| b · Sincronització | El que ja descrivia la CTO30.2 b | Dos dispositius alhora | 2–3 dies més i conflictes. No cal per a la CTO31 |
+
+**Recomanació: a + còpia.** La sincronització continua per a més endavant.
+
+### 10.2b Què guarda el servidor ara (substitueix la columna a del §2.2)
+
+| | Sense CTO31 (desactivada) | Amb CTO31 |
+|---|---|---|
+| Còpia xifrada del diari | Sí, si la persona deixa activada la còpia | Sí (és condició de la CTO31) |
+| Trossos de la clau de recuperació | No | Un a cada servidor |
+| Qui pot obrir la memòria | Només qui tingui la contrasenya o un codi | També qui completi una recuperació de 7 dies, o qui controli **els dos** servidors alhora |
+
+### 10.3 Dos trossos: on i com
+
+| Opció | Com | Pros | Contres |
+|---|---|---|---|
+| **2 de 2** | Tros A al servidor de comptes; tros B en un **servei guardià** en una altra màquina, d'un **altre proveïdor** de la UE i amb una altra credencial d'administració. El guardià té el seu rellotge, envia els seus propis avisos i porta el seu registre | Simple (la clau és A ⊕ B). Robar una base de dades no basta. El guardià no es fia del servidor de comptes per comptar els 7 dies | Si es perd un tros (avaria del guardià sense còpia), aquella recuperació no funciona: cal còpia xifrada del guardià. Una màquina més |
+| 2 de 3 | A + B + C, on C és en un tercer lloc (un altre proveïdor, o el contacte de confiança del §10.4) | Tolera perdre un lloc | Cal un tercer lloc automàtic per mantenir «sense intervenció manual»; si C és el contacte, ja no és només automàtic |
+
+**Recomanació: 2 de 2** ara. Quan arribi el contacte de confiança, el dispositiu pot tornar a partir la clau en 2 de 3 (Shamir) sense canviar res més, perquè la clau la crea i la reparteix sempre el dispositiu.
+
+Condicions perquè «separats» sigui real:
+
+- El guardià **no** comparteix màquina, proveïdor, credencials d'administració ni claus SSH amb el servidor de comptes.
+- El servidor de comptes **no** guarda cap còpia del tros B, ni el guardià del tros A.
+- Les còpies de seguretat de cada lloc es xifren amb claus diferents.
+- Cap dels dos no té cap camí per demanar a l'altre el seu tros: els trossos només viatgen cap al dispositiu.
+
+Què queda fora del nostre abast: Albert administra totes dues màquines. Contra un error, un robatori d'una sola màquina o un empleat curiós d'un proveïdor, la partició protegeix. Contra l'operador que decideix entrar a totes dues, no; el que el frena és el registre i que hauria de saltar-se el codi. Per tancar això caldria un tercer independent que guardés un tros (un notari digital o un altre servei), i no ho recomano per al pilot.
+
+### 10.4 Com es demostra que és el titular
+
+La persona ho ha perdut tot menys, com a màxim, el correu. No hi ha cap altra cosa que el servidor pugui comprovar sense guardar més dades personals.
+
+| Opció | Pros | Contres |
+|---|---|---|
+| **Correu + 7 dies + avisos + confirmació final al correu** | No demana dades noves. L'atacant ha de controlar el correu **tota la setmana** sense que el titular ho vegi | Si el titular ha perdut també l'accés al correu i un atacant el té, no es distingeixen |
+| + mòbil per SMS | Un segon canal | Guardar el telèfon (més RGPD), un proveïdor més; el SMS es pot robar amb un duplicat de SIM |
+| + document d'identitat | Fort | Molt intrusiu, dades sensibles, un altre proveïdor; desproporcionat |
+| + preguntes sobre el Xen (nom, àncora) | Res nou a guardar si es comproven al dispositiu… | …però el servidor no les coneix (Z), així que no les pot comprovar |
+| + **correu secundari opcional** | Tots dos reben els avisos i qualsevol dels dos pot cancel·lar | Una dada més, només si la persona la dona |
+
+**Recomanació: correu + 7 dies + avisos + confirmació final al correu**, amb **correu secundari opcional** a l'alta. A més:
+
+- Una sola sol·licitud activa per compte. La cancel·lació no castiga el titular (pot tornar a demanar-la).
+- Màxim 3 sol·licituds en 30 dies; després, 30 dies sense poder-ne obrir de noves, i correu d'avís.
+- En alliberar: es tanquen totes les sessions, es canvia la contrasenya, es crea 2FA i codis nous, i es fa una clau de recuperació nova.
+- Si en els 7 dies algú entra amb la contrasenya + TOTP, la sol·licitud s'atura sola: el titular encara té accés.
+
+### 10.5 Contacte de confiança (opcional)
+
+Un altre compte de 9xadn que la persona tria i que pot **aprovar** (escurçar l'espera a 24 h) o **aturar** una recuperació.
+
+**Recomanació: més endavant**, abans d'obrir a públic general si les primeres recuperacions ho demanen. Motius: obliga el contacte a tenir compte i a entendre-ho; obre una porta nova (algú que enganya el contacte); i per al pilot, amb poques persones, 7 dies són acceptables. El format ja ho permet (2 de 3, §10.3).
+
+### 10.6 Activada per defecte, i qui la desactiva
+
+- **Per defecte, activada.** Es pot desactivar des del compte, amb contrasenya i TOTP. En desactivar-la, els dos servidors **esborren** el seu tros (i ho anoten al registre), i la ranura `diferit` desapareix de les còpies noves.
+- **Què perd qui la desactiva:** si algun dia perd **alhora** la contrasenya, els 10 codis i tots els dispositius, **la memòria del Xen es perd per sempre**. Ningú, tampoc 9xadn, la podrà recuperar. El compte sí.
+- **Què guanya:** cap combinació de servidors de 9xadn no pot obrir la seva memòria.
+- Es pot tornar a activar quan vulgui (el dispositiu crea una clau nova i la reparteix).
+- La còpia de seguretat xifrada (§10.2) és un interruptor diferent: qui vol privacitat total també la pot desactivar, i llavors la memòria només viu als seus dispositius i a les `.9x` que es baixi.
+
+### 10.7 Què canvia a la promesa pública
+
+Ja **no** es pot dir: «ningú pot obrir mai la teva memòria», ni «ni tan sols nosaltres».
+
+Frase nova proposada (honesta i curta):
+
+> «La memòria del teu Xen viatja xifrada. La clau de recuperació està partida entre dos servidors separats: cap dels dos la pot obrir sol, i si algú demana recuperar-la, t'avisem durant 7 dies perquè ho puguis aturar. Si prefereixes que aquesta porta no existeixi, la pots tancar.»
+
+Límit que ha de constar en la informació detallada: «Si tanques la recuperació i ho perds tot, la memòria no es pot recuperar.»
+
+La redacció final i on va és cosa del rol de marca i de l'advocat; aquí només fixo què és tècnicament cert.
+
+### 10.8 RGPD (s'afegeix a l'esborrany del §5)
+
+| Tema | Proposta |
+|---|---|
+| Què es guarda de nou | Còpia xifrada del diari (3 versions), tros A (servidor de comptes), tros B (guardià), correu secundari opcional, registre de recuperacions (hora, IP, esdeveniment) |
+| Naturalesa | Amb la CTO31, 9xadn **té mitjans tècnics** per obrir el diari (els dos trossos i la còpia). El diari passa a ser dada personal que 9xadn tracta, i pot revelar interessos sensibles (salut, religió, política…). **Recomano fer l'avaluació d'impacte (art. 35)** abans del primer usuari extern |
+| Base legal | Execució del contracte (art. 6.1.b): és una funció del servei que la persona pot desactivar. Registre de recuperacions: interès legítim (6.1.f), per seguretat |
+| Retenció | Còpia: les 3 darreres versions. Trossos: mentre la CTO31 estigui activada; esborrats en desactivar-la o en cada recuperació (es fan de nous). Sol·licituds i registre: mentre existeixi el compte, i 12 mesos després de tancar-lo, sense la IP a partir dels 90 dies |
+| Esborrat del compte | Bloqueig immediat; còpia, trossos i correu secundari esborrats en ≤ 30 dies als dos servidors, també a les còpies de seguretat per rotació. Es conserva només el registre mínim de l'esborrat |
+| Encarregats nous | El proveïdor del guardià (un altre proveïdor de la UE, amb acord d'encarregat), i el seu servei de correu si és diferent |
+| Transparència | L'avís de privacitat ha d'explicar la recuperació en diferit, que 9xadn hi té mitjans tècnics i com es desactiva |
+
+### 10.9 Calendari
+
+**B4, B5 i el primer dia real no es mouen.** Res de la CTO31 entra a l'sprint, tret que B6 reservi el tipus de ranura `diferit` (ja hi cap: un tipus desconegut es conserva, §3.2).
+
+| Quan | Què | Qui |
+|---|---|---|
+| **C5** | Còpia de seguretat xifrada: pujar i baixar la `.9x`, 3 versions, port `Còpia` | Builder, 1 dia |
+| **C6** | Recuperació en diferit: partició de la clau al client, ranura `diferit`, màquina d'estats amb rellotge injectat, avisos, cancel·lació, registre encadenat, servei `cmd/xen-guardia` | Builder, 2 dies |
+| **C7** | Desplegar el guardià en un altre proveïdor, proves d'extrem a extrem amb les dues màquines | Builder 0,5–1 dia + Albert (contractar la màquina) |
+| Abans del primer usuari extern | Avaluació d'impacte i revisió legal | Albert i advocat |
+
+Ordre: C1–C4 (CTO30) → C5 → C6 → C7. Tot plegat, 7–9 dies del Builder, començant amb els dies reals. **Cap usuari extern abans que C7 estigui fusionat i provat.**
+
+Els avisos «a tots els dispositius» funcionen ara quan el dispositiu s'obre (la PWA no té notificacions push i la UI està en pausa, D13). Les notificacions push fan servir servidors de Google, Apple o Mozilla com a intermediaris; es decidirà quan es reprengui la UI.
+
+### 10.10 Hexagonal
+
+| Port | On | Per a què | Adaptadors |
+|---|---|---|---|
+| `Còpia` | client (`app/`) | Pujar i baixar la `.9x` xifrada | `cap`, `http`, `memory` |
+| `Guardià` | client | Desar, demanar i esborrar el tros B | `http`, `memory` |
+| `Recuperacions` | servidors (`identitat/` i `guardia/`) | Estat de cada sol·licitud i registre encadenat | `memory`, `sqlite` |
+| `Avisos` | servidors | Correus i avisos pendents per als dispositius | reutilitza `Correu` |
+
+`guardia/` és un domini pur com `identitat/` (màquina d'estats i regles de temps), i **no** importa res d'`identitat/`: només es parlen pel client. Ho comprova `arch_test.go`.
+
+### 10.11 Què ha de decidir Albert
+
+1. Còpia de seguretat xifrada al servidor (a + còpia, §10.2). Recomano sí: sense ella la CTO31 no recupera res.
+2. 2 de 2 amb guardià en un altre proveïdor (§10.3). Recomano sí.
+3. Verificació: correu + 7 dies + avisos + confirmació final, amb correu secundari opcional (§10.4). Recomano sí.
+4. Contacte de confiança: més endavant (§10.5).
+5. Activada per defecte, amb opció de desactivar-la (§10.6). Ja ho has decidit; confirma el text del que es perd.
+6. Frase pública nova (§10.7), que hauran de revisar marca i l'advocat.
+7. RGPD: avaluació d'impacte abans del primer usuari extern (§10.8).
+8. Calendari C5–C7, abans del primer usuari extern (§10.9).
+
+Es pot aprovar sencera («CTO31 tal com està») o per punts.
+
 ## Annex A · Claus i hash (per al Builder)
 
 - **Al client:** `mestra = PBKDF2-HMAC-SHA-256(contrasenya, sal del compte, 600.000)` (WebCrypto i `crypto/pbkdf2` de Go, els mateixos que la `9X01`). `entrada = HKDF-SHA-256(mestra, "9xadn/entrada")`, `embolcall = HKDF-SHA-256(mestra, "9xadn/embolcall")`. El servidor dona la sal abans d'entrar (també per a comptes inexistents, una sal determinista per no revelar-ho).
@@ -253,3 +410,11 @@ Es pot aprovar sencera («CTO30 tal com està») o per punts.
 - **Codis de recuperació:** 16 caràcters base32 (80 bits). El servidor en guarda Argon2id. Al client, cada codi dona una clau d'embolcall per a la seva ranura amb el mateix PBKDF2.
 - **Embolcall de la clau de dades:** AES-256-GCM amb nonce aleatori i l'identificador de la clau i el tipus de ranura com a dades associades.
 - **Proves obligatòries:** vectors de l'RFC 6238 (TOTP) i de l'RFC 5869 (HKDF); vectors compartits Go/navegador per a les ranures; proves de temps constant on es comparen secrets; cap secret en els registres.
+
+## Annex B · Recuperació en diferit (CTO31, per al Builder)
+
+- **Clau de recuperació:** 256 bits de `crypto/rand` (WebCrypto `getRandomValues` al navegador), creada al client. Ranura `diferit` = clau de dades embolcallada amb AES-256-GCM, amb l'identificador de la clau i el tipus de ranura com a dades associades.
+- **Partició 2 de 2:** `A` aleatori de 256 bits, `B = clau ⊕ A`. El client envia A al servidor de comptes i B al guardià, cadascun per TLS, amb un identificador de compte opac **diferent** a cada servidor (el guardià no coneix el correu: rep una adreça d'avís xifrada que només el client i el guardià poden llegir, o bé l'adreça mateixa si Albert ho prefereix; cal decidir-ho a C6).
+- **Temps:** cada servidor compta els 7 dies des de la seva pròpia anotació, amb `Rellotge` injectat. L'alliberament exigeix que **tots dos** els hagin complert.
+- **Registre encadenat:** cada entrada porta `hash(entrada anterior)`; el client guarda l'últim hash que ha vist de cada servidor per detectar un registre reescrit.
+- **Proves obligatòries:** no es pot alliberar abans de 7 dies amb cap rellotge del servidor avançat sol; una cancel·lació en un servidor atura l'altre; no existeix cap ruta HTTP d'administració que alliberi un tros (prova que enumera les rutes); els trossos vells s'esborren després d'una recuperació; vectors compartits Go/navegador per a la ranura `diferit`.

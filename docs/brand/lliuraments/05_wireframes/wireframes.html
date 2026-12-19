@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes del recorregut</title>
+<meta name="claude:search" content="Wireframes en baixa fidelitat del recorregut d’un visitant de 9xadn: com arriba (cerca, IA, invitació), què veu a la web pública i com fa néixer un Xen, amb el primer cicle en directe. Pantalles de mòbil en gris amb anotacions, fonaments de SEO, GEO i rendiment, i decisions pendents. Semblant a un lliurament de UX amb mapa del recorregut i storyboards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--tq:#00a39a;
+--bg:light-dark(#ffffff,#0f1112);
+--ink:light-dark(#0b0b0b,#f1f2f3);
+--soft:light-dark(#5d6168,#a5a9b0);
+--fog:light-dark(#eef0f2,#1b1e21);
+--fog2:light-dark(#dfe2e6,#2a2e33);
+--water:light-dark(#d3f1ee,#0e3330);
+--amber:light-dark(#b86e00,#f0a840);
+--line:light-dark(#c9cdd2,#3a3f45);
+--hero:light-dark(#00a39a,#073a36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:24px}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.035em}
+h2{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.03em;margin-bottom:14px}
+h3{font-size:20px;letter-spacing:-.015em}
+p{margin:0 0 12px}
+a{color:inherit;text-underline-offset:3px}
+.lead{font-size:clamp(18px,2vw,21px);max-width:34em}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.m{font-weight:700;letter-spacing:-.06em}
+/* hero */
+.hero{background:var(--hero);color:light-dark(#0b0b0b,#f1f2f3)}
+.top{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px;margin-bottom:28px;flex-wrap:wrap}
+.top .m{font-size:30px}
+.top small{font-weight:500;font-size:14px;margin-left:auto;opacity:.85}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hgrid .lead{margin-top:18px}
+.hero ul{margin:18px 0 0;padding-left:20px}
+.hero li{margin-bottom:6px}
+#loop{width:100%;height:auto;display:block}
+#loop text{font:500 14px "Inter Tight",system-ui,sans-serif;fill:currentColor}
+#loop text.b{font-weight:700;font-size:17px}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;font-weight:500;font-size:15px;padding:10px 14px;border-radius:999px;background:var(--fog);min-height:44px;display:inline-flex;align-items:center}
+nav.scroll a:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+.alt{background:var(--fog)}
+/* stages */
+.stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:22px}
+.stg{background:var(--bg);border-radius:18px;padding:16px}
+.alt .stg{background:var(--bg)}
+.stg b{display:block;font-size:19px;letter-spacing:-.01em}
+.stg .q{font-size:14px;color:var(--soft);margin:4px 0 10px}
+.stg span{display:inline-block;font-size:13px;background:var(--fog);border-radius:8px;padding:2px 8px;margin:0 4px 4px 0}
+.stg.on{background:var(--water)}
+@media(max-width:1000px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.stages{grid-template-columns:minmax(0,1fr)}}
+/* doors */
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.door{border-top:4px solid var(--ink);padding-top:12px}
+.door b{font-size:19px;display:block;margin-bottom:6px}
+.door .to{font-weight:500;margin-top:8px;font-size:15px}
+@media(max-width:900px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.doors{grid-template-columns:minmax(0,1fr)}}
+/* sitemap */
+.map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
+.zone{border-radius:18px;padding:18px;background:var(--fog)}
+.zone.app{background:var(--water)}
+.zone h3{margin-bottom:10px}
+.url{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.url code{font-weight:500;overflow-wrap:anywhere}
+@media(max-width:720px){.map{grid-template-columns:minmax(0,1fr)}.url{grid-template-columns:minmax(0,1fr);gap:2px}}
+/* phones */
+.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px 22px;margin-top:24px}
+.ph{display:flex;flex-direction:column;gap:12px}
+.dev{border:2px solid var(--ink);border-radius:30px;padding:10px;background:var(--bg);aspect-ratio:9/18.5;overflow:hidden}
+.scr{height:100%;border-radius:22px;background:var(--bg);border:1px solid var(--line);padding:14px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden;font-size:13px;line-height:1.35}
+.scr .bar{display:flex;justify-content:space-between;color:var(--soft);font-size:11px}
+.scr .hd{font-weight:700;font-size:17px;line-height:1.1;letter-spacing:-.02em}
+.scr .p{margin:0}
+.scr .s{color:var(--soft);font-size:11.5px}
+.scr .btn{background:var(--ink);color:var(--bg);border-radius:999px;text-align:center;font-weight:700;padding:9px 10px}
+.scr .btn2{border:1.5px solid var(--ink);border-radius:999px;text-align:center;font-weight:500;padding:7px 10px}
+.scr .in{border:1.5px solid var(--line);border-radius:12px;padding:10px;color:var(--soft)}
+.scr .chips{display:flex;flex-wrap:wrap;gap:5px}
+.scr .chips i{font-style:normal;background:var(--fog);border-radius:999px;padding:4px 9px;font-size:11.5px}
+.scr .card{background:var(--fog);border-radius:12px;padding:9px 10px}
+.scr .card b{display:block;margin-bottom:2px}
+.scr .hl{background:var(--water);border-radius:12px;padding:10px;border-left:0}
+.scr .hl b{display:block;font-size:15px;letter-spacing:-.01em;margin:2px 0}
+.scr .warn{background:var(--fog);border-radius:12px;padding:9px 10px;box-shadow:inset 4px 0 0 var(--amber)}
+.scr .img{background:var(--fog);border-radius:12px;flex:1 1 60px;min-height:60px;position:relative;overflow:hidden}
+.scr .img::before,.scr .img::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 1px),var(--fog2) calc(50% - 1px),var(--fog2) calc(50% + 1px),transparent calc(50% + 1px))}
+.scr .img::after{transform:scaleX(-1)}
+.scr .path{list-style:none;margin:0;padding:0 0 0 4px}
+.scr .path li{position:relative;padding:0 0 6px 16px;font-size:12px}
+.scr .path li::before{content:"";position:absolute;left:0;top:4px;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink);background:var(--bg)}
+.scr .path li::after{content:"";position:absolute;left:4.2px;top:13px;bottom:-1px;width:1.5px;background:var(--line)}
+.scr .path li:last-child::after{display:none}
+.scr .path li.end{font-weight:700}
+.scr .path li.end::before{background:var(--tq);border-color:var(--tq)}
+.scr .path li.off{color:var(--soft)}
+.scr .path li.off::before{border-style:dashed}
+.scr .bars{display:grid;gap:3px}
+.scr .bars div{display:grid;grid-template-columns:6.6em minmax(0,1fr) 1.8em;gap:6px;align-items:center;font-size:11px}
+.scr .bars s{display:block;height:7px;border-radius:4px;background:var(--fog);text-decoration:none;position:relative}
+.scr .bars s i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--ink)}
+.scr .bars em{font-style:normal;text-align:right;color:var(--soft)}
+.scr .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:auto}
+.scr .acts span{border:1.5px solid var(--ink);border-radius:999px;text-align:center;padding:6px 2px;font-weight:500;font-size:11.5px}
+.scr .acts span:first-child{background:var(--ink);color:var(--bg)}
+.scr .list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.scr .list li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:7px}
+.scr .list li::before{content:"";width:14px;height:14px;border-radius:4px;background:var(--fog2);margin-top:1px}
+.scr .tg{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:6px}
+.scr .tg u{text-decoration:none;flex:none;width:28px;height:16px;border-radius:9px;background:var(--fog2);position:relative}
+.scr .tg u::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--bg)}
+.scr .tg u.on{background:var(--ink)}
+.scr .tg u.on::after{left:14px}
+.scr .tg u.lock{opacity:.5}
+.scr .nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding-top:7px;font-size:10.5px;text-align:center;color:var(--soft)}
+.scr .nav b{color:var(--ink)}
+.scr .opt{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}
+.scr .opt.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.scr .opt b{display:block}
+.scr .pend{border:1.5px dashed var(--amber);border-radius:12px;padding:8px 10px}
+.scr .grow{flex:1}
+.scr .logo{display:flex;align-items:center;gap:6px;font-weight:700}
+.scr .logo i{font-style:normal;background:var(--tq);color:#0b0b0b;border-radius:6px;padding:1px 4px;letter-spacing:-.06em}
+.scr .row{display:flex;justify-content:space-between;gap:6px}
+.cap b{font-size:16px;letter-spacing:-.01em}
+.cap .id{display:inline-block;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px}
+.cap p{font-size:15px;margin:6px 0 0}
+.cap .url2{font-size:13px;color:var(--soft);display:block;margin-top:2px;overflow-wrap:anywhere}
+.cap .tags{margin-top:6px}
+.cap .tags span{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin:0 4px 4px 0}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+/* fundamentals */
+.fund{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.fcol{background:var(--bg);border-radius:18px;padding:18px}
+.fcol h3{margin-bottom:10px}
+.fcol ul{margin:0;padding-left:18px}
+.fcol li{margin-bottom:8px;font-size:15.5px}
+@media(max-width:960px){.fund{grid-template-columns:minmax(0,1fr)}}
+.budget{display:grid;gap:8px;margin-top:18px}
+.brow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) minmax(0,8em);gap:12px;align-items:center;font-size:15px}
+.brow .tr{height:14px;background:var(--fog);border-radius:7px;position:relative}
+.brow .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--tq);border-radius:7px}
+.brow .tr s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.brow b{text-align:right}
+@media(max-width:600px){.brow{grid-template-columns:minmax(0,1fr) minmax(0,7em)}.brow .tr{grid-column:1/-1;order:3}}
+pre{overflow-x:auto;background:var(--fog);border-radius:14px;padding:14px;font-size:13px;line-height:1.5;margin:0}
+.alt pre{background:var(--bg)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.codehd{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;gap:10px}
+.copy{font:inherit;font-size:14px;font-weight:500;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.copy:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+/* funnel */
+.fun{display:grid;gap:8px;margin-top:16px}
+.frow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px;font-size:15.5px}
+.frow b{font-weight:700}
+@media(max-width:600px){.frow{grid-template-columns:minmax(0,1fr);gap:2px}}
+/* decisions */
+.dec{display:grid;gap:14px;margin-top:20px}
+.d{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px 0;border-top:2px solid var(--ink)}
+.d .k{font-weight:700;font-size:22px;letter-spacing:-.02em}
+.d .k small{display:block;font-size:13px;font-weight:500;color:var(--soft);letter-spacing:0}
+.d p{font-size:15.5px}
+@media(max-width:820px){.d{grid-template-columns:minmax(0,1fr);gap:4px}}
+.risk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.risk div{border-top:4px solid var(--tq);padding-top:10px;font-size:15.5px}
+@media(max-width:820px){.risk{grid-template-columns:minmax(0,1fr)}}
+footer{font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.grow-in i{animation:g 1.2s ease-out both}@keyframes g{from{width:0}}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div class="top"><span class="m">9x</span> 9xadn · Lliurament 05 <small>19/12/2026 · Baixa fidelitat · Exploratori</small></div>
+  <div class="hgrid">
+   <div>
+    <h1>El visitant ha de veure el Xen viu abans de fer-ne néixer un</h1>
+    <p class="lead">Proposo un recorregut en què cada troballa publicada és una porta d’entrada, i en què el naixement acaba amb el primer cicle en directe: la persona veu com el seu Xen decideix i torna amb una troballa, o amb res, en menys d’un minut.</p>
+    <ul>
+     <li>El lloc públic és HTML estàtic, en català, castellà i anglès, i cada troballa és una pàgina citable amb camí, font i entitats de Wikidata.</li>
+     <li>L’app és a part: només s’hi carrega el motor, i la primera vista és el que el Xen ha fet avui.</li>
+     <li>Et demano sis decisions (MARCA2 a MARCA7), amb el text per enganxar <a href="#decisions">al final</a>.</li>
+    </ul>
+   </div>
+   <svg id="loop" viewBox="-70 0 700 460" role="img" aria-label="Cicle del recorregut: arriba, entén, neix, primer cicle, torna i publica; cada troballa publicada torna a ser una porta d’entrada.">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+    <circle cx="280" cy="230" r="160" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 7" opacity=".55"/>
+    <g id="loopn"></g>
+    <text x="280" y="218" text-anchor="middle" class="b">Cada troballa publicada</text>
+    <text x="280" y="242" text-anchor="middle" class="b">és una porta nova</text>
+   </svg>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Seccions">
+ <a href="#recorregut">Recorregut</a><a href="#portes">Portes d’entrada</a><a href="#mapa">Mapa del lloc</a><a href="#publiques">Pàgines públiques</a><a href="#naixement">Naixement</a><a href="#tornar">Tornar</a><a href="#fonaments">SEO, GEO i rendiment</a><a href="#mesures">Què mesurar</a><a href="#decisions">Decisions</a>
+</nav>
+
+<main>
+<section class="band" id="recorregut">
+ <div class="wrap">
+  <h2>Sis moments, una sola pregunta a cada un</h2>
+  <p class="lead soft">Cada moment respon una pregunta del visitant. Si una pantalla no ajuda a respondre-la, sobra.</p>
+  <div class="stages" id="stages"></div>
+  <p class="note">Escala de temps: arribar, entendre i néixer passen en una visita de 3 a 5 minuts. Tornar passa l’endemà i durant setmanes. És on es prova la hipòtesi de permanència (D06 v2).</p>
+ </div>
+</section>
+
+<section class="band alt" id="portes">
+ <div class="wrap">
+  <h2>Per on arriba: quatre portes, cap de les quals és la pàgina d’inici</h2>
+  <p class="lead soft">Un projecte sense pressupost de mitjans creix pel que el Xen troba. Per això la pàgina de troballa és la peça de SEO i GEO més important, no la portada.</p>
+  <div class="doors" id="doors"></div>
+ </div>
+</section>
+
+<section class="band" id="mapa">
+ <div class="wrap">
+  <h2>Dos llocs separats: el que llegeixen els cercadors i el que fa servir la persona</h2>
+  <p class="lead soft">El lloc públic no carrega el motor ni React. L’app no s’indexa. Així la web pública pot ser lleugera i citable sense tocar l’arquitectura del Xen (CTO10).</p>
+  <div class="map">
+   <div class="zone"><h3>Lloc públic · HTML estàtic · indexable</h3><div id="pub"></div></div>
+   <div class="zone app"><h3>App · PWA · <code>noindex</code></h3><div id="app"></div></div>
+  </div>
+  <p class="note">Rutes d’exemple en català. En castellà i anglès: <code>/es/hallazgo/…</code> i <code>/en/finding/…</code>, amb <code>hreflang</code> recíproc. El nom del domini depèn de D07.</p>
+ </div>
+</section>
+
+<section class="band alt" id="publiques">
+ <div class="wrap">
+  <h2>Pàgines públiques: entendre què és un Xen sense haver de creure’ns</h2>
+  <p class="lead soft">Cada pàgina pública ensenya un Xen de debò fent alguna cosa, amb la font a la vista. Cap testimoni inventat, cap promesa que el producte no compleixi avui.</p>
+  <div class="phones" id="ph-pub"></div>
+  <p class="note">Exemples il·lustratius. Les troballes, les xifres d’ADN i el Xen #A7 són inventats per mostrar l’estructura.</p>
+ </div>
+</section>
+
+<section class="band" id="naixement">
+ <div class="wrap">
+  <h2>Naixement: dos minuts i el primer cicle en directe</h2>
+  <p class="lead soft">Sense compte. La persona dona un punt de partida, el Xen neix amb un ADN que no tria, i surt a explorar davant seu. El primer valor arriba el dia zero, no l’endemà.</p>
+  <div class="phones" id="ph-on"></div>
+  <p class="note">El primer cicle fa servir el mateix pressupost que un cicle normal (CTO9: 60 lectures, 12 passos, 1 troballa com a màxim) i compta com el cicle del dia.</p>
+ </div>
+</section>
+
+<section class="band alt" id="tornar">
+ <div class="wrap">
+  <h2>Tornar: el que ha fet avui primer, el que és després</h2>
+  <p class="lead soft">La primera vista és el resultat del dia. L’ADN, l’experiència i el recorregut són a un toc, perquè el Xen mira cap a fora i no és un mirall de la persona.</p>
+  <div class="phones" id="ph-ret"></div>
+ </div>
+</section>
+
+<section class="band" id="fonaments">
+ <div class="wrap">
+  <h2>Web per disseny: SEO, GEO i rendiment des de la primera línia</h2>
+  <p class="lead soft">El que ha de complir qualsevol pàgina pública, i el que ha de complir l’app. Són requisits per al CTO i el Builder quan arribi el moment, no una tasca d’ara.</p>
+  <div class="fund" id="fund"></div>
+
+  <h3 style="margin-top:36px">Pressupost de rendiment per pàgina pública, en mòbil mitjà amb 4G</h3>
+  <p class="small soft">Barra = objectiu. Línia = llindar «bo» de Google per a Core Web Vitals. Fixem objectius més estrictes perquè la pàgina no té res a carregar més enllà del text.</p>
+  <div class="budget" id="budget"></div>
+
+  <div class="two">
+   <div>
+    <div class="codehd"><h3>Dades estructurades d’una troballa</h3><button class="copy" data-c="ld">Copia</button></div>
+<pre id="ld"><code>{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Fabriano, 1282: la primera marca d’aigua",
+  "description": "Els paperers de Fabriano ja marcaven cada full perquè se’n sabés l’origen.",
+  "inLanguage": "ca",
+  "datePublished": "2026-12-14",
+  "url": "https://…/ca/troballa/fabriano-1282-marca-aigua",
+  "about": [
+    { "@type": "Thing", "name": "Marca d’aigua",
+      "sameAs": "https://www.wikidata.org/wiki/Q…" }
+  ],
+  "citation": "https://ca.wikipedia.org/wiki/…",
+  "isPartOf": { "@type": "ItemList", "name": "Camí del Xen #A7",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "item": {
+        "@type": "Thing", "name": "IA i falsificacions",
+        "sameAs": "https://www.wikidata.org/wiki/Q…" } }
+    ] },
+  "author": { "@type": "Organization", "name": "9xadn" },
+  "creditText": "Trobat pel Xen #A7 amb regles explicables, sense IA"
+}</code></pre>
+   </div>
+   <div>
+    <div class="codehd"><h3>robots.txt i llms.txt</h3><button class="copy" data-c="rb">Copia</button></div>
+<pre id="rb"><code># robots.txt (proposta, pendent de MARCA5)
+User-agent: *
+Allow: /ca/
+Allow: /es/
+Allow: /en/
+Disallow: /app/
+Disallow: /i/
+Sitemap: https://…/sitemap.xml
+
+# llms.txt (índex curt, en anglès)
+# 9xadn
+> An experiment in synthetic life. Each Xen is born
+> with nine traits, explores Wikidata on its own once
+> a day and changes with what it lives. No AI decides.
+## Start here
+- [What a Xen is](https://…/en/how-it-works)
+- [What is real today](https://…/en/status)
+- [Published findings](https://…/en/findings)</code></pre>
+    <p class="small soft" style="margin-top:8px">El <code>llms.txt</code> costa poc, però l’evidència diu que gairebé no es llegeix: Google diu que cap sistema seu el fa servir, i un estudi d’Ahrefs sobre 137.000 llocs troba que el 97 % no rep cap petició. No hi posaríem esforç més enllà d’aquest índex.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="mesures">
+ <div class="wrap">
+  <h2>Què mesurar a cada pas, sense galetes de seguiment</h2>
+  <p class="lead soft">Comptadors agregats al servidor i esdeveniments del propi diari del Xen. Res que identifiqui la persona a les pàgines públiques.</p>
+  <div class="fun" id="fun"></div>
+  <p class="note">No hi ha cap xifra perquè encara no hi ha cap visitant. El senyal més valuós és el darrer: tornar sense notificació i amb una pregunta nova (lliurament 01 v0.2, §3).</p>
+ </div>
+</section>
+
+<section class="band" id="decisions">
+ <div class="wrap">
+  <h2>Sis decisions que et demano</h2>
+  <p class="lead soft">MARCA2 respon la D09 (primera vista i direcció de wireframes). Cap decisió aprova UI final (D13), nom comercial (D07) ni promesa (D08).</p>
+  <div class="dec" id="dec"></div>
+
+  <div class="codehd"><h3>Per enganxar aquí si hi estàs d’acord</h3><button class="copy" data-c="ok">Copia</button></div>
+<pre id="ok"><code>MARCA2, MARCA3, MARCA4, MARCA6 i MARCA7 aprovades tal com estan al lliurament 05.
+MARCA5: aprovada amb robots d'entrenament permesos.
+Registra-les com a decisions meves.</code></pre>
+  <p class="small soft" style="margin-top:8px">Si vols canviar-ne alguna, escriu-la amb el canvi; per exemple: «MARCA5 aprovada, però bloqueja els robots d’entrenament».</p>
+
+  <div class="codehd"><h3>Per al CTO, quan les aprovis (després de l’sprint de 7 dies)</h3><button class="copy" data-c="cto">Copia</button></div>
+<pre id="cto"><code>Llegeix docs/brand/lliuraments/05_wireframes/README.md (MARCA2–MARCA7).
+Proposa'm, només en docs i amb decisions CTOn, com es genera el lloc públic:
+1. Generació estàtica de les pàgines de troballa a partir del diari, amb Go
+   (plantilles), sense JS obligatori, en ca/es/en amb etiquetes de Wikidata.
+2. Port nou "Publish" (hexagonal): la persona publica o despublica una troballa;
+   una troballa despublicada respon 410.
+3. Dades estructurades (Article + ItemList + sameAs Wikidata), sitemap per idioma,
+   hreflang i imatge OG del camí generada en construir.
+4. On viu (VPS actual o un altre), separació de /app (noindex) i pressupost:
+   ≤ 60 KB per pàgina pública, LCP ≤ 2,0 s, CLS ≤ 0,05, INP ≤ 200 ms.
+5. Primer cicle en directe dins del naixement: com es mostra el progrés pas a pas
+   sense trencar el determinisme ni el pressupost de CTO9.
+No toquis core/ ni explore. No és per a l'sprint de 7 dies.</code></pre>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>Risc, evidència que falta i què em faria canviar</h2>
+  <div class="risk">
+   <div><b>Risc principal.</b> El primer cicle en directe torna sense res. És honest, però el primer contacte pot decebre. Mitigació proposada: mostrar els camins descartats i el motiu. Alternativa, si les proves ho demanen: el primer cicle amb un pressupost més alt, amb decisió del CTO.</div>
+   <div><b>Evidència que falta.</b> Cap persona ha vist aquestes pantalles. Cap motor real ha fet un cicle en públic (el primer dia real és el 5 o el 6 de l’sprint). No sabem quantes troballes mereixen ser publicades.</div>
+   <div><b>Què em faria canviar.</b> Si a les sessions de la fase 1 la gent no entén el camí sense ajuda, la pàgina de troballa ha de començar per la troballa sola i amagar el camí. Si ningú publica res, la porta principal torna a ser la invitació.</div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="band">
+ <div class="wrap">
+  <p>Preparat per Claude (marca, servei i UX) per a l’Albert Garcia Pujadas. Parteix de D06 v2, D10, D13, D15.3, D15.4, MARCA1, CTO9, CTO12 i CTO14 a CTO16. Paraules: fa servir «ADN», «evoluciona» i «vida sintètica» seguint el posicionament de l’Albert, pendent de MARCA7.</p>
+  <p>Fonts: <a href="https://developers.google.com/search/docs/appearance/ai-features">Google, «AI features and your website»</a> · <a href="https://www.seroundtable.com/google-llms-txt-39607.html">Search Engine Roundtable, Google i llms.txt</a> · <a href="https://ahrefs.com/blog/llmstxt-study/">Ahrefs, estudi de llms.txt</a> · <a href="https://ppc.land/google-kills-faq-rich-results-what-seos-saw-coming-since-2019/">PPC Land, fi dels resultats enriquits de FAQ</a>.</p>
+ </div>
+</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* Hero loop */
+const LN=[['Arriba','cerca · IA · invitació'],['Entén','troballa · com funciona'],['Neix','punt de partida · ADN'],['Primer cicle','en directe'],['Torna','cada dia'],['Publica','una troballa']];
+$('loopn').innerHTML=LN.map(([a,b],i)=>{const t=-Math.PI/2+i*2*Math.PI/LN.length,x=280+160*Math.cos(t),y=230+160*Math.sin(t);
+ const dx=Math.cos(t)>0.3?1:Math.cos(t)<-0.3?-1:0,anc=dx>0?'start':dx<0?'end':'middle',tx=x+dx*20,ty=y+(dx===0?(Math.sin(t)<0?-30:34):-4);
+ return `<circle cx="${x}" cy="${y}" r="11" fill="${i===3?'currentColor':'var(--hero)'}" stroke="currentColor" stroke-width="2.5"/><text x="${tx}" y="${ty}" text-anchor="${anc}" class="b">${esc(a)}</text><text x="${tx}" y="${ty+19}" text-anchor="${anc}">${esc(b)}</text>`}).join('');
+
+/* Stages */
+const ST=[['Arriba','«Què és això?»',['Cerca','IA','Invitació','Troballa compartida']],
+['Entén','«És una IA més?»',['Troballa pública','Com funciona','Què és real']],
+['Neix','«Què li he de dir?»',['O1–O4']],
+['Primer cicle','«De debò fa alguna cosa sol?»',['O5–O7']],
+['Torna','«Què ha fet avui?»',['R1–R4']],
+['Publica','«Ho vull ensenyar»',['R6 → pàgina pública']]];
+$('stages').innerHTML=ST.map(([a,q,t],i)=>`<div class="stg${i===3?' on':''}"><b>${esc(a)}</b><div class="q">${esc(q)}</div>${t.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`).join('');
+
+/* Doors */
+const DR=[['Cerca','Algú busca «com saber d’on surt una imatge» i troba una troballa d’un Xen que en parla, amb la font.','→ Troballa pública (P2)'],
+['Resposta d’una IA','Un cercador d’IA cita la pàgina de troballa o «Com viu un Xen» com a font d’una resposta.','→ P2 o Com funciona (P3)'],
+['Invitació','Algú comparteix un enllaç personal. Veu què ha trobat aquella setmana el Xen de qui el convida.','→ Invitació (P5)'],
+['Troballa compartida','Una troballa enviada per missatgeria o xarxes, amb la imatge del camí com a previsualització.','→ Troballa pública (P2)']];
+$('doors').innerHTML=DR.map(([a,b,c])=>`<div class="door"><b>${esc(a)}</b><div>${esc(b)}</div><div class="to">${esc(c)}</div></div>`).join('');
+
+/* Sitemap */
+const PU=[['/ca/','Inici: què és, un Xen viu ara mateix, crida a fer-ne néixer un'],['/ca/troballa/{slug}','Una troballa publicada, amb camí, font i entitats'],['/ca/troballes','Índex de troballes publicades, per tema'],['/ca/com-funciona','ADN, cicle, experiència, poders i preguntes'],['/ca/estat','Què ja és real i què estem provant, amb dates'],['/ca/xen/{id}','Perfil públic d’un Xen (només si la persona ho vol)']];
+const AP=[['/app/neix','Naixement O1–O7'],['/app','Avui: el resultat del dia (R1)'],['/app/camins','Recorregut (R3)'],['/app/adn','ADN i experiència (R4)'],['/app/poders','Poders (R5)'],['/i/{codi}','Invitació (P5), sense indexar']];
+const ur=a=>a.map(([u,d])=>`<div class="url"><code>${esc(u)}</code><span>${esc(d)}</span></div>`).join('');
+$('pub').innerHTML=ur(PU);$('app').innerHTML=ur(AP);
+
+/* Phone DSL */
+const B={
+ bar:t=>`<div class="bar"><span>${esc(t)}</span><span>9:41</span></div>`,
+ logo:t=>`<div class="row"><span class="logo"><i>9x</i>${esc(t)}</span><span class="s">≡</span></div>`,
+ h:t=>`<div class="hd">${esc(t)}</div>`,
+ p:t=>`<p class="p">${esc(t)}</p>`,
+ s:t=>`<div class="s">${esc(t)}</div>`,
+ btn:t=>`<div class="btn">${esc(t)}</div>`,
+ btn2:t=>`<div class="btn2">${esc(t)}</div>`,
+ in:t=>`<div class="in">${esc(t)}</div>`,
+ chips:a=>`<div class="chips">${a.map(x=>`<i>${esc(x)}</i>`).join('')}</div>`,
+ card:([b,t])=>`<div class="card"><b>${esc(b)}</b>${esc(t)}</div>`,
+ hl:([k,b,t])=>`<div class="hl"><div class="s">${esc(k)}</div><b>${esc(b)}</b>${esc(t)}</div>`,
+ warn:([b,t])=>`<div class="warn"><b>${esc(b)}</b><br>${esc(t)}</div>`,
+ pend:([b,t])=>`<div class="pend"><b>${esc(b)}</b><br><span class="s">${esc(t)}</span></div>`,
+ img:()=>`<div class="img" aria-hidden="true"></div>`,
+ path:a=>`<ol class="path">${a.map((x,i)=>{const off=x.startsWith('~'),v=off?x.slice(1):x;return `<li class="${off?'off':i===a.length-1?'end':''}">${esc(v)}</li>`}).join('')}</ol>`,
+ bars:a=>`<div class="bars grow-in">${a.map(([n,v])=>`<div><span>${esc(n)}</span><s><i style="width:${v}%"></i></s><em>${v}</em></div>`).join('')}</div>`,
+ acts:a=>`<div class="acts">${a.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`,
+ list:a=>`<ul class="list">${a.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ul>`,
+ tg:([t,st])=>`<div class="tg"><span>${esc(t)}</span><u class="${st}"></u></div>`,
+ opt:([b,t,sel])=>`<div class="opt${sel?' sel':''}"><b>${esc(b)}</b><span class="s">${esc(t)}</span></div>`,
+ nav:i=>`<div class="nav">${['Avui','Camins','ADN','Poders'].map((x,j)=>j===i?`<b>${x}</b>`:`<span>${x}</span>`).join('')}</div>`,
+ grow:()=>`<div class="grow"></div>`
+};
+const DNA=[['Curiositat',82],['Prudència',41],['Persistència',67],['Plasticitat',58],['Sociabilitat',30],['Especialització',36],['Conservació',71],['Eficiència',49],['Autonomia',63]];
+const PATH=['IA i falsificacions','Retocs de Stalin','Origen d’una imatge','Marca d’aigua digital','Fabriano, 1282'];
+const phone=([id,title,url,why,tags,blocks])=>`<article class="ph"><div class="dev" aria-hidden="true"><div class="scr">${blocks.map(([k,v])=>B[k](v)).join('')}</div></div><div class="cap"><b><span class="id">${esc(id)}</span>${esc(title)}</b><span class="url2">${esc(url)}</span><p>${esc(why)}</p><div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div></article>`;
+
+const PUBS=[
+['P1','Inici','/ca/ · porta d’entrada genèrica','La h1 i la primera frase responen «què és» en menys de 160 caràcters. La targeta «ara mateix» és el Xen real de la prova, no una animació: demostra que viu.',['h1 + resposta','sense JS','Organization'],
+ [['bar','9xadn.…/ca/'],['logo','9xadn'],['h','Un experiment de vida sintètica'],['p','Cada Xen neix amb un ADN propi, explora pel seu compte i canvia amb el que viu.'],['card',['Ara mateix','El Xen #A7 va sortir fa 2 h · pas 9 de 12 · tema: IA i falsificacions']],['img'],['btn','Fes néixer el teu Xen'],['s','Gratis mentre dura la prova · sense IA'],['chips',['Què no fa cap xat','Poders','Què és real']]]],
+['P2','Troballa pública','/ca/troballa/fabriano-1282-marca-aigua','La peça clau de SEO i GEO. Primer la resposta, després el camí com a llista ordenada, la font i la data. Cada node enllaça a Wikidata. La crida proposa fer néixer un Xen que surti d’aquest mateix tema.',['Article','ItemList','sameAs Wikidata','citable'],
+ [['bar','9xadn.…/ca/troballa/…'],['s','Troballes › IA i falsificacions'],['h','Fabriano, 1282: la primera marca d’aigua'],['p','Fa més de 700 anys els paperers ja marcaven cada full perquè se’n sabés l’origen.'],['s','Com hi va arribar el Xen #A7, en 5 salts'],['path',PATH],['s','Font: Viquipèdia · trobada el 14/12/2026'],['grow'],['btn','Fes néixer un Xen que surti d’aquí'],['btn2','Com decideix un Xen?']]],
+['P3','Com viu un Xen','/ca/com-funciona','Cinc passos i preguntes escrites com les faria una persona. Els titulars són preguntes perquè un cercador d’IA en pugui citar la resposta sencera.',['preguntes en h2','resposta curta','sense FAQ schema'],
+ [['bar','9xadn.…/ca/com-funciona'],['h','Com viu un Xen'],['list',['Neix amb nou trets que no tries','Surt un cop al dia: 12 passos com a màxim','Torna amb una troballa, o amb res','Canvia amb el que viu, i diu per què','És teu: te l’endus en una còpia xifrada']],['card',['És una IA?','No. Decideix amb regles que s’expliquen. La IA és opcional.']],['card',['Pot fer coses fora?','Només llegeix Wikidata i Viquipèdia.']],['card',['I si no troba res?','Ho diu. Prefereix res a una troballa fluixa.']]]],
+['P4','Xen públic','/ca/xen/a7 · desactivat per defecte','Un Xen com a individu: ADN, experiència i troballes publicades. Només existeix si la persona ho vol, sense nom. És la llavor de l’herència: fer néixer un descendent (en estudi).',['opt-in','noindex per defecte'],
+ [['bar','9xadn.…/ca/xen/a7'],['h','Xen #A7'],['s','Va néixer el 12/12/2026 · 7 cicles'],['bars',DNA.slice(0,6)],['card',['Experiència','Obertura +2: tres dies sense trobar res']],['s','Troballes publicades: 3'],['path',['Fabriano, 1282','El Turc d’escacs, 1770','Ràdio Hamburg, 1938']],['grow'],['btn2','Fes néixer un descendent · en estudi']]],
+['P5','Invitació','/i/{codi} · sense indexar','No convida a «provar una app»: ensenya què ha trobat el Xen de qui convida. Variant futura: néixer com a descendent d’aquell Xen, amb ADN heretat i permís de totes dues persones.',['noindex','imatge OG del camí'],
+ [['bar','9xadn.…/i/…'],['logo','9xadn'],['h','Mira què ha trobat aquesta setmana el Xen #A7'],['hl',['Troballa · fa 2 dies','Fabriano, 1282','La primera marca d’aigua, 5 salts des d’«IA i falsificacions».']],['s','Et convida qui el va fer néixer'],['grow'],['btn','Fes néixer el teu'],['btn2','Fes néixer un fill del #A7 · en estudi'],['s','Sense compte · uns 2 minuts']]]
+];
+
+const ONB=[
+['O1','Abans de néixer','/app/neix','Tres coses abans de començar, perquè ningú es pensi que és un xat. Sense registre: la identitat neix al dispositiu (com la PWA actual).',['sense compte','1 crida'],
+ [['bar','Naixement · 1 de 6'],['h','Abans que neixi'],['list',['Li dones un punt de partida, una sola vegada','Neix amb un ADN que no tries','Surt un cop al dia i torna amb poc, o amb res']],['grow'],['s','Sense compte. Uns 2 minuts.'],['btn','Començar']]],
+['O2','Punt de partida','/app/neix','Una inquietud àmplia, no una pregunta. Els suggeriments són dels temes de qtorb.com. Cap caixa de xat després d’aquesta.',['input 16 px','temes qtorb'],
+ [['bar','Naixement · 2 de 6'],['h','Què t’intriga i no tens temps de seguir?'],['in','Escriu-ho com ho diries'],['chips',['IA i falsificacions','Rumors que es fan virals','Agents d’IA']],['s','Un tema ampli funciona millor que una pregunta.'],['grow'],['btn','Seguir']]],
+['O3','Per on comença','/app/neix','Converteix el text en una entitat de Wikidata, sense IA: cerca d’etiquetes i tria de la persona. Resol el punt cec del pla de recerca, que una persona triï la connexió.',['àncora = Wikidata','sense IA'],
+ [['bar','Naixement · 3 de 6'],['h','Per on comença?'],['s','«IA i falsificacions» pot voler dir:'],['opt',['Deepfake','Vídeo o àudio fet amb IA',true]],['opt',['Falsificació d’imatges','Retoc amb intenció d’enganyar']],['opt',['Detecció de contingut generat','Com es distingeix el que és sintètic']],['s','Dades de Wikidata. Tu tries l’inici; el camí és seu.'],['grow'],['btn','Aquest']]],
+['O4','Naixement','/app/neix','El moment de vida sintètica. Les barres s’omplen una a una (sense moviment si la persona ho demana). L’ADN no es torna a sortejar: és una vida, no un personatge.',['ADN fix','MARCA3'],
+ [['bar','Naixement · 4 de 6'],['h','Ha nascut el teu Xen'],['bars',DNA],['p','Curiós i persistent, poc especialitzat. Cap altre Xen té aquest ADN.'],['grow'],['btn2','Què vol dir cada tret'],['btn','Seguir']]],
+['O5','Fins on pot anar','/app/neix','Límits abans de la primera sortida: què llegeix, quant, i que el pots aturar. On viu el Xen quan el mòbil dorm és la D08 i queda marcat com a pendent.',['permisos clars','D08 pendent'],
+ [['bar','Naixement · 5 de 6'],['h','Fins on pot anar'],['tg',['Llegeix Wikidata i Viquipèdia','on lock']],['tg',['Un cicle al dia, 60 lectures','on lock']],['tg',['Sense IA','on lock']],['pend',['On viu quan dorms · pendent D08','Servidor compartit de la prova, o el teu']],['s','El pots aturar quan vulguis.'],['grow'],['btn','D’acord, que surti']]],
+['O6','Primer cicle en directe','/app/neix','L’«aha»: veure’l decidir. Cada pas apareix amb el seu motiu, també els descartats. Dura el que duren 60 lectures.',['pas a pas','explicable','es pot aturar'],
+ [['bar','Primer cicle · pas 4 de 12'],['h','Ha sortit'],['path',['Deepfake','Retocs de Stalin','~Llista de falsificacions','Origen d’una imatge']],['card',['Per què ha descartat aquest','«Llista de falsificacions» és massa genèric.']],['s','Lectures: 23 de 60'],['grow'],['btn2','Atura’l']]],
+['O7','Primera troballa','/app/neix','La troballa amb el camí i el motiu en números senzills. Tres respostes; «Per aquí no» canvia el criteri de manera visible.',['feedback','font a la vista'],
+ [['bar','Primer cicle · fet'],['hl',['Troballa · pas 12 de 12','Fabriano, 1282','Els paperers ja marcaven cada full perquè se’n sabés l’origen.']],['path',['Deepfake','Origen d’una imatge','Marca d’aigua digital','Fabriano, 1282']],['s','Per què: nou per a ell 78 · relació amb el tema 61'],['s','Font: Viquipèdia'],['acts',['Guarda','Segueix','Per aquí no']]]],
+['O7b','Primer cicle sense troballa','/app/neix','La variant honesta. Ensenya els camins i el motiu. Anuncia l’evolució: si li passa sovint, s’obrirà (CTO12).',['estat «res nou»','no és error'],
+ [['bar','Primer cicle · fet'],['h','Avui res no mereixia interrompre’t'],['p','Ha fet 12 passos per 3 camins. Cap passava el seu llindar.'],['path',['Deepfake','~Vídeo viral','~Xarxa generativa adversarial']],['card',['Què passarà','Si li passa uns quants dies, s’obrirà més. T’ho dirà.']],['grow'],['btn2','Mira els camins'],['btn','Seguir']]],
+['O8','Demà torna a sortir','/app/neix','El permís de notificacions es demana aquí, quan aporta valor, i mai a l’entrada. També la primera còpia xifrada, perquè el Xen és teu des del primer dia.',['notificacions al moment just','còpia .9x'],
+ [['bar','Naixement · 6 de 6'],['h','Demà torna a sortir'],['p','Cada dia cap a les 8:00 farà un cicle.'],['opt',['T’avisem?','Només quan trobi alguna cosa',true]],['opt',['No m’avisis','Ja hi entraré jo']],['btn2','Guarda’n una còpia xifrada'],['grow'],['btn','Anar al meu Xen']]]
+];
+
+const RET=[
+['R1','Avui','/app','La primera vista (MARCA2): el resultat del dia, i a sota el camí. La setmana en una línia, sense ratxes ni punts.',['D09','sense gamificació'],
+ [['bar','Xen #K3 · dia 4'],['hl',['Avui · 8:04','El Turc d’escacs, 1770','Un autòmat que guanyava partides. A dins hi havia una persona.']],['path',['Agents d’IA','Autòmat','El Turc d’escacs, 1770']],['acts',['Guarda','Segueix','Per aquí no']],['s','Aquesta setmana: 2 troballes · 1 dia sense res · 1 font fallida'],['nav',0]]],
+['R2','Els quatre estats del dia','/app','Del sistema d’estats (lliurament 04). Una font fallida no es disfressa de «res nou»; la pausa diu qui l’ha posat.',['estats','no només color'],
+ [['bar','Xen #K3 · estats'],['hl',['Troballa','El Turc d’escacs, 1770','Amb el camí i la font.']],['card',['Res nou','Ha fet 12 passos. Cap valia la pena.']],['warn',['Font fallida','Viquipèdia no va respondre a les 8:02. Camí a mitges al pas 5. Ho tornarà a provar demà.']],['card',['En pausa','L’has aturat tu dimarts. Reprèn-lo quan vulguis.']],['nav',0]]],
+['R3','Camins','/app/camins','El recorregut com a mapa de temes, no com una criatura que creix. Aquí es prova la permanència: que la persona el reconegui com a seu.',['trajectòria','D06 v2 · B'],
+ [['bar','Xen #K3 · camins'],['h','El seu recorregut'],['img'],['s','Setmana 1 · 4 cicles · 2 troballes'],['path',['IA i falsificacions','Fabriano, 1282','Agents d’IA','El Turc d’escacs, 1770']],['nav',1]]],
+['R4','ADN i experiència','/app/adn','On es veu la vida sintètica: l’ADN no canvia; l’experiència sí, amb el motiu de cada ajust i la possibilitat de desfer-lo (CTO12).',['evolució visible','restaura'],
+ [['bar','Xen #K3 · ADN'],['bars',DNA.slice(0,5)],['s','L’ADN no canvia. L’experiència sí.'],['card',['Obertura +2','Tres dies sense trobar res: ara valora més el que és nou.']],['card',['Tenacitat 0','Encara no ha topat amb camins tancats.']],['btn2','Desfés l’últim ajust'],['nav',2]]],
+['R5','Poders','/app/poders','Packs d’expansió sense mecàniques de joc: no es desbloquegen ni es guanyen. Els actives tu i cap es descarrega (CTO14).',['packs','sense nivells'],
+ [['bar','Xen #K3 · poders'],['h','Poders'],['opt',['Explorar · actiu','Salta d’idea en idea i torna amb troballes',true]],['opt',['Vigilar · en estudi','Torna a una troballa i avisa si canvia']],['opt',['Conèixer altres Xens · en estudi','Desperta la sociabilitat']],['opt',['Descendència · en estudi','Xens nous que hereten l’ADN']],['nav',3]]],
+['R6','Publicar una troballa','/app · full inferior','Publicar és un acte explícit, una troballa cada vegada. Diu què es veurà i què no, i es pot desfer (la pàgina respon 410).',['MARCA4','opt-in','410'],
+ [['bar','Publicar'],['h','Publicar aquesta troballa'],['hl',['Vista prèvia','Fabriano, 1282','Amb el camí de 5 salts i la font.']],['list',['Es veurà: títol, camí, font, data, Xen #K3','No es veurà: el teu nom ni la resta del diari']],['tg',['Mostrar també el perfil del Xen','']],['grow'],['btn','Publicar'],['s','La pots despublicar quan vulguis.']]]
+];
+$('ph-pub').innerHTML=PUBS.map(phone).join('');
+$('ph-on').innerHTML=ONB.map(phone).join('');
+$('ph-ret').innerHTML=RET.map(phone).join('');
+
+/* Fundamentals */
+const FD=[['SEO',['Lloc públic generat com a HTML estàtic: es llegeix sencer sense JS. El motor WASM i React només a /app.','Una h1 per pàgina, títol de 60 caràcters com a màxim i descripció que respon la pregunta.','Català, castellà i anglès en subcarpetes (/ca/, /es/, /en/), slugs traduïts, hreflang recíproc i x-default cap a /en/.','Els noms del camí surten de les etiquetes de Wikidata en cada idioma. Si una troballa no té article de Viquipèdia en un idioma, aquella versió no es publica: res de pàgines buides.','Sitemap per idioma amb lastmod. Troballa despublicada: 410, no 404.']],
+['GEO (cercadors d’IA)',['Primer la resposta: la frase inicial de cada pàgina s’entén sola i es pot citar tal qual.','Cada entitat del camí enllaça a Wikidata (sameAs). Desambigua gratis i és la mateixa font que fa servir el Xen.','Article + ItemList + citation en JSON-LD. Google diu que no cal cap marcatge especial per a les seves funcions d’IA: el valor és el text clar i les dades coherents.','Les preguntes de «Com funciona» van en HTML normal. Els resultats enriquits de FAQ ja no es mostren, però el text sí que el llegeixen les IA.','Pàgina /estat amb dates i el que és real: les IA citen afirmacions verificables, no eslògans.']],
+['Rendiment, mòbil i accés',['Base de disseny 360 px. Accions a la zona del polze, objectius de 44 px, text de 17 px, una sola crida principal per pantalla.','Inter Tight autoallotjada (subconjunt, woff2, font-display swap): sense Google Fonts a producció, per privacitat.','Imatge per compartir del camí generada en construir (SVG a PNG), sense fotos.','L’app mostra el diari des de l’emmagatzematge local abans de tocar la xarxa i funciona sense connexió per llegir.','Turquesa mai per a text (3,13:1). Estats amb icona i text, no només color. Moviment desactivat amb prefers-reduced-motion. Mode fosc.']]];
+$('fund').innerHTML=FD.map(([h,a])=>`<div class="fcol"><h3>${esc(h)}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+
+/* Budget: [label, target, google, max, unit text] */
+const BU=[['Pes transferit (HTML + CSS + font)',60,null,200,'≤ 60 KB'],['JavaScript obligatori',0,null,200,'0 KB'],['LCP',2.0,2.5,4,'≤ 2,0 s'],['CLS',0.05,0.1,0.25,'≤ 0,05'],['INP',150,200,500,'≤ 150 ms']];
+$('budget').innerHTML=BU.map(([l,t,g,m,u])=>`<div class="brow"><span>${esc(l)}</span><div class="tr"><i style="width:${Math.max(1,t/m*100)}%"></i>${g!=null?`<s style="left:${g/m*100}%"></s>`:''}</div><b>${esc(u)}</b></div>`).join('');
+
+/* Funnel */
+const FN=[['Arriba a una troballa','Visites per pàgina de troballa i per porta (cerca, IA, invitació, directa).'],['Comença el naixement','Prem «Fes néixer» des de P1, P2 o P5.'],['Té punt de partida','Arriba a O3 i tria una àncora. Si cau aquí, O2 i O3 no s’entenen.'],['Veu el primer cicle sencer','No atura ni tanca O6 abans del final.'],['Respon la primera troballa','Guarda, Segueix o Per aquí no, a O7.'],['Torna el segon dia','Obre /app l’endemà, amb notificació o sense.'],['Torna sense notificació amb una pregunta nova','El senyal fort de permanència.']];
+$('fun').innerHTML=FN.map(([a,b])=>`<div class="frow"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+
+/* Decisions */
+const DC=[['MARCA2','respon D09','Primera vista i primer cicle','La primera vista de l’app és el que el Xen ha fet avui (troballa, res, font fallida o pausa). L’ADN i el recorregut van a segon nivell. El naixement acaba amb el primer cicle en directe.','Alternativa: començar pel perfil i l’ADN. És més «vida sintètica» a la primera ullada, però torna al biaix d’introspecció que ja vas detectar.'],
+['MARCA3','','L’ADN no es tria ni es torna a sortejar','En néixer, l’ADN surt a l’atzar (llavor registrada) i és definitiu.','Alternativa: deixar tornar a sortejar abans del primer cicle. Més control, però converteix el naixement en un creador de personatges (D02).'],
+['MARCA4','','Publicar és opt-in, troballa a troballa','Res no es fa públic si la persona no ho decideix per a cada troballa. El perfil públic del Xen està desactivat per defecte i no s’indexa fins que s’activa.','Alternativa: publicar per defecte. Més portes d’entrada, però trenca la confiança i la promesa de memòria pròpia.'],
+['MARCA5','','Les pàgines públiques s’obren a cercadors i IA','Cercadors i cercadors d’IA poden llegir /ca/, /es/ i /en/; /app i /i no. Recomano permetre també els robots d’entrenament: el contingut està fet per ser citat, i es pot tancar més endavant.','Alternativa: bloquejar els d’entrenament (GPTBot, Google-Extended, CCBot). Menys exposició, i poc impacte en la citació a cercadors d’IA.'],
+['MARCA6','','Tres idiomes al lloc públic des del primer dia','El lloc públic neix en català, castellà i anglès; l’app, en català primer. Les troballes es generen en cada idioma a partir de Wikidata i Viquipèdia.','Alternativa: només català al principi. Menys feina, però l’abast de cerca és molt més petit.'],
+['MARCA7','tanca part de MARCA1','«ADN», «evoluciona» i «vida sintètica» es fan servir','Surten de la llista de paraules evitades del lliurament 04, sempre amb el límit al costat: l’ADN no canvia; l’experiència sí, i diu per què.','Alternativa: mantenir-les evitades. Més prudent, però xoca amb el posicionament que vols (vida sintètica) i amb la pàgina d’invitació.']];
+$('dec').innerHTML=DC.map(([k,s,t,a,b])=>`<div class="d"><div class="k">${esc(k)}${s?`<small>${esc(s)}</small>`:''}</div><div><h3>${esc(t)}</h3><p style="margin-top:6px">${esc(a)}</p></div><p class="soft">${esc(b)}</p></div>`).join('');
+
+/* Copy */
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{const t=$(b.dataset.c).innerText;try{await navigator.clipboard.writeText(t);b.textContent='Copiat'}catch(e){b.textContent='Selecciona i copia'}setTimeout(()=>b.textContent='Copia',1800)}));
+}
+</script>
+</body>
+</html>
