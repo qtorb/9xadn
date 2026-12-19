@@ -11,6 +11,12 @@
 // -v3 is the validation world of encàrrec 06 (CTO23): the same recipe with
 // seed 20261220. The v2 world, already looked at, is development data.
 //
+//	go run explore/testdata/graph/gen-v2.go -v4 > explore/testdata/graph/synthetic-v4.json
+//
+// -v4 is the validation world of encàrrec 07 (CTO25): the same recipe with
+// seed 20261223, Albert's decision instead of the 20261221 of doc 18, which
+// the twins worlds of B3b already use. The v3 becomes development data.
+//
 //	go run explore/testdata/graph/gen-v2.go -twins > explore/testdata/graph/twins-v2.json
 //	go run explore/testdata/graph/gen-v2.go -twins -erm > explore/testdata/graph/twins-v2-erm.json
 //
@@ -62,6 +68,7 @@ import (
 const (
 	Seed       = 20261219 // v2; -v3 uses SeedV3
 	SeedV3     = 20261220
+	SeedV4     = 20261223
 	SeedTwins  = 20261221 // -twins and -twins -erm
 	Regions    = 3
 	PerRegion  = 600 // entities per region
@@ -115,11 +122,12 @@ func (n *node) article() {
 
 func main() {
 	v3 := flag.Bool("v3", false, "write the v3 world (CTO23): seed 20261220")
+	v4 := flag.Bool("v4", false, "write the v4 world (CTO25): seed 20261223")
 	twins := flag.Bool("twins", false, "write the twins world (B3b): seed 20261221, region A an island R")
 	erm := flag.Bool("erm", false, "with -twins: region R barren")
 	flag.Parse()
-	if *erm && !*twins || *twins && *v3 {
-		fmt.Fprintln(os.Stderr, "gen-v2: -erm needs -twins, and -twins excludes -v3")
+	if *erm && !*twins || *twins && (*v3 || *v4) || *v3 && *v4 {
+		fmt.Fprintln(os.Stderr, "gen-v2: -erm needs -twins, and -v3, -v4 and -twins exclude each other")
 		os.Exit(2)
 	}
 	seed, note := uint64(Seed), "Graf SINTÈTIC v2 de validació (encàrrec 05, CTO20), generat amb gen-v2.go i la llavor 20261219. "
@@ -130,6 +138,8 @@ func main() {
 		seed, note = SeedTwins, "Graf SINTÈTIC dels bessons, món erm (B3b, encàrrec 03), generat amb gen-v2.go -twins -erm i la llavor 20261221: la regió A és una illa R sense descripcions ni articles. "
 	case *twins:
 		seed, note = SeedTwins, "Graf SINTÈTIC dels bessons, món normal (B3b, encàrrec 03), generat amb gen-v2.go -twins i la llavor 20261221: la regió A és una illa R. "
+	case *v4:
+		seed, note = SeedV4, "Graf SINTÈTIC v4 de validació (encàrrec 07, CTO25), generat amb gen-v2.go -v4 i la llavor 20261223. "
 	}
 	rng := rand.New(rand.NewPCG(seed, 0))
 	var nodes []*node

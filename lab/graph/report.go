@@ -47,10 +47,10 @@ var page = template.Must(template.New("report").Funcs(funcs).Parse(`<!DOCTYPE ht
 
 <h2>T · Motor contra atzar · {{state .R.T.Passed}}</h2>
 <p class="tag">{{.R.Label}} · {{.R.Purpose}} · RulesHash {{.R.RulesHash}}</p>
-<p>Criteri: el motor guanya les tres mètriques en almenys {{.R.T.Need}} de {{.R.Seeds}} llavors. Resultat: {{.R.T.WinsAll}}. Per mètrica: troballes {{.R.T.WinsFindings}}, relació {{.R.T.WinsRelation}}, diversitat {{.R.T.WinsDiv}}.</p>
+<p>Criteri (CTO24): troballes i relació, guanya; diversitat, no inferior, amb un marge d'1 grup. Cal en almenys {{.R.T.Need}} de {{.R.Seeds}} llavors. Resultat: {{.R.T.Count}}. Per mètrica: troballes {{.R.T.WinsFindings}}, relació {{.R.T.WinsRelation}}, diversitat no inferior {{.R.T.DivNotInferior}} (guanya {{.R.T.WinsDiv}}). Informatiu, regla anterior («guanya les tres»): {{.R.T.WinsAll}}.</p>
 <p>{{.DivDef}} Àncores fora de la diversitat (k &lt; 7): {{.R.T.DivLeftOut}}.</p>
-<table><tr><th>Llavor</th><th>Troballes motor</th><th>Troballes atzar</th><th>Relació motor</th><th>Relació atzar</th><th>Diversitat motor</th><th>Diversitat atzar</th><th>k per àncora</th><th>Guanya les tres</th></tr>
-{{range .R.T.Rows}}<tr><td>{{.Seed}}</td><td>{{pct .Engine.Findings}}</td><td>{{pct .Random.Findings}}</td><td>{{fix .Engine.Relation}}</td><td>{{fix .Random.Relation}}</td><td>{{fix .Engine.Diversity}}</td><td>{{fix .Random.Diversity}}</td><td>{{range $i, $k := .DivK}}{{if $i}} · {{end}}{{$k}}{{end}}</td><td>{{yes .All}}</td></tr>
+<table><tr><th>Llavor</th><th>Troballes motor</th><th>Troballes atzar</th><th>Relació motor</th><th>Relació atzar</th><th>Diversitat motor</th><th>Diversitat atzar</th><th>k per àncora</th><th>Diversitat no inferior</th><th>Compleix</th><th>Guanya les tres (informatiu)</th></tr>
+{{range .R.T.Rows}}<tr><td>{{.Seed}}</td><td>{{pct .Engine.Findings}}</td><td>{{pct .Random.Findings}}</td><td>{{fix .Engine.Relation}}</td><td>{{fix .Random.Relation}}</td><td>{{fix .Engine.Diversity}}</td><td>{{fix .Random.Diversity}}</td><td>{{range $i, $k := .DivK}}{{if $i}} · {{end}}{{$k}}{{end}}</td><td>{{yes .DivNotInferior}}</td><td>{{yes .Pass}}</td><td>{{yes .All}}</td></tr>
 {{end}}</table>
 <h3>Troballes per cicle (llavors × àncores que troben en aquell cicle)</h3>
 <p class="tag">{{.R.Label}} · {{.R.Purpose}} · RulesHash {{.R.RulesHash}}</p>

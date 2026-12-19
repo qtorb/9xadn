@@ -40,9 +40,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("xen-lab-graph", flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	out := fl.String("out", "", "output folder (outside Git)")
-	fixturePath := fl.String("fixture", "explore/testdata/graph/synthetic-v3.json", "graph fixture (default: the v3 validation world, CTO23)")
-	anchorsPath := fl.String("anchors", "explore/testdata/graph/anchors-synthetic-v3.json", "anchor file, fixed before seeing results")
-	purpose := fl.String("purpose", "", "validacio or desenvolupament (default: validacio only for synthetic-v3.json)")
+	fixturePath := fl.String("fixture", "explore/testdata/graph/synthetic-v4.json", "graph fixture (default: the v4 validation world, CTO25)")
+	anchorsPath := fl.String("anchors", "explore/testdata/graph/anchors-synthetic-v4.json", "anchor file, fixed before seeing results")
+	purpose := fl.String("purpose", "", "validacio or desenvolupament (default: validacio only for synthetic-v4.json)")
 	seeds := fl.Int("seeds", 30, "seeds 1..N")
 	cycles := fl.Int("cycles", 7, "virtual cycles per run")
 	budget := fl.Int("budget", 60, "requests per cycle")
@@ -58,7 +58,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	if *purpose == "" {
 		*purpose = "desenvolupament"
-		if filepath.Base(*fixturePath) == "synthetic-v3.json" { // v2 is development since encàrrec 06 (CTO23)
+		if filepath.Base(*fixturePath) == "synthetic-v4.json" { // v3 is development since encàrrec 07 (CTO25)
 			*purpose = "validacio"
 		}
 	}
@@ -118,7 +118,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return fail(stderr, "out_unwritable")
 	}
 	fmt.Fprintf(stdout, "%s · %s · T %s (%d de %d llavors, cal %d) · R5 %s (%d de %d parells, cal %d) · %d trajectòries verificades\n",
-		res.Label, res.Purpose, state(res.T.Passed), res.T.WinsAll, res.Seeds, res.T.Need, state(res.R5.Passed), res.R5.Count, res.Seeds, res.R5.Need, res.Verified)
+		res.Label, res.Purpose, state(res.T.Passed), res.T.Count, res.Seeds, res.T.Need, state(res.R5.Passed), res.R5.Count, res.Seeds, res.R5.Need, res.Verified)
 	return 0
 }
 
