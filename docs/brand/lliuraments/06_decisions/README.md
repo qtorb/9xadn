@@ -18,7 +18,7 @@ Llegenda: **real** = al codi i provat; **dissenyat** = aprovat sense codi; **hip
 | MARCA5 | Pàgines públiques obertes a cercadors i cercadors d’IA; `/app` i `/i` tancats | **Aprovar, amb robots d’entrenament permesos** | Les troballes estan fetes per ser citades (GEO). Es pot tancar demà amb una línia al `robots.txt` | Res publicat encara |
 | MARCA6 | Lloc públic en ca, es i en des del primer dia; app en català primer | **Aprovar** | Les etiquetes surten de Wikidata en cada idioma: el cost és baix i l’abast, molt més gran. Si una troballa no té article en un idioma, aquella versió no es publica | Dissenyat |
 | MARCA7 · ampliada | Surten de la llista de paraules evitades: **«ADN», «vida sintètica», «autònom / pel seu compte» i «evoluciona»**, sempre amb el límit al costat. Continuen fora: «consciència», «intel·ligent», «bot». «Agent» només com a contrast («no és un agent») | **Aprovar ampliada** | Sense aquestes paraules no diem res que un LLM no faci. El límit al costat evita la promesa buida | Vegeu la taula de sota |
-| MARCA8 · origen resolt | Com s'explica el «9x». Origen, segons l'Albert (19/12/2026): «Vaig escollir 9, perquè en anglès són millor que 1, 2, 3, 4, 5, 6, 7 i 8», que entenc com «9x» = *nine times*, el multiplicador més alt d'una xifra | **Guardar aquest origen com a història interna i, en públic, explicar el 9 amb els nou trets d'ADN. El nou passa a ser constant de marca** | En públic, «9 vegades millor» sona a promesa inflada, com el «10x» de la tecnologia. Els nou trets es poden comprovar. No direm que el nom ve dels trets: primer va ser el 9 | Nou trets: real. Origen: el dona l'Albert |
+| MARCA8 | Com es llegeix el 9 de 9xADN. Origen (Albert, 19/12/2026): «Vaig escollir 9, perquè en anglès són millor que 1, 2, 3, 4, 5, 6, 7 i 8». L'Albert proposa tres lectures (evolució, multiplicador, «nou») i prefereix «nou» | **«Nou» (un ADN nou), sostingut pels nou trets. Evolució i multiplicador, no en públic** | El doble sentit només és exacte en català i francès; el lloc és ca/es/en, i «nou trets» es pot comprovar en tots els idiomes. Multiplicador: el Xen no t'amplifica i «9 vegades millor» és el to que evitem. Evolució: suggereix un salt que encara no podem demostrar | Nou trets: real |
 
 ### MARCA7: cada paraula, amb el límit que l’acompanya
 
@@ -32,9 +32,15 @@ Llegenda: **real** = al codi i provat; **dissenyat** = aprovat sense codi; **hip
 
 Motiu del matís a «evoluciona»: l’argument en contra més fort és «sense població ni selecció no hi ha evolució». Fins que la CTO12 funcioni, dir-ho en present seria prometre més del que fa.
 
-### MARCA8: com es diria
+### MARCA8: on funciona el doble sentit
 
-«Per què 9x? Perquè cada Xen neix amb nou trets. I perquè el 9 és la xifra més alta.» Primer la lectura que es pot comprovar, després l'origen, sense exagerar.
+| Idioma | 9 · nou | Frase proposada |
+|---|---|---|
+| Català | nou · nou (exacte) | «Nou trets. Un ADN nou.» |
+| Castellà | nueve · nuevo (s'hi acosta) | «Nueve rasgos. Un ADN nuevo.» |
+| Anglès | nine · new (no funciona) | «Nine traits. A brand-new DNA.» |
+
+També és exacte en francès (neuf · neuf). El joc de paraules és un premi on existeix, no una condició: cada frase s'aguanta sense.
 
 ## Origen i la pregunta de l'any
 
@@ -57,7 +63,7 @@ Tall del 18/12/2026, anterior a la ruta A i al gir cap a vida sintètica. Són p
 | MARCA4 | «Un nou permís s'ha d'explicar en el moment en què aporta valor. […] No extrapolar un permís per llegir fonts a un permís per enviar l'historial.» | Ho aprofito: publicar troballa a troballa, perfil apagat |
 | MARCA7 | «Actualitzar una preferència a partir d'una valoració és adaptació. […] Parlar de selecció entre poblacions exigiria un experiment diferent.» | Ho aprofito per al matís d'«evoluciona». Discrepo en el to: ell protegia el «descobriment»; el posicionament actual és vida sintètica |
 | Transversal | «Si suggereix un joc, una mascota o un diari introspectiu, hi ha un problema encara que agradi.» | Alerta: la metàfora de packs d'expansió «de videojoc» hi topa, i també amb la D02. Proposo «poders que s'hi afegeixen», mai «videojoc», «desbloquejar» ni «nivell» |
-| MARCA3, 5, 6, 8 | No ho tracta | MARCA8: l'origen el dona l'Albert |
+| MARCA3, 5, 6, 8 | No ho tracta | MARCA8: l'origen i les lectures els dona l'Albert |
 
 ## Risc principal, evidència que falta, decisió que demano
 
@@ -71,7 +77,7 @@ Tall del 18/12/2026, anterior a la ruta A i al gir cap a vida sintètica. Són p
 MARCA2, MARCA3, MARCA4 i MARCA6 aprovades tal com estan al lliurament 05 (PR 32).
 MARCA5 aprovada amb robots d'entrenament permesos.
 MARCA7 aprovada ampliada: «ADN», «vida sintètica», «autònom» i «evoluciona» surten de la llista de paraules evitades, cadascuna amb el seu límit al costat (06_decisions). «Evoluciona» en present només quan la CTO12 sigui al codi. Continuen fora «consciència», «intel·ligent» i «bot».
-MARCA8 aprovada: l'origen del «9x» (el 9 és millor que de l'1 al 8) queda com a història interna; en públic s'explica amb els nou trets d'ADN, i el nou passa a ser constant de marca.
+MARCA8 aprovada: el 9 de 9xADN es llegeix com a «nou» (un ADN nou), sostingut pels nou trets. Frase per idioma: «Nou trets. Un ADN nou.» / «Nueve rasgos. Un ADN nuevo.» / «Nine traits. A brand-new DNA.» El nou passa a ser constant de marca; evolució i multiplicador no es fan servir en públic.
 Registra-les com a decisions meves.
 ```
 
