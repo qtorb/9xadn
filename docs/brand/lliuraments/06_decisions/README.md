@@ -18,7 +18,7 @@ Llegenda: **real** = al codi i provat; **dissenyat** = aprovat sense codi; **hip
 | MARCA5 | Pàgines públiques obertes a cercadors i cercadors d’IA; `/app` i `/i` tancats | **Aprovar, amb robots d’entrenament permesos** | Les troballes estan fetes per ser citades (GEO). Es pot tancar demà amb una línia al `robots.txt` | Res publicat encara |
 | MARCA6 | Lloc públic en ca, es i en des del primer dia; app en català primer | **Aprovar** | Les etiquetes surten de Wikidata en cada idioma: el cost és baix i l’abast, molt més gran. Si una troballa no té article en un idioma, aquella versió no es publica | Dissenyat |
 | MARCA7 · ampliada | Surten de la llista de paraules evitades: **«ADN», «vida sintètica», «autònom / pel seu compte» i «evoluciona»**, sempre amb el límit al costat. Continuen fora: «consciència», «intel·ligent», «bot». «Agent» només com a contrast («no és un agent») | **Aprovar ampliada** | Sense aquestes paraules no diem res que un LLM no faci. El límit al costat evita la promesa buida | Vegeu la taula de sota |
-| MARCA8 · nova | D’on ve el «9x» i com s’explica | **Que l’Albert en digui l’origen real; si no en té cap de concret, fixar «9 × ADN = nou trets d’ADN»** | Al repositori no consta enlloc. Només hi ha que AADN era el concepte i 9xadn el nom oficial (SPECIFICATION.md). La lectura «nou per ADN» és nostra | Nou trets: real. Origen del nom: desconegut |
+| MARCA8 · nova | D’on ve el «9x» i com s’explica | **Que l’Albert en digui l’origen real; si no en té cap de concret, fixar «9 × ADN = nou trets d’ADN»** | No consta enlloc: ni al repositori, ni a l'especificació AADN v0.1, ni a la lectura de l'Advisor. Només hi ha que AADN era el concepte i 9xadn el nom oficial (SPECIFICATION.md). La lectura «nou per ADN» és nostra | Nou trets: real. Origen del nom: desconegut |
 
 ### MARCA7: cada paraula, amb el límit que l’acompanya
 
@@ -39,6 +39,16 @@ Motiu del matís a «evoluciona»: l’argument en contra més fort és «sense 
 | **A · 9 × ADN = nou trets d’ADN** (recomanada si no hi ha origen previ) | Es pot comprovar: cada Xen té nou trets. Lliga el signe amb el producte | Si mai canvia el nombre de trets, el nom deixa d’explicar-se. Cal fixar nou com a constant de marca |
 | B · Origen personal de l’Albert | És la història verdadera, i les històries verdaderes es recorden | Desconeguda: l’ha de dir l’Albert |
 | C · Sense explicació (signe abstracte) | Zero risc de contradicció | Desaprofita l’única pista que dona el nom |
+
+## Origen i la pregunta de l'any
+
+Antecedents aportats per l'Albert el 19/12/2026: l'especificació AADN v0.1 i la lectura de l'anterior Advisor. No són decisions.
+
+- **AADN v0.1:** defensa col·lectiva d'agents d'IA amb aportacions voluntàries. Aspirava a «una població extensa i diversa», però excloïa expressament la propagació entre dispositius. Sense autoreplicació, el projecte va perdre l'interès.
+- **Investigació:** autoreplicació, selecció, automillora, Reina Roja. Pregunta: pot una entitat digital fer una trajectòria singular per la seva història i el seu entorn?
+- **Xen:** la idea de llinatge torna com a herència dins del dispositiu i amb permís.
+
+Pregunta que proposo fer servir com a vara de mesura de la marca (no és la promesa, que és la D08): «Si dues persones comencessin amb dos Xen idèntics, què faria que, un any després, cadascuna considerés el seu insubstituïble?». MARCA2 hi respon amb la vista de cada dia, MARCA3 amb un ADN que no es repeteix, MARCA7 amb les paraules que ho diuen, i la prova és la bessona de la CTO12 més la preferència pel Xen propi davant d'un de nou.
 
 ## Antecedent: l'anterior Advisor (docs/CONTEXT_ADVISOR.md)
 
