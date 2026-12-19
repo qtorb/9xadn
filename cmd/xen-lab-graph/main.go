@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 
 	"github.com/qtorb/9xadn/adapter/fixture"
 	"github.com/qtorb/9xadn/explore"
@@ -34,15 +35,24 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("xen-lab-graph", flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	out := fl.String("out", "", "output folder (outside Git)")
-	fixturePath := fl.String("fixture", "explore/testdata/graph/synthetic-v1.json", "graph fixture")
-	anchorsPath := fl.String("anchors", "explore/testdata/graph/anchors-synthetic-v1.json", "anchor file, fixed before seeing results")
+	fixturePath := fl.String("fixture", "explore/testdata/graph/synthetic-v2.json", "graph fixture (default: the v2 validation world, CTO20)")
+	anchorsPath := fl.String("anchors", "explore/testdata/graph/anchors-synthetic-v2.json", "anchor file, fixed before seeing results")
+	purpose := fl.String("purpose", "", "validacio or desenvolupament (default: validacio only for synthetic-v2.json)")
 	seeds := fl.Int("seeds", 30, "seeds 1..N")
 	cycles := fl.Int("cycles", 7, "virtual cycles per run")
 	budget := fl.Int("budget", 60, "requests per cycle")
-	if err := fl.Parse(args); err != nil || fl.NArg() != 0 || *out == "" || *seeds < 1 || *seeds > 1000 || *cycles < 1 || *cycles > 1000 {
-		fmt.Fprintln(stderr, "xen-lab-graph: usage: --out DIR [--fixture FILE] [--anchors FILE] [--seeds N] [--cycles N] [--budget N]")
+	if err := fl.Parse(args); err != nil || fl.NArg() != 0 || *out == "" || *seeds < 1 || *seeds > 1000 || *cycles < 1 || *cycles > 1000 ||
+		!slices.Contains([]string{"", "validacio", "desenvolupament"}, *purpose) {
+		fmt.Fprintln(stderr, "xen-lab-graph: usage: --out DIR [--fixture FILE] [--anchors FILE] [--seeds N] [--cycles N] [--budget N] [--purpose validacio|desenvolupament]")
 		return 2
 	}
+	if *purpose == "" {
+		*purpose = "desenvolupament"
+		if filepath.Base(*fixturePath) == "synthetic-v2.json" {
+			*purpose = "validacio"
+		}
+	}
+	use := map[string]string{"validacio": graph.PurposeValidation, "desenvolupament": graph.PurposeDevelopment}[*purpose]
 	raw, err := read(*fixturePath, fixture.MaxBytes)
 	if err != nil {
 		return fail(stderr, "fixture_unreadable")
@@ -60,7 +70,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return fail(stderr, "anchors_invalid")
 	}
 	sum := sha256.Sum256(raw)
-	res, err := graph.Experiments(ctx, graph.Config{Data: d, FixtureHash: hex.EncodeToString(sum[:]), Anchors: anchors, Seeds: *seeds, Cycles: *cycles, Budget: *budget})
+	res, err := graph.Experiments(ctx, graph.Config{Data: d, FixtureHash: hex.EncodeToString(sum[:]), Anchors: anchors, Seeds: *seeds, Cycles: *cycles, Budget: *budget, Purpose: use})
 	if err != nil {
 		return fail(stderr, "experiment_failed")
 	}
@@ -89,8 +99,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if os.WriteFile(filepath.Join(*out, "results.json"), js, 0o600) != nil || os.WriteFile(filepath.Join(*out, "report.html"), html.Bytes(), 0o600) != nil {
 		return fail(stderr, "out_unwritable")
 	}
-	fmt.Fprintf(stdout, "%s · T %s (%d de %d llavors, cal %d) · R5 %s (%d de %d parells, cal %d) · %d trajectòries verificades\n",
-		res.Label, state(res.T.Passed), res.T.WinsAll, res.Seeds, res.T.Need, state(res.R5.Passed), res.R5.Count, res.Seeds, res.R5.Need, res.Verified)
+	fmt.Fprintf(stdout, "%s · %s · T %s (%d de %d llavors, cal %d) · R5 %s (%d de %d parells, cal %d) · %d trajectòries verificades\n",
+		res.Label, res.Purpose, state(res.T.Passed), res.T.WinsAll, res.Seeds, res.T.Need, state(res.R5.Passed), res.R5.Count, res.Seeds, res.R5.Need, res.Verified)
 	return 0
 }
 

@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -12,6 +13,13 @@ import (
 // Label goes on every table: the figures are virtual (Lab cycles, not days)
 // and synthetic (hand-made graph).
 const Label = "virtual · sintètic"
+
+// Purpose of the world a run measures (encàrrec 05 §5.7): the v2 world is the
+// validation data; the v1 fixture, already seen, is development data only.
+const (
+	PurposeValidation  = "validació"
+	PurposeDevelopment = "desenvolupament"
+)
 
 // Metrics of a set of cycles (02 §5.2), as integers so that results.json is
 // exact. Per mille unless said otherwise.
@@ -56,6 +64,7 @@ type Config struct {
 	Seeds       int      // 30
 	Cycles      int      // 7
 	Budget      int
+	Purpose     string // PurposeValidation or PurposeDevelopment (default)
 }
 
 // TRow is one seed of experiment T.
@@ -102,6 +111,7 @@ type R5Result struct {
 type Results struct {
 	Version   int
 	Label     string
+	Purpose   string // PurposeValidation or PurposeDevelopment
 	Engine    string
 	RulesHash string
 	Fixture   string
@@ -126,7 +136,7 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 	r := explore.RulesV1()
 	need := (25*cfg.Seeds + 29) / 30
 	res := Results{
-		Version: 1, Label: Label, Engine: explore.EngineVersion, RulesHash: explore.RulesHash(),
+		Version: 1, Label: Label, Purpose: cmp.Or(cfg.Purpose, PurposeDevelopment), Engine: explore.EngineVersion, RulesHash: explore.RulesHash(),
 		Fixture: cfg.FixtureHash, Anchors: slices.Clone(cfg.Anchors), Seeds: cfg.Seeds, Cycles: cfg.Cycles, Budget: cfg.Budget,
 		T: TResult{Need: need}, R5: R5Result{Need: need},
 	}
