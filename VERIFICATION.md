@@ -234,6 +234,7 @@ Regles noves (una sola revisió): v1 revisió 3 `32132853…bf3ba`, v2 `d80382a8
 - passed · G1 · `go vet ./...`, `GOOS=js GOARCH=wasm go vet ./...` i `go test -short ./...`. Cap dependència nova.
 - passed · G1 · job `verify` en local: `go test -race -skip '^TestTwins$' ./...` en 3 min 37 s (límit de 12 minuts). `lab/graph` triga 188 s, i `TestAdaptation`, 10 s.
 - passed · G1 · job `lab` en local: `go test -count=1 ./lab/graph` sense `-race` en 527 s (límit de 25 minuts). `TestTwins` triga 502 s.
+- passed · G1 · job `lab` al CI: en una execució de la PR 54, `TestTwins` va passar dels 10 minuts que `go test` dona per defecte, i el job va fallar per temps (`panic: test timed out after 10m0s`). El job té un límit de 25 minuts, però la línia `go test` no tenia `-timeout`. Ara porta `-timeout 22m`. No s'ha tocat cap prova.
 - passed · G2 · v4 (validació), T i R5 amb v1, v2 i v2-control: T 30 de 30 (troballes 30, relació 30, diversitat no inferior 30, guanya les tres 3) i R5 30 de 30. Igual que la PR 42.
 - passed · G2 · `twins-v3`: E1 30 de 30 idèntics; E2 0,348 contra 0,638, menor en 30 i obertura B > A en 30; E3 5.498 de 5.498; E4 34 finestres, 0 violacions, 27 de 30; E6 en verd. F2, F3, F4, F5 i F7 passed. Xifra per xifra igual que la PR 42.
 - passed · G2 · el diari de referència v1 (`v1-b2`), regenerat amb la revisió 3 (BUILDER100), es reprodueix byte a byte (`TestV1Unchanged`).
