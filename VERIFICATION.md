@@ -247,3 +247,18 @@ Regles noves (una sola revisió): v1 revisió 3 `32132853…bf3ba`, v2 `d80382a8
 - passed · CTO36 (eina) · `TestRecordAndServe`, `TestLeftOutIsStable` i `TestRealT`: la mostra servida dona el mateix T que la gravació, crida per crida, sense cap petició. `TestRecord` i `TestLabelMismatch` (`xen-record`): sostre de 3.000, només `www.wikidata.org`, i para sense gravar res si una etiqueta no coincideix. `TestSample` (`xen-lab-graph --sample`).
 - blocked · G6 · CTO36 sobre `wd-sample-v1`: falta que Albert la gravi al VPS (doc del Builder, secció 4).
 - not_run · Windows i macOS, xarxa real.
+
+## Runner al VPS · encàrrec 10 (B5) · Linux x86_64, Go 1.26.12 · Wikidata FALS en memòria i fixture sintètica
+
+Es construeix sobre B4 (PR 53). Cap petició real ni cap instal·lació en un VPS. El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md).
+
+- passed · G1 · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...` en 3 min 21 s. Cap dependència nova.
+- passed · G7 · bloqueig orfe: un procés mort amb el bloqueig no atura el cicle de l'endemà, i ho diu l'informe (`TestOrphanDeadProcess`, `TestTickOrphanLock`). El bloqueig d'un procés viu és `busy`, i el d'un PID reutilitzat es trenca (`TestOrphanLiveProcess`). El d'una altra màquina no es toca (`TestOrphanOtherMachine`). Un bloqueig buit continua sent `busy` (`TestLock`).
+- passed · G7 · `tick` dues vegades el mateix dia: el segon no fa cap petició ni reescriu l'informe. Un dia sense `tick` surt com a dia perdut, amb la data. Ni l'informe ni la sortida porten el text de l'àncora o cap etiqueta. `verify` passa (`TestTick`).
+- passed · G7 · criteri 4 de l'sprint: amb la xarxa tallada a mig cicle, el cicle tanca amb `font_fallida`, i el de l'endemà va bé (`TestNetworkCut`).
+- passed · `feedback`: amb el rellotge del sistema, `bad_answer`, `no_finding`, la resposta a `show` i `verify` (`TestFeedbackCommand`).
+- passed · G8 · CTO13: `TestFrozenVectors`. Els vectors són `explore/testdata/frozen/v2.json` (`51974c90…`) amb les seves observacions (`c6317d0e…`), i `v2-control.json` (`a9c2262e…`) amb les seves observacions (`93ef2d54…`). Es reprodueixen i es tornen a codificar byte a byte. Regenerar-los dona els mateixos bytes.
+- passed · `deploy/`: `systemd-analyze verify` (només avisa que falta el binari) i `systemd-analyze security --offline=true xen.service`: **1,1** (cal ≤ 2,0).
+- passed · `TestArchitecture`: `cmd/xen-run` arriba a `net` només a través d'`adapter/wikidata`.
+- not_run · `install.sh` i les unitats en un VPS real amb `systemd`: es fa el dia 6 (runbook §10).
+- not_run · Windows i macOS; fora de Linux, un bloqueig no es trenca mai.
