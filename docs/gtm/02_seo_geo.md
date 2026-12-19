@@ -1,6 +1,6 @@
 # GTM · 02 · SEO i GEO de 9xadn.com: base llesta i apostes radicals
 
-19/12/2026 · GTM (Claude) per a l'Albert · Estat: **proposta**. Res d'aquest document és vigent fins que l'Albert ho digui. Una PR fusionada no aprova cap decisió.
+19/12/2026 · GTM (Claude) per a l'Albert · Estat: **GTM7 i GTM8 aprovades per l'Albert el 19/12/2026** (vegeu el [registre](../brand/03_Registre_decisions.md) i el §5). La resta és proposta. Una PR fusionada no aprova cap decisió.
 
 Encàrrec de l'Albert (19/12/2026): «d'entrada s'ha d'optimitzar la web per SEO i GEO… urgentment» i «vull plantejaments radicals, no vull només el playbook habitual». Decisió ja presa en aquest fil: **les pàgines fixes s'indexen ja**; les troballes esperen la D07 (opció A de la targeta, 19/12/2026). Això modifica la GTM3 (PR 47) només per a les pàgines fixes.
 
@@ -117,6 +117,8 @@ decideixis l'enfocament de marca.
 
 **Recomanació: A ara i B quan el CTO tingui el lloc generat.** Les URL no canvien, així que el pas d'A a B no perd res.
 
+**Decidit (19/12/2026): A.** Literal: «Web: allotjament estàtic, com recomanes». Com posar-la en línia: §7.
+
 ### GTM8 · Quines apostes radicals
 
 | Opció | A favor | En contra |
@@ -125,15 +127,56 @@ decideixis l'enfocament de marca.
 | B. Totes alhora, ja | Màxima ambició | Demana feina del CTO en ple sprint de 7 dies |
 | C. Només la base (§2) | Zero cost | És el playbook habitual que no vols |
 
-Per aprovar-les tal com estan:
+**Decidit (19/12/2026), amb un ordre diferent del recomanat.** Literal: «Ordre d'apostes: 1) Xen que viu un any a la vista (comença amb el meu el dia 6), 2) ser la definició de «vida sintètica digital», 3) «Persona o Xen?» després dels 7 dies reals. Camins com a dades obertes: en espera fins que Marca (MARCA4) i el CTO decideixin què és públic.»
 
-```
-GTM7: opció A (allotjament estàtic separat ara; VPS quan hi hagi lloc generat).
-GTM8: opció A (R6 i R8 ara; R2 i R4 amb el motor real; R3 i R5 després de D07 i GTM5).
-```
+| Ordre | Aposta | Correspon a |
+|---|---|---|
+| 1 | Un Xen que viu un any a la vista, començant pel de l'Albert el dia 6 | R5 d'aquest document i l'aposta del Xen d'un any de la PR 47 |
+| 2 | Ser la definició de «vida sintètica digital» | R6 |
+| 3 | «Persona o Xen?», després dels 7 dies reals | Aposta de la prova cega de la PR 47 |
+| En espera | Camins com a dades obertes (R2) | Fins que Marca (MARCA4) i el CTO decideixin què és públic |
+
+R1 i R8 ja s'apliquen a la base. R3, R4 i R7 no tenen lloc a l'ordre i no es fan fins que l'Albert ho digui.
 
 ## 6. Què em faria canviar
 
 - Si Search Console mostra que «vida sintètica» porta sobretot cerques de biologia, la porta d'entrada ha de ser «Xen» i «vida artificial», no «vida sintètica».
 - Si al cap de quatre setmanes cap robot d'IA de cerca ha visitat les pàgines (registres del servidor), R1 no basta i R3 (eina) passa al davant.
 - Si la D07 canvia el nom: 9 redireccions 301 i el `sameAs` del JSON-LD cap al nom nou.
+
+## 7. Posar la web en línia (GTM7: allotjament estàtic)
+
+Proposta concreta: **GitHub Pages des d'un repositori públic que només conté `docs/gtm/02_web/site/`**. És gratuït, té HTTPS automàtic i no toca el VPS del Xen. Alternativa equivalent: el hosting estàtic d'OVH, si prefereixes tenir-ho tot allà.
+
+El paquet ja porta el que GitHub Pages necessita: `CNAME` (amb `9xadn.com`) i `.nojekyll` (perquè publiqui els `index.md` tal com són).
+
+### Passos (Albert, uns 30 minuts)
+
+1. **Repositori.** Crea `qtorb/9xadn-web`, **públic**, buit. Hi puges el contingut de `docs/gtm/02_web/site/` a l'arrel, inclosos `CNAME` i `.nojekyll`. Ho puc fer jo si m'ho demanes: el creo privat amb el contingut i tu només el passes a públic.
+2. **Pages.** A `Settings → Pages`: *Deploy from a branch*, `main`, carpeta `/`. A *Custom domain* hi ha d'aparèixer `9xadn.com`.
+3. **Domini verificat a GitHub** (evita que algú altre faci servir el teu domini a Pages): a la configuració del teu compte, `Settings → Pages → Add a domain`. Et dona un registre TXT per posar a OVH.
+4. **DNS a OVH** (zona DNS de 9xadn.com). Esborra els registres A i AAAA de l'aparcament i posa:
+
+```
+9xadn.com.      A     185.199.108.153
+9xadn.com.      A     185.199.109.153
+9xadn.com.      A     185.199.110.153
+9xadn.com.      A     185.199.111.153
+9xadn.com.      AAAA  2606:50c0:8000::153
+9xadn.com.      AAAA  2606:50c0:8001::153
+9xadn.com.      AAAA  2606:50c0:8002::153
+9xadn.com.      AAAA  2606:50c0:8003::153
+www.9xadn.com.  CNAME qtorb.github.io.
+```
+
+5. **HTTPS.** Quan el DNS propagui (de minuts a unes hores), marca *Enforce HTTPS* a `Settings → Pages`.
+6. **Comprovació.** Obre `https://9xadn.com/ca/` i `https://9xadn.com/robots.txt`. Si les dues responen, segueix.
+7. **Search Console i Bing** (§4): propietat de domini, enviar `https://9xadn.com/sitemap.xml`, i importar-la a Bing Webmaster Tools.
+
+### Què es perd respecte a nginx (§2)
+
+GitHub Pages no deixa posar capçaleres pròpies. Es perden el `canonical` dels `index.md` (risc petit de contingut duplicat amb 9 pàgines), la CSP i el `noindex` per capçalera a `/app/` i `/i/` (que encara no existeixen). Quan el CTO munti el lloc generat, `nginx.conf` ho recupera.
+
+### Quan hi hagi canvis
+
+Cada canvi de text es fa a `docs/gtm/02_web/site/` d'aquest repo, en PR, i es copia al repositori de la web. Quan el CTO tingui el lloc generat, aquest pas manual desapareix.
