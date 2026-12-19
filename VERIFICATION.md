@@ -199,3 +199,30 @@ T amb la regla CTO24: troballes i relació, guanya; diversitat, no inferior, amb
 - passed · N6 · L2: dues execucions del v4 donen el mateix `results.json` i `report.html`, byte a byte. L8: l'informe continua inert.
 - blocked · `govulncheck ./...` en local: corre al CI.
 - not_run · dades reals (`wd-sample-v1`), Windows i macOS, xarxa.
+## Sequera per ratxes, retorn i activació · encàrrec 08 (CTO26–CTO29) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles v2, revisió 1 (CTO26): v2 `194a39e3…f489` i v2-control `11f05707…f109`. Els hashos de la revisió 0 donen `RulesRevisionError`, i la v1 (`72146f94…2cce`) no canvia. Mons bessons de validació: `twins-v3.json` (SHA-256 `8e054484…`) i `twins-v3-erm.json` (`2cab2deb…`), generats amb `gen-v2.go -twins3 [-erm]` i la llavor 20261222, i pujats en un commit (`763708d`) anterior a la primera execució del motor sobre aquests mons. `twins-v2` passa a ser de desenvolupament. Paràmetres: Seed 1–30, fases de 20 cicles, pressupost 60, E4 amb 10.000 cicles, tornada de 120 cicles i cap xarxa. El detall és a [docs/builder/09_experiencia_ratxes.md](docs/builder/09_experiencia_ratxes.md).
+
+- passed · G1 · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`. Cap dependència nova.
+- passed · G1 · job `lab` en local: `go test -count=1 ./lab/graph` sense `-race` passa en 459 s (`TestTwins` 439 s). El límit al CI passa a 25 minuts. Amb `-race`, `TestTwins` reduït triga 343 s, i per això continua fora del job `verify` (BUILDER88).
+- passed · G2 · `TestDroughtRuns`: el senyal de sequera salta a cada múltiple de `Repòs` sequeres seguides; una troballa reinicia la ratxa i un cicle neutre no la toca. El Lab la recalcula pel seu compte.
+- passed · G3 · F5a · `TestReturnAllDNA`: per a tots els ADN (`Cap` 2–6 i `Repòs` 1–5), les tendències tornen a 0 en ≤ `Cap·Repòs` cicles quiets.
+- passed · G3 · F5b sobre `twins-v3`: 34 finestres i 0 violacions; 27 de 30 llavors amb almenys una finestra (en calen 25). Les llavors 15, 16 i 17 no en tenen cap. El recompte per llavor és al doc del Builder.
+- passed · G4 · `TestActivateExperience` i `TestExperienceCLI`: v2-control → `activa_experiencia` → v2 es reprodueix byte a byte i `verify` l'accepta. Es rebutja si es repeteix, si va cap enrere o cap a unes altres regles, i si es fa dins d'un cicle.
+- passed · G5 · capacitat de `twins-v3` (`TestCapacityTwinsV3`), al primer intent:
+  - R: C-a 11, C-b 304 ‰, C-c 45 ‰;
+  - S: C-a 11, C-b 290 ‰, C-c 21 ‰;
+  - C-d: 111 ‰.
+- passed · G6 · F1 · el diari de referència v1 es reprodueix byte a byte, sense cap `ajust`.
+- passed · G6 · F2 · 30 de 30 parells idèntics.
+- **passed** · G6 · F3 · Jaccard A–B a la fase 2: 0,348 amb evolució i 0,638 amb control (cal ≤ 0,488), i és menor en 30 de 30. **Obertura de B > A: 30 de 30.**
+- passed · G6 · F4 · 5.498 de 5.498 passos retocats tenen una cadena d'`ajust` vàlida.
+- **passed** · G6 · F5 · 10.000 cicles erms dins del `Cap` (obertura 0…4, tenacitat ≤ 0) i dels rangs. F5a en verd i F5b com més amunt.
+- passed · G6 · F6 · T amb v2 sobre el v4 (validació): 30 de 30 (troballes 30, relació 30, diversitat no inferior 30). R5: 30 de 30. Amb v1 i amb v2-control, el mateix resultat. A9 amb v2 (informativa): 23 de 30.
+- passed · G6 · F7 · `restaura` a 0 i a un cicle intermedi, i `verify`.
+- passed · G6 · F8 · `verify` rebutja els `ajust` manipulats i les activacions no vàlides.
+- passed · G6 · F9 · els cicles neutres no mouen cap tendència, ni el repòs ni la ratxa.
+- passed · G6 · F10 · `FuzzReplay` (20 s en local) i `TestArchitecture`.
+- passed / failed · desenvolupament, `twins-v2`: F2, F3 (0,453 contra 0,823; B > A en 30), F4 i F7 passen. **F5b failed:** 12 finestres, 0 violacions i 12 de 30 llavors amb una finestra. No s'ha ajustat res.
+- blocked · `govulncheck ./...` en local: corre al CI.
+- not_run · dades reals (`wd-sample-v1`), Windows i macOS, xarxa.
