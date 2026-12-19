@@ -51,13 +51,13 @@ type Formula struct {
 // Rules is the versioned rule table (02 §3.6). Every number the engine uses lives here.
 type Rules struct {
 	Version     int
-	Revision    int // 1: each cycle starts at the anchor (CTO18), novelty against anchors and troballes (CTO19); 2: relation saturates at RelSat (CTO21)
+	Revision    int // 1: each cycle starts at the anchor (CTO18), novelty against anchors and troballes (CTO19); 2: relation saturates at RelSat (CTO21); 3: read or expand (CTO33), Wikis (CTO34), preference by group (CTO35)
 	Scale       int // 100: factors, traits and the final division of the score
 	Langs       []string
 	Properties  []Property
 	Hubs        []string // vetoed by identity
 	Banned      []string // meta classes: disambiguation, list, category, template
-	CapGrau     int      // in-degree above which a candidate is a hub
+	WikisCap    int      // wikis with an article above which a candidate is a hub; below it Hub grows in proportion (CTO34)
 	DistMin     int      // minimum path depth of a troballa
 	EntrantsMax int      // incoming links kept per observation
 	RepUnit     int      // repetition per matching step
@@ -68,6 +68,12 @@ type Rules struct {
 	BatchMax    int      // QIDs per Graph.Observe call
 	CallMax     int      // most requests one Observe call may declare
 	ErrMax      int      // bytes kept from a port error
+
+	// Preference by relation group (CTO35), in thousandths of PrefMax: what
+	// each answer to a troballa adds to the group of its last pas, the bound
+	// of every group, and what each group comes back to 0 per Oblit in the
+	// first cycle of a new day. Pref = preference·Scale/PrefMax.
+	PrefFollow, PrefKeep, PrefNot, PrefMax, PrefOblit int
 
 	WNov, WRel, WStr, WPref, WCont, WRep, WHub Formula
 	StepMin, FindMin, NovMin, RelMin           Formula // LlindarPas, LlindarTroballa, NovetatMin, RelacióMin
@@ -107,7 +113,7 @@ type Params struct {
 func v1() Rules {
 	return Rules{
 		Version:  1,
-		Revision: 2,
+		Revision: 3,
 		Scale:    Scale,
 		Langs:    []string{"ca", "es", "en"},
 		Properties: []Property{
@@ -133,7 +139,7 @@ func v1() Rules {
 		Hubs: []string{"Q5", "Q6256", "Q515", "Q577", "Q48264", "Q11862829"},
 		// Disambiguation page, list article, category, template.
 		Banned:      []string{"Q4167410", "Q13406463", "Q4167836", "Q11266439"},
-		CapGrau:     5000,
+		WikisCap:    250,
 		DistMin:     2,
 		EntrantsMax: 20,
 		RepUnit:     25,
@@ -144,6 +150,12 @@ func v1() Rules {
 		BatchMax:    50,
 		CallMax:     2,
 		ErrMax:      200,
+
+		PrefFollow: 250,
+		PrefKeep:   125,
+		PrefNot:    -250,
+		PrefMax:    1000,
+		PrefOblit:  25,
 
 		WNov:  Formula{20, 60, TraitCuriosity, false},
 		WRel:  Formula{20, 60, TraitSpecialization, false},
@@ -160,13 +172,17 @@ func v1() Rules {
 
 		StepsMax: Formula{8, 4, TraitEfficiency, false},
 		BacksMax: Formula{1, 2, TraitAutonomy, false}, // 1 + Aut/50
-		Oblit:    Formula{0, 4, TraitRetention, true}, // (100 − Con)/25 per day; unused until feedback scores
+		Oblit:    Formula{0, 4, TraitRetention, true}, // (100 − Con)/25: the preference fades PrefOblit·Oblit per new day (CTO35)
 
 		Balanced: [Traits]int{50, 50, 50, 50, 50, 50, 50, 50, 50},
 		Deepen:   [Traits]int{20, 60, 80, 50, 50, 90, 50, 50, 50},
 		Drift:    [Traits]int{90, 40, 20, 50, 50, 20, 50, 50, 50},
 	}
 }
+
+// v2Revision counts the revisions of the v2 tables as a whole: 0 (B3b),
+// 1 (sequera by runs, CTO26) and 2 (v1 revision 3 underneath, CTO33–CTO35).
+const v2Revision = 2
 
 // v2 is v1 plus the experience block (09 §2.3); control switches it off.
 func v2(enabled bool) Rules {
@@ -195,17 +211,25 @@ func RulesV1() Rules { return v1() }
 // version and revision. A journal written with one of them does not replay.
 // v1: revision 0 continued cycles from the last node and measured novelty
 // against every visited node (fixed by CTO18, CTO19); revision 1 let the raw
-// relation weigh without a ceiling (fixed by CTO21). v2 and v2-control:
-// revision 0 counted every cycle without troballa as a sequera (fixed by CTO26).
+// relation weigh without a ceiling (fixed by CTO21); revision 2 read every
+// candidate with its incoming links, measured hubs by in-degree and ignored
+// feedback (fixed by CTO33–CTO35). v2 and v2-control: revision 0 counted every
+// cycle without troballa as a sequera (fixed by CTO26); revision 1 sat on v1
+// revision 2 (fixed by CTO33–CTO35).
 func priorRules(hash string) (version, revision int, old bool) {
 	switch hash {
 	case "ad16ba7c05573b7f94dc9b633596eaeda0f3dff52e4cc9d551b175efa3810aa3":
 		return 1, 0, true
 	case "8f789a8bf96b742fdbe812e23a38dcb28ece3e15b182bfca21272bee80e4aae5":
 		return 1, 1, true
+	case "72146f9407cbbd75c6e55d88361ba154c94b222b9f2b1d61a8bbdd77635e2cce":
+		return 1, 2, true
 	case "7ea276c7bbe4c46d97e79258b75f8b5a794da851dc0f2b66294bb63af156d246", // v2
 		"fbd678aad54ac6f7b240baa9dce81146a278ab42f82d94fd47176fd1ca3935bd": // v2-control
 		return 2, 0, true
+	case "194a39e3a8d56f270f768ec9004388870c387e6eee6c0918d6116c144054f489", // v2
+		"11f05707b6a77bfa63066a568bb6cd89ca85beb963837e883c286f632eb4f109": // v2-control
+		return 2, 1, true
 	}
 	return 0, 0, false
 }
@@ -215,9 +239,9 @@ func priorRules(hash string) (version, revision int, old bool) {
 type RulesRevisionError struct{ Version, Revision int }
 
 func (e RulesRevisionError) Error() string {
-	now, why := v1().Revision, "CTO18, CTO19, CTO21"
+	now, why := v1().Revision, "CTO33, CTO34, CTO35"
 	if e.Version == 2 {
-		now, why = v2(true).Experiencia.Revision, "CTO26"
+		now, why = v2Revision, "CTO26 on v1 revision 3"
 	}
 	return "invalid trajectory: rules hash of v" + strconv.Itoa(e.Version) + " revision " + strconv.Itoa(e.Revision) +
 		"; this engine replays only v" + strconv.Itoa(e.Version) + " revision " + strconv.Itoa(now) + " (" + why + ") and does not migrate journals"

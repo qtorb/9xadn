@@ -4,10 +4,15 @@
 //
 //	xen-lab-graph --out DIR [--fixture FILE] [--anchors FILE] [--seeds 30] [--cycles 7] [--budget 60] [--rules v1|v2|v2-control]
 //	xen-lab-graph --twins --out DIR [--seeds 30] [--long 10000] [--budget 60]
+//	xen-lab-graph --sample FILE --out DIR [--seeds 30] [--rules v2]
 //
 // With --twins it runs the twins test of the Xen's own experience (09 §5,
 // encàrrec 03, 08) on twins-v3.json and twins-v3-erm.json, and writes twins.json
 // and twins.html.
+//
+// With --sample it runs CTO36 (encàrrec 09): T per anchor on a sample recorded
+// by xen-record (wd-sample-v1), served from the file without the network, and
+// writes real.json.
 package main
 
 import (
@@ -25,6 +30,7 @@ import (
 	"slices"
 
 	"github.com/qtorb/9xadn/adapter/fixture"
+	"github.com/qtorb/9xadn/adapter/record"
 	"github.com/qtorb/9xadn/explore"
 	"github.com/qtorb/9xadn/lab/graph"
 )
@@ -51,6 +57,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	normal := fl.String("twins-normal", "explore/testdata/graph/twins-v3.json", "twins world (default: the v3 validation world, CTO28)")
 	barren := fl.String("twins-barren", "explore/testdata/graph/twins-v3-erm.json", "twins world with barren R")
 	long := fl.Int("long", 10000, "E4: cycles in the barren world")
+	sample := fl.String("sample", "", "CTO36: a sample recorded by xen-record")
 	if err := fl.Parse(args); err != nil || fl.NArg() != 0 || *out == "" || *seeds < 1 || *seeds > 1000 || *cycles < 1 || *cycles > 1000 || *long < 1 || *long > 100000 ||
 		!slices.Contains([]string{"", "validacio", "desenvolupament"}, *purpose) {
 		fmt.Fprintln(stderr, "xen-lab-graph: usage: --out DIR [--fixture FILE] [--anchors FILE] [--seeds N] [--cycles N] [--budget N] [--rules v1|v2|v2-control] [--purpose validacio|desenvolupament] | --twins --out DIR [--seeds N] [--long N]")
@@ -67,6 +74,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if !known {
 		fmt.Fprintln(stderr, "xen-lab-graph: usage: --rules v1|v2|v2-control")
 		return 2
+	}
+	if *sample != "" {
+		if !explicit(fl, "rules") {
+			rulesHash = explore.RulesHashV2() // the rules of the recording
+		}
+		return runSample(ctx, stdout, stderr, *out, *sample, *seeds, *cycles, *budget, rulesHash)
 	}
 	if *twins {
 		return runTwins(ctx, stdout, stderr, *out, *normal, *barren, *seeds, *long, *budget)
@@ -158,6 +171,50 @@ func runTwins(ctx context.Context, stdout, stderr io.Writer, out, normal, barren
 	}
 	fmt.Fprintf(stdout, "%s · %d trajectòries verificades\n", res.Summary(), res.Verified)
 	return 0
+}
+
+// runSample runs CTO36 on a recorded sample and writes real.json.
+func runSample(ctx context.Context, stdout, stderr io.Writer, out, name string, seeds, cycles, budget int, rules string) int {
+	raw, err := read(name, record.MaxBytes)
+	if err != nil {
+		return fail(stderr, "sample_unreadable")
+	}
+	s, err := record.Parse(raw)
+	if err != nil {
+		return fail(stderr, "sample_invalid")
+	}
+	sum := sha256.Sum256(raw)
+	served := record.Serve(s)
+	res, err := graph.RealT(ctx, graph.Config{FixtureHash: hex.EncodeToString(sum[:]), Anchors: s.Anchors, Seeds: seeds, Cycles: cycles, Budget: budget, Rules: rules, Source: served}, nil)
+	if err != nil {
+		return fail(stderr, "experiment_failed")
+	}
+	js, err := json.Marshal(struct {
+		graph.RealResult
+		LeftOut int // answers given as left out of the sample
+	}{res, served.Out})
+	if err != nil {
+		return fail(stderr, "encode")
+	}
+	if err := os.MkdirAll(out, 0o700); err != nil {
+		return fail(stderr, "out_unwritable")
+	}
+	if os.WriteFile(filepath.Join(out, "real.json"), js, 0o600) != nil {
+		return fail(stderr, "out_unwritable")
+	}
+	fmt.Fprintf(stdout, "%s · CTO36:", res.Label)
+	for _, a := range res.Anchors {
+		fmt.Fprintf(stdout, " %s T %s (%d de %d, cal %d) troballes %d de %d;", a.Anchor, state(a.T.Passed), a.T.Count, res.Seeds, a.T.Need, a.T.WinsFindings, res.Seeds)
+	}
+	fmt.Fprintf(stdout, " supera l'atzar en troballes a %d de %d àncores (cal %d) · alarma %s · %d trajectòries verificades\n",
+		res.BeatFinds, len(res.Anchors), graph.AlarmMin, map[bool]string{true: "SÍ", false: "no"}[res.Alarm], res.Verified)
+	return 0
+}
+
+func explicit(fl *flag.FlagSet, name string) bool {
+	set := false
+	fl.Visit(func(f *flag.Flag) { set = set || f.Name == name })
+	return set
 }
 
 func state(ok bool) string {

@@ -76,7 +76,10 @@ func Load(raw []byte, langs []string) (*Data, error) {
 		byQID[n.QID] = n
 	}
 	for _, n := range f.Nodes {
-		o := explore.Observation{QID: n.QID, Rev: n.Rev, Classes: n.Classes, InDegree: n.InDegree,
+		// CTO34: synthetic worlds have no wikis; Wikis follows the in-degree so
+		// that the gate and Hub behave as they did with InDegree and CapGrau.
+		o := explore.Observation{QID: n.QID, Rev: n.Rev, Classes: n.Classes, InDegree: n.InDegree, Expanded: true,
+			Wikis: n.InDegree * explore.RulesV1().WikisCap / SyntheticDegreeCap,
 			Label: keep(n.Label, langs, ""), Desc: keep(n.Desc, langs, ""), Sitelinks: keep(n.Sitelinks, langs, "wiki")}
 		for _, e := range n.Edges {
 			o.Edges = append(o.Edges, explore.Edge{P: e.P, Q: e.Q})
@@ -115,7 +118,17 @@ func keep(m map[string]string, langs []string, suffix string) map[string]string 
 // Nodes returns the QIDs of the graph, sorted.
 func (d *Data) Nodes() []string { return slices.Sorted(maps.Keys(d.obs)) }
 
-// Peek returns an observation without a request (tests and analysis only).
+// SyntheticDegreeCap is the in-degree that maps to WikisCap (CTO34): the
+// CapGrau of rules revision 2.
+const SyntheticDegreeCap = 5000
+
+// Read is the observation of q as a read returns it (CTO33): without In or InDegree.
+func Read(o explore.Observation) explore.Observation {
+	o.In, o.InDegree, o.Expanded = nil, 0, false
+	return o
+}
+
+// Peek returns the expanded observation without a request (tests and analysis only).
 func (d *Data) Peek(q string) (explore.Observation, bool) {
 	o, ok := d.obs[q]
 	return o, ok
@@ -125,7 +138,8 @@ func (d *Data) Peek(q string) (explore.Observation, bool) {
 var ErrNotFound = errors.New("no existeix al fixture")
 
 // Graph serves Data through explore.Graph. Each call costs one request per
-// batch of BatchMax QIDs, like a batched entity read. It can fail on demand.
+// batch of BatchMax QIDs, like a batched entity read, plus one search when it
+// expands an entity (CTO33). It can fail on demand.
 type Graph struct {
 	D          *Data
 	FailOnCall int    // 1-based Observe call that fails; 0 never
@@ -136,9 +150,13 @@ type Graph struct {
 
 // Observe implements explore.Graph. A cancelled ctx is reported before any
 // work, as a real source would.
-func (g *Graph) Observe(ctx context.Context, qids []string) ([]explore.Observation, int, error) {
+func (g *Graph) Observe(ctx context.Context, read []string, expand string) ([]explore.Observation, int, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
+	}
+	qids := slices.Clone(read)
+	if expand != "" {
+		qids = append(qids, expand)
 	}
 	if len(qids) == 0 {
 		return nil, 0, nil
@@ -146,13 +164,19 @@ func (g *Graph) Observe(ctx context.Context, qids []string) ([]explore.Observati
 	g.Calls++
 	batch := explore.RulesV1().BatchMax
 	cost := (len(qids) + batch - 1) / batch
+	if expand != "" {
+		cost++
+	}
 	g.Requests += cost
 	if g.Calls == g.FailOnCall {
 		return nil, cost, &explore.ObserveError{QID: qids[0], Err: fmt.Errorf("fallada simulada a la crida %d", g.Calls)}
 	}
 	out := make([]explore.Observation, 0, len(qids))
-	for _, q := range qids {
+	for i, q := range qids {
 		o, ok := g.D.obs[q]
+		if i < len(read) {
+			o = Read(o)
+		}
 		if q == g.FailQID {
 			return nil, cost, &explore.ObserveError{QID: q, Err: errors.New("fallada simulada")}
 		}

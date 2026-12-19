@@ -14,10 +14,10 @@ import (
 // The rules changed identity: the revision is part of the hashed table.
 func TestRulesRevision(t *testing.T) {
 	r := explore.RulesV1()
-	if r.Version != 1 || r.Revision != 2 || r.RelSatMul != 2 {
+	if r.Version != 1 || r.Revision != 3 || r.RelSatMul != 2 || r.WikisCap != 250 {
 		t.Fatalf("version %d revision %d RelSatMul %d", r.Version, r.Revision, r.RelSatMul)
 	}
-	if h := explore.RulesHash(); h != "72146f9407cbbd75c6e55d88361ba154c94b222b9f2b1d61a8bbdd77635e2cce" {
+	if h := explore.RulesHash(); h != "321328538efa7c083ed353b638fec92df827af96ba9bff8cad1397d9078bf3ba" {
 		t.Fatalf("RulesHash changed: %s", h)
 	}
 }
@@ -28,6 +28,7 @@ func TestRulesRevisionRejected(t *testing.T) {
 	for rev, hash := range []string{
 		"ad16ba7c05573b7f94dc9b633596eaeda0f3dff52e4cc9d551b175efa3810aa3",
 		"8f789a8bf96b742fdbe812e23a38dcb28ece3e15b182bfca21272bee80e4aae5",
+		"72146f9407cbbd75c6e55d88361ba154c94b222b9f2b1d61a8bbdd77635e2cce", // revision 2: before CTO33–CTO35
 	} {
 		tr, _ := drive(t, start(t, 1, anchorA), explore.Store{}, 1, 1)
 		tr.Engine.RulesHash = hash
@@ -52,6 +53,18 @@ func TestRulesRevisionRejected(t *testing.T) {
 		var re explore.RulesRevisionError
 		if _, err := explore.Replay(tr, nil); !errors.As(err, &re) || re.Version != 2 || re.Revision != 0 || !strings.Contains(err.Error(), "CTO26") {
 			t.Fatalf("v2 revision 0 journal: %v", err)
+		}
+	}
+	// CTO33–CTO35: the v2 and v2-control tables of encàrrec 08 sat on v1 revision 2.
+	for _, hash := range []string{
+		"194a39e3a8d56f270f768ec9004388870c387e6eee6c0918d6116c144054f489",
+		"11f05707b6a77bfa63066a568bb6cd89ca85beb963837e883c286f632eb4f109",
+	} {
+		tr, _ := drive(t, startWith(t, explore.RulesHashV2(), 1, anchorA), explore.Store{}, 1, 1)
+		tr.Engine.RulesHash = hash
+		var re explore.RulesRevisionError
+		if _, err := explore.Replay(tr, nil); !errors.As(err, &re) || re.Version != 2 || re.Revision != 1 || !strings.Contains(err.Error(), "revision 3") {
+			t.Fatalf("v2 revision 1 journal: %v", err)
 		}
 	}
 	if r := explore.RulesV2(); r.Experiencia.Revision != 1 || explore.RulesV2Control().Experiencia.Revision != 1 {

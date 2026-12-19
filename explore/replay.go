@@ -31,6 +31,12 @@ func nothingReasons() []string {
 	return []string{ReasonSteps, ReasonBacks, ReasonBudget, ReasonNoCands}
 }
 
+// Births of a Xen, recorded in the header (CTO39).
+const (
+	BirthLab  = "laboratori" // born with xen-run neix: DNA drawn at random by the program
+	BirthLife = "life"       // born from an external Life v1 (xen-run new)
+)
+
 // Create starts an empty trajectory with rules v1, without anchors yet. The
 // seed is recorded as given.
 func Create(xenID string, seed uint64, dna []int) (Trajectory, error) {
@@ -38,14 +44,19 @@ func Create(xenID string, seed uint64, dna []int) (Trajectory, error) {
 }
 
 // CreateWith starts an empty trajectory with the rule table named by
-// rulesHash (v1, v2 or v2-control).
+// rulesHash (v1, v2 or v2-control), born from a Life (BirthLife).
 func CreateWith(xenID string, seed uint64, dna []int, rulesHash string) (Trajectory, error) {
+	return CreateBorn(xenID, seed, dna, rulesHash, BirthLife)
+}
+
+// CreateBorn is CreateWith with the birth recorded in the header.
+func CreateBorn(xenID string, seed uint64, dna []int, rulesHash, birth string) (Trajectory, error) {
 	r, engine, ok := RulesByHash(rulesHash)
 	if !ok {
 		return Trajectory{}, invalid("unknown rules hash")
 	}
 	t := Trajectory{
-		Version: 1, XenID: xenID, DNA: slices.Clone(dna), Seed: seed,
+		Version: 1, XenID: xenID, Birth: birth, DNA: slices.Clone(dna), Seed: seed,
 		Engine:  Engine{Version: engine, RulesHash: rulesHash, Langs: slices.Clone(r.Langs)},
 		Anchors: []Anchor{}, Events: []Event{},
 	}
@@ -139,7 +150,7 @@ func Parse(raw []byte, store Store) (Trajectory, State, error) {
 // store is given, from the observations the events reference. It is pure.
 func Replay(t Trajectory, store Store) (State, error) {
 	r := v1()
-	if t.Version != 1 || !uuidRe.MatchString(t.XenID) || len(t.DNA) != Traits {
+	if t.Version != 1 || !uuidRe.MatchString(t.XenID) || (t.Birth != BirthLab && t.Birth != BirthLife) || len(t.DNA) != Traits {
 		return State{}, invalid("header")
 	}
 	for _, v := range t.DNA {
@@ -170,6 +181,7 @@ func Replay(t Trajectory, store Store) (State, error) {
 		XenID: t.XenID, DNA: slices.Clone(t.DNA), Seed: t.Seed, Langs: slices.Clone(t.Engine.Langs),
 		Visited: map[string]bool{}, Dead: map[string]bool{}, Known: map[string]Observation{},
 		Next: 1, Complete: store != nil, anchors: slices.Clone(t.Anchors), history: map[int][2]int{},
+		pref: map[string]int{}, findGroup: map[int]string{},
 	}
 	if e := rules.Experiencia; e != nil && e.Enabled {
 		s.exp = e
@@ -186,7 +198,10 @@ func Replay(t Trajectory, store Store) (State, error) {
 				if !ok || ObsHash(o) != h || ValidateObservation(o, s.Langs) != nil {
 					return State{}, invalid("observation " + h + " missing or altered")
 				}
-				s.Known[o.QID] = o
+				// The expansion of an entity replaces its read, never the reverse (CTO33).
+				if !s.Known[o.QID].Expanded || o.Expanded {
+					s.Known[o.QID] = o
+				}
 			}
 		}
 		if err := apply(&s, e); err != nil {
@@ -245,10 +260,62 @@ func openCycle(s *State, day, cycle, budget int) error {
 	if s.nextAnchor < len(s.anchors) && s.anchors[s.nextAnchor].Seq <= s.Next {
 		return invalid("an anchor was skipped")
 	}
+	if s.CycleDay > 0 && day > s.CycleDay {
+		forget(s)
+	}
 	s.Open, s.Day, s.Cycle, s.LastDay, s.LastCycle, s.CycleDay = true, day, cycle, day, cycle, day
 	s.Budget, s.Used, s.Steps, s.Backs, s.Pending, s.PendingReq = budget, 0, 0, 0, nil, nil
 	s.Unchosen, s.Stepped, s.fresh = map[string]Score{}, map[string]bool{}, true
 	return nil
+}
+
+// prefer applies a feedback to the group of its troballa (CTO35):
+// segueix +250, guarda +125, per_aqui_no −250 and ja_ho_sabia nothing, within ±1000.
+func prefer(s *State, e Event) {
+	r := v1()
+	delta := map[string]int{"segueix": r.PrefFollow, "guarda": r.PrefKeep, "per_aqui_no": r.PrefNot}[e.Answer]
+	g := s.findGroup[e.Ref]
+	if delta == 0 || g == "" {
+		return
+	}
+	if s.pref == nil {
+		s.pref = map[string]int{}
+	}
+	s.pref[g] = max(-r.PrefMax, min(r.PrefMax, s.pref[g]+delta))
+	if s.pref[g] == 0 {
+		delete(s.pref, g)
+	}
+}
+
+// Feedback builds the answer of the person to troballa ref (CTO35), checked
+// against the state.
+func Feedback(s State, day, ref int, answer string) (Event, error) {
+	e := Event{Seq: s.Next, Day: day, Kind: KindFeedback, Answer: answer, Ref: ref}
+	c := s.clone()
+	if err := apply(&c, e); err != nil {
+		return Event{}, err
+	}
+	return e, nil
+}
+
+// Preference returns the preference of each relation group, in thousandths of
+// PrefMax (CTO35). Groups at 0 are left out.
+func (s State) Preference() map[string]int { return maps.Clone(s.pref) }
+
+// forget brings every group PrefOblit·Oblit closer to 0: once, in the first
+// cycle of a new day (CTO35).
+func forget(s *State) {
+	step := v1().PrefOblit * s.Params().Oblit
+	for g, v := range s.pref {
+		switch {
+		case v > step:
+			s.pref[g] = v - step
+		case v < -step:
+			s.pref[g] = v + step
+		default:
+			delete(s.pref, g)
+		}
+	}
 }
 
 func closeCycle(s *State) {
@@ -320,6 +387,9 @@ func apply(s *State, e Event) error {
 		if checkScore(p, e.Score, prop.Weight) != nil || e.Score.Total < p.StepMin {
 			return invalid("pas score")
 		}
+		if e.Score.Pref != s.pref[prop.Group]*Scale/r.PrefMax {
+			return invalid("pas preference")
+		}
 		s.Path = append(s.Path, PathStep{QID: e.To, Via: e.Via, Seq: e.Seq})
 		s.Visited[e.To], s.Stepped[e.To] = true, true
 		if s.Steps++; s.Steps > p.StepsMax {
@@ -349,6 +419,8 @@ func apply(s *State, e Event) error {
 		}
 		s.Findings = append(s.Findings, e.Seq)
 		s.found = append(s.found, e.To)
+		via, _ := r.property(top.Via)
+		s.findGroup[e.Seq] = via.Group
 		closeCycle(s)
 	case KindNothing:
 		if !slices.Contains(nothingReasons(), e.Reason) || e.From != "" || e.Via != "" || e.Dir != 0 || e.Path != nil || e.Cands != 0 || e.Ties != 0 ||
@@ -372,6 +444,7 @@ func apply(s *State, e Event) error {
 		if !slices.Contains(answers(), e.Answer) || !slices.Contains(s.Findings, e.Ref) || !bare || e.Path != nil || e.Reason != "" || e.Err != "" || e.Obs != nil {
 			return invalid("feedback")
 		}
+		prefer(s, e)
 	case KindPause, KindResume:
 		if !bare || !none || e.Obs != nil || s.Paused != (e.Kind == KindResume) {
 			return invalid("pausa or represa out of order")
@@ -475,5 +548,6 @@ func (s State) clone() State {
 	c.Visited, c.Dead, c.Known = maps.Clone(s.Visited), maps.Clone(s.Dead), maps.Clone(s.Known)
 	c.Unchosen, c.Stepped = maps.Clone(s.Unchosen), maps.Clone(s.Stepped)
 	c.history, c.expect = maps.Clone(s.history), slices.Clone(s.expect)
+	c.pref, c.findGroup = maps.Clone(s.pref), maps.Clone(s.findGroup)
 	return c
 }

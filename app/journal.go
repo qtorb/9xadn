@@ -22,6 +22,8 @@ var (
 	ErrNoCycle       = errors.New("no closed cycle with that number")
 	ErrNotActivable  = errors.New("the experience can only be activated once, on a v2-control Xen")
 	ErrUnknownRules  = errors.New("unknown rules")
+	ErrNoFinding     = errors.New("no troballa with that seq")
+	ErrBadAnswer     = errors.New("the answer must be segueix, guarda, per_aqui_no or ja_ho_sabia")
 )
 
 // CrearXen creates the trajectory of a Xen from its Life v1. It reads only the
@@ -134,6 +136,37 @@ func RestaurarExperiencia(j explore.Journal, c explore.Clock, xenID string, n in
 		return ErrNoCycle
 	}
 	e, err := explore.Restore(s, c.Today(), n)
+	if err != nil {
+		return err
+	}
+	_, err = j.Append(xenID, version, nil, []explore.Event{e}, nil)
+	return err
+}
+
+// Respondre appends the answer of the person to troballa ref (CTO35):
+// segueix, guarda, per_aqui_no or ja_ho_sabia. From now on the relation group
+// of the pas that reached it weighs more or less in the score.
+func Respondre(j explore.Journal, c explore.Clock, xenID string, ref int, answer string) (err error) {
+	if !slices.Contains([]string{"segueix", "guarda", "per_aqui_no", "ja_ho_sabia"}, answer) {
+		return ErrBadAnswer
+	}
+	unlock, err := j.Lock(xenID)
+	if err != nil {
+		return err
+	}
+	defer release(unlock, &err)
+	t, store, version, err := j.Load(xenID)
+	if err != nil {
+		return err
+	}
+	s, err := explore.Replay(t, store)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(s.Findings, ref) {
+		return ErrNoFinding
+	}
+	e, err := explore.Feedback(s, c.Today(), ref, answer)
 	if err != nil {
 		return err
 	}
@@ -323,18 +356,23 @@ func sameEvent(a, b explore.Event) bool {
 // font_fallida when the cycle reaches the call that failed. Anything else is a
 // font_fallida that will not match the journal.
 type stored struct {
-	obs   map[string]explore.Observation // QID → observation delivered in this cycle
+	obs   map[string]explore.Observation // QID → observation read in this cycle
+	exp   map[string]explore.Observation // QID → observation expanded in this cycle
 	costs []int                          // Req of the events, in order
 	call  int
 	fail  *explore.Event
 }
 
 func newStored(recorded []explore.Event, store explore.Store) *stored {
-	st := &stored{obs: map[string]explore.Observation{}}
+	st := &stored{obs: map[string]explore.Observation{}, exp: map[string]explore.Observation{}}
 	for _, e := range recorded {
 		for _, h := range e.Obs {
 			o := store[h]
-			st.obs[o.QID] = o
+			if o.Expanded {
+				st.exp[o.QID] = o
+			} else {
+				st.obs[o.QID] = o
+			}
 		}
 		st.costs = append(st.costs, e.Req...)
 	}
@@ -349,7 +387,8 @@ func newStored(recorded []explore.Event, store explore.Store) *stored {
 	return st
 }
 
-func (st *stored) observe(_ context.Context, ask, _ []string) ([]explore.Observation, int, string, string) {
+func (st *stored) observe(_ context.Context, req explore.Request, _ []string) ([]explore.Observation, int, string, string) {
+	ask := req.QIDs()
 	if st.call >= len(st.costs) {
 		if st.fail != nil && slices.Contains(ask, st.fail.To) {
 			return nil, 0, st.fail.To, st.fail.Err
@@ -357,8 +396,12 @@ func (st *stored) observe(_ context.Context, ask, _ []string) ([]explore.Observa
 		return nil, 0, ask[0], "verificació: crida que el diari no registra"
 	}
 	out := make([]explore.Observation, 0, len(ask))
-	for _, q := range ask {
-		o, ok := st.obs[q]
+	for i, q := range ask {
+		from := st.obs
+		if req.Expand != "" && i == len(ask)-1 {
+			from = st.exp
+		}
+		o, ok := from[q]
 		if !ok {
 			return nil, 0, q, "verificació: observació no desada"
 		}

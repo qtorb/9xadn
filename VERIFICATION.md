@@ -226,3 +226,60 @@ Regles v2, revisió 1 (CTO26): v2 `194a39e3…f489` i v2-control `11f05707…f10
 - passed / failed · desenvolupament, `twins-v2`: F2, F3 (0,453 contra 0,823; B > A en 30), F4 i F7 passen. **F5b failed:** 12 finestres, 0 violacions i 12 de 30 llavors amb una finestra. No s'ha ajustat res.
 - blocked · `govulncheck ./...` en local: corre al CI.
 - not_run · dades reals (`wd-sample-v1`), Windows i macOS, xarxa.
+
+## Wikidata real, preferència per grup i mostra gravada · encàrrec 09 (B4: CTO33–CTO36) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Regles noves (una sola revisió): v1 revisió 3 `32132853…bf3ba`, v2 `d80382a8…ce561` i v2-control `87a69ead…4c9c6`. Tots els hashos anteriors donen `RulesRevisionError`. Cap petició a Wikidata des d'aquest entorn: l'adaptador es prova amb un servidor fals local. El detall és a [docs/builder/10_wikidata_b4.md](docs/builder/10_wikidata_b4.md).
+
+- passed · G1 · `go vet ./...`, `GOOS=js GOARCH=wasm go vet ./...` i `go test -short ./...`. Cap dependència nova.
+- passed · G1 · job `verify` en local: `go test -race -skip '^TestTwins$' ./...` en 3 min 37 s (límit de 12 minuts). `lab/graph` triga 188 s, i `TestAdaptation`, 10 s.
+- passed · G1 · job `lab` en local: `go test -count=1 ./lab/graph` sense `-race` en 527 s (límit de 25 minuts). `TestTwins` triga 502 s.
+- passed · G1 · job `lab` al CI: en una execució de la PR 54, `TestTwins` va passar dels 10 minuts que `go test` dona per defecte, i el job va fallar per temps (`panic: test timed out after 10m0s`). El job té un límit de 25 minuts, però la línia `go test` no tenia `-timeout`. Ara porta `-timeout 22m`. No s'ha tocat cap prova.
+- passed · G2 · v4 (validació), T i R5 amb v1, v2 i v2-control: T 30 de 30 (troballes 30, relació 30, diversitat no inferior 30, guanya les tres 3) i R5 30 de 30. Igual que la PR 42.
+- passed · G2 · `twins-v3`: E1 30 de 30 idèntics; E2 0,348 contra 0,638, menor en 30 i obertura B > A en 30; E3 5.498 de 5.498; E4 34 finestres, 0 violacions, 27 de 30; E6 en verd. F2, F3, F4, F5 i F7 passed. Xifra per xifra igual que la PR 42.
+- passed · G2 · el diari de referència v1 (`v1-b2`), regenerat amb la revisió 3 (BUILDER100), es reprodueix byte a byte (`TestV1Unchanged`).
+- passed · G3 · `TestCallMax`: el client refusa la petició número `CallMax + 1` d'una crida. `app.Cicle` no passa mai de 60 peticions per cicle. En una gravació amb un Wikidata fals, el màxim per cicle és 32.
+- blocked · G3 · màxim de peticions per cicle en la gravació real: el dona `xen-record` al VPS.
+- passed · G4 · `TestPreferenceInShow`: `Pref` surt al desglossament de `show` (-15 dos dies després d'un `per_aqui_no`), i `verify` passa.
+- passed · G4 · `TestPreferenceFromFeedback` i `TestPreferenceArithmetic`: +250, +125, −250 i 0, límit ±1000, oblit de `25·Oblit` en el primer cicle de cada dia nou, i `Replay` rebutja un `Pref` manipulat.
+- failed (informatiu) · G4 · adaptació al v4 (`TestAdaptation`): després d'un `per_aqui_no`, el grup es tria menys en **20 de 30** llavors. No s'exigeix el 25 de 30 (fila G4-info del registre, PR 55). Cap llavor sense troballa en 7 cicles. Sense feedback, tots els `Pref` són 0. No s'ha ajustat res. Per decisió d'Albert (19/12/2026, per recomanació del CTO a la PR 53), el criteri és informatiu, com l'A9, i la regla no es toca.
+- passed · G5 · `TestAllowed`, `TestNoOtherHost` (també per redirecció) i `TestHeaders` (`User-Agent: 9xADN-Xen/0.1 (https://qtorb.com)`, gzip, `maxlag=5`). `TestRetryAfter` i `TestGap`: una crida dins d'un `Retry-After` falla sense enviar res, i hi ha ≥ 1 s entre peticions.
+- passed · G5 · `TestArchitecture`: només `adapter/wikidata` i `cmd/xen-record` importen `net`. `cmd/xen-run`, `cmd/xen-lab-graph`, `lab/graph` i `adapter/record` no hi arriben.
+- passed · CTO36 (eina) · `TestRecordAndServe`, `TestLeftOutIsStable` i `TestRealT`: la mostra servida dona el mateix T que la gravació, crida per crida, sense cap petició. `TestRecord` i `TestLabelMismatch` (`xen-record`): sostre de 3.000, només `www.wikidata.org`, i para sense gravar res si una etiqueta no coincideix. `TestSample` (`xen-lab-graph --sample`).
+- blocked · G6 · CTO36 sobre `wd-sample-v1`: falta que Albert la gravi al VPS (doc del Builder, secció 4).
+- not_run · Windows i macOS, xarxa real.
+
+## Runner al VPS · encàrrec 10 (B5) · Linux x86_64, Go 1.26.12 · Wikidata FALS en memòria i fixture sintètica
+
+Es construeix sobre B4 (PR 53). Cap petició real ni cap instal·lació en un VPS. El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md).
+
+- passed · G1 · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...` en 3 min 21 s. Cap dependència nova.
+- passed · G7 · bloqueig orfe: un procés mort amb el bloqueig no atura el cicle de l'endemà, i ho diu l'informe (`TestOrphanDeadProcess`, `TestTickOrphanLock`). El bloqueig d'un procés viu és `busy`, i el d'un PID reutilitzat es trenca (`TestOrphanLiveProcess`). El d'una altra màquina no es toca (`TestOrphanOtherMachine`). Un bloqueig buit continua sent `busy` (`TestLock`).
+- passed · G7 · `tick` dues vegades el mateix dia: el segon no fa cap petició ni reescriu l'informe. Un dia sense `tick` surt com a dia perdut, amb la data. Ni l'informe ni la sortida porten el text de l'àncora o cap etiqueta. `verify` passa (`TestTick`).
+- passed · G7 · criteri 4 de l'sprint: amb la xarxa tallada a mig cicle, el cicle tanca amb `font_fallida`, i el de l'endemà va bé (`TestNetworkCut`).
+- passed · `feedback`: amb el rellotge del sistema, `bad_answer`, `no_finding`, la resposta a `show` i `verify` (`TestFeedbackCommand`).
+- passed · G8 · CTO13: `TestFrozenVectors`. Els vectors són `explore/testdata/frozen/v2.json` (`ee3d772b…`, amb `Birth`, CTO39; abans `51974c90…`) amb les seves observacions (`c6317d0e…`), i `v2-control.json` (`6b40d5d5…`; abans `a9c2262e…`) amb les seves observacions (`93ef2d54…`). Es reprodueixen i es tornen a codificar byte a byte. Regenerar-los dona els mateixos bytes.
+- passed · `deploy/`: `systemd-analyze verify` (només avisa que falta el binari) i `systemd-analyze security --offline=true xen.service`: **1,1** (cal ≤ 2,0).
+- passed · `TestArchitecture`: `cmd/xen-run` arriba a `net` només a través d'`adapter/wikidata`.
+- not_run · `install.sh` i les unitats en un VPS real amb `systemd`: es fa el dia 6 (runbook §10).
+- not_run · Windows i macOS; fora de Linux, un bloqueig no es trenca mai.
+
+## Naixement de laboratori · CTO39 (PR pròpia després de la 54) · Linux x86_64, Go 1.26.12 · ADN sortejat en carpetes temporals
+
+El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7 (BUILDER117–128, aprovades per Albert el 19/12/2026).
+
+- passed · `Birth` és obligatori: `Replay` rebutja el valor buit i qualsevol valor que no sigui `laboratori` o `life`, i un diari sense el camp no es llegeix (`TestBirthRequired`).
+- passed · `neix`: l'ADN i els interessos són entre 0 i 100, l'`ID` és un UUID v4 i `Born` és el dia del rellotge (`TestNeixer`, `TestNeix` a `adapter/journal/files`). Dues execucions en carpetes diferents donen `ID` i ADN diferents (`TestNeix` a `cmd/xen-run`, cada execució en un procés).
+- passed · Cada valor entre 0 i 100 surt exactament de 2 dels 202 bytes acceptats, i els bytes de 202 a 255 es tornen a sortejar (`TestUniform101`).
+- passed · Una segona execució a la mateixa carpeta, o en una que ja té un Xen fet amb `new`, surt amb `exists` i no canvia res (`TestNeix`, `TestNeixAfterNew`).
+- passed · Si es talla a mitges, ja sigui en escriure `life.json`, en escriure `trajectory.json`, en reanomenar la carpeta o perquè falla la font aleatòria, no queda res escrit, i el `neix` següent funciona (`TestNeixCut`, `TestNeixerRandomFails`). Si el tall deixa `.neix`, el programa no l'esborra mai i es nega a continuar (`TestNeixLeftByCrash`).
+- passed · `core.Parse` llegeix el `life.json` escrit, que té el mateix `ID` i el mateix ADN que el diari, amb `Birth = laboratori`. El fitxer és 0600 i la carpeta, 0700 (`TestNeix`, `TestNeixer`).
+- passed · Cap opció deixa donar l'ADN, la llavor, el dia ni el Life: `--dna`, `--seed`, `--day`, `--life`, `--xen` i les altres opcions surten amb el codi 2 i no escriuen res. Sense `--name` o sense `--rules` també surt amb el codi 2 (`TestNeixOptions`).
+- passed · `new` posa `Birth = life`. `show` i `show --experiencia` mostren el naixement (`TestNewBirthLife`, `TestNeix`).
+- passed · Vectors CTO13 regenerats en el mateix commit: l'única diferència és `"Birth":"life"`. A `v1-b2.json` només s'hi ha afegit el camp, i `TestV1Unchanged` el reprodueix byte a byte.
+- passed · `go vet ./...`, el vet de wasm, `go test -race -skip '^TestTwins$' ./...`, el fuzz de `explore.Parse` (5 s) i `go test ./...` amb el Lab.
+- not_run · `neix` al VPS real: es fa el dia 6, al pas 6 del runbook.
+
+## Bloqueig sense finestra buida · BUILDER129 (revisió del CTO a la PR 54) · Linux x86_64, Go 1.26.12
+
+- passed · `TestLockNeverEmpty`: una mort entre l'escriptura del bloqueig i l'enllaç dur no deixa cap bloqueig ni cap fitxer temporal, i el cicle següent funciona. Un segon escriptor rep `busy` i no toca el bloqueig del primer. També passen `TestLock`, les proves del bloqueig orfe, `app` i `cmd/xen-run`, i `adapter/journal/files` amb `-race`.

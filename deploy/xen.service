@@ -1,0 +1,52 @@
+# 9xADN · servei del Xen (B5, encàrrec 10). Un cicle per execució: xen-run tick.
+# L'engega xen.timer cada dia a les 04:00 UTC. XEN_DATA i XEN_ID venen de
+# /etc/xen-run/xen-run.env; ReadWritePaths = XEN_DATA el posa install.sh en un
+# fitxer d'ampliació (xen.service.d/data.conf), perquè systemd no l'expandeix.
+[Unit]
+Description=9xADN Xen: cicle diari (xen-run tick)
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/01_vps_dia0.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=xen
+Group=xen
+EnvironmentFile=/etc/xen-run/xen-run.env
+ExecStart=/usr/local/bin/xen-run tick --data ${XEN_DATA} --xen ${XEN_ID}
+TimeoutStartSec=15min
+UMask=0077
+
+# Aïllament (doc 14 §4.3, doc 21 §1.5)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+# localhost queda obert: el DNS d'Ubuntu és systemd-resolved a 127.0.0.53.
+IPAddressDeny=link-local multicast

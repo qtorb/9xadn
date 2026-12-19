@@ -62,7 +62,7 @@ func forbidden(p string) bool {
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -87,14 +87,17 @@ func TestArchitecture(t *testing.T) {
 			// 4. cmd/… and lab/… compose; they are free.
 		}
 	}
-	// cmd/xen-run and the graph Lab contain no network code: no package they
-	// reach in the project imports net or net/… (encàrrec 02, C10; encàrrec 04).
+	// The graph Lab contains no network code: no package it reaches in the
+	// project imports net or net/… (encàrrec 04). cmd/xen-run reaches the
+	// network only through adapter/wikidata (B5, encàrrec 10; before it, C10
+	// of encàrrec 02 kept it without any).
 	for _, root := range []struct {
 		cmd  string
 		need []string
 	}{
-		{"cmd/xen-run", []string{"app", "adapter/fixture", "adapter/journal/files"}},
-		{"cmd/xen-lab-graph", []string{"lab/graph", "app", "adapter/fixture", "adapter/journal/memory"}},
+		{"cmd/xen-run", []string{"app", "adapter/fixture", "adapter/journal/files", "adapter/wikidata"}},
+		{"cmd/xen-lab-graph", []string{"lab/graph", "app", "adapter/fixture", "adapter/journal/memory", "adapter/record"}},
+		{"adapter/record", []string{"explore"}},
 	} {
 		seen := map[string]bool{}
 		var walk func(dir string)
@@ -103,6 +106,9 @@ func TestArchitecture(t *testing.T) {
 				return
 			}
 			seen[dir] = true
+			if dir == "adapter/wikidata" && root.cmd == "cmd/xen-run" {
+				return // its one door to the network, checked below
+			}
 			for _, p := range pkgs[dir] {
 				if own, internal := project(p); internal {
 					walk(own)
@@ -115,6 +121,16 @@ func TestArchitecture(t *testing.T) {
 		for _, need := range root.need {
 			if !seen[need] {
 				t.Errorf("%s does not compose %s: the closure check is not looking at it", root.cmd, need)
+			}
+		}
+	}
+	// The network is imported only by adapter/wikidata and by cmd/xen-record,
+	// the one command that records (encàrrec 09, CTO2): no other project
+	// package imports net or net/…, cmd/xen-run included.
+	for dir, list := range pkgs {
+		for _, p := range list {
+			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" {
+				t.Errorf("%s imports %s", dir, p)
 			}
 		}
 	}

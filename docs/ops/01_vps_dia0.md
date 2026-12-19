@@ -4,7 +4,7 @@
 
 Aplica el [doc 14](../tech/14_vps_desplegament.md) (passos 2–6 i 12) i els controls del VPS del Xen del [doc 21 §1.5](../tech/21_seguretat_per_disseny.md#15-vps-del-xen-ovhcloud-vps-2-estrasburg) (CTO32). No hi ha res que els contradigui; les diferències són a la [secció 11](#11-diferències-amb-el-doc-14-per-al-cto).
 
-**Resultat en acabar (unes 1–1,5 h):** només SSH obert i només amb clau; `root`, `ubuntu` i contrasenyes tancats; tallafoc, fail2ban, actualitzacions automàtiques i hora UTC; usuari `xen` sense permisos i carpeta `/var/lib/xen` (configurable); i una còpia diària que arriba sola al teu portàtil Windows. El Xen encara **no** s'instal·la: això és el dia 5, quan B5 sigui a `main` ([secció 10](#10-dia-5-installar-el-xen-pendent-de-b5)).
+**Resultat en acabar (unes 1–1,5 h):** només SSH obert i només amb clau; `root`, `ubuntu` i contrasenyes tancats; tallafoc, fail2ban, actualitzacions automàtiques i hora UTC; usuari `xen` sense permisos i carpeta `/var/lib/xen` (configurable); i una còpia diària que arriba sola al teu portàtil Windows. El Xen encara **no** s'instal·la: això és el dia 6, quan B4 i B5 siguin a `main` ([secció 10](#10-dia-6-installar-el-xen)).
 
 **Com llegir-lo:** els blocs `PowerShell` van al portàtil (PowerShell normal, no cal administrador si no ho diu). Els blocs `bash` van al VPS. Copia cada bloc sencer i comprova el resultat abans de passar al següent. On posa `IP_DEL_VPS`, posa-hi la IP del correu d'OVHcloud.
 
@@ -444,20 +444,40 @@ Són les portes que se salten tot l'anterior (doc 21: F7, A7, A8).
 
 ---
 
-## 10. Dia 5: instal·lar el Xen (PENDENT DE B5)
+## 10. Dia 6: instal·lar el Xen
 
-> **No executar encara.** Aquesta secció s'omple quan B5 (runner, `deploy/` i unitats `systemd`) sigui a `main`. La versió bona dels fitxers vindrà de `deploy/`, no d'aquí.
-
-Passos previstos (doc 14, passos 7–11):
+> **No executar fins que les PR 53 (B4) i 54 (B5) siguin a `main`.** Els fitxers bons són a `deploy/`. Detall: [doc del Builder 11 §4](../builder/11_runner_b5.md). Primer dia real: el dia 6, amb regles **v2** (fila DIA6-v2 del registre).
 
 1. Compilar `xen-run` per a Linux amd64 a partir d'una **etiqueta revisada** de `main`, i apuntar-se'n el SHA-256.
-2. `scp` al VPS i comprovar el SHA-256 abans d'instal·lar-lo: `sha256sum xen-run`, i `sudo install -m 0755 xen-run /usr/local/bin/xen-run`.
-3. Instal·lar el servei i el temporitzador de `deploy/`: `User=xen`, `--data ${XEN_DATA}` llegit d'`/etc/xen-run/xen-run.env`, `ReadWritePaths` igual que `XEN_DATA`, `Persistent=true`. Hora del cicle proposada: **04:00 UTC** (després del reinici de les 02:30 i abans del paquet de les 06:00).
-4. `systemd-analyze security xen.service` ≤ 2,0 (doc 21 §1.5).
-5. Comprovar que el `User-Agent` porta el contacte **https://qtorb.com** (CTO2) i que el programa rebutja qualsevol host que no sigui `www.wikidata.org` o `*.wikipedia.org`, **també per redirecció**.
-6. Crear el Xen i l'àncora (`xen-run new`, `xen-run anchor`) amb `sudo -u xen`.
-7. Primer cicle a mà, `xen-run show` i `xen-run verify`. Si tot és correcte, activar el temporitzador. **Aquí comença el dia 1 dels 7.**
-8. L'endemà, comprovar que `copia.log` diu `OK` i que el paquet ja porta el diari.
+2. Copiar al VPS el binari i la carpeta `deploy/` (`scp`).
+3. Instal·lar-ho amb `sudo sh deploy/install.sh ./xen-run <SHA-256>`. Si el SHA-256 no coincideix, no instal·la res. Fa servir `XEN_DATA` d'`/etc/xen-run/xen-run.env`, posa `ReadWritePaths` igual i **no** activa el temporitzador.
+4. Comprovar que `systemd-analyze security xen.service` dona ≤ 2,0 (`install.sh` ja ho ensenya).
+5. El `User-Agent` (https://qtorb.com) i la llista blanca de hosts els porta el programa (B4): no cal tocar res.
+6. Fer néixer el Xen (CTO39). L'ADN es sorteja sol, no es tria i no es torna a sortejar. Posa-hi el nom que vulguis:
+
+   ```bash
+   sudo -u xen xen-run neix --data /var/lib/xen --name "NOM" --rules v2
+   ```
+
+   Escriu l'identificador del Xen i l'ADN que li ha tocat. Si respon `exists` i a `/var/lib/xen` no hi ha cap Xen, vol dir que un `neix` anterior es va tallar abans d'acabar, i l'ADN no es va arribar a ensenyar. En aquest cas, esborra la carpeta `/var/lib/xen/.neix` (`sudo rm -r /var/lib/xen/.neix`) i torna-ho a fer. El `life.json` queda a `/var/lib/xen/<identificador>/` i viatja amb la còpia diària; el primer dia, desa'n també una còpia a part (per exemple, al gestor de contrasenyes). Afegeix `XEN_ID=<identificador>` a `/etc/xen-run/xen-run.env` (`sudo nano /etc/xen-run/xen-run.env`) i ancora la teva curiositat:
+
+   ```bash
+   sudo -u xen xen-run anchor --data /var/lib/xen --xen <identificador> --qid Q… --text "…"
+   ```
+
+7. Primer cicle a mà, **amb el servei** (així es prova també l'aïllament):
+
+   ```bash
+   sudo systemctl start xen.service
+   journalctl -u xen --no-pager | tail -n 30
+   sudo -u xen xen-run show --data /var/lib/xen --xen <identificador>
+   sudo -u xen xen-run verify --data /var/lib/xen --xen <identificador>
+   ```
+
+   Si tot és correcte, activa el temporitzador: `sudo systemctl enable --now xen.timer`. **Aquí comença el dia 1 dels 7.** Si surt `font_fallida` per la xarxa, el primer que cal mirar és l'aïllament del servei. Fes sempre servir `sudo -u xen`, mai `xen-run` com a `root`.
+8. L'endemà, comprova que `copia.log` diu `OK`. El paquet porta el diari i també `reports/` (l'informe de cada dia, només amb QID i xifres).
+
+Per respondre a una troballa: `sudo -u xen xen-run feedback --data /var/lib/xen --xen <identificador> --troballa <núm.> --resposta segueix|guarda|per_aqui_no|ja_ho_sabia`.
 
 ---
 

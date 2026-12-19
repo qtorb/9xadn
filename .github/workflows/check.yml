@@ -57,4 +57,5 @@ jobs:
           go-version: stable
           cache: false
       # Full Lab without -race (doc 19 §6.5): T, R5 and the twins protocol.
-      - run: go test -count=1 -v ./lab/graph
+      # -timeout: the default of go test (10 min) is below TestTwins on a slow runner; the job limit (25 min) is the real one.
+      - run: go test -count=1 -timeout 22m -v ./lab/graph

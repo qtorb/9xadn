@@ -3,7 +3,8 @@
 //
 //	<dir>/<XenID>/trajectory.json   canonical JSON of the trajectory
 //	<dir>/<XenID>/obs/<sha256>.json one observation per file, named by its hash
-//	<dir>/<XenID>/lock              exists while a writer holds the Xen
+//	<dir>/<XenID>/life.json         only for a Xen born with Neix (CTO39): its Life v1
+//	<dir>/<XenID>/lock              exists while a writer holds the Xen: PID, machine and process start
 //
 // Every file is written atomically (temporary file, fsync, rename, fsync of
 // the folder), folders are 0700 and files 0600. All access goes through an
@@ -14,6 +15,9 @@ package files
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -28,6 +32,8 @@ const (
 	trajectoryFile = "trajectory.json"
 	obsDir         = "obs"
 	lockFile       = "lock"
+	lifeFile       = "life.json"
+	nurseryDir     = ".neix"
 	tmpSuffix      = ".tmp"
 	dirPerm        = 0o700
 	filePerm       = 0o600
@@ -45,12 +51,18 @@ var ErrDamaged = errors.New("journal files: damaged entry")
 type Journal struct {
 	root *os.Root
 
-	mu   sync.Mutex
-	held map[string]bool // Xens whose lock this instance holds
+	mu     sync.Mutex
+	held   map[string]bool  // Xens whose lock this instance holds
+	broken map[string]Owner // orphan locks this instance broke, by Xen
+	procs  procs
 
 	// beforeRename, when set by tests, runs between writing a temporary
 	// file and renaming it; an error simulates a crash at that point.
 	beforeRename func(name string) error
+
+	// beforeLink, when set by tests, runs between writing the temporary lock
+	// and linking it; an error simulates a crash at that point.
+	beforeLink func() error
 }
 
 // Open uses dir as the data folder, creating it with 0700 if needed. dir
@@ -66,7 +78,7 @@ func Open(dir string) (*Journal, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Journal{root: root, held: map[string]bool{}}, nil
+	return &Journal{root: root, held: map[string]bool{}, broken: map[string]Owner{}, procs: system{}}, nil
 }
 
 // Close releases the folder.
@@ -79,10 +91,14 @@ func xenDir(xenID string) (string, error) {
 	return xenID, nil
 }
 
-// Lock implements explore.Journal with a file created with O_EXCL. A lock left
-// by a process that died is never broken automatically (BUILDER30): the
-// writes are atomic, so the journal is consistent, and the person removes the
-// file after checking that no xen-run is running.
+// Lock implements explore.Journal with a file created with O_EXCL, which
+// holds the Owner of the lock. A lock found in place is broken only when it is
+// an orphan (BUILDER30, doc 14 §4.1): it was taken on this machine and its
+// process no longer exists, or its PID now belongs to a process that started
+// at another time. It is never broken because it is old, nor when it comes
+// from another machine, cannot be read, or the process table cannot tell (not
+// Linux): then the result is ErrBusy and the person removes the file after
+// checking that no xen-run is running. Broken reports a broken lock.
 func (j *Journal) Lock(xenID string) (func() error, error) {
 	dir, err := xenDir(xenID)
 	if err != nil {
@@ -95,15 +111,27 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 		return nil, explore.ErrNoXen
 	}
 	name := path.Join(dir, lockFile)
-	f, err := j.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+	content, _ := json.Marshal(j.procs.self())
+	err = j.place(dir, name, content)
 	if errors.Is(err, fs.ErrExist) {
-		return nil, explore.ErrBusy
+		old, ok := j.orphan(name)
+		if !ok {
+			return nil, explore.ErrBusy
+		}
+		if err := j.root.Remove(name); err != nil {
+			return nil, explore.ErrBusy
+		}
+		err = j.place(dir, name, content)
+		if errors.Is(err, fs.ErrExist) {
+			return nil, explore.ErrBusy // another writer was quicker
+		}
+		if err == nil {
+			j.mu.Lock()
+			j.broken[xenID] = old
+			j.mu.Unlock()
+		}
 	}
 	if err != nil {
-		return nil, err
-	}
-	if err := f.Close(); err != nil {
-		_ = j.root.Remove(name)
 		return nil, err
 	}
 	j.mu.Lock()
@@ -115,6 +143,86 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 		j.mu.Unlock()
 		return j.root.Remove(name)
 	}, nil
+}
+
+// place puts a complete lock at name: the content goes first to a temporary
+// file with a random name, which is then hard-linked to name. The link fails
+// with fs.ErrExist if name exists, as O_EXCL would, and the lock never exists
+// empty: a process that dies before the link leaves no lock, only a small
+// temporary file that nothing reads (review of the CTO, PR 54).
+func (j *Journal) place(dir, name string, content []byte) (err error) {
+	var r [8]byte
+	if _, err := rand.Read(r[:]); err != nil {
+		return err
+	}
+	tmp := path.Join(dir, lockFile+"."+hex.EncodeToString(r[:])+tmpSuffix)
+	f, err := j.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = j.root.Remove(tmp) }() // once linked, the lock keeps its own name
+	if _, err := f.Write(content); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if j.beforeLink != nil {
+		if err := j.beforeLink(); err != nil {
+			return err
+		}
+	}
+	return j.root.Link(tmp, name)
+}
+
+// Owner is the process that took a lock.
+type Owner struct {
+	PID   int
+	Host  string
+	Start uint64 // start time of the process, in clock ticks since boot (Linux); 0 unknown
+}
+
+// Broken returns the owner of the orphan lock this instance broke for xenID, if any.
+func (j *Journal) Broken(xenID string) (Owner, bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	o, ok := j.broken[xenID]
+	return o, ok
+}
+
+// orphan reads the lock in place and says whether it may be broken.
+func (j *Journal) orphan(name string) (Owner, bool) {
+	fi, err := j.root.Lstat(name)
+	if err != nil || !fi.Mode().IsRegular() || fi.Size() > 512 {
+		return Owner{}, false
+	}
+	raw, err := j.root.ReadFile(name)
+	if err != nil {
+		return Owner{}, false
+	}
+	var o Owner
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if d.Decode(&o) != nil || o.PID <= 0 || o.Host == "" || o.Start == 0 {
+		return Owner{}, false // an empty or unknown lock is never broken
+	}
+	me := j.procs.self()
+	if me.Host == "" || o.Host != me.Host {
+		return Owner{}, false // another machine: never touched
+	}
+	start, state := j.procs.start(o.PID)
+	switch {
+	case state == procGone:
+		return o, true
+	case state == procRunning && start != o.Start:
+		return o, true // the PID was reused
+	}
+	return Owner{}, false
 }
 
 // own takes the lock unless this instance already holds it.
@@ -193,6 +301,95 @@ func (j *Journal) Create(t explore.Trajectory) (v string, err error) {
 		return "", err
 	}
 	return explore.Version(t)
+}
+
+// ErrNotEmpty means Neix found a Xen, or a birth left by a crash, in the data
+// folder: a Xen is born only once there (CTO39, MARCA3).
+var ErrNotEmpty = errors.New("journal files: the data folder already has a Xen")
+
+// Neix stores a Xen born in the laboratory (CTO39): its Life v1, as life.json,
+// and its new trajectory, all at once. Both are written in a hidden folder
+// (.neix), created with O_EXCL, which is then renamed to <XenID>. If anything
+// fails before the rename the folder is removed and nothing is left; a crash
+// can leave .neix behind, and then Neix refuses until the person removes it.
+// It refuses with ErrNotEmpty when the data folder already has any Xen.
+func (j *Journal) Neix(t explore.Trajectory, life []byte) (v string, err error) {
+	dir, err := xenDir(t.XenID)
+	if err != nil {
+		return "", err
+	}
+	if len(t.Events) != 0 || len(t.Anchors) != 0 {
+		return "", errors.New("journal files: a new trajectory has no events")
+	}
+	if _, err := explore.Replay(t, explore.Store{}); err != nil {
+		return "", err
+	}
+	raw, err := explore.Encode(t)
+	if err != nil {
+		return "", err
+	}
+	if err := j.root.Mkdir(nurseryDir, dirPerm); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return "", ErrNotEmpty
+		}
+		return "", err
+	}
+	defer func() {
+		if err != nil {
+			_ = j.root.RemoveAll(nurseryDir)
+		}
+	}()
+	if found, err := j.hasXen(); err != nil || found {
+		return "", cmpErr(err, ErrNotEmpty)
+	}
+	if err := j.root.Mkdir(path.Join(nurseryDir, obsDir), dirPerm); err != nil {
+		return "", err
+	}
+	if err := j.write(nurseryDir, lifeFile, life); err != nil {
+		return "", err
+	}
+	if err := j.write(nurseryDir, trajectoryFile, raw); err != nil {
+		return "", err
+	}
+	if j.beforeRename != nil {
+		if err := j.beforeRename(dir); err != nil {
+			return "", err
+		}
+	}
+	if err := j.root.Rename(nurseryDir, dir); err != nil {
+		return "", err
+	}
+	if err := j.syncDir("."); err != nil {
+		return "", err
+	}
+	return explore.Version(t)
+}
+
+// hasXen reports whether the data folder holds a Xen folder (named by a
+// XenID), complete or not.
+func (j *Journal) hasXen() (bool, error) {
+	d, err := j.root.Open(".")
+	if err != nil {
+		return false, err
+	}
+	defer d.Close()
+	names, err := d.Readdirnames(-1)
+	if err != nil {
+		return false, err
+	}
+	for _, n := range names {
+		if explore.ValidXenID(n) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func cmpErr(err, otherwise error) error {
+	if err != nil {
+		return err
+	}
+	return otherwise
 }
 
 func release(unlock func() error, err *error) {

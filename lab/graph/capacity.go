@@ -62,7 +62,7 @@ func Capacity(ctx context.Context, d *fixture.Data, anchors []string) (CapacityR
 	passes := func(o explore.Observation) bool { // the engine's gate and prefilter
 		label := slices.ContainsFunc(r.Langs, func(l string) bool { return o.Label[l] != "" })
 		banned := slices.ContainsFunc(o.Classes, func(c string) bool { return slices.Contains(r.Banned, c) })
-		return label && !banned && o.InDegree <= r.CapGrau && !slices.Contains(r.Hubs, o.QID) && !slices.Contains(r.Banned, o.QID)
+		return label && !banned && o.Wikis <= r.WikisCap && !slices.Contains(r.Hubs, o.QID) && !slices.Contains(r.Banned, o.QID)
 	}
 	for _, q := range d.Nodes() {
 		if isClass[q] {

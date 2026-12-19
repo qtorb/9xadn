@@ -91,15 +91,15 @@ type cutter struct {
 	cancel context.CancelFunc
 }
 
-func (c *cutter) Observe(cx context.Context, q []string) ([]explore.Observation, int, error) {
+func (c *cutter) Observe(cx context.Context, read []string, expand string) ([]explore.Observation, int, error) {
 	c.calls++
 	if c.calls == c.at {
 		c.cancel()
 		if c.pass {
-			return c.g.Observe(context.Background(), q)
+			return c.g.Observe(context.Background(), read, expand)
 		}
 	}
-	return c.g.Observe(cx, q)
+	return c.g.Observe(cx, read, expand)
 }
 
 // C3

@@ -96,6 +96,9 @@ type Config struct {
 	Budget      int
 	Purpose     string // PurposeValidation or PurposeDevelopment (default)
 	Rules       string // RulesHash: v1 (empty), v2 or v2-control (F6)
+
+	Source explore.Graph // CTO36: a recorded sample in place of Data
+	OnlyT  bool          // CTO36: run T and leave R5 out
 }
 
 // DivMargin is the non-inferiority margin of the diversity in T (CTO24): one
@@ -155,6 +158,7 @@ type TResult struct {
 	Curve                               []Point // distance to the anchor: engine, random
 	PerCycle                            []CycleFinds
 	DivLeftOut                          int // anchor × seed pairs left out of the diversity (k < DivMinK)
+	MaxRequests                         int // G3: most requests the engine declared in one cycle
 }
 
 // R5Row is one pair of experiment R5.
@@ -196,7 +200,7 @@ const controlOffset = 1000
 // Experiments runs T and R5. Every engine trajectory is verified (L3). A
 // criterion that fails is reported as failed; nothing is tuned.
 func Experiments(ctx context.Context, cfg Config) (Results, error) {
-	if cfg.Data == nil || len(cfg.Anchors) == 0 || cfg.Seeds < 1 || cfg.Cycles < 1 || cfg.Budget < 1 {
+	if (cfg.Data == nil) == (cfg.Source == nil) || len(cfg.Anchors) == 0 || cfg.Seeds < 1 || cfg.Cycles < 1 || cfg.Budget < 1 {
 		return Results{}, errors.New("lab: invalid config")
 	}
 	r := explore.RulesV1()
@@ -212,7 +216,11 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 		T: TResult{Need: need}, R5: R5Result{Need: need},
 	}
 	spec := func(dna [explore.Traits]int, seed uint64, anchor string) Spec {
-		return Spec{Rules: hash, DNA: dna[:], Seed: seed, Worlds: []World{{From: 1, Data: cfg.Data}}, Anchors: []AnchorAt{{From: 1, QID: anchor}}, Cycles: cfg.Cycles, Budget: cfg.Budget}
+		s := Spec{Rules: hash, DNA: dna[:], Seed: seed, Anchors: []AnchorAt{{From: 1, QID: anchor}}, Cycles: cfg.Cycles, Budget: cfg.Budget, Source: cfg.Source}
+		if cfg.Source == nil {
+			s.Worlds = []World{{From: 1, Data: cfg.Data}}
+		}
+		return s
 	}
 	engine := func(s Spec) ([]CycleRec, error) {
 		t, store, err := Run(ctx, s)
@@ -223,7 +231,11 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 			return nil, err
 		}
 		res.Verified++
-		return EngineCycles(t, store)
+		recs, err := EngineCycles(t, store)
+		for _, c := range recs {
+			res.T.MaxRequests = max(res.T.MaxRequests, c.Requests)
+		}
+		return recs, err
 	}
 
 	var eDist, rDist [][]int
@@ -295,6 +307,9 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 		return meanAt(rDist, step)
 	}, 2, maxLen(eDist, rDist))
 
+	if cfg.OnlyT {
+		return res, nil
+	}
 	var ab, aa, bb [][]map[string]bool
 	for seed := uint64(1); seed <= uint64(cfg.Seeds); seed++ {
 		row := R5Row{Seed: seed}

@@ -1,0 +1,11 @@
+# 9xADN · robots.txt
+# MARCA5 (aprovada 19/12/2026): pagines publiques obertes a cercadors i a robots d'IA,
+# tambe els d'entrenament. /app/ i /i/ tancats.
+# Un sol grup "*" a proposit: si afegim un grup per a un robot concret (GPTBot, ClaudeBot...),
+# aquell robot deixa de llegir el grup "*" i perd els Disallow. Per tancar-ne un, copia'n les linies.
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /i/
+
+Sitemap: https://9xadn.com/sitemap.xml

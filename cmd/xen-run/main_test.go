@@ -252,7 +252,7 @@ func TestShow(t *testing.T) {
 		must(t, inproc("cycle", "--data", dir, "--xen", xen, "--day", fmt.Sprint(day), "--fixture", fixturePth))
 	}
 	out := must(t, inproc("show", "--data", dir, "--xen", xen))
-	for _, want := range []string{" pas ", " via P", " = ", "pressupost 60", "dades sintètiques"} {
+	for _, want := range []string{" pas ", " via P", " = ", "pressupost 60"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("show lacks %q", want)
 		}
