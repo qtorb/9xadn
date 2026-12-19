@@ -86,6 +86,16 @@ He fet dos experiments locals sobre la branca de la PR 27, que no he pujat:
 
 **Si un criteri falla, no s'ajusta res**, com a l'encàrrec 04. El resultat queda escrit com a `failed` i decideix el CTO.
 
+### 5.1 Què passa amb la B3b que ja està començada
+
+El Builder té la B3b aturada a la branca `claude/b3b-experiencia`. És feina en curs, sense PR, i la F3 hi falla a petita escala.
+
+- **No es toca fins que aquest encàrrec sigui a `main`.** Després, la branca s'actualitza a sobre: les `rules` v2 i la v2-control parteixen de les regles noves (CTO18 i CTO19), no de la v1.
+- **La F3 no es diagnostica ara.** La prova bessona compara dos Xen a la fase 2. Amb el camí persistent, cada bessó comença la fase 2 on va acabar la fase 1, és a dir, en un subarbre diferent. La divergència queda dominada per on és cada un, no per l'experiència, i el control també divergeix. És el mateix problema que R5. Per això la F3 es torna a mesurar després de la CTO18, i no s'hi ajusta cap constant (encàrrec 03).
+- **Els mons dels bessons** (`twins-v1` i la variant erma) ja tenen resultats vistos. Es regeneren amb la mateixa disciplina que el v2: condicions C-a–C-d, llavor fixada, i en un commit anterior a la primera execució del motor.
+- **La F6** (T i R5 amb `rules` v2) es mesura sobre el món v2, no sobre el v1, on T no pot passar.
+- La branca té el binari `xen-run` desat al repositori. No ha d'entrar a cap PR.
+
 ## 6. Criteris d'acceptació
 
 | # | Criteri |
