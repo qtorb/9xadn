@@ -266,7 +266,7 @@ Es construeix sobre B4 (PR 53). Cap petició real ni cap instal·lació en un VP
 
 ## Naixement de laboratori · CTO39 (PR pròpia després de la 54) · Linux x86_64, Go 1.26.12 · ADN sortejat en carpetes temporals
 
-El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7 (BUILDER117–128).
+El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7 (BUILDER117–128, aprovades per Albert el 19/12/2026).
 
 - passed · `Birth` és obligatori: `Replay` rebutja el valor buit i qualsevol valor que no sigui `laboratori` o `life`, i un diari sense el camp no es llegeix (`TestBirthRequired`).
 - passed · `neix`: l'ADN i els interessos són entre 0 i 100, l'`ID` és un UUID v4 i `Born` és el dia del rellotge (`TestNeixer`, `TestNeix` a `adapter/journal/files`). Dues execucions en carpetes diferents donen `ID` i ADN diferents (`TestNeix` a `cmd/xen-run`, cada execució en un procés).

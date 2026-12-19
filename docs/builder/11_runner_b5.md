@@ -124,7 +124,7 @@ Albert va aprovar la CTO39 el 19/12/2026 ([docs/tech/23](../tech/23_naixement_la
   Si `DIR` ja té un Xen, s'hi nega amb el codi `exists`. No té cap opció per donar l'ADN, els interessos, una llavor o el dia.
 - **`xen-run new`** posa `Birth = life`. Les regles i els seus hashos no canvien.
 
-**Decisions:**
+**Decisions** (aprovades per Albert el 19/12/2026):
 
 | Decisió | Què | Per què |
 |---|---|---|
