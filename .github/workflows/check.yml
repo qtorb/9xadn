@@ -24,6 +24,7 @@ jobs:
       - run: go test ./explore -run '^$' -fuzz FuzzParse -fuzztime 5s -fuzzminimizetime 50x
       - run: go test ./explore -run '^$' -fuzz FuzzObservation -fuzztime 5s -fuzzminimizetime 50x
       - run: go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json
+      - run: go run explore/testdata/graph/gen-v2.go | cmp - explore/testdata/graph/synthetic-v2.json
       - run: npm ci && npm audit && npm run build
       - run: |
           python3 -m pip install playwright==1.62.0

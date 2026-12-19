@@ -186,11 +186,7 @@ func (s State) score(o Observation, prop Property, p Params) Score {
 	sc := Score{WRel: p.WRel, WNov: p.WNov, WStr: p.WStr, WPref: p.WPref, WCont: p.WCont, WRep: p.WRep, WHub: p.WHub}
 	sc.Rel = jaccard(o.Classes, anchor.Classes)
 	if !s.Visited[o.QID] {
-		near := 0
-		for v := range s.Visited {
-			near = max(near, jaccard(o.Classes, s.Known[v].Classes))
-		}
-		sc.Nov = Scale - near
+		sc.Nov = Scale - s.nearest(o.Classes)
 	}
 	sc.Str = prop.Weight
 	if slices.ContainsFunc(o.Classes, func(k string) bool { return slices.Contains(cur.Classes, k) }) {
@@ -206,6 +202,19 @@ func (s State) score(o Observation, prop Property, p Params) Score {
 	sc.Hub = min(Scale, Scale*o.InDegree/r.CapGrau)
 	sc.Total = sc.Sum()
 	return sc
+}
+
+// nearest is the highest class Jaccard of classes with the anchors activated so
+// far and the troballes (CTO19): the nodes only walked through do not count.
+func (s State) nearest(classes []string) int {
+	near := 0
+	for _, a := range s.anchors[:s.nextAnchor] {
+		near = max(near, jaccard(classes, s.Known[a.QID].Classes))
+	}
+	for _, q := range s.found {
+		near = max(near, jaccard(classes, s.Known[q].Classes))
+	}
+	return near
 }
 
 // jaccard is 100·|A∩B| / max(1, |A∪B|) over distinct classes.
