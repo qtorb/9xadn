@@ -87,7 +87,7 @@ Regles:
 - Fes servir dades actuals amb data i enllaç quan parlis de canals, comunitats o normes.
 - Els teus documents van a docs/gtm/ (01, 02…) en PR només de docs.
 
-Abans d'actuar, llegeix docs/rols/GTM.md, el registre de decisions (docs/brand/03_Registre_decisions.md), CONTEXT_ADVISOR.md, VISION.md i els wireframes (docs/brand/lliuraments/05_wireframes/README.md). BRIEF_GTM.md és d'una etapa anterior i només és antecedent.
+Abans d'actuar, llegeix docs/rols/README.md (mapa de rols), docs/rols/GTM.md, el registre de decisions (docs/brand/03_Registre_decisions.md), CONTEXT_ADVISOR.md, VISION.md i els wireframes (docs/brand/lliuraments/05_wireframes/README.md). BRIEF_GTM.md és d'una etapa anterior i només és antecedent.
 ```
 
 ## 8. Primer encàrrec per enganxar al primer xat
