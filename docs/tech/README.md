@@ -10,7 +10,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [04 · Sprint d'autonomia de 7 dies](04_sprint_autonomia_7_dies.md) | Increments, calendari, criteris d'èxit i riscos | Proposta |
 | [05 · Encàrrec 01 per al Builder](05_encarrec_builder_01.md) | Nucli `explore` sobre fixture sintètic: abast, criteris i proves | **Aprovat** (19/12/2026) |
 | [06 · Arquitectura hexagonal](06_arquitectura_hexagonal.md) | Domini, ports i adaptadors, regla de dependències i paquets | Proposta |
-| [07 · Encàrrec 02 per al Builder](07_encarrec_builder_02.md) | Diari persistent i represa (B2): ports `Journal` i `Clock`, `cmd/xen-run`, verificació sense font. Sense xarxa | Proposta |
+| [07 · Encàrrec 02 per al Builder](07_encarrec_builder_02.md) | Diari persistent i represa (B2): ports `Journal` i `Clock`, `cmd/xen-run`, verificació sense font. Sense xarxa | **Aprovat** (19/12/2026); pendent de la CTO4 |
 
 ## Resum per a Albert (brief 01)
 
