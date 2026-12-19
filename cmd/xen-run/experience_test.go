@@ -22,7 +22,7 @@ func TestExperienceCLI(t *testing.T) {
 		must(t, cmd("cycle", "--xen", xen, "--day", strconv.Itoa(day), "--fixture", fixturePth))
 	}
 	out := must(t, cmd("show", "--xen", xen))
-	for _, want := range []string{"ajust: obertura +1", "s'ha tancat sense troballa", "w_nov", "(mateix motiu)"} {
+	for _, want := range []string{"ajust: obertura +1", "ratxa de cicles seguits sense troballa", "w_nov", "(mateix motiu)"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("show lacks %q:\n%s", want, out)
 		}
@@ -54,9 +54,44 @@ func TestExperienceCLI(t *testing.T) {
 		}
 	}
 
-	// A v1 Xen has nothing to restore.
+	// G4 (CTO29): a v2-control Xen can turn the experience on, once, forward.
+	if r := cmd("experiencia", "activa", "--xen", xen, "--day", "9"); r.code != 1 || !strings.Contains(r.errs, "not_activable") {
+		t.Fatalf("activa on a v2 Xen: %d %s", r.code, r.errs)
+	}
+	ctl := t.TempDir()
+	c := func(args ...string) result { return inproc(append(args, "--data", ctl)...) }
+	must(t, c("new", "--life", lifeFile(t), "--day", "1", "--rules", "v2-control"))
+	must(t, c("anchor", "--xen", xen, "--qid", anchorA, "--text", anchorText))
+	for day := 1; day <= 3; day++ {
+		must(t, c("cycle", "--xen", xen, "--day", strconv.Itoa(day), "--fixture", fixturePth))
+	}
+	if exp := must(t, c("show", "--xen", xen, "--experiencia")); !strings.Contains(exp, "es pot activar") {
+		t.Fatalf("v2-control show:\n%s", exp)
+	}
+	if r := c("experiencia", "activa", "--xen", xen); r.code != 2 {
+		t.Fatal("activa without --day accepted")
+	}
+	must(t, c("experiencia", "activa", "--xen", xen, "--day", "3"))
+	if r := c("experiencia", "activa", "--xen", xen, "--day", "4"); r.code != 1 || !strings.Contains(r.errs, "not_activable") {
+		t.Fatalf("activa twice: %d %s", r.code, r.errs)
+	}
+	for day := 4; day <= 9; day++ {
+		must(t, c("cycle", "--xen", xen, "--day", strconv.Itoa(day), "--fixture", fixturePth))
+	}
+	exp = must(t, c("show", "--xen", xen, "--experiencia"))
+	if !strings.Contains(exp, "activa_experiencia") || !strings.Contains(exp, "obertura +") {
+		t.Fatalf("after activa:\n%s", exp)
+	}
+	if v := must(t, c("verify", "--xen", xen)); !strings.Contains(v, "verificat") {
+		t.Fatal(v)
+	}
+
+	// A v1 Xen has nothing to restore, and nothing to activate.
 	v1 := t.TempDir()
 	must(t, inproc("new", "--life", lifeFile(t), "--day", "1", "--data", v1))
+	if r := inproc("experiencia", "activa", "--xen", xen, "--day", "2", "--data", v1); r.code != 1 || !strings.Contains(r.errs, "not_activable") {
+		t.Fatalf("activa on v1: %d %s", r.code, r.errs)
+	}
 	if r := inproc("experiencia", "restaura", "--xen", xen, "--day", "2", "--cicle", "0", "--data", v1); r.code != 1 || !strings.Contains(r.errs, "no_experience") {
 		t.Fatalf("restaura on v1: %d %s", r.code, r.errs)
 	}

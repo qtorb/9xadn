@@ -6,7 +6,7 @@
 //	xen-lab-graph --twins --out DIR [--seeds 30] [--long 10000] [--budget 60]
 //
 // With --twins it runs the twins test of the Xen's own experience (09 §5,
-// encàrrec 03) on twins-v2.json and twins-v2-erm.json, and writes twins.json
+// encàrrec 03, 08) on twins-v3.json and twins-v3-erm.json, and writes twins.json
 // and twins.html.
 package main
 
@@ -48,8 +48,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	budget := fl.Int("budget", 60, "requests per cycle")
 	rulesName := fl.String("rules", "v1", "rules of T and R5: v1, v2 or v2-control")
 	twins := fl.Bool("twins", false, "run the twins test (09 §5)")
-	normal := fl.String("twins-normal", "explore/testdata/graph/twins-v2.json", "twins world")
-	barren := fl.String("twins-barren", "explore/testdata/graph/twins-v2-erm.json", "twins world with barren R")
+	normal := fl.String("twins-normal", "explore/testdata/graph/twins-v3.json", "twins world (default: the v3 validation world, CTO28)")
+	barren := fl.String("twins-barren", "explore/testdata/graph/twins-v3-erm.json", "twins world with barren R")
 	long := fl.Int("long", 10000, "E4: cycles in the barren world")
 	if err := fl.Parse(args); err != nil || fl.NArg() != 0 || *out == "" || *seeds < 1 || *seeds > 1000 || *cycles < 1 || *cycles > 1000 || *long < 1 || *long > 100000 ||
 		!slices.Contains([]string{"", "validacio", "desenvolupament"}, *purpose) {
@@ -138,7 +138,7 @@ func runTwins(ctx context.Context, stdout, stderr io.Writer, out, normal, barren
 		hash[i] = hex.EncodeToString(sum[:])
 	}
 	res, err := graph.Twins(ctx, graph.TwinsConfig{Normal: data[0], Barren: data[1], NormalHash: hash[0], BarrenHash: hash[1],
-		AnchorR: "Q930001", AnchorS: "Q940001", Seeds: seeds, Phase: 20, Budget: budget, LongCycles: long})
+		AnchorR: "Q930001", AnchorS: "Q940001", Seeds: seeds, Phase: 20, Budget: budget, LongCycles: long, Return: 120})
 	if err != nil {
 		return fail(stderr, "experiment_failed")
 	}

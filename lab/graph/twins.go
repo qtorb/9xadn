@@ -23,6 +23,7 @@ type TwinsConfig struct {
 	Phase            int    // cycles per phase: 20
 	Budget           int
 	LongCycles       int // E4: 10 000
+	Return           int // F5b: cycles of the return to S, per seed: 120 (CTO27)
 }
 
 // E2Row is one seed of E2: Jaccard ×1000 of the entities visited by A and B
@@ -33,6 +34,12 @@ type E2Row struct {
 	Evo, Ctl      int
 	OpenA, OpenB  int
 	Lower, Opener bool
+}
+
+// E4Row is one seed of the return to S (F5b, CTO27).
+type E4Row struct {
+	Seed                uint64
+	Windows, Violations int
 }
 
 // TwinsResults is twins.json: canonical, without maps.
@@ -71,9 +78,11 @@ type TwinsResults struct {
 		MaxOpen, MaxTenac int // highest tendencies seen
 		MinOpen           int
 		WeightsInRange    bool
-		ReturnCycles      int // cycles of the return to the normal region (S)
-		Windows           int // runs of Cap·Repòs quiet cycles that started away from 0
-		Violations        int // such runs that did not end at 0
+		ReturnCycles      int // cycles of the return to the normal region (S), per seed
+		Windows           int // runs of Cap·Repòs quiet cycles that started away from 0, all seeds
+		Violations        int // such runs that did not end at 0, all seeds
+		Rows              []E4Row
+		WithWindow, Need  int // F5b (CTO27): seeds with at least one complete window; 25 of 30
 		SignalsChecked    int // cycles whose signals the Lab recomputed and matched with the ajust
 		Passed            bool
 	}
@@ -97,7 +106,7 @@ func twinSpec(rules string, dna []int, seed uint64, world *fixture.Data, cfg Twi
 // explore the same world, and no entity a twin has read ever changes
 // (BUILDER40, BUILDER64).
 func Twins(ctx context.Context, cfg TwinsConfig) (TwinsResults, error) {
-	if cfg.Normal == nil || cfg.Barren == nil || cfg.Seeds < 1 || cfg.Phase < 1 || cfg.Budget < 1 || cfg.LongCycles < 1 {
+	if cfg.Normal == nil || cfg.Barren == nil || cfg.Seeds < 1 || cfg.Phase < 1 || cfg.Budget < 1 || cfg.LongCycles < 1 || cfg.Return < 1 {
 		return TwinsResults{}, errors.New("lab: invalid twins config")
 	}
 	if err := sameIsland(cfg); err != nil {
@@ -184,11 +193,22 @@ func Twins(ctx context.Context, cfg TwinsConfig) (TwinsResults, error) {
 	if err := bounded(ctx, &res, cfg, dna); err != nil {
 		return TwinsResults{}, err
 	}
-	if err := homeostasis(&res, cfg, dna, run); err != nil {
-		return TwinsResults{}, err
+	res.E4.Need, res.E4.ReturnCycles = res.E2.Need, cfg.Return
+	for seed := uint64(1); seed <= uint64(cfg.Seeds); seed++ {
+		w, v := res.E4.Windows, res.E4.Violations
+		if err := homeostasis(&res, cfg, dna, seed, run); err != nil {
+			return TwinsResults{}, err
+		}
+		row := E4Row{Seed: seed, Windows: res.E4.Windows - w, Violations: res.E4.Violations - v}
+		res.E4.Rows = append(res.E4.Rows, row)
+		if row.Windows > 0 {
+			res.E4.WithWindow++
+		}
 	}
+	// F5 = F5b in the Lab (CTO27): bounds kept, no violation, and a complete
+	// window in at least 25 of 30 seeds. F5a is TestExperienceRule.
 	res.E4.Passed = res.E4.MaxOpen <= res.E4.Cap && res.E4.MinOpen >= -res.E4.Cap && res.E4.MaxTenac <= res.E4.Cap &&
-		res.E4.WeightsInRange && res.E4.Violations == 0 && res.E4.Windows > 0
+		res.E4.WeightsInRange && res.E4.Violations == 0 && res.E4.WithWindow >= res.E4.Need
 
 	// E6: restaura at the start of phase 2.
 	zero := twinSpec(v2, dna, 1, cfg.Barren, cfg)
@@ -413,14 +433,13 @@ func cycleOn(ctx context.Context, s explore.State, g *fixture.Graph, c, budget i
 // cycle's signals on its own (09 §1.1), checks them against the ajust the
 // engine wrote, and checks that a tendency away from 0 is back at 0 after
 // Cap·Repòs cycles in a row without a signal on its axis.
-func homeostasis(res *TwinsResults, cfg TwinsConfig, dna []int, run func(Spec) (explore.Trajectory, explore.Store, []CycleRec, error)) error {
-	s := twinSpec(explore.RulesHashV2(), dna, 1, cfg.Barren, cfg)
-	s.Cycles = cfg.Phase + 3*cfg.Phase
+func homeostasis(res *TwinsResults, cfg TwinsConfig, dna []int, seed uint64, run func(Spec) (explore.Trajectory, explore.Store, []CycleRec, error)) error {
+	s := twinSpec(explore.RulesHashV2(), dna, seed, cfg.Barren, cfg)
+	s.Cycles = cfg.Phase + cfg.Return
 	_, store, recs, err := run(s)
 	if err != nil {
 		return err
 	}
-	res.E4.ReturnCycles = s.Cycles - cfg.Phase
 	known := map[string]explore.Observation{}
 	for _, o := range store {
 		known[o.QID] = o
@@ -431,6 +450,7 @@ func homeostasis(res *TwinsResults, cfg TwinsConfig, dna []int, run func(Spec) (
 	var finds []string
 	quiet := [2]int{}
 	start := [2]int{}
+	drought := 0 // the sequera run (CTO26), recomputed on its own
 	for _, c := range recs {
 		neutral := c.Close == explore.KindFailure || (c.Close == explore.KindNothing && c.Reason == explore.ReasonBudget)
 		after := tendAfter(recs, c.Cycle)
@@ -438,8 +458,11 @@ func homeostasis(res *TwinsResults, cfg TwinsConfig, dna []int, run func(Spec) (
 		switch {
 		case neutral:
 		case c.Close == explore.KindNothing:
-			sig[0] = 1
+			if drought++; drought%res.E4.Rest == 0 {
+				sig[0] = 1
+			}
 		case c.Close == explore.KindFinding:
+			drought = 0
 			rep := slices.ContainsFunc(finds[max(0, len(finds)-e.RepeatWindow):], func(f string) bool {
 				return jaccard(known[c.FindTo].Classes, known[f].Classes) >= e.RepeatJaccard
 			})

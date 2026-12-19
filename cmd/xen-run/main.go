@@ -11,6 +11,7 @@
 //	xen-run verify  --xen ID
 //	xen-run show    --xen ID [--experiencia]
 //	xen-run experiencia restaura --xen ID --day N --cicle N
+//	xen-run experiencia activa   --xen ID --day N
 //
 // Every command takes --data DIR (default: a folder in the user's config
 // directory, outside the repository). Errors go to stderr as a short code and,
@@ -60,16 +61,16 @@ func defaultData() string {
 // failed, 2 usage.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: new | anchor | cycle | pause | resume | verify | show | experiencia restaura")
+		fmt.Fprintln(stderr, "xen-run: usage: new | anchor | cycle | pause | resume | verify | show | experiencia restaura | experiencia activa")
 		return 2
 	}
 	cmd := args[0]
 	if cmd == "experiencia" {
-		if len(args) < 2 || args[1] != "restaura" {
-			fmt.Fprintln(stderr, "xen-run: usage (experiencia restaura)")
+		if len(args) < 2 || (args[1] != "restaura" && args[1] != "activa") {
+			fmt.Fprintln(stderr, "xen-run: usage (experiencia restaura | experiencia activa)")
 			return 2
 		}
-		cmd, args = "restaura", args[1:]
+		cmd, args = args[1], args[1:]
 	}
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
@@ -89,7 +90,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	switch cmd {
-	case "new", "cycle", "pause", "resume", "restaura":
+	case "new", "cycle", "pause", "resume", "restaura", "activa":
 		if *day < 1 {
 			fmt.Fprintln(stderr, "xen-run: usage (--day N, N ≥ 1)")
 			return 2
@@ -148,6 +149,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout)
 	case "restaura":
 		err = app.RestaurarExperiencia(j, clock, *xenID, *cycleN)
+	case "activa":
+		err = app.ActivarExperiencia(j, clock, *xenID)
 	case "pause":
 		err = app.Pausar(j, clock, *xenID)
 	case "resume":
@@ -213,6 +216,8 @@ func fail(stderr io.Writer, err error) int {
 		return code(stderr, "no_experience", "")
 	case errors.Is(err, app.ErrNoCycle):
 		return code(stderr, "no_cycle", "")
+	case errors.Is(err, app.ErrNotActivable):
+		return code(stderr, "not_activable", "")
 	case errors.Is(err, explore.ErrNoXen):
 		return code(stderr, "no_xen", "")
 	case errors.Is(err, explore.ErrExists):
@@ -300,6 +305,8 @@ func show(w io.Writer, t explore.Trajectory, store explore.Store) {
 			fmt.Fprintf(w, "%s %s\n", head, adjustLine(e))
 		case explore.KindRestore:
 			fmt.Fprintf(w, "%s %s\n", head, restoreLine(e))
+		case explore.KindActivate:
+			fmt.Fprintf(w, "%s %s\n", head, activateLine)
 		default:
 			fmt.Fprintf(w, "%s %s\n", head, e.Kind)
 		}

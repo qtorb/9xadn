@@ -116,7 +116,10 @@ var twinsPage = template.Must(template.New("twins").Funcs(funcs).Parse(`<!DOCTYP
 
 <h2>E4 · Fitat i homeostàtic · {{state .E4.Passed}}</h2>
 <p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>
-<p>{{.E4.Cycles}} cicles al món erm: obertura entre {{.E4.MinOpen}} i {{.E4.MaxOpen}}, tenacitat fins a {{.E4.MaxTenac}} (sostre {{.E4.Cap}}); pesos dins del rang: {{yes .E4.WeightsInRange}}. Tornada a la regió normal S durant {{.E4.ReturnCycles}} cicles: {{.E4.Windows}} tirades de {{.E4.Cap}}·{{.E4.Rest}} cicles sense senyal que començaven lluny de 0, {{.E4.Violations}} que no hi acaben; senyals recalculats pel Lab i comparats amb els ajust en {{.E4.SignalsChecked}} cicles.</p>
+<p>{{.E4.Cycles}} cicles al món erm: obertura entre {{.E4.MinOpen}} i {{.E4.MaxOpen}}, tenacitat fins a {{.E4.MaxTenac}} (sostre {{.E4.Cap}}); pesos dins del rang: {{yes .E4.WeightsInRange}}. Tornada a la regió normal S (F5b, CTO27) durant {{.E4.ReturnCycles}} cicles per llavor: {{.E4.Windows}} tirades de {{.E4.Cap}}·{{.E4.Rest}} cicles sense senyal que començaven lluny de 0, {{.E4.Violations}} que no hi acaben; llavors amb almenys una tirada completa: {{.E4.WithWindow}} (cal {{.E4.Need}}). Senyals recalculats pel Lab i comparats amb els ajust en {{.E4.SignalsChecked}} cicles.</p>
+<table><tr><th>Llavor</th><th>Tirades</th><th>Violacions</th></tr>
+{{range .E4.Rows}}<tr><td>{{.Seed}}</td><td>{{.Windows}}</td><td>{{.Violations}}</td></tr>
+{{end}}</table>
 
 <h2>E6 · Desfer · {{state .E6.Passed}}</h2>
 <p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>

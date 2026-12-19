@@ -83,10 +83,11 @@ type Rules struct {
 // Experience holds the formulas and constants of the Xen's own experience
 // (09 §1.1 and §2.3, CTO12). They are the CTO's: the Builder does not tune them.
 type Experience struct {
-	Enabled bool    // false in v2-control: the same table, no experience
-	Cap     Formula // bound of each tendency: 2 + 4·Pla/100
-	Rest    Formula // quiet cycles for one step back to 0: 1 + Con/25
-	Step    int     // most a tendency moves in one cycle: 1
+	Revision int     // 1: sequera counts in runs of Repòs cycles without troballa (CTO26)
+	Enabled  bool    // false in v2-control: the same table, no experience
+	Cap      Formula // bound of each tendency: 2 + 4·Pla/100
+	Rest     Formula // quiet cycles for one step back to 0: 1 + Con/25
+	Step     int     // most a tendency moves in one cycle: 1
 
 	UnitNov, UnitRel, UnitStepMin int // w_nov + 3·O, w_rel − 3·O, LlindarPas − 2·T
 
@@ -172,6 +173,7 @@ func v2(enabled bool) Rules {
 	r := v1()
 	r.Version = 2
 	r.Experiencia = &Experience{
+		Revision:      1,
 		Enabled:       enabled,
 		Cap:           Formula{2, 4, TraitPlasticity, false},
 		Rest:          Formula{1, 4, TraitRetention, false}, // 1 + Con/25
@@ -189,28 +191,36 @@ func v2(enabled bool) Rules {
 // RulesV1 returns a fresh copy of the v1 rule table.
 func RulesV1() Rules { return v1() }
 
-// priorRules maps the hash of each earlier revision of the v1 table to its
-// revision. A journal written with one of them does not replay: revision 0
-// continued cycles from the last node and measured novelty against every
-// visited node (fixed by CTO18, CTO19); revision 1 let the raw relation weigh
-// without a ceiling (fixed by CTO21).
-func priorRules(hash string) (int, bool) {
+// priorRules maps the hash of each earlier revision of a rule table to its
+// version and revision. A journal written with one of them does not replay.
+// v1: revision 0 continued cycles from the last node and measured novelty
+// against every visited node (fixed by CTO18, CTO19); revision 1 let the raw
+// relation weigh without a ceiling (fixed by CTO21). v2 and v2-control:
+// revision 0 counted every cycle without troballa as a sequera (fixed by CTO26).
+func priorRules(hash string) (version, revision int, old bool) {
 	switch hash {
 	case "ad16ba7c05573b7f94dc9b633596eaeda0f3dff52e4cc9d551b175efa3810aa3":
-		return 0, true
+		return 1, 0, true
 	case "8f789a8bf96b742fdbe812e23a38dcb28ece3e15b182bfca21272bee80e4aae5":
-		return 1, true
+		return 1, 1, true
+	case "7ea276c7bbe4c46d97e79258b75f8b5a794da851dc0f2b66294bb63af156d246", // v2
+		"fbd678aad54ac6f7b240baa9dce81146a278ab42f82d94fd47176fd1ca3935bd": // v2-control
+		return 2, 0, true
 	}
-	return 0, false
+	return 0, 0, false
 }
 
-// RulesRevisionError rejects a journal written with an earlier revision of the
-// v1 rules. Callers recognise it with errors.As.
-type RulesRevisionError struct{ Revision int }
+// RulesRevisionError rejects a journal written with an earlier revision of a
+// rule table. Callers recognise it with errors.As.
+type RulesRevisionError struct{ Version, Revision int }
 
 func (e RulesRevisionError) Error() string {
-	return "invalid trajectory: rules hash of v1 revision " + strconv.Itoa(e.Revision) +
-		"; this engine replays only v1 revision " + strconv.Itoa(v1().Revision) + " (CTO18, CTO19, CTO21) and does not migrate journals"
+	now, why := v1().Revision, "CTO18, CTO19, CTO21"
+	if e.Version == 2 {
+		now, why = v2(true).Experiencia.Revision, "CTO26"
+	}
+	return "invalid trajectory: rules hash of v" + strconv.Itoa(e.Version) + " revision " + strconv.Itoa(e.Revision) +
+		"; this engine replays only v" + strconv.Itoa(e.Version) + " revision " + strconv.Itoa(now) + " (" + why + ") and does not migrate journals"
 }
 
 // RulesV2 returns a fresh copy of the v2 rule table: v1 plus experience.

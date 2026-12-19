@@ -104,6 +104,14 @@ func (s *State) afterCycle(e Event) {
 	if e.Kind == KindFailure || (e.Kind == KindNothing && e.Reason == ReasonBudget) {
 		return
 	}
+	// The sequera run (CTO26): a troballa resets it, a cycle without one adds
+	// to it, and the signal fires at every multiple of Repòs.
+	_, rest := Bounds(s.DNA, s.exp)
+	if e.Kind == KindNothing {
+		s.drought++
+	} else {
+		s.drought = 0
+	}
 	if !s.Complete {
 		s.adjusting, s.adjAxes = true, [2]bool{}
 		return
@@ -112,7 +120,9 @@ func (s *State) afterCycle(e Event) {
 	var sig [2]signal
 	switch e.Kind {
 	case KindNothing:
-		sig[axisO] = signal{true, 1, SignalDrought, e.Seq}
+		if s.drought%rest == 0 {
+			sig[axisO] = signal{true, 1, SignalDrought, e.Seq}
+		}
 	case KindFinding:
 		if s.repeated(e.To) {
 			sig[axisO] = signal{true, 1, SignalRepeated, e.Seq}
@@ -128,7 +138,6 @@ func (s *State) afterCycle(e Event) {
 	if s.Backs >= p.BacksMax {
 		sig[axisT] = signal{true, 1, SignalDeadEnd, s.lastBack}
 	}
-	_, rest := Bounds(s.DNA, s.exp)
 	next := s.Next
 	for a := range 2 {
 		v := s.tendency(a)
@@ -227,9 +236,37 @@ func applyRestore(s *State, e Event) error {
 	if !ok {
 		return invalid("restaura to a cycle that does not exist")
 	}
-	s.Openness, s.Tenacity, s.quiet = v[0], v[1], [2]int{}
+	s.Openness, s.Tenacity, s.quiet, s.drought = v[0], v[1], [2]int{}, 0
 	return nil
 }
+
+// applyActivate switches a v2-control journal to the v2 rules (CTO29): only
+// forward, once, outside a cycle (apply checks it), and only to the v2 table
+// in force. From here Replay applies v2 with the tendencies at 0; the cycles
+// before keep no experience, so restaura cannot reach them.
+func applyActivate(s *State, e Event) error {
+	if !s.control || e.Rules != RulesHashV2() {
+		return invalid("activa_experiencia: only once, from v2-control to v2")
+	}
+	s.exp, s.control = RulesV2().Experiencia, false
+	s.Openness, s.Tenacity, s.quiet, s.drought = 0, 0, [2]int{}, 0
+	return nil
+}
+
+// Activate builds the activa_experiencia of a v2-control journal, checked
+// against the state.
+func Activate(s State, day int) (Event, error) {
+	e := Event{Seq: s.Next, Day: day, Kind: KindActivate, Rules: RulesHashV2()}
+	c := s.clone()
+	if err := apply(&c, e); err != nil {
+		return Event{}, err
+	}
+	return e, nil
+}
+
+// Activable reports whether the journal is v2-control with the experience not
+// activated yet (CTO29).
+func (s State) Activable() bool { return s.control }
 
 // Restore builds the restaura that brings the tendencies back to their value
 // when cycle n closed (0: to zero), checked against the state.
