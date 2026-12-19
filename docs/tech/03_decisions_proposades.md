@@ -1,6 +1,6 @@
 # 03 · Decisions tècniques proposades
 
-18/12/2026 · CTO (Claude) · Estat a 19/12/2026: **CTO1, CTO3 i CTO5 aprovades, CTO4 aprovada en la part d'emmagatzematge, CTO12 aprovada, CTO10 directriu** (vegeu el [registre](../brand/03_Registre_decisions.md)); la resta, **proposades**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
+18/12/2026 · CTO (Claude) · Estat a 19/12/2026: **CTO1, CTO3 (v2, VPS), CTO5, CTO12 i CTO13 aprovades, CTO4 aprovada en la part d'emmagatzematge (cal confirmar-la amb el VPS), CTO10 directriu** (vegeu el [registre](../brand/03_Registre_decisions.md)); la resta, **proposades**. Cap no és vigent fins que Albert ho digui. Una PR fusionada no les aprova. Quan Albert en decideixi una, es copia al [registre](../brand/03_Registre_decisions.md) amb la formulació literal; aquest fitxer només en conserva la discussió.
 
 Cada rol numera les seves decisions amb el seu prefix; les del CTO són CTO1, CTO2…
 
@@ -10,7 +10,7 @@ Resum per decidir ràpid:
 |---|---|---|---|
 | [CTO1](#cto1) · **aprovada** | Quin graf fa servir el motor? | Wikidata per saltar, Wikipedia per mostrar | Encàrrec 01 no; sprint sí |
 | [CTO2](#cto2) | Com accedeix a les fonts? | Fixture ara; directe amb gravació per a l'sprint | Sprint dia 3 |
-| [CTO3](#cto3) · **aprovada** | On s'executa el Xen durant els 7 dies? | CLI local al teu ordinador | Sprint dia 4 |
+| [CTO3](#cto3) · **aprovada (v2)** | On s'executa el Xen durant els 7 dies? | Decidit per Albert: en un VPS (v1 era l'ordinador d'Albert) | Sprint dia 5 |
 | [CTO4](#cto4) · **emmagatzematge aprovat** (`.9x` v2 pendent) | Com es guarda i s'exporta la trajectòria? | Diari + observacions, `.9x` v2 amb blocs | Sprint dia 2 |
 | [CTO5](#cto5) · **aprovada** | Què passa amb la PWA i el contracte v1? | Conviuen; v1 congelat | No |
 | [CTO6](#cto6) | Qui converteix la curiositat en entitat? | La persona tria entre candidats; queda registrat | Sprint dia 3 |
@@ -20,6 +20,7 @@ Resum per decidir ràpid:
 | [CTO10](#cto10) · **directriu** | Com s'organitza el codi? | Hexagonal: el nucli és el domini, les fonts, la IA, l'emmagatzematge i el `.9x` són adaptadors | Encàrrec 01 |
 | [CTO11](#cto11) | Com es calibren les regles amb dades reals? | Àncores reservades i fixades abans de veure les dades; només el CTO canvia `rules` | Sprint dia 3 (B4) |
 | [CTO12](#cto12) · **aprovada** | Com evoluciona el Xen per la seva pròpia experiència? | Perfil d'experiència (obertura i tenacitat) calculat del diari, amb sostre i retorn; ADN i `rules` intactes | Sprint dia 4 (B3b) |
+| [CTO13](#cto13) · **aprovada** | Quan es congela el contracte `Trajectory` v1? | Després de B3b i B4, abans del primer cicle real de B5, amb un vector de prova; després, qualsevol canvi és v2 | Sprint dia 4 (B5) |
 
 ---
 
@@ -59,6 +60,8 @@ Resum per decidir ràpid:
 
 <a id="cto3"></a>
 ## CTO3 · On s'executa el Xen durant l'sprint de 7 dies
+
+**Decisió d'Albert, v2 (19/12/2026): opció C, VPS.** La v1 (opció A, el seu ordinador) va quedar substituïda el mateix dia perquè el portàtil va massa carregat. Especificació i pla: [14](14_vps_desplegament.md). Efectes sobre la CTO4, la CTO2 i el principi de memòria local: [14 §5](14_vps_desplegament.md#5-què-canvia-en-altres-decisions).
 
 **Context.** Una PWA no explora amb el mòbil adormit (el sincronitzat periòdic en segon pla no és fiable i iOS no el suporta). El context de l'Advisor demana començar sense VPS.
 
@@ -221,3 +224,19 @@ Senyals que compten: cicle sense troballa, troballa en zona repetida, troballa m
 
 **Condició per revisar.** Si a l'execució real les tendències toquen el sostre més de la meitat dels cicles, els marges o els senyals estan mal calibrats i torna a Albert abans de tocar `rules`.
 
+---
+
+<a id="cto13"></a>
+## CTO13 · Congelació del contracte `Trajectory` v1
+
+**Aprovada per Albert el 19/12/2026:** «CTO13 aprovada: congela el format del diari abans del primer dia real.»
+
+**Context.** B2 va afegir camps obligatoris (`Budget`, `Req`) sense canviar de `Version: 1`, B3b hi afegirà esdeveniments (CTO12) i B4 en tornarà a canviar el significat (BUILDER14). Encara no hi ha cap diari real. Detall a [11 §3](11_revisio_b2_builder_19_32.md#3-versió-del-contracte).
+
+| Opció | Pros | Contres |
+|---|---|---|
+| A · Mantenir la v1 oberta fins a B3b i B4 i congelar-la abans del primer cicle real de B5, amb un vector de prova | Cap codi de migració inútil. L'execució de 7 dies queda escrita amb un contracte fix | Fins a B5, un diari sintètic desat en local pot deixar de llegir-se |
+| B · Passar ara a la v2 | Les versions queden netes des del principi | Calen una migració i un lector de la v1 per a diaris que no existeixen. Probablement caldria una v3 després de B4 |
+| C · No congelar-la | Més flexible | Un diari de l'sprint es podria tornar il·legible i trencaria la reproducció des del `.9x` |
+
+**Recomanació: A.** El CTO revisa el vector de prova a la PR de B5.
