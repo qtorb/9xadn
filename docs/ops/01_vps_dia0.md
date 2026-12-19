@@ -1,0 +1,471 @@
+# VPS del Xen · Runbook del dia 0
+
+19/12/2026 · Advisor (Claude) per a Albert · Màquina: **OVHcloud VPS-2, Estrasburg**, 4 vCore, 8 GB, 75 GB NVMe, Ubuntu 26.04, còpia automatitzada estàndard.
+
+Aplica el [doc 14](../tech/14_vps_desplegament.md) (passos 2–6 i 12) i els controls del VPS del Xen del [doc 21 §1.5](../tech/21_seguretat_per_disseny.md#15-vps-del-xen-ovhcloud-vps-2-estrasburg) (CTO32). No hi ha res que els contradigui; les diferències són a la [secció 11](#11-diferències-amb-el-doc-14-per-al-cto).
+
+**Resultat en acabar (unes 1–1,5 h):** només SSH obert i només amb clau; `root`, `ubuntu` i contrasenyes tancats; tallafoc, fail2ban, actualitzacions automàtiques i hora UTC; usuari `xen` sense permisos i carpeta `/var/lib/xen` (configurable); i una còpia diària que arriba sola al teu portàtil Windows. El Xen encara **no** s'instal·la: això és el dia 5, quan B5 sigui a `main` ([secció 10](#10-dia-5-installar-el-xen-pendent-de-b5)).
+
+**Com llegir-lo:** els blocs `PowerShell` van al portàtil (PowerShell normal, no cal administrador si no ho diu). Els blocs `bash` van al VPS. Copia cada bloc sencer i comprova el resultat abans de passar al següent. On posa `IP_DEL_VPS`, posa-hi la IP del correu d'OVHcloud.
+
+> **Regla d'or:** mentre toques l'SSH, deixa **una sessió oberta** i prova en una **finestra nova**. Si et tanques fora, entra per la consola KVM del panell d'OVHcloud amb l'usuari `albert` i la seva contrasenya.
+
+---
+
+## 0. Abans que arribi (al portàtil, 10 min)
+
+### 0.1 Clau d'administració, amb frase de pas
+
+Una clau **només per a aquesta màquina** (doc 21, F7). Quan et demani la frase de pas, posa'n una de llarga i desa-la al gestor de contrasenyes.
+
+```powershell
+ssh -V
+ssh-keygen -t ed25519 -a 100 -C "admin xen-vps" -f "$env:USERPROFILE\.ssh\xen_admin"
+```
+
+### 0.2 Clau de la còpia diària, sense frase de pas
+
+Aquesta clau la fa servir la tasca programada, que no pot escriure cap frase. Per això el servidor només li deixarà **descarregar la còpia**, res més (secció 7). Quan et demani la frase, prem **Intro dues vegades**.
+
+```powershell
+ssh-keygen -t ed25519 -C "copia diaria xen-vps" -f "$env:USERPROFILE\.ssh\xen_copia"
+```
+
+### 0.3 Agent SSH (perquè no t'hagi de demanar la frase a cada ordre)
+
+En un **PowerShell com a administrador**:
+
+```powershell
+Get-Service ssh-agent | Set-Service -StartupType Automatic
+Start-Service ssh-agent
+```
+
+Després, en un PowerShell normal:
+
+```powershell
+ssh-add "$env:USERPROFILE\.ssh\xen_admin"
+```
+
+---
+
+## 1. Quan arribi el correu d'OVHcloud
+
+El correu porta la **IP**, l'usuari (`ubuntu`) i un enllaç per veure la contrasenya inicial. A Ubuntu, OVHcloud no et dona `root` per SSH.
+
+### 1.1 Dreceres SSH al portàtil
+
+Canvia `IP_DEL_VPS` a la primera línia i enganxa el bloc sencer:
+
+```powershell
+$IP = "IP_DEL_VPS"
+@"
+
+Host xen
+    HostName $IP
+    User albert
+    IdentityFile ~/.ssh/xen_admin
+    IdentitiesOnly yes
+
+Host xen-ubuntu
+    HostName $IP
+    User ubuntu
+
+Host xen-copia
+    HostName $IP
+    User copia
+    IdentityFile ~/.ssh/xen_copia
+    IdentitiesOnly yes
+    BatchMode yes
+"@ | Add-Content -Encoding ascii "$env:USERPROFILE\.ssh\config"
+```
+
+### 1.2 Pujar les dues claus públiques
+
+Et demanarà acceptar l'empremta del servidor (escriu `yes`) i la contrasenya del correu.
+
+```powershell
+scp "$env:USERPROFILE\.ssh\xen_admin.pub" "$env:USERPROFILE\.ssh\xen_copia.pub" xen-ubuntu:
+```
+
+*Opcional però recomanat:* abans d'escriure `yes`, obre la consola KVM del panell, entra-hi i executa `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. L'empremta ha de ser la mateixa que et mostra el portàtil.
+
+### 1.3 Primera entrada
+
+```powershell
+ssh xen-ubuntu
+```
+
+Si et demana canviar la contrasenya, canvia-la (serà temporal).
+
+---
+
+## 2. Sistema al dia, nom i hora (al VPS, com a `ubuntu`)
+
+```bash
+sudo hostnamectl set-hostname xen-vps
+sudo timedatectl set-timezone Etc/UTC
+sudo apt update && sudo apt -y full-upgrade
+sudo apt -y install ufw fail2ban python3-systemd unattended-upgrades
+```
+
+Si `full-upgrade` ha instal·lat un nucli nou, reinicia ara (`sudo reboot`), espera un minut i torna a entrar amb `ssh xen-ubuntu`.
+
+---
+
+## 3. El teu usuari `albert` (al VPS, com a `ubuntu`)
+
+`adduser` et demanarà una contrasenya: és la de `sudo` i la de la consola KVM. Llarga, i al gestor de contrasenyes. Prem Intro a la resta de preguntes.
+
+```bash
+sudo adduser --gecos "" albert
+sudo usermod -aG sudo albert
+sudo install -d -m 700 -o albert -g albert /home/albert/.ssh
+sudo install -m 600 -o albert -g albert /home/ubuntu/xen_admin.pub /home/albert/.ssh/authorized_keys
+```
+
+**Prova en una finestra nova del portàtil** (no tanquis la d'`ubuntu`):
+
+```powershell
+ssh xen
+```
+
+Ja dins, comprova que `sudo` funciona (et demanarà la contrasenya d'`albert`):
+
+```bash
+sudo -v && echo SUDO_OK
+```
+
+Si surt `SUDO_OK`, a partir d'ara treballa **sempre** com a `albert` (`ssh xen`). Ja pots tancar la finestra d'`ubuntu`.
+
+---
+
+## 4. Tancar l'SSH (al VPS, com a `albert`)
+
+El fitxer comença per `00-` perquè guanyi el `50-cloud-init.conf` d'OVHcloud, que pot tornar a activar les contrasenyes.
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/00-9xadn.conf >/dev/null <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+AllowUsers albert copia
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+PermitTunnel no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+EOF
+sudo sshd -t && sudo systemctl restart ssh
+sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|authenticationmethods|allowusers|x11forwarding|allowtcpforwarding) '
+```
+
+Ha de sortir `permitrootlogin no`, `passwordauthentication no`, `kbdinteractiveauthentication no`, `authenticationmethods publickey`, `allowusers albert` i `allowusers copia`, i `no` a les dues últimes.
+
+**Prova en una finestra nova:** `ssh xen` ha d'entrar; `ssh xen-ubuntu` ha de dir `Permission denied`. Si tot va bé, bloqueja `ubuntu`:
+
+```bash
+sudo passwd -l ubuntu
+sudo usermod -s /usr/sbin/nologin ubuntu
+```
+
+---
+
+## 5. Tallafoc, fail2ban, actualitzacions, hora i registres (al VPS)
+
+### 5.1 Tallafoc: només SSH entrant
+
+`limit` frena qui prova moltes connexions seguides.
+
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw limit OpenSSH
+sudo ufw --force enable
+sudo ufw status verbose
+```
+
+Ha de sortir `Status: active`, `deny (incoming)` i `22/tcp (OpenSSH) LIMIT IN`, també per a `(v6)`.
+
+### 5.2 fail2ban
+
+Amb només claus, ningú no pot endevinar res; fail2ban serveix per treure soroll i bloquejar escanejos.
+
+```bash
+sudo tee /etc/fail2ban/jail.local >/dev/null <<'EOF'
+[DEFAULT]
+backend = systemd
+banaction = ufw
+bantime = 1h
+bantime.increment = true
+findtime = 10m
+maxretry = 5
+
+[sshd]
+enabled = true
+EOF
+sudo systemctl enable fail2ban
+sudo systemctl restart fail2ban
+sleep 3; sudo fail2ban-client status sshd
+```
+
+### 5.3 Actualitzacions de seguretat automàtiques
+
+Reinicia sol si cal, a les **02:30 UTC**, abans del cicle del Xen (secció 10).
+
+```bash
+sudo tee /etc/apt/apt.conf.d/20auto-upgrades >/dev/null <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF
+sudo tee /etc/apt/apt.conf.d/52-9xadn-upgrades >/dev/null <<'EOF'
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "02:30";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+EOF
+sudo unattended-upgrade --dry-run 2>&1 | tail -3
+systemctl list-timers apt-daily-upgrade.timer --no-pager
+```
+
+### 5.4 Hora
+
+```bash
+timedatectl
+```
+
+Ha de dir `Time zone: Etc/UTC`, `System clock synchronized: yes` i `NTP service: active`. Si `NTP service` no és `active`:
+
+```bash
+sudo timedatectl set-ntp true || sudo apt -y install chrony
+```
+
+### 5.5 Registres amb límit de mida
+
+```bash
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=500M\n' | sudo tee /etc/systemd/journald.conf.d/9xadn.conf
+sudo systemctl restart systemd-journald
+```
+
+### 5.6 Swap
+
+No en cal: 8 GB de RAM i el cicle fa servir desenes de MB. Només comprova-ho:
+
+```bash
+free -h
+```
+
+---
+
+## 6. Usuari `xen` i carpeta del diari (CTO4)
+
+Usuari de sistema **sense intèrpret ni contrasenya**; la carpeta és seva i ningú més la pot llegir (0700). La ubicació del diari és **configurable** en un sol lloc: `/etc/xen-run/xen-run.env`. `xen-run` ja accepta `--data <carpeta>`, i el servei de B5 l'ha de llegir d'aquí.
+
+```bash
+sudo useradd --system --user-group --home-dir /var/lib/xen --no-create-home --shell /usr/sbin/nologin xen
+sudo install -d -m 0700 -o xen -g xen /var/lib/xen
+sudo install -d -m 0755 /etc/xen-run
+echo 'XEN_DATA=/var/lib/xen' | sudo tee /etc/xen-run/xen-run.env
+sudo chmod 0644 /etc/xen-run/xen-run.env
+```
+
+Per moure el diari a una altra carpeta més endavant: crea-la amb els mateixos permisos (`install -d -m 0700 -o xen -g xen`), canvia `XEN_DATA` en aquest fitxer i, a B5, posa la mateixa carpeta a `ReadWritePaths=` del servei.
+
+---
+
+## 7. Còpia diària al portàtil
+
+**Com funciona:** cada dia a les 06:00 UTC, el VPS empaqueta la carpeta del diari en un `.tar.gz` (`xen-export`). Un usuari `copia`, que **només pot fer una cosa** (enviar aquest paquet), el dona al portàtil quan el portàtil el demana. La clau `xen_copia` no obre cap intèrpret, ni túnels, ni res més. Windows no porta `rsync`; amb aquest sistema n'hi ha prou amb `ssh` i `tar`, que ja hi són.
+
+Fins a B6 el diari va **en clar**: no posis la carpeta de còpies dins de Dropbox ni Proton Drive, i tingues el disc xifrat (secció 9).
+
+### 7.1 Al VPS: usuari `copia`, paquet i temporitzador
+
+```bash
+sudo useradd --system --user-group --create-home --home-dir /var/lib/xen-copia --shell /bin/sh copia
+sudo install -d -m 0750 -o root -g copia /var/lib/xen-export
+sudo install -d -m 0700 -o copia -g copia /var/lib/xen-copia/.ssh
+echo "restrict,command=\"/usr/local/sbin/xen-copia-envia\" $(sudo cat /home/ubuntu/xen_copia.pub)" | sudo tee /var/lib/xen-copia/.ssh/authorized_keys
+sudo chown copia:copia /var/lib/xen-copia/.ssh/authorized_keys
+sudo chmod 0600 /var/lib/xen-copia/.ssh/authorized_keys
+
+sudo tee /usr/local/sbin/xen-copia-envia >/dev/null <<'EOF'
+#!/bin/sh
+exec cat /var/lib/xen-export/xen-latest.tar.gz
+EOF
+sudo chmod 0755 /usr/local/sbin/xen-copia-envia
+
+sudo tee /usr/local/sbin/xen-export >/dev/null <<'EOF'
+#!/bin/sh
+# Empaqueta la carpeta del Xen per a la copia diaria (lectura nomes per al grup copia).
+set -eu
+. /etc/xen-run/xen-run.env
+OUT=/var/lib/xen-export
+tmp=""
+trap 'rm -f "$tmp"' EXIT
+umask 077
+tmp=$(mktemp "$OUT/.xen.XXXXXX")
+tar -C "$XEN_DATA" -czf "$tmp" .
+chgrp copia "$tmp"
+chmod 0640 "$tmp"
+mv -f "$tmp" "$OUT/xen-latest.tar.gz"
+tmp=""
+EOF
+sudo chmod 0755 /usr/local/sbin/xen-export
+
+sudo tee /etc/systemd/system/xen-export.service >/dev/null <<'EOF'
+[Unit]
+Description=9xADN: paquet diari del Xen per a la copia
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xen-export
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/xen-export
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+EOF
+sudo tee /etc/systemd/system/xen-export.timer >/dev/null <<'EOF'
+[Unit]
+Description=9xADN: paquet diari del Xen, 06:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now xen-export.timer
+sudo systemctl start xen-export.service
+ls -l /var/lib/xen-export
+```
+
+Ha de sortir `xen-latest.tar.gz`, de propietari `root` i grup `copia`, amb `-rw-r-----`. Ara és gairebé buit: el Xen encara no hi és.
+
+### 7.2 Al portàtil: prova a mà
+
+```powershell
+cmd /c "ssh xen-copia > %TEMP%\prova-xen.tar.gz"
+tar -tzvf "$env:TEMP\prova-xen.tar.gz"
+```
+
+Ha de llistar `./` sense errors. (El `cmd /c` és a propòsit: la redirecció de PowerShell 5 espatlla els fitxers binaris.)
+
+### 7.3 Al portàtil: guió de còpia
+
+Desa les còpies a `C:\Users\<tu>\9xadn-copies`, una per dia, i en guarda 60 dies. Deixa constància a `copia.log`.
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\9xadn-copies" | Out-Null
+@'
+@echo off
+setlocal
+set "DEST=%USERPROFILE%\9xadn-copies"
+for /f %%d in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd"') do set "D=%%d"
+set "F=%DEST%\xen-%D%.tar.gz"
+ssh xen-copia > "%F%.part" 2>> "%DEST%\copia.log"
+if errorlevel 1 goto error
+tar -tzf "%F%.part" > nul 2>> "%DEST%\copia.log"
+if errorlevel 1 goto error
+move /y "%F%.part" "%F%" > nul
+forfiles /p "%DEST%" /m "xen-*.tar.gz" /d -60 /c "cmd /c del @path" > nul 2>&1
+echo %D% %TIME% OK >> "%DEST%\copia.log"
+exit /b 0
+:error
+del "%F%.part" > nul 2>&1
+echo %D% %TIME% ERROR >> "%DEST%\copia.log"
+exit /b 1
+'@ | Set-Content -Encoding ascii "$env:USERPROFILE\9xadn-copies\copia-xen.cmd"
+
+& "$env:USERPROFILE\9xadn-copies\copia-xen.cmd"
+Get-Content "$env:USERPROFILE\9xadn-copies\copia.log" -Tail 3
+```
+
+L'última línia ha d'acabar en `OK`.
+
+### 7.4 Al portàtil: tasca diària
+
+Cada dia a les 08:30 (hora del portàtil). Si l'ordinador estava apagat, s'executa en engegar-lo.
+
+```powershell
+$a = New-ScheduledTaskAction -Execute "$env:USERPROFILE\9xadn-copies\copia-xen.cmd"
+$t = New-ScheduledTaskTrigger -Daily -At "08:30"
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName "9xADN copia diaria del Xen" -Action $a -Trigger $t -Settings $s
+Start-ScheduledTask -TaskName "9xADN copia diaria del Xen"
+Start-Sleep 10; Get-Content "$env:USERPROFILE\9xadn-copies\copia.log" -Tail 1
+```
+
+**Restaurar una còpia** (quan calgui): `tar -xzf xen-AAAA-MM-DD.tar.gz -C <carpeta buida>`.
+
+---
+
+## 8. Comprovació final (al VPS)
+
+```bash
+sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|authenticationmethods|allowusers) '
+sudo ufw status verbose | head -5
+sudo fail2ban-client status sshd | tail -3
+timedatectl | grep -E 'Time zone|synchronized|NTP'
+systemctl list-timers --all --no-pager | grep -E 'apt-daily-upgrade|xen-export'
+ls -ld /var/lib/xen /var/lib/xen-export /var/lib/xen-copia
+cat /etc/xen-run/xen-run.env
+sudo ss -tulpn
+```
+
+A `ss`, l'única cosa escoltant fora de `127.0.0.x`/`::1` ha de ser el port **22**. Si n'hi ha cap altra, para i digues-m'ho.
+
+**Còpia del proveïdor:** al panell d'OVHcloud, al VPS, comprova que la **còpia de seguretat automatitzada** està activa i apunta't a quina hora es fa i quants dies guarda. Si el panell deixa fer una instantània manual, fes-ne una ara: és el «dia 0 net».
+
+Envia'm (o al CTO) la sortida d'aquest bloc i del `copia.log`, i el dia 0 queda tancat.
+
+---
+
+## 9. Fora del servidor (ho fas tu, 20 min)
+
+Són les portes que se salten tot l'anterior (doc 21: F7, A7, A8).
+
+1. **2FA a OVHcloud.** Compte → Seguretat → doble autenticació amb una app TOTP (i una clau de seguretat si en tens). **Imprimeix o desa els codis de recuperació.** Qui entri al panell pot obrir la consola KVM, reinstal·lar el VPS o llegir les còpies.
+2. **2FA al correu** al qual arriben els avisos i restabliments d'OVHcloud i GitHub. És la clau mestra de tot: si el perden, es pot restablir la resta.
+3. **2FA a GitHub** (`qtorb`) i repàs de Settings → SSH keys, Personal access tokens i Applications: treu el que no reconeguis o ja no facis servir.
+4. **Gestor de contrasenyes** amb: frase de pas de `xen_admin`, contrasenya d'`albert` al VPS, codis de recuperació d'OVHcloud i GitHub.
+5. **Disc del portàtil xifrat.** En un PowerShell d'administrador, `manage-bde -status C:` ha de dir `Protection On`. Si el Windows és Home: Configuració → Privadesa i seguretat → Xifratge del dispositiu.
+6. **Còpia de la clau `xen_admin`**, xifrada (és a dir, amb la frase de pas), en un lloc fora del portàtil. Si la perds, encara pots entrar per la consola KVM amb `albert` i la seva contrasenya, i afegir-hi una clau nova.
+7. **Avisos d'OVHcloud** al correu bo (incidències, facturació i fi de contracte), perquè una targeta caducada no apagui el Xen.
+
+---
+
+## 10. Dia 5: instal·lar el Xen (PENDENT DE B5)
+
+> **No executar encara.** Aquesta secció s'omple quan B5 (runner, `deploy/` i unitats `systemd`) sigui a `main`. La versió bona dels fitxers vindrà de `deploy/`, no d'aquí.
+
+Passos previstos (doc 14, passos 7–11):
+
+1. Compilar `xen-run` per a Linux amd64 a partir d'una **etiqueta revisada** de `main`, i apuntar-se'n el SHA-256.
+2. `scp` al VPS i comprovar el SHA-256 abans d'instal·lar-lo: `sha256sum xen-run`, i `sudo install -m 0755 xen-run /usr/local/bin/xen-run`.
+3. Instal·lar el servei i el temporitzador de `deploy/`: `User=xen`, `--data ${XEN_DATA}` llegit d'`/etc/xen-run/xen-run.env`, `ReadWritePaths` igual que `XEN_DATA`, `Persistent=true`. Hora del cicle proposada: **04:00 UTC** (després del reinici de les 02:30 i abans del paquet de les 06:00).
+4. `systemd-analyze security xen.service` ≤ 2,0 (doc 21 §1.5).
+5. Comprovar que el `User-Agent` porta el contacte **https://qtorb.com** (CTO2) i que el programa rebutja qualsevol host que no sigui `www.wikidata.org` o `*.wikipedia.org`, **també per redirecció**.
+6. Crear el Xen i l'àncora (`xen-run new`, `xen-run anchor`) amb `sudo -u xen`.
+7. Primer cicle a mà, `xen-run show` i `xen-run verify`. Si tot és correcte, activar el temporitzador. **Aquí comença el dia 1 dels 7.**
+8. L'endemà, comprovar que `copia.log` diu `OK` i que el paquet ja porta el diari.
+
+---
+
+## 11. Diferències amb el doc 14 (per al CTO)
+
+- **Usuari inicial `ubuntu`, no `root`**: és el que dona la imatge d'Ubuntu d'OVHcloud. Es bloqueja al pas 4.
+- **fail2ban** afegit (el doc 14 no el demana). Amb `banaction = ufw`.
+- **Còpia al portàtil**: el portàtil és Windows i no té `rsync`. En comptes d'`rsync` per SSH amb l'usuari d'administració, un usuari `copia` amb una clau limitada a una sola ordre (`restrict,command=`) que entrega un `.tar.gz` fet per root a les 06:00 UTC. La clau de la còpia no pot llegir res més ni obrir cap intèrpret, i la carpeta del Xen continua amb 0700. A B6 el paquet passa a ser la `.9x` xifrada.
+- **Hores fixades**: reinici automàtic 02:30 UTC, cicle proposat 04:00 UTC, paquet 06:00 UTC, descàrrega 08:30 hora local.
+- **Carpeta configurable (CTO4)**: `/etc/xen-run/xen-run.env` amb `XEN_DATA`. El servei de B5 l'ha de fer servir.
+- Si el CTO ja havia lliurat els guions `1-preparar.sh` i `2-tancar-ssh.sh` (PR 25), aquest runbook en fa la mateixa feina. **Fes servir un dels dos, no tots dos.** A B5 el Builder pot convertir aquest document en guió dins de `deploy/`.
