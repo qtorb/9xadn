@@ -1,6 +1,6 @@
 # 9xADN · Full de decisions MARCA2–MARCA8
 
-19/12/2026 · Claude (marca, UX i UI) per a l’Albert · Estat: **proposades**. Cap no és vigent fins que l’Albert ho digui. Fusionar aquesta PR no aprova res.
+19/12/2026 · Claude (marca, UX i UI) per a l’Albert · Estat: **aprovades per l’Albert el 19/12/2026** («ok. bona feina. aprovat»), tal com consten en aquest full i al [registre](../../03_Registre_decisions.md).
 
 Detall i pantalles de MARCA2–MARCA7: [lliurament 05](https://claude.ai/artifact/57sEQkqg5MUabhvPtKWxh1) i PR 32. Aquest full només resumeix i afegeix dos canvis: amplio MARCA7 amb «autònom» i proposo MARCA8 (com s'explica el «9x»).
 
