@@ -14,3 +14,17 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory docs/gtm/02_web/site
 i obrir http://127.0.0.1:8080/ca/.
 
 Per canviar un text, edita l'HTML i el seu `index.md` alhora.
+
+## Generar-lo
+
+`generar.py` crea les pàgines de `ca/`, `es/` i `en/`, els `index.md` i el `sitemap.xml`. Els textos són al mateix fitxer. Els altres fitxers de `site/` (selector d'idioma, 404, robots, llms.txt, icona, CNAME, .nojekyll) es mantenen a mà.
+
+```sh
+python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site
+```
+
+Amb les tres adreces dels formularis de MailerLite, afegeix la llista d'espera i les pàgines de privacitat ([GTM 03](../03_llista_espera.md)):
+
+```sh
+ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site
+```
