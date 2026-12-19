@@ -11,6 +11,12 @@
 // -v3 is the validation world of encàrrec 06 (CTO23): the same recipe with
 // seed 20261220. The v2 world, already looked at, is development data.
 //
+//	go run explore/testdata/graph/gen-v2.go -v4 > explore/testdata/graph/synthetic-v4.json
+//
+// -v4 is the validation world of encàrrec 07 (CTO25): the same recipe with
+// seed 20261223, Albert's decision instead of the 20261221 of doc 18, which
+// the twins worlds of B3b already use. The v3 becomes development data.
+//
 // Recipe (doc 16 §4, fixed before any engine result on this world):
 //   - deterministic, PCG seeded with 20261219;
 //   - three regions (A, B, C), each with Subs ≥ 12 specific subclasses, links
@@ -47,6 +53,7 @@ import (
 const (
 	Seed       = 20261219 // v2; -v3 uses SeedV3
 	SeedV3     = 20261220
+	SeedV4     = 20261223
 	Regions    = 3
 	PerRegion  = 600 // entities per region
 	Subs       = 12  // specific subclasses per region
@@ -96,10 +103,18 @@ func (n *node) article() {
 
 func main() {
 	v3 := flag.Bool("v3", false, "write the v3 world (CTO23): seed 20261220")
+	v4 := flag.Bool("v4", false, "write the v4 world (CTO25): seed 20261223")
 	flag.Parse()
+	if *v3 && *v4 {
+		fmt.Fprintln(os.Stderr, "gen-v2: -v3 and -v4 exclude each other")
+		os.Exit(2)
+	}
 	seed, note := uint64(Seed), "Graf SINTÈTIC v2 de validació (encàrrec 05, CTO20), generat amb gen-v2.go i la llavor 20261219. "
 	if *v3 {
 		seed, note = SeedV3, "Graf SINTÈTIC v3 de validació (encàrrec 06, CTO23), generat amb gen-v2.go -v3 i la llavor 20261220. "
+	}
+	if *v4 {
+		seed, note = SeedV4, "Graf SINTÈTIC v4 de validació (encàrrec 07, CTO25), generat amb gen-v2.go -v4 i la llavor 20261223. "
 	}
 	rng := rand.New(rand.NewPCG(seed, 0))
 	var nodes []*node

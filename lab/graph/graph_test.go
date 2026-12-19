@@ -261,8 +261,32 @@ func TestExperiments(t *testing.T) {
 	if len(res.T.Rows) != 30 || len(res.R5.Rows) != 30 || res.Verified != 30*3*5 || len(res.T.Curve) == 0 || len(res.R5.Curve) == 0 {
 		t.Fatalf("incomplete results: %d %d %d", len(res.T.Rows), len(res.R5.Rows), res.Verified)
 	}
-	t.Logf("%s: T %v (all three %d/30; findings %d, relation %d, diversity %d) · R5 %v (%d/30) · %d trajectories verified",
-		res.Label, res.T.Passed, res.T.WinsAll, res.T.WinsFindings, res.T.WinsRelation, res.T.WinsDiv, res.R5.Passed, res.R5.Count, res.Verified)
+	t.Logf("%s: T %v (%d/30; findings %d, relation %d, diversity not inferior %d, wins %d; old rule, all three %d/30) · R5 %v (%d/30) · %d trajectories verified",
+		res.Label, res.T.Passed, res.T.Count, res.T.WinsFindings, res.T.WinsRelation, res.T.DivNotInferior, res.T.WinsDiv, res.T.WinsAll, res.R5.Passed, res.R5.Count, res.Verified)
+}
+
+// N2 (CTO24): diversity is not inferior down to random − 1000 (one group), and
+// inferior at random − 1001; troballes and relació still need a strict win.
+func TestTNonInferiority(t *testing.T) {
+	m := func(f, r, d int) Metrics { return Metrics{Findings: f, Relation: r, Diversity: d} }
+	for _, c := range []struct {
+		name              string
+		engine, random    Metrics
+		notInferior, pass bool
+		all               bool
+	}{
+		{"one group below", m(500, 500, 5000), m(400, 400, 6000), true, true, false},
+		{"one group and a thousandth below", m(500, 500, 4999), m(400, 400, 6000), false, false, false},
+		{"diversity wins", m(500, 500, 7000), m(400, 400, 6000), true, true, true},
+		{"troballes tie", m(400, 500, 6000), m(400, 400, 6000), true, false, false},
+		{"relació tie", m(500, 400, 6000), m(400, 400, 6000), true, false, false},
+	} {
+		row := TRow{Engine: c.engine, Random: c.random}
+		judge(&row)
+		if row.DivNotInferior != c.notInferior || row.Pass != c.pass || row.All != c.all {
+			t.Errorf("%s: not inferior %v pass %v all %v", c.name, row.DivNotInferior, row.Pass, row.All)
+		}
+	}
 }
 
 // L8: labels are escaped, and the report has no script, no tag from the data,

@@ -145,3 +145,31 @@ Regles v1, revisió 2 (`RulesHash` `72146f94…2cce`): la relació compta a la p
 - passed · M8 · L2: dues execucions completes del v3 donen el mateix `results.json` i `report.html`, byte a byte. L8: l'informe continua inert.
 - blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI.
 - not_run · dades reals (`wd-sample-v1`), B3b, Windows i macOS, xarxa.
+
+## Diversitat no inferior i món v4 · encàrrec 07 (CTO24, CTO25) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+T amb la regla CTO24: troballes i relació, guanya; diversitat, no inferior, amb un marge d'1 grup (−1000 en ×1000). Regles v1, revisió 2 (`72146f94…2cce`), sense canvis. El món de validació és ara `synthetic-v4.json` (SHA-256 `8ff185f3…`, `gen-v2.go -v4`, llavor 20261223 per decisió d'Albert, en lloc de la 20261221 que fan servir els bessons de B3b), amb les àncores Q930001, Q940001 i Q950001. El v3 passa a ser de desenvolupament. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall és a [docs/builder/08_no_inferioritat.md](docs/builder/08_no_inferioritat.md).
+
+- passed · N1 · `go vet ./...`, el vet de wasm i `go test -race ./...`. Cap dependència nova.
+- passed · N2 · `TestTNonInferiority`: amb atzar − 1000 compleix, amb − 1001 no, i troballes i relació demanen victòria estricta.
+- passed · N3 · el `RulesHash` no canvia.
+- passed · N4 · capacitat del v4, mesurada en un commit (`500d142`) anterior a la primera execució del motor sobre el v4, al primer intent:
+  - C-a: 11 conjunts per àncora;
+  - C-b: 166, 233 i 233 ‰;
+  - C-c: 14 ‰;
+  - C-d: 111 ‰.
+- **passed** · N5 · T sobre el v4 (validació): **30 de 30**. Per mètrica:
+  - troballes: 30 (512 ‰ contra 238 ‰);
+  - relació: 30;
+  - diversitat no inferior: 30 (7,00 contra 6,97 grups; guanya en 3).
+
+  Informatiu, regla anterior («guanya les tres»): 3 de 30.
+- passed · N5 · R5 sobre el v4: **30 de 30**. Mitjanes de Jaccard: A–B 0,164, A–A 0,597 i B–B 0,428.
+- N5 · troballes per cicle sobre el v4 (motor / atzar, sobre 90 execucions): 55/24, 51/14, 65/26, 50/16, 54/27, 27/26 i 21/17.
+- passed / failed · N5 · desenvolupament, amb la regla nova (la regla anterior, entre parèntesis):
+  - v3: T 29 de 30 (0) i R5 30 de 30;
+  - v2: T 30 de 30 (2) i R5 30 de 30;
+  - v1: T **3 de 30, failed** (1) i R5 30 de 30.
+- passed · N6 · L2: dues execucions del v4 donen el mateix `results.json` i `report.html`, byte a byte. L8: l'informe continua inert.
+- blocked · `govulncheck ./...` en local: corre al CI.
+- not_run · dades reals (`wd-sample-v1`), Windows i macOS, xarxa.

@@ -97,12 +97,35 @@ type Config struct {
 	Purpose     string // PurposeValidation or PurposeDevelopment (default)
 }
 
+// DivMargin is the non-inferiority margin of the diversity in T (CTO24): one
+// relation group, in ×1000.
+const DivMargin = 1000
+
+// judge applies the T rule to one seed (CTO24): the engine must win troballes
+// and relació strictly, and its diversity must not be inferior to the random
+// baseline's by more than DivMargin. All keeps the rule before CTO24 (win the
+// three), as information.
+func judge(row *TRow) {
+	e, r := row.Engine, row.Random
+	row.Wins = 0
+	for _, win := range []bool{e.Findings > r.Findings, e.Relation > r.Relation, e.Diversity > r.Diversity} {
+		if win {
+			row.Wins++
+		}
+	}
+	row.All = row.Wins == 3
+	row.DivNotInferior = e.Diversity >= r.Diversity-DivMargin
+	row.Pass = e.Findings > r.Findings && e.Relation > r.Relation && row.DivNotInferior
+}
+
 // TRow is one seed of experiment T.
 type TRow struct {
 	Seed           uint64
 	Engine, Random Metrics
 	Wins           int      // metrics the engine wins (strictly greater)
-	All            bool     // the engine wins the three
+	All            bool     // informative, the rule before CTO24: the engine wins the three
+	DivNotInferior bool     // CTO24: engine diversity ≥ random − DivMargin
+	Pass           bool     // CTO24: wins troballes and relació, and is not inferior in diversity
 	DivK           []int    // CTO22: common number of moves k per anchor, in anchor order
 	DivLeftOut     []string // CTO22: anchors with k < DivMinK, not counted in the diversity
 }
@@ -123,7 +146,9 @@ type Point struct {
 type TResult struct {
 	Rows                                []TRow
 	WinsFindings, WinsRelation, WinsDiv int // seeds where the engine wins each metric
-	WinsAll                             int // seeds where it wins the three
+	WinsAll                             int // informative, the rule before CTO24: seeds where it wins the three
+	DivNotInferior                      int // CTO24: seeds where its diversity is not inferior
+	Count                               int // CTO24: seeds that pass (wins troballes and relació, diversity not inferior)
 	Need                                int
 	Passed                              bool
 	Curve                               []Point // distance to the anchor: engine, random
@@ -242,19 +267,21 @@ func Experiments(ctx context.Context, cfg Config) (Results, error) {
 		if divN > 0 { // with every anchor left out both stay 0: a tie, not a win
 			row.Engine.Diversity, row.Random.Diversity = 1000*divE/divN, 1000*divR/divN
 		}
-		counters := []*int{&res.T.WinsFindings, &res.T.WinsRelation, &res.T.WinsDiv}
-		for i, win := range []bool{row.Engine.Findings > row.Random.Findings, row.Engine.Relation > row.Random.Relation, row.Engine.Diversity > row.Random.Diversity} {
-			if win {
-				row.Wins++
-				*counters[i]++
+		judge(&row)
+		count := func(c *int, ok bool) {
+			if ok {
+				*c++
 			}
 		}
-		if row.All = row.Wins == 3; row.All {
-			res.T.WinsAll++
-		}
+		count(&res.T.WinsFindings, row.Engine.Findings > row.Random.Findings)
+		count(&res.T.WinsRelation, row.Engine.Relation > row.Random.Relation)
+		count(&res.T.WinsDiv, row.Engine.Diversity > row.Random.Diversity)
+		count(&res.T.WinsAll, row.All)
+		count(&res.T.DivNotInferior, row.DivNotInferior)
+		count(&res.T.Count, row.Pass)
 		res.T.Rows = append(res.T.Rows, row)
 	}
-	res.T.Passed = res.T.WinsAll >= need
+	res.T.Passed = res.T.Count >= need
 	res.T.Curve = curve(func(i, step int) int {
 		if i == 0 {
 			return meanAt(eDist, step)
