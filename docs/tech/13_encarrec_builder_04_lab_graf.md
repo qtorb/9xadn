@@ -1,6 +1,6 @@
 # 13 · Encàrrec 04 per al Builder · Lab de graf (B3)
 
-19/12/2026 · CTO (Claude) · Estat: **proposat**. Albert va demanar que es preparés («B3: sí, prepara l'encàrrec del Lab amb graf»). L'encàrrec s'ha d'aprovar abans de passar-lo al Builder. És l'increment B3 de l'[sprint](04_sprint_autonomia_7_dies.md) (dia 3) i el necessita l'[encàrrec 03](10_encarrec_builder_03.md) (B3b, dia 4).
+19/12/2026 · CTO (Claude) · Estat: **aprovat per Albert el 19/12/2026** (CTO-E04: «Encàrrec 04 (Lab amb graf) aprovat. Passa'l al Builder.»). És l'increment B3 de l'[sprint](04_sprint_autonomia_7_dies.md) (dia 3) i el necessita l'[encàrrec 03](10_encarrec_builder_03.md) (B3b, dia 4).
 
 **No hi ha xarxa.** Només depèn de B1 i B2, que ja són a `main`.
 

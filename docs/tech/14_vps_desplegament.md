@@ -37,7 +37,7 @@ Qualsevol proveïdor europeu amb aquest perfil serveix. No cal un pla gestionat 
 5. **Actualitzacions automàtiques de seguretat** (`unattended-upgrades`) i hora sincronitzada (`timedatectl`: zona UTC i NTP actiu).
 6. **Usuari del servei** `xen`, sense intèrpret d'ordres ni contrasenya, i la carpeta de dades `/var/lib/xen` (propietari `xen`, permisos 0700).
 
-El Builder deixarà aquests passos 2–6 escrits com a guió a `deploy/` (secció 4), perquè Albert només els hagi de copiar i enganxar.
+Els passos 2–6 ja estan escrits com a guió (`setup-vps.sh`), que el CTO lliura a Albert quan tingui el VPS contractat. A B5, el Builder el copia a `deploy/` i el manté.
 
 ### El dia 5: quan B5 estigui fusionada
 
@@ -65,8 +65,8 @@ Són requisits nous perquè el Xen corre sol en una màquina remota:
 
 ## 5. Què canvia en altres decisions
 
-- **CTO4 (emmagatzematge).** Albert va decidir «fitxers locals al meu ordinador». Ara el diari viu al **disc del VPS**, i l'ordinador d'Albert en té una còpia diària. És una decisió diferent: **cal que Albert la confirmi**.
-- **Principi «memòria local i portable»** (02 §1 i §6: «Cap servidor de 9xADN guarda res»). El VPS és d'Albert i guarda el seu propi Xen per a la prova, no és cap servei per a altres persones. Proposo registrar-ho com una **excepció de l'sprint**, que no s'ha de convertir en patró per a participants. Ho decideix Albert.
-- **CTO2 (xarxa).** Continua **sense aprovar**, i B4 la necessita el dia 3. Amb el VPS, les peticions surten d'una IP de centre de dades. Per això el `User-Agent` ha de portar un contacte del projecte (una adreça o URL), tal com demana la política d'ús de Wikimedia. **Cal que Albert aprovi la CTO2 i triï quin contacte hi va.** La política vigent s'ha de revisar abans de B4: des d'aquest entorn no hi tinc accés.
-- **CTO9 (pressupost).** B5 la necessita el dia 5. Continua sense decidir.
+- **CTO4 (emmagatzematge).** **Resolt:** CTO4 v2, aprovada el 19/12/2026. El diari viu al VPS, i l'ordinador d'Albert en rep una còpia diària.
+- **Principi «memòria local i portable»** (02 §1 i §6: «Cap servidor de 9xADN guarda res»). El VPS és d'Albert i guarda el seu propi Xen per a la prova, no és cap servei per a altres persones. **Resolt:** Albert hi va donar l'acord el 19/12/2026 i queda registrat com a excepció només per a aquesta prova.
+- **CTO2 (xarxa).** Continua **sense aprovar**, i B4 la necessita el dia 3. Amb el VPS, les peticions surten d'una IP de centre de dades. Per això el `User-Agent` ha de portar un contacte del projecte (una adreça o URL), tal com demana la política d'ús de Wikimedia. **Resolt:** CTO2 aprovada el 19/12/2026, amb el contacte https://qtorb.com (cap correu personal). La política vigent s'ha de revisar abans de B4: des d'aquest entorn no hi tinc accés.
+- **CTO9 (pressupost).** **Resolt:** aprovada el 19/12/2026 (un cicle al dia, 60 peticions per cicle).
 - **AGENTS.md** («evitar infraestructura prematura») i l'Advisor («començar sense VPS»): ara hi ha una decisió explícita d'Albert que hi va en contra, i el registre ho ha de dir.
