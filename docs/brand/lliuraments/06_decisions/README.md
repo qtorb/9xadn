@@ -49,6 +49,13 @@ Per què funciona: 10 = 9 + 1, de manera que cada xifra val ella mateixa més un
 
 També és exacte en francès (neuf · neuf). El joc de paraules és un premi on existeix, no una condició: cada frase s'aguanta sense.
 
+### MARCA8: en anglès
+
+- **Casting out nines** (prova del nou): arrel coneguda per a la història del 9 que torna. Es fa servir.
+- **Nine traits**: la lectura comprovable, funciona sense el joc «nou». Es fa servir.
+- **A cat has nine lives**: persistència d'identitat, només com a referència de to; evoca mascota, res de gats a la marca (D02).
+- **Risc: 9x = «nine times»**: un anglòfon hi llegeix un multiplicador, com «10x». La primera frase ha de dir vida sintètica, no rendiment.
+
 ## Origen i la pregunta de l'any
 
 Antecedents aportats per l'Albert el 19/12/2026: l'especificació AADN v0.1 i la lectura de l'anterior Advisor. No són decisions.
