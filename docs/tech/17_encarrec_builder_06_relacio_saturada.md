@@ -2,7 +2,7 @@
 
 19/12/2026 · CTO (Claude) · Estat:
 - **CTO21: aprovada per Albert el 19/12/2026** («Aprovo el sostre a la relació.»).
-- **CTO22 (diversitat): Albert la fixa abans que el Builder generi el v3.** Ha decidit que les dues opcions es comparin en igualtat. Aquí hi ha la proposta.
+- **CTO22: fixada per Albert el 19/12/2026, abans de generar el v3: opció D, mateix nombre de passos.**
 - **CTO23: proposta.**
 
 Va després de l'[encàrrec 05](16_encarrec_builder_05_correccio_lab.md) (PR 29, ja a `main`) i **abans de B3b**, que continua aturada fins que el sostre sigui a `main`.
@@ -54,7 +54,7 @@ Albert ha decidit, abans de mesurar sobre el v3, que la diversitat ha de compara
 | C · Grups diferents a tota la setmana (7 cicles) | Simple | L'atzar fa més moviments en total i, per tant, en veu més. A més, hi ha pocs grups i tots dos poden arribar al màxim, cosa que dona empats |
 | D · **Mateix nombre de passos.** Es posen en ordre tots els moviments de la setmana (els 7 cicles seguits) per a cada àncora i llavor. Es compten els grups diferents dins dels primers *k* moviments, amb *k* = el menor dels dos totals (motor o atzar), i es fa la mitjana sobre les 3 àncores | Mateixa mostra per als dos: ni trobar aviat ni fer cicles curts dona avantatge. Fàcil de dir: «amb els mateixos passos, quants tipus de camí diferents ha fet servir». Determinista | La mètrica depèn de la parella (motor, atzar) de cada llavor. Si *k* és molt petit, la comparació diu poc |
 
-**Recomanació: D.** És l'única que compara amb la mateixa mida de mostra, que és el que vol dir «en igualtat». Detalls fixats ara:
+**Fixada per Albert (19/12/2026), abans de generar el v3: D.** És l'única que compara amb la mateixa mida de mostra, que és el que vol dir «en igualtat». Detalls fixats ara:
 - l'ordre és el del diari;
 - un pas enrere no és cap moviment;
 - si *k* < 7 en una àncora, aquella àncora no compta per a aquella llavor i es reporta;
@@ -72,7 +72,7 @@ El v2 passa a ser de desenvolupament. **Regla nova per al CTO:** cap diagnosi ni
 **Dins:**
 
 1. La CTO21 al motor i al `tracker`. Regles v1 revisió 2, amb `RulesHash` nou. Un diari de la revisió 1 falla a `Replay` amb un error que ho diu.
-2. La CTO22, amb l'opció que fixi Albert, a `lab/graph` i a l'informe (amb la definició escrita a cada taula).
+2. La CTO22 (opció D, que substitueix la definició de diversitat de la BUILDER34) a `lab/graph` i a l'informe (amb la definició escrita a cada taula).
 3. La CTO23: `synthetic-v3.json`, `anchors-synthetic-v3.json`, `TestCapacityV3`, i el v3 per defecte a `xen-lab-graph`.
 4. T i R5 sobre el v3 (validació) i sobre el v2 i el v1 (desenvolupament).
 
