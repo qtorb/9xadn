@@ -4,6 +4,8 @@
 
 Detall i pantalles de MARCA2–MARCA7: [lliurament 05](https://claude.ai/artifact/57sEQkqg5MUabhvPtKWxh1) i PR 32. Aquest full només resumeix i afegeix dos canvis: amplio MARCA7 amb «autònom» i proposo MARCA8 (d’on ve el «9x»).
 
+Visual: https://claude.ai/artifact/5iZY2RTCwSebdbXv5cSute (pantalles per decisió i selector que genera el text).
+
 Llegenda: **real** = al codi i provat; **dissenyat** = aprovat sense codi; **hipòtesi** = en estudi.
 
 ## Les decisions, amb la meva recomanació
@@ -37,6 +39,19 @@ Motiu del matís a «evoluciona»: l’argument en contra més fort és «sense 
 | **A · 9 × ADN = nou trets d’ADN** (recomanada si no hi ha origen previ) | Es pot comprovar: cada Xen té nou trets. Lliga el signe amb el producte | Si mai canvia el nombre de trets, el nom deixa d’explicar-se. Cal fixar nou com a constant de marca |
 | B · Origen personal de l’Albert | És la història verdadera, i les històries verdaderes es recorden | Desconeguda: l’ha de dir l’Albert |
 | C · Sense explicació (signe abstracte) | Zero risc de contradicció | Desaprofita l’única pista que dona el nom |
+
+## Antecedent: l'anterior Advisor (docs/CONTEXT_ADVISOR.md)
+
+Tall del 18/12/2026, anterior a la ruta A i al gir cap a vida sintètica. Són propostes seves, no decisions de l'Albert.
+
+| Decisió | Què hi deia | Què en faig |
+|---|---|---|
+| MARCA2 | «Interessa abans allò que Xen troba a fora que un panell on la persona es mira a si mateixa. Una memòria rica pot ser essencial sense ocupar la primera pantalla.» | Ho aprofito: és la base de MARCA2, que tanca la primera vista que ell deixava oberta |
+| MARCA2 | «Distingir un cicle que no ha trobat res d'un cicle que ha fallat.» | Ho aprofito als quatre estats del dia |
+| MARCA4 | «Un nou permís s'ha d'explicar en el moment en què aporta valor. […] No extrapolar un permís per llegir fonts a un permís per enviar l'historial.» | Ho aprofito: publicar troballa a troballa, perfil apagat |
+| MARCA7 | «Actualitzar una preferència a partir d'una valoració és adaptació. […] Parlar de selecció entre poblacions exigiria un experiment diferent.» | Ho aprofito per al matís d'«evoluciona». Discrepo en el to: ell protegia el «descobriment»; el posicionament actual és vida sintètica |
+| Transversal | «Si suggereix un joc, una mascota o un diari introspectiu, hi ha un problema encara que agradi.» | Alerta: la metàfora de packs d'expansió «de videojoc» hi topa, i també amb la D02. Proposo «poders que s'hi afegeixen», mai «videojoc», «desbloquejar» ni «nivell» |
+| MARCA3, 5, 6, 8 | No ho tracta | MARCA8: confirma que l'origen del «9x» no és escrit enlloc |
 
 ## Risc principal, evidència que falta, decisió que demano
 
