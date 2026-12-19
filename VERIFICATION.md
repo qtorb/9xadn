@@ -263,3 +263,7 @@ Es construeix sobre B4 (PR 53). Cap petició real ni cap instal·lació en un VP
 - passed · `TestArchitecture`: `cmd/xen-run` arriba a `net` només a través d'`adapter/wikidata`.
 - not_run · `install.sh` i les unitats en un VPS real amb `systemd`: es fa el dia 6 (runbook §10).
 - not_run · Windows i macOS; fora de Linux, un bloqueig no es trenca mai.
+
+## Bloqueig sense finestra buida · BUILDER129 (revisió del CTO a la PR 54) · Linux x86_64, Go 1.26.12
+
+- passed · `TestLockNeverEmpty`: una mort entre l'escriptura del bloqueig i l'enllaç dur no deixa cap bloqueig ni cap fitxer temporal, i el cicle següent funciona. Un segon escriptor rep `busy` i no toca el bloqueig del primer. També passen `TestLock`, les proves del bloqueig orfe, `app` i `cmd/xen-run`, i `adapter/journal/files` amb `-race`.

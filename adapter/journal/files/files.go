@@ -14,6 +14,8 @@ package files
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -54,6 +56,10 @@ type Journal struct {
 	// beforeRename, when set by tests, runs between writing a temporary
 	// file and renaming it; an error simulates a crash at that point.
 	beforeRename func(name string) error
+
+	// beforeLink, when set by tests, runs between writing the temporary lock
+	// and linking it; an error simulates a crash at that point.
+	beforeLink func() error
 }
 
 // Open uses dir as the data folder, creating it with 0700 if needed. dir
@@ -102,9 +108,8 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 		return nil, explore.ErrNoXen
 	}
 	name := path.Join(dir, lockFile)
-	me := j.procs.self()
-	content, _ := json.Marshal(me)
-	f, err := j.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+	content, _ := json.Marshal(j.procs.self())
+	err = j.place(dir, name, content)
 	if errors.Is(err, fs.ErrExist) {
 		old, ok := j.orphan(name)
 		if !ok {
@@ -113,7 +118,7 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 		if err := j.root.Remove(name); err != nil {
 			return nil, explore.ErrBusy
 		}
-		f, err = j.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+		err = j.place(dir, name, content)
 		if errors.Is(err, fs.ErrExist) {
 			return nil, explore.ErrBusy // another writer was quicker
 		}
@@ -126,15 +131,6 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := f.Write(content); err != nil {
-		_ = f.Close()
-		_ = j.root.Remove(name)
-		return nil, err
-	}
-	if err := f.Close(); err != nil {
-		_ = j.root.Remove(name)
-		return nil, err
-	}
 	j.mu.Lock()
 	j.held[xenID] = true
 	j.mu.Unlock()
@@ -144,6 +140,41 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 		j.mu.Unlock()
 		return j.root.Remove(name)
 	}, nil
+}
+
+// place puts a complete lock at name: the content goes first to a temporary
+// file with a random name, which is then hard-linked to name. The link fails
+// with fs.ErrExist if name exists, as O_EXCL would, and the lock never exists
+// empty: a process that dies before the link leaves no lock, only a small
+// temporary file that nothing reads (review of the CTO, PR 54).
+func (j *Journal) place(dir, name string, content []byte) (err error) {
+	var r [8]byte
+	if _, err := rand.Read(r[:]); err != nil {
+		return err
+	}
+	tmp := path.Join(dir, lockFile+"."+hex.EncodeToString(r[:])+tmpSuffix)
+	f, err := j.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = j.root.Remove(tmp) }() // once linked, the lock keeps its own name
+	if _, err := f.Write(content); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if j.beforeLink != nil {
+		if err := j.beforeLink(); err != nil {
+			return err
+		}
+	}
+	return j.root.Link(tmp, name)
 }
 
 // Owner is the process that took a lock.

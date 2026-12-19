@@ -102,3 +102,13 @@ Quadra amb els passos 1–5 i 7:
 
 - **Encara no s'ha provat en una màquina real** amb `systemd`: ni el temporitzador, ni el `ReadWritePaths`, ni el DNS dins de l'aïllament. Es comprova el dia 6 amb el primer cicle a mà (`systemctl start xen.service` i `journalctl -u xen`).
 - `ProtectProc=invisible` amaga els processos d'altres usuaris. Un `xen-run` d'un altre usuari no pot fer servir la carpeta (0700). L'excepció és `root`: si algú executa `xen-run` amb `sudo` sense `-u xen` mentre corre el servei, el servei no veuria aquell procés i en podria trencar el bloqueig. El runbook diu sempre `sudo -u xen`.
+
+## 8. Annex · bloqueig sense finestra buida (BUILDER129)
+
+Ho va demanar el CTO a la revisió de la PR 54, i Albert ho va encarregar el 19/12/2026 perquè fos a `main` abans del dia 6.
+
+- **Abans:** el bloqueig es creava buit (`O_EXCL`) i el contingut s'hi escrivia després. Un procés que morís just entre totes dues coses deixava un bloqueig buit, que no es trenca mai (BUILDER30), i el Xen perdia dies fins que algú l'esborrava a mà.
+- **Ara:** el contingut s'escriu primer a un fitxer temporal amb nom aleatori (`lock.<hex>.tmp`, amb `fsync`), i després se'n fa un enllaç dur a `lock`. L'enllaç falla si `lock` ja existeix, igual que `O_EXCL`. Finalment s'esborra el temporal.
+  - Un procés que mor abans de l'enllaç no deixa cap bloqueig. Com a molt queda un fitxer temporal petit, que només porta el PID, la màquina i l'hora d'inici, i que no llegeix ningú.
+  - Un bloqueig buit d'abans d'aquest canvi continua sense trencar-se (`busy`).
+- **Prova:** `TestLockNeverEmpty`. Simula una mort entre l'escriptura i l'enllaç, comprova que no queda cap bloqueig, que el cicle següent funciona i que no queda cap temporal. També comprova que un segon escriptor rep `busy` i que el bloqueig del primer queda intacte.
