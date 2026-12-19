@@ -1,0 +1,14 @@
+# 9xADN · temporitzador del Xen: cada dia a les 04:00 UTC. Persistent=true fa
+# el cicle en arrencar si la màquina estava aturada a l'hora; xen-run tick no en
+# fa mai més d'un per dia UTC (BUILDER24, CTO38).
+[Unit]
+Description=9xADN Xen: cicle diari a les 04:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 UTC
+Persistent=true
+RandomizedDelaySec=0
+Unit=xen.service
+
+[Install]
+WantedBy=timers.target
