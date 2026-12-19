@@ -3,7 +3,7 @@
 //
 //	<dir>/<XenID>/trajectory.json   canonical JSON of the trajectory
 //	<dir>/<XenID>/obs/<sha256>.json one observation per file, named by its hash
-//	<dir>/<XenID>/lock              exists while a writer holds the Xen
+//	<dir>/<XenID>/lock              exists while a writer holds the Xen: PID, machine and process start
 //
 // Every file is written atomically (temporary file, fsync, rename, fsync of
 // the folder), folders are 0700 and files 0600. All access goes through an
@@ -14,6 +14,7 @@ package files
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -45,8 +46,10 @@ var ErrDamaged = errors.New("journal files: damaged entry")
 type Journal struct {
 	root *os.Root
 
-	mu   sync.Mutex
-	held map[string]bool // Xens whose lock this instance holds
+	mu     sync.Mutex
+	held   map[string]bool  // Xens whose lock this instance holds
+	broken map[string]Owner // orphan locks this instance broke, by Xen
+	procs  procs
 
 	// beforeRename, when set by tests, runs between writing a temporary
 	// file and renaming it; an error simulates a crash at that point.
@@ -66,7 +69,7 @@ func Open(dir string) (*Journal, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Journal{root: root, held: map[string]bool{}}, nil
+	return &Journal{root: root, held: map[string]bool{}, broken: map[string]Owner{}, procs: system{}}, nil
 }
 
 // Close releases the folder.
@@ -79,10 +82,14 @@ func xenDir(xenID string) (string, error) {
 	return xenID, nil
 }
 
-// Lock implements explore.Journal with a file created with O_EXCL. A lock left
-// by a process that died is never broken automatically (BUILDER30): the
-// writes are atomic, so the journal is consistent, and the person removes the
-// file after checking that no xen-run is running.
+// Lock implements explore.Journal with a file created with O_EXCL, which
+// holds the Owner of the lock. A lock found in place is broken only when it is
+// an orphan (BUILDER30, doc 14 §4.1): it was taken on this machine and its
+// process no longer exists, or its PID now belongs to a process that started
+// at another time. It is never broken because it is old, nor when it comes
+// from another machine, cannot be read, or the process table cannot tell (not
+// Linux): then the result is ErrBusy and the person removes the file after
+// checking that no xen-run is running. Broken reports a broken lock.
 func (j *Journal) Lock(xenID string) (func() error, error) {
 	dir, err := xenDir(xenID)
 	if err != nil {
@@ -95,11 +102,33 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 		return nil, explore.ErrNoXen
 	}
 	name := path.Join(dir, lockFile)
+	me := j.procs.self()
+	content, _ := json.Marshal(me)
 	f, err := j.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
 	if errors.Is(err, fs.ErrExist) {
-		return nil, explore.ErrBusy
+		old, ok := j.orphan(name)
+		if !ok {
+			return nil, explore.ErrBusy
+		}
+		if err := j.root.Remove(name); err != nil {
+			return nil, explore.ErrBusy
+		}
+		f, err = j.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+		if errors.Is(err, fs.ErrExist) {
+			return nil, explore.ErrBusy // another writer was quicker
+		}
+		if err == nil {
+			j.mu.Lock()
+			j.broken[xenID] = old
+			j.mu.Unlock()
+		}
 	}
 	if err != nil {
+		return nil, err
+	}
+	if _, err := f.Write(content); err != nil {
+		_ = f.Close()
+		_ = j.root.Remove(name)
 		return nil, err
 	}
 	if err := f.Close(); err != nil {
@@ -115,6 +144,51 @@ func (j *Journal) Lock(xenID string) (func() error, error) {
 		j.mu.Unlock()
 		return j.root.Remove(name)
 	}, nil
+}
+
+// Owner is the process that took a lock.
+type Owner struct {
+	PID   int
+	Host  string
+	Start uint64 // start time of the process, in clock ticks since boot (Linux); 0 unknown
+}
+
+// Broken returns the owner of the orphan lock this instance broke for xenID, if any.
+func (j *Journal) Broken(xenID string) (Owner, bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	o, ok := j.broken[xenID]
+	return o, ok
+}
+
+// orphan reads the lock in place and says whether it may be broken.
+func (j *Journal) orphan(name string) (Owner, bool) {
+	fi, err := j.root.Lstat(name)
+	if err != nil || !fi.Mode().IsRegular() || fi.Size() > 512 {
+		return Owner{}, false
+	}
+	raw, err := j.root.ReadFile(name)
+	if err != nil {
+		return Owner{}, false
+	}
+	var o Owner
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if d.Decode(&o) != nil || o.PID <= 0 || o.Host == "" || o.Start == 0 {
+		return Owner{}, false // an empty or unknown lock is never broken
+	}
+	me := j.procs.self()
+	if me.Host == "" || o.Host != me.Host {
+		return Owner{}, false // another machine: never touched
+	}
+	start, state := j.procs.start(o.PID)
+	switch {
+	case state == procGone:
+		return o, true
+	case state == procRunning && start != o.Start:
+		return o, true // the PID was reused
+	}
+	return Owner{}, false
 }
 
 // own takes the lock unless this instance already holds it.

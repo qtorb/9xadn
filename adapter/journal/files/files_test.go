@@ -170,7 +170,7 @@ func TestStaleVersion(t *testing.T) {
 }
 
 // C4, file part: a lock held by another writer stops a second one, which
-// writes nothing; an orphan lock is never broken automatically.
+// writes nothing; an empty lock (no owner) is never broken (BUILDER30).
 func TestLock(t *testing.T) {
 	dir := t.TempDir()
 	build(t, dir, 1)

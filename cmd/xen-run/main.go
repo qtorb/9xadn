@@ -1,7 +1,11 @@
-// Command xen-run is the sprint CLI (06 §5): it composes the fixture graph, the
-// journal on local files (CTO4) and a fixed clock, and calls the use cases of
-// package app. It contains no network code: the only Graph is the synthetic
-// fixture.
+// Command xen-run is the sprint CLI (06 §5): it composes a Graph, the journal
+// on local files (CTO4) and a clock, and calls the use cases of package app.
+// The commands with --day use a fixed clock and the synthetic fixture. tick and
+// feedback (B5, encàrrec 10) use the system clock (UTC day), and tick reads
+// Wikidata through adapter/wikidata, the only network code it reaches.
+//
+//	xen-run tick     --xen ID
+//	xen-run feedback --xen ID --troballa SEQ --resposta segueix|guarda|per_aqui_no|ja_ho_sabia
 //
 //	xen-run new     --life FILE --day N [--rules v1|v2|v2-control]
 //	xen-run anchor  --xen ID --qid Q --text TEXT
@@ -29,6 +33,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/qtorb/9xadn/adapter/clock/fixed"
 	"github.com/qtorb/9xadn/adapter/fixture"
@@ -43,7 +48,7 @@ const defaultBudget = 60
 const defaultFixture = "explore/testdata/graph/synthetic-v1.json"
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)
@@ -60,8 +65,12 @@ func defaultData() string {
 // run executes one command and returns the exit code: 0 done, 1 refused or
 // failed, 2 usage.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	return runWith(ctx, args, stdout, stderr, live())
+}
+
+func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env env) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: new | anchor | cycle | pause | resume | verify | show | experiencia restaura | experiencia activa")
+		fmt.Fprintln(stderr, "xen-run: usage: new | anchor | cycle | tick | feedback | pause | resume | verify | show | experiencia restaura | experiencia activa")
 		return 2
 	}
 	cmd := args[0]
@@ -85,6 +94,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	rulesName := fl.String("rules", "v1", "rules of a new Xen: v1, v2 or v2-control")
 	cycleN := fl.Int("cicle", -1, "closed cycle whose tendencies to restore (0: to zero)")
 	experience := fl.Bool("experiencia", false, "show the experience")
+	finding := fl.Int("troballa", 0, "seq of the troballa to answer")
+	answer := fl.String("resposta", "", "segueix, guarda, per_aqui_no or ja_ho_sabia")
 	if err := fl.Parse(args[1:]); err != nil || fl.NArg() != 0 || *dataDir == "" {
 		fmt.Fprintln(stderr, "xen-run: usage")
 		return 2
@@ -147,6 +158,17 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, " · %d ajust d'experiència", adjusts)
 		}
 		fmt.Fprintln(stdout)
+	case "tick":
+		return tick(ctx, stdout, stderr, j, *dataDir, *xenID, env)
+	case "feedback":
+		if *finding < 1 {
+			fmt.Fprintln(stderr, "xen-run: usage (--troballa SEQ --resposta segueix|guarda|per_aqui_no|ja_ho_sabia)")
+			return 2
+		}
+		err = app.Respondre(j, env.clock(), *xenID, *finding, *answer)
+		if err == nil {
+			fmt.Fprintf(stdout, "resposta %s a la troballa #%d desada\n", *answer, *finding)
+		}
 	case "restaura":
 		err = app.RestaurarExperiencia(j, clock, *xenID, *cycleN)
 	case "activa":
@@ -218,6 +240,10 @@ func fail(stderr io.Writer, err error) int {
 		return code(stderr, "no_cycle", "")
 	case errors.Is(err, app.ErrNotActivable):
 		return code(stderr, "not_activable", "")
+	case errors.Is(err, app.ErrNoFinding):
+		return code(stderr, "no_finding", "")
+	case errors.Is(err, app.ErrBadAnswer):
+		return code(stderr, "bad_answer", "segueix | guarda | per_aqui_no | ja_ho_sabia")
 	case errors.Is(err, explore.ErrNoXen):
 		return code(stderr, "no_xen", "")
 	case errors.Is(err, explore.ErrExists):
@@ -225,7 +251,7 @@ func fail(stderr io.Writer, err error) int {
 	case errors.Is(err, explore.ErrStale):
 		return code(stderr, "stale", "")
 	case errors.Is(err, explore.ErrBusy):
-		return code(stderr, "busy", "lock file present; remove it only if no xen-run is running")
+		return code(stderr, "busy", "lock held by a live process or another machine; remove it only if no xen-run is running")
 	case errors.Is(err, files.ErrUnsafe):
 		return code(stderr, "unsafe_entry", "")
 	case errors.Is(err, files.ErrDamaged):
@@ -257,7 +283,7 @@ func show(w io.Writer, t explore.Trajectory, store explore.Store) {
 		}
 		return q
 	}
-	fmt.Fprintf(w, "Xen %s · motor %s · regles %s · llavor %d · dades sintètiques\n", t.XenID, t.Engine.Version, t.Engine.RulesHash[:12], t.Seed)
+	fmt.Fprintf(w, "Xen %s · motor %s · regles %s · llavor %d\n", t.XenID, t.Engine.Version, t.Engine.RulesHash[:12], t.Seed)
 	for _, a := range t.Anchors {
 		fmt.Fprintf(w, "àncora des de #%d: %s · %q (%s)\n", a.Seq, name(a.QID), a.Text, a.By)
 	}
