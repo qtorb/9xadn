@@ -88,7 +88,7 @@ func showExperience(w, stderr io.Writer, t explore.Trajectory, store explore.Sto
 	}
 	r := explore.RulesV2() // the same block in v2 and v2-control; an activated journal still names v2-control in its header
 	capacity, rest := explore.Bounds(t.DNA, r.Experiencia)
-	fmt.Fprintf(w, "Xen %s · regles %s · dades sintètiques\n", t.XenID, t.Engine.RulesHash[:12])
+	fmt.Fprintf(w, "Xen %s · regles %s\n", t.XenID, t.Engine.RulesHash[:12])
 	fmt.Fprintf(w, "obertura %s, tenacitat %s (sostre %d, repòs %d cicles)\n", signed(s.Openness), signed(s.Tenacity), capacity, rest)
 	dna, p := explore.Derive(t.DNA), s.Params()
 	fmt.Fprintf(w, "pesos: w_nov %d (ADN %d), w_rel %d (ADN %d), llindar de pas %d (ADN %d)\n", p.WNov, dna.WNov, p.WRel, dna.WRel, p.StepMin, dna.StepMin)
