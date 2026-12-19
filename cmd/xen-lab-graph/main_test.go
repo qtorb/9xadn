@@ -1,0 +1,95 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const (
+	fixturePath = "../../explore/testdata/graph/synthetic-v1.json"
+	anchorsPath = "../../explore/testdata/graph/anchors-synthetic-v1.json"
+)
+
+func lab(t *testing.T, args ...string) (int, string) {
+	t.Helper()
+	var out, errb bytes.Buffer
+	code := run(context.Background(), args, &out, &errb)
+	return code, out.String() + errb.String()
+}
+
+// L2: two runs with the same parameters give the same results.json, byte for byte.
+func TestDeterministic(t *testing.T) {
+	a, b := t.TempDir(), t.TempDir()
+	for _, dir := range []string{a, b} {
+		if code, msg := lab(t, "--out", dir, "--fixture", fixturePath, "--anchors", anchorsPath, "--seeds", "4", "--cycles", "4"); code != 0 {
+			t.Fatal(msg)
+		}
+	}
+	for _, f := range []string{"results.json", "report.html"} {
+		x, _ := os.ReadFile(filepath.Join(a, f))
+		y, _ := os.ReadFile(filepath.Join(b, f))
+		if len(x) == 0 || !bytes.Equal(x, y) {
+			t.Fatalf("%s differs between two runs", f)
+		}
+		if fi, _ := os.Stat(filepath.Join(a, f)); fi.Mode().Perm() != 0o600 {
+			t.Fatalf("%s mode %v", f, fi.Mode())
+		}
+	}
+	res, _ := os.ReadFile(filepath.Join(a, "results.json"))
+	if !strings.Contains(string(res), `"Label":"virtual · sintètic"`) || !strings.Contains(string(res), `"RulesHash":"`) {
+		t.Fatal("results.json lacks the label or the rules hash")
+	}
+}
+
+// L8 end to end: a fixture label with markup comes out escaped and the report
+// stays inert.
+func TestHostileLabel(t *testing.T) {
+	raw, err := os.ReadFile(fixturePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evil := `<script>alert(1)</script>`
+	enc := strings.ReplaceAll(evil, "<", `\u003c`)
+	enc = strings.ReplaceAll(enc, ">", `\u003e`)
+	mod := strings.ReplaceAll(string(raw), `Entitat sintètica A1"`, enc+`"`)
+	if mod == string(raw) {
+		t.Fatal("label not found")
+	}
+	dir := t.TempDir()
+	fx := filepath.Join(dir, "fixture.json")
+	if err := os.WriteFile(fx, []byte(mod), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "out")
+	if code, msg := lab(t, "--out", out, "--fixture", fx, "--anchors", anchorsPath, "--seeds", "1", "--cycles", "1"); code != 0 {
+		t.Fatal(msg)
+	}
+	html, _ := os.ReadFile(filepath.Join(out, "report.html"))
+	if !strings.Contains(string(html), "&lt;script&gt;alert(1)&lt;/script&gt;") {
+		t.Fatal("hostile label not in the report, escaped")
+	}
+	low := strings.ToLower(string(html))
+	for _, bad := range []string{"<script", "<img", "<a ", "<link", "<iframe", "https://", "http://", "src=", "href=", "javascript:", "url(", "@import"} {
+		if strings.Contains(low, bad) {
+			t.Fatalf("report contains %q", bad)
+		}
+	}
+}
+
+func TestUsage(t *testing.T) {
+	for _, args := range [][]string{{}, {"--out"}, {"--out", t.TempDir(), "--seeds", "0"}, {"--out", t.TempDir(), "extra"}} {
+		if code, _ := lab(t, args...); code != 2 {
+			t.Errorf("%v: exit %d", args, code)
+		}
+	}
+	if code, msg := lab(t, "--out", t.TempDir(), "--fixture", "/nonexistent"); code != 1 || strings.Contains(msg, "/nonexistent") {
+		t.Errorf("missing fixture: %d %q", code, msg)
+	}
+	if code, _ := lab(t, "--out", t.TempDir(), "--fixture", fixturePath, "--anchors", fixturePath); code != 1 {
+		t.Error("a fixture accepted as anchor file")
+	}
+}

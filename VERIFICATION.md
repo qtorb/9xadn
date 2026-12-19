@@ -77,3 +77,20 @@ Graf sintètic `explore/testdata/graph/synthetic-v1.json`, QID ficticis, sense x
 - passed · `go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json`.
 - blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI. Cap dependència nova fora de la biblioteca estàndard.
 - not_run · Windows i macOS (`fsync` de carpetes i permisos), xarxa, costos reals de peticions, rellotge del sistema, runner diari, `.9x` v2 i dies reals transcorreguts. Fora de l'abast o pendents de B4–B6.
+
+## Lab de graf · encàrrec 04 (B3) · Linux x86_64, Go 1.26.12 · resultats VIRTUALS · SINTÈTICS
+
+Graf sintètic `explore/testdata/graph/synthetic-v1.json` (SHA-256 `0c25e76e…a973b4`), àncores sintètiques Q901001, Q902001 i Q903001, regles v1 (`RulesHash` `ad16ba7c…810aa3`) sense cap canvi, 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall, els criteris L1–L8 i les decisions BUILDER33–BUILDER42 són a [docs/builder/03_lab_graf.md](docs/builder/03_lab_graf.md).
+
+- passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
+- passed · `go test -race ./...` (`lab/graph` triga 199 s amb `-race`):
+  - L2 · dues execucions de `xen-lab-graph` donen el mateix `results.json` i el mateix `report.html`, byte a byte.
+  - L3 · les 450 trajectòries del motor passen `Replay` i `Verificar`. El `tracker` del Lab coincideix amb el `Score` del motor en 3.386 moviments.
+  - L4 · 12.794 passos aleatoris en 2.520 cicles: cap supera la porta, el pressupost ni `StepsMax`.
+  - L7 · un `Spec` de dues fases dona un diari vàlid.
+  - L8 · una etiqueta amb `<script>` surt escapada, i l'informe no conté cap script ni cap URL.
+- **failed** · L5 · T (motor contra atzar): el motor guanya les tres mètriques en 9 de 30 llavors, i en calen 25. Per mètrica: troballes 15, relació 30 i diversitat 22. No s'ha ajustat res: decideix el CTO (CTO11).
+- **failed** · L6 · R5 (divergència per predisposició): 19 de 30 parells, i en calen 25. Mitjanes de Jaccard: A–B 0,257, A–A 0,448 i B–B 0,277. No s'ha ajustat res: decideix el CTO (CTO11).
+- passed · L1 i encàrrec §7 comprovats a la inversa. `TestArchitecture` falla si s'injecta temporalment `net` a `lab/graph` («cmd/xen-lab-graph reaches net through lab/graph»). Injecció desfeta; no s'ha desat cap fitxer.
+- blocked · `govulncheck ./...` en local (l'entorn no permet `vuln.go.dev`): corre al CI. Cap dependència nova fora de la biblioteca estàndard.
+- not_run · represa del Lab a mig experiment, dades reals (`wd-sample-v1`, B4), Windows i macOS, xarxa. Fora de l'abast o pendents.
