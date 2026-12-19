@@ -1,0 +1,20 @@
+# 9xADN
+
+> An experiment in synthetic life. Each Xen is a digital entity born with nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy) that never changes. It explores Wikidata on its own with explainable, deterministic rules (no language model decides) and returns with at most one finding a day, or nothing, plus the path it took. Private test since December 2026: no public app and no licence yet.
+
+Every page has a Markdown twin at the same URL plus `index.md`. Each claim on this site is labelled real, designed or under study on the status page.
+
+## Start here
+
+- [What a Xen is](https://9xadn.com/en/index.md): definition, what it is and is not (not a chatbot, not an agent acting for you, not synthetic biology)
+- [How a Xen works](https://9xadn.com/en/how-it-works/index.md): five steps, the nine DNA traits, budget per cycle
+- [What is real today](https://9xadn.com/en/status/index.md): dated list of verified claims vs design vs hypothesis
+
+## Other languages
+
+- [Català](https://9xadn.com/ca/index.md)
+- [Español](https://9xadn.com/es/index.md)
+
+## Optional
+
+- [Founder: Albert Garcia Pujadas](https://www.qtorb.com/)
