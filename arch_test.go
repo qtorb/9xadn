@@ -62,7 +62,7 @@ func forbidden(p string) bool {
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -94,7 +94,8 @@ func TestArchitecture(t *testing.T) {
 		need []string
 	}{
 		{"cmd/xen-run", []string{"app", "adapter/fixture", "adapter/journal/files"}},
-		{"cmd/xen-lab-graph", []string{"lab/graph", "app", "adapter/fixture", "adapter/journal/memory"}},
+		{"cmd/xen-lab-graph", []string{"lab/graph", "app", "adapter/fixture", "adapter/journal/memory", "adapter/record"}},
+		{"adapter/record", []string{"explore"}},
 	} {
 		seen := map[string]bool{}
 		var walk func(dir string)
@@ -115,6 +116,16 @@ func TestArchitecture(t *testing.T) {
 		for _, need := range root.need {
 			if !seen[need] {
 				t.Errorf("%s does not compose %s: the closure check is not looking at it", root.cmd, need)
+			}
+		}
+	}
+	// The network is reached only by adapter/wikidata and by cmd/xen-record,
+	// the one command that records (encàrrec 09, CTO2): no other project
+	// package imports net or net/….
+	for dir, list := range pkgs {
+		for _, p := range list {
+			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" {
+				t.Errorf("%s imports %s", dir, p)
 			}
 		}
 	}

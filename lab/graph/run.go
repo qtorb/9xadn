@@ -52,6 +52,18 @@ type Spec struct {
 	Budget  int // requests per cycle
 
 	Restores []RestoreAt // rules v2 only (09 §4)
+
+	// Source, when set, replaces Worlds: a recorded sample served without the
+	// network (CTO36, adapter/record). Worlds must then be empty.
+	Source explore.Graph
+}
+
+// graphAt is the source the cycle c reads.
+func (s Spec) graphAt(c int) explore.Graph {
+	if s.Source != nil {
+		return s.Source
+	}
+	return &fixture.Graph{D: s.worldAt(c)}
 }
 
 func (s Spec) check() error {
@@ -66,8 +78,8 @@ func (s Spec) check() error {
 		}
 		return true
 	}
-	if s.Cycles < 1 || s.Budget < 1 ||
-		!ok(len(s.Worlds), func(i int) int { return s.Worlds[i].From }) ||
+	worlds := s.Source != nil && len(s.Worlds) == 0 || s.Source == nil && ok(len(s.Worlds), func(i int) int { return s.Worlds[i].From })
+	if s.Cycles < 1 || s.Budget < 1 || !worlds ||
 		!ok(len(s.Anchors), func(i int) int { return s.Anchors[i].From }) {
 		return errors.New("lab: invalid spec (cycles, budget, worlds or anchors)")
 	}
@@ -156,7 +168,7 @@ func Run(ctx context.Context, s Spec) (explore.Trajectory, explore.Store, error)
 			t.Anchors = append(t.Anchors, explore.Anchor{Seq: len(t.Events) + 1, Text: "àncora del Lab (sintètica)", QID: s.Anchors[next].QID, By: "curator"})
 			next++
 		}
-		out, added, err := app.Cicle(ctx, t, store, &fixture.Graph{D: s.worldAt(c)}, c, c, s.Budget)
+		out, added, err := app.Cicle(ctx, t, store, s.graphAt(c), c, c, s.Budget)
 		if err != nil {
 			return explore.Trajectory{}, nil, err
 		}

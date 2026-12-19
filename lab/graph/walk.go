@@ -7,7 +7,6 @@ import (
 	"math/rand/v2"
 	"slices"
 
-	"github.com/qtorb/9xadn/adapter/fixture"
 	"github.com/qtorb/9xadn/explore"
 )
 
@@ -245,10 +244,11 @@ func (k *tracker) back(i int) {
 // fails if the tracker does not give the engine's exact scores, so that the
 // metrics of the engine and of the random walk come from the same formula.
 func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error) {
+	// known follows the journal as Replay does: each event's observations
+	// arrive before it is applied, and an expansion replaces a read, never the
+	// reverse (CTO33). A read and an expansion of one entity can differ (real
+	// data read at two moments, or an entity left out of a recorded sample).
 	known := map[string]explore.Observation{}
-	for _, o := range store {
-		known[o.QID] = o
-	}
 	rules, _, ok := explore.RulesByHash(t.Engine.RulesHash)
 	if !ok {
 		return nil, errTracker(0)
@@ -257,6 +257,11 @@ func EngineCycles(t explore.Trajectory, store explore.Store) ([]CycleRec, error)
 	var out []CycleRec
 	anchor := 0
 	for _, e := range t.Events {
+		for _, h := range e.Obs {
+			if o, ok := store[h]; ok && (!known[o.QID].Expanded || o.Expanded) {
+				known[o.QID] = o
+			}
+		}
 		if e.Kind == explore.KindRestore {
 			k.setTend(k.hist[e.Ref]) // Ref 0: zero
 			continue
@@ -358,7 +363,7 @@ func RandomRun(ctx context.Context, s Spec) ([]CycleRec, error) {
 			next++
 		}
 		k.startCycle()
-		g := &fixture.Graph{D: s.worldAt(c)}
+		g := s.graphAt(c)
 		rec := CycleRec{Cycle: c, Anchor: k.anchor}
 		used := 0
 		// read fetches unknown QIDs in batches; false means the budget or the source stopped the cycle.
