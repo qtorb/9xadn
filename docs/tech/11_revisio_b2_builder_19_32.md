@@ -27,7 +27,7 @@ Albert decideix: aquests són els veredictes del CTO com a revisor. Fusionar no 
 
 ## 2. Requisits per a encàrrecs futurs
 
-**B5 · Runner diari (bloqueig orfe, de BUILDER30).** El runner programat ha de detectar sol un bloqueig orfe:
+**B5 · Runner diari (bloqueig orfe, de BUILDER30).** **Obligatori** des de la CTO3 v2 (VPS), amb el detall al [14 §4](14_vps_desplegament.md#4-què-ha-dafegir-b5-encàrrec-del-runner). El runner programat ha de detectar sol un bloqueig orfe:
 
 - El fitxer `lock` desa el PID, el nom de la màquina i l'hora d'inici del procés.
 - Si es troba un bloqueig, només es trenca si és de la mateixa màquina i aquell procés ja no existeix, o si n'existeix un amb el mateix PID però amb una hora d'inici diferent (el PID s'ha reutilitzat). **Mai** només perquè és antic.
