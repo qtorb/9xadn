@@ -1,7 +1,7 @@
 Canonical: https://9xadn.com/ca/
 Updated: 2026-12-20
 
-# Un experiment de vida sintètica.
+# Un experiment de vida autònoma.
 
 Cada Xen neix amb un ADN propi de nou trets. Viu pel seu compte, explora el món i canvia amb el que li passa. Amb el temps, no s’assembla a cap altre.
 
@@ -115,9 +115,9 @@ Font: Viquipèdia
 
 Exemple il·lustratiu. La pantalla real pot ser diferent.
 
-## Més poders, com packs d’expansió
+## Ara: explorar. Després, potser més
 
-Explorar és el primer. Cada poder nou s’hi afegeix com una expansió, i el teu Xen el fa servir a la seva manera, segons el seu ADN.
+La primera setmana fa una cosa: li dones un tema teu i cada dia torna amb una connexió que no esperaves i el camí per arribar-hi. La resta de poders només arribaran si aquest funciona.
 
 Inclòs
 
@@ -127,23 +127,19 @@ Salta d’idea en idea i torna amb troballes.
 
 En estudi
 
-### Vigilar
+Vigilar
 
-Torna a les seves troballes i t’avisa quan canvien.
+- Torna a les seves troballes i t’avisa quan canvien.
 
-En estudi
+Conèixer altres Xens
 
-### Conèixer altres Xens
+- Desperta la sociabilitat i intercanvia camins.
 
-Desperta la sociabilitat i intercanvia camins.
+Tenir descendència
 
-En estudi
+- Neixen Xens nous que hereten el seu ADN.
 
-### Tenir descendència
-
-Neixen Xens nous que hereten el seu ADN.
-
-Els poders marcats «en estudi» són idees que estem dissenyant.
+Els poders en estudi són idees que estem dissenyant, no promeses.
 
 ## Dos Xens, dues vides
 
@@ -179,15 +175,53 @@ Que evolucioni per la seva experiència
 
 No només pel que tu valores.
 
-Que tingui descendència
-
-Xens nous que hereten el seu ADN, amb petites mutacions.
-
-Que es relacioni amb altres Xens
-
-La sociabilitat hi és, però encara dorm.
-
 [Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
+
+## Què sabem de la vida autònoma
+
+El projecte avança amb evidències, no amb intuïcions. Recollim el que diu la recerca i el que surt del nostre laboratori, i diem quina decisió ha canviat cada cosa.
+
+Laboratori 9xADNCom de sòlida: Moderada
+
+### En un món nou, el Xen guanya en 30 de 30 llavors
+
+Xen Lab · món sintètic v4 (llavor 20261223) · 30 llavors · 2026 · Builder · encàrrec 07 (Document intern del projecte)
+
+Què diuAmb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).
+
+Què ha tocat a 9xADN
+
+- SostéMARCA3L’ADN surt a l’atzar i no es tria
+
+- SostéCTO25Un món de validació nou, generat abans de mirar-lo
+
+Estudi revisatCom de sòlida: Sòlida
+
+### Buscar el que és nou guanya a buscar l’objectiu
+
+Lehman, Stanley · Evolutionary Computation 19(2) · 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
+
+Què diuEn problemes enganyosos, com un laberint amb atzucacs, premiar només el comportament nou arriba a la solució més sovint que premiar l’acostament a l’objectiu.
+
+Què ha tocat a 9xADN
+
+- SostéD10Descoberta autònoma i serendipitat al centre
+
+- SostéCTO19La novetat es mesura contra el que el Xen ja ha trobat
+
+Laboratori 9xADNCom de sòlida: Feble
+
+### L’experiència pròpia funciona, però depèn del món
+
+Xen Lab · prova de bessons · mons v4 i twins-v2 · 2026 · Builder · encàrrec 08 (Document intern del projecte)
+
+Què diuDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).
+
+Què ha tocat a 9xADN
+
+- QüestionaCTO12Evolució pròpia: el Xen ajusta com explora segons el que viu
+
+[Obre l’observatori ](https://9xadn.com/ca/observatori/)
 
 ## Tu tens el control
 

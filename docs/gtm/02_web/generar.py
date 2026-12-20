@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from textos_web import C
 from textos_llista import FORM, PRIV
+import observatori as OB
 
 OUT = sys.argv[1]
 ML = {l: os.environ.get("ML_ACTION_" + l.upper(), "").strip() for l in ("ca", "es", "en")}
@@ -31,7 +32,8 @@ LANGS = ["ca", "es", "en"]
 SLUG = {"home": {"ca": "", "es": "", "en": ""},
         "how": {"ca": "com-funciona/", "es": "como-funciona/", "en": "how-it-works/"},
         "status": {"ca": "estat/", "es": "estado/", "en": "status/"},
-        "privacy": {"ca": "privacitat/", "es": "privacidad/", "en": "privacy/"}}
+        "privacy": {"ca": "privacitat/", "es": "privacidad/", "en": "privacy/"},
+        "obs": {l: OB.T[l]["slug"] for l in ("ca", "es", "en")}}
 PH = {"ca": "nom@exemple.com", "es": "nombre@ejemplo.com", "en": "name@example.com"}
 OGLOC = {"ca": "ca_ES", "es": "es_ES", "en": "en_GB"}
 def url(p, l): return f"{BASE}/{l}/{SLUG[p][l]}"
@@ -41,7 +43,7 @@ E = html.escape
 
 FOUNDER = {"@type": "Person", "@id": BASE + "/#albert", "name": "Albert Garcia Pujadas", "url": "https://www.qtorb.com/",
            "sameAs": ["https://www.qtorb.com/", "https://x.com/qtorb", "https://www.linkedin.com/in/albertgpujadas/"]}
-ORG = {"@type": "Organization", "@id": BASE + "/#org", "name": "9xADN", "url": BASE + "/", "logo": BASE + "/icon.svg",
+ORG = {"@type": "Organization", "@id": BASE + "/#org", "name": "9xADN", "url": BASE + "/", "logo": BASE + "/icon-512.png",
        "email": "hola@9xadn.com", "founder": {"@id": BASE + "/#albert"}}
 SITE = {"@type": "WebSite", "@id": BASE + "/#site", "url": BASE + "/", "name": "9xADN", "publisher": {"@id": BASE + "/#org"}, "inLanguage": LANGS}
 ALIFE = {"@type": "Thing", "name": "Artificial life", "sameAs": "https://en.wikipedia.org/wiki/Artificial_life"}
@@ -138,6 +140,12 @@ code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:an
 .packs{background:var(--water)}
 .pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px}
 .pk>div{border-radius:22px;padding:22px;background:var(--bg);border:2px dashed var(--soft);display:flex;flex-direction:column;gap:8px;min-height:210px}
+.pk.two-up{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.pk>div.on h3{font-size:30px}.pk>div.on p{font-size:17px}
+.pk .later ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:14px}
+.pk .later li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;font-size:14.5px;color:var(--soft)}.pk .later li b{color:var(--ink);font-weight:600}
+.pk .later svg{width:22px;height:22px}
+@media(max-width:700px){.pk.two-up{grid-template-columns:minmax(0,1fr)}}
 .pk>div.on{background:var(--hero);color:var(--heroink);border:2px solid transparent}
 .pk em{font-style:normal;font-size:13px;font-weight:600;opacity:.8}
 .pk h3{font-size:22px}.pk p{font-size:15px;margin-top:auto}
@@ -259,6 +267,63 @@ html:has(.nav){scroll-padding-top:80px}
 .fn{font-size:14px;color:var(--soft);margin-top:clamp(32px,5vw,56px);padding-top:18px;border-top:1px solid var(--fog)}
 .prose{max-width:42em;font-size:18px}.prose p{margin-top:18px}.prose strong{display:block;font-size:21px;letter-spacing:-.015em;margin-top:36px;margin-bottom:-8px}
 .prose p:first-child{margin-top:0}
+/* observatori */
+.nums{display:flex;flex-wrap:wrap;gap:20px 48px;margin-top:36px}
+.nums b{display:block;font-size:clamp(48px,7vw,80px);letter-spacing:-.05em;line-height:.9}
+.nums span{font-weight:600;font-size:15px}
+.draft{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;border:1.5px dashed currentColor}
+.log{list-style:none;margin:24px 0 0;padding:0}
+.log li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid var(--fog);font-size:16.5px}
+.log time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--soft);font-size:15px;padding-top:1px}
+@media(max-width:560px){.log li{grid-template-columns:minmax(0,1fr)}}
+.qh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:baseline;margin-top:clamp(48px,6vw,80px);padding-top:22px;border-top:2px solid var(--ink)}
+.qh:first-of-type{margin-top:28px}
+.qh .qn{font-weight:700;font-size:clamp(32px,4.6vw,52px);letter-spacing:-.04em;color:var(--tq);line-height:1}
+.qh h2{font-size:clamp(26px,3.4vw,38px)}.qh p{grid-column:2;color:var(--soft);font-size:17px}
+@media(max-width:560px){.qh{grid-template-columns:minmax(0,1fr)}.qh p{grid-column:1}}
+.evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:24px}
+.ev{border-radius:22px;padding:22px;background:var(--fog);display:flex;flex-direction:column;gap:12px;scroll-margin-top:16px}
+.ev.lab{background:var(--water)}
+.ev.pend{background:transparent;border:2px dashed var(--soft)}
+.ev .kd{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.ev .kd span:first-child{padding:3px 10px;border-radius:999px;background:var(--bg)}
+.ev.lab .kd span:first-child{background:#0b0b0b;color:#fff}
+.sol{display:inline-flex;align-items:center;gap:6px}
+.sol i{width:16px;height:6px;border-radius:3px;background:var(--ghost)}.sol i.on{background:var(--ink)}
+.ev h3{font-size:22px;letter-spacing:-.02em}
+.ev .sr{font-size:13.5px;color:var(--soft);line-height:1.4}
+.ev .sr a{font-weight:600;color:var(--ink)}
+.ev dl{margin:0;display:grid;gap:10px}
+.ev dt{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+.ev dd{margin:2px 0 0;font-size:15.5px;line-height:1.45}
+.ev dd b{font-weight:700}
+.dec{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:10px}
+.dec li{display:grid;gap:4px;font-size:15px;line-height:1.4}
+.dec .dh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;font-weight:600}
+.dec code{font-size:13px;padding:2px 8px;border-radius:6px;background:var(--bg)}
+.rel{padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;border:1.5px solid var(--ink)}
+.rel.changed{background:var(--tq);border-color:var(--tq);color:#0b0b0b}
+.rel.questions{border-color:var(--amb);color:var(--amb)}
+.rel.opens,.rel.tests{border-style:dashed}
+.dec small{font-size:13px;color:var(--soft)}
+.steps{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps li{border-radius:22px;padding:22px;background:var(--bg);counter-increment:s}
+.steps li::before{content:counter(s);display:block;font-weight:700;font-size:44px;letter-spacing:-.04em;line-height:1;color:var(--tq);margin-bottom:10px}
+.steps b{display:block;font-size:20px;letter-spacing:-.015em}.steps p{font-size:15px;color:var(--soft);margin-top:6px}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.steps{grid-template-columns:minmax(0,1fr)}}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:56px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h3{font-size:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.scale{list-style:none;margin:0;padding:0}.scale li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;padding:13px 0;border-bottom:1px solid var(--bg);font-size:15.5px}
+.scale li b{display:flex;flex-direction:column;gap:6px}
+.rules{list-style:none;margin:0;padding:0}.rules li{padding:13px 0 13px 26px;border-bottom:1px solid var(--bg);position:relative;font-size:16px}
+.rules li::before{content:"";position:absolute;left:2px;top:21px;width:10px;height:10px;border-radius:50%;background:var(--tq)}
+.obs-h{background:#0b0b0b;color:#f1f2f3}.obs-h .lead{color:#a5a9b0;margin-top:18px}
+.obs-h .evs .ev{background:#1b1e21;color:#f1f2f3}.obs-h .ev .sr,.obs-h .ev dt{color:#a5a9b0}.obs-h .ev .sr a{color:#f1f2f3}
+.obs-h .ev .kd span:first-child{background:#2c3034}.obs-h .sol i{background:#3a3f44}.obs-h .sol i.on{background:#4fd8cf}
+.obs-h .dec code{background:#2c3034;color:#f1f2f3}.obs-h .rel{border-color:#a5a9b0}.obs-h .rel.changed{border-color:#4fd8cf;background:#4fd8cf}.obs-h .rel.questions{border-color:#ffb21e;color:#ffb21e}
+.obs-h .go{background:#4fd8cf;color:#0b0b0b}.obs-h .go:focus-visible{outline-color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.dot{display:none}}
 @media print{.menu,.nav,.cta form{display:none}}"""
 
@@ -353,7 +418,7 @@ def topbar(p, l, badge):
     langs = "".join(f'<a class="lg" href="{path(p, x)}" hreflang="{x}" lang="{x}" title="{C[x]["name"]}"><span class="vh">{C[x]["name"]}</span><span aria-hidden="true">{x.upper()}</span></a>' for x in LANGS if x != l)
     cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p != "privacy" else ""
     return f'''<div class="top"><a class="brand" href="{path("home", l)}" aria-label="9xADN">{MONO}<span>9xADN</span></a><span class="badge">{E(badge)}</span>
-<nav class="menu" aria-label="9xADN">{nl("how", c["nav_how"])}{nl("status", c["nav_status"])}<span class="sp"></span>{langs}{cta}</nav></div>'''
+<nav class="menu" aria-label="9xADN">{nl("how", c["nav_how"])}{nl("obs", OB.T[l]["nav"])}{nl("status", c["nav_status"])}<span class="sp"></span>{langs}{cta}</nav></div>'''
 
 def form_band(l):
     c, f = C[l], FORM[l]
@@ -379,7 +444,7 @@ def footer(l):
     langs = "".join(f'<li><a href="{path("home", x)}" hreflang="{x}" lang="{x}">{C[x]["name"]}</a></li>' for x in LANGS)
     return f'''<footer class="foot band"><div class="wrap">
 <div>{MONO}<p>{E(c["foot_note"])}</p><p>{E(c["foot_by"])}<a href="https://www.qtorb.com/" rel="author">Albert Garcia Pujadas</a>.</p></div>
-<ul><li><a href="{path("how", l)}">{E(c["nav_how"])}</a></li><li><a href="{path("status", l)}">{E(c["nav_status"])}</a></li><li><a href="{path("privacy", l)}">{E(c["foot_priv"])}</a></li><li><a href="mailto:hola@9xadn.com">hola@9xadn.com</a></li></ul>
+<ul><li><a href="{path("how", l)}">{E(c["nav_how"])}</a></li><li><a href="{path("obs", l)}">{E(OB.T[l]["nav"])}</a></li><li><a href="{path("status", l)}">{E(c["nav_status"])}</a></li><li><a href="{path("privacy", l)}">{E(c["foot_priv"])}</a></li><li><a href="mailto:hola@9xadn.com">hola@9xadn.com</a></li></ul>
 <ul>{langs}</ul>
 </div></footer>'''
 
@@ -398,14 +463,15 @@ def shell(p, l, title, desc, body, ld):
 <link rel="canonical" href="{url(p, l)}">
 {alts}
 <link rel="alternate" type="text/markdown" href="{url(p, l)}index.md">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#00a39a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#073a36" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website"><meta property="og:site_name" content="9xADN">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{url(p, l)}"><meta property="og:locale" content="{OGLOC[l]}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{BASE}/og/{l}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{E(OB.T[l]["og_alt"])}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}/og/{l}.png">
 <link rel="stylesheet" href="/estil.css?v={CSSV}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(",", ":"))}</script>
 </head>
@@ -427,9 +493,12 @@ def home(l):
     c = C[l]
     dna = "".join(f'<li><b>{E(n)}</b><span class="t"><i style="width:{v}%;animation-delay:{i*.08:.2f}s"></i></span><span class="v">{v}</span><small>{E(d)}</small></li>' for i, (n, v, d) in enumerate(c["dna"]))
     vs = "".join(f'<div class="vrow"><span>{E(a)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b>{E(b)}<small>{E(d)}</small></b></div>' for a, b, d in c["vs"])
-    pk = "".join(f'<div{" class=\"on\"" if i == 0 else ""}>{icon(k)}<em>{E(e)}</em><h3>{E(n)}</h3><p>{E(d)}</p></div>' for i, ((e, n, d), k) in enumerate(zip(c["pk"], ["explore", "watch", "meet", "kids"])))
+    (e0, n0, d0) = c["pk"][0]
+    later = "".join(f'<li>{icon(k)}<span><b>{E(n)}</b> {E(d)}</span></li>' for (e, n, d), k in zip(c["pk"][1:], ["watch", "meet", "kids"]))
+    pk = f'<div class="on">{icon("explore")}<em>{E(e0)}</em><h3>{E(n0)}</h3><p>{E(d0)}</p></div><div class="later"><em>{E(c["pk"][1][0])}</em><ul>{later}</ul></div>'
+    
     ok = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_ok"])
-    tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"])
+    tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"][:2])
     trust = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["tr"], ["src", "pause", "rules", "own"]))
     trail = "".join(f"<li>{E(x)}</li>" for x in c["path"])
     btns = "".join(f"<span>{E(x)}</span>" for x in c["ph_btns"])
@@ -463,7 +532,7 @@ def home(l):
 <section class="band packs"><div class="wrap">
 <h2>{E(c["pk_h"])}</h2>
 <p class="lead" style="margin-top:16px">{E(c["pk_p"])}</p>
-<div class="pk">{pk}</div>
+<div class="pk two-up">{pk}</div>
 <p class="gnote">{E(c["pk_note"])}</p>
 </div></section>
 <section class="band fog"><div class="wrap div"><div>
@@ -475,7 +544,8 @@ def home(l):
 <div class="real"><div><h3>{E(c["real_a"])}</h3><ul class="ok">{ok}</ul></div><div><h3>{E(c["real_b"])}</h3><ul class="try">{tr_}</ul></div></div>
 <a class="more" href="{path("status", l)}">{E(c["real_more"])} {ARROW}</a>
 </div></section>
-<section class="band" style="padding-top:0"><div class="wrap">
+{home_obs(l)}
+<section class="band"><div class="wrap">
 <h2>{E(c["tr_h"])}</h2>
 <div class="trust">{trust}</div>
 <a class="more" href="{path("how", l)}">{E(c["tr_more"])} {ARROW}</a>
@@ -573,6 +643,96 @@ def privacy(l):
 </div></div></section></main>'''
     return shell("privacy", l, title, desc, body, ld_page("privacy", l, title, desc))
 
+# ---- Observatori de vida autònoma ----
+SOLN = {"solida": 3, "moderada": 2, "feble": 1, "pendent": 0}
+def fdate(d, l):
+    y, m, dd = d.split("-")
+    return f"{int(dd)}/{int(m)}/{y}" if l != "en" else f"{y}-{m}-{dd}"
+
+def ev_card(e, l, short=False):
+    t = OB.T[l]; sl, sd = OB.SOLID[e["solid"]][l]
+    cls = "ev" + (" lab" if e["kind"] == "lab" else "") + (" pend" if e["solid"] == "pendent" else "")
+    bars = "".join(f'<i class="on"></i>' if i < SOLN[e["solid"]] else "<i></i>" for i in range(3))
+    s = {k: (v[l] if isinstance(v, dict) else v) for k, v in e["src"].items()}
+    link = f'<a href="{E(s["url"])}" rel="noopener">{E(s["label"])}</a>' if s["url"] else f'{E(s["label"])} <span>({E(t["internal"])})</span>'
+    decs = ""
+    for code, rel, after, note in e["links"]:
+        aft = f'<small>{E(t["after"])}</small>' if after else ""
+        decs += f'<li><span class="dh"><span class="rel {rel}">{E(OB.REL[rel][l])}</span><code>{E(code)}</code>{E(OB.DEC[code][l])}</span>{"" if short else E(note[l])}{"" if short else aft}</li>'
+    body = f'<dl><div><dt>{E(t["says"])}</dt><dd>{E(e["says"][l])}</dd></div>'
+    if not short:
+        body += f'<div><dt>{E(t["solid"])}</dt><dd><b>{E(sl)}.</b> {E(e["why"][l])}</dd></div>'
+    body += f'<div><dt>{E(t["dec"])}</dt><dd><ul class="dec">{decs}</ul></dd></div></dl>'
+    return f'''<article class="{cls}" id="{e["id"]}"><div class="kd"><span>{E(OB.KIND[e["kind"]][l])}</span><span class="sol" title="{E(sd)}"><span class="vh">{E(t["solid"])}: </span>{E(sl)} <span aria-hidden="true" style="display:inline-flex;gap:3px">{bars}</span></span></div>
+<h3>{E(e["t"][l])}</h3><p class="sr">{E(s["who"])} · {s["year"]} · {link}</p>
+{body}</article>'''
+
+def home_obs(l):
+    t = OB.T[l]
+    pick = OB.HOME_PICK
+    last = [e for i in pick for e in OB.EV if e["id"] == i]
+    cards = "".join(ev_card(e, l, short=True).replace(f'id="{e["id"]}"', "") for e in last)
+    return f'''<section class="band obs-h"><div class="wrap">
+<h2>{E(t["home_h"])}</h2><p class="lead">{E(t["home_p"])}</p>
+<div class="evs" style="margin-top:36px">{cards}</div>
+<a class="go" href="{path("obs", l)}">{E(t["home_go"])} {ARROW}</a>
+</div></section>'''
+
+def observatory(l):
+    t = OB.T[l]
+    decs = {c for e in OB.EV for c, *_ in e["links"]}
+    nlab = sum(1 for e in OB.EV if e["kind"] == "lab")
+    draft = any(e["state"] == "proposta" for e in OB.EV)
+    log = "".join(f'<li><time datetime="{d}">{fdate(d, l)}</time><span>{E(x[l])}</span></li>' for d, x in OB.LOG)
+    qs = ""
+    for i, (qid, qt) in enumerate(OB.Q, 1):
+        h, sub = qt[l]
+        cards = "".join(ev_card(e, l) for e in OB.EV if e["q"] == qid)
+        qs += f'<div class="qh" id="q-{qid}"><span class="qn" aria-hidden="true">{i}</span><h2>{E(h)}</h2><p>{E(sub)}</p></div><div class="evs">{cards}</div>'
+    steps = "".join(f"<li><b>{E(a)}</b><p>{E(b)}</p></li>" for a, b in t["how"])
+    scale = "".join(f'<li><b>{E(OB.SOLID[k][l][0])}<span class="sol" aria-hidden="true" style="gap:3px">{"".join("<i class=on></i>" if j < SOLN[k] else "<i></i>" for j in range(3))}</span></b><span>{E(OB.SOLID[k][l][1])}</span></li>' for k in ("solida", "moderada", "feble", "pendent"))
+    rules = "".join(f"<li>{E(x)}</li>" for x in t["rules"])
+    nots = "".join(f"<li>{E(x)}</li>" for x in t["nots"])
+    dr = f'<p class="draft">{E(t["draft"])}</p>' if draft else ""
+    body = f'''<header class="hero band"><div class="wrap">
+{topbar("obs", l, t["badge"])}
+<div id="c"><h1 style="max-width:12em">{E(t["h1"])}</h1><p class="lead" style="margin-top:24px">{E(t["lead"])}</p>
+<div class="nums"><div><b>{len(OB.EV)}</b><span>{E(t["n_ev"])}</span></div><div><b>{len(decs)}</b><span>{E(t["n_dec"])}</span></div><div><b>{nlab}</b><span>{E(t["n_lab"])}</span></div></div>
+<p class="gnote">{E(t["updated"])} <time datetime="{OB.UPDATED}">{fdate(OB.UPDATED, l)}</time></p>{dr}</div>
+</div></header>
+<main>
+<section class="band" style="padding-bottom:0"><div class="wrap">
+<h2 style="font-size:clamp(26px,3vw,34px)">{E(t["log_h"])}</h2><ul class="log">{log}</ul>
+</div></section>
+<section class="band"><div class="wrap">
+<p class="vh">{E(t["q_h"])}</p>
+{qs}
+</div></section>
+<section class="band fog"><div class="wrap">
+<h2>{E(t["how_h"])}</h2>
+<ol class="steps">{steps}</ol>
+<div class="two"><div><h3>{E(t["scale_h"])}</h3><ul class="scale">{scale}</ul></div>
+<div><h3>{E(t["rules_h"])}</h3><ul class="rules">{rules}</ul><a class="more" href="/dades/observatori.json">{E(t["data"])} {ARROW}</a></div></div>
+<h2 style="margin-top:56px;font-size:clamp(26px,3vw,34px)">{E(t["not_h"])}</h2>
+<ul class="not">{nots}</ul>
+</div></section>
+{form_band(l)}
+</main>'''
+    ds = {"@type": "Dataset", "name": t["h1"], "description": t["desc"], "url": url("obs", l), "license": "https://creativecommons.org/licenses/by/4.0/",
+          "creator": {"@id": BASE + "/#org"}, "dateModified": OB.UPDATED, "inLanguage": l,
+          "distribution": {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": BASE + "/dades/observatori.json"}}
+    return shell("obs", l, t["title"], t["desc"], body, ld_page("obs", l, t["title"], t["desc"], [ds]))
+
+def obs_json():
+    return {"schema_version": 1, "name": "9xADN · Observatori de vida autònoma", "updated": OB.UPDATED,
+            "license": "CC BY 4.0", "url": BASE + "/ca/" + OB.T["ca"]["slug"],
+            "questions": [{"id": q, **{l: {"title": v[l][0], "about": v[l][1]} for l in LANGS}} for q, v in OB.Q],
+            "decisions": OB.DEC, "relations": OB.REL, "solidity": {k: {l: {"label": v[l][0], "means": v[l][1]} for l in LANGS} for k, v in OB.SOLID.items()},
+            "evidence": [{"id": e["id"], "question": e["q"], "kind": e["kind"], "solidity": e["solid"], "state": e["state"], "added": e["added"],
+                          "source": e["src"], "title": e["t"], "says": e["says"], "why_solidity": e["why"],
+                          "decisions": [{"decision": c, "relation": r, "read_after_decision": a, "note": n} for c, r, a, n in e["links"]]} for e in OB.EV],
+            "log": [{"date": d, "text": x} for d, x in OB.LOG]}
+
 # ---- Markdown bessó (per a cercadors d'IA) ----
 class MD(HTMLParser):
     BLOCK = {"p", "li", "h1", "h2", "h3", "div", "figcaption", "small", "section", "header", "footer", "ol", "ul", "b"}
@@ -623,13 +783,17 @@ for sub in LANGS:
 os.makedirs(os.path.join(OUT, "fonts"), exist_ok=True)
 for fn in ("inter-tight.woff2", "OFL.txt"):
     shutil.copy(os.path.join(HERE, "fonts", fn), os.path.join(OUT, "fonts", fn))
-import hashlib
+import hashlib, base64
+# Icona: icon-512.png (de imatges.cjs) dins d'un SVG, perquè /icon.svg sigui el monograma de la marca
+_ic = os.path.join(OUT, "icon-192.png")
+if os.path.exists(_ic):
+    open(os.path.join(OUT, "icon.svg"), "w").write('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 192 192"><image width="192" height="192" xlink:href="data:image/png;base64,' + base64.b64encode(open(_ic, "rb").read()).decode() + '"/></svg>\n')
 CSSV = hashlib.sha256(CSS.encode()).hexdigest()[:8]
 open(os.path.join(OUT, "estil.css"), "w").write(CSS + "\n")
 
 sitemap = []
 for l in LANGS:
-    for p, fn in (("home", home), ("how", how), ("status", status), ("privacy", privacy)):
+    for p, fn in (("home", home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy)):
         d = os.path.join(OUT, l, SLUG[p][l]); os.makedirs(d, exist_ok=True)
         h = fn(l)
         open(os.path.join(d, "index.html"), "w").write(h)
@@ -642,6 +806,9 @@ for p, l in sitemap:
     sm.append(f"<url><loc>{url(p, l)}</loc><lastmod>{DATE}</lastmod>{alts}</url>")
 sm.append("</urlset>")
 open(os.path.join(OUT, "sitemap.xml"), "w").write("\n".join(sm) + "\n")
+
+os.makedirs(os.path.join(OUT, "dades"), exist_ok=True)
+open(os.path.join(OUT, "dades", "observatori.json"), "w").write(json.dumps(obs_json(), ensure_ascii=False, indent=1) + "\n")
 
 # Arrel: la portada en català (sense JS) i, amb JS, l'idioma del navegador.
 ca = open(os.path.join(OUT, "ca", "index.html")).read()
@@ -664,20 +831,21 @@ open(os.path.join(OUT, "404.html"), "w").write(f'''<!doctype html>
 # llms.txt
 open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
 
-> An experiment in synthetic life. Every Xen is a digital entity born with its own nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It explores Wikidata on its own once a day with explainable, versioned rules (no language model decides), remembers its whole path and changes with what it lives through. Private test since December 2026: no public app yet. Waiting list open.
+> An experiment in autonomous life. Every Xen is a digital entity born with its own nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It explores Wikidata on its own once a day with explainable, versioned rules (no language model decides), remembers its whole path and changes with what it lives through. Private test since December 2026: no public app yet. Waiting list open.
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is]({BASE}/en/index.md): synthetic life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [What a Xen is]({BASE}/en/index.md): autonomous life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
 - [How a Xen works inside]({BASE}/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
+- [Autonomous life observatory]({BASE}/en/observatory/index.md): evidence on digital entities that explore, remember and change on their own, each rated for solidity and tied to the 9xADN decision it changed; data at {BASE}/dades/observatori.json (CC BY 4.0)
 - [What is real today]({BASE}/en/status/index.md): done, in progress and planned, dated
 
 ## Other languages
 
-- [Català]({BASE}/ca/index.md) · [Com funciona]({BASE}/ca/com-funciona/index.md) · [Estat]({BASE}/ca/estat/index.md)
-- [Español]({BASE}/es/index.md) · [Cómo funciona]({BASE}/es/como-funciona/index.md) · [Estado]({BASE}/es/estado/index.md)
+- [Català]({BASE}/ca/index.md) · [Com funciona]({BASE}/ca/com-funciona/index.md) · [Observatori]({BASE}/ca/observatori/index.md) · [Estat]({BASE}/ca/estat/index.md)
+- [Español]({BASE}/es/index.md) · [Cómo funciona]({BASE}/es/como-funciona/index.md) · [Observatorio]({BASE}/es/observatorio/index.md) · [Estado]({BASE}/es/estado/index.md)
 
 ## Optional
 
