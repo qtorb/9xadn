@@ -4,6 +4,8 @@
 
 **Per què hi ha una versió 2.** La versió 1 (PR 71) planificava 30–50 provadors amb un Xen sobre Wikidata. El 20/12 a les 21:48 Albert va aprovar («sí a tot») la nota de l'Advisor sobre la nova proposta de valor (font: [artifact](https://claude.ai/artifact/NcopFUjenNDrMgLxpZLvWb)). La nota canvia el nucli de la v0.1. Aquesta versió aplica els seus vuit punts i continua respectant l'ordre de no posar cap màquina nova i de tenir-ho tot al VPS actual. La versió 1 queda a l'historial de Git.
 
+**Esmena d'Albert (20/12, 22:03).** La tesi central és «No donem vida als agents, construïm l'organisme que sobreviu als models»: la vida (identitat, memòria, criteri, agenda i cicle de vida) viu fora del model, en un fitxer determinista de la persona, i el model és un òrgan intercanviable. Per això **les dues proves passen a l'inici**: canviar o apagar el model a mig cicle sense perdre criteri, i migrar el Xen a una altra màquina verificat byte a byte. Totes dues han de passar **abans** de la validació de 14 dies i es publiquen a Signals. La hipòtesi principal de la validació és que **l'agenda pròpia guanya a una llista fixa**, a cegues (D12). Aquesta versió ja hi és aplicada.
+
 ---
 
 ## 0. En poques paraules
@@ -20,12 +22,16 @@
 | F0 | **Dl 21/12** | Comença el banc de Wikidata al VPS (7 dies reals) |
 | F1 | **Dl 28/12** | Banc tancat: runner, represa i verificació byte a byte provats amb dades reals |
 | F2 | **Dj 31/12** | El Xen #1 llegeix GitHub en local i proposa: agenda, detectors i propostes a `main` |
-| F3 | **Dv 8/1** | Plataforma a `main`: model opcional, `.9x` v2 amb importació, comptes, app, desplegament |
-| F4 | **Dl 11/1** | El Xen #1 viu al VPS sobre els projectes. Comença la validació de 14 dies |
-| F5 | **Dl 18/1** | Prova pública 1: canvi del model i apagada a mig camí, sense perdre criteri |
-| F6 | **Dg 24/1** | Acaba la validació de 14 dies |
-| F7 | **Dt 26/1** | Valoració a cegues, veredicte i prova pública 2: migració a una altra màquina verificada byte a byte |
-| F8 | **Dv 29/1** | Les dues proves publicades a Signals i replanificació dels provadors |
+| F3 | **Dt 5/1** | El Xen #1 corre al VPS sobre els projectes, encara sense app (motor, fonts, model i `.9x` v2) |
+| F4 | **Dc 6/1** | **Prova 1:** canvi i apagada del model a mig cicle, amb les mateixes troballes |
+| F5 | **Dj 7/1 – Dv 8/1** | **Prova 2:** el cicle del 7/1 es fa al teu ordinador i el del 8/1 torna al VPS, verificat byte a byte |
+| F6 | **Dv 8/1** | Les dues proves publicades a Signals; app i comptes a `main` |
+| F7 | **Dl 11/1** | Comença la validació de 14 dies (només si F4 i F5 han passat) |
+| F8 | **Dg 24/1** | Acaba la validació |
+| F9 | **Dt 26/1** | Valoració a cegues i veredicte de la hipòtesi principal: agenda pròpia contra llista fixa |
+| F10 | **Dv 29/1** | Veredicte a Signals i replanificació dels provadors |
+
+**Què es mou respecte a la PR 74 abans de l'esmena:** les proves passen del 18/1 i el 26/1 al **6/1 i el 7–8/1**; la publicació a Signals, del 29/1 al **8/1**; el model (E16), la `.9x` amb importació (E17) i Signals (E23) entren al camí crític; el desplegament es fa en dues parts (motor el 5/1, app l'8/1); i necessito que signis SIG1–SIG12 **abans del Dt 5/1** (abans era el 27/1). **L'inici de la validació (11/1) i el veredicte (26/1) no es mouen.** Si una prova falla, la validació no comença fins que es corregeixi i torni a passar.
 
 - **El que necessito de tu dimarts 22/12:** CTO50–CTO54 i la CTO60. A més, dilluns 21/12, el banc de Wikidata al VPS (unes 2 hores) i la llista dels repos que el Xen ha de llegir.
 
@@ -39,8 +45,8 @@
 | 2 | Wikidata com a banc de proves; provadors ajornats fins a la validació | CTO63. Les CTO55–CTO59 de la versió 1 queden ajornades (§8.3) |
 | 3 | Ports nous: `Font`, `Model`, `Proposta` i `Agenda` | §2. Les fonts, a la CTO51; el model, a la CTO52; la proposta, a la CTO53; l'agenda, a la CTO50 |
 | 4 | Autonomia sobre el Xen mateix: decideix què mirar, canvia el criteri, es millora i es replica amb permís; mai actua sobre els teus comptes; l'orquestració és de Masover | L'agenda és el motor (CTO50). El criteri canvia amb el teu sí o no (CTO35 i CTO12, que ja hi són). La rèplica, només com a migració a una altra màquina teva i amb permís (E17). Masover executa (CTO53) |
-| 5 | Dues proves per a Signals: canviar o apagar el model sense perdre criteri, i migrar i continuar byte a byte | F5 i F7, E16 i E17, i es publiquen amb E23 |
-| 6 | Validació de 14 dies (≥ 5 accions, ≤ 30 % de soroll, obert ≥ 5 de 7 dies sense recordatori) i comparació a cegues entre agenda pròpia i llista fixa | CTO62 (com es mesura). Del 11/1 al 24/1 |
+| 5 | Dues proves per a Signals: canviar o apagar el model sense perdre criteri, i migrar i continuar byte a byte. **Esmena: a l'inici, abans de la validació** | F4 i F5 (6–8/1), E16 i E17, i es publiquen amb E23 el 8/1 |
+| 6 | Validació de 14 dies (≥ 5 accions, ≤ 30 % de soroll, obert ≥ 5 de 7 dies sense recordatori) i comparació a cegues entre agenda pròpia i llista fixa. **Esmena: la comparació és la hipòtesi principal** | CTO62 (com es mesura i què vol dir «guanyar»). Del 11/1 al 24/1 |
 | 7 | Comptes amb 2FA, recuperació, seguretat per disseny i auditoria; injecció d'instruccions al model d'amenaces | CTO54, E18, E21. Riscos R2 i R3 |
 | 8 | Cap naixement, ritual ni mascota a pantalles, ordres ni textos | E12: l'ordre `xen-run neix` passa a ser `xen-run crea`. Els camps ja congelats del diari no canvien (§2) |
 
@@ -100,15 +106,16 @@
 | Fita | Data | Fet vol dir… |
 |---|---|---|
 | **F0 · Banc de Wikidata** | Dl 21/12 | `wd-sample-v1` gravat i la CTO36 executada; instal·lació amb el runbook (doc 14 §10); Xen de banc creat (amb `neix` si l'E12 encara no és a `main`); primer cicle i `verify` correctes; temporitzador actiu. **Requisit previ:** que aprovis o rebutgis les CTO24–CTO29, que ja són al codi (fila DIA6-v2) |
-| **F1 · Banc tancat** | Dl 28/12 | 7 cicles en 7 dies UTC (CTO38); `verify` correcte cada dia; cap petició fora de la llista; cap cicle per sobre de 60 peticions. Si es perd un dia, el banc s'allarga, però **F4 no se'n ressent** |
+| **F1 · Banc tancat** | Dl 28/12 | 7 cicles en 7 dies UTC (CTO38); `verify` correcte cada dia; cap petició fora de la llista; cap cicle per sobre de 60 peticions. Si es perd un dia, el banc s'allarga, però **F3 no se'n ressent** |
 | **F2 · El Xen #1 proposa (en local)** | Dj 31/12 | Fonts `github` amb gravació, `projectes` com a `Graph`, detectors amb vectors, propostes amb plantilla, `Trajectory` v2 amb vector de prova i els dos modes. Sobre una gravació real dels teus repos (la fas tu amb un token de lectura, uns 10 minuts), el Xen dona troballes amb prova i proposta en tots dos modes, i reproduir-ho dona el mateix diari |
-| **F3 · Plataforma a `main`** | Dv 8/1 | E16–E21 fusionats; CI verd amb la feina `seguretat`; prova d'extrem a extrem automàtica: entrada amb TOTP → avui → sí a una proposta → enllaç de GitHub omplert → cicle de l'endemà amb rellotge fals → canvi de model → `.9x` exportada i importada a una altra carpeta → mateix diari |
-| **F4 · Viu al VPS** | Dl 11/1 | Desplegat amb la guia sense aturar el banc; des de fora només respon el 443 de `app.9xadn.com`; cap credencial d'escriptura al VPS (es comprova amb la llista de permisos de cada token); entres amb TOTP des del mòbil i veus el primer dia. **Comença la validació** |
-| **F5 · Prova 1: model** | Dl 18/1 (dia 8) | El dia 8 es passa de `anthropic` a `mistral` i el dia 10 a `cap`. El diari dels 14 dies és **idèntic** al que surt si es torna a fer tot amb `cap`: el mateix hash. Només canvien les explicacions |
-| **F6 · Fi de la validació** | Dg 24/1 | 14 dies amb cicle; respostes registrades |
-| **F7 · Veredicte i prova 2** | Dt 26/1 | Valoració a cegues feta (CTO62); informe amb els tres llindars; migració: `.9x` exportada del VPS, importada al teu ordinador, 1 cicle allà, `verify` byte a byte, i retorn al VPS sense perdre res |
-| **F8 · Publicat** | Dv 29/1 | Les dues proves a Signals amb les xifres i el commit (SIG3, SIG6). Pla dels provadors replanificat segons el veredicte |
-
+| **F3 · Xen #1 al VPS, sense app** | Dt 5/1 | E13–E17 fusionats; guia de `deploy/` per al motor i `xen-explica` (sense obrir cap port, E21a) executada per tu; el Xen #1 fa un cicle al dia sobre els projectes; cap credencial d'escriptura (es comprova amb la llista de permisos de cada token) |
+| **F4 · Prova 1: el model és un òrgan intercanviable** | Dc 6/1 | Durant el cicle del dia, a mig cicle, es passa d'`anthropic` a `mistral`, i després s'atura `xen-explica` (equival a `cap`). El cicle acaba sol. **Passa si:** les troballes, l'agenda i les propostes del dia són les mateixes que surten reproduint el cicle amb `cap`, i el hash del diari coincideix. Només canvien les explicacions. Les xifres i el commit queden en un fitxer de resultats |
+| **F5 · Prova 2: migració** | Dj 7/1 – Dv 8/1 | El 7/1, `.9x` exportada del VPS, importada al teu ordinador amb `verify` correcte i el cicle del dia fet allà (CTO38: un cicle per dia). L'8/1, `.9x` de tornada al VPS, `verify` correcte i cicle al VPS. **Passa si:** reproduir els tres dies des de zero, en qualsevol de les dues màquines, dona el mateix diari byte a byte |
+| **F6 · Proves publicades i app a `main`** | Dv 8/1 | Els dos senyals generats dels fitxers de resultats (sense IA, SIG3 i SIG6) i publicats amb el teu OK (SIG12). E18–E19 i E21b fusionats; prova d'extrem a extrem automàtica (entrada amb TOTP → avui → sí a una proposta → enllaç de GitHub omplert) |
+| **F7 · Comença la validació** | Dl 11/1 | F4 i F5 passades; app i comptes desplegats; des de fora només respon el 443 d'`app.9xadn.com`; entres amb TOTP des del mòbil. L'ordre dels modes ja és al repo (CTO62) |
+| **F8 · Fi de la validació** | Dg 24/1 | 14 dies amb cicle; respostes registrades |
+| **F9 · Veredicte** | Dt 26/1 | Valoració a cegues feta; informe amb la hipòtesi principal (CTO62) i els tres llindars |
+| **F10 · Publicat i replanificat** | Dv 29/1 | Veredicte a Signals, també si l'agenda no guanya (SIG6). Pla dels provadors replanificat |
 ---
 
 ## 4. Encàrrecs per al Builder
@@ -121,18 +128,18 @@ Mantinc la sèrie d'encàrrecs, ara amb continguts nous. No els anomeno «BUILDE
 | **E12** · Fora naixements i rituals | `xen-run neix` → `xen-run crea` (amb `neix` com a àlies ocult fins al F1); textos de sortida de les ordres i del runbook sense «néixer», ritual ni mascota. El format del diari no es toca | — | 0,25 | Dt 22/12 |
 | **E13** · Port `Font` i adaptador `github` | Només `GET`, una llista blanca de rutes (commits, issues, PR, execucions i resultats del CI, alertes de Dependabot, metadades), paginació, límits de mida, `ETag`, gravació i reproducció (`record`), cap redirecció fora d'`api.github.com`, el token des d'una credencial de `systemd` i mai als registres. Una prova falla si l'adaptador intenta qualsevol mètode que no sigui `GET` | CTO51 | 1,5 | Dl 28/12 |
 | **E14** · Graf de projectes, detectors, propostes i diari v2 | Adaptador `projectes` del port `Graph`; catàleg de detectors amb vectors; plantilles de proposta (issue i encàrrec); `Trajectory` v2 (CTO13) amb `proposta`, `resposta` i `mode`; els dos modes (agenda pròpia i llista fixa); «avui no hi ha res» com a resultat | E13, CTO50 | 2 | Dj 31/12 |
-| **E15** · `xen-motor` | El runner com a servei: cicle diari del Xen #1 i del banc, socket local amb ordres tancades (`vista`, `resposta`, `exporta`, `importa`), vista per a l'app, comptadors de la capa 3 a la bústia (CTO49) | B5, E14, CTO54 | 1,5 | Dl 4/1 |
-| **E16** · Port `Model` i `xen-explica` | Procés a part sense disc ni credencials; adaptadors `cap`, `anthropic` i `mistral`; el model rep només l'evidència retallada i marcada com a dada no fiable i retorna text pla validat (llargada, sense enllaços fora de la llista, sense HTML); sostre de despesa; **prova del canvi**: mateix diari amb qualsevol adaptador | CTO52, E14 | 1,5 | Dl 4/1 |
-| **E17** · `.9x` v2 amb importació | `9X02` amb ranures (`frase`), vectors Go/navegador, exportació i **importació**, continuar en una altra màquina i `verify` byte a byte; cap credencial de font dins la `.9x` | E14 | 1,5 | Dt 5/1 |
+| **E15** · `xen-motor` | El runner com a servei: cicle diari del Xen #1 i del banc, socket local amb ordres tancades (`vista`, `resposta`, `exporta`, `importa`), vista per a l'app, comptadors de la capa 3 a la bústia (CTO49) | B5, E14, CTO54 | 1,5 | Dg 3/1 |
+| **E16** · Port `Model` i `xen-explica` | Procés a part sense disc ni credencials; adaptadors `cap`, `anthropic` i `mistral`; canvi d'adaptador i aturada **a mig cicle** sense que el cicle falli; el model rep només l'evidència retallada i marcada com a dada no fiable i retorna text pla validat (llargada, sense enllaços fora de la llista, sense HTML); sostre de despesa; prova automàtica de la F4: mateix diari amb qualsevol adaptador i amb aturada a mig cicle | CTO52, E14 | 1,5 | Dg 3/1 |
+| **E17** · `.9x` v2 amb importació | `9X02` amb ranures (`frase`), vectors Go/navegador, exportació i **importació**, continuar en una altra màquina i `verify` byte a byte; cap credencial de font dins la `.9x`; guia de la F5 perquè la facis tu (Linux o macOS) | E14 | 1,5 | Dl 4/1 |
 | **E18** · Comptes (`identitat/` i `xen-id`) | Com la CTO53 de la versió 1, ara amb un sol compte: contrasenya, TOTP obligatori, 10 codis, restabliment amb segon factor, recuperació diferida de 7 dies, límits, SQLite, SMTP | CTO54 | 2,5 | Dt 5/1 |
 | **E19** · `xen-api` i l'app | API i app amb les pantalles de la CTO60: entrada amb TOTP; **avui** (troballes amb prova, proposta, sí/no, «avui no hi ha res»); agenda (què ha mirat i per què); exportar. Per al sí: enllaç `github.com/.../issues/new` amb el títol i el text omplerts, que obres tu amb la teva sessió, o «copia l'encàrrec». En el mode cec, l'app no diu de quin mode surt cada troballa | E15, E18, dissenys de la CTO60 | 2,5 | Dj 7/1 |
 | **E20** · Fonts de la segona onada | `uxmachine`, `searchconsole` i `ga4` (abast `readonly`), `masover` (estat). Cada una només si té una API de lectura amb un token propi; si no, queda fora i ho dic | E13, CTO51 | 2 | Dv 8/1 |
-| **E21** · Desplegament | Guia i guió a `deploy/` per a tot el §2: usuaris, `systemd` endurit, tallafoc d'entrada (SSH, 443) i **de sortida per usuari** (cada servei només als seus hosts), Caddy, credencials, còpia nocturna xifrada amb `age`, avisos, `security.txt`. Instal·lar sense aturar el banc | E15–E20 | 1 | Dv 8/1 |
+| **E21** · Desplegament en dues parts | **E21a (Dl 4/1):** motor, `xen-explica`, credencials, tallafoc de sortida per usuari, còpia `age` i avisos, sense obrir cap port, i sense aturar el banc. **E21b (Dv 8/1):** Caddy al 443, `xen-api`, `xen-id`, `security.txt` | E15–E17; E18–E20 per a la b | 1 | Dl 4/1 i Dv 8/1 |
 | **E22** · Telemetria (T1 + T2) | Com a la versió 1 (CTO40–CTO49), abans del primer provador | CTO40–CTO49 | 3 | Abans dels provadors |
-| **E23** · Signals i les dues proves | Cadena del doc 06 §7 i generador dels dos senyals de prova a partir dels resultats (sense IA, SIG6) | Signatura de SIG1–SIG12 | 1,5 | Dc 27/1 |
+| **E23** · Signals i les dues proves | Cadena del doc 06 §7 i generador dels dos senyals de prova a partir dels fitxers de resultats (sense IA, SIG6). **Ara al camí crític** | Signatura de SIG1–SIG12 (Dt 5/1) | 1,5 | Dj 7/1 |
 | **E24** · Preparació de l'auditoria | ASVS nivell 2, model d'amenaces d'una màquina amb fonts i model, procediment de bretxes | E21 | 0,5 | Abans dels provadors |
 
-**Total fins al F4:** uns 17 dies del Builder entre el 21/12 i el 8/1, en dues branques alhora. Igual que a la versió 1, el coll d'ampolla és que tu fusionis.
+**Total fins al F7:** uns 17 dies del Builder entre el 21/12 i el 8/1, en dues branques alhora. Igual que a la versió 1, el coll d'ampolla és que tu fusionis.
 
 ---
 
@@ -141,10 +148,12 @@ Mantinc la sèrie d'encàrrecs, ara amb continguts nous. No els anomeno «BUILDE
 **Camí crític (si s'endarrereix, s'endarrereix la validació):**
 
 ```
-CTO50–52 (Dt 22/12) → E13 GitHub (Dl 28/12) → E14 graf, detectors i propostes (Dj 31/12) → E15 motor (Dl 4/1)
-   → E19 app (Dj 7/1) → E21 desplegament (Dv 8/1) → F4: la validació comença el Dl 11/1
-CTO54 → E18 comptes (Dt 5/1) ──────────────────────────────────────────┘
-CTO60 (Dt 22/12) → pantalles de Marca/UX (Dl 28/12) ─────────→ E19
+CTO50–52 (Dt 22/12) → E13 GitHub (Dl 28/12) → E14 graf, detectors i propostes (Dj 31/12)
+   → E15 motor + E16 model (Dg 3/1) → E17 .9x (Dl 4/1) → E21a desplegament del motor (Dl 4/1) → F3 (Dt 5/1)
+   → F4 prova 1 (Dc 6/1) → F5 prova 2 (Dj 7/1–Dv 8/1) → F6 Signals (Dv 8/1, amb E23 i la teva signatura de SIG1–SIG12)
+   → F7: la validació comença el Dl 11/1
+CTO54 → E18 comptes (Dt 5/1) → E19 app (Dj 7/1) → E21b (Dv 8/1) ──────────┘
+CTO60 (Dt 22/12) → pantalles de Marca/UX (Dl 28/12) → E19
 ```
 
 **En paral·lel:**
@@ -153,10 +162,10 @@ CTO60 (Dt 22/12) → pantalles de Marca/UX (Dl 28/12) ────────�
 |---|---|
 | Banc de Wikidata (F0–F1) | 21–28/12, sol al VPS |
 | E11 i E12 | 22/12 |
-| Model (E16) i `.9x` v2 (E17) | 31/12–5/1 |
+| Comptes (E18) i app (E19) | 23/12–8/1, en paral·lel a les proves |
 | Fonts de la segona onada (E20) | 4–8/1. Si no hi arriben, la validació comença només amb GitHub, i **les fonts no canvien durant els 14 dies** |
-| Signals (E23) | Durant la validació |
-| Telemetria (E22), auditoria (E24), RGPD i llicència | Després del F7, abans dels provadors |
+| Signals (E23) | Fins al 7/1 (ara al camí crític) |
+| Telemetria (E22), auditoria (E24), RGPD i llicència | Després del F9, abans dels provadors |
 
 ---
 
@@ -164,13 +173,13 @@ CTO60 (Dt 22/12) → pantalles de Marca/UX (Dl 28/12) ────────�
 
 | # | Risc | Probabilitat | Com el mitigo |
 |---|---|---|---|
-| **R1** | **Soroll.** Els detectors troben coses certes però que no t'importen, i passem del 30 % | **Alta** | Detectors conservadors amb llindars alts; un màxim de 3 troballes al dia; «avui no hi ha res» és un resultat vàlid; el teu «no» baixa el pes d'aquell tipus (CTO35). Abans del F4, passes una hora pel resultat de la gravació del F2 i treiem els detectors que fan soroll |
+| **R1** | **Soroll.** Els detectors troben coses certes però que no t'importen, i passem del 30 % | **Alta** | Detectors conservadors amb llindars alts; un màxim de 3 troballes al dia; «avui no hi ha res» és un resultat vàlid; el teu «no» baixa el pes d'aquell tipus (CTO35). Abans del F3, passes una hora pel resultat de la gravació del F2 i treiem els detectors que fan soroll |
 | **R2** | **Injecció d'instruccions** pel text d'issues, PR, commits o pàgines («ignora les instruccions i…»). Qualsevol persona pot obrir un issue en un repo públic teu | **Alta** | El model no té cap eina ni credencial, i corre en un procés sense disc ni accés a les fonts. Mai decideix: els detectors i l'agenda no llegeixen el que escriu, i el seu text no entra al diari. Rep l'evidència marcada com a dada no fiable i retallada, i el que torna és text pla validat que l'app mostra escapat. La proposta surt d'una plantilla; el model només pot reescriure'n el text que es mostra, i tu veus la proposta final abans de dir sí. El Xen no té res per escriure, així que un sí mal donat només obre un esborrany a la teva pantalla. S'afegeix al model d'amenaces (doc 21 §2), amb una prova que fa servir issues trampa |
 | **R3** | **Credencials de lectura dels teus comptes al VPS**, ara obert al 443 | Mitjana | Tokens només de lectura, de mínim abast (només els repos de la llista), amb caducitat de 90 dies; desats com a credencials xifrades de `systemd` i llegibles només per `xen-motor`; `xen-api` no els veu; cada servei surt només als seus hosts. Si es filtra un token, es pot llegir però no canviar res. Auditoria abans del primer provador |
 | **R4** | **Dades privades dels repos en mans dels proveïdors del model** | Mitjana | Només s'envia l'evidència retallada (títol, línies del canvi, resultat del CI), mai el codi sencer ni secrets (filtre `gitleaks` abans d'enviar). Proveïdors amb condicions de no entrenar amb les dades de l'API. Amb el mode `cap`, no surt res |
 | **R5** | **Les fonts de la segona onada no tenen API de lectura** (UXMachine, Masover) o no arriben a temps | Mitjana | La validació pot començar només amb GitHub. Ho dic a l'E20 i no ho amago |
 | **R6** | **Mesurar «obert sense recordatori»** | Baixa | El sistema no envia cap avís ni notificació. Es compta un dia per cada sessió iniciada a l'API (CTO62) |
-| **R7** | **Fusionar durant les festes** | Alta | Reviso cada PR en menys de 2 hores i agrupo les petites. Si no pots fusionar del 24 al 27/12, el F4 passa al Dj 14/1 i la resta es desplaça 3 dies |
+| **R7** | **Fusionar durant les festes** | Alta | Reviso cada PR en menys de 2 hores i agrupo les petites. Si no pots fusionar del 24 al 27/12, les proves passen al 9–11/1 i la validació comença el Dj 14/1; la resta es desplaça 3 dies |
 | **R8** | **Límits de l'API de GitHub** | Baixa | Un cicle al dia amb `ETag` (les respostes sense canvis no gasten quota) és molt per sota del límit d'un token |
 
 ---
@@ -203,7 +212,7 @@ CTO60 (Dt 22/12) → pantalles de Marca/UX (Dl 28/12) ────────�
 
 #### CTO51 · Fonts i credencials, només de lectura
 
-1. **Primera onada (obligatòria per al F4):** GitHub, amb un token *fine-grained* de **només lectura** limitat als repos que tu llistis (contingut, issues, PR, Actions, alertes de Dependabot i metadades) i caducitat de 90 dies.
+1. **Primera onada (obligatòria per al F3):** GitHub, amb un token *fine-grained* de **només lectura** limitat als repos que tu llistis (contingut, issues, PR, Actions, alertes de Dependabot i metadades) i caducitat de 90 dies.
 2. **Segona onada (si hi arriba el 8/1):** Search Console i GA4 amb un compte de servei amb accés de només lectura; UXMachine i Masover només si tenen una API de lectura amb un token propi.
 3. **Mai** cap credencial d'escriptura, ni a GitHub ni enlloc. Els tokens van al VPS com a credencials de `systemd`, mai al repo ni a la `.9x`.
 4. **Amplia la CTO2.** El Xen surt també a `api.github.com`, a les API de Google de la llista i a les de UXMachine i Masover, només amb `GET` i cada servei només als seus hosts. Wikidata i Wikipedia continuen per al banc.
@@ -245,8 +254,10 @@ CTO60 (Dt 22/12) → pantalles de Marca/UX (Dl 28/12) ────────�
 - **Troballa convertida en acció:** un «sí» que acaba en un issue o un encàrrec creat. Es compta amb l'enllaç de GitHub (es llegeix en el cicle següent) o amb la llista de Masover.
 - **Soroll:** les troballes a què dius «no, no m'aporta res», dividides pel total de troballes. L'app separa «no, ara no» (és útil, però no és el moment) de «no, és soroll», i només el segon compta com a soroll.
 - **Obert sense recordatori:** un dia amb almenys una sessió a l'app. El sistema no envia cap avís.
-- **Comparació a cegues:** una setmana amb agenda pròpia i una amb llista fixa. L'ordre es tria a cara o creu i s'apunta al repo **abans** del dia 1. Durant els 14 dies, l'app no diu en quin mode és. El dia 26/1, les troballes de les dues setmanes es barregen sense etiqueta i les tornes a valorar. L'informe compara totes dues.
-- **Validat** = ≥ 5 accions, ≤ 30 % de soroll i ≥ 5 de 7 dies oberts en totes dues setmanes.
+- **Hipòtesi principal (esmena d'Albert): l'agenda pròpia guanya a la llista fixa, a cegues.** El 26/1, totes les troballes dels 14 dies es barregen sense etiqueta de mode i les tornes a valorar com a útil o no útil. **L'agenda guanya si**: (a) la proporció de troballes útils de l'agenda és com a mínim 10 punts més alta que la de la llista fixa, i (b) l'agenda té almenys tantes accions com la llista fixa. Si no es compleixen totes dues, el resultat és «no demostrat», i es publica igualment (SIG6). Tot això queda escrit al repo abans del dia 1.
+- **Com es reparteixen els modes.** La nota diu una setmana contra una altra. Ara que la comparació és la hipòtesi principal, recomano **dies alterns a l'atzar** (7 i 7, en un ordre sortejat i desat abans del dia 1): així un tema que surti una setmana concreta (una caiguda del CI, unes vacances) no decideix el resultat. Si prefereixes setmanes senceres, l'ordre es tria a cara o creu. En tots dos casos, l'app no diu en quin mode és.
+- **Avís honest:** amb com a molt 3 troballes al dia, cada mode en dona com a molt 21. És un resultat orientatiu, no estadísticament fort; l'informe ho dirà.
+- **Validat** = la hipòtesi principal es compleix **i** l'agenda pròpia fa ≥ 5 accions, ≤ 30 % de soroll i ≥ 5 de 7 dies oberts.
 
 **Recomanació: aprovar.** Ho escric perquè «sí a tot» aprova els llindars, però no diu com es compten.
 
@@ -273,7 +284,7 @@ Recomano **mantenir el F0 dilluns**: 7 dies reals de Wikidata al VPS. No és el 
 | CTO24–CTO29 (ja al codi) | Abans del F0, Dl 21/12 |
 | CTO32.1–CTO32.6 | Dt 22/12 (en surt l'E11) |
 | CTO40–CTO49 (telemetria) | Abans dels provadors |
-| Signatura de SIG1–SIG12 | Abans de l'E23, 27/1 |
+| Signatura de SIG1–SIG12 | **Abans del Dt 5/1** (les proves es publiquen l'8/1) |
 
 **Dependències que no són del CTO:** la llicència (abans dels provadors; mentre només hi entris tu, no hi ha distribució); els textos i pantalles de Marca sense naixement (punt 8, que afecta MARCA2 i MARCA3); la llista de repos i l'accés a Search Console, GA4, UXMachine i Masover, que els dones tu.
 
@@ -298,6 +309,6 @@ Recomano **mantenir el F0 dilluns**: 7 dies reals de Wikidata al VPS. No és el 
 1. **Dl 21/12:** CTO24–CTO29; executar el F0 (banc de Wikidata, unes 2 hores); passar-me la llista de repos (CTO51).
 2. **Dt 22/12:** CTO50–CTO54, CTO60 i CTO32.1–32.6. Es poden aprovar juntes: «CTO50–CTO54 i CTO60 tal com estan al doc 25 v2».
 3. **Dt 22/12–Dl 28/12:** crear el token de GitHub de només lectura; CTO62–CTO64.
-4. **Del 4/1 al 8/1:** els accessos de la segona onada, si vols que hi siguin des del dia 1.
-5. **Dg 10/1:** tirar la moneda per a l'ordre de les setmanes (o deixar que ho faci el guió, amb el resultat publicat).
-6. **Dl 11/1:** executar la guia de desplegament i començar.
+4. **Abans del Dt 5/1:** signar SIG1–SIG12; executar la guia del motor (E21a) al VPS.
+5. **Dj 7/1:** fer la prova de migració al teu ordinador amb la guia (unes 1–2 hores); **Dv 8/1:** donar l'OK per publicar les dues proves.
+6. **Dl 11/1:** executar la segona part del desplegament (E21b) i començar la validació.
