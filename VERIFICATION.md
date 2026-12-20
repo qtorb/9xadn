@@ -283,3 +283,20 @@ El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7
 ## Bloqueig sense finestra buida · BUILDER129 (revisió del CTO a la PR 54) · Linux x86_64, Go 1.26.12
 
 - passed · `TestLockNeverEmpty`: una mort entre l'escriptura del bloqueig i l'enllaç dur no deixa cap bloqueig ni cap fitxer temporal, i el cicle següent funciona. Un segon escriptor rep `busy` i no toca el bloqueig del primer. També passen `TestLock`, les proves del bloqueig orfe, `app` i `cmd/xen-run`, i `adapter/journal/files` amb `-race`.
+
+## v0.1 · E11 · gate de seguretat al CI (CTO32.3, CTO32.5) · Linux x86_64, Go 1.26.12
+
+El detall és a [docs/builder/13_e11_seguretat.md](docs/builder/13_e11_seguretat.md) (BUILDER143–150).
+
+- passed · `cmd/xen-gate`, amb informes sintètics:
+  - npm: una vulnerabilitat alta falla i una moderada és un avís; un informe mal format dona el codi 2 (`TestNPM`);
+  - excepcions: una de vigent deixa passar, una de caducada torna a fallar, i el fitxer es rebutja si una excepció dura més de 14 dies, no té aprovació o té un camp desconegut (`TestExceptions`);
+  - Go: una vulnerabilitat cridada falla i una que només és al mòdul és un avís (`TestGo`);
+  - camins sensibles i etiqueta, també una etiqueta que s'hi assembla (`TestRevisio`);
+  - dependències noves (`TestDeps`).
+- passed · `gitleaks` 8.30.1 sobre tot l'historial (186 commits): cap secret.
+- passed · `npm ci --ignore-scripts && npm run build` compila. `npm audit`: 0 vulnerabilitats.
+- passed · `syft` 1.58.0 genera l'SBOM CycloneDX (73 components).
+- passed · SHA-256 de `gitleaks` i `syft` comprovats amb els fitxers de sumes de cada versió.
+- not_run · `govulncheck` en local: aquest entorn no arriba a `vuln.go.dev`. Corre al CI.
+- not_run · Els workflows mateixos: corren per primer cop a la PR.
