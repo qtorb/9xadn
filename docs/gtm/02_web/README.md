@@ -22,7 +22,7 @@ Per canviar un text, edita l'HTML i el seu `index.md` alhora.
 Regles SEO/GEO (revisió del 20/12/2026):
 
 - L'arrel `/` és el selector d'idioma i l'`x-default` de la portada. Amb JS va a l'idioma del navegador; té canonical propi, no apunta a `/ca/`.
-- La definició de «vida autònoma» (`defn` a `textos_web.py`) surt a la portada, a l'arrel, al `llms.txt` i com a `DefinedTerm`. Ha de dir sempre que no és biologia sintètica.
+- La categoria és «vida artificial» i el lema, «de camí a la vida artificial amb autonomia» (GTM15). La definició (`defn` a `textos_web.py`) surt a la portada, a l'arrel, al `llms.txt` i com a `DefinedTerm`. Ha de dir sempre que no és biologia sintètica ni un xat d'IA, i que encara no és del tot autònom.
 - El `llms.txt` i les descripcions no poden donar com a fet el que la pàgina d'estat posa «en construcció» o «previst». Si canvia l'estat, canvia'ls alhora.
 - Els `index.md` es fan de l'HTML: cada element de llista o xifra surt en una línia.
 
@@ -36,13 +36,12 @@ Amb les tres adreces dels formularis de MailerLite, afegeix la llista d'espera i
 ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site
 ```
 
-## Observatori de vida autònoma
+## Signals
 
-Pàgina `/ca/observatori/`, `/es/observatorio/`, `/en/observatory/`, i dades a `/dades/observatori.json` (CC BY 4.0). Segueix el model de l'observatori de RosmarOps: cada valor amb data i font, registre de canvis que no esborra res, dades obertes i ningú paga per sortir-hi. És una base d'evidències, no un blog.
+Pàgina `/ca/signals/`, `/es/signals/`, `/en/signals/` (el nom és el mateix en els tres idiomes), i dades a `/dades/signals.json` (CC BY 4.0). Llista amb data, el més nou primer; cada senyal té tres línies: què hem vist, què en traiem i què canvia a 9xADN. No és un blog. La cadena automàtica i les regles SIG1–SIG12 són a [06_signals.md](../06_signals.md).
 
-- **Dades:** `observatori.py`. Cada fitxa té pregunta oberta, tipus (laboratori, estudi revisat, preprint, assaig), solidesa (sòlida, moderada, feble, pendent) amb el motiu, i la relació amb decisions de 9xADN (ha canviat, sosté, qüestiona, obre, posa a prova). `after=True` marca les lectures posteriors a la decisió.
-- **Circuit:** fonts (arXiv cs.MA/cs.AI/cs.NE amb `cmd/digest`, revistes, Xen Lab i dies reals) → criba setmanal de l'Advisor contra les preguntes obertes → fitxa amb `state="proposta"` → Albert l'aprova (`state="aprovada"`) → si canvia una decisió, la decisió nova cita la fitxa. Un resultat del laboratori entra el mateix dia que surt, tant si és bo com si no.
-- **Afegir una fitxa:** una entrada a `EV`, una línia a `LOG` amb la data, `UPDATED` a la data del dia, i tornar a generar.
+- **Dades:** `signals.py` (de moment a mà; quan les regles estiguin signades i la cadena feta, `signals/senyals/*.json`).
+- **Afegir un senyal:** una entrada a `EV`, una línia a `LOG` amb la data, `UPDATED` a la data del dia, i tornar a generar.
 
 ## Imatges
 

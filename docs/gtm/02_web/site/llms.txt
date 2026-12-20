@@ -1,8 +1,8 @@
 # 9xADN
 
-> An experiment in autonomous life. Every Xen is a digital entity born with its own fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
+> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity born with its own fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
 
-Definition: by "autonomous life" (ca: «vida autònoma», es: «vida autónoma») 9xADN means a digital entity that takes the initiative, keeps a memory of its path and changes with what it lives through, while its DNA never changes. It is not synthetic biology and it is not an AI chat or agent.
+Definition: 9xADN is an experiment in artificial life (ca/es: «vida artificial»): digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. They are not fully autonomous yet; the project's own framing is «de camí a la vida artificial amb autonomia» (on the way to autonomous artificial life). It is not synthetic biology and it is not an AI chat or agent.
 
 What is real today (see the status page, the source of truth, dated): the DNA at birth, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
 
@@ -10,15 +10,15 @@ Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is](https://9xadn.com/en/index.md): autonomous life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [What a Xen is](https://9xadn.com/en/index.md): artificial life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
 - [How a Xen works inside](https://9xadn.com/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
-- [Autonomous life observatory](https://9xadn.com/en/observatory/index.md): evidence on digital entities that explore, remember and change on their own, each rated for solidity and tied to the 9xADN decision it changed; data at https://9xadn.com/dades/observatori.json (CC BY 4.0)
+- [Signals](https://9xadn.com/en/signals/index.md): what we see in research and in our own lab about artificial life, and what changes at 9xADN, dated and sourced; data at https://9xadn.com/dades/signals.json (CC BY 4.0)
 - [What is real today](https://9xadn.com/en/status/index.md): done, in progress and planned, dated
 
 ## Other languages
 
-- [Català](https://9xadn.com/ca/index.md) · [Com funciona](https://9xadn.com/ca/com-funciona/index.md) · [Observatori](https://9xadn.com/ca/observatori/index.md) · [Estat](https://9xadn.com/ca/estat/index.md)
-- [Español](https://9xadn.com/es/index.md) · [Cómo funciona](https://9xadn.com/es/como-funciona/index.md) · [Observatorio](https://9xadn.com/es/observatorio/index.md) · [Estado](https://9xadn.com/es/estado/index.md)
+- [Català](https://9xadn.com/ca/index.md) · [Com funciona](https://9xadn.com/ca/com-funciona/index.md) · [Signals](https://9xadn.com/ca/signals/index.md) · [Estat](https://9xadn.com/ca/estat/index.md)
+- [Español](https://9xadn.com/es/index.md) · [Cómo funciona](https://9xadn.com/es/como-funciona/index.md) · [Signals](https://9xadn.com/es/signals/index.md) · [Estado](https://9xadn.com/es/estado/index.md)
 
 ## Optional
 
