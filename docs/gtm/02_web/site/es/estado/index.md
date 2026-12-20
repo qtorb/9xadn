@@ -7,63 +7,37 @@ Preferimos decirlo claro. El núcleo está hecho y probado sobre un grafo de pru
 
 Actualizado el 2026-12-20
 
-## Hecho 6
+## Hecho (6)
 
-Núcleo de exploración
+- Núcleo de exploración — Puerta de calidad, silencio honesto, fuente fallida y reproducción, con pruebas
 
-Puerta de calidad, silencio honesto, fuente fallida y reproducción, con pruebas
+- Diario persistente — Se puede parar y reanudar y el diario queda idéntico
 
-Diario persistente
+- Lab de grafo — Motor contra azar en 30 semillas, sobre datos sintéticos
 
-Se puede parar y reanudar y el diario queda idéntico
+- App local — PWA con el núcleo en WebAssembly y copia cifrada
 
-Lab de grafo
+- Regla de arquitectura — Una prueba que impide que el núcleo toque el mundo
 
-Motor contra azar en 30 semillas, sobre datos sintéticos
+- Servidor de la prueba — VPS en la UE preparado: solo SSH con clave, cortafuegos y copia diaria
 
-App local
+## En construcción (4)
 
-PWA con el núcleo en WebAssembly y copia cifrada
+- Experiencia propia — El Xen ajusta cómo explora según lo que vive, dentro de los límites de su ADN
 
-Regla de arquitectura
+- Wikidata y Wikipedia en directo — Con grabación de cada observación
 
-Una prueba que impide que el núcleo toque el mundo
+- Ciclo diario en el servidor — Empieza el contador de 7 días reales
 
-Servidor de la prueba
+- Copia .9x v2 — La misma copia se abre igual en el servidor y en el navegador
 
-VPS en la UE preparado: solo SSH con clave, cortafuegos y copia diaria
+## Previsto (3)
 
-## En construcción 4
+- IA que redacta — Opcional y sustituible, nunca decide
 
-Experiencia propia
+- Poderes como packs — Vigilar un tema, conocer a otros Xens y descendencia, en estudio
 
-El Xen ajusta cómo explora según lo que vive, dentro de los límites de su ADN
-
-Wikidata y Wikipedia en directo
-
-Con grabación de cada observación
-
-Ciclo diario en el servidor
-
-Empieza el contador de 7 días reales
-
-Copia .9x v2
-
-La misma copia se abre igual en el servidor y en el navegador
-
-## Previsto 3
-
-IA que redacta
-
-Opcional y sustituible, nunca decide
-
-Poderes como packs
-
-Vigilar un tema, conocer a otros Xens y descendencia, en estudio
-
-Cuentas con 2FA
-
-Recuperación de la contraseña y de la memoria desde el primer día
+- Cuentas con 2FA — Recuperación de la contraseña y de la memoria desde el primer día
 
 ## Lo que el Xen no hace
 
@@ -77,39 +51,23 @@ Recuperación de la contraseña y de la memoria desde el primer día
 
 ### Ya funciona
 
-Nace con un ADN único
+- Nace con un ADN único — Nueve rasgos que marcan su carácter.
 
-Nueve rasgos que marcan su carácter.
+- Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
 
-Explora con reglas que se explican
+- Cada paso queda escrito — Su diario se puede reproducir y comprobar.
 
-Sin IA. Por ahora, sobre datos de prueba.
-
-Cada paso queda escrito
-
-Su diario se puede reproducir y comprobar.
-
-Es tuyo
-
-El Xen y su memoria te los llevas en una copia cifrada.
+- Es tuyo — El Xen y su memoria te los llevas en una copia cifrada.
 
 ### Lo que queremos descubrir contigo
 
-Que viva solo, día tras día
+- Que viva solo, día tras día — Sin que le digas nada.
 
-Sin que le digas nada.
+- Que evolucione por su experiencia — No solo por lo que tú valoras.
 
-Que evolucione por su experiencia
+- Que tenga descendencia — Xens nuevos que heredan su ADN, con pequeñas mutaciones.
 
-No solo por lo que tú valoras.
-
-Que tenga descendencia
-
-Xens nuevos que heredan su ADN, con pequeñas mutaciones.
-
-Que se relacione con otros Xens
-
-La sociabilidad está ahí, pero aún duerme.
+- Que se relacione con otros Xens — La sociabilidad está ahí, pero aún duerme.
 
 [Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
 

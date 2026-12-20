@@ -23,13 +23,13 @@ Propuesta, pendiente de revisar
 
 ## Últimos cambios
 
-- 20/12/2026Se abre el observatorio con 12 fichas: 8 estudios externos y 4 del laboratorio, todas en estado de propuesta.
+- 20/12/2026 — Se abre el observatorio con 12 fichas: 8 estudios externos y 4 del laboratorio, todas en estado de propuesta.
 
-- 20/12/2026Prueba de gemelos: la experiencia propia pasa justo en un mundo y no en otro. Cuestiona la CTO12.
+- 20/12/2026 — Prueba de gemelos: la experiencia propia pasa justo en un mundo y no en otro. Cuestiona la CTO12.
 
-- 19/12/2026Mundo v4: el motor supera al azar en 30 de 30 semillas con el criterio fijado antes.
+- 19/12/2026 — Mundo v4: el motor supera al azar en 30 de 30 semillas con el criterio fijado antes.
 
-- 19/12/2026Mundo v3: el motor no gana al azar en variedad. Cambia el criterio (CTO24) y se genera un mundo nuevo (CTO25).
+- 19/12/2026 — Mundo v3: el motor no gana al azar en variedad. Cambia el criterio (CTO24) y se genera un mundo nuevo (CTO25).
 
 Por pregunta abierta
 
@@ -53,9 +53,7 @@ Lo repiten en varios lenguajes de programación, pero es un preprint y todo pasa
 
 Qué ha tocado en 9xADN
 
-AbreMARCA7«Vida sintética» y sus pruebas: ADN, autónomo, evoluciona, descendenciaSi la descendencia puede surgir sola, la de los Xens no debería diseñarse toda a mano.
-
-Lectura posterior: la decisión ya estaba tomada.
+- AbreMARCA7«Vida sintética» y sus pruebas: ADN, autónomo, evoluciona, descendenciaSi la descendencia puede surgir sola, la de los Xens no debería diseñarse toda a mano. — Lectura posterior: la decisión ya estaba tomada.
 
 Estudio revisadoLo sólida que es: Sólida
 
@@ -73,9 +71,7 @@ Publicado en Nature, con muchas poblaciones independientes y repetido por otros 
 
 Qué ha tocado en 9xADN
 
-CuestionaMARCA7«Vida sintética» y sus pruebas: ADN, autónomo, evoluciona, descendenciaAquí evolucionar significa mutación y selección entre muchos. Un Xen solo no evoluciona así: cambia con lo que vive. Debemos decirlo con estas palabras.
-
-Lectura posterior: la decisión ya estaba tomada.
+- CuestionaMARCA7«Vida sintética» y sus pruebas: ADN, autónomo, evoluciona, descendenciaAquí evolucionar significa mutación y selección entre muchos. Un Xen solo no evoluciona así: cambia con lo que vive. Debemos decirlo con estas palabras. — Lectura posterior: la decisión ya estaba tomada.
 
 ## ¿Explorar sin objetivo lleva más lejos?
 
@@ -97,13 +93,9 @@ Revisado y replicado muchas veces. Pero «nuevo» se mide en un espacio elegido 
 
 Qué ha tocado en 9xADN
 
-SostieneD10Descubrimiento autónomo y serendipia en el centroPoner el descubrimiento autónomo y la serendipia en el centro tiene base, no solo intuición.
+- SostieneD10Descubrimiento autónomo y serendipia en el centroPoner el descubrimiento autónomo y la serendipia en el centro tiene base, no solo intuición. — Lectura posterior: la decisión ya estaba tomada.
 
-Lectura posterior: la decisión ya estaba tomada.
-
-SostieneCTO19La novedad se mide contra lo que el Xen ya ha encontradoComo aquí, el Xen mide la novedad contra lo que ya ha encontrado, no contra todo lo que ha visto.
-
-Lectura posterior: la decisión ya estaba tomada.
+- SostieneCTO19La novedad se mide contra lo que el Xen ya ha encontradoComo aquí, el Xen mide la novedad contra lo que ya ha encontrado, no contra todo lo que ha visto. — Lectura posterior: la decisión ya estaba tomada.
 
 Ensayo de posiciónLo sólida que es: Débil
 
@@ -121,13 +113,9 @@ Es un ensayo de posición en un congreso importante: argumenta, no mide.
 
 Qué ha tocado en 9xADN
 
-SostieneD06 v2La trayectoria singular como hipótesis de permanenciaLa trayectoria solo vale si la persona encuentra cosas nuevas que entiende. Es lo que significa «trayectoria singular».
+- SostieneD06 v2La trayectoria singular como hipótesis de permanenciaLa trayectoria solo vale si la persona encuentra cosas nuevas que entiende. Es lo que significa «trayectoria singular». — Lectura posterior: la decisión ya estaba tomada.
 
-Lectura posterior: la decisión ya estaba tomada.
-
-SostieneMARCA9Métrica norte: regresos espontáneos con pregunta nuevaMedir regresos con una pregunta nueva es medir «nuevo y comprensible» desde el observador.
-
-Lectura posterior: la decisión ya estaba tomada.
+- SostieneMARCA9Métrica norte: regresos espontáneos con pregunta nuevaMedir regresos con una pregunta nueva es medir «nuevo y comprensible» desde el observador. — Lectura posterior: la decisión ya estaba tomada.
 
 PreprintLo sólida que es: Moderada
 
@@ -145,9 +133,7 @@ Funciona en varios simuladores conocidos, pero es un preprint e «interesante» 
 
 Qué ha tocado en 9xADN
 
-AbreD11Núcleo determinista, sin IA generativaEl núcleo del Xen sigue sin IA. Pero un modelo así podría hacer de juez en el laboratorio, fuera del Xen.
-
-Lectura posterior: la decisión ya estaba tomada.
+- AbreD11Núcleo determinista, sin IA generativaEl núcleo del Xen sigue sin IA. Pero un modelo así podría hacer de juez en el laboratorio, fuera del Xen. — Lectura posterior: la decisión ya estaba tomada.
 
 Laboratorio 9xADNLo sólida que es: Moderada
 
@@ -209,9 +195,7 @@ Revisado y con evaluación de personas, pero dura dos días de juego y depende d
 
 Qué ha tocado en 9xADN
 
-SostieneCTO13El diario del Xen (Trajectory) se congela antes del primer día realGuardar el diario entero del Xen, y no solo el estado final, es la pieza que aquí más pesa.
-
-Lectura posterior: la decisión ya estaba tomada.
+- SostieneCTO13El diario del Xen (Trajectory) se congela antes del primer día realGuardar el diario entero del Xen, y no solo el estado final, es la pieza que aquí más pesa. — Lectura posterior: la decisión ya estaba tomada.
 
 PreprintLo sólida que es: Moderada
 
@@ -229,9 +213,7 @@ Preprint, en un solo juego y con un modelo de lenguaje detrás.
 
 Qué ha tocado en 9xADN
 
-SostieneCTO14Superpoderes como módulos con un contrato comúnLos superpoderes como módulos que se enchufan al Xen son la misma idea: crecer sumando capacidades, sin rehacerlo.
-
-Lectura posterior: la decisión ya estaba tomada.
+- SostieneCTO14Superpoderes como módulos con un contrato comúnLos superpoderes como módulos que se enchufan al Xen son la misma idea: crecer sumando capacidades, sin rehacerlo. — Lectura posterior: la decisión ya estaba tomada.
 
 PreprintLo sólida que es: Moderada
 
@@ -249,9 +231,7 @@ Preprint con pruebas concretas, sin replicar fuera del equipo.
 
 Qué ha tocado en 9xADN
 
-SostieneD04Identidad portable, IA voluntaria y sustituibleSi la memoria es del Xen y no del modelo, la IA se puede cambiar sin perder quién es.
-
-Lectura posterior: la decisión ya estaba tomada.
+- SostieneD04Identidad portable, IA voluntaria y sustituibleSi la memoria es del Xen y no del modelo, la IA se puede cambiar sin perder quién es. — Lectura posterior: la decisión ya estaba tomada.
 
 Laboratorio 9xADNLo sólida que es: Débil
 
@@ -295,39 +275,23 @@ Qué ha tocado en 9xADN
 
 ## Cómo trabaja el observatorio
 
-Fuentes
+- Fuentes — Revistas y preprints de vida artificial, sistemas multiagente e IA (arXiv cs.MA, cs.AI, cs.NE), y nuestro laboratorio: cada prueba del Xen Lab y cada día real.
 
-Revistas y preprints de vida artificial, sistemas multiagente e IA (arXiv cs.MA, cs.AI, cs.NE), y nuestro laboratorio: cada prueba del Xen Lab y cada día real.
+- Criba — Cada semana se leen las novedades y solo pasan las que responden una de las preguntas abiertas. Una coincidencia de palabras no es una evidencia.
 
-Criba
+- Ficha — Qué dice en dos frases, lo sólida que es y por qué. Los preprints y los ensayos se marcan como tales. Un resultado que nos perjudica se publica igual.
 
-Cada semana se leen las novedades y solo pasan las que responden una de las preguntas abiertas. Una coincidencia de palabras no es una evidencia.
-
-Ficha
-
-Qué dice en dos frases, lo sólida que es y por qué. Los preprints y los ensayos se marcan como tales. Un resultado que nos perjudica se publica igual.
-
-Decisión
-
-Albert aprueba cada ficha y su relación con una decisión. Si una evidencia cambia una decisión, la decisión nueva lleva su número y enlaza aquí.
+- Decisión — Albert aprueba cada ficha y su relación con una decisión. Si una evidencia cambia una decisión, la decisión nueva lleva su número y enlaza aquí.
 
 ### Cómo medimos la solidez
 
-Sólida
+- Sólida — Revisada por expertos y replicada, o una medida que cualquiera puede repetir.
 
-- Revisada por expertos y replicada, o una medida que cualquiera puede repetir.
+- Moderada — Un experimento serio, pero sin replicar o en condiciones de laboratorio.
 
-Moderada
+- Débil — Un argumento bien hecho o un resultado con margen pequeño. Orienta, no demuestra.
 
-- Un experimento serio, pero sin replicar o en condiciones de laboratorio.
-
-Débil
-
-- Un argumento bien hecho o un resultado con margen pequeño. Orienta, no demuestra.
-
-Pendiente
-
-- La prueba está en marcha. Aquí saldrá el resultado, sea cual sea.
+- Pendiente — La prueba está en marcha. Aquí saldrá el resultado, sea cual sea.
 
 ### Las reglas
 

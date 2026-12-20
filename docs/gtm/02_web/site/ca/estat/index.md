@@ -7,63 +7,37 @@ Preferim dir-ho clar. El nucli està fet i provat sobre un graf de proves; la co
 
 Actualitzat el 2026-12-20
 
-## Fet 6
+## Fet (6)
 
-Nucli d’exploració
+- Nucli d’exploració — Porta de qualitat, silenci honest, font fallida i reproducció, amb proves
 
-Porta de qualitat, silenci honest, font fallida i reproducció, amb proves
+- Diari persistent — Es pot aturar i reprendre i el diari queda idèntic
 
-Diari persistent
+- Lab de graf — Motor contra atzar en 30 llavors, sobre dades sintètiques
 
-Es pot aturar i reprendre i el diari queda idèntic
+- App local — PWA amb el nucli en WebAssembly i còpia xifrada
 
-Lab de graf
+- Regla d’arquitectura — Una prova que impedeix que el nucli toqui el món
 
-Motor contra atzar en 30 llavors, sobre dades sintètiques
+- Servidor de la prova — VPS a la UE preparat: només SSH amb clau, tallafoc i còpia diària
 
-App local
+## En construcció (4)
 
-PWA amb el nucli en WebAssembly i còpia xifrada
+- Experiència pròpia — El Xen ajusta com explora segons el que viu, dins dels límits del seu ADN
 
-Regla d’arquitectura
+- Wikidata i Wikipedia en directe — Amb gravació de cada observació
 
-Una prova que impedeix que el nucli toqui el món
+- Cicle diari al servidor — Comença el comptador de 7 dies reals
 
-Servidor de la prova
+- Còpia .9x v2 — La mateixa còpia s’obre igual al servidor i al navegador
 
-VPS a la UE preparat: només SSH amb clau, tallafoc i còpia diària
+## Previst (3)
 
-## En construcció 4
+- IA que redacta — Opcional i substituïble, mai decideix
 
-Experiència pròpia
+- Poders com a packs — Vigilar un tema, conèixer altres Xens i descendència, en estudi
 
-El Xen ajusta com explora segons el que viu, dins dels límits del seu ADN
-
-Wikidata i Wikipedia en directe
-
-Amb gravació de cada observació
-
-Cicle diari al servidor
-
-Comença el comptador de 7 dies reals
-
-Còpia .9x v2
-
-La mateixa còpia s’obre igual al servidor i al navegador
-
-## Previst 3
-
-IA que redacta
-
-Opcional i substituïble, mai decideix
-
-Poders com a packs
-
-Vigilar un tema, conèixer altres Xens i descendència, en estudi
-
-Comptes amb 2FA
-
-Recuperació de la contrasenya i de la memòria des del primer dia
+- Comptes amb 2FA — Recuperació de la contrasenya i de la memòria des del primer dia
 
 ## El que el Xen no fa
 
@@ -77,39 +51,23 @@ Recuperació de la contrasenya i de la memòria des del primer dia
 
 ### Ja funciona
 
-Neix amb un ADN únic
+- Neix amb un ADN únic — Nou trets que en marquen el caràcter.
 
-Nou trets que en marquen el caràcter.
+- Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova.
 
-Explora amb regles que s’expliquen
+- Cada pas queda escrit — El seu diari es pot tornar a reproduir i comprovar.
 
-Sense IA. Ara mateix, sobre dades de prova.
-
-Cada pas queda escrit
-
-El seu diari es pot tornar a reproduir i comprovar.
-
-És teu
-
-El Xen i la seva memòria te’ls endus en una còpia xifrada.
+- És teu — El Xen i la seva memòria te’ls endus en una còpia xifrada.
 
 ### El que volem descobrir amb tu
 
-Que visqui sol, dia rere dia
+- Que visqui sol, dia rere dia — Sense que li diguis res.
 
-Sense que li diguis res.
+- Que evolucioni per la seva experiència — No només pel que tu valores.
 
-Que evolucioni per la seva experiència
+- Que tingui descendència — Xens nous que hereten el seu ADN, amb petites mutacions.
 
-No només pel que tu valores.
-
-Que tingui descendència
-
-Xens nous que hereten el seu ADN, amb petites mutacions.
-
-Que es relacioni amb altres Xens
-
-La sociabilitat hi és, però encara dorm.
+- Que es relacioni amb altres Xens — La sociabilitat hi és, però encara dorm.
 
 [Com funciona un Xen per dins ](https://9xadn.com/ca/com-funciona/)
 

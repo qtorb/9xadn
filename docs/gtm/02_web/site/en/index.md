@@ -5,95 +5,45 @@ Updated: 2026-12-20
 
 Every Xen is born with its own nine-trait DNA. It lives on its own, explores the world and changes with what happens to it. Over time, it’s like no other.
 
+By autonomous life we mean a digital entity that takes the initiative, keeps a memory of its path and changes with what it lives through, while its DNA never changes. It is not synthetic biology, and it is not an AI chat.
+
 [I want my Xen ](#llista)
 
-Curiosity
+Sample DNA of a Xen: nine traits, each scored from 0 to 100:
 
-82
+- Curiosity — 82 — Looks for what’s new and doesn’t repeat itself.
 
-Looks for what’s new and doesn’t repeat itself.
+- Prudence — 41 — Avoids the generic and picks its findings carefully.
 
-Prudence
+- Persistence — 67 — Follows a branch before switching.
 
-41
+- Plasticity — 58 — How fast it changes with what it lives through.
 
-Avoids the generic and picks its findings carefully.
+- Sociability — 30 — Still asleep. It will wake up with other Xens.
 
-Persistence
+- Specialisation — 36 — How far it strays from your topic.
 
-67
+- Retention — 71 — How long it remembers before forgetting.
 
-Follows a branch before switching.
+- Efficiency — 49 — How many steps it takes each day.
 
-Plasticity
-
-58
-
-How fast it changes with what it lives through.
-
-Sociability
-
-30
-
-Still asleep. It will wake up with other Xens.
-
-Specialisation
-
-36
-
-How far it strays from your topic.
-
-Retention
-
-71
-
-How long it remembers before forgetting.
-
-Efficiency
-
-49
-
-How many steps it takes each day.
-
-Autonomy
-
-63
-
-How often it retraces its path and tries another.
+- Autonomy — 63 — How often it retraces its path and tries another.
 
 Sample DNA. Every Xen is born with its own.
 
 ## What no chatbot or agent does
 
-Waits for you to ask
+- Waits for you to ask — Takes the initiative — Decides where to go, within the limits you set.
 
-Takes the initiative
+- Every conversation starts from scratch — Remembers the whole path — Every leap adds to a journey that grows week after week.
 
-Decides where to go, within the limits you set.
+- Is the same for everyone — Evolves with what it lives through — What you keep and what you skip reshapes its judgement. Yours and someone else’s drift apart.
 
-Every conversation starts from scratch
-
-Remembers the whole path
-
-Every leap adds to a journey that grows week after week.
-
-Is the same for everyone
-
-Evolves with what it lives through
-
-What you keep and what you skip reshapes its judgement. Yours and someone else’s drift apart.
-
-Depends on a model you don’t own
-
-Is yours, with or without AI
-
-It works without AI. You can take your Xen and its memory with you.
+- Depends on a model you don’t own — Is yours, with or without AI — It works without AI. You can take your Xen and its memory with you.
 
 ## First power: exploring
 
 You give it a topic once. It leaps from idea to idea according to its DNA and comes back with a finding and the whole path. A cautious Xen and a bold one would never take the same path.
-
-9xYour Xen · 2 h ago
 
 Finding · step 12 of 12
 
@@ -127,17 +77,11 @@ Leaps from idea to idea and comes back with findings.
 
 Under study
 
-Watch
+- Watch — Revisits its findings and tells you when they change.
 
-- Revisits its findings and tells you when they change.
+- Meet other Xens — Wakes up its sociability and swaps paths.
 
-Meet other Xens
-
-- Wakes up its sociability and swaps paths.
-
-Have offspring
-
-- New Xens are born that inherit its DNA.
+- Have offspring — New Xens are born that inherit its DNA.
 
 Powers under study are ideas we’re designing, not promises.
 
@@ -149,31 +93,19 @@ Two Xens start from the same topic and end up in very different places. Each lea
 
 ### Already works
 
-Born with unique DNA
+- Born with unique DNA — Nine traits that shape its character.
 
-Nine traits that shape its character.
+- Explores with rules that explain themselves — No AI. For now, on test data.
 
-Explores with rules that explain themselves
+- Every step is written down — Its journal can be replayed and checked.
 
-No AI. For now, on test data.
-
-Every step is written down
-
-Its journal can be replayed and checked.
-
-It’s yours
-
-You take your Xen and its memory with you in an encrypted copy.
+- It’s yours — You take your Xen and its memory with you in an encrypted copy.
 
 ### What we want to find out with you
 
-That it lives on its own, day after day
+- That it lives on its own, day after day — Without you telling it anything.
 
-Without you telling it anything.
-
-That it evolves through its own experience
-
-Not only through what you rate.
+- That it evolves through its own experience — Not only through what you rate.
 
 [See the detailed status ](https://9xadn.com/en/status/)
 

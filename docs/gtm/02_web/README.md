@@ -17,7 +17,14 @@ Per canviar un text, edita l'HTML i el seu `index.md` alhora.
 
 ## Generar-lo
 
-`generar.py` crea les pàgines de `ca/`, `es/` i `en/`, els `index.md` i el `sitemap.xml`. Els textos són al mateix fitxer. Els altres fitxers de `site/` (selector d'idioma, 404, robots, llms.txt, icona, CNAME, .nojekyll) es mantenen a mà.
+`generar.py` crea les pàgines de `ca/`, `es/` i `en/`, els `index.md`, el `sitemap.xml`, l'arrel, el `404.html` i el `llms.txt`. Els textos de les pàgines són a `textos_web.py`. `robots.txt`, `CNAME` i `.nojekyll` es mantenen a mà.
+
+Regles SEO/GEO (revisió del 20/12/2026):
+
+- L'arrel `/` és el selector d'idioma i l'`x-default` de la portada. Amb JS va a l'idioma del navegador; té canonical propi, no apunta a `/ca/`.
+- La definició de «vida autònoma» (`defn` a `textos_web.py`) surt a la portada, a l'arrel, al `llms.txt` i com a `DefinedTerm`. Ha de dir sempre que no és biologia sintètica.
+- El `llms.txt` i les descripcions no poden donar com a fet el que la pàgina d'estat posa «en construcció» o «previst». Si canvia l'estat, canvia'ls alhora.
+- Els `index.md` es fan de l'HTML: cada element de llista o xifra surt en una línia.
 
 ```sh
 python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site

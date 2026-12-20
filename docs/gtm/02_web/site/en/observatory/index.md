@@ -23,13 +23,13 @@ Proposal, not yet reviewed
 
 ## Latest changes
 
-- 2026-12-20The observatory opens with 12 cards: 8 outside studies and 4 from the lab, all still proposals.
+- 2026-12-20 — The observatory opens with 12 cards: 8 outside studies and 4 from the lab, all still proposals.
 
-- 2026-12-20Twin test: own experience narrowly passes in one world and fails in another. Questions CTO12.
+- 2026-12-20 — Twin test: own experience narrowly passes in one world and fails in another. Questions CTO12.
 
-- 2026-12-19World v4: the engine beats chance in 30 of 30 seeds with the criterion fixed in advance.
+- 2026-12-19 — World v4: the engine beats chance in 30 of 30 seeds with the criterion fixed in advance.
 
-- 2026-12-19World v3: the engine doesn’t beat chance on variety. The criterion changes (CTO24) and a new world is generated (CTO25).
+- 2026-12-19 — World v3: the engine doesn’t beat chance on variety. The criterion changes (CTO24) and a new world is generated (CTO25).
 
 By open question
 
@@ -53,9 +53,7 @@ They repeat it across several programming languages, but it is a preprint and it
 
 What it touched at 9xADN
 
-OpensMARCA7“Synthetic life” and its proofs: DNA, autonomous, evolves, offspringIf offspring can arise on its own, a Xen’s offspring need not be fully designed by hand.
-
-Read afterwards: the decision was already made.
+- OpensMARCA7“Synthetic life” and its proofs: DNA, autonomous, evolves, offspringIf offspring can arise on its own, a Xen’s offspring need not be fully designed by hand. — Read afterwards: the decision was already made.
 
 Peer-reviewed studyHow solid: Solid
 
@@ -73,9 +71,7 @@ Published in Nature, with many independent populations and repeated by other tea
 
 What it touched at 9xADN
 
-QuestionsMARCA7“Synthetic life” and its proofs: DNA, autonomous, evolves, offspringHere evolving means mutation and selection across many. A single Xen does not evolve like that: it changes with what it lives. We should say it in those words.
-
-Read afterwards: the decision was already made.
+- QuestionsMARCA7“Synthetic life” and its proofs: DNA, autonomous, evolves, offspringHere evolving means mutation and selection across many. A single Xen does not evolve like that: it changes with what it lives. We should say it in those words. — Read afterwards: the decision was already made.
 
 ## Does exploring without a goal go further?
 
@@ -97,13 +93,9 @@ Peer reviewed and replicated many times. But “new” is measured in a space th
 
 What it touched at 9xADN
 
-SupportsD10Autonomous discovery and serendipity at the corePutting autonomous discovery and serendipity at the core has grounds, not just intuition.
+- SupportsD10Autonomous discovery and serendipity at the corePutting autonomous discovery and serendipity at the core has grounds, not just intuition. — Read afterwards: the decision was already made.
 
-Read afterwards: the decision was already made.
-
-SupportsCTO19Novelty is measured against what the Xen has already foundAs here, the Xen measures novelty against what it has already found, not everything it has seen.
-
-Read afterwards: the decision was already made.
+- SupportsCTO19Novelty is measured against what the Xen has already foundAs here, the Xen measures novelty against what it has already found, not everything it has seen. — Read afterwards: the decision was already made.
 
 Position paperHow solid: Weak
 
@@ -121,13 +113,9 @@ It is a position paper at a major conference: it argues, it doesn’t measure.
 
 What it touched at 9xADN
 
-SupportsD06 v2A singular path as the reason to stayA path only counts if the person finds new things in it they understand. That is what “singular path” means.
+- SupportsD06 v2A singular path as the reason to stayA path only counts if the person finds new things in it they understand. That is what “singular path” means. — Read afterwards: the decision was already made.
 
-Read afterwards: the decision was already made.
-
-SupportsMARCA9North metric: unprompted returns with a new questionCounting returns with a new question measures “new and learnable” from the observer’s side.
-
-Read afterwards: the decision was already made.
+- SupportsMARCA9North metric: unprompted returns with a new questionCounting returns with a new question measures “new and learnable” from the observer’s side. — Read afterwards: the decision was already made.
 
 PreprintHow solid: Moderate
 
@@ -145,9 +133,7 @@ It works across several well-known simulators, but it is a preprint and “inter
 
 What it touched at 9xADN
 
-OpensD11Deterministic core, no generative AIThe Xen’s core stays AI-free. But a model like this could act as a judge in the lab, outside the Xen.
-
-Read afterwards: the decision was already made.
+- OpensD11Deterministic core, no generative AIThe Xen’s core stays AI-free. But a model like this could act as a judge in the lab, outside the Xen. — Read afterwards: the decision was already made.
 
 9xADN labHow solid: Moderate
 
@@ -209,9 +195,7 @@ Peer reviewed with human evaluation, but it lasts two game days and relies on a 
 
 What it touched at 9xADN
 
-SupportsCTO13The Xen’s journal (Trajectory) is frozen before the first real dayKeeping the Xen’s whole journal, not just its final state, is the part that matters most here.
-
-Read afterwards: the decision was already made.
+- SupportsCTO13The Xen’s journal (Trajectory) is frozen before the first real dayKeeping the Xen’s whole journal, not just its final state, is the part that matters most here. — Read afterwards: the decision was already made.
 
 PreprintHow solid: Moderate
 
@@ -229,9 +213,7 @@ A preprint, in a single game and with a language model behind it.
 
 What it touched at 9xADN
 
-SupportsCTO14Superpowers as modules with a shared contractSuperpowers as modules plugged into the Xen are the same idea: grow by adding abilities, without rebuilding it.
-
-Read afterwards: the decision was already made.
+- SupportsCTO14Superpowers as modules with a shared contractSuperpowers as modules plugged into the Xen are the same idea: grow by adding abilities, without rebuilding it. — Read afterwards: the decision was already made.
 
 PreprintHow solid: Moderate
 
@@ -249,9 +231,7 @@ A preprint with concrete tests, not replicated outside the team.
 
 What it touched at 9xADN
 
-SupportsD04Portable identity, optional and replaceable AIIf memory belongs to the Xen, not the model, the AI can be swapped without losing who it is.
-
-Read afterwards: the decision was already made.
+- SupportsD04Portable identity, optional and replaceable AIIf memory belongs to the Xen, not the model, the AI can be swapped without losing who it is. — Read afterwards: the decision was already made.
 
 9xADN labHow solid: Weak
 
@@ -295,39 +275,23 @@ What it touched at 9xADN
 
 ## How the observatory works
 
-Sources
+- Sources — Journals and preprints on artificial life, multi-agent systems and AI (arXiv cs.MA, cs.AI, cs.NE), and our own lab: every Xen Lab test and every real day.
 
-Journals and preprints on artificial life, multi-agent systems and AI (arXiv cs.MA, cs.AI, cs.NE), and our own lab: every Xen Lab test and every real day.
+- Sift — Each week new work is read and only what answers one of the open questions gets through. A word match is not evidence.
 
-Sift
+- Card — What it says in two sentences, how solid it is and why. Preprints and essays are marked as such. A result that hurts us is published all the same.
 
-Each week new work is read and only what answers one of the open questions gets through. A word match is not evidence.
-
-Card
-
-What it says in two sentences, how solid it is and why. Preprints and essays are marked as such. A result that hurts us is published all the same.
-
-Decision
-
-Albert approves each card and its link to a decision. If evidence changes a decision, the new decision carries its number and links back here.
+- Decision — Albert approves each card and its link to a decision. If evidence changes a decision, the new decision carries its number and links back here.
 
 ### How we rate solidity
 
-Solid
+- Solid — Peer reviewed and replicated, or a measurement anyone can repeat.
 
-- Peer reviewed and replicated, or a measurement anyone can repeat.
+- Moderate — A serious experiment, but not replicated or only in lab conditions.
 
-Moderate
+- Weak — A sound argument or a result with a thin margin. It guides, it doesn’t prove.
 
-- A serious experiment, but not replicated or only in lab conditions.
-
-Weak
-
-- A sound argument or a result with a thin margin. It guides, it doesn’t prove.
-
-Pending
-
-- The test is running. The result will appear here, whatever it is.
+- Pending — The test is running. The result will appear here, whatever it is.
 
 ### The rules
 

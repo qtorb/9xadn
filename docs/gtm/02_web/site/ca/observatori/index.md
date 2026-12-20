@@ -23,13 +23,13 @@ Proposta, pendent de revisar
 
 ## Últims canvis
 
-- 20/12/2026S’obre l’observatori amb 12 fitxes: 8 estudis externs i 4 del laboratori, totes en estat de proposta.
+- 20/12/2026 — S’obre l’observatori amb 12 fitxes: 8 estudis externs i 4 del laboratori, totes en estat de proposta.
 
-- 20/12/2026Prova de bessons: l’experiència pròpia passa just en un món i no en un altre. Qüestiona la CTO12.
+- 20/12/2026 — Prova de bessons: l’experiència pròpia passa just en un món i no en un altre. Qüestiona la CTO12.
 
-- 19/12/2026Món v4: el motor supera l’atzar en 30 de 30 llavors amb el criteri fixat abans.
+- 19/12/2026 — Món v4: el motor supera l’atzar en 30 de 30 llavors amb el criteri fixat abans.
 
-- 19/12/2026Món v3: el motor no guanya l’atzar en varietat. Canvia el criteri (CTO24) i es genera un món nou (CTO25).
+- 19/12/2026 — Món v3: el motor no guanya l’atzar en varietat. Canvia el criteri (CTO24) i es genera un món nou (CTO25).
 
 Per pregunta oberta
 
@@ -53,9 +53,7 @@ Ho repeteixen en diversos llenguatges de programació, però és un preprint i t
 
 Què ha tocat a 9xADN
 
-ObreMARCA7«Vida sintètica» i les seves proves: ADN, autònom, evoluciona, descendènciaSi la descendència pot sorgir sola, la dels Xens no s’hauria de dissenyar tota a mà.
-
-Lectura posterior: la decisió ja estava presa.
+- ObreMARCA7«Vida sintètica» i les seves proves: ADN, autònom, evoluciona, descendènciaSi la descendència pot sorgir sola, la dels Xens no s’hauria de dissenyar tota a mà. — Lectura posterior: la decisió ja estava presa.
 
 Estudi revisatCom de sòlida: Sòlida
 
@@ -73,9 +71,7 @@ Publicat a Nature, amb moltes poblacions independents i repetit per altres equip
 
 Què ha tocat a 9xADN
 
-QüestionaMARCA7«Vida sintètica» i les seves proves: ADN, autònom, evoluciona, descendènciaAquí evolucionar vol dir mutació i selecció entre molts. Un Xen sol no evoluciona així: canvia amb el que viu. Ho hem de dir amb aquestes paraules.
-
-Lectura posterior: la decisió ja estava presa.
+- QüestionaMARCA7«Vida sintètica» i les seves proves: ADN, autònom, evoluciona, descendènciaAquí evolucionar vol dir mutació i selecció entre molts. Un Xen sol no evoluciona així: canvia amb el que viu. Ho hem de dir amb aquestes paraules. — Lectura posterior: la decisió ja estava presa.
 
 ## Explorar sense objectiu porta més lluny?
 
@@ -97,13 +93,9 @@ Revisat i replicat moltes vegades. Però «nou» es mesura en un espai triat pel
 
 Què ha tocat a 9xADN
 
-SostéD10Descoberta autònoma i serendipitat al centrePosar la descoberta autònoma i la serendipitat al centre té base, no només intuïció.
+- SostéD10Descoberta autònoma i serendipitat al centrePosar la descoberta autònoma i la serendipitat al centre té base, no només intuïció. — Lectura posterior: la decisió ja estava presa.
 
-Lectura posterior: la decisió ja estava presa.
-
-SostéCTO19La novetat es mesura contra el que el Xen ja ha trobatCom aquí, el Xen mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist.
-
-Lectura posterior: la decisió ja estava presa.
+- SostéCTO19La novetat es mesura contra el que el Xen ja ha trobatCom aquí, el Xen mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist. — Lectura posterior: la decisió ja estava presa.
 
 Assaig de posicióCom de sòlida: Feble
 
@@ -121,13 +113,9 @@ Feble.
 
 Què ha tocat a 9xADN
 
-SostéD06 v2La trajectòria singular com a hipòtesi de permanènciaLa trajectòria només val si la persona hi troba coses noves que entén. És el que vol dir «trajectòria singular».
+- SostéD06 v2La trajectòria singular com a hipòtesi de permanènciaLa trajectòria només val si la persona hi troba coses noves que entén. És el que vol dir «trajectòria singular». — Lectura posterior: la decisió ja estava presa.
 
-Lectura posterior: la decisió ja estava presa.
-
-SostéMARCA9Mètrica nord: retorns espontanis amb pregunta novaMesurar retorns amb una pregunta nova és mesurar «nou i comprensible» des de l’observador.
-
-Lectura posterior: la decisió ja estava presa.
+- SostéMARCA9Mètrica nord: retorns espontanis amb pregunta novaMesurar retorns amb una pregunta nova és mesurar «nou i comprensible» des de l’observador. — Lectura posterior: la decisió ja estava presa.
 
 PreprintCom de sòlida: Moderada
 
@@ -145,9 +133,7 @@ Funciona en diversos simuladors coneguts, però és un preprint i «interessant�
 
 Què ha tocat a 9xADN
 
-ObreD11Nucli determinista, sense IA generativaEl nucli del Xen continua sense IA. Però un model així podria fer de jutge al laboratori, fora del Xen.
-
-Lectura posterior: la decisió ja estava presa.
+- ObreD11Nucli determinista, sense IA generativaEl nucli del Xen continua sense IA. Però un model així podria fer de jutge al laboratori, fora del Xen. — Lectura posterior: la decisió ja estava presa.
 
 Laboratori 9xADNCom de sòlida: Moderada
 
@@ -209,9 +195,7 @@ Revisat i amb avaluació de persones, però dura dos dies de joc i depèn d’un
 
 Què ha tocat a 9xADN
 
-SostéCTO13El diari del Xen (Trajectory) es congela abans del primer dia realGuardar el diari sencer del Xen, i no només l’estat final, és la peça que aquí més pesa.
-
-Lectura posterior: la decisió ja estava presa.
+- SostéCTO13El diari del Xen (Trajectory) es congela abans del primer dia realGuardar el diari sencer del Xen, i no només l’estat final, és la peça que aquí més pesa. — Lectura posterior: la decisió ja estava presa.
 
 PreprintCom de sòlida: Moderada
 
@@ -229,9 +213,7 @@ Preprint, en un sol joc i amb un model de llenguatge al darrere.
 
 Què ha tocat a 9xADN
 
-SostéCTO14Superpoders com a mòduls amb un contracte comúEls superpoders com a mòduls que s’endollen al Xen són la mateixa idea: créixer sumant capacitats, sense refer-lo.
-
-Lectura posterior: la decisió ja estava presa.
+- SostéCTO14Superpoders com a mòduls amb un contracte comúEls superpoders com a mòduls que s’endollen al Xen són la mateixa idea: créixer sumant capacitats, sense refer-lo. — Lectura posterior: la decisió ja estava presa.
 
 PreprintCom de sòlida: Moderada
 
@@ -249,9 +231,7 @@ Preprint amb proves concretes, sense replicar fora de l’equip.
 
 Què ha tocat a 9xADN
 
-SostéD04Identitat portable, IA voluntària i substituïbleSi la memòria és del Xen i no del model, la IA es pot canviar sense perdre qui és.
-
-Lectura posterior: la decisió ja estava presa.
+- SostéD04Identitat portable, IA voluntària i substituïbleSi la memòria és del Xen i no del model, la IA es pot canviar sense perdre qui és. — Lectura posterior: la decisió ja estava presa.
 
 Laboratori 9xADNCom de sòlida: Feble
 
@@ -295,39 +275,23 @@ Què ha tocat a 9xADN
 
 ## Com treballa l’observatori
 
-Fonts
+- Fonts — Revistes i preprints de vida artificial, sistemes multiagent i IA (arXiv cs.MA, cs.AI, cs.NE), i el nostre laboratori: cada prova del Xen Lab i cada dia real.
 
-Revistes i preprints de vida artificial, sistemes multiagent i IA (arXiv cs.MA, cs.AI, cs.NE), i el nostre laboratori: cada prova del Xen Lab i cada dia real.
+- Criba — Cada setmana es llegeixen les novetats i només passen les que responen una de les preguntes obertes. Una coincidència de paraules no és una evidència.
 
-Criba
+- Fitxa — Què diu en dues frases, com de sòlida és i per què. Els preprints i els assajos es marquen com a tals. Un resultat que ens perjudica es publica igual.
 
-Cada setmana es llegeixen les novetats i només passen les que responen una de les preguntes obertes. Una coincidència de paraules no és una evidència.
-
-Fitxa
-
-Què diu en dues frases, com de sòlida és i per què. Els preprints i els assajos es marquen com a tals. Un resultat que ens perjudica es publica igual.
-
-Decisió
-
-Albert aprova cada fitxa i la seva relació amb una decisió. Si una evidència canvia una decisió, la decisió nova porta el seu número i enllaça aquí.
+- Decisió — Albert aprova cada fitxa i la seva relació amb una decisió. Si una evidència canvia una decisió, la decisió nova porta el seu número i enllaça aquí.
 
 ### Com mesurem la solidesa
 
-Sòlida
+- Sòlida — Revisada per experts i replicada, o una mesura que qualsevol pot repetir.
 
-- Revisada per experts i replicada, o una mesura que qualsevol pot repetir.
+- Moderada — Un experiment seriós, però sense replicar o en condicions de laboratori.
 
-Moderada
+- Feble — Un argument ben fet o un resultat amb marge petit. Orienta, no demostra.
 
-- Un experiment seriós, però sense replicar o en condicions de laboratori.
-
-Feble
-
-- Un argument ben fet o un resultat amb marge petit. Orienta, no demostra.
-
-Pendent
-
-- La prova està en marxa. Aquí sortirà el resultat, sigui quin sigui.
+- Pendent — La prova està en marxa. Aquí sortirà el resultat, sigui quin sigui.
 
 ### Les regles
 

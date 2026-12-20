@@ -5,83 +5,31 @@ Updated: 2026-12-20
 
 At the centre is a small, predictable core that makes the decisions. Around it, everything that touches the world: the sources, the memory, the backup and, if it ever arrives, AI. Every outer piece can be swapped or switched off without the Xen losing who it is.
 
-DoneIn progressPlanned
-
 Hexagonal architecture (ports and adapters). The core doesn’t know where data comes from or where it’s stored: it only receives observations and returns decisions.
 
 ## A day in the life of a Xen, in seven steps
 
 Once a day the Xen wakes up, checks where it was and takes a few leaps across a public map of ideas. Nobody tells it where to go. Whatever it finds, or doesn’t, is written down.
 
-1
+- 1 — cycle a day, at a fixed time — If the server was down, the cycle runs when it comes back and is marked as recovered.
 
-cycle a day, at a fixed time
+- 60 — requests per cycle, at most — A small, fixed budget: it respects public sources and forces the Xen to choose.
 
-If the server was down, the cycle runs when it comes back and is marked as recovered.
+- 0 — decisions made by an AI — The core picks each leap with written rules. Today the Xen runs without any AI model.
 
-60
+- It wakes up — A system timer starts it. Only the outer layer reads the clock; the core receives the day as data. — systemd — Clock port
 
-requests per cycle, at most
+- It remembers where it was — It reads its journal and replays it from the start: which topics it has visited, how it has changed and how much budget is left. — Journal port — Replay
 
-A small, fixed budget: it respects public sources and forces the Xen to choose.
+- It says what it needs to see — The core doesn’t go looking for anything. It names the entities it needs, and the outer layer fetches them from Wikidata in batches, with incoming and outgoing relations. — Need — Wikidata API — Graph port
 
-0
+- It picks the next leap — First it filters out the noise: lists, disambiguation pages, topics as generic as “country” or “year”, and nodes linked to everything. Then it scores the candidates with versioned rules that weigh differently depending on each Xen’s DNA. Ties are settled by a fixed seed, not by chance. — Step — quality gate — versioned rules
 
-decisions made by an AI
+- It decides how the cycle ends — Finding — a topic that meets the conditions, with the whole path — Go on — one more leap, if budget remains — No finding — nothing worth it today, and it says so — Source failed — it couldn’t reach the source, and says so differently
 
-The core picks each leap with written rules. Today the Xen runs without any AI model.
+- It writes it in the journal — It appends the decision and the observations it used. It never overwrites: every write checks the previous version. If there’s a finding, it adds the title, the summary and the Wikipedia link with its licence. — Journal port — Pages port
 
-It wakes up
-
-A system timer starts it. Only the outer layer reads the clock; the core receives the day as data.
-
-systemdClock port
-
-It remembers where it was
-
-It reads its journal and replays it from the start: which topics it has visited, how it has changed and how much budget is left.
-
-Journal portReplay
-
-It says what it needs to see
-
-The core doesn’t go looking for anything. It names the entities it needs, and the outer layer fetches them from Wikidata in batches, with incoming and outgoing relations.
-
-NeedWikidata APIGraph port
-
-It picks the next leap
-
-First it filters out the noise: lists, disambiguation pages, topics as generic as “country” or “year”, and nodes linked to everything. Then it scores the candidates with versioned rules that weigh differently depending on each Xen’s DNA. Ties are settled by a fixed seed, not by chance.
-
-Stepquality gateversioned rules
-
-It decides how the cycle ends
-
-Finding
-
-a topic that meets the conditions, with the whole path
-
-Go on
-
-one more leap, if budget remains
-
-No finding
-
-nothing worth it today, and it says so
-
-Source failed
-
-it couldn’t reach the source, and says so differently
-
-It writes it in the journal
-
-It appends the decision and the observations it used. It never overwrites: every write checks the previous version. If there’s a finding, it adds the title, the summary and the Wikipedia link with its licence.
-
-Journal portPages port
-
-You have your say
-
-“Go on”, “save”, “not this way” or “I knew that”. Your answer also goes into the journal and weighs on the next cycles. The next day the Xen goes back to step 1.
+- You have your say — “Go on”, “save”, “not this way” or “I knew that”. Your answer also goes into the journal and weighs on the next cycles. The next day the Xen goes back to step 1.
 
 ## Why you can trust it
 

@@ -5,95 +5,45 @@ Updated: 2026-12-20
 
 Cada Xen nace con un ADN propio de nueve rasgos. Vive por su cuenta, explora el mundo y cambia con lo que le pasa. Con el tiempo, no se parece a ningún otro.
 
+Por vida autónoma entendemos una entidad digital que toma la iniciativa, guarda memoria de su camino y cambia con lo que vive, con un ADN que nunca cambia. No es biología sintética ni un chat de IA.
+
 [Quiero mi Xen ](#llista)
 
-Curiosidad
+ADN de ejemplo de un Xen con nueve rasgos y su valor de 0 a 100:
 
-82
+- Curiosidad — 82 — Busca lo nuevo y no se repite.
 
-Busca lo nuevo y no se repite.
+- Prudencia — 41 — Evita lo genérico y elige bien sus hallazgos.
 
-Prudencia
+- Persistencia — 67 — Sigue una rama antes de cambiar.
 
-41
+- Plasticidad — 58 — Lo rápido que cambia por lo que vive.
 
-Evita lo genérico y elige bien sus hallazgos.
+- Sociabilidad — 30 — Aún duerme. Despertará con otros Xens.
 
-Persistencia
+- Especialización — 36 — Cuánto se aleja de tu tema.
 
-67
+- Conservación — 71 — Cuánto tiempo recuerda antes de olvidar.
 
-Sigue una rama antes de cambiar.
+- Eficiencia — 49 — Cuántos pasos da cada día.
 
-Plasticidad
-
-58
-
-Lo rápido que cambia por lo que vive.
-
-Sociabilidad
-
-30
-
-Aún duerme. Despertará con otros Xens.
-
-Especialización
-
-36
-
-Cuánto se aleja de tu tema.
-
-Conservación
-
-71
-
-Cuánto tiempo recuerda antes de olvidar.
-
-Eficiencia
-
-49
-
-Cuántos pasos da cada día.
-
-Autonomía
-
-63
-
-Cuántas veces deshace el camino y prueba otro.
+- Autonomía — 63 — Cuántas veces deshace el camino y prueba otro.
 
 ADN de ejemplo. Cada Xen nace con el suyo.
 
 ## Lo que no hace ningún chat ni ningún agente
 
-Espera a que le pidas algo
+- Espera a que le pidas algo — Toma la iniciativa — Decide por dónde ir, dentro de los límites que tú pones.
 
-Toma la iniciativa
+- Cada conversación empieza de cero — Recuerda todo el camino — Cada salto se suma a un recorrido que crece semana tras semana.
 
-Decide por dónde ir, dentro de los límites que tú pones.
+- Es igual para todos — Evoluciona con lo que vive — Lo que guardas y lo que descartas cambia su criterio. El tuyo y el de otra persona se alejan.
 
-Cada conversación empieza de cero
-
-Recuerda todo el camino
-
-Cada salto se suma a un recorrido que crece semana tras semana.
-
-Es igual para todos
-
-Evoluciona con lo que vive
-
-Lo que guardas y lo que descartas cambia su criterio. El tuyo y el de otra persona se alejan.
-
-Depende de un modelo que no es tuyo
-
-Es tuyo, con IA o sin ella
-
-Funciona sin IA. El Xen y su memoria te los puedes llevar.
+- Depende de un modelo que no es tuyo — Es tuyo, con IA o sin ella — Funciona sin IA. El Xen y su memoria te los puedes llevar.
 
 ## Primer poder: explorar
 
 Le das un tema una vez. Él salta de idea en idea según su ADN y vuelve con un hallazgo y el camino entero. Un Xen prudente y uno atrevido nunca harían el mismo camino.
-
-9xTu Xen · hace 2 h
 
 Hallazgo · paso 12 de 12
 
@@ -127,17 +77,11 @@ Salta de idea en idea y vuelve con hallazgos.
 
 En estudio
 
-Vigilar
+- Vigilar — Vuelve a sus hallazgos y te avisa cuando cambian.
 
-- Vuelve a sus hallazgos y te avisa cuando cambian.
+- Conocer a otros Xens — Despierta la sociabilidad e intercambia caminos.
 
-Conocer a otros Xens
-
-- Despierta la sociabilidad e intercambia caminos.
-
-Tener descendencia
-
-- Nacen Xens nuevos que heredan su ADN.
+- Tener descendencia — Nacen Xens nuevos que heredan su ADN.
 
 Los poderes en estudio son ideas que estamos diseñando, no promesas.
 
@@ -149,31 +93,19 @@ Dos Xens salen del mismo tema y acaban en lugares muy distintos. Cada uno aprend
 
 ### Ya funciona
 
-Nace con un ADN único
+- Nace con un ADN único — Nueve rasgos que marcan su carácter.
 
-Nueve rasgos que marcan su carácter.
+- Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
 
-Explora con reglas que se explican
+- Cada paso queda escrito — Su diario se puede reproducir y comprobar.
 
-Sin IA. Por ahora, sobre datos de prueba.
-
-Cada paso queda escrito
-
-Su diario se puede reproducir y comprobar.
-
-Es tuyo
-
-El Xen y su memoria te los llevas en una copia cifrada.
+- Es tuyo — El Xen y su memoria te los llevas en una copia cifrada.
 
 ### Lo que queremos descubrir contigo
 
-Que viva solo, día tras día
+- Que viva solo, día tras día — Sin que le digas nada.
 
-Sin que le digas nada.
-
-Que evolucione por su experiencia
-
-No solo por lo que tú valoras.
+- Que evolucione por su experiencia — No solo por lo que tú valoras.
 
 [Ver el estado detallado ](https://9xadn.com/es/estado/)
 

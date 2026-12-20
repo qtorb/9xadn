@@ -5,95 +5,45 @@ Updated: 2026-12-20
 
 Cada Xen neix amb un ADN propi de nou trets. Viu pel seu compte, explora el món i canvia amb el que li passa. Amb el temps, no s’assembla a cap altre.
 
+Per vida autònoma entenem una entitat digital que pren la iniciativa, guarda memòria del seu camí i canvia amb el que viu, amb un ADN que no canvia mai. No és biologia sintètica ni un xat d’IA.
+
 [Vull el meu Xen ](#llista)
 
-Curiositat
+ADN d’exemple d’un Xen amb nou trets i el seu valor de 0 a 100:
 
-82
+- Curiositat — 82 — Busca el que és nou i no es repeteix.
 
-Busca el que és nou i no es repeteix.
+- Prudència — 41 — Evita el que és genèric i tria bé les troballes.
 
-Prudència
+- Persistència — 67 — Segueix una branca abans de canviar.
 
-41
+- Plasticitat — 58 — Com de ràpid canvia pel que viu.
 
-Evita el que és genèric i tria bé les troballes.
+- Sociabilitat — 30 — Encara dorm. Despertarà amb altres Xens.
 
-Persistència
+- Especialització — 36 — Quant s’allunya del teu tema.
 
-67
+- Conservació — 71 — Quant temps recorda abans d’oblidar.
 
-Segueix una branca abans de canviar.
+- Eficiència — 49 — Quants passos fa cada dia.
 
-Plasticitat
-
-58
-
-Com de ràpid canvia pel que viu.
-
-Sociabilitat
-
-30
-
-Encara dorm. Despertarà amb altres Xens.
-
-Especialització
-
-36
-
-Quant s’allunya del teu tema.
-
-Conservació
-
-71
-
-Quant temps recorda abans d’oblidar.
-
-Eficiència
-
-49
-
-Quants passos fa cada dia.
-
-Autonomia
-
-63
-
-Quantes vegades desfà el camí i en prova un altre.
+- Autonomia — 63 — Quantes vegades desfà el camí i en prova un altre.
 
 ADN d’exemple. Cada Xen neix amb el seu.
 
 ## El que no fa cap xat ni cap agent
 
-Espera que li demanis alguna cosa
+- Espera que li demanis alguna cosa — Pren la iniciativa — Decideix per on anar, dins dels límits que tu poses.
 
-Pren la iniciativa
+- Cada conversa comença de zero — Recorda tot el camí — Cada salt s’afegeix a un recorregut que creix setmana rere setmana.
 
-Decideix per on anar, dins dels límits que tu poses.
+- És igual per a tothom — Evoluciona amb el que viu — El que guardes i el que descartes li canvia el criteri. El teu i el d’un altre s’allunyen.
 
-Cada conversa comença de zero
-
-Recorda tot el camí
-
-Cada salt s’afegeix a un recorregut que creix setmana rere setmana.
-
-És igual per a tothom
-
-Evoluciona amb el que viu
-
-El que guardes i el que descartes li canvia el criteri. El teu i el d’un altre s’allunyen.
-
-Depèn d’un model que no és teu
-
-És teu, amb IA o sense
-
-Funciona sense IA. El Xen i la seva memòria te’ls pots endur.
+- Depèn d’un model que no és teu — És teu, amb IA o sense — Funciona sense IA. El Xen i la seva memòria te’ls pots endur.
 
 ## Primer poder: explorar
 
 Li dius un tema una vegada. Ell salta d’idea en idea segons el seu ADN i torna amb una troballa i el camí sencer. Un Xen prudent i un d’atrevit no farien mai el mateix camí.
-
-9xEl teu Xen · fa 2 h
 
 Troballa · pas 12 de 12
 
@@ -127,17 +77,11 @@ Salta d’idea en idea i torna amb troballes.
 
 En estudi
 
-Vigilar
+- Vigilar — Torna a les seves troballes i t’avisa quan canvien.
 
-- Torna a les seves troballes i t’avisa quan canvien.
+- Conèixer altres Xens — Desperta la sociabilitat i intercanvia camins.
 
-Conèixer altres Xens
-
-- Desperta la sociabilitat i intercanvia camins.
-
-Tenir descendència
-
-- Neixen Xens nous que hereten el seu ADN.
+- Tenir descendència — Neixen Xens nous que hereten el seu ADN.
 
 Els poders en estudi són idees que estem dissenyant, no promeses.
 
@@ -149,31 +93,19 @@ Dos Xens surten del mateix tema i acaben en llocs molt diferents. Cadascun aprè
 
 ### Ja funciona
 
-Neix amb un ADN únic
+- Neix amb un ADN únic — Nou trets que en marquen el caràcter.
 
-Nou trets que en marquen el caràcter.
+- Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova.
 
-Explora amb regles que s’expliquen
+- Cada pas queda escrit — El seu diari es pot tornar a reproduir i comprovar.
 
-Sense IA. Ara mateix, sobre dades de prova.
-
-Cada pas queda escrit
-
-El seu diari es pot tornar a reproduir i comprovar.
-
-És teu
-
-El Xen i la seva memòria te’ls endus en una còpia xifrada.
+- És teu — El Xen i la seva memòria te’ls endus en una còpia xifrada.
 
 ### El que volem descobrir amb tu
 
-Que visqui sol, dia rere dia
+- Que visqui sol, dia rere dia — Sense que li diguis res.
 
-Sense que li diguis res.
-
-Que evolucioni per la seva experiència
-
-No només pel que tu valores.
+- Que evolucioni per la seva experiència — No només pel que tu valores.
 
 [Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
 

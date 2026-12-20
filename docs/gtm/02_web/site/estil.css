@@ -47,6 +47,8 @@ code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:an
 .gen .v{font-size:14px;font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
 .gen small{grid-column:1/-1;margin-top:-6px;font-size:14px;opacity:.8}
 .gnote{font-size:13px;opacity:.75;margin-top:14px}
+.defn{font-size:15px;line-height:1.5;max-width:36em;margin:14px 0 4px;opacity:.85}
+.langs{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.langs p{flex:1 1 16em;font-size:15px;line-height:1.5}.langs .go{margin-bottom:14px}
 @keyframes g{from{transform:scaleX(0)}}
 @media(max-width:420px){.gen li{grid-template-columns:7.4em minmax(0,1fr) 2em}.gen b{font-size:15px}}
 /* xat vs Xen */

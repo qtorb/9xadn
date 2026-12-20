@@ -1,6 +1,10 @@
 # 9xADN
 
-> An experiment in autonomous life. Every Xen is a digital entity born with its own nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It explores Wikidata on its own once a day with explainable, versioned rules (no language model decides), remembers its whole path and changes with what it lives through. Private test since December 2026: no public app yet. Waiting list open.
+> An experiment in autonomous life. Every Xen is a digital entity born with its own fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
+
+Definition: by "autonomous life" (ca: «vida autònoma», es: «vida autónoma») 9xADN means a digital entity that takes the initiative, keeps a memory of its path and changes with what it lives through, while its DNA never changes. It is not synthetic biology and it is not an AI chat or agent.
+
+What is real today (see the status page, the source of truth, dated): the DNA at birth, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 
