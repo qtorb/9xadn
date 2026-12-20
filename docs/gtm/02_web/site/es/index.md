@@ -25,6 +25,18 @@ URL: https://9xadn.com/es/ · 2026-12-19
 
 Prueba privada. El primer Xen real, el de Albert, empieza a salir cada día en diciembre de 2026. Aún no hay app pública ni licencia. Todo lo que es real y lo que aún es diseño está en [qué es real hoy](https://9xadn.com/es/estado/).
 
+¿Cuándo podré hacer nacer un Xen?
+Déjame tu correo y te avisaré en cuanto puedas hacerlo.
+
+Correo electrónico
+
+ También quiero recibir novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.
+Soy Albert Garcia Pujadas. Con tu consentimiento usaré tu correo para enviarte el aviso y, si lo eliges, las novedades. La inscripción dura como máximo 12 meses desde la confirmación. Puedes darte de baja o ejercer tus derechos en [hola@9xadn.com](https://9xadn.commailto:hola@9xadn.com). [Privacidad](https://9xadn.com/es/privacidad/)
+
+Avísame del lanzamiento
+
+(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.textContent=f.dataset.ok}).catch(()=>{st.textContent=f.dataset.ko;b.disabled=false})})})();
+
 ## Por qué el 9
 
 Multiplica por 9 cualquier entero positivo y suma sus cifras hasta que quede una: siempre sale 9 (2026 × 9 = 18234 → 18 → 9). Una identidad que persiste aunque todo cambie. Nueve rasgos. Un ADN nuevo.

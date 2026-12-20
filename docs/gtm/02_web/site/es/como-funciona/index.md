@@ -27,3 +27,4 @@ Solo fuentes públicas abiertas. La primera es Wikidata. No lee tus archivos, ni
 
 ### ¿Puedo probarlo?
 Todavía no. Está en prueba privada. Lo diremos aquí cuando se pueda.
+¿Quieres que te avise cuando puedas probarlo? [Apúntate a la lista de espera](https://9xadn.com/es/#llista).
