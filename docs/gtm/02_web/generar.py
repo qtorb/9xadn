@@ -627,6 +627,8 @@ def sig_item(e, l):
 <dl><dt>{E(t["saw"])}</dt><dd>{E(e["says"][l])}</dd><dt>{E(t["take"])}</dt><dd>{take}</dd><dt>{E(t["change"])}</dt><dd><ul>{ch}</ul></dd></dl>
 </div></li>'''
 
+for _e in OB.EV:  # SIG0: un senyal sense implicació per a 9xADN no existeix
+    assert _e["links"], f"{_e['id']}: un senyal ha de canviar alguna cosa a 9xADN (SIG0)"
 def sorted_ev():
     return sorted(OB.EV, key=lambda e: (e["added"], e["kind"] == "lab"), reverse=True)
 

@@ -179,7 +179,7 @@ Not only through what you rate.
 
 ## Signal of the day
 
-The latest thing we saw in research or in our own lab about autonomous life, and what changes at 9xADN.
+The latest thing we learned from research or our own lab about autonomous life, and what changes at 9xADN.
 
 2026-12-20
 
@@ -187,7 +187,7 @@ The latest thing we saw in research or in our own lab about autonomous life, and
 
 9xADN lab · weak · Xen Lab · twin test · worlds v4 and twins-v2, 2026 · Builder · brief 08 (internal document)
 
-What we sawTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).What we take from itOwn evolution stays, but it must hold on real data before we say the Xen “evolves”.What changes at 9xADN
+What we sawTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).What we learnOwn evolution stays, but it must hold on real data before we say the Xen “evolves”.What changes at 9xADN
 
 Puts in doubt
 

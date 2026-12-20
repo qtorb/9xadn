@@ -2,13 +2,13 @@
 
 20/12/2026 · Advisor (Claude) · Estat: **proposta per revisar**. Complementa [06_signals.md](06_signals.md).
 
-**Intenció (Albert, 20/12):** «no volem una biblioteca, volem desenvolupar un projecte/producte/marca/reputació... i NEGOCI». Una font només entra si pot canviar una decisió d'una d'aquestes cinc àrees: **producte**, **marca**, **GTM** (distribució i reputació), **negoci** (diners, competència, finançament) i **regulació**.
+**Intenció (Albert, 20/12):** «no volem una biblioteca, volem desenvolupar un projecte/producte/marca/reputació... i NEGOCI». Una font només entra si pot canviar una decisió d'una d'aquestes cinc àrees, i cada senyal que en surti ha de ser un aprenentatge amb una implicació concreta (SIG0 a [06_signals.md](06_signals.md)): **producte**, **marca**, **GTM** (distribució i reputació), **negoci** (diners, competència, finançament) i **regulació**.
 
 **Dues capes, una sola cadena.** Cada senyal porta `area` i `public`:
 - **Públic** (a 9xadn.com/…/signals/): recerca sobre vida autònoma i el nostre laboratori. És el que construeix reputació.
 - **Intern** (només per a Albert i els rols): competència, mercat, finançament, comunitats, regulació i les nostres xifres. Alimenta decisions CTOn, MARCAn, GTMn i les d'Albert.
 
-Rendiments: **estimacions** fins que el recollidor les mesuri dues setmanes (06 §2b). «Senyals/dia» vol dir senyals que valen la pena, no entrades llegides.
+Rendiments: **estimacions** fins que el recollidor les mesuri dues setmanes (06 §2b). «Senyals/dia» vol dir aprenentatges que canvien alguna cosa, no entrades llegides.
 
 ## Prioritat 1 · des del primer dia
 
@@ -53,4 +53,4 @@ Rendiments: **estimacions** fins que el recollidor les mesuri dues setmanes (06 
 |---|---|
 | 1 senyal públic (recerca o laboratori) i 2–4 interns | 0 públics (arXiv no anuncia); el laboratori, si hi ha dies reals; interns només si n'hi ha |
 
-L'intern arriba a Albert com un resum diari curt (un correu o un fil) amb el senyal, l'àrea i la decisió que toca. Si cap senyal toca cap decisió en una setmana, la font que menys aporta es proposa per treure.
+L'intern arriba a Albert com un resum diari curt (un correu o un fil) amb el senyal, l'àrea i la decisió que toca. Cada font té un comptador de senyals que han acabat en decisió o acció. Una font que en quatre setmanes no n'ha donat cap es proposa per treure.

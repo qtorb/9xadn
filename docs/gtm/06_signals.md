@@ -4,7 +4,7 @@
 
 Basat en com funciona l'observatori de RosmarOps (resposta del seu advisor, 20/12/2026), adaptat a senyals sobre vida autònoma i amb un format propi. Nom: **Signals**, el mateix en català, castellà i anglès (Albert, 20/12). La pàgina pública és `/ca/signals/` (`docs/gtm/02_web/signals.py`).
 
-**Format públic.** Una llista amb data, el més nou primer. Cada senyal té tres línies: **què hem vist** (l'estudi o el resultat del laboratori, amb l'enllaç), **què en traiem** (una frase planera) i **què canvia a 9xADN** (res encara, confirma, ho posa en dubte o hem canviat, amb el número de la decisió). Sense indicadors gràfics ni metàfores; el tipus de font i la solidesa van en text a la línia de la font.
+**Format públic.** Una llista amb data, el més nou primer. Cada senyal té tres línies, totes obligatòries: **què hem vist** (l'estudi o el resultat del laboratori, amb l'enllaç), **què aprenem** (una frase planera) i **què canvia a 9xADN** (confirma, ho posa en dubte o hem canviat una decisió, amb el número, o l'acció que proposem i quin rol la fa). El generador refusa un senyal sense aquesta línia. Sense indicadors gràfics ni metàfores; el tipus de font i la solidesa van en text a la línia de la font.
 
 ## 1. La cadena
 
@@ -13,7 +13,7 @@ Basat en com funciona l'observatori de RosmarOps (resposta del seu advisor, 20/1
 | **Fonts** | Llista tancada a `signals/fonts.json`. Afegir-ne una és una PR | Albert signa | Quan calgui |
 | **Recollidor** | Llegeix les fonts, treu les entrades noves per identificador (com `cmd/digest`), passa el **filtre de rellevància** i escriu `signals/brut/AAAA-MM-DD.json`. Sense IA | GitHub Actions | Cada dia, 06:30 |
 | **Laboratori** | Quan es fusiona una PR que canvia un `results.json` del Xen Lab, o arriba l'informe diari del VPS, genera el senyal del resultat directament de les xifres. Sense IA | GitHub Actions | En fusionar / cada dia, 07:30 |
-| **Redacció** | Llegeix el brut del dia i escriu com a molt 1 senyal extern proposat (cap si no n'hi ha cap de bo) amb els camps del senyal i l'`impacte` | Claude, tasca programada, amb el prompt a `signals/prompt.md` | Cada dia feiner, 08:00; si falla, 14:00 |
+| **Redacció** | Llegeix el brut del dia i escriu com a molt 1 senyal extern proposat, només si compleix la SIG0 amb els camps del senyal i l'`impacte` | Claude, tasca programada, amb el prompt a `signals/prompt.md` | Cada dia feiner, 08:00; si falla, 14:00 |
 | **Validació** | `signals/comprova.py` i l'esquema JSON validen cada senyal. El que no compleix queda **retingut** i avisa per correu | GitHub Actions | A cada PR del robot |
 | **Salut** | Fonts caigudes, dies sense brut, i una mostra del 10 % dels senyals revisada contra la font. Si l'error passa del 5 %, la redacció s'atura sola | Claude, tasca programada | Dilluns, 08:30 |
 | **Publicació** | `generar.py` fa les pàgines i les dades. Pujar a 9xadn.com espera l'OK d'Albert (fase 1) | Albert aprova | Quan Albert vulgui |
@@ -68,8 +68,11 @@ Si un senyal proposat diu `qüestiona`, l'Advisor ho porta a Albert com a propos
 
 ## 5. Regles per signar
 
+**El principi (Albert, 20/12):** «el més important és que siguin aprenentatges per fer evolucionar/millorar el nostre producte/negoci». Per això la primera regla és la que decideix si una cosa és un senyal.
+
 | Regla | Què diu |
 |---|---|
+| **SIG0** | **Un senyal és un aprenentatge.** Només existeix si acaba en una implicació concreta per a 9xADN: una decisió que confirma, posa en dubte o canvia (amb el número), o una acció proposada amb el rol que la fa (CTO, Marca, GTM o Advisor) i el que s'espera. El que no té implicació es descarta: no es publica ni va al resum intern. «Interessant» no és una implicació |
 | **SIG1** | Només es llegeixen les fonts de `fonts.json`. Afegir-ne o treure'n una és una PR que signa Albert |
 | **SIG2** | Tota la xarxa la fa el recollidor, a GitHub Actions. La redacció no navega ni obre cap web: només llegeix el brut i el repositori |
 | **SIG3** | Cada senyal cita la font primària (identificador d'arXiv, DOI o fitxer del laboratori amb el commit) i la data. Sense font verificable, no hi ha senyal |

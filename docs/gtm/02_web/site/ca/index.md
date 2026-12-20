@@ -179,7 +179,7 @@ No només pel que tu valores.
 
 ## Signal of the day
 
-L’últim que hem vist a la recerca o al nostre laboratori sobre vida autònoma, i què canvia a 9xADN.
+L’últim que hem après de la recerca o del nostre laboratori sobre vida autònoma, i què canvia a 9xADN.
 
 20/12/2026
 
@@ -187,7 +187,7 @@ L’últim que hem vist a la recerca o al nostre laboratori sobre vida autònoma
 
 Laboratori 9xADN · feble · Xen Lab · prova de bessons · mons v4 i twins-v2, 2026 · Builder · encàrrec 08 (document intern)
 
-Què hem vistDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).Què en traiemL’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».Què canvia a 9xADN
+Què hem vistDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).Què aprenemL’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».Què canvia a 9xADN
 
 Ho posa en dubte
 

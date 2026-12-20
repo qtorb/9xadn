@@ -179,7 +179,7 @@ No solo por lo que tú valoras.
 
 ## Signal of the day
 
-Lo último que hemos visto en la investigación o en nuestro laboratorio sobre vida autónoma, y qué cambia en 9xADN.
+Lo último que hemos aprendido de la investigación o de nuestro laboratorio sobre vida autónoma, y qué cambia en 9xADN.
 
 20/12/2026
 
@@ -187,7 +187,7 @@ Lo último que hemos visto en la investigación o en nuestro laboratorio sobre v
 
 Laboratorio 9xADN · débil · Xen Lab · prueba de gemelos · mundos v4 y twins-v2, 2026 · Builder · encargo 08 (documento interno)
 
-Qué hemos vistoDos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).Qué sacamosLa evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el Xen «evoluciona».Qué cambia en 9xADN
+Qué hemos vistoDos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).Qué aprendemosLa evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el Xen «evoluciona».Qué cambia en 9xADN
 
 Lo pone en duda
 

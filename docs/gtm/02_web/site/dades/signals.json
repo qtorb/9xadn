@@ -182,9 +182,9 @@
    "en": "Puts in doubt"
   },
   "opens": {
-   "ca": "Res encara. Obre una pregunta sobre",
-   "es": "Nada aún. Abre una pregunta sobre",
-   "en": "Nothing yet. Opens a question on"
+   "ca": "Obre una pregunta sobre",
+   "es": "Abre una pregunta sobre",
+   "en": "Opens a question on"
   },
   "tests": {
    "ca": "Ho posa a prova",

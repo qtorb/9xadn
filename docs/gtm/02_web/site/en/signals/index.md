@@ -3,7 +3,7 @@ Updated: 2026-12-20
 
 # Signals
 
-What we see in research and in our own lab about autonomous life, and what we do about it. Each signal is dated and sourced, and says what changed at 9xADN, or that nothing has changed yet.
+What we learn from research and from our own lab about autonomous life. Each signal is dated and sourced, and is only here if it changes something at 9xADN.
 
 Updated on 2026-12-20 · Draft, not yet reviewed
 
@@ -13,7 +13,7 @@ Updated on 2026-12-20 · Draft, not yet reviewed
 
 9xADN lab · weak · Xen Lab · twin test · worlds v4 and twins-v2, 2026 · Builder · brief 08 (internal document)
 
-What we sawTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).What we take from itOwn evolution stays, but it must hold on real data before we say the Xen “evolves”.What changes at 9xADN
+What we sawTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).What we learnOwn evolution stays, but it must hold on real data before we say the Xen “evolves”.What changes at 9xADN
 
 Puts in doubt
 
@@ -25,7 +25,7 @@ Puts in doubt
 
 9xADN lab · pending · Albert’s Xen · EU server · Wikidata and Wikipedia, 2026 · CTO36 · 7 real days (internal document)
 
-What we sawThe first Xen explores Wikidata once a day for seven days, with the rules locked. If it doesn’t beat chance in at least 3 of 5 starting points, it stops and Albert decides.What we take from itThis is the test that says whether what we saw in synthetic worlds is worth anything.What changes at 9xADN
+What we sawThe first Xen explores Wikidata once a day for seven days, with the rules locked. If it doesn’t beat chance in at least 3 of 5 starting points, it stops and Albert decides.What we learnThis is the test that says whether what we saw in synthetic worlds is worth anything.What changes at 9xADN
 
 Puts to the test
 
@@ -37,9 +37,9 @@ Puts to the test
 
 Preprint · moderate · Agüera y Arcas, Alakuijala, Evans, Laurie, Mordvintsev, Niklasson, Randazzo, Versari, 2024 · [arXiv 2406.19108](https://arxiv.org/abs/2406.19108)
 
-What we sawIn a soup of random interacting programs, with no reward for copying, self-replicating programs appear on their own and take over.What we take from itIf offspring can arise on its own, a Xen’s offspring need not be fully designed by hand.What changes at 9xADN
+What we sawIn a soup of random interacting programs, with no reward for copying, self-replicating programs appear on their own and take over.What we learnIf offspring can arise on its own, a Xen’s offspring need not be fully designed by hand.What changes at 9xADN
 
-Nothing yet. Opens a question on
+Opens a question on
 
 MARCA7 “Synthetic life” and its proofs: DNA, autonomous, evolves, offspring.
 
@@ -51,7 +51,7 @@ The decision had already been made.
 
 Peer-reviewed study · solid · Lenski, Ofria, Pennock, Adami · Nature 423, 2003 · [doi:10.1038/nature01568](https://doi.org/10.1038/nature01568)
 
-What we sawDigital organisms that mutate and compete for resources (Avida) reach a complex logic function by adding simpler ones, and some intermediate steps were harmful.What we take from itHere evolving means mutation and selection across many. A single Xen does not evolve like that: it changes with what it lives. We should say it in those words.What changes at 9xADN
+What we sawDigital organisms that mutate and compete for resources (Avida) reach a complex logic function by adding simpler ones, and some intermediate steps were harmful.What we learnHere evolving means mutation and selection across many. A single Xen does not evolve like that: it changes with what it lives. We should say it in those words.What changes at 9xADN
 
 Puts in doubt
 
@@ -65,7 +65,7 @@ The decision had already been made.
 
 Peer-reviewed study · solid · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
 
-What we sawIn deceptive problems, like a maze with dead ends, rewarding only new behaviour reaches the solution more often than rewarding progress toward the goal.What we take from itPutting autonomous discovery and serendipity at the core has grounds, not just intuition. As here, the Xen measures novelty against what it has already found, not everything it has seen.What changes at 9xADN
+What we sawIn deceptive problems, like a maze with dead ends, rewarding only new behaviour reaches the solution more often than rewarding progress toward the goal.What we learnPutting autonomous discovery and serendipity at the core has grounds, not just intuition. As here, the Xen measures novelty against what it has already found, not everything it has seen.What changes at 9xADN
 
 Confirms
 
@@ -85,7 +85,7 @@ The decision had already been made.
 
 Position paper · weak · Hughes, Dennis, Parker-Holder, Behbahani, Mavalankar, Shi, Schaul, Rocktäschel · ICML, 2024 · [arXiv 2406.04268](https://arxiv.org/abs/2406.04268)
 
-What we sawThey propose a definition: a system is open-ended if, to whoever watches it, it keeps producing things that are new and also learnable. No observer, no open-endedness.What we take from itA path only counts if the person finds new things in it they understand. That is what “singular path” means. Counting returns with a new question measures “new and learnable” from the observer’s side.What changes at 9xADN
+What we sawThey propose a definition: a system is open-ended if, to whoever watches it, it keeps producing things that are new and also learnable. No observer, no open-endedness.What we learnA path only counts if the person finds new things in it they understand. That is what “singular path” means. Counting returns with a new question measures “new and learnable” from the observer’s side.What changes at 9xADN
 
 Confirms
 
@@ -105,9 +105,9 @@ The decision had already been made.
 
 Preprint · moderate · Kumar, Lu, Kirsch, Tang, Stanley, Isola, Ha, 2024 · [arXiv 2412.17799](https://arxiv.org/abs/2412.17799)
 
-What we sawThey use a model that understands images and text to search millions of artificial life simulations for those that do what is asked, or never stop doing new things.What we take from itThe Xen’s core stays AI-free. But a model like this could act as a judge in the lab, outside the Xen.What changes at 9xADN
+What we sawThey use a model that understands images and text to search millions of artificial life simulations for those that do what is asked, or never stop doing new things.What we learnThe Xen’s core stays AI-free. But a model like this could act as a judge in the lab, outside the Xen.What changes at 9xADN
 
-Nothing yet. Opens a question on
+Opens a question on
 
 D11 Deterministic core, no generative AI.
 
@@ -119,7 +119,7 @@ The decision had already been made.
 
 Peer-reviewed study · moderate · Park, O’Brien, Cai, Morris, Liang, Bernstein · UIST, 2023 · [arXiv 2304.03442](https://arxiv.org/abs/2304.03442)
 
-What we saw25 agents in a virtual town keep everything they live in a log, reflect on it and plan. Remove any of these parts and people find them less believable.What we take from itKeeping the Xen’s whole journal, not just its final state, is the part that matters most here.What changes at 9xADN
+What we saw25 agents in a virtual town keep everything they live in a log, reflect on it and plan. Remove any of these parts and people find them less believable.What we learnKeeping the Xen’s whole journal, not just its final state, is the part that matters most here.What changes at 9xADN
 
 Confirms
 
@@ -133,7 +133,7 @@ The decision had already been made.
 
 Preprint · moderate · Wang, Xie, Jiang, Mandlekar, Xiao, Zhu, Fan, Anandkumar, 2023 · [arXiv 2305.16291](https://arxiv.org/abs/2305.16291)
 
-What we sawIn Minecraft, an agent that stores each new skill in a library and reuses it discovers more items and gets further than agents without one.What we take from itSuperpowers as modules plugged into the Xen are the same idea: grow by adding abilities, without rebuilding it.What changes at 9xADN
+What we sawIn Minecraft, an agent that stores each new skill in a library and reuses it discovers more items and gets further than agents without one.What we learnSuperpowers as modules plugged into the Xen are the same idea: grow by adding abilities, without rebuilding it.What changes at 9xADN
 
 Confirms
 
@@ -147,7 +147,7 @@ The decision had already been made.
 
 Preprint · moderate · Packer, Wooders, Lin, Fang, Patil, Stoica, Gonzalez, 2023 · [arXiv 2310.08560](https://arxiv.org/abs/2310.08560)
 
-What we sawA language model that manages its memory in tiers, like an operating system, remembers conversations and documents far longer than fit at once.What we take from itIf memory belongs to the Xen, not the model, the AI can be swapped without losing who it is.What changes at 9xADN
+What we sawA language model that manages its memory in tiers, like an operating system, remembers conversations and documents far longer than fit at once.What we learnIf memory belongs to the Xen, not the model, the AI can be swapped without losing who it is.What changes at 9xADN
 
 Confirms
 
@@ -161,7 +161,7 @@ The decision had already been made.
 
 9xADN lab · moderate · Xen Lab · synthetic world v3 · 30 seeds × 3 anchors × 7 cycles, 2026 · Review of PR 31 (internal document)
 
-What we sawAgainst an explorer that picks at random, the engine wins on finds (29 of 30) and relatedness (30 of 30), but not on variety of paths (0 of 30: 6.83 vs 6.98 kinds).What we take from itAsking the Xen to vary more than chance is asking it to have no judgement. Now it only has to vary no less. Because the criterion changed, a test world nobody had seen was needed.What changes at 9xADN
+What we sawAgainst an explorer that picks at random, the engine wins on finds (29 of 30) and relatedness (30 of 30), but not on variety of paths (0 of 30: 6.83 vs 6.98 kinds).What we learnAsking the Xen to vary more than chance is asking it to have no judgement. Now it only has to vary no less. Because the criterion changed, a test world nobody had seen was needed.What changes at 9xADN
 
 We changed
 
@@ -177,7 +177,7 @@ We changed
 
 9xADN lab · moderate · Xen Lab · synthetic world v4 (seed 20261223) · 30 seeds, 2026 · Builder · brief 07 (internal document)
 
-What we sawWith the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit).What we take from itIf DNA changes the path this much, drawing it at random and not letting anyone pick it is what makes each Xen unique. The new world confirmed the result without touching the engine.What changes at 9xADN
+What we sawWith the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit).What we learnIf DNA changes the path this much, drawing it at random and not letting anyone pick it is what makes each Xen unique. The new world confirmed the result without touching the engine.What changes at 9xADN
 
 Confirms
 
@@ -195,11 +195,11 @@ Artificial life, multi-agent and AI publications (arXiv and the journal Artifici
 
 What gets in
 
-Only what answers a question the project has open. A matching word is not a signal.
+Only what teaches us something that changes the product or the project. If it changes nothing, it isn’t a signal and it doesn’t go in.
 
 How it’s written
 
-Three lines: what we saw, what we take from it and what changes. If it’s a preprint or an essay, we say so. If it hurts us, it still goes in.
+Three lines: what we saw, what we learn and what changes. If it’s a preprint or an essay, we say so. If it hurts us, it still goes in.
 
 Who decides
 

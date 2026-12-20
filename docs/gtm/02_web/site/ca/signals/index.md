@@ -3,7 +3,7 @@ Updated: 2026-12-20
 
 # Signals
 
-El que veiem a la recerca i al nostre laboratori sobre vida autònoma, i què en fem. Cada senyal té data i font, i diu què ha canviat a 9xADN, o que encara no ha canviat res.
+El que aprenem de la recerca i del nostre laboratori sobre vida autònoma. Cada senyal té data i font, i només hi és si canvia alguna cosa a 9xADN.
 
 Actualitzat el 20/12/2026 · Esborrany, pendent de revisar
 
@@ -13,7 +13,7 @@ Actualitzat el 20/12/2026 · Esborrany, pendent de revisar
 
 Laboratori 9xADN · feble · Xen Lab · prova de bessons · mons v4 i twins-v2, 2026 · Builder · encàrrec 08 (document intern)
 
-Què hem vistDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).Què en traiemL’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».Què canvia a 9xADN
+Què hem vistDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).Què aprenemL’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».Què canvia a 9xADN
 
 Ho posa en dubte
 
@@ -25,7 +25,7 @@ Ho posa en dubte
 
 Laboratori 9xADN · pendent · Xen d’Albert · servidor a la UE · Wikidata i Wikipedia, 2026 · CTO36 · 7 dies reals (document intern)
 
-Què hem vistEl primer Xen explora Wikidata un cop al dia durant set dies, amb les regles tancades. Si no supera l’atzar en almenys 3 de 5 punts de partida, s’atura i decideix Albert.Què en traiemÉs la prova que diu si el que hem vist als mons sintètics serveix per a alguna cosa.Què canvia a 9xADN
+Què hem vistEl primer Xen explora Wikidata un cop al dia durant set dies, amb les regles tancades. Si no supera l’atzar en almenys 3 de 5 punts de partida, s’atura i decideix Albert.Què aprenemÉs la prova que diu si el que hem vist als mons sintètics serveix per a alguna cosa.Què canvia a 9xADN
 
 Ho posa a prova
 
@@ -37,9 +37,9 @@ Ho posa a prova
 
 Preprint · moderada · Agüera y Arcas, Alakuijala, Evans, Laurie, Mordvintsev, Niklasson, Randazzo, Versari, 2024 · [arXiv 2406.19108](https://arxiv.org/abs/2406.19108)
 
-Què hem vistEn una sopa de programes aleatoris que interactuen, sense cap premi per copiar-se, apareixen sols programes que es repliquen i ocupen la sopa.Què en traiemSi la descendència pot sorgir sola, la dels Xens no s’hauria de dissenyar tota a mà.Què canvia a 9xADN
+Què hem vistEn una sopa de programes aleatoris que interactuen, sense cap premi per copiar-se, apareixen sols programes que es repliquen i ocupen la sopa.Què aprenemSi la descendència pot sorgir sola, la dels Xens no s’hauria de dissenyar tota a mà.Què canvia a 9xADN
 
-Res encara. Obre una pregunta sobre
+Obre una pregunta sobre
 
 MARCA7 «Vida sintètica» i les seves proves: ADN, autònom, evoluciona, descendència.
 
@@ -51,7 +51,7 @@ La decisió ja estava presa abans.
 
 Estudi revisat · sòlida · Lenski, Ofria, Pennock, Adami · Nature 423, 2003 · [doi:10.1038/nature01568](https://doi.org/10.1038/nature01568)
 
-Què hem vistOrganismes digitals que muten i competeixen per recursos (Avida) arriben a una funció lògica complexa sumant funcions més simples, i alguns passos intermedis eren perjudicials.Què en traiemAquí evolucionar vol dir mutació i selecció entre molts. Un Xen sol no evoluciona així: canvia amb el que viu. Ho hem de dir amb aquestes paraules.Què canvia a 9xADN
+Què hem vistOrganismes digitals que muten i competeixen per recursos (Avida) arriben a una funció lògica complexa sumant funcions més simples, i alguns passos intermedis eren perjudicials.Què aprenemAquí evolucionar vol dir mutació i selecció entre molts. Un Xen sol no evoluciona així: canvia amb el que viu. Ho hem de dir amb aquestes paraules.Què canvia a 9xADN
 
 Ho posa en dubte
 
@@ -65,7 +65,7 @@ La decisió ja estava presa abans.
 
 Estudi revisat · sòlida · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
 
-Què hem vistEn problemes enganyosos, com un laberint amb atzucacs, premiar només el comportament nou arriba a la solució més sovint que premiar l’acostament a l’objectiu.Què en traiemPosar la descoberta autònoma i la serendipitat al centre té base, no només intuïció. Com aquí, el Xen mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist.Què canvia a 9xADN
+Què hem vistEn problemes enganyosos, com un laberint amb atzucacs, premiar només el comportament nou arriba a la solució més sovint que premiar l’acostament a l’objectiu.Què aprenemPosar la descoberta autònoma i la serendipitat al centre té base, no només intuïció. Com aquí, el Xen mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist.Què canvia a 9xADN
 
 Confirma
 
@@ -85,7 +85,7 @@ La decisió ja estava presa abans.
 
 Assaig de posició · feble · Hughes, Dennis, Parker-Holder, Behbahani, Mavalankar, Shi, Schaul, Rocktäschel · ICML, 2024 · [arXiv 2406.04268](https://arxiv.org/abs/2406.04268)
 
-Què hem vistProposen una definició: un sistema és obert si, per a qui l’observa, produeix coses noves i alhora comprensibles. Sense observador, no hi ha obertura.Què en traiemLa trajectòria només val si la persona hi troba coses noves que entén. És el que vol dir «trajectòria singular». Mesurar retorns amb una pregunta nova és mesurar «nou i comprensible» des de l’observador.Què canvia a 9xADN
+Què hem vistProposen una definició: un sistema és obert si, per a qui l’observa, produeix coses noves i alhora comprensibles. Sense observador, no hi ha obertura.Què aprenemLa trajectòria només val si la persona hi troba coses noves que entén. És el que vol dir «trajectòria singular». Mesurar retorns amb una pregunta nova és mesurar «nou i comprensible» des de l’observador.Què canvia a 9xADN
 
 Confirma
 
@@ -105,9 +105,9 @@ La decisió ja estava presa abans.
 
 Preprint · moderada · Kumar, Lu, Kirsch, Tang, Stanley, Isola, Ha, 2024 · [arXiv 2412.17799](https://arxiv.org/abs/2412.17799)
 
-Què hem vistFan servir un model que entén imatges i text per buscar, entre milions de simulacions de vida artificial, les que fan el que es demana o les que no paren de fer coses noves.Què en traiemEl nucli del Xen continua sense IA. Però un model així podria fer de jutge al laboratori, fora del Xen.Què canvia a 9xADN
+Què hem vistFan servir un model que entén imatges i text per buscar, entre milions de simulacions de vida artificial, les que fan el que es demana o les que no paren de fer coses noves.Què aprenemEl nucli del Xen continua sense IA. Però un model així podria fer de jutge al laboratori, fora del Xen.Què canvia a 9xADN
 
-Res encara. Obre una pregunta sobre
+Obre una pregunta sobre
 
 D11 Nucli determinista, sense IA generativa.
 
@@ -119,7 +119,7 @@ La decisió ja estava presa abans.
 
 Estudi revisat · moderada · Park, O’Brien, Cai, Morris, Liang, Bernstein · UIST, 2023 · [arXiv 2304.03442](https://arxiv.org/abs/2304.03442)
 
-Què hem vist25 agents en un poble virtual guarden tot el que viuen en un registre, en fan reflexions i planifiquen. Si se’ls treu qualsevol d’aquestes peces, les persones els troben menys creïbles.Què en traiemGuardar el diari sencer del Xen, i no només l’estat final, és la peça que aquí més pesa.Què canvia a 9xADN
+Què hem vist25 agents en un poble virtual guarden tot el que viuen en un registre, en fan reflexions i planifiquen. Si se’ls treu qualsevol d’aquestes peces, les persones els troben menys creïbles.Què aprenemGuardar el diari sencer del Xen, i no només l’estat final, és la peça que aquí més pesa.Què canvia a 9xADN
 
 Confirma
 
@@ -133,7 +133,7 @@ La decisió ja estava presa abans.
 
 Preprint · moderada · Wang, Xie, Jiang, Mandlekar, Xiao, Zhu, Fan, Anandkumar, 2023 · [arXiv 2305.16291](https://arxiv.org/abs/2305.16291)
 
-Què hem vistA Minecraft, un agent que desa cada habilitat nova en una biblioteca i la reutilitza descobreix més objectes i arriba més lluny que agents sense biblioteca.Què en traiemEls superpoders com a mòduls que s’endollen al Xen són la mateixa idea: créixer sumant capacitats, sense refer-lo.Què canvia a 9xADN
+Què hem vistA Minecraft, un agent que desa cada habilitat nova en una biblioteca i la reutilitza descobreix més objectes i arriba més lluny que agents sense biblioteca.Què aprenemEls superpoders com a mòduls que s’endollen al Xen són la mateixa idea: créixer sumant capacitats, sense refer-lo.Què canvia a 9xADN
 
 Confirma
 
@@ -147,7 +147,7 @@ La decisió ja estava presa abans.
 
 Preprint · moderada · Packer, Wooders, Lin, Fang, Patil, Stoica, Gonzalez, 2023 · [arXiv 2310.08560](https://arxiv.org/abs/2310.08560)
 
-Què hem vistUn model de llenguatge que gestiona la seva memòria per capes, com un sistema operatiu, recorda converses i documents molt més llargs del que hi cap de cop.Què en traiemSi la memòria és del Xen i no del model, la IA es pot canviar sense perdre qui és.Què canvia a 9xADN
+Què hem vistUn model de llenguatge que gestiona la seva memòria per capes, com un sistema operatiu, recorda converses i documents molt més llargs del que hi cap de cop.Què aprenemSi la memòria és del Xen i no del model, la IA es pot canviar sense perdre qui és.Què canvia a 9xADN
 
 Confirma
 
@@ -161,7 +161,7 @@ La decisió ja estava presa abans.
 
 Laboratori 9xADN · moderada · Xen Lab · món sintètic v3 · 30 llavors × 3 àncores × 7 cicles, 2026 · Revisió de la PR 31 (document intern)
 
-Què hem vistContra un explorador que tria a l’atzar, el motor guanya en troballes (29 de 30) i en relació (30 de 30), però no en varietat de camins (0 de 30: 6,83 contra 6,98 tipus).Què en traiemDemanar que el Xen variï més que l’atzar és demanar-li que no tingui criteri. Ara n’hi ha prou que no variï menys. Com que el criteri va canviar, calia un món de prova que ningú hagués vist.Què canvia a 9xADN
+Què hem vistContra un explorador que tria a l’atzar, el motor guanya en troballes (29 de 30) i en relació (30 de 30), però no en varietat de camins (0 de 30: 6,83 contra 6,98 tipus).Què aprenemDemanar que el Xen variï més que l’atzar és demanar-li que no tingui criteri. Ara n’hi ha prou que no variï menys. Com que el criteri va canviar, calia un món de prova que ningú hagués vist.Què canvia a 9xADN
 
 Hem canviat
 
@@ -177,7 +177,7 @@ Hem canviat
 
 Laboratori 9xADN · moderada · Xen Lab · món sintètic v4 (llavor 20261223) · 30 llavors, 2026 · Builder · encàrrec 07 (document intern)
 
-Què hem vistAmb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).Què en traiemSi l’ADN canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada Xen únic. El món nou va confirmar el resultat sense tocar el motor.Què canvia a 9xADN
+Què hem vistAmb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).Què aprenemSi l’ADN canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada Xen únic. El món nou va confirmar el resultat sense tocar el motor.Què canvia a 9xADN
 
 Confirma
 
@@ -195,11 +195,11 @@ De publicacions de vida artificial, sistemes multiagent i IA (arXiv i la revista
 
 Què passa
 
-Només el que respon una pregunta que el projecte té oberta. Una paraula que coincideix no és un senyal.
+Només el que ens ensenya alguna cosa que canvia el producte o el projecte. Si no canvia res, no és un senyal i no surt.
 
 Com s’escriu
 
-Tres línies: què hem vist, què en traiem i què canvia. Si és un preprint o un assaig, ho diem. Si ens perjudica, també surt.
+Tres línies: què hem vist, què aprenem i què canvia. Si és un preprint o un assaig, ho diem. Si ens perjudica, també surt.
 
 Qui decideix
 

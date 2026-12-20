@@ -3,7 +3,7 @@ Updated: 2026-12-20
 
 # Signals
 
-Lo que vemos en la investigación y en nuestro laboratorio sobre vida autónoma, y qué hacemos con ello. Cada señal tiene fecha y fuente, y dice qué ha cambiado en 9xADN, o que aún no ha cambiado nada.
+Lo que aprendemos de la investigación y de nuestro laboratorio sobre vida autónoma. Cada señal tiene fecha y fuente, y solo está si cambia algo en 9xADN.
 
 Actualizado el 20/12/2026 · Borrador, pendiente de revisar
 
@@ -13,7 +13,7 @@ Actualizado el 20/12/2026 · Borrador, pendiente de revisar
 
 Laboratorio 9xADN · débil · Xen Lab · prueba de gemelos · mundos v4 y twins-v2, 2026 · Builder · encargo 08 (documento interno)
 
-Qué hemos vistoDos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).Qué sacamosLa evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el Xen «evoluciona».Qué cambia en 9xADN
+Qué hemos vistoDos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).Qué aprendemosLa evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el Xen «evoluciona».Qué cambia en 9xADN
 
 Lo pone en duda
 
@@ -25,7 +25,7 @@ Lo pone en duda
 
 Laboratorio 9xADN · pendiente · Xen de Albert · servidor en la UE · Wikidata y Wikipedia, 2026 · CTO36 · 7 días reales (documento interno)
 
-Qué hemos vistoEl primer Xen explora Wikidata una vez al día durante siete días, con las reglas cerradas. Si no supera al azar en al menos 3 de 5 puntos de partida, se para y decide Albert.Qué sacamosEs la prueba que dice si lo que hemos visto en los mundos sintéticos sirve para algo.Qué cambia en 9xADN
+Qué hemos vistoEl primer Xen explora Wikidata una vez al día durante siete días, con las reglas cerradas. Si no supera al azar en al menos 3 de 5 puntos de partida, se para y decide Albert.Qué aprendemosEs la prueba que dice si lo que hemos visto en los mundos sintéticos sirve para algo.Qué cambia en 9xADN
 
 Lo pone a prueba
 
@@ -37,9 +37,9 @@ Lo pone a prueba
 
 Preprint · moderada · Agüera y Arcas, Alakuijala, Evans, Laurie, Mordvintsev, Niklasson, Randazzo, Versari, 2024 · [arXiv 2406.19108](https://arxiv.org/abs/2406.19108)
 
-Qué hemos vistoEn una sopa de programas aleatorios que interactúan, sin ningún premio por copiarse, aparecen solos programas que se replican y ocupan la sopa.Qué sacamosSi la descendencia puede surgir sola, la de los Xens no debería diseñarse toda a mano.Qué cambia en 9xADN
+Qué hemos vistoEn una sopa de programas aleatorios que interactúan, sin ningún premio por copiarse, aparecen solos programas que se replican y ocupan la sopa.Qué aprendemosSi la descendencia puede surgir sola, la de los Xens no debería diseñarse toda a mano.Qué cambia en 9xADN
 
-Nada aún. Abre una pregunta sobre
+Abre una pregunta sobre
 
 MARCA7 «Vida sintética» y sus pruebas: ADN, autónomo, evoluciona, descendencia.
 
@@ -51,7 +51,7 @@ La decisión ya estaba tomada antes.
 
 Estudio revisado · sólida · Lenski, Ofria, Pennock, Adami · Nature 423, 2003 · [doi:10.1038/nature01568](https://doi.org/10.1038/nature01568)
 
-Qué hemos vistoOrganismos digitales que mutan y compiten por recursos (Avida) llegan a una función lógica compleja sumando funciones más simples, y algunos pasos intermedios eran perjudiciales.Qué sacamosAquí evolucionar significa mutación y selección entre muchos. Un Xen solo no evoluciona así: cambia con lo que vive. Debemos decirlo con estas palabras.Qué cambia en 9xADN
+Qué hemos vistoOrganismos digitales que mutan y compiten por recursos (Avida) llegan a una función lógica compleja sumando funciones más simples, y algunos pasos intermedios eran perjudiciales.Qué aprendemosAquí evolucionar significa mutación y selección entre muchos. Un Xen solo no evoluciona así: cambia con lo que vive. Debemos decirlo con estas palabras.Qué cambia en 9xADN
 
 Lo pone en duda
 
@@ -65,7 +65,7 @@ La decisión ya estaba tomada antes.
 
 Estudio revisado · sólida · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
 
-Qué hemos vistoEn problemas engañosos, como un laberinto con callejones sin salida, premiar solo el comportamiento nuevo llega a la solución más a menudo que premiar el acercamiento al objetivo.Qué sacamosPoner el descubrimiento autónomo y la serendipia en el centro tiene base, no solo intuición. Como aquí, el Xen mide la novedad contra lo que ya ha encontrado, no contra todo lo que ha visto.Qué cambia en 9xADN
+Qué hemos vistoEn problemas engañosos, como un laberinto con callejones sin salida, premiar solo el comportamiento nuevo llega a la solución más a menudo que premiar el acercamiento al objetivo.Qué aprendemosPoner el descubrimiento autónomo y la serendipia en el centro tiene base, no solo intuición. Como aquí, el Xen mide la novedad contra lo que ya ha encontrado, no contra todo lo que ha visto.Qué cambia en 9xADN
 
 Confirma
 
@@ -85,7 +85,7 @@ La decisión ya estaba tomada antes.
 
 Ensayo de posición · débil · Hughes, Dennis, Parker-Holder, Behbahani, Mavalankar, Shi, Schaul, Rocktäschel · ICML, 2024 · [arXiv 2406.04268](https://arxiv.org/abs/2406.04268)
 
-Qué hemos vistoProponen una definición: un sistema es abierto si, para quien lo observa, produce cosas nuevas y a la vez comprensibles. Sin observador, no hay apertura.Qué sacamosLa trayectoria solo vale si la persona encuentra cosas nuevas que entiende. Es lo que significa «trayectoria singular». Medir regresos con una pregunta nueva es medir «nuevo y comprensible» desde el observador.Qué cambia en 9xADN
+Qué hemos vistoProponen una definición: un sistema es abierto si, para quien lo observa, produce cosas nuevas y a la vez comprensibles. Sin observador, no hay apertura.Qué aprendemosLa trayectoria solo vale si la persona encuentra cosas nuevas que entiende. Es lo que significa «trayectoria singular». Medir regresos con una pregunta nueva es medir «nuevo y comprensible» desde el observador.Qué cambia en 9xADN
 
 Confirma
 
@@ -105,9 +105,9 @@ La decisión ya estaba tomada antes.
 
 Preprint · moderada · Kumar, Lu, Kirsch, Tang, Stanley, Isola, Ha, 2024 · [arXiv 2412.17799](https://arxiv.org/abs/2412.17799)
 
-Qué hemos vistoUsan un modelo que entiende imágenes y texto para buscar, entre millones de simulaciones de vida artificial, las que hacen lo que se pide o las que no paran de hacer cosas nuevas.Qué sacamosEl núcleo del Xen sigue sin IA. Pero un modelo así podría hacer de juez en el laboratorio, fuera del Xen.Qué cambia en 9xADN
+Qué hemos vistoUsan un modelo que entiende imágenes y texto para buscar, entre millones de simulaciones de vida artificial, las que hacen lo que se pide o las que no paran de hacer cosas nuevas.Qué aprendemosEl núcleo del Xen sigue sin IA. Pero un modelo así podría hacer de juez en el laboratorio, fuera del Xen.Qué cambia en 9xADN
 
-Nada aún. Abre una pregunta sobre
+Abre una pregunta sobre
 
 D11 Núcleo determinista, sin IA generativa.
 
@@ -119,7 +119,7 @@ La decisión ya estaba tomada antes.
 
 Estudio revisado · moderada · Park, O’Brien, Cai, Morris, Liang, Bernstein · UIST, 2023 · [arXiv 2304.03442](https://arxiv.org/abs/2304.03442)
 
-Qué hemos visto25 agentes en un pueblo virtual guardan todo lo que viven en un registro, hacen reflexiones y planifican. Si se les quita cualquiera de estas piezas, las personas los encuentran menos creíbles.Qué sacamosGuardar el diario entero del Xen, y no solo el estado final, es la pieza que aquí más pesa.Qué cambia en 9xADN
+Qué hemos visto25 agentes en un pueblo virtual guardan todo lo que viven en un registro, hacen reflexiones y planifican. Si se les quita cualquiera de estas piezas, las personas los encuentran menos creíbles.Qué aprendemosGuardar el diario entero del Xen, y no solo el estado final, es la pieza que aquí más pesa.Qué cambia en 9xADN
 
 Confirma
 
@@ -133,7 +133,7 @@ La decisión ya estaba tomada antes.
 
 Preprint · moderada · Wang, Xie, Jiang, Mandlekar, Xiao, Zhu, Fan, Anandkumar, 2023 · [arXiv 2305.16291](https://arxiv.org/abs/2305.16291)
 
-Qué hemos vistoEn Minecraft, un agente que guarda cada habilidad nueva en una biblioteca y la reutiliza descubre más objetos y llega más lejos que agentes sin biblioteca.Qué sacamosLos superpoderes como módulos que se enchufan al Xen son la misma idea: crecer sumando capacidades, sin rehacerlo.Qué cambia en 9xADN
+Qué hemos vistoEn Minecraft, un agente que guarda cada habilidad nueva en una biblioteca y la reutiliza descubre más objetos y llega más lejos que agentes sin biblioteca.Qué aprendemosLos superpoderes como módulos que se enchufan al Xen son la misma idea: crecer sumando capacidades, sin rehacerlo.Qué cambia en 9xADN
 
 Confirma
 
@@ -147,7 +147,7 @@ La decisión ya estaba tomada antes.
 
 Preprint · moderada · Packer, Wooders, Lin, Fang, Patil, Stoica, Gonzalez, 2023 · [arXiv 2310.08560](https://arxiv.org/abs/2310.08560)
 
-Qué hemos vistoUn modelo de lenguaje que gestiona su memoria por capas, como un sistema operativo, recuerda conversaciones y documentos mucho más largos de lo que cabe de golpe.Qué sacamosSi la memoria es del Xen y no del modelo, la IA se puede cambiar sin perder quién es.Qué cambia en 9xADN
+Qué hemos vistoUn modelo de lenguaje que gestiona su memoria por capas, como un sistema operativo, recuerda conversaciones y documentos mucho más largos de lo que cabe de golpe.Qué aprendemosSi la memoria es del Xen y no del modelo, la IA se puede cambiar sin perder quién es.Qué cambia en 9xADN
 
 Confirma
 
@@ -161,7 +161,7 @@ La decisión ya estaba tomada antes.
 
 Laboratorio 9xADN · moderada · Xen Lab · mundo sintético v3 · 30 semillas × 3 anclas × 7 ciclos, 2026 · Revisión de la PR 31 (documento interno)
 
-Qué hemos vistoContra un explorador que elige al azar, el motor gana en hallazgos (29 de 30) y en relación (30 de 30), pero no en variedad de caminos (0 de 30: 6,83 contra 6,98 tipos).Qué sacamosPedir que el Xen varíe más que el azar es pedirle que no tenga criterio. Ahora basta con que no varíe menos. Como el criterio cambió, hacía falta un mundo de prueba que nadie hubiera visto.Qué cambia en 9xADN
+Qué hemos vistoContra un explorador que elige al azar, el motor gana en hallazgos (29 de 30) y en relación (30 de 30), pero no en variedad de caminos (0 de 30: 6,83 contra 6,98 tipos).Qué aprendemosPedir que el Xen varíe más que el azar es pedirle que no tenga criterio. Ahora basta con que no varíe menos. Como el criterio cambió, hacía falta un mundo de prueba que nadie hubiera visto.Qué cambia en 9xADN
 
 Hemos cambiado
 
@@ -177,7 +177,7 @@ Hemos cambiado
 
 Laboratorio 9xADN · moderada · Xen Lab · mundo sintético v4 (semilla 20261223) · 30 semillas, 2026 · Builder · encargo 07 (documento interno)
 
-Qué hemos vistoCon el criterio nuevo fijado antes, el motor supera al azar en las 30 semillas. Dos ADN diferentes hacen caminos muy diferentes (solo comparten el 16 % de lo que visitan).Qué sacamosSi el ADN cambia tanto el camino, sortearlo y no dejar elegirlo es lo que hace único a cada Xen. El mundo nuevo confirmó el resultado sin tocar el motor.Qué cambia en 9xADN
+Qué hemos vistoCon el criterio nuevo fijado antes, el motor supera al azar en las 30 semillas. Dos ADN diferentes hacen caminos muy diferentes (solo comparten el 16 % de lo que visitan).Qué aprendemosSi el ADN cambia tanto el camino, sortearlo y no dejar elegirlo es lo que hace único a cada Xen. El mundo nuevo confirmó el resultado sin tocar el motor.Qué cambia en 9xADN
 
 Confirma
 
@@ -195,11 +195,11 @@ De publicaciones de vida artificial, sistemas multiagente e IA (arXiv y la revis
 
 Qué pasa
 
-Solo lo que responde una pregunta que el proyecto tiene abierta. Una palabra que coincide no es una señal.
+Solo lo que nos enseña algo que cambia el producto o el proyecto. Si no cambia nada, no es una señal y no sale.
 
 Cómo se escribe
 
-Tres líneas: qué hemos visto, qué sacamos y qué cambia. Si es un preprint o un ensayo, lo decimos. Si nos perjudica, también sale.
+Tres líneas: qué hemos visto, qué aprendemos y qué cambia. Si es un preprint o un ensayo, lo decimos. Si nos perjudica, también sale.
 
 Quién decide
 
