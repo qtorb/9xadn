@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 07 · Telemetria d'usuaris
 
-19/12/2026 · Versió 0.1 · Preparat per Claude (Advisor: servei i UX) per a l'Albert · Estat: **proposta, decideix Albert**
+19/12/2026 · Versió 0.1 · Preparat per Claude (Advisor: servei i UX) per a l'Albert · Estat: **MARCA9–MARCA13 aprovades per Albert (20/12/2026)**
 
 Pàgina visual: https://claude.ai/artifact/P7d3gwu8UNbDL1SchnwSmD
 
@@ -77,7 +77,7 @@ Port de sortida `Telemetry` a `app/`: `Emit(Signal)`, amb `Signal` tancat i gene
 3. **Abans de la primera persona a l'app:** port, O1–O6, interruptor a O5, «Què enviem», errors, cohorts.
 4. **A partir de ~50 persones:** Bugsink amb permís; valorar un col·lector propi que només desi agregats.
 
-## Decisions que demano
+## Decisions (aprovades el 20/12/2026)
 
 | ID | Proposta | Alternativa |
 |---|---|---|
