@@ -274,6 +274,7 @@ def page(p, l, title, desc, h1, body, ld):
     alts += f'<link rel="alternate" hreflang="x-default" href="{xdef(p)}">'
     nav = "".join(f'<a href="/{l}/{SLUG[k][l]}"{" aria-current=\"page\"" if k==p else ""}>{n}</a>' for k, n in zip(["home","how","status"], t["nav"]))
     langs = "".join(f'<a href="{url(p,x)}" hreflang="{x}" lang="{x}">{T[x]["name"]}</a>' for x in LANGS if x != l)
+    hlangs = "".join(f'<a href="{url(p,x)}" hreflang="{x}" lang="{x}" title="{T[x]["name"]}">{x.upper()}</a>' for x in LANGS if x != l)
     return f"""<!doctype html>
 <html lang="{l}">
 <head>
@@ -299,7 +300,7 @@ def page(p, l, title, desc, h1, body, ld):
 </head>
 <body>
 <a class="skip" href="#c">{t["skip"]}</a>
-<header class="w"><nav aria-label="9xADN"><a class="logo" href="/{l}/">9xADN</a>{nav}</nav></header>
+<header class="w"><nav aria-label="9xADN"><a class="logo" href="/{l}/">9xADN</a>{nav}<span class="small" style="margin-left:auto;display:inline-flex;gap:.75rem">{hlangs}</span></nav></header>
 <main id="c" class="w">
 <h1>{h1}</h1>
 {body}
@@ -357,3 +358,10 @@ for p, l in sitemap_urls:
 sm.append(f'<url><loc>{BASE}/</loc><lastmod>{DATE}</lastmod></url>')
 sm.append("</urlset>")
 open(os.path.join(OUT, "sitemap.xml"), "w").write("\n".join(sm) + "\n")
+
+# Arrel: la portada catalana sencera (funciona sense JS) i, amb JS, redirecció per idioma del navegador.
+ROOT_JS = "(function(){var a=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']);for(var i=0;i<a.length;i++){var c=(a[i]||'').toLowerCase().slice(0,2);if(c==='ca'||c==='es'||c==='en'){location.replace('/'+c+'/');return}}location.replace('/en/')})();"
+_ca = open(os.path.join(OUT, "ca", "index.html")).read()
+_ca = _ca.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>' + ROOT_JS + '</script>', 1)
+open(os.path.join(OUT, "index.html"), "w").write(_ca)
+
