@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI v0.1 de 9xadn</title>
+<meta name="claude:search" content="Primera versió d'interfície de 9xadn en alta fidelitat: les pantalles d'entrada, avui i agenda de l'app del Xen en mòbil, els quatre estats del dia, la connexió dels repositoris en només lectura, una troballa amb la seva prova i l'acció preparada, l'exportació amb l'avís honest, i la portada del web en escriptori i mòbil. Inclou tokens de color, tipografia i components. En turquesa, tinta i gris boira, en català.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--tq:#00a39a;--ink:light-dark(#0b0b0b,#f1f2f3);--bg:light-dark(#ffffff,#0f1112);--soft:light-dark(#5d6168,#a5a9b0);
+--fog:light-dark(#eef0f2,#1b1e21);--fog2:light-dark(#dfe2e6,#2a2e33);--line:light-dark(#d9dce0,#2c3034);
+--aq:light-dark(#d3f1ee,#0e3330);--amb:#ffb21e;--ambi:light-dark(#8a5300,#ffcf73);--stone:#7d8088;--x:light-dark(#ffffff,#4fd8cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}html{scroll-padding-top:72px}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.05}
+p{margin:0}a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(36px,5.4vw,58px);letter-spacing:-.035em}
+h2{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.03em}
+.lead{font-size:clamp(18px,2vw,21px);max-width:34em;margin-top:18px}
+.soft{color:var(--soft)}
+.m{font-weight:700;letter-spacing:-.06em;line-height:.8}.m i{font-style:normal;color:var(--x)}
+.hero{background:var(--tq);color:#0b0b0b}
+.hero .m i{color:#fff}
+.top{display:flex;align-items:center;gap:12px;font-weight:700;font-size:19px;margin-bottom:clamp(24px,4vw,44px);flex-wrap:wrap}
+.top .m{font-size:34px}.top small{font-weight:500;font-size:14px;margin-left:auto}
+.hg{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:900px){.hg{grid-template-columns:minmax(0,1fr)}}
+.trio{display:flex;gap:14px;justify-content:center;align-items:flex-start}
+.trio .ph:nth-child(2){margin-top:28px}
+@media(max-width:700px){.trio .ph:not(:first-child){display:none}}
+nav.scroll{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--fog)}
+nav.scroll a{flex:none;text-decoration:none;font-weight:500;font-size:15px;padding:0 14px;border-radius:999px;background:var(--fog);min-height:44px;display:inline-flex;align-items:center}
+a:focus-visible,button:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+@media(max-width:900px){nav.scroll{position:static}}
+.alt{background:var(--fog)}
+.dh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end;margin-bottom:34px}
+@media(max-width:820px){.dh{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;margin-bottom:12px;flex-wrap:wrap}
+.tag span{padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.tag em{font-style:normal;font-weight:500;padding:3px 10px;border-radius:999px;border:1.5px dashed var(--soft);color:var(--soft)}
+.rec{border-left:6px solid var(--tq);padding-left:18px}
+.rec b{display:block;font-size:clamp(19px,2.2vw,23px);letter-spacing:-.02em;line-height:1.2}
+.rec p{color:var(--soft);font-size:16px;margin-top:6px}
+/* phone */
+.ph{width:300px;max-width:100%;flex:none;border:10px solid #0b0b0b;border-radius:40px;background:#0b0b0b;box-shadow:0 18px 40px -20px rgba(0,0,0,.45)}
+.ap{height:620px;border-radius:30px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:14px;line-height:1.4}
+.sbar{display:flex;justify-content:space-between;padding:10px 18px 4px;font-size:12px;font-weight:600}
+.ah{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 10px}
+.ah .m{font-size:22px}.ah .m i{color:var(--tq)}
+.ah small{font-size:12px;color:var(--soft);font-weight:500}
+.body{flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column;gap:10px}
+.dt{font-size:12.5px;color:var(--soft);font-weight:500}
+.ttl{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.08}
+.fd{border-radius:18px;background:var(--fog);padding:14px;display:flex;flex-direction:column;gap:8px}
+.fd.hot{background:var(--aq)}
+.fd .src{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--soft)}
+.fd .src svg{width:14px;height:14px}
+.fd h4{font-size:17px;letter-spacing:-.015em;line-height:1.2}
+.why{font-size:13px}.why b{font-weight:600}
+.prova{font-size:12.5px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px;display:grid;gap:2px}
+.prova a{color:var(--ink);font-weight:600}
+.yn{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.b1,.b2{min-height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:0;font-family:inherit}
+.b1{background:var(--ink);color:var(--bg)}
+.b2{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.bt{background:var(--tq);color:#0b0b0b}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding:8px 6px 14px;font-size:11px;text-align:center;color:var(--soft);font-weight:500}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs svg{width:20px;height:20px}
+.tabs .on{color:var(--ink);font-weight:700}
+.tabs .on svg{color:var(--tq)}
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{font-size:12px;color:var(--soft);font-weight:600;width:38px;flex:none;padding-top:1px}
+.row b{display:block;font-size:14.5px}
+.row p{font-size:13px;color:var(--soft)}
+.row>div{flex:1}.row .chip{flex:none;margin-left:6px}
+.chip{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--fog);white-space:nowrap}
+.chip.tq{background:var(--tq);color:#0b0b0b}
+.chip.am{background:color-mix(in srgb,var(--amb) 28%,transparent);color:var(--ambi)}
+.chip.st{background:var(--fog2);color:var(--soft)}
+.fld{display:grid;gap:5px;font-size:13px;font-weight:600}
+.inp{min-height:46px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);display:flex;align-items:center;padding:0 12px;font-size:16px;font-weight:400;color:var(--soft)}
+.inp.f{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.otp span{height:48px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;font-size:20px;font-weight:700}
+.otp span.f{box-shadow:inset 0 0 0 2px var(--ink)}
+.note{font-size:12.5px;color:var(--soft)}
+.warn{border-radius:14px;padding:10px 12px;font-size:13px;background:color-mix(in srgb,var(--amb) 18%,var(--bg));box-shadow:inset 4px 0 0 var(--amb)}
+.warn b{display:block;font-size:13.5px}
+.nil{border-radius:18px;background:var(--fog);padding:16px;display:flex;flex-direction:column;gap:6px}
+.nil b{font-size:18px;letter-spacing:-.02em}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.sw b{font-size:14.5px;display:block}.sw p{font-size:12.5px;color:var(--soft)}
+.tg{flex:none;width:44px;height:26px;border-radius:13px;background:var(--fog2);position:relative}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.tg.on{background:var(--tq)}.tg.on::after{left:21px}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13.5px}
+.chk li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.chk li::before{content:"✓";font-weight:700;color:var(--tq)}
+.chk li.x::before{content:"✕";color:var(--soft)}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:clamp(24px,3vw,40px);justify-items:center}
+.cap{width:300px;max-width:100%;margin-top:14px}
+.cap small{font-size:13px;font-weight:700;color:var(--soft)}
+.cap h3{font-size:19px;margin:4px 0 6px}
+.cap p{font-size:14.5px;color:var(--soft)}
+.cap .st{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;border:1.5px dashed var(--soft);color:var(--soft)}
+.cap .st.ok{border:0;background:var(--tq);color:#0b0b0b}
+/* web */
+.web{border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px var(--ink);background:var(--bg)}
+.wchrome{display:flex;gap:6px;align-items:center;padding:9px 12px;font-size:12px;color:var(--soft);background:var(--fog)}
+.wchrome i{width:9px;height:9px;border-radius:50%;background:var(--fog2)}
+.whero{background:var(--tq);color:#0b0b0b;padding:clamp(20px,4vw,48px)}
+.wnav{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;margin-bottom:clamp(28px,5vw,64px);gap:10px;flex-wrap:wrap}
+.wnav .m{font-size:28px}.wnav .m i{color:#fff}
+.wh1{font-size:clamp(34px,5vw,64px);font-weight:700;letter-spacing:-.04em;line-height:1;max-width:12em}
+.wsub{font-size:clamp(18px,2vw,22px);font-weight:500;margin-top:16px}
+.wact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;font-size:15px}
+.pill.k{background:#0b0b0b;color:#fff}
+.pill.o{box-shadow:inset 0 0 0 2px #0b0b0b}
+.pill.s{background:rgba(255,255,255,.55);font-size:14px}
+.pill.s::before{content:"";width:8px;height:8px;border-radius:50%;background:#0b0b0b}
+.wsec{padding:clamp(20px,4vw,44px)}
+.wsec.k{background:#0b0b0b;color:#f1f2f3}
+.wsec.f{background:var(--fog)}
+.wsec h3{font-size:clamp(24px,3vw,36px);letter-spacing:-.03em;max-width:18em}
+.wsec .kick{font-size:13px;font-weight:700;color:var(--soft);margin-bottom:10px}
+.wsec.k .kick{color:#a5a9b0}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+@media(max-width:860px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.g2,.g4{grid-template-columns:minmax(0,1fr)}}
+.cmp{border-radius:16px;padding:18px;background:#1b1e21}
+.cmp b{display:block;font-size:18px;margin-bottom:6px}
+.cmp.x b{color:#a5a9b0}.cmp.y b{color:#4fd8cf}
+.cmp p{font-size:15px;color:#d4d6d9}
+.pc{border-radius:16px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.pc b{font-size:18px}.pc p{font-size:14.5px;color:var(--soft)}
+.webrow{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:1000px){.webrow{grid-template-columns:minmax(0,1fr)}.webrow .ph{margin:0 auto}}
+/* tokens */
+.tok{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.sw2{border-radius:16px;overflow:hidden;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.sw2 i{display:block;height:70px}
+.sw2 div{padding:10px 12px;font-size:13px}
+.sw2 b{display:block;font-size:14.5px}
+.type{display:grid;gap:10px;margin-top:26px}
+.type div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px}
+.type small{font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-top:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-size:13px;font-weight:500;color:var(--soft);border-top:0}
+.tbl{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band hero">
+ <div class="wrap">
+  <div class="top"><span class="m">9<i>x</i></span>9xadn · Lliurament 10 · UI v0.1<small>20/12/2026 · Primera UI (MARCA34) · Dades d’exemple</small></div>
+  <div class="hg">
+   <div>
+    <h1>Primer, les tres pantalles que el Builder necessita</h1>
+    <p class="lead">Entrada, avui i agenda (CTO60), per a l’app del Xen #1 sobre qtorb/9xadn i qtorb/rosmarops-web. Després, els estats del dia, la connexió dels repos (O2), la troballa amb l’acció preparada, l’exportació amb l’avís honest i la portada del web.</p>
+   </div>
+   <div class="trio" id="trio"></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Seccions">
+ <a href="#app">Entrada · avui · agenda</a><a href="#estats">Estats del dia</a><a href="#marxa">Posada en marxa</a><a href="#web">Portada</a><a href="#tokens">Tokens</a><a href="#lliura">Per al Builder</a>
+</nav>
+
+<main>
+<section class="band" id="app">
+ <div class="wrap">
+  <div class="dh">
+   <div><div class="tag"><span>CTO60</span><em>E19 · per al 23/12</em></div><h2>Entrada, avui i agenda</h2></div>
+   <div class="rec"><b>Avui primer (MARCA2): què ha fet, amb la prova i la proposta a un toc</b><p>La interfície parla en tercera persona; el registre del Xen, en primera (MARCA28). El «Sí» obre GitHub amb l’issue omplert: el desa l’Albert, el Xen no escriu mai.</p></div>
+  </div>
+  <div class="gal" id="g1"></div>
+ </div>
+</section>
+
+<section class="band alt" id="estats">
+ <div class="wrap">
+  <div class="dh">
+   <div><div class="tag"><span>MARCA2</span><em>quatre estats</em></div><h2>Troballa, res, font fallida i pausa</h2></div>
+   <div class="rec"><b>«Avui no hi ha res» és un resultat, no un error</b><p>Font fallida en ambre, mai en vermell. Pausa en gris pedra. Cada estat diu què ha mirat i quan torna.</p></div>
+  </div>
+  <div class="gal" id="g2"></div>
+ </div>
+</section>
+
+<section class="band" id="marxa">
+ <div class="wrap">
+  <div class="dh">
+   <div><div class="tag"><span>MARCA35</span><em>O2 · O7 · E1</em></div><h2>Repos reals, acció a les teves mans, avís honest</h2></div>
+   <div class="rec"><b>O2 connecta qtorb/9xadn i qtorb/rosmarops-web; E1 diu que encara no existeix</b><p>La lectura arriba el 23/12 (PR 74). L’exportació porta l’avís fins que la prova de migració passi (Signals, 28/12).</p></div>
+  </div>
+  <div class="gal" id="g3"></div>
+ </div>
+</section>
+
+<section class="band alt" id="web">
+ <div class="wrap">
+  <div class="dh">
+   <div><div class="tag"><span>MARCA31</span><em>MARCA25 v2</em></div><h2>Portada de 9xadn.com</h2></div>
+   <div class="rec"><b>Títol afirmatiu, la tesi sencera a la segona banda</b><p>Cada pilar amb el seu estat; «Teu» diu que el fitxer encara no existeix. El registre del Xen surt com a exemple fins que n’hi hagi un de real.</p></div>
+  </div>
+  <div class="webrow">
+   <div class="web" aria-label="Portada en escriptori">
+    <div class="wchrome"><i></i><i></i><i></i>9xadn.com/ca/</div>
+    <div class="whero">
+     <div class="wnav"><span class="m">9<i>x</i></span><span>Com funciona · Signals · Estat · <u>Llista d’espera</u></span></div>
+     <div class="wh1">Construïm l’organisme que sobreviu als models.</div>
+     <div class="wsub">Vida artificial que és teva. No espera ordres.</div>
+     <div class="wact"><span class="pill k">Avisa’m quan el pugui provar</span><span class="pill s">Primera prova: gener. La seguirem a Signals.</span></div>
+    </div>
+    <div class="wsec k">
+     <div class="kick">Per què</div>
+     <h3>Els agents moren quan canvia el model. Un Xen, no.</h3>
+     <p style="margin-top:10px;color:#d4d6d9">No donem vida als agents: construïm l’organisme que sobreviu als models.</p>
+     <div class="g2"><div class="cmp x"><b>Un agent</b><p>Viu dins del model o de la plataforma. Quan canvien, comença de zero.</p></div><div class="cmp y"><b>Un Xen</b><p>Identitat, memòria, criteri i agenda viuen fora del model. El model és un recanvi, no l’amo.</p></div></div>
+    </div>
+    <div class="wsec">
+     <div class="kick">Avui, de debò</div>
+     <h3>Què ha fet avui</h3>
+     <div style="margin-top:14px;max-width:36em" id="wlog"></div>
+     <p class="note" style="margin-top:8px">Exemple. El primer registre real sortirà quan el Xen #1 faci el primer cicle.</p>
+    </div>
+    <div class="wsec f">
+     <div class="kick">Quatre pilars, cadascun amb la seva prova</div>
+     <div class="g4" id="wpil"></div>
+    </div>
+    <div class="wsec">
+     <div class="g2"><div><div class="kick">El producte</div><h3>El teu Xen és teu</h3><p class="soft" style="margin-top:8px">Viu sobre els teus projectes, en només lectura.</p></div><div><div class="kick">El laboratori</div><h3>9xADN és obert</h3><p class="soft" style="margin-top:8px">El que aprenem de tots els Xens és de tots, a Signals.</p></div></div>
+    </div>
+    <div class="wsec k"><div class="kick">El contrari d’un cuc</div><h3>Autònom, però amb permís</h3><p style="margin-top:10px;color:#d4d6d9">Només llegeix. No escriu, no envia, no executa. Mai entra als teus comptes.</p></div>
+   </div>
+   <div class="ph" aria-label="Portada en mòbil"><div class="ap" id="wmob"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="tokens">
+ <div class="wrap">
+  <div class="dh">
+   <div><div class="tag"><span>MARCA1</span><em>sistema de la ruta A</em></div><h2>Tokens</h2></div>
+   <div class="rec"><b>Turquesa per a marca i troballa, mai per a text</b><p>Turquesa sobre blanc fa 3,13:1. El text va sempre en tinta; sobre turquesa, tinta (6,28:1). Mode fosc amb els mateixos rols.</p></div>
+  </div>
+  <div class="tok" id="tok"></div>
+  <div class="type" id="type"></div>
+ </div>
+</section>
+
+<section class="band alt" id="lliura">
+ <div class="wrap">
+  <div class="dh">
+   <div><div class="tag"><span>E19</span><em>criteris</em></div><h2>Per al Builder</h2></div>
+   <div class="rec"><b>Comportaments i textos fixats; la resta, del sistema</b><p>Pendent: revisió de l’Albert. Cap persona ha vist encara aquestes pantalles.</p></div>
+  </div>
+  <div class="tbl"><table><thead><tr><th>Pantalla</th><th>Comportament</th><th>Text fix</th></tr></thead><tbody id="spec"></tbody></table></div>
+ </div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I={
+today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+agenda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/></svg>',
+crit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18l5-6 4 3 7-9"/></svg>',
+perm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+repo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1 2 1V4"/></svg>'};
+const sbar='<div class="sbar"><span>9:41</span><span>●●● 5G</span></div>';
+const head=(r)=>`<div class="ah"><span class="m">9<i>x</i></span><small>${r||'El teu Xen'}</small></div>`;
+const tabs=(on)=>`<div class="tabs">${[['today','Avui'],['agenda','Agenda'],['crit','Criteri'],['perm','Permisos']].map(([k,l])=>`<div class="${k===on?'on':''}">${I[k]}${l}</div>`).join('')}</div>`;
+const app=(h)=>`<div class="ph"><div class="ap">${h}</div></div>`;
+const S={
+entrada:`${sbar}<div class="body" style="padding-top:30px"><span class="m" style="font-size:44px">9<i style="font-style:normal;color:var(--tq)">x</i></span><div class="ttl" style="margin-top:14px">Entra al teu Xen</div><div class="fld">Correu<div class="inp f">nom@domini.cat</div></div><div class="fld">Contrasenya<div class="inp">••••••••••</div></div><div class="fld">Codi de l’app d’autenticació<div class="otp"><span class="f">4</span><span class="f">8</span><span class="f">1</span><span></span><span></span><span></span></div></div><div class="grow" style="flex:1"></div><div class="b1">Entra</div><p class="note" style="text-align:center;padding-bottom:18px">Has perdut el codi? Recuperació en 7 dies</p></div>`,
+avui:`${sbar}${head()}<div class="body"><div class="dt">Dc 23/12 · 06:00 · 2 projectes mirats</div><div class="ttl">2 coses per fer</div>
+<div class="fd hot"><div class="src">${I.repo}qtorb/9xadn · CI</div><h4>El CI de main ha fallat 3 cops seguits a «lab»</h4><p class="why"><b>Per què ho he mirat:</b> ahir es va fusionar la PR 75.</p><div class="prova">Prova: execucions 412, 413 i 414 · <a href="#">obre-les</a></div><div class="yn"><div class="b1">Sí, obre l’issue</div><div class="b2">No</div></div></div>
+<div class="fd"><div class="src">${I.repo}qtorb/rosmarops-web · Dependabot</div><h4>Alerta alta oberta fa 9 dies</h4><div class="yn"><div class="b1">Sí</div><div class="b2">No</div></div></div>
+</div>${tabs('today')}`,
+agenda:`${sbar}${head()}<div class="body"><div class="dt">Dc 23/12 · Agenda</div><div class="ttl">Avui he mirat</div><div>
+<div class="row"><span class="t">06:00</span><div><b>qtorb/9xadn · CI</b><p>Perquè ahir es va fusionar la PR 75.</p></div><span class="chip tq">Troballa</span></div>
+<div class="row"><span class="t">06:03</span><div><b>qtorb/rosmarops-web</b><p>Perquè fa 9 dies que hi ha una alerta oberta.</p></div><span class="chip tq">Troballa</span></div>
+<div class="row"><span class="t">06:05</span><div><b>qtorb/9xadn · issues</b><p>Perquè dimarts en vas tancar 4.</p></div><span class="chip st">Res</span></div>
+<div class="row"><span class="t">—</span><div><b>qtorb/rosmarops-web · PR</b><p>No l’he mirat: no hi ha res nou des de dijous.</p></div></div>
+</div></div>${tabs('agenda')}`,
+res:`${sbar}${head()}<div class="body"><div class="dt">Dj 24/12 · 06:00</div><div class="nil"><span class="chip st" style="align-self:flex-start">Res nou</span><b>Avui no hi ha res.</b><p class="note">He mirat 2 projectes: 31 commits, 6 issues, 2 execucions del CI.</p></div><p class="note">Demà a les 06:00 torna a sortir.</p></div>${tabs('today')}`,
+font:`${sbar}${head()}<div class="body"><div class="dt">Dv 25/12 · 06:00</div><div class="warn"><b>No he pogut llegir qtorb/rosmarops-web</b>GitHub ha respost 503 a les 06:02. Ho torno a provar demà.</div><div class="fd"><div class="src">${I.repo}qtorb/9xadn</div><h4>Avui no hi ha res</h4><p class="note">L’altre projecte sí que l’he llegit.</p></div></div>${tabs('today')}`,
+pausa:`${sbar}${head()}<div class="body"><div class="dt">Ds 26/12</div><div class="nil" style="box-shadow:inset 4px 0 0 var(--stone)"><span class="chip st" style="align-self:flex-start">En pausa</span><b>El teu Xen està en pausa</b><p class="note">Des del 26/12 a les 09:14. No mira res fins que el tornis a posar en marxa.</p></div><div class="b1">Torna’l a posar en marxa</div></div>${tabs('today')}`,
+o2:`${sbar}<div class="body" style="padding-top:14px"><div class="dt">2 de 5 · Hàbitat</div><div class="ttl">On viurà?</div><p class="note">Llegeix amb un token de GitHub de només lectura que crees tu, limitat a aquests repos.</p>
+<div class="sw"><div><b>qtorb/9xadn</b><p>Commits, issues, PR, CI, alertes</p></div><span class="tg on"></span></div>
+<div class="sw"><div><b>qtorb/rosmarops-web</b><p>Commits, issues, PR, CI, alertes</p></div><span class="tg on"></span></div>
+<ul class="chk"><li class="x">No escriu, no comenta, no fusiona</li><li class="x">El token no surt mai del servidor ni va al fitxer del Xen</li></ul>
+<p class="note">Més fonts, després de la validació.</p><div style="flex:1"></div><div class="b1" style="margin-bottom:18px">Continua</div></div>`,
+o7:`${sbar}${head('Troballa')}<div class="body"><div class="src dt">qtorb/9xadn · CI · Dc 23/12</div><div class="ttl" style="font-size:22px">El CI de main ha fallat 3 cops seguits a «lab»</div>
+<div class="fd"><b style="font-size:13.5px">Per què ho he mirat</b><p class="why">Ahir es va fusionar la PR 75 i des d’aleshores «lab» falla.</p></div>
+<div class="fd"><b style="font-size:13.5px">Prova</b><p class="why">Execucions 412, 413 i 414 · commit 34a88d7 · es pot reproduir</p></div>
+<div class="fd hot"><b style="font-size:13.5px">Acció preparada</b><p class="why">Issue: «lab falla des de la PR 75», amb les tres execucions.</p></div>
+<div class="b1">Obre l’issue a GitHub</div><p class="note">El desaràs tu. El Xen no escriu mai.</p></div>`,
+e1:`${sbar}${head('És teu')}<div class="body"><div class="warn"><b>Encara no existeix</b>Fins que passi la prova de migració. Resultat a Signals el 28/12.</div><div class="ttl" style="font-size:22px">El teu Xen, en un fitxer</div><ul class="chk"><li>Identitat i criteri</li><li>Memòria i agenda</li><li>Permisos concedits</li><li class="x">Cap model ni cap token</li></ul><div class="fd"><b style="font-size:13.5px">Com sabràs que ha anat bé</b><p class="why">A l’altra màquina, l’últim cicle es repeteix i dona el mateix, byte a byte.</p></div><div class="b2" style="opacity:.45">Exportar (encara no)</div></div>`};
+$('trio').innerHTML=app(S.avui);
+const card=(h,k,t,p,st,ok)=>`<div>${app(h)}<div class="cap"><small>${k}</small><h3>${esc(t)}</h3><p>${esc(p)}</p><span class="st${ok?' ok':''}">${esc(st)}</span></div></div>`;
+$('g1').innerHTML=[
+card(S.entrada,'Entrada','Correu, contrasenya i codi','Sis caselles per al codi de l’app d’autenticació (CTO54). Sense «Recorda’m». Recuperació diferida de 7 dies.','E18 · Ds 26/12'),
+card(S.avui,'Avui · primera vista','El que ha fet avui','Les troballes primer, amb el motiu, la prova i Sí / No. El «Sí» obre l’issue omplert a GitHub.','E19 · Dl 28/12'),
+card(S.agenda,'Agenda','Què ha mirat, i per què','En primera persona. També el que no ha mirat, amb el motiu. És la prova del pilar Autònom.','E14 · agenda pròpia (CTO50)')].join('');
+$('g2').innerHTML=[
+card(S.avui,'Estat 1','Troballa','Fons aigua per a la troballa principal.','Dissenyat'),
+card(S.res,'Estat 2','Res nou','Amb el que ha mirat en xifres.','Dissenyat'),
+card(S.font,'Estat 3','Font fallida','Ambre, amb l’hora i el codi d’error.','Dissenyat'),
+card(S.pausa,'Estat 4','Pausa','Pedra, amb la data i un botó.','Dissenyat')].join('');
+$('g3').innerHTML=[
+card(S.o2,'O2 · Hàbitat','Els repos reals','qtorb/9xadn i qtorb/rosmarops-web, en només lectura. Sense banc de proves (MARCA35).','Lectura: des del 23/12'),
+card(S.o7,'O7 · Troballa','Prova i acció preparada','La troballa sencera, amb «per què ho he mirat». L’acció la fa l’Albert a GitHub (CTO53).','Dissenyat'),
+card(S.e1,'E1 · Exportar','Avís honest','L’avís es manté fins que la prova de migració passi i es publiqui (28/12).','.9x v2 a main: 23/12')].join('');
+
+$('wlog').innerHTML=[['06:00','He mirat qtorb/9xadn perquè ahir es va fusionar una PR.'],['06:03','He mirat qtorb/rosmarops-web: hi ha una alerta oberta fa 9 dies.'],['06:05','Issues: avui no hi ha res.']].map(([t,x])=>`<div class="row"><span class="t">${t}</span><div><b style="font-weight:500">${esc(x)}</b></div></div>`).join('');
+$('wpil').innerHTML=[['Autònom','Agenda pròpia i cicle diari que corre sol.','En prova','st'],['Lliure','Funciona sense model. Cada canvi, a Signals.','Ja funciona','tq'],['Teu','Identitat, memòria i criteri en un fitxer que t’emportes.','Encara no existeix','am'],['Demostrable','Cada troballa amb font, camí i reproducció.','Ja funciona','tq']].map(([t,p,s,c])=>`<div class="pc"><b>${t}</b><p>${esc(p)}</p><span class="chip ${c}" style="align-self:flex-start">${esc(s)}</span></div>`).join('');
+$('wmob').innerHTML=`${sbar}<div style="background:var(--tq);color:#0b0b0b;padding:18px 16px 20px;display:flex;flex-direction:column;gap:10px"><span class="m" style="font-size:24px">9<i style="font-style:normal;color:#fff">x</i></span><div style="font-size:30px;font-weight:700;letter-spacing:-.04em;line-height:1.02">Construïm l’organisme que sobreviu als models.</div><div style="font-size:15px;font-weight:500">Vida artificial que és teva. No espera ordres.</div><span class="pill s" style="font-size:12px;min-height:32px;padding:0 12px;align-self:flex-start">Primera prova: gener. La seguirem a Signals.</span><span class="pill k" style="justify-content:center">Avisa’m quan el pugui provar</span></div><div class="body" style="padding-top:14px;background:#0b0b0b;color:#f1f2f3"><b style="font-size:20px;letter-spacing:-.02em;line-height:1.1">Els agents moren quan canvia el model. Un Xen, no.</b><p style="font-size:13px;color:#a5a9b0">No donem vida als agents: construïm l’organisme que sobreviu als models.</p></div>`;
+
+$('tok').innerHTML=[['Turquesa','#00A39A','Marca, troballa, focus','#00a39a'],['Tinta','#0B0B0B','Text, botó principal','#0b0b0b'],['Blanc','#FFFFFF','Fons','#ffffff'],['Boira','#EEF0F2','Superfícies','#eef0f2'],['Aigua','#D3F1EE','Troballa principal','#d3f1ee'],['Ambre','#FFB21E','Atenció, font fallida','#ffb21e'],['Pedra','#7D8088','Pausa, res nou','#7d8088']].map(([n,h,u,c])=>`<div class="sw2"><i style="background:${c}"></i><div><b>${n}</b>${h}<br><span class="soft">${u}</span></div></div>`).join('');
+$('type').innerHTML=[['Títol web','64 / 1,0 · 700','font-size:clamp(28px,4vw,48px);font-weight:700;letter-spacing:-.04em;line-height:1','Construïm l’organisme'],['Títol app','24 / 1,08 · 700','font-size:24px;font-weight:700;letter-spacing:-.03em','2 coses per fer'],['Troballa','17 / 1,2 · 700','font-size:17px;font-weight:700','El CI de main ha fallat'],['Text','17 / 1,5 · 400 (app 14)','font-size:17px','Perquè ahir es va fusionar la PR 75.'],['Nota','13 / 1,4 · 500','font-size:13px;font-weight:500;color:var(--soft)','Dc 23/12 · 06:00']].map(([n,s,st,t])=>`<div><small>${n}<br>${s}</small><span style="${st}">${esc(t)}</span></div>`).join('');
+
+$('spec').innerHTML=[['Entrada','Codi de 6 xifres amb camps separats que accepten enganxar; error sense dir quin camp ha fallat.','«Entra al teu Xen» · «Has perdut el codi? Recuperació en 7 dies»'],['Avui','Ordre: troballes (fins a 3), després res / font fallida. «Sí» obre github.com/…/issues/new amb títol i text; «No» registra la resposta (CTO35) sense demanar motiu.','«N coses per fer» · «Avui no hi ha res.» · «Per què ho he mirat:»'],['Agenda','Per hora; inclou el que no ha mirat i per què. En primera persona.','«Avui he mirat»'],['Font fallida','Ambre, amb l’hora i el codi; mai vermell.','«No he pogut llegir X. Ho torno a provar demà.»'],['Pausa','Pedra; un sol botó.','«El teu Xen està en pausa»'],['O2','Llista només els repos del token; interruptor per repo; cap camp per enganxar el token a l’app.','«Llegeix amb un token de GitHub de només lectura…»'],['E1','Desactivat fins que la prova de migració passi i es publiqui (28/12).','«Encara no existeix»'],['Tot','Objectius de 44 px, text de 16 px als camps, focus turquesa de 3 px, mode fosc, sense animacions amb prefers-reduced-motion.','—']].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>
