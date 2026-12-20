@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 09 · Direcció de portada i wireframes de la posada en marxa
 
-20/12/2026 · Claude (marca, UX i UI) per a l’Albert · Estat: **pendent de revisió** (D05: wireframes revisats abans de la UX/UI detallada). No és UI final (D13).
+20/12/2026 · Claude (marca, UX i UI) per a l’Albert · Estat: **aprovat per l’Albert el 20/12/2026** (MARCA33, «ok»). Tanca la revisió de wireframes (D05). No és UI final (D13).
 
 Fet a partir de l’aprovació de l’Albert (20/12/2026): «Aprovo MARCA25–MARCA32 tal com són a la PR 75 (…). Portada: tesi com a títol, lema i descriptor a sota, versió curta al mòbil («Els agents moren quan canvia el model. Un Xen, no.»), i una línia d’estat honesta: «Primera prova: gener. La seguirem a Signals.» El fitxer portable encara no existeix: res a la web pot donar-lo per fet. Lliura la direcció de portada i els wireframes O1–O8 sense naixement.»
 
@@ -47,4 +47,4 @@ Els projectes, dates i xifres de les pantalles són d’exemple, sobre els proje
 - **Recomanació.** Revisar la portada i les dotze pantalles. Si hi estàs d’acord, la web (PR 72) es pot refer amb la portada d’aquí, i el CTO pot fer servir O2, G1 i E1 per dimensionar la lectura de projectes, els permisos i el `.9x` v2.
 - **Risc principal.** La posada en marxa depèn de connectar projectes (O2), i aquesta lectura encara no existeix. Fins que el CTO la tingui, O2 obre el banc de proves, i el Xen d’un provador explora Wikidata, no els seus projectes.
 - **Evidència que falta.** Cap persona ha vist aquestes pantalles. No sabem si un títol de 12 paraules s’entén en 5 segons, ni si «organisme» sona a biologia.
-- **Decisió que demano.** OK als wireframes i a la direcció de portada, o els canvis que vulguis. Després ve la UI detallada, quan aixequis la D13.
+- **Decisió.** Aprovats (MARCA33). Següent: la UI detallada, quan aixequis la D13, i la PR 72 refeta amb aquesta portada.
