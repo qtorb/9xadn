@@ -27,3 +27,4 @@ Only open public sources, starting with Wikidata. It does not read your files, y
 
 ### Can I try it?
 Not yet. It is in a private test. We will say so here when you can.
+Want me to tell you when you can try it? [Join the waiting list](https://9xadn.com/en/#llista).
