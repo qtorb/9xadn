@@ -8,16 +8,18 @@ Fet a partir de l’aprovació de l’Albert (20/12/2026): «Aprovo MARCA25–MA
 
 ## Portada de 9xadn.com (MARCA31)
 
+**Canvi del 20/12/2026:** la línia d’estat passa a «Primera prova: desembre. La seguirem a Signals.», perquè les dues proves es publiquen el 28/12. Albert: «desembre!».
+
 **Canvi del 20/12/2026 (MARCA25 v2).** Albert: «començar una h1 amb una negació es molt mala idea. Revisa i modifica». El títol passa a ser la meitat afirmativa de la tesi, «Construïm l’organisme que sobreviu als models.», també en mòbil (6 paraules). La tesi sencera, amb «No donem vida als agents», va a la segona banda, on fa de contrast. «Els agents moren quan canvia el model. Un Xen, no.» queda per a la imatge per compartir i les xarxes. A sota del títol, el descriptor passa davant del lema perquè la línia tampoc no comenci per «No».
 
 | # | Banda | Text (ca) | Estat que porta |
 |---|---|---|---|
-| 1 | Títol | **«Construïm l’organisme que sobreviu als models.»** (MARCA25 v2, aprovada: sense negació, igual en escriptori i en mòbil). A sota: «Vida artificial que és teva. No espera ordres.» Línia d’estat: **«Primera prova: gener. La seguirem a Signals.»** Botó: «Avisa’m quan el pugui provar» | — |
+| 1 | Títol | **«Construïm l’organisme que sobreviu als models.»** (MARCA25 v2, aprovada: sense negació, igual en escriptori i en mòbil). A sota: «Vida artificial que és teva. No espera ordres.» Línia d’estat: **«Primera prova: desembre. La seguirem a Signals.»** Botó: «Avisa’m quan el pugui provar» | — |
 | 2 | Per què | «Els agents moren quan canvia el model. Un Xen, no.» i, a sota, la tesi sencera: «No donem vida als agents: construïm l’organisme que sobreviu als models.» Un agent viu dins del model o de la plataforma; un Xen guarda identitat, memòria, criteri i agenda fora del model | Tesi, no fet |
-| 3 | Avui, de debò | Registre del Xen en primera persona (MARCA28) | **Exemple, marcat** fins a la prova de gener |
-| 4 | Quatre pilars | Autònom · Lliure · Teu · Demostrable, cadascun amb la seva prova | Autònom: en prova al gener · Lliure: ja funciona al motor · **Teu: en construcció, encara no existeix** · Demostrable: ja funciona al laboratori |
+| 3 | Avui, de debò | Registre del Xen en primera persona (MARCA28) | **Exemple, marcat** fins a la prova de desembre |
+| 4 | Quatre pilars | Autònom · Lliure · Teu · Demostrable, cadascun amb la seva prova | Autònom: en prova al desembre · Lliure: ja funciona al motor · **Teu: en construcció, encara no existeix** · Demostrable: ja funciona al laboratori |
 | 5 | Dues capes | El Xen és teu · 9xADN és el laboratori. «El teu Xen és teu; el que aprenem de tots els Xens és de tots.» | — |
-| 6 | Signals | Tot el que aprenem, en públic, amb data; la prova de gener s’hi segueix | — |
+| 6 | Signals | Tot el que aprenem, en públic, amb data; la prova de desembre s’hi segueix | — |
 | 7 | El contrari d’un cuc | Només llegeix; no escriu, no envia, no executa; mai als teus comptes | Dissenyat |
 | 8 | Llista d’espera | «Primer, 10 persones amb projectes vius, com a co-investigadores» | — |
 
@@ -34,7 +36,7 @@ Fet a partir de l’aprovació de l’Albert (20/12/2026): «Aprovo MARCA25–MA
 | O5 | Fins on pot anar | Grau d’entrada (1 per defecte), un cicle al dia, model: cap per defecte, pausa | Sense model i grau 1: real al motor |
 | O6 | Primer cicle en directe | Es manté (MARCA2): pas a pas, descartats amb motiu, es pot aturar | Real amb dades de prova |
 | O7 | Primera troballa | Troballa amb la prova, «per què he mirat això» i l’acció preparada; Guarda · Segueix · Per aquí no | Font i camí: real |
-| O8 | Demà torna a sortir | Demà torna sol; avisos opcionals aquí, mai a l’entrada | Prova de gener |
+| O8 | Demà torna a sortir | Demà torna sol; avisos opcionals aquí, mai a l’entrada | Prova de desembre |
 | A1 | — | Agenda pròpia: què mirarà avui i per què | Dissenyat |
 | C1 | R4 ADN i experiència | Com ha canviat el criteri, amb data, motiu i «desfés» | CTO12 sense codi |
 | G1 | R5 Poders | Permisos i graus guanyats; petició amb prova, Concedir · Ara no (MARCA29) | Dissenyat; llindars: CTO |

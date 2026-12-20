@@ -28,5 +28,5 @@ Fet a partir de l’OK de l’Albert (MARCA34 i MARCA35): «OK als wireframes O1
 
 - **Recomanació.** Revisar primer Entrada, Avui i Agenda: el Builder les necessita per a l’E19.
 - **Risc principal.** El text de les troballes depèn dels detectors (E14) i, si n’hi ha, del model (E16). Si el model reescriu el títol, pot sortir del to (MARCA19 i MARCA28). Proposta per al CTO: el títol de la troballa surt sempre del detector; el model només pot ordenar i explicar a sota.
-- **Línia d’estat de la portada.** «Primera prova: gener» és la teva frase aprovada. Amb el doc 25 v2, les dues proves es publiquen el 28/12 i la validació de 14 dies comença després. Si vols que la línia digui la data de Signals, digues-m’ho; no l’he canviat.
+- **Línia d’estat de la portada.** Ara diu «Primera prova: desembre. La seguirem a Signals.», perquè les dues proves es publiquen el 28/12 (Albert: «desembre!»).
 - **Evidència que falta.** Cap persona ha vist aquestes pantalles. Contrastos calculats amb el sistema (lliurament 04), no amb eina en dispositius reals.
