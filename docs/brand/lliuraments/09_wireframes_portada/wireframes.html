@@ -340,9 +340,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
     <ul class="sum" id="sum"></ul>
    </div>
    <div class="promise" aria-label="La tesi">
-    <span class="l">No donem vida als agents:</span>
-    <span class="l t">construïm l’organisme que sobreviu als models.</span>
-    <small>Títol de la portada (MARCA25). En mòbil: «Els agents moren quan canvia el model. Un Xen, no.»</small>
+    <span class="l">Construïm l’organisme</span>
+    <span class="l t">que sobreviu als models.</span>
+    <small>Títol de la portada, sense negació (MARCA25 v2), igual en escriptori i en mòbil. La tesi sencera passa a la segona banda. «Els agents moren quan canvia el model. Un Xen, no.» queda per compartir i per a xarxes.</small>
    </div>
   </div>
  </div>
@@ -362,13 +362,14 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
     <div class="chrome"><i></i><i></i><i></i>9xadn.com/ca/</div>
     <div class="sb t">
      <div class="sn"><span class="m">9<i style="font-style:normal;color:#fff">x</i></span><span>Com funciona · Signals · Estat · Llista d’espera</span></div>
-     <div class="th">No donem vida als agents: construïm l’organisme que sobreviu als models.</div>
-     <div class="sub">No espera ordres. Vida artificial que és teva.</div>
+     <div class="th">Construïm l’organisme que sobreviu als models.</div>
+     <div class="sub">Vida artificial que és teva. No espera ordres.</div>
      <span class="status">Primera prova: gener. La seguirem a Signals.</span><span class="cta2">Avisa’m quan el pugui provar</span>
     </div>
     <div class="sb k">
      <div class="lbl">2 · Per què</div>
      <h4>Els agents moren quan canvia el model. Un Xen, no.</h4>
+     <p style="font-size:15px;color:#d4d6d9;margin-bottom:14px">No donem vida als agents: construïm l’organisme que sobreviu als models.</p>
      <div class="cols2">
       <div class="lay"><b>Un agent</b>Viu dins del model o de la plataforma. Quan canvien, comença de zero.</div>
       <div class="lay"><b>Un Xen</b>La seva identitat, memòria, criteri i agenda viuen fora del model. El model és un recanvi, no l’amo.</div>
@@ -447,7 +448,7 @@ $('sum').innerHTML=[['portada','Portada','Tesi, prova, pilars amb estat, dues ca
 $('nav').innerHTML=[['portada','Portada'],['pantalles','Pantalles'],['real','Què és real'],['seguent','Següent']].map(([h,t])=>`<a href="#${h}">${t}</a>`).join('');
 $('pil').innerHTML=[['Autònom','Agenda pròpia i cicle diari que corre sol.','En prova al gener','wip'],['Lliure','Funciona sense model. Cada canvi de model, a Signals.','Ja funciona al motor','okp'],['Teu','Identitat, memòria i criteri en un fitxer que t’emportes.','En construcció: encara no existeix','wip'],['Demostrable','Cada troballa amb font, camí i reproducció.','Ja funciona al laboratori','okp']].map(([t,p,e,c])=>`<div class="pl"><b>${t}</b>${esc(p)}<em class="${c}">${esc(e)}</em></div>`).join('');
 
-$('mob').innerHTML=`<div class="bar"><span>9:41</span><span>9xadn.com</span></div><div style="background:var(--tq);color:#0b0b0b;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px"><b style="font-size:20px;letter-spacing:-.02em;line-height:1.08">Els agents moren quan canvia el model. Un Xen, no.</b><span style="font-size:12px;font-weight:500">No espera ordres. Vida artificial que és teva.</span><span style="font-size:11px;font-weight:700;background:#0b0b0b;color:#f1f2f3;border-radius:999px;padding:4px 9px;align-self:flex-start">Primera prova: gener. La seguirem a Signals.</span></div><div class="s">No donem vida als agents: construïm l’organisme que sobreviu als models.</div><div class="card"><b>Avui, de debò</b>06:00 · He mirat UXMachine perquè ahir va canviar la portada.<div class="s">Exemple. Encara no està fet.</div></div><div class="card"><b>Lliure</b>Funciona sense model.</div><div class="card"><b>Teu</b><span class="s">En construcció: el fitxer encara no existeix.</span></div><div class="grow"></div><div class="btn">Avisa’m quan el pugui provar</div>`;
+$('mob').innerHTML=`<div class="bar"><span>9:41</span><span>9xadn.com</span></div><div style="background:var(--tq);color:#0b0b0b;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px"><b style="font-size:22px;letter-spacing:-.02em;line-height:1.08">Construïm l’organisme que sobreviu als models.</b><span style="font-size:12px;font-weight:500">Vida artificial que és teva. No espera ordres.</span><span style="font-size:11px;font-weight:700;background:#0b0b0b;color:#f1f2f3;border-radius:999px;padding:4px 9px;align-self:flex-start">Primera prova: gener. La seguirem a Signals.</span></div><div class="card"><b>Els agents moren quan canvia el model. Un Xen, no.</b><span class="s">La vida del Xen viu fora del model.</span></div><div class="card"><b>Avui, de debò</b>06:00 · He mirat UXMachine perquè ahir va canviar la portada.<div class="s">Exemple. Encara no està fet.</div></div><div class="card"><b>Lliure</b>Funciona sense model.</div><div class="card"><b>Teu</b><span class="s">En construcció: el fitxer encara no existeix.</span></div><div class="grow"></div><div class="btn">Avisa’m quan el pugui provar</div>`;
 
 const S=[
 ['O1','Abans de néixer','Posada en marxa · què és','Tres coses abans de començar. Cap ritual: una pantalla i un botó.','Text: real',`<div class="step"><i class="on"></i><i></i><i></i><i></i><i></i></div><div class="hd">El teu Xen no espera ordres</div><ul class="list"><li>Només llegeix el que li dones</li><li>Cada cosa que fa, amb la prova</li><li>És teu, no de cap model</li></ul><div class="pend">El fitxer per endur-te’l encara no existeix</div><div class="grow"></div><div class="btn">Començar</div>`,''],

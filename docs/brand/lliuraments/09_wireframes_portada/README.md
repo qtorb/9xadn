@@ -8,10 +8,12 @@ Fet a partir de l’aprovació de l’Albert (20/12/2026): «Aprovo MARCA25–MA
 
 ## Portada de 9xadn.com (MARCA31)
 
+**Canvi del 20/12/2026 (MARCA25 v2).** Albert: «començar una h1 amb una negació es molt mala idea. Revisa i modifica». El títol passa a ser la meitat afirmativa de la tesi, «Construïm l’organisme que sobreviu als models.», també en mòbil (6 paraules). La tesi sencera, amb «No donem vida als agents», va a la segona banda, on fa de contrast. «Els agents moren quan canvia el model. Un Xen, no.» queda per a la imatge per compartir i les xarxes. A sota del títol, el descriptor passa davant del lema perquè la línia tampoc no comenci per «No».
+
 | # | Banda | Text (ca) | Estat que porta |
 |---|---|---|---|
-| 1 | Títol | **«No donem vida als agents: construïm l’organisme que sobreviu als models.»** A sota: «No espera ordres. Vida artificial que és teva.» Línia d’estat: **«Primera prova: gener. La seguirem a Signals.»** Botó: «Avisa’m quan el pugui provar». En mòbil, el títol és «Els agents moren quan canvia el model. Un Xen, no.» i la tesi va a sota | — |
-| 2 | Per què | «Els agents moren quan canvia el model. Un Xen, no.» Un agent viu dins del model o de la plataforma; un Xen guarda identitat, memòria, criteri i agenda fora del model | Tesi, no fet |
+| 1 | Títol | **«Construïm l’organisme que sobreviu als models.»** (MARCA25 v2: sense negació, igual en escriptori i en mòbil). A sota: «Vida artificial que és teva. No espera ordres.» Línia d’estat: **«Primera prova: gener. La seguirem a Signals.»** Botó: «Avisa’m quan el pugui provar» | — |
+| 2 | Per què | «Els agents moren quan canvia el model. Un Xen, no.» i, a sota, la tesi sencera: «No donem vida als agents: construïm l’organisme que sobreviu als models.» Un agent viu dins del model o de la plataforma; un Xen guarda identitat, memòria, criteri i agenda fora del model | Tesi, no fet |
 | 3 | Avui, de debò | Registre del Xen en primera persona (MARCA28) | **Exemple, marcat** fins a la prova de gener |
 | 4 | Quatre pilars | Autònom · Lliure · Teu · Demostrable, cadascun amb la seva prova | Autònom: en prova al gener · Lliure: ja funciona al motor · **Teu: en construcció, encara no existeix** · Demostrable: ja funciona al laboratori |
 | 5 | Dues capes | El Xen és teu · 9xADN és el laboratori. «El teu Xen és teu; el que aprenem de tots els Xens és de tots.» | — |
