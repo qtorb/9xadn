@@ -132,6 +132,8 @@ Aquest document substitueix, per al producte actual, el `docs/THREAT_MODEL.md` (
 
 ### 1.8 Telemetria (proposta de marca, PR 38, pendent d'aprovar)
 
+> **Actualització (20/12/2026):** MARCA9–MARCA13 aprovades per Albert. El disseny tècnic que compleix aquesta taula és al [doc 24](24_telemetria.md) (CTO40–CTO48, proposades): màquina d'aparador pròpia, porta `xen-porta` davant d'Umami (la ruta d'enviament és la de la porta, no `/u/api/send`) i comptadors del motor sense obrir el VPS del Xen. L'àncora d'aquest títol es manté perquè altres documents hi enllacen.
+
 | | Amenaça | Control |
 |---|---|---|
 | T | Esdeveniments falsos (A10) | Catàleg tancat validat al servidor; límits per IP; la telemetria **mai** decideix res automàticament (només informa). Es publica la incertesa |

@@ -100,4 +100,4 @@ Substitueix la taula de paquets del [02 §2](02_motor_exploracio.md#2-arquitectu
 ## 7. Què guanyem i què costa
 
 - **Guanyem:** substituir la font, la IA o l'emmagatzematge no toca el domini; proves sense xarxa amb `fixture` i `memory`; el mateix domini a CLI, Lab i PWA; una regla de dependències que es comprova sola.
-- **Costa:** més paquets per a un projecte petit, i dos adaptadors (Go i TypeScript) per a `Journal` i `Archive`. Ho limitem amb vectors de prova compartits i sense crear ports que encara no tenen cap ús (no hi ha port de sincronització, ni de notificacions, ni de telemetria).
+- **Costa:** més paquets per a un projecte petit, i dos adaptadors (Go i TypeScript) per a `Journal` i `Archive`. Ho limitem amb vectors de prova compartits i sense crear ports que encara no tenen cap ús (no hi ha port de sincronització ni de notificacions). **Telemetria:** si s'aprova la CTO40 ([doc 24](24_telemetria.md)), hi ha un port `Telemetry` de només sortida, declarat a `app/` i no a `explore/ports.go`, perquè el domini no en sàpiga res; `explore/` i `core/` no l'importen mai (regla 6, comprovada per `arch_test.go`).
