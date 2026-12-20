@@ -27,3 +27,4 @@ Només fonts públiques obertes. La primera és Wikidata. No llegeix els teus fi
 
 ### Puc provar-lo?
 Encara no. És en prova privada. Ho direm aquí quan es pugui.
+Vols que t'avisi quan puguis provar-lo? [Apunta't a la llista d'espera](https://9xadn.com/ca/#llista).

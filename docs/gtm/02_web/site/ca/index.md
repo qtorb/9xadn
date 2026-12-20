@@ -25,6 +25,18 @@ URL: https://9xadn.com/ca/ · 2026-12-19
 
 Prova privada. El primer Xen real, el de l'Albert, comença a sortir cada dia al desembre de 2026. Encara no hi ha app pública ni llicència. Tot el que és real i tot el que encara és disseny és a [què és real avui](https://9xadn.com/ca/estat/).
 
+Quan podré fer néixer un Xen?
+Deixa'm el teu correu i t'avisaré quan puguis fer-ho.
+
+Correu electrònic
+
+ També vull rebre novetats de 9xADN fins al llançament, com a màxim un cop al mes.
+Soc l'Albert Garcia Pujadas. Amb el teu consentiment faré servir el correu per enviar-te l'avís i, si ho tries, les novetats. La inscripció dura com a màxim 12 mesos des de la confirmació. Pots donar-te de baixa o exercir els teus drets a [hola@9xadn.com](https://9xadn.commailto:hola@9xadn.com). [Privacitat](https://9xadn.com/ca/privacitat/)
+
+Avisa'm del llançament
+
+(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.textContent=f.dataset.ok}).catch(()=>{st.textContent=f.dataset.ko;b.disabled=false})})})();
+
 ## Per què el 9
 
 Multiplica per 9 qualsevol enter positiu i suma'n les xifres fins que en quedi una: sempre surt 9 (2026 × 9 = 18234 → 18 → 9). Una identitat que persisteix encara que tot canviï. I nou trets: un ADN nou.

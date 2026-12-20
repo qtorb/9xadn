@@ -25,6 +25,18 @@ URL: https://9xadn.com/en/ · 2026-12-19
 
 Private test. The first real Xen, Albert's, starts going out daily in December 2026. There is no public app or licence yet. Everything that is real, and everything that is still design, is listed under [what is real today](https://9xadn.com/en/status/).
 
+When can I bring a Xen to life?
+Leave your email and I'll let you know as soon as you can.
+
+Email address
+
+ I'd also like to receive 9xADN updates until launch, at most once a month.
+I'm Albert Garcia Pujadas. With your consent, I'll use your email to send you the launch notice and any updates you've opted into. Your sign-up lasts up to 12 months from confirmation. You can unsubscribe or exercise your rights at [hola@9xadn.com](https://9xadn.commailto:hola@9xadn.com). [Privacy](https://9xadn.com/en/privacy/)
+
+Notify me at launch
+
+(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.textContent=f.dataset.ok}).catch(()=>{st.textContent=f.dataset.ko;b.disabled=false})})})();
+
 ## Why 9
 
 Multiply any positive integer by 9 and add up its digits until one is left: it is always 9 (2026 × 9 = 18234 → 18 → 9). An identity that persists while everything changes. Nine traits, a brand-new DNA.
