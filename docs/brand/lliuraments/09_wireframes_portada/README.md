@@ -12,7 +12,7 @@ Fet a partir de l’aprovació de l’Albert (20/12/2026): «Aprovo MARCA25–MA
 
 | # | Banda | Text (ca) | Estat que porta |
 |---|---|---|---|
-| 1 | Títol | **«Construïm l’organisme que sobreviu als models.»** (MARCA25 v2: sense negació, igual en escriptori i en mòbil). A sota: «Vida artificial que és teva. No espera ordres.» Línia d’estat: **«Primera prova: gener. La seguirem a Signals.»** Botó: «Avisa’m quan el pugui provar» | — |
+| 1 | Títol | **«Construïm l’organisme que sobreviu als models.»** (MARCA25 v2, aprovada: sense negació, igual en escriptori i en mòbil). A sota: «Vida artificial que és teva. No espera ordres.» Línia d’estat: **«Primera prova: gener. La seguirem a Signals.»** Botó: «Avisa’m quan el pugui provar» | — |
 | 2 | Per què | «Els agents moren quan canvia el model. Un Xen, no.» i, a sota, la tesi sencera: «No donem vida als agents: construïm l’organisme que sobreviu als models.» Un agent viu dins del model o de la plataforma; un Xen guarda identitat, memòria, criteri i agenda fora del model | Tesi, no fet |
 | 3 | Avui, de debò | Registre del Xen en primera persona (MARCA28) | **Exemple, marcat** fins a la prova de gener |
 | 4 | Quatre pilars | Autònom · Lliure · Teu · Demostrable, cadascun amb la seva prova | Autònom: en prova al gener · Lliure: ja funciona al motor · **Teu: en construcció, encara no existeix** · Demostrable: ja funciona al laboratori |
