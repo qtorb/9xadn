@@ -2,6 +2,12 @@
 
 19/12/2026 · GTM (Claude) per a l'Albert · Estat: **GTM9 aprovada amb dos canvis per l'Albert (19/12/2026)**: pla gratuït fins al primer butlletí i pla B si falla la prova real (vegeu el §8 i el [registre](../brand/03_Registre_decisions.md)). Els textos legals estan **pendents de revisió de l'advocat**.
 
+> **Estat a 20/12/2026 (substitueix el que aquest document diu en contra).**
+> - **Feta** a MailerLite, pla gratuït: `9xadn.com` autenticat (SPF, DKIM, DMARC), grup «Llista d'espera», 3 formularis (ca/es/en) i doble opt-in. Detall a `/gtm/llista-espera-mailerlite.md` (Advisor). Es posa a la web i es publica el 20/12.
+> - **GTM10 ([PR 63](https://github.com/qtorb/9xadn/pull/63)):** sense revisió d'advocat; l'Albert accepta la versió final de privacitat. **El camp `origen` no es desa a la fitxa de ningú** i el formulari no l'envia: queden sense efecte el camp `origen` del §1.4, el §1.5.4, la comprovació d'origen del §1.7, la llista d'origen del §2 i del §3 i la mètrica per origen del §6. La mesura per canal és agregada: [05 §4](05_distribucio_radical.md#4-mesura-sense-desar-lorigen-gtm13) (GTM13).
+> - **Bústia oficial:** albert@9xadn.com (hola@ n'és un àlies). Remitent dels correus: **hola@9xadn.com**. No és una redirecció al correu personal, com deia el §1.1.
+> - Novetats només a qui marca la casella opcional (GTM10). Primer correu de novetats: [05 §5](05_distribucio_radical.md#5-calendari-de-dues-setmanes-i-primer-correu-de-novetats-gtm14).
+
 ## Primera pàgina
 
 1. **Què has de fer tu:** fer l'adreça hola@9xadn.com i obrir el compte gratuït de MailerLite. Després, verificar el domini (els registres DNS per a OVH ja estan escrits), crear tres formularis i tres correus de benvinguda, i passar-me les tres adreces de formulari (§1.5). Jo regenero la web amb el formulari i et passo el que cal copiar a `9xadn-web`.
