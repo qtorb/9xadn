@@ -15,6 +15,8 @@
 //	xen-run pause   --xen ID --day N
 //	xen-run resume  --xen ID --day N
 //	xen-run verify  --xen ID
+//	xen-run exporta --xen ID --out FILE   (passphrase on stdin; E17)
+//	xen-run importa --in FILE             (passphrase on stdin; E17)
 //	xen-run show    --xen ID [--experiencia]
 //	xen-run experiencia restaura --xen ID --day N --cicle N
 //	xen-run experiencia activa   --xen ID --day N
@@ -73,10 +75,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env env) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: neix | new | anchor | cycle | tick | feedback | pause | resume | verify | show | experiencia restaura | experiencia activa")
+		fmt.Fprintln(stderr, "xen-run: usage: neix | new | anchor | cycle | tick | feedback | pause | resume | verify | show | exporta | importa | experiencia restaura | experiencia activa")
 		return 2
 	}
 	cmd := args[0]
+	if cmd == "exporta" || cmd == "importa" {
+		return portable(cmd, args[1:], stdout, stderr, env)
+	}
 	if cmd == "experiencia" {
 		if len(args) < 2 || (args[1] != "restaura" && args[1] != "activa") {
 			fmt.Fprintln(stderr, "xen-run: usage (experiencia restaura | experiencia activa)")

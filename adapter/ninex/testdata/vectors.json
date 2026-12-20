@@ -1,0 +1,22 @@
+{
+  "note": "SYNTHETIC test vectors for the .9x format (docs/builder/15_e17_9x_v2.md). Not a real Xen: invented data and passphrases, labelled synthetic.",
+  "v2": {
+    "file": "v2.9x",
+    "pass": "frase sintètica del vector v2",
+    "random": "8d7cdf6ce3a0bc09ee6627c55cdfb50d80049c109d1ab3607db4efbb56f09f0e3e57b029f03093a96102db06d71050767661d39baf6bb3a41737443b0de8170fbecd4d10c3e306499f7dbfc7a4731fe58ff2b8ada5534673",
+    "blocks": {
+      "trajectoria": "eyJzeW50aGV0aWMiOnRydWUsIm5vdGUiOiJ2ZWN0b3IifQ==",
+      "life": "eyJWZXJzaW9uIjoxLCJOYW1lIjoiU2ludMOodGljIn0=",
+      "obs/0123456789abcdef": "eyJzeW50aGV0aWMiOnRydWV9"
+    },
+    "sha256": "d434d968f83244665a09f6f45fede48f8a906f58af5b8f069feb38a913e1e3b7"
+  },
+  "v1": {
+    "file": "v1.9x",
+    "pass": "frase sintètica del vector v1",
+    "salt": "3d62222c050b946b2f31f0b1616d7a37",
+    "iv": "a29595c6d66c7cbce758159e",
+    "life": "{\"Version\":1,\"Name\":\"Sintètic\",\"synthetic\":true}",
+    "sha256": "e33d7de62dcaf45cea608dd619a4130951415c0eb10e8f40609c9fc2a94907ac"
+  }
+}
