@@ -177,51 +177,59 @@ Not only through what you rate.
 
 [See the detailed status ](https://9xadn.com/en/status/)
 
-## What we know about autonomous life
+## Signals
 
-The project moves on evidence, not hunches. We collect what research says and what comes out of our own lab, and say which decision each thing changed.
+What we see in research and in our own lab about autonomous life, and what we do about it. Each signal says what changed at 9xADN, or that nothing has changed yet.
 
-9xADN labHow solid: Moderate
+2026-12-19
 
 ### In a new world, the Xen wins in 30 of 30 seeds
 
-Xen Lab · synthetic world v4 (seed 20261223) · 30 seeds · 2026 · Builder · brief 07 (Internal project document)
+9xADN lab · moderate · Xen Lab · synthetic world v4 (seed 20261223) · 30 seeds, 2026 · Builder · brief 07 (internal document)
 
-What it saysWith the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit).
+What we sawWith the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit).What we take from itIf DNA changes the path this much, drawing it at random and not letting anyone pick it is what makes each Xen unique. The new world confirmed the result without touching the engine.What changes at 9xADN
 
-What it touched at 9xADN
+Confirms
 
-- SupportsMARCA3DNA is drawn at random and never chosen
+- MARCA3 DNA is drawn at random and never chosen.
 
-- SupportsCTO25A new validation world, generated before looking at it
+Confirms
 
-Peer-reviewed studyHow solid: Solid
+- CTO25 A new validation world, generated before looking at it.
+
+2026-12-20
 
 ### Searching for novelty beats searching for the goal
 
-Lehman, Stanley · Evolutionary Computation 19(2) · 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
+Peer-reviewed study · solid · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
 
-What it saysIn deceptive problems, like a maze with dead ends, rewarding only new behaviour reaches the solution more often than rewarding progress toward the goal.
+What we sawIn deceptive problems, like a maze with dead ends, rewarding only new behaviour reaches the solution more often than rewarding progress toward the goal.What we take from itPutting autonomous discovery and serendipity at the core has grounds, not just intuition. As here, the Xen measures novelty against what it has already found, not everything it has seen.What changes at 9xADN
 
-What it touched at 9xADN
+Confirms
 
-- SupportsD10Autonomous discovery and serendipity at the core
+D10 Autonomous discovery and serendipity at the core.
 
-- SupportsCTO19Novelty is measured against what the Xen has already found
+The decision had already been made.
 
-9xADN labHow solid: Weak
+Confirms
+
+CTO19 Novelty is measured against what the Xen has already found.
+
+The decision had already been made.
+
+2026-12-20
 
 ### Own experience works, but it depends on the world
 
-Xen Lab · twin test · worlds v4 and twins-v2 · 2026 · Builder · brief 08 (Internal project document)
+9xADN lab · weak · Xen Lab · twin test · worlds v4 and twins-v2, 2026 · Builder · brief 08 (internal document)
 
-What it saysTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).
+What we sawTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).What we take from itOwn evolution stays, but it must hold on real data before we say the Xen “evolves”.What changes at 9xADN
 
-What it touched at 9xADN
+Puts in doubt
 
-- QuestionsCTO12Own evolution: the Xen adjusts how it explores from what it lives
+- CTO12 Own evolution: the Xen adjusts how it explores from what it lives.
 
-[Open the observatory ](https://9xadn.com/en/observatory/)
+[All signals ](https://9xadn.com/en/signals/)
 
 ## You’re in control
 

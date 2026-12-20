@@ -177,51 +177,59 @@ No només pel que tu valores.
 
 [Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
 
-## Què sabem de la vida autònoma
+## Signals
 
-El projecte avança amb evidències, no amb intuïcions. Recollim el que diu la recerca i el que surt del nostre laboratori, i diem quina decisió ha canviat cada cosa.
+El que veiem a la recerca i al nostre laboratori sobre vida autònoma, i què en fem. Cada senyal diu què ha canviat a 9xADN, o que encara no ha canviat res.
 
-Laboratori 9xADNCom de sòlida: Moderada
+19/12/2026
 
 ### En un món nou, el Xen guanya en 30 de 30 llavors
 
-Xen Lab · món sintètic v4 (llavor 20261223) · 30 llavors · 2026 · Builder · encàrrec 07 (Document intern del projecte)
+Laboratori 9xADN · moderada · Xen Lab · món sintètic v4 (llavor 20261223) · 30 llavors, 2026 · Builder · encàrrec 07 (document intern)
 
-Què diuAmb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).
+Què hem vistAmb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).Què en traiemSi l’ADN canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada Xen únic. El món nou va confirmar el resultat sense tocar el motor.Què canvia a 9xADN
 
-Què ha tocat a 9xADN
+Confirma
 
-- SostéMARCA3L’ADN surt a l’atzar i no es tria
+- MARCA3 L’ADN surt a l’atzar i no es tria.
 
-- SostéCTO25Un món de validació nou, generat abans de mirar-lo
+Confirma
 
-Estudi revisatCom de sòlida: Sòlida
+- CTO25 Un món de validació nou, generat abans de mirar-lo.
+
+20/12/2026
 
 ### Buscar el que és nou guanya a buscar l’objectiu
 
-Lehman, Stanley · Evolutionary Computation 19(2) · 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
+Estudi revisat · sòlida · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
 
-Què diuEn problemes enganyosos, com un laberint amb atzucacs, premiar només el comportament nou arriba a la solució més sovint que premiar l’acostament a l’objectiu.
+Què hem vistEn problemes enganyosos, com un laberint amb atzucacs, premiar només el comportament nou arriba a la solució més sovint que premiar l’acostament a l’objectiu.Què en traiemPosar la descoberta autònoma i la serendipitat al centre té base, no només intuïció. Com aquí, el Xen mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist.Què canvia a 9xADN
 
-Què ha tocat a 9xADN
+Confirma
 
-- SostéD10Descoberta autònoma i serendipitat al centre
+D10 Descoberta autònoma i serendipitat al centre.
 
-- SostéCTO19La novetat es mesura contra el que el Xen ja ha trobat
+La decisió ja estava presa abans.
 
-Laboratori 9xADNCom de sòlida: Feble
+Confirma
+
+CTO19 La novetat es mesura contra el que el Xen ja ha trobat.
+
+La decisió ja estava presa abans.
+
+20/12/2026
 
 ### L’experiència pròpia funciona, però depèn del món
 
-Xen Lab · prova de bessons · mons v4 i twins-v2 · 2026 · Builder · encàrrec 08 (Document intern del projecte)
+Laboratori 9xADN · feble · Xen Lab · prova de bessons · mons v4 i twins-v2, 2026 · Builder · encàrrec 08 (document intern)
 
-Què diuDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).
+Què hem vistDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).Què en traiemL’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».Què canvia a 9xADN
 
-Què ha tocat a 9xADN
+Ho posa en dubte
 
-- QüestionaCTO12Evolució pròpia: el Xen ajusta com explora segons el que viu
+- CTO12 Evolució pròpia: el Xen ajusta com explora segons el que viu.
 
-[Obre l’observatori ](https://9xadn.com/ca/observatori/)
+[Tots els senyals ](https://9xadn.com/ca/signals/)
 
 ## Tu tens el control
 
