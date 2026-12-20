@@ -2,8 +2,8 @@
 
 20/12/2026 · Builder (Claude). L'encàrrec és el [doc 25 v2](../tech/25_pla_v0.1_provadors.md) (PR 74) §2 i §4, amb el calendari agressiu.
 
-**Aprovacions d'Albert (20/12/2026), que fan possible començar** (AGENTS.md: cal un abast aprovat):
-- CTO50, CTO51, CTO52, CTO53, CTO54 i CTO64: «Sí, CTO50–54 i CTO64».
+**Respostes d'Albert al Builder (20/12/2026), amb les quals es comença** (AGENTS.md: cal un abast escrit):
+- CTO50, CTO51, CTO52, CTO53, CTO54 i CTO64: «Sí, CTO50–54 i CTO64». **No consten com a aprovades** fins que siguin al [registre de decisions](../brand/03_Registre_decisions.md), que és on es registren (petició del CTO, 20/12/2026). Aquest document només anota la resposta.
 - L'E11 es fa ara, amb les recomanacions del CTO per a la CTO32: «Fes-la ara».
 
 Les decisions del Builder comencen a la BUILDER130. Són d'Albert, i fusionar una PR no les aprova.
