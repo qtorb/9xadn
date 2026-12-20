@@ -28,7 +28,7 @@ Fet a partir de l’aprovació de l’Albert (20/12/2026): «Aprovo MARCA25–MA
 | ID | Abans | Ara | Què és real |
 |---|---|---|---|
 | O1 | Abans de néixer | Posada en marxa · què és: no espera ordres, només llegeix, és teu (amb «el fitxer encara no existeix») | Text |
-| O2 | Punt de partida | Hàbitat: projectes en només lectura; sense projectes, banc de proves (Wikidata) | Lectura de projectes: no existeix (CTO) |
+| O2 | Punt de partida | Hàbitat: els repos reals en només lectura, primer qtorb/9xadn i qtorb/rosmarops-web (MARCA35); sense banc de proves | Lectura de GitHub: des del 23/12 (PR 74) |
 | O3 | Per on comença | Què no pot tocar: escriure, enviar, executar, comptes, sortir del lloc | Dissenyat |
 | O4 | Naixement (ADN) | Criteri inicial: nou trets a l’atzar, sense cerimònia (MARCA26) | Real (CTO39) |
 | O5 | Fins on pot anar | Grau d’entrada (1 per defecte), un cicle al dia, model: cap per defecte, pausa | Sense model i grau 1: real al motor |
@@ -38,13 +38,13 @@ Fet a partir de l’aprovació de l’Albert (20/12/2026): «Aprovo MARCA25–MA
 | A1 | — | Agenda pròpia: què mirarà avui i per què | Dissenyat |
 | C1 | R4 ADN i experiència | Com ha canviat el criteri, amb data, motiu i «desfés» | CTO12 sense codi |
 | G1 | R5 Poders | Permisos i graus guanyats; petició amb prova, Concedir · Ara no (MARCA29) | Dissenyat; llindars: CTO |
-| E1 | — | Exportar i migrar, **marcada «encara no existeix»** a l’app | No existeix (CTO4) |
+| E1 | — | Exportar i migrar, **marcada «encara no existeix»** a l’app fins que la prova de migració passi (Signals, 28/12; MARCA35) | `.9x` v2 a `main` el 23/12; prova el 26–27/12 |
 
 Els projectes, dates i xifres de les pantalles són d’exemple, sobre els projectes de l’Albert.
 
 ## Recomanació, risc i evidència
 
 - **Recomanació.** Revisar la portada i les dotze pantalles. Si hi estàs d’acord, la web (PR 72) es pot refer amb la portada d’aquí, i el CTO pot fer servir O2, G1 i E1 per dimensionar la lectura de projectes, els permisos i el `.9x` v2.
-- **Risc principal.** La posada en marxa depèn de connectar projectes (O2), i aquesta lectura encara no existeix. Fins que el CTO la tingui, O2 obre el banc de proves, i el Xen d’un provador explora Wikidata, no els seus projectes.
+- **Risc principal.** La posada en marxa depèn de la lectura de projectes (O2), que arriba el 23/12 (PR 74). Si s’endarrereix, O2 no té alternativa: el banc de proves ja no hi és (MARCA35).
 - **Evidència que falta.** Cap persona ha vist aquestes pantalles. No sabem si un títol de 12 paraules s’entén en 5 segons, ni si «organisme» sona a biologia.
 - **Decisió.** Aprovats (MARCA33). Següent: la UI detallada, quan aixequis la D13, i la PR 72 refeta amb aquesta portada.
