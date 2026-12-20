@@ -177,51 +177,23 @@ Not only through what you rate.
 
 [See the detailed status ](https://9xadn.com/en/status/)
 
-## What we know about autonomous life
+## Signal of the day
 
-The project moves on evidence, not hunches. We collect what research says and what comes out of our own lab, and say which decision each thing changed.
+The latest thing we learned from research or our own lab about autonomous life, and what changes at 9xADN.
 
-9xADN labHow solid: Moderate
-
-### In a new world, the Xen wins in 30 of 30 seeds
-
-Xen Lab · synthetic world v4 (seed 20261223) · 30 seeds · 2026 · Builder · brief 07 (Internal project document)
-
-What it saysWith the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit).
-
-What it touched at 9xADN
-
-- SupportsMARCA3DNA is drawn at random and never chosen
-
-- SupportsCTO25A new validation world, generated before looking at it
-
-Peer-reviewed studyHow solid: Solid
-
-### Searching for novelty beats searching for the goal
-
-Lehman, Stanley · Evolutionary Computation 19(2) · 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
-
-What it saysIn deceptive problems, like a maze with dead ends, rewarding only new behaviour reaches the solution more often than rewarding progress toward the goal.
-
-What it touched at 9xADN
-
-- SupportsD10Autonomous discovery and serendipity at the core
-
-- SupportsCTO19Novelty is measured against what the Xen has already found
-
-9xADN labHow solid: Weak
+2026-12-20
 
 ### Own experience works, but it depends on the world
 
-Xen Lab · twin test · worlds v4 and twins-v2 · 2026 · Builder · brief 08 (Internal project document)
+9xADN lab · weak · Xen Lab · twin test · worlds v4 and twins-v2, 2026 · Builder · brief 08 (internal document)
 
-What it saysTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).
+What we sawTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).What we learnOwn evolution stays, but it must hold on real data before we say the Xen “evolves”.What changes at 9xADN
 
-What it touched at 9xADN
+Puts in doubt
 
-- QuestionsCTO12Own evolution: the Xen adjusts how it explores from what it lives
+- CTO12 Own evolution: the Xen adjusts how it explores from what it lives.
 
-[Open the observatory ](https://9xadn.com/en/observatory/)
+[All signals ](https://9xadn.com/en/signals/)
 
 ## You’re in control
 

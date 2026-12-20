@@ -8,13 +8,13 @@ Every page has a Markdown twin at the same URL plus `index.md`.
 
 - [What a Xen is](https://9xadn.com/en/index.md): autonomous life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
 - [How a Xen works inside](https://9xadn.com/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
-- [Autonomous life observatory](https://9xadn.com/en/observatory/index.md): evidence on digital entities that explore, remember and change on their own, each rated for solidity and tied to the 9xADN decision it changed; data at https://9xadn.com/dades/observatori.json (CC BY 4.0)
+- [Signals](https://9xadn.com/en/signals/index.md): what we see in research and in our own lab about autonomous life, and what changes at 9xADN, dated and sourced; data at https://9xadn.com/dades/signals.json (CC BY 4.0)
 - [What is real today](https://9xadn.com/en/status/index.md): done, in progress and planned, dated
 
 ## Other languages
 
-- [Català](https://9xadn.com/ca/index.md) · [Com funciona](https://9xadn.com/ca/com-funciona/index.md) · [Observatori](https://9xadn.com/ca/observatori/index.md) · [Estat](https://9xadn.com/ca/estat/index.md)
-- [Español](https://9xadn.com/es/index.md) · [Cómo funciona](https://9xadn.com/es/como-funciona/index.md) · [Observatorio](https://9xadn.com/es/observatorio/index.md) · [Estado](https://9xadn.com/es/estado/index.md)
+- [Català](https://9xadn.com/ca/index.md) · [Com funciona](https://9xadn.com/ca/com-funciona/index.md) · [Signals](https://9xadn.com/ca/signals/index.md) · [Estat](https://9xadn.com/ca/estat/index.md)
+- [Español](https://9xadn.com/es/index.md) · [Cómo funciona](https://9xadn.com/es/como-funciona/index.md) · [Signals](https://9xadn.com/es/signals/index.md) · [Estado](https://9xadn.com/es/estado/index.md)
 
 ## Optional
 

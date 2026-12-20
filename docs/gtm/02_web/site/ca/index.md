@@ -177,51 +177,23 @@ No només pel que tu valores.
 
 [Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
 
-## Què sabem de la vida autònoma
+## Signal of the day
 
-El projecte avança amb evidències, no amb intuïcions. Recollim el que diu la recerca i el que surt del nostre laboratori, i diem quina decisió ha canviat cada cosa.
+L’últim que hem après de la recerca o del nostre laboratori sobre vida autònoma, i què canvia a 9xADN.
 
-Laboratori 9xADNCom de sòlida: Moderada
-
-### En un món nou, el Xen guanya en 30 de 30 llavors
-
-Xen Lab · món sintètic v4 (llavor 20261223) · 30 llavors · 2026 · Builder · encàrrec 07 (Document intern del projecte)
-
-Què diuAmb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).
-
-Què ha tocat a 9xADN
-
-- SostéMARCA3L’ADN surt a l’atzar i no es tria
-
-- SostéCTO25Un món de validació nou, generat abans de mirar-lo
-
-Estudi revisatCom de sòlida: Sòlida
-
-### Buscar el que és nou guanya a buscar l’objectiu
-
-Lehman, Stanley · Evolutionary Computation 19(2) · 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
-
-Què diuEn problemes enganyosos, com un laberint amb atzucacs, premiar només el comportament nou arriba a la solució més sovint que premiar l’acostament a l’objectiu.
-
-Què ha tocat a 9xADN
-
-- SostéD10Descoberta autònoma i serendipitat al centre
-
-- SostéCTO19La novetat es mesura contra el que el Xen ja ha trobat
-
-Laboratori 9xADNCom de sòlida: Feble
+20/12/2026
 
 ### L’experiència pròpia funciona, però depèn del món
 
-Xen Lab · prova de bessons · mons v4 i twins-v2 · 2026 · Builder · encàrrec 08 (Document intern del projecte)
+Laboratori 9xADN · feble · Xen Lab · prova de bessons · mons v4 i twins-v2, 2026 · Builder · encàrrec 08 (document intern)
 
-Què diuDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).
+Què hem vistDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).Què aprenemL’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».Què canvia a 9xADN
 
-Què ha tocat a 9xADN
+Ho posa en dubte
 
-- QüestionaCTO12Evolució pròpia: el Xen ajusta com explora segons el que viu
+- CTO12 Evolució pròpia: el Xen ajusta com explora segons el que viu.
 
-[Obre l’observatori ](https://9xadn.com/ca/observatori/)
+[Tots els senyals ](https://9xadn.com/ca/signals/)
 
 ## Tu tens el control
 

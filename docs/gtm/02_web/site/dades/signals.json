@@ -1,9 +1,9 @@
 {
  "schema_version": 1,
- "name": "9xADN · Observatori de vida autònoma",
+ "name": "9xADN · Signals",
  "updated": "2026-12-20",
  "license": "CC BY 4.0",
- "url": "https://9xadn.com/ca/observatori/",
+ "url": "https://9xadn.com/ca/signals/",
  "questions": [
   {
    "id": "neix",
@@ -163,6 +163,33 @@
    "ca": "Posa a prova",
    "es": "Pone a prueba",
    "en": "Tests"
+  }
+ },
+ "change_wording": {
+  "changed": {
+   "ca": "Hem canviat",
+   "es": "Hemos cambiado",
+   "en": "We changed"
+  },
+  "supports": {
+   "ca": "Confirma",
+   "es": "Confirma",
+   "en": "Confirms"
+  },
+  "questions": {
+   "ca": "Ho posa en dubte",
+   "es": "Lo pone en duda",
+   "en": "Puts in doubt"
+  },
+  "opens": {
+   "ca": "Obre una pregunta sobre",
+   "es": "Abre una pregunta sobre",
+   "en": "Opens a question on"
+  },
+  "tests": {
+   "ca": "Ho posa a prova",
+   "es": "Lo pone a prueba",
+   "en": "Puts to the test"
   }
  },
  "solidity": {
@@ -793,9 +820,9 @@
   {
    "date": "2026-12-20",
    "text": {
-    "ca": "S’obre l’observatori amb 12 fitxes: 8 estudis externs i 4 del laboratori, totes en estat de proposta.",
-    "es": "Se abre el observatorio con 12 fichas: 8 estudios externos y 4 del laboratorio, todas en estado de propuesta.",
-    "en": "The observatory opens with 12 cards: 8 outside studies and 4 from the lab, all still proposals."
+    "ca": "S’obre Signals amb 12 senyals: 8 de la recerca i 4 del laboratori, tots en esborrany.",
+    "es": "Se abre Signals con 12 señales: 8 de la investigación y 4 del laboratorio, todas en borrador.",
+    "en": "Signals opens with 12 signals: 8 from research and 4 from the lab, all still drafts."
    }
   },
   {
