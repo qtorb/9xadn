@@ -632,10 +632,11 @@ def sorted_ev():
 
 def home_obs(l):
     t = OB.T[l]
-    items = "".join(sig_item(e, l).replace(f'id="{e["id"]}"', "") for i in OB.HOME_PICK for e in OB.EV if e["id"] == i)
+    e = next(x for x in sorted_ev() if x["solid"] != "pendent")
+    item = sig_item(e, l).replace(f'id="{e["id"]}"', "")
     return f'''<section class="band sig-h"><div class="wrap">
-<h2>{E(t["home_h"])}</h2><p class="lead">{E(t["home_p"])}</p>
-<ol class="sigs">{items}</ol>
+<h2>Signal of the day</h2><p class="lead">{E(t["home_p"])}</p>
+<ol class="sigs">{item}</ol>
 <a class="more" href="{path("obs", l)}">{E(t["home_go"])} {ARROW}</a>
 </div></section>'''
 

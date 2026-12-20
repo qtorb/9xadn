@@ -177,45 +177,9 @@ No només pel que tu valores.
 
 [Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
 
-## Signals
+## Signal of the day
 
-El que veiem a la recerca i al nostre laboratori sobre vida autònoma, i què en fem. Cada senyal diu què ha canviat a 9xADN, o que encara no ha canviat res.
-
-19/12/2026
-
-### En un món nou, el Xen guanya en 30 de 30 llavors
-
-Laboratori 9xADN · moderada · Xen Lab · món sintètic v4 (llavor 20261223) · 30 llavors, 2026 · Builder · encàrrec 07 (document intern)
-
-Què hem vistAmb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).Què en traiemSi l’ADN canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada Xen únic. El món nou va confirmar el resultat sense tocar el motor.Què canvia a 9xADN
-
-Confirma
-
-- MARCA3 L’ADN surt a l’atzar i no es tria.
-
-Confirma
-
-- CTO25 Un món de validació nou, generat abans de mirar-lo.
-
-20/12/2026
-
-### Buscar el que és nou guanya a buscar l’objectiu
-
-Estudi revisat · sòlida · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
-
-Què hem vistEn problemes enganyosos, com un laberint amb atzucacs, premiar només el comportament nou arriba a la solució més sovint que premiar l’acostament a l’objectiu.Què en traiemPosar la descoberta autònoma i la serendipitat al centre té base, no només intuïció. Com aquí, el Xen mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist.Què canvia a 9xADN
-
-Confirma
-
-D10 Descoberta autònoma i serendipitat al centre.
-
-La decisió ja estava presa abans.
-
-Confirma
-
-CTO19 La novetat es mesura contra el que el Xen ja ha trobat.
-
-La decisió ja estava presa abans.
+L’últim que hem vist a la recerca o al nostre laboratori sobre vida autònoma, i què canvia a 9xADN.
 
 20/12/2026
 

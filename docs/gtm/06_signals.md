@@ -13,7 +13,7 @@ Basat en com funciona l'observatori de RosmarOps (resposta del seu advisor, 20/1
 | **Fonts** | Llista tancada a `signals/fonts.json`. Afegir-ne una és una PR | Albert signa | Quan calgui |
 | **Recollidor** | Llegeix les fonts, treu les entrades noves per identificador (com `cmd/digest`), passa el **filtre de rellevància** i escriu `signals/brut/AAAA-MM-DD.json`. Sense IA | GitHub Actions | Cada dia, 06:30 |
 | **Laboratori** | Quan es fusiona una PR que canvia un `results.json` del Xen Lab, o arriba l'informe diari del VPS, genera el senyal del resultat directament de les xifres. Sense IA | GitHub Actions | En fusionar / cada dia, 07:30 |
-| **Redacció** | Llegeix el brut de la setmana i escriu com a molt 3 senyals proposats amb els camps del senyal i l'`impacte` | Claude, tasca programada, amb el prompt a `signals/prompt.md` | Dilluns, 08:00; si falla, 14:00 |
+| **Redacció** | Llegeix el brut del dia i escriu com a molt 1 senyal extern proposat (cap si no n'hi ha cap de bo) amb els camps del senyal i l'`impacte` | Claude, tasca programada, amb el prompt a `signals/prompt.md` | Cada dia feiner, 08:00; si falla, 14:00 |
 | **Validació** | `signals/comprova.py` i l'esquema JSON validen cada senyal. El que no compleix queda **retingut** i avisa per correu | GitHub Actions | A cada PR del robot |
 | **Salut** | Fonts caigudes, dies sense brut, i una mostra del 10 % dels senyals revisada contra la font. Si l'error passa del 5 %, la redacció s'atura sola | Claude, tasca programada | Dilluns, 08:30 |
 | **Publicació** | `generar.py` fa les pàgines i les dades. Pujar a 9xadn.com espera l'OK d'Albert (fase 1) | Albert aprova | Quan Albert vulgui |
@@ -28,6 +28,8 @@ Els senyals es guarden com a JSON al repositori `qtorb/9xadn`, a `signals/`, sen
 
 ## 2. Fonts inicials (per signar a SIG1)
 
+El mapa complet, amb àrea (producte, marca, GTM, negoci, regulació), capa (pública o interna), rendiment estimat i accés, és a [07_mapa_fonts.md](07_mapa_fonts.md). SIG1 signa la **prioritat 1** d'aquell mapa; les altres entren per PR. Aquesta taula és el nucli públic:
+
 | Font | Què aporta | Com es llegeix |
 |---|---|---|
 | arXiv cs.MA (sistemes multiagent) | Agents que conviuen, memòria, autonomia | RSS oficial, un cop al dia |
@@ -37,6 +39,16 @@ Els senyals es guarden com a JSON al repositori `qtorb/9xadn`, a `signals/`, sen
 | Revista *Artificial Life* (MIT Press) | Estudis revisats de vida artificial | RSS de la revista, un cop al dia |
 | Xen Lab (`lab/graph`, `results.json` a `main`) | Els nostres resultats amb dades sintètiques | El repositori, en fusionar |
 | Diari del Xen al VPS (comptadors agregats, CTO45) | Els nostres resultats amb dades reals | La còpia diària, sense dades personals |
+
+## 2b. Cadència i volum
+
+**Ambició: un senyal al dia** (Albert, 20/12), si les fonts en donen prou. Un dia sense res bo no en té. A la portada, el bloc **«Signal of the day»** (igual en tots els idiomes) mostra l'últim senyal amb la seva data.
+
+Què sabem del volum:
+- **arXiv no anuncia res dissabte ni diumenge.** Comprovat el 20/12/2026: els quatre RSS eren buits. Les novetats arriben de dilluns a divendres al matí (hora de Barcelona). Per això la redacció corre els dies feiners.
+- Les quatre categories juntes publiquen de l'ordre de centenars d'entrades per dia feiner, gairebé totes a cs.AI. És una estimació, no una mesura: el filtre del §3 n'hauria de deixar unes poques per dia, i d'aquestes com a molt una val un senyal.
+- **Durant els 7 dies reals**, el diari del Xen dona un resultat cada dia; això sol ja omple la cadència d'aquella setmana.
+- **Comprovació:** les dues primeres setmanes, el recollidor compta quantes entrades passen el filtre cada dia i quantes acaben en senyal. Si surten menys de 3 senyals per setmana, l'Advisor proposa fonts noves (per la SIG1). Candidates: arXiv q-bio.PE (poblacions i evolució) i cs.RO (robots autònoms), la revista *Evolutionary Computation*, els *proceedings* de la conferència ALIFE i *PLOS Computational Biology*.
 
 ## 3. El filtre de rellevància, des del primer dia
 
@@ -62,9 +74,9 @@ Si un senyal proposat diu `qüestiona`, l'Advisor ho porta a Albert com a propos
 | **SIG2** | Tota la xarxa la fa el recollidor, a GitHub Actions. La redacció no navega ni obre cap web: només llegeix el brut i el repositori |
 | **SIG3** | Cada senyal cita la font primària (identificador d'arXiv, DOI o fitxer del laboratori amb el commit) i la data. Sense font verificable, no hi ha senyal |
 | **SIG4** | La solidesa segueix l'escala de quatre nivells i diu el motiu. Un preprint o un assaig mai és «sòlida». Un resultat del laboratori amb dades sintètiques mai és «sòlida» |
-| **SIG5** | Com a molt 3 senyals nous de fonts externes per setmana. Els resultats del laboratori no tenen límit |
+| **SIG5** | Com a molt 1 senyal nou de fonts externes per dia. Un dia sense res bo no té senyal: no se n'omple cap per complir. Els resultats del laboratori no tenen límit |
 | **SIG6** | Tots els resultats del laboratori es publiquen, surtin bé o malament, el dia que existeixen, generats de les xifres sense IA |
-| **SIG7** | Cada senyal té `impacte`. «Ha canviat» només el posa Albert. Si la decisió és anterior a la lectura, el senyal ho diu |
+| **SIG7** | Cada senyal té `area`, `public` (només recerca i laboratori són públics per defecte) i `impacte`. «Ha canviat» només el posa Albert. Si la decisió és anterior a la lectura, el senyal ho diu |
 | **SIG8** | No s'esborra cap senyal. Una correcció és un camp nou amb la data i el motiu, i queda al registre de canvis |
 | **SIG9** | Els senyals no diuen que un Xen sigui viu ni conscient, ni prometen el que no s'ha mesurat. Fan servir la veu de Marca |
 | **SIG10** | Un senyal que no passa `comprova.py` queda retingut i Albert rep un correu. Res retingut es publica |

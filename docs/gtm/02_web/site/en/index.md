@@ -177,45 +177,9 @@ Not only through what you rate.
 
 [See the detailed status ](https://9xadn.com/en/status/)
 
-## Signals
+## Signal of the day
 
-What we see in research and in our own lab about autonomous life, and what we do about it. Each signal says what changed at 9xADN, or that nothing has changed yet.
-
-2026-12-19
-
-### In a new world, the Xen wins in 30 of 30 seeds
-
-9xADN lab · moderate · Xen Lab · synthetic world v4 (seed 20261223) · 30 seeds, 2026 · Builder · brief 07 (internal document)
-
-What we sawWith the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit).What we take from itIf DNA changes the path this much, drawing it at random and not letting anyone pick it is what makes each Xen unique. The new world confirmed the result without touching the engine.What changes at 9xADN
-
-Confirms
-
-- MARCA3 DNA is drawn at random and never chosen.
-
-Confirms
-
-- CTO25 A new validation world, generated before looking at it.
-
-2026-12-20
-
-### Searching for novelty beats searching for the goal
-
-Peer-reviewed study · solid · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
-
-What we sawIn deceptive problems, like a maze with dead ends, rewarding only new behaviour reaches the solution more often than rewarding progress toward the goal.What we take from itPutting autonomous discovery and serendipity at the core has grounds, not just intuition. As here, the Xen measures novelty against what it has already found, not everything it has seen.What changes at 9xADN
-
-Confirms
-
-D10 Autonomous discovery and serendipity at the core.
-
-The decision had already been made.
-
-Confirms
-
-CTO19 Novelty is measured against what the Xen has already found.
-
-The decision had already been made.
+The latest thing we saw in research or in our own lab about autonomous life, and what changes at 9xADN.
 
 2026-12-20
 

@@ -177,45 +177,9 @@ No solo por lo que tú valoras.
 
 [Ver el estado detallado ](https://9xadn.com/es/estado/)
 
-## Signals
+## Signal of the day
 
-Lo que vemos en la investigación y en nuestro laboratorio sobre vida autónoma, y qué hacemos con ello. Cada señal dice qué ha cambiado en 9xADN, o que aún no ha cambiado nada.
-
-19/12/2026
-
-### En un mundo nuevo, el Xen gana en 30 de 30 semillas
-
-Laboratorio 9xADN · moderada · Xen Lab · mundo sintético v4 (semilla 20261223) · 30 semillas, 2026 · Builder · encargo 07 (documento interno)
-
-Qué hemos vistoCon el criterio nuevo fijado antes, el motor supera al azar en las 30 semillas. Dos ADN diferentes hacen caminos muy diferentes (solo comparten el 16 % de lo que visitan).Qué sacamosSi el ADN cambia tanto el camino, sortearlo y no dejar elegirlo es lo que hace único a cada Xen. El mundo nuevo confirmó el resultado sin tocar el motor.Qué cambia en 9xADN
-
-Confirma
-
-- MARCA3 El ADN sale al azar y no se elige.
-
-Confirma
-
-- CTO25 Un mundo de validación nuevo, generado antes de mirarlo.
-
-20/12/2026
-
-### Buscar lo nuevo gana a buscar el objetivo
-
-Estudio revisado · sólida · Lehman, Stanley · Evolutionary Computation 19(2), 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
-
-Qué hemos vistoEn problemas engañosos, como un laberinto con callejones sin salida, premiar solo el comportamiento nuevo llega a la solución más a menudo que premiar el acercamiento al objetivo.Qué sacamosPoner el descubrimiento autónomo y la serendipia en el centro tiene base, no solo intuición. Como aquí, el Xen mide la novedad contra lo que ya ha encontrado, no contra todo lo que ha visto.Qué cambia en 9xADN
-
-Confirma
-
-D10 Descubrimiento autónomo y serendipia en el centro.
-
-La decisión ya estaba tomada antes.
-
-Confirma
-
-CTO19 La novedad se mide contra lo que el Xen ya ha encontrado.
-
-La decisión ya estaba tomada antes.
+Lo último que hemos visto en la investigación o en nuestro laboratorio sobre vida autónoma, y qué cambia en 9xADN.
 
 20/12/2026
 
