@@ -1,4 +1,4 @@
-"""Dades de Signals (9xadn.com/ca/signals/): el que veiem sobre vida autònoma i què en fem.
+"""Dades de Signals (9xadn.com/ca/signals/): el que veiem sobre vida artificial i què en fem.
 
 Una evidència = una fitxa: què diu, com de sòlida és i quina decisió de 9xADN
 ha canviat, sosté, qüestiona o obre. Es publica també en JSON (CC BY 4.0) a
@@ -315,12 +315,12 @@ CHANGE = {
 # Textos de la pàgina
 T = {
     "ca": dict(
-        slug="signals/", nav="Signals", og_alt="9xADN: un experiment de vida autònoma. Monograma 9x i quatre trets de l’ADN d’un Xen.",
-        home_h="Signals", home_p="L’últim que hem après de la recerca o del nostre laboratori sobre vida autònoma, i què canvia a 9xADN.", home_go="Tots els senyals",
+        slug="signals/", nav="Signals", og_alt="9xADN: de camí a la vida artificial amb autonomia. Monograma 9x i quatre trets de l’ADN d’un Xen.",
+        home_h="Signals", home_p="L’últim que hem après de la recerca o del nostre laboratori sobre vida artificial, i què canvia a 9xADN.", home_go="Tots els senyals",
         title="Signals · 9xADN",
-        desc="El que veiem a la recerca i al nostre laboratori sobre vida autònoma, i què canvia a 9xADN. Cada senyal amb data i font.",
+        desc="El que veiem a la recerca i al nostre laboratori sobre vida artificial, i què canvia a 9xADN. Cada senyal amb data i font.",
         badge="Signals", h1="Signals",
-        lead="El que aprenem de la recerca i del nostre laboratori sobre vida autònoma. Cada senyal té data i font, i només hi és si canvia alguna cosa a 9xADN.",
+        lead="El que aprenem de la recerca i del nostre laboratori sobre vida artificial. Cada senyal té data i font, i només hi és si canvia alguna cosa a 9xADN.",
         updated="Actualitzat el", draft="Esborrany, pendent de revisar",
         saw="Què hem vist", take="Què aprenem", change="Què canvia a 9xADN",
         internal="document intern", after="La decisió ja estava presa abans.",
@@ -337,12 +337,12 @@ T = {
         data="Dades (JSON)",
     ),
     "es": dict(
-        slug="signals/", nav="Signals", og_alt="9xADN: un experimento de vida autónoma. Monograma 9x y cuatro rasgos del ADN de un Xen.",
-        home_h="Signals", home_p="Lo último que hemos aprendido de la investigación o de nuestro laboratorio sobre vida autónoma, y qué cambia en 9xADN.", home_go="Todas las señales",
+        slug="signals/", nav="Signals", og_alt="9xADN: de camino a la vida artificial con autonomía. Monograma 9x y cuatro rasgos del ADN de un Xen.",
+        home_h="Signals", home_p="Lo último que hemos aprendido de la investigación o de nuestro laboratorio sobre vida artificial, y qué cambia en 9xADN.", home_go="Todas las señales",
         title="Signals · 9xADN",
-        desc="Lo que vemos en la investigación y en nuestro laboratorio sobre vida autónoma, y qué cambia en 9xADN. Cada señal con fecha y fuente.",
+        desc="Lo que vemos en la investigación y en nuestro laboratorio sobre vida artificial, y qué cambia en 9xADN. Cada señal con fecha y fuente.",
         badge="Signals", h1="Signals",
-        lead="Lo que aprendemos de la investigación y de nuestro laboratorio sobre vida autónoma. Cada señal tiene fecha y fuente, y solo está si cambia algo en 9xADN.",
+        lead="Lo que aprendemos de la investigación y de nuestro laboratorio sobre vida artificial. Cada señal tiene fecha y fuente, y solo está si cambia algo en 9xADN.",
         updated="Actualizado el", draft="Borrador, pendiente de revisar",
         saw="Qué hemos visto", take="Qué aprendemos", change="Qué cambia en 9xADN",
         internal="documento interno", after="La decisión ya estaba tomada antes.",
@@ -359,12 +359,12 @@ T = {
         data="Datos (JSON)",
     ),
     "en": dict(
-        slug="signals/", nav="Signals", og_alt="9xADN: an experiment in autonomous life. The 9x monogram and four traits of a Xen’s DNA.",
-        home_h="Signals", home_p="The latest thing we learned from research or our own lab about autonomous life, and what changes at 9xADN.", home_go="All signals",
+        slug="signals/", nav="Signals", og_alt="9xADN: on the way to autonomous artificial life. The 9x monogram and four traits of a Xen’s DNA.",
+        home_h="Signals", home_p="The latest thing we learned from research or our own lab about artificial life, and what changes at 9xADN.", home_go="All signals",
         title="Signals · 9xADN",
-        desc="What we see in research and in our own lab about autonomous life, and what changes at 9xADN. Each signal dated and sourced.",
+        desc="What we see in research and in our own lab about artificial life, and what changes at 9xADN. Each signal dated and sourced.",
         badge="Signals", h1="Signals",
-        lead="What we learn from research and from our own lab about autonomous life. Each signal is dated and sourced, and is only here if it changes something at 9xADN.",
+        lead="What we learn from research and from our own lab about artificial life. Each signal is dated and sourced, and is only here if it changes something at 9xADN.",
         updated="Updated on", draft="Draft, not yet reviewed",
         saw="What we saw", take="What we learn", change="What changes at 9xADN",
         internal="internal document", after="The decision had already been made.",

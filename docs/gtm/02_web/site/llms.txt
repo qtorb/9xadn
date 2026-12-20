@@ -1,14 +1,18 @@
 # 9xADN
 
-> An experiment in autonomous life. Every Xen is a digital entity born with its own nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It explores Wikidata on its own once a day with explainable, versioned rules (no language model decides), remembers its whole path and changes with what it lives through. Private test since December 2026: no public app yet. Waiting list open.
+> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity whose judgement is a fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is not a digital pet. The main v0.1 case, in progress: a Xen that oversees the founder's real software projects read-only and brings one actionable finding a day. It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
+
+Definition: 9xADN is an experiment in artificial life (ca/es: «vida artificial»): digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. They are not fully autonomous yet; the project's own framing is «de camí a la vida artificial amb autonomia» (on the way to autonomous artificial life). Working hypothesis, not a claim: this may be what second-generation AI agents look like. It is not synthetic biology and it is not an AI chat.
+
+What is real today (see the status page, the source of truth, dated): a fixed DNA as judgement, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is](https://9xadn.com/en/index.md): autonomous life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [What a Xen is](https://9xadn.com/en/index.md): artificial life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
 - [How a Xen works inside](https://9xadn.com/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
-- [Signals](https://9xadn.com/en/signals/index.md): what we see in research and in our own lab about autonomous life, and what changes at 9xADN, dated and sourced; data at https://9xadn.com/dades/signals.json (CC BY 4.0)
+- [Signals](https://9xadn.com/en/signals/index.md): what we see in research and in our own lab about artificial life, and what changes at 9xADN, dated and sourced; data at https://9xadn.com/dades/signals.json (CC BY 4.0)
 - [What is real today](https://9xadn.com/en/status/index.md): done, in progress and planned, dated
 
 ## Other languages

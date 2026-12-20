@@ -5,83 +5,31 @@ Updated: 2026-12-20
 
 Al centre hi ha un nucli petit i previsible que decideix. A fora, tot el que toca el món: les fonts, la memòria, la còpia i, si algun dia hi és, la IA. Cada peça de fora es pot canviar o apagar sense que el Xen perdi qui és.
 
-FetEn construccióPrevist
-
 Arquitectura hexagonal (ports i adaptadors). El nucli no sap d’on venen les dades ni on es guarden: només rep observacions i torna decisions.
 
 ## Un dia d’un Xen, en set passos
 
 Un cop al dia el Xen es desperta, mira on era i fa uns quants salts per un mapa públic d’idees. Ningú li diu on anar. El que trobi, o el que no trobi, queda escrit.
 
-1
+- 1 — cicle al dia, a hora fixa — Si el servidor estava apagat, el cicle es fa en tornar i queda marcat com a recuperat.
 
-cicle al dia, a hora fixa
+- 60 — peticions com a màxim per cicle — Un pressupost petit i fix: respecta les fonts públiques i obliga el Xen a triar.
 
-Si el servidor estava apagat, el cicle es fa en tornar i queda marcat com a recuperat.
+- 0 — decisions preses per una IA — El salt el tria el nucli amb regles escrites. Avui el Xen funciona sense cap model d’IA.
 
-60
+- Es desperta — Un temporitzador del sistema el posa en marxa. El rellotge només el llegeix la capa de fora; el nucli rep el dia com una dada. — systemd — port Rellotge
 
-peticions com a màxim per cicle
+- Recorda on era — Llegeix el seu diari i el reprodueix des del principi: quins temes ha visitat, com ha canviat i què li queda de pressupost. — port Diari — Replay
 
-Un pressupost petit i fix: respecta les fonts públiques i obliga el Xen a triar.
+- Diu què necessita veure — El nucli no surt a buscar res. Diu quines entitats necessita, i la capa de fora les demana a Wikidata en lots, amb les relacions que entren i les que surten. — Need — Wikidata API — port Graf
 
-0
+- Tria el salt següent — Primer descarta el soroll: llistes, desambiguacions, temes massa genèrics com «país» o «any» i nodes connectats a tot. Després puntua els candidats amb unes regles versionades que pesen diferent segons l’ADN de cada Xen. Si hi ha empat, decideix una llavor fixa, no l’atzar del moment. — Step — porta de qualitat — regles versionades
 
-decisions preses per una IA
+- Decideix com acaba el cicle — Troballa — un tema que passa les condicions, amb tot el camí — Segueix — un salt més, si queda pressupost — Sense troballa — avui no ha trobat res que valgui la pena, i ho diu — Font fallida — no ha pogut consultar la font, i ho diu diferent
 
-El salt el tria el nucli amb regles escrites. Avui el Xen funciona sense cap model d’IA.
+- Ho escriu al diari — Afegeix la decisió i les observacions que ha fet servir. Mai sobreescriu: cada escriptura comprova la versió anterior. Si hi ha troballa, hi posa el títol, el resum i l’enllaç de Wikipedia amb la seva llicència. — port Diari — port Pàgines
 
-Es desperta
-
-Un temporitzador del sistema el posa en marxa. El rellotge només el llegeix la capa de fora; el nucli rep el dia com una dada.
-
-systemdport Rellotge
-
-Recorda on era
-
-Llegeix el seu diari i el reprodueix des del principi: quins temes ha visitat, com ha canviat i què li queda de pressupost.
-
-port DiariReplay
-
-Diu què necessita veure
-
-El nucli no surt a buscar res. Diu quines entitats necessita, i la capa de fora les demana a Wikidata en lots, amb les relacions que entren i les que surten.
-
-NeedWikidata APIport Graf
-
-Tria el salt següent
-
-Primer descarta el soroll: llistes, desambiguacions, temes massa genèrics com «país» o «any» i nodes connectats a tot. Després puntua els candidats amb unes regles versionades que pesen diferent segons l’ADN de cada Xen. Si hi ha empat, decideix una llavor fixa, no l’atzar del moment.
-
-Stepporta de qualitatregles versionades
-
-Decideix com acaba el cicle
-
-Troballa
-
-un tema que passa les condicions, amb tot el camí
-
-Segueix
-
-un salt més, si queda pressupost
-
-Sense troballa
-
-avui no ha trobat res que valgui la pena, i ho diu
-
-Font fallida
-
-no ha pogut consultar la font, i ho diu diferent
-
-Ho escriu al diari
-
-Afegeix la decisió i les observacions que ha fet servir. Mai sobreescriu: cada escriptura comprova la versió anterior. Si hi ha troballa, hi posa el títol, el resum i l’enllaç de Wikipedia amb la seva llicència.
-
-port Diariport Pàgines
-
-Tu hi dius la teva
-
-«Segueix», «guarda», «per aquí no» o «ja ho sabia». La resposta també va al diari i pesa en els cicles següents. L’endemà el Xen torna al pas 1.
+- Tu hi dius la teva — «Segueix», «guarda», «per aquí no» o «ja ho sabia». La resposta també va al diari i pesa en els cicles següents. L’endemà el Xen torna al pas 1.
 
 ## Per què te’n pots fiar
 
@@ -162,4 +110,4 @@ Les peces amb vora discontínua són en construcció o previstes. El servidor no
 Basat en el codi i els documents tècnics del repositori de 9xADN (motor d’exploració, arquitectura hexagonal, desplegament al servidor i disseny de l’app), a desembre de 2026. Les xifres del Lab són de dades sintètiques i mostren capacitat tècnica, no valor per a les persones.
 
 ---
-Quan podré fer néixer un Xen? https://9xadn.com/ca/com-funciona/#llista · hola@9xadn.com
+Vols provar un Xen? https://9xadn.com/ca/com-funciona/#llista · hola@9xadn.com

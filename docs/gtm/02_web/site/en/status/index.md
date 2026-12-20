@@ -7,67 +7,41 @@ We’d rather say it plainly. The core is built and tested on a test graph; the 
 
 Updated on 2026-12-20
 
-## Done 6
+## Done (6)
 
-Exploration core
+- Exploration core — Quality gate, honest silence, source failure and replay, with tests
 
-Quality gate, honest silence, source failure and replay, with tests
+- Persistent journal — It can stop and resume and the journal stays identical
 
-Persistent journal
+- Graph lab — Engine vs chance over 30 seeds, on synthetic data
 
-It can stop and resume and the journal stays identical
+- Local app — PWA with the core in WebAssembly and encrypted backup
 
-Graph lab
+- Architecture rule — A test that stops the core from touching the world
 
-Engine vs chance over 30 seeds, on synthetic data
+- Test server — EU VPS ready: key-only SSH, firewall and daily backup
 
-Local app
+## In progress (4)
 
-PWA with the core in WebAssembly and encrypted backup
+- Own experience — The Xen adjusts how it explores based on what it lives through, within the limits of its DNA
 
-Architecture rule
+- Live Wikidata and Wikipedia — Recording every observation
 
-A test that stops the core from touching the world
+- Daily cycle on the server — Starts the 7-real-days counter
 
-Test server
+- .9x backup v2 — The same backup opens the same way on the server and in the browser
 
-EU VPS ready: key-only SSH, firewall and daily backup
+## Planned (3)
 
-## In progress 4
+- AI that drafts — Optional and swappable, never decides
 
-Own experience
+- Powers as packs — Watching a topic and meeting other Xens, under study
 
-The Xen adjusts how it explores based on what it lives through, within the limits of its DNA
-
-Live Wikidata and Wikipedia
-
-Recording every observation
-
-Daily cycle on the server
-
-Starts the 7-real-days counter
-
-.9x backup v2
-
-The same backup opens the same way on the server and in the browser
-
-## Planned 3
-
-AI that drafts
-
-Optional and swappable, never decides
-
-Powers as packs
-
-Watching a topic, meeting other Xens and offspring, under study
-
-Accounts with 2FA
-
-Password and memory recovery from day one
+- Accounts with 2FA — Password and memory recovery from day one
 
 ## What a Xen doesn’t do
 
-- It doesn’t install or copy itself onto other machines. Offspring is only considered inside your device and with your permission.
+- It doesn’t install or copy itself onto other machines.
 
 - It doesn’t run anything it reads. It only stores data.
 
@@ -77,41 +51,25 @@ Password and memory recovery from day one
 
 ### Already works
 
-Born with unique DNA
+- Has its own judgement — Nine DNA traits that weigh on every decision.
 
-Nine traits that shape its character.
+- Explores with rules that explain themselves — No AI. For now, on test data.
 
-Explores with rules that explain themselves
+- Every step is written down — Its journal can be replayed and checked.
 
-No AI. For now, on test data.
-
-Every step is written down
-
-Its journal can be replayed and checked.
-
-It’s yours
-
-You take your Xen and its memory with you in an encrypted copy.
+- The memory is yours — You can take your Xen and its memory with you in an encrypted copy.
 
 ### What we want to find out with you
 
-That it lives on its own, day after day
+- That it works on its own, day after day — Without you telling it anything.
 
-Without you telling it anything.
+- That it learns from its own experience — Not only from what you rate.
 
-That it evolves through its own experience
+- That it oversees real projects — Read-only, with one actionable finding a day.
 
-Not only through what you rate.
-
-That it has offspring
-
-New Xens that inherit its DNA, with small mutations.
-
-That it relates to other Xens
-
-Sociability is there, but still asleep.
+- That it relates to other Xens — Still an idea under study.
 
 [How a Xen works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/status/#llista · hola@9xadn.com
+Want to try a Xen? https://9xadn.com/en/status/#llista · hola@9xadn.com

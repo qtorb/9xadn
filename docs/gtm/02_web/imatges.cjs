@@ -7,9 +7,9 @@ const path = require('path'), fs = require('fs');
 const OUT = process.argv[2];
 const FONT = 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirname, 'fonts', 'inter-tight.woff2')).toString('base64');
 const T = {
-  ca: ['Un experiment de vida autònoma.', 'Cada Xen neix amb un ADN propi, explora el món sol i canvia amb el que viu.', 'Curiositat', 'Persistència', 'Prudència', 'Plasticitat'],
-  es: ['Un experimento de vida autónoma.', 'Cada Xen nace con un ADN propio, explora el mundo solo y cambia con lo que vive.', 'Curiosidad', 'Persistencia', 'Prudencia', 'Plasticidad'],
-  en: ['An experiment in autonomous life.', 'Every Xen is born with its own DNA, explores the world on its own and changes with what it lives.', 'Curiosity', 'Persistence', 'Prudence', 'Plasticity'],
+  ca: ['De camí a la vida artificial amb autonomia.', 'Pren la iniciativa, recorda el que ha vist i cada dia porta una troballa.', 'Curiositat', 'Persistència', 'Prudència', 'Plasticitat'],
+  es: ['De camino a la vida artificial con autonomía.', 'Toma la iniciativa, recuerda lo que ha visto y cada día trae un hallazgo.', 'Curiosidad', 'Persistencia', 'Prudencia', 'Plasticidad'],
+  en: ['On the way to autonomous artificial life.', 'It takes the initiative, remembers what it has seen and brings a finding every day.', 'Curiosity', 'Persistence', 'Prudence', 'Plasticity'],
 };
 const base = `@font-face{font-family:IT;src:url(${FONT}) format("woff2");font-weight:100 900}
 *{margin:0;box-sizing:border-box}body{font-family:IT,sans-serif;font-feature-settings:"ss01"}

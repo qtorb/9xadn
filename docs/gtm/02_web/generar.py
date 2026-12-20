@@ -38,8 +38,10 @@ PH = {"ca": "nom@exemple.com", "es": "nombre@ejemplo.com", "en": "name@example.c
 OGLOC = {"ca": "ca_ES", "es": "es_ES", "en": "en_GB"}
 def url(p, l): return f"{BASE}/{l}/{SLUG[p][l]}"
 def path(p, l): return f"/{l}/{SLUG[p][l]}"
-def xdef(p): return url(p, "en")
+# x-default: l'arrel (selector d'idioma) per a la portada; l'anglès per a la resta.
+def xdef(p): return BASE + "/" if p == "home" else url(p, "en")
 E = html.escape
+TERM = {"ca": "vida artificial amb autonomia", "es": "vida artificial con autonomía", "en": "autonomous artificial life"}
 
 FOUNDER = {"@type": "Person", "@id": BASE + "/#albert", "name": "Albert Garcia Pujadas", "url": "https://www.qtorb.com/",
            "sameAs": ["https://www.qtorb.com/", "https://x.com/qtorb", "https://www.linkedin.com/in/albertgpujadas/"]}
@@ -100,6 +102,8 @@ code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:an
 .gen .v{font-size:14px;font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
 .gen small{grid-column:1/-1;margin-top:-6px;font-size:14px;opacity:.8}
 .gnote{font-size:13px;opacity:.75;margin-top:14px}
+.defn{font-size:15px;line-height:1.5;max-width:36em;margin:14px 0 4px;opacity:.85}
+.langs{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.langs p{flex:1 1 16em;font-size:15px;line-height:1.5}.langs .go{margin-bottom:14px}
 @keyframes g{from{transform:scaleX(0)}}
 @media(max-width:420px){.gen li{grid-template-columns:7.4em minmax(0,1fr) 2em}.gen b{font-size:15px}}
 /* xat vs Xen */
@@ -467,18 +471,26 @@ def home(l):
     tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"][:2])
     trust = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["tr"], ["src", "pause", "rules", "own"]))
     trail = "".join(f"<li>{E(x)}</li>" for x in c["path"])
+    case = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["case_pts"], ["watch", "explore", "src"]))
     btns = "".join(f"<span>{E(x)}</span>" for x in c["ph_btns"])
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("home", l, c["badge"])}
 <div class="hgrid" id="c"><div>
 <h1>{E(c["h1"])}</h1>
 <p class="lead">{E(c["lead"])}</p>
+<p class="defn">{E(c["defn"])}</p>
 <a class="go" href="#llista">{E(c["go"])} {ARROW}</a>
 </div><div>
 <ol class="gen" aria-label="{E(c["dna_label"])}">{dna}</ol>
 <p class="gnote">{E(c["dna_note"])}</p>
 </div></div></div></header>
 <main>
+<section class="band"><div class="wrap">
+<h2>{E(c["case_h"])}</h2>
+<p class="lead" style="margin-top:16px">{E(c["case_p"])}</p>
+<div class="trust">{case}</div>
+<p class="gnote">{E(c["case_note"])}</p>
+</div></section>
 <section class="band vs"><div class="wrap">
 <h2>{E(c["vs_h"])}</h2>
 <div class="vrow vhead" aria-hidden="true"><span>{E(c["vs_a"])}</span><span></span><span>{E(c["vs_b"])}</span></div>
@@ -518,7 +530,8 @@ def home(l):
 </div></section>
 {form_band(l)}
 </main>'''
-    return shell("home", l, c["home_title"], c["home_desc"], body, ld_page("home", l, c["home_title"], c["home_desc"]))
+    term = {"@type": "DefinedTerm", "@id": url("home", l) + "#vida-artificial", "name": TERM[l], "description": c["defn"], "inLanguage": l, "about": ALIFE}
+    return shell("home", l, c["home_title"], c["home_desc"], body, ld_page("home", l, c["home_title"], c["home_desc"], [term]))
 
 def chips(lst):
     return "".join(f'<span class="chip d">{E(x[1:])}</span>' if x.startswith("~") else f'<span class="chip">{E(x)}</span>' for x in lst)
@@ -681,28 +694,56 @@ def obs_json():
 
 # ---- Markdown bessó (per a cercadors d'IA) ----
 class MD(HTMLParser):
+    """HTML -> Markdown net. Cada element d'una llista, fila de comparació o xifra
+    surt en una sola línia (nom: valor · explicació), no en trossos solts."""
     BLOCK = {"p", "li", "h1", "h2", "h3", "div", "figcaption", "small", "section", "header", "footer", "ol", "ul", "b"}
+    SKIPC = {"vrow vhead", "skip", "top", "btns", "key", "bar"}
     def __init__(self):
-        super().__init__(); self.out = []; self.skip = 0; self.href = None; self.buf = ""
+        super().__init__(); self.out = []; self.skip = 0; self.stk = []; self.href = None; self.buf = ""
+        self.join = None; self.jdepth = 0; self.parents = []
     def flush(self, pre=""):
         t = re.sub(r"\s+", " ", self.buf).strip()
         if t: self.out.append(pre + t)
         self.buf = ""
+    def sep(self):
+        if self.buf.strip() and not self.buf.rstrip().endswith(("—", ":", "[")): self.buf = self.buf.rstrip() + " — "
     def handle_starttag(self, tag, a):
-        a = dict(a)
-        if tag in ("script", "style", "svg", "nav", "form") or "aria-hidden" in a or a.get("class") in ("vrow vhead", "skip", "top", "btns"): self.skip += 1; self.stk = getattr(self, "stk", []) + [tag]; return
-        if self.skip: self.stk.append(tag); return
-        if tag in ("h1", "h2", "h3", "li", "p", "b", "small", "figcaption", "div"): self.flush()
-        if tag == "a": self.href = a.get("href"); self.buf += "["
-        if tag == "br": self.buf += " "
-    def handle_endtag(self, tag):
-        if self.skip:
-            self.stk.pop()
-            if not self.stk: self.skip = 0
+        a = dict(a); cls = a.get("class") or ""
+        if tag in ("br", "img", "input", "hr", "wbr", "meta", "link", "source"):
+            if tag == "br" and not self.skip: self.buf += " "
             return
+        # Una llista amb aria-label (p. ex. l'ADN d'exemple) diu què és abans dels elements
+        if self.skip or tag in ("script", "style", "svg", "nav", "form") or "aria-hidden" in a or cls in self.SKIPC:
+            self.skip += 1; self.stk.append(tag); return
+        parent = self.parents[-1] if self.parents else ("", "")
+        self.parents.append((tag, cls))
+        if self.join:
+            self.jdepth += 1
+            if tag in self.BLOCK or tag == "span": self.sep()
+        elif tag == "li" or cls == "vrow" or parent[1] == "facts":
+            self.flush(); self.join = tag; self.jdepth = 0
+        elif tag in ("h1", "h2", "h3", "p", "b", "small", "figcaption", "div"):
+            self.flush()
+        if tag in ("ol", "ul") and a.get("aria-label"):
+            self.flush(); self.out.append(a["aria-label"] + ":")
+        if tag == "a": self.href = a.get("href"); self.buf += "["
+    def handle_endtag(self, tag):
+        if tag in ("br", "img", "input", "hr", "wbr", "meta", "link", "source"): return
+        if self.skip:
+            self.stk.pop(); self.skip -= 1
+            return
+        if self.parents: self.parents.pop()
         if tag == "a":
             h = self.href or ""; h = BASE + h if h.startswith("/") else h
             self.buf += f"]({h})"; self.href = None
+        if self.join:
+            if self.jdepth == 0 and tag == self.join:
+                self.buf = self.buf.rstrip().rstrip("—").rstrip()
+                self.flush("- "); self.join = None
+            else:
+                self.jdepth -= 1
+                if tag in ("b", "strong"): self.sep()
+            return
         pre = {"h1": "# ", "h2": "## ", "h3": "### ", "li": "- "}.get(tag, "")
         if tag in self.BLOCK: self.flush(pre)
     def handle_data(self, d):
@@ -716,10 +757,11 @@ def to_md(page_html, p, l):
     x = MD(); x.feed(src); x.flush()
     lines = []
     for ln in x.out:
+        ln = re.sub(r"^(## .+?) (\d+)$", r"\1 (\2)", ln)
         if lines and lines[-1] == ln: continue
         lines.append(ln)
     head = f"Canonical: {url(p, l)}\nUpdated: {DATE}\n\n"
-    tail = f"\n\n---\n{FORM[l]['f_h']} {BASE}{path(p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
+    tail = f"\n\n---\n{C[l]['cta_h']} {BASE}{path(p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
     return head + "\n\n".join(lines) + tail
 
 # ---- escriptura ----
@@ -750,6 +792,8 @@ sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitem
 for p, l in sitemap:
     alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url(p, x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{xdef(p)}"/>'
     sm.append(f"<url><loc>{url(p, l)}</loc><lastmod>{DATE}</lastmod>{alts}</url>")
+r_alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url("home", x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}/"/>'
+sm.insert(2, f"<url><loc>{BASE}/</loc><lastmod>{DATE}</lastmod>{r_alts}</url>")
 sm.append("</urlset>")
 open(os.path.join(OUT, "sitemap.xml"), "w").write("\n".join(sm) + "\n")
 
@@ -758,10 +802,35 @@ for _old in ("observatori.json",):
     if os.path.exists(os.path.join(OUT, "dades", _old)): os.remove(os.path.join(OUT, "dades", _old))
 open(os.path.join(OUT, "dades", "signals.json"), "w").write(json.dumps(obs_json(), ensure_ascii=False, indent=1) + "\n")
 
-# Arrel: la portada en català (sense JS) i, amb JS, l'idioma del navegador.
-ca = open(os.path.join(OUT, "ca", "index.html")).read()
-ca = ca.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>' + ROOT_JS + "</script>", 1)
-open(os.path.join(OUT, "index.html"), "w").write(ca)
+# Arrel: selector d'idioma (x-default de la portada). Amb JS, va a l'idioma del navegador;
+# sense JS (i per als cercadors que no l'executen), tria entre ca/es/en. Canonical a si mateixa:
+# no és una còpia de /ca/, i així no contradiu la redirecció.
+ralts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url("home", x)}">' for x in LANGS) + f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
+rlangs = "".join(f'<p lang="{x}"><a class="go" href="/{x}/" hreflang="{x}">{E(C[x]["name"])} {ARROW}</a><br>{E(C[x]["h1"])} {E(C[x]["defn"])}</p>' for x in LANGS)
+rld = {"@context": "https://schema.org", "@graph": [FOUNDER, ORG, SITE, {"@type": "WebPage", "@id": BASE + "/", "url": BASE + "/", "name": "9xADN", "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": DATE}]}
+open(os.path.join(OUT, "index.html"), "w").write(f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>{ROOT_JS}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>9xADN · Vida artificial · Artificial life</title>
+<meta name="description" content="{E(C["en"]["home_desc"])}">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<link rel="canonical" href="{BASE}/">
+{ralts}
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="9xADN"><meta property="og:title" content="9xADN"><meta property="og:url" content="{BASE}/">
+<meta property="og:description" content="{E(C["en"]["home_desc"])}">
+<meta property="og:image" content="{BASE}/og/en.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}/og/en.png">
+<link rel="stylesheet" href="/estil.css?v={CSSV}">
+<script type="application/ld+json">{json.dumps(rld, ensure_ascii=False, separators=(",", ":"))}</script>
+</head>
+<body><main class="hero band" style="min-height:100vh"><div class="wrap"><div class="top"><a class="brand" href="/" aria-label="9xADN">{MONO}<span>9xADN</span></a></div>
+<h1 style="margin-top:32px">9xADN</h1>
+<div class="langs">{rlangs}</div></div></main></body></html>
+''')
 
 # 404
 c = C["ca"]
@@ -779,15 +848,19 @@ open(os.path.join(OUT, "404.html"), "w").write(f'''<!doctype html>
 # llms.txt
 open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
 
-> An experiment in autonomous life. Every Xen is a digital entity born with its own nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It explores Wikidata on its own once a day with explainable, versioned rules (no language model decides), remembers its whole path and changes with what it lives through. Private test since December 2026: no public app yet. Waiting list open.
+> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity whose judgement is a fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is not a digital pet. The main v0.1 case, in progress: a Xen that oversees the founder's real software projects read-only and brings one actionable finding a day. It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
+
+Definition: 9xADN is an experiment in artificial life (ca/es: «vida artificial»): digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. They are not fully autonomous yet; the project's own framing is «de camí a la vida artificial amb autonomia» (on the way to autonomous artificial life). Working hypothesis, not a claim: this may be what second-generation AI agents look like. It is not synthetic biology and it is not an AI chat.
+
+What is real today (see the status page, the source of truth, dated): a fixed DNA as judgement, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is]({BASE}/en/index.md): autonomous life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [What a Xen is]({BASE}/en/index.md): artificial life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
 - [How a Xen works inside]({BASE}/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
-- [Signals]({BASE}/en/signals/index.md): what we see in research and in our own lab about autonomous life, and what changes at 9xADN, dated and sourced; data at {BASE}/dades/signals.json (CC BY 4.0)
+- [Signals]({BASE}/en/signals/index.md): what we see in research and in our own lab about artificial life, and what changes at 9xADN, dated and sourced; data at {BASE}/dades/signals.json (CC BY 4.0)
 - [What is real today]({BASE}/en/status/index.md): done, in progress and planned, dated
 
 ## Other languages

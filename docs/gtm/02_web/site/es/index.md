@@ -1,99 +1,67 @@
 Canonical: https://9xadn.com/es/
 Updated: 2026-12-20
 
-# Un experimento de vida autónoma.
+# De camino a la vida artificial con autonomía.
 
-Cada Xen nace con un ADN propio de nueve rasgos. Vive por su cuenta, explora el mundo y cambia con lo que le pasa. Con el tiempo, no se parece a ningún otro.
+Un Xen toma la iniciativa, recuerda lo que ha visto y cambia con lo que le respondes. No espera a que le pidas nada: cada día vuelve con un hallazgo.
 
-[Quiero mi Xen ](#llista)
+9xADN es un experimento de vida artificial: entidades digitales, los Xens, que toman la iniciativa, guardan memoria de su camino y cambian con lo que viven, con un criterio (el ADN) que nunca cambia. No es una mascota digital: exploramos la vida artificial en dirección a su autonomía, y aún no hemos llegado. Nuestra hipótesis es que quizá así serán los agentes de IA de segunda generación. No es biología sintética ni un chat de IA.
 
-Curiosidad
+[Apúntame a la lista ](#llista)
 
-82
+Perfil de ejemplo: los nueve rasgos del ADN de un Xen, de 0 a 100, que pesan en cada decisión:
 
-Busca lo nuevo y no se repite.
+- Curiosidad — 82 — Busca lo nuevo y no se repite.
 
-Prudencia
+- Prudencia — 41 — Evita lo genérico y elige bien sus hallazgos.
 
-41
+- Persistencia — 67 — Sigue una rama antes de cambiar.
 
-Evita lo genérico y elige bien sus hallazgos.
+- Plasticidad — 58 — Lo rápido que cambia por lo que vive.
 
-Persistencia
+- Sociabilidad — 30 — Aún duerme. Despertará con otros Xens.
 
-67
+- Especialización — 36 — Cuánto se aleja de tu tema.
 
-Sigue una rama antes de cambiar.
+- Conservación — 71 — Cuánto tiempo recuerda antes de olvidar.
 
-Plasticidad
+- Eficiencia — 49 — Cuántos pasos da cada día.
 
-58
+- Autonomía — 63 — Cuántas veces deshace el camino y prueba otro.
 
-Lo rápido que cambia por lo que vive.
+Perfil de ejemplo. El ADN es el criterio del Xen y no cambia; lo que cambia es lo que aprende.
 
-Sociabilidad
+## El caso de la v0.1: supervisar proyectos reales
 
-30
+El primer Xen real trabajará para Albert Garcia Pujadas, el fundador, sobre sus proyectos de software en producción. Los lee, no los toca. Cada día debe volver con un hallazgo que se pueda usar.
 
-Aún duerme. Despertará con otros Xens.
+### Solo lectura
 
-Especialización
+No escribe, no ejecuta y no cambia nada de los proyectos. Quien decide es la persona.
 
-36
+### Un hallazgo accionable al día
 
-Cuánto se aleja de tu tema.
+O nada, si no hay ninguno que valga la pena. El silencio también queda escrito.
 
-Conservación
+### Con el camino entero
 
-71
+Cada hallazgo dice de dónde sale y por qué, y se puede comprobar.
 
-Cuánto tiempo recuerda antes de olvidar.
-
-Eficiencia
-
-49
-
-Cuántos pasos da cada día.
-
-Autonomía
-
-63
-
-Cuántas veces deshace el camino y prueba otro.
-
-ADN de ejemplo. Cada Xen nace con el suyo.
+En construcción. La página de estado dice qué funciona ya y qué no.
 
 ## Lo que no hace ningún chat ni ningún agente
 
-Espera a que le pidas algo
+- Espera a que le pidas algo — Toma la iniciativa — Decide por dónde ir, dentro de los límites que tú pones.
 
-Toma la iniciativa
+- Cada conversación empieza de cero — Recuerda todo el camino — Cada salto se suma a un recorrido que crece semana tras semana.
 
-Decide por dónde ir, dentro de los límites que tú pones.
+- Es igual para todos — Evoluciona con lo que vive — Lo que guardas y lo que descartas cambia su criterio. El tuyo y el de otra persona se alejan.
 
-Cada conversación empieza de cero
-
-Recuerda todo el camino
-
-Cada salto se suma a un recorrido que crece semana tras semana.
-
-Es igual para todos
-
-Evoluciona con lo que vive
-
-Lo que guardas y lo que descartas cambia su criterio. El tuyo y el de otra persona se alejan.
-
-Depende de un modelo que no es tuyo
-
-Es tuyo, con IA o sin ella
-
-Funciona sin IA. El Xen y su memoria te los puedes llevar.
+- Depende de un modelo que no es tuyo — Es tuyo, con IA o sin ella — Funciona sin IA. El Xen y su memoria te los puedes llevar.
 
 ## Primer poder: explorar
 
 Le das un tema una vez. Él salta de idea en idea según su ADN y vuelve con un hallazgo y el camino entero. Un Xen prudente y uno atrevido nunca harían el mismo camino.
-
-9xTu Xen · hace 2 h
 
 Hallazgo · paso 12 de 12
 
@@ -127,71 +95,41 @@ Salta de idea en idea y vuelve con hallazgos.
 
 En estudio
 
-Vigilar
+- Vigilar — Vuelve a sus hallazgos y te avisa cuando cambian.
 
-- Vuelve a sus hallazgos y te avisa cuando cambian.
-
-Conocer a otros Xens
-
-- Despierta la sociabilidad e intercambia caminos.
-
-Tener descendencia
-
-- Nacen Xens nuevos que heredan su ADN.
+- Conocer a otros Xens — Intercambia caminos con otros Xens.
 
 Los poderes en estudio son ideas que estamos diseñando, no promesas.
 
-## Dos Xens, dos vidas
+## Dos Xens, dos criterios
 
-Dos Xens salen del mismo tema y acaban en lugares muy distintos. Cada uno aprende de lo que su persona guarda y deja pasar. Semana tras semana, el tuyo dibuja un recorrido que ningún otro ha hecho. Eso es lo que queremos comprobar contigo.
+Dos Xens salen del mismo tema y acaban en lugares muy distintos. Cada uno aprende de lo que su persona guarda y deja pasar. Semana tras semana, el tuyo dibuja un recorrido que ningún otro ha hecho. Eso es lo que queremos comprobar.
 
 ## Qué ya es real y qué estamos probando
 
 ### Ya funciona
 
-Nace con un ADN único
+- Tiene un criterio propio — Nueve rasgos de ADN que pesan en cada decisión.
 
-Nueve rasgos que marcan su carácter.
+- Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
 
-Explora con reglas que se explican
+- Cada paso queda escrito — Su diario se puede volver a reproducir y comprobar.
 
-Sin IA. Por ahora, sobre datos de prueba.
-
-Cada paso queda escrito
-
-Su diario se puede reproducir y comprobar.
-
-Es tuyo
-
-El Xen y su memoria te los llevas en una copia cifrada.
+- La memoria es tuya — El Xen y su memoria te los llevas en una copia cifrada.
 
 ### Lo que queremos descubrir contigo
 
-Que viva solo, día tras día
+- Que trabaje solo, día tras día — Sin que le digas nada.
 
-Sin que le digas nada.
-
-Que evolucione por su experiencia
-
-No solo por lo que tú valoras.
+- Que aprenda de su experiencia — No solo de lo que tú valoras.
 
 [Ver el estado detallado ](https://9xadn.com/es/estado/)
 
 ## Signal of the day
 
-Lo último que hemos aprendido de la investigación o de nuestro laboratorio sobre vida autónoma, y qué cambia en 9xADN.
+Lo último que hemos aprendido de la investigación o de nuestro laboratorio sobre vida artificial, y qué cambia en 9xADN.
 
-20/12/2026
-
-### La experiencia propia funciona, pero depende del mundo
-
-Laboratorio 9xADN · débil · Xen Lab · prueba de gemelos · mundos v4 y twins-v2, 2026 · Builder · encargo 08 (documento interno)
-
-Qué hemos vistoDos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).Qué aprendemosLa evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el Xen «evoluciona».Qué cambia en 9xADN
-
-Lo pone en duda
-
-- CTO12 Evolución propia: el Xen ajusta cómo explora según lo que vive.
+- 20/12/2026 — La experiencia propia funciona, pero depende del mundo — Laboratorio 9xADN · débil · Xen Lab · prueba de gemelos · mundos v4 y twins-v2, 2026 · Builder · encargo 08 (documento interno) Qué hemos vistoDos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).Qué aprendemosLa evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el Xen «evoluciona».Qué cambia en 9xADN — Lo pone en duda — CTO12 Evolución propia: el Xen ajusta cómo explora según lo que vive.
 
 [Todas las señales ](https://9xadn.com/es/signals/)
 
@@ -216,4 +154,4 @@ El Xen y todo lo que recuerda te los puedes llevar.
 [Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/#llista · hola@9xadn.com
+¿Quieres probar un Xen? https://9xadn.com/es/#llista · hola@9xadn.com
