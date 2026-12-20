@@ -38,7 +38,7 @@ jobs:
           tar -xzf gitleaks.tgz -C bin gitleaks
           tar -xzf syft.tgz -C bin syft
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
-          go build -o bin/xen-gate "$GITHUB_WORKSPACE/cmd/xen-gate"
+          (cd "$GITHUB_WORKSPACE" && go build -o "$RUNNER_TEMP/bin/xen-gate" ./cmd/xen-gate)
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Go vulnerabilities (any the code calls fails)
         run: |
