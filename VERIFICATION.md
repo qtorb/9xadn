@@ -290,3 +290,16 @@ El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs
 
 - passed · `xen-run crea` fa el que feia `neix`, i `neix` continua funcionant com a àlies ocult (`TestCrea`, `TestCreaOptions`).
 - passed · Ni la sortida de `crea`, ni `show`, ni `show --experiencia`, ni l'ajuda parlen de néixer, de rituals, de mascotes ni de «laboratori» (`TestCrea`). El diari no canvia: els vectors CTO13 i `TestBirthRequired` continuen passant.
+
+## v0.1 · E13 · port `Font` i adaptador `github` (CTO51) · Linux x86_64, Go 1.26.12 · transport FALS, dades SINTÈTIQUES
+
+El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs.md) (BUILDER134–142). Cap petició real a GitHub.
+
+- passed · Només `GET`: amb `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, `TRACE`, `CONNECT`, `get` o `PROPFIND`, la petició falla abans d'arribar al transport, tant si passa pel *guard* com pel client. El client només té els mètodes `Check`, `Get`, `String` i `GoString` (`TestOnlyGET`).
+- passed · Només `https://api.github.com`, sense port ni usuari (`TestOnlyHost`). No es segueix cap redirecció, tampoc dins del mateix host (`TestNoRedirect`).
+- passed · Llista blanca de rutes, repos i paràmetres: es rebutgen `contents`, `secrets`, `hooks`, `/user`, un repo de fora de la llista, `..`, un `//`, paràmetres que no són a la llista i valors amb espais o `&` (`TestRoutes`).
+- passed · El token només va a `Authorization`. No surt en errors (un 500 amb el token al cos, una resposta massa gran), ni a `%v`, `%+v` o `%#v`, ni en una gravació. Es rebutja un token amb salt de línia, espais, control o més de 255 caràcters (`TestTokenNeverShown`). Es llegeix de la credencial de `systemd` (`TestTokenFromCredentials`).
+- passed · `ETag` i 304 (`TestETag`). Pàgines amb `page=N`, sense seguir mai la URL de `Link`, i amb un màxim de pàgines (`TestPages`). Quan cal esperar per límit de peticions, no s'envia res fins a l'hora indicada (`TestRateLimit`).
+- passed · Gravar i tornar a servir dona les mateixes respostes i els mateixos errors, sense xarxa. Una petició que no és a la gravació dona `ErrNotRecorded` (`TestRecordAndServe`, `TestRecorder`). Lectura estricta de la gravació (`TestLoadStrict`).
+- passed · `TestArchitecture`: `font` és pur, i només `adapter/github`, `adapter/wikidata` i `cmd/xen-record` importen `net`.
+- not_run · Una lectura real d'`api.github.com` amb el token d'Albert: es fa al F2, amb la guia.

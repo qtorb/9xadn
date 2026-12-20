@@ -62,7 +62,7 @@ func forbidden(p string) bool {
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -72,13 +72,14 @@ func TestArchitecture(t *testing.T) {
 			own, internal := project(p)
 			switch {
 			// 1. The domain imports only the standard library, and no I/O, clock or network.
-			case dir == "explore" && (internal || forbidden(p) || strings.Contains(strings.Split(p, "/")[0], ".")):
-				t.Errorf("explore imports %s", p)
+			// font, the port of the sources (E13), is pure in the same way.
+			case (dir == "explore" || dir == "font") && (internal || forbidden(p) || strings.Contains(strings.Split(p, "/")[0], ".")):
+				t.Errorf("%s imports %s", dir, p)
 			// 2. app imports explore and, to read a Life v1 in CrearXen, core (rule 5).
 			case dir == "app" && internal && own != "explore" && own != "core":
 				t.Errorf("app imports %s", p)
-			// 3. An adapter imports explore, never app or another adapter (record may wrap via the interface).
-			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore":
+			// 3. An adapter imports the ports (explore, font), never app or another adapter (record may wrap via the interface).
+			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore" && own != "font":
 				t.Errorf("%s imports %s", dir, p)
 			// 5. core (Life v1) knows nothing of the project.
 			case dir == "core" && internal:
@@ -124,12 +125,13 @@ func TestArchitecture(t *testing.T) {
 			}
 		}
 	}
-	// The network is imported only by adapter/wikidata and by cmd/xen-record,
-	// the one command that records (encàrrec 09, CTO2): no other project
-	// package imports net or net/…, cmd/xen-run included.
+	// The network is imported only by adapter/wikidata, by cmd/xen-record, the
+	// one command that records (encàrrec 09, CTO2), and by adapter/github, read
+	// only (E13, CTO51): no other project package imports net or net/…,
+	// cmd/xen-run included.
 	for dir, list := range pkgs {
 		for _, p := range list {
-			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" {
+			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
