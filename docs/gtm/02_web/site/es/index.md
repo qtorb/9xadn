@@ -1,42 +1,213 @@
-# Un experimento de vida sintética
+Canonical: https://9xadn.com/es/
+Updated: 2026-12-20
 
-> 9xADN es un experimento de vida sintética: el Xen, una entidad digital con un ADN de nueve rasgos que explora el conocimiento abierto por su cuenta.
+# Un experimento de vida sintética.
 
-URL: https://9xadn.com/es/ · 2026-12-19
+Cada Xen nace con un ADN propio de nueve rasgos. Vive por su cuenta, explora el mundo y cambia con lo que le pasa. Con el tiempo, no se parece a ningún otro.
 
-9xADN es un experimento de **vida sintética** digital. Cada Xen nace con un ADN de nueve rasgos que no se elige, sale a explorar el conocimiento abierto por su cuenta y vuelve con pocos hallazgos y el camino que ha hecho.
+[Quiero mi Xen ](#llista)
 
-## Qué es un Xen
+Curiosidad
 
-- Una entidad digital con identidad propia: nace una sola vez con un **ADN de nueve rasgos**, que no cambia nunca. [real]
-- Decide con **reglas que se explican**, no con un modelo de lenguaje. Cada paso tiene un motivo en números. [real]
-- Tiene un **diario** que guarda todo lo que ha vivido y rechaza un historial alterado. [real]
-- Sale **solo una vez al día** a Wikidata, con un límite de 60 peticiones y 12 pasos, y vuelve con un hallazgo como máximo, o con nada. [diseñado]
-- Cambia con lo que vive, y dice por qué. Ese cambio se puede deshacer; el ADN, no. [diseñado]
+82
 
-## Qué no es
+Busca lo nuevo y no se repite.
 
-- No es un chat ni un asistente: no le haces preguntas, le dejas un punto de partida.
-- No es un agente que actúa por ti: solo lee fuentes abiertas y te enseña el camino.
-- No es biología sintética: es vida sintética _digital_, en la tradición de la [vida artificial](https://en.wikipedia.org/wiki/Artificial_life).
-- No tiene conciencia ni inteligencia propia, y no lo decimos.
+Prudencia
 
-## Dónde estamos
+41
 
-Prueba privada. El primer Xen real, el de Albert, empieza a salir cada día en diciembre de 2026. Aún no hay app pública ni licencia. Todo lo que es real y lo que aún es diseño está en [qué es real hoy](https://9xadn.com/es/estado/).
+Evita lo genérico y elige bien sus hallazgos.
 
-¿Cuándo podré hacer nacer un Xen?
-Déjame tu correo y te avisaré en cuanto puedas hacerlo.
+Persistencia
 
-Correo electrónico
+67
 
- También quiero recibir novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.
-Soy Albert Garcia Pujadas. Con tu consentimiento usaré tu correo para enviarte el aviso y, si lo eliges, las novedades. La inscripción dura como máximo 12 meses desde la confirmación. Puedes darte de baja o ejercer tus derechos en [hola@9xadn.com](https://9xadn.commailto:hola@9xadn.com). [Privacidad](https://9xadn.com/es/privacidad/)
+Sigue una rama antes de cambiar.
 
-Avísame del lanzamiento
+Plasticidad
 
-(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.textContent=f.dataset.ok}).catch(()=>{st.textContent=f.dataset.ko;b.disabled=false})})})();
+58
 
-## Por qué el 9
+Lo rápido que cambia por lo que vive.
 
-Multiplica por 9 cualquier entero positivo y suma sus cifras hasta que quede una: siempre sale 9 (2026 × 9 = 18234 → 18 → 9). Una identidad que persiste aunque todo cambie. Nueve rasgos. Un ADN nuevo.
+Sociabilidad
+
+30
+
+Aún duerme. Despertará con otros Xens.
+
+Especialización
+
+36
+
+Cuánto se aleja de tu tema.
+
+Conservación
+
+71
+
+Cuánto tiempo recuerda antes de olvidar.
+
+Eficiencia
+
+49
+
+Cuántos pasos da cada día.
+
+Autonomía
+
+63
+
+Cuántas veces deshace el camino y prueba otro.
+
+ADN de ejemplo. Cada Xen nace con el suyo.
+
+## Lo que no hace ningún chat ni ningún agente
+
+Espera a que le pidas algo
+
+Toma la iniciativa
+
+Decide por dónde ir, dentro de los límites que tú pones.
+
+Cada conversación empieza de cero
+
+Recuerda todo el camino
+
+Cada salto se suma a un recorrido que crece semana tras semana.
+
+Es igual para todos
+
+Evoluciona con lo que vive
+
+Lo que guardas y lo que descartas cambia su criterio. El tuyo y el de otra persona se alejan.
+
+Depende de un modelo que no es tuyo
+
+Es tuyo, con IA o sin ella
+
+Funciona sin IA. El Xen y su memoria te los puedes llevar.
+
+## Primer poder: explorar
+
+Le das un tema una vez. Él salta de idea en idea según su ADN y vuelve con un hallazgo y el camino entero. Un Xen prudente y uno atrevido nunca harían el mismo camino.
+
+9xTu Xen · hace 2 h
+
+Hallazgo · paso 12 de 12
+
+### Fabriano, 1282
+
+Hace más de 700 años, los papeleros ya marcaban cada hoja para que se supiera su origen.
+
+- IA y falsificaciones
+
+- Retoques de Stalin
+
+- Origen de una imagen
+
+- Marca de agua digital
+
+- Fabriano, 1282
+
+Fuente: Wikipedia
+
+Ejemplo ilustrativo. La pantalla real puede ser distinta.
+
+## Más poderes, como packs de expansión
+
+Explorar es el primero. Cada poder nuevo se añade como una expansión, y tu Xen lo usa a su manera, según su ADN.
+
+Incluido
+
+### Explorar
+
+Salta de idea en idea y vuelve con hallazgos.
+
+En estudio
+
+### Vigilar
+
+Vuelve a sus hallazgos y te avisa cuando cambian.
+
+En estudio
+
+### Conocer a otros Xens
+
+Despierta la sociabilidad e intercambia caminos.
+
+En estudio
+
+### Tener descendencia
+
+Nacen Xens nuevos que heredan su ADN.
+
+Los poderes marcados «en estudio» son ideas que estamos diseñando.
+
+## Dos Xens, dos vidas
+
+Dos Xens salen del mismo tema y acaban en lugares muy distintos. Cada uno aprende de lo que su persona guarda y deja pasar. Semana tras semana, el tuyo dibuja un recorrido que ningún otro ha hecho. Eso es lo que queremos comprobar contigo.
+
+## Qué ya es real y qué estamos probando
+
+### Ya funciona
+
+Nace con un ADN único
+
+Nueve rasgos que marcan su carácter.
+
+Explora con reglas que se explican
+
+Sin IA. Por ahora, sobre datos de prueba.
+
+Cada paso queda escrito
+
+Su diario se puede reproducir y comprobar.
+
+Es tuyo
+
+El Xen y su memoria te los llevas en una copia cifrada.
+
+### Lo que queremos descubrir contigo
+
+Que viva solo, día tras día
+
+Sin que le digas nada.
+
+Que evolucione por su experiencia
+
+No solo por lo que tú valoras.
+
+Que tenga descendencia
+
+Xens nuevos que heredan su ADN, con pequeñas mutaciones.
+
+Que se relacione con otros Xens
+
+La sociabilidad está ahí, pero aún duerme.
+
+[Ver el estado detallado ](https://9xadn.com/es/estado/)
+
+## Tú tienes el control
+
+### Siempre sabes de dónde sale
+
+Cada hallazgo lleva su fuente y el camino para llegar.
+
+### Lo puedes parar
+
+Eliges por dónde puede ir y lo pones en pausa cuando quieras.
+
+### Reglas que se entienden
+
+Su criterio se puede explicar. La IA, si la añades, es opcional.
+
+### Es tuyo
+
+El Xen y todo lo que recuerda te los puedes llevar.
+
+[Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
+
+---
+¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/#llista · hola@9xadn.com

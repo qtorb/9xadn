@@ -1,42 +1,213 @@
-# Un experiment de vida sintètica
+Canonical: https://9xadn.com/ca/
+Updated: 2026-12-20
 
-> 9xADN és un experiment de vida sintètica: el Xen, una entitat digital amb un ADN de nou trets que explora el coneixement obert pel seu compte.
+# Un experiment de vida sintètica.
 
-URL: https://9xadn.com/ca/ · 2026-12-19
+Cada Xen neix amb un ADN propi de nou trets. Viu pel seu compte, explora el món i canvia amb el que li passa. Amb el temps, no s’assembla a cap altre.
 
-9xADN és un experiment de **vida sintètica** digital. Cada Xen neix amb un ADN de nou trets que no es tria, surt a explorar el coneixement obert pel seu compte i torna amb poques troballes i el camí que ha fet.
+[Vull el meu Xen ](#llista)
 
-## Què és un Xen
+Curiositat
 
-- Una entitat digital amb identitat pròpia: neix una sola vegada amb un **ADN de nou trets**, que no canvia mai. [real]
-- Decideix amb **regles que s'expliquen**, no amb un model de llenguatge. Cada pas té un motiu en números. [real]
-- Té un **diari** que guarda tot el que ha viscut i rebutja un historial alterat. [real]
-- Surt **sol un cop al dia** a Wikidata, amb un límit de 60 peticions i 12 passos, i torna amb una troballa com a màxim, o amb res. [dissenyat]
-- Canvia amb el que viu, i diu per què. Aquest canvi es pot desfer; l'ADN, no. [dissenyat]
+82
 
-## Què no és
+Busca el que és nou i no es repeteix.
 
-- No és un xat ni un assistent: no li fas preguntes, li deixes un punt de partida.
-- No és un agent que actua per tu: només llegeix fonts obertes i t'ensenya el camí.
-- No és biologia sintètica: és vida sintètica _digital_, a la tradició de la [vida artificial](https://en.wikipedia.org/wiki/Artificial_life).
-- No té consciència ni intel·ligència pròpia, i no ho diem.
+Prudència
 
-## On som
+41
 
-Prova privada. El primer Xen real, el de l'Albert, comença a sortir cada dia al desembre de 2026. Encara no hi ha app pública ni llicència. Tot el que és real i tot el que encara és disseny és a [què és real avui](https://9xadn.com/ca/estat/).
+Evita el que és genèric i tria bé les troballes.
 
-Quan podré fer néixer un Xen?
-Deixa'm el teu correu i t'avisaré quan puguis fer-ho.
+Persistència
 
-Correu electrònic
+67
 
- També vull rebre novetats de 9xADN fins al llançament, com a màxim un cop al mes.
-Soc l'Albert Garcia Pujadas. Amb el teu consentiment faré servir el correu per enviar-te l'avís i, si ho tries, les novetats. La inscripció dura com a màxim 12 mesos des de la confirmació. Pots donar-te de baixa o exercir els teus drets a [hola@9xadn.com](https://9xadn.commailto:hola@9xadn.com). [Privacitat](https://9xadn.com/ca/privacitat/)
+Segueix una branca abans de canviar.
 
-Avisa'm del llançament
+Plasticitat
 
-(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.textContent=f.dataset.ok}).catch(()=>{st.textContent=f.dataset.ko;b.disabled=false})})})();
+58
 
-## Per què el 9
+Com de ràpid canvia pel que viu.
 
-Multiplica per 9 qualsevol enter positiu i suma'n les xifres fins que en quedi una: sempre surt 9 (2026 × 9 = 18234 → 18 → 9). Una identitat que persisteix encara que tot canviï. I nou trets: un ADN nou.
+Sociabilitat
+
+30
+
+Encara dorm. Despertarà amb altres Xens.
+
+Especialització
+
+36
+
+Quant s’allunya del teu tema.
+
+Conservació
+
+71
+
+Quant temps recorda abans d’oblidar.
+
+Eficiència
+
+49
+
+Quants passos fa cada dia.
+
+Autonomia
+
+63
+
+Quantes vegades desfà el camí i en prova un altre.
+
+ADN d’exemple. Cada Xen neix amb el seu.
+
+## El que no fa cap xat ni cap agent
+
+Espera que li demanis alguna cosa
+
+Pren la iniciativa
+
+Decideix per on anar, dins dels límits que tu poses.
+
+Cada conversa comença de zero
+
+Recorda tot el camí
+
+Cada salt s’afegeix a un recorregut que creix setmana rere setmana.
+
+És igual per a tothom
+
+Evoluciona amb el que viu
+
+El que guardes i el que descartes li canvia el criteri. El teu i el d’un altre s’allunyen.
+
+Depèn d’un model que no és teu
+
+És teu, amb IA o sense
+
+Funciona sense IA. El Xen i la seva memòria te’ls pots endur.
+
+## Primer poder: explorar
+
+Li dius un tema una vegada. Ell salta d’idea en idea segons el seu ADN i torna amb una troballa i el camí sencer. Un Xen prudent i un d’atrevit no farien mai el mateix camí.
+
+9xEl teu Xen · fa 2 h
+
+Troballa · pas 12 de 12
+
+### Fabriano, 1282
+
+Fa més de 700 anys, els paperers ja marcaven cada full perquè se’n sabés l’origen.
+
+- IA i falsificacions
+
+- Retocs de Stalin
+
+- Origen d’una imatge
+
+- Marca d’aigua digital
+
+- Fabriano, 1282
+
+Font: Viquipèdia
+
+Exemple il·lustratiu. La pantalla real pot ser diferent.
+
+## Més poders, com packs d’expansió
+
+Explorar és el primer. Cada poder nou s’hi afegeix com una expansió, i el teu Xen el fa servir a la seva manera, segons el seu ADN.
+
+Inclòs
+
+### Explorar
+
+Salta d’idea en idea i torna amb troballes.
+
+En estudi
+
+### Vigilar
+
+Torna a les seves troballes i t’avisa quan canvien.
+
+En estudi
+
+### Conèixer altres Xens
+
+Desperta la sociabilitat i intercanvia camins.
+
+En estudi
+
+### Tenir descendència
+
+Neixen Xens nous que hereten el seu ADN.
+
+Els poders marcats «en estudi» són idees que estem dissenyant.
+
+## Dos Xens, dues vides
+
+Dos Xens surten del mateix tema i acaben en llocs molt diferents. Cadascun aprèn del que la seva persona guarda i deixa passar. Setmana rere setmana, el teu dibuixa un recorregut que cap altre ha fet. Això és el que volem comprovar amb tu.
+
+## Què ja és real i què estem provant
+
+### Ja funciona
+
+Neix amb un ADN únic
+
+Nou trets que en marquen el caràcter.
+
+Explora amb regles que s’expliquen
+
+Sense IA. Ara mateix, sobre dades de prova.
+
+Cada pas queda escrit
+
+El seu diari es pot tornar a reproduir i comprovar.
+
+És teu
+
+El Xen i la seva memòria te’ls endus en una còpia xifrada.
+
+### El que volem descobrir amb tu
+
+Que visqui sol, dia rere dia
+
+Sense que li diguis res.
+
+Que evolucioni per la seva experiència
+
+No només pel que tu valores.
+
+Que tingui descendència
+
+Xens nous que hereten el seu ADN, amb petites mutacions.
+
+Que es relacioni amb altres Xens
+
+La sociabilitat hi és, però encara dorm.
+
+[Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
+
+## Tu tens el control
+
+### Sempre saps d’on surt
+
+Cada troballa porta la seva font i el camí per arribar-hi.
+
+### El pots aturar
+
+Tries per on pot anar i el poses en pausa quan vulguis.
+
+### Regles que s’entenen
+
+El seu criteri es pot explicar. La IA, si n’hi poses, és opcional.
+
+### És teu
+
+El Xen i tot el que recorda te’ls pots endur.
+
+[Com funciona un Xen per dins ](https://9xadn.com/ca/com-funciona/)
+
+---
+Quan podré fer néixer un Xen? https://9xadn.com/ca/#llista · hola@9xadn.com

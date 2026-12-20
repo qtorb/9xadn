@@ -1,367 +1,688 @@
-"""Genera el lloc public de 9xadn.com (docs/gtm/02_web/site).
+"""Genera el lloc públic de 9xadn.com amb el disseny de Marca.
 
 Us:  python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site
-Formulari de la llista d'espera (GTM9): nomes apareix si es defineixen les tres adreces
-de formulari de MailerLite (pestanya HTML de cada formulari incrustat):
-     ML_ACTION_CA=... ML_ACTION_ES=... ML_ACTION_EN=... python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site
-Sense aquestes variables, les pagines surten sense formulari.
+
+Disseny: sistema de marca (docs/brand, lliurament 04), wireframes de les pàgines
+públiques (lliurament 05) i les pàgines dissenyades «Què és 9xadn» i «Com funciona
+un Xen per dins». Tot el contingut és HTML estàtic: es llegeix sense JavaScript.
+L'únic JS és propi (enviar el formulari sense sortir de la pàgina i, a l'arrel,
+triar l'idioma). Font Inter Tight allotjada al mateix domini. Cap galeta.
+
+Formulari de la llista d'espera (GTM9/GTM10): cal definir les tres adreces de
+MailerLite (ML_ACTION_CA, ML_ACTION_ES, ML_ACTION_EN). Textos aprovats a
+textos_llista.py; textos de les pàgines a textos_web.py.
 """
-import json, os, sys, html
+import html, json, math, os, re, shutil, sys
+from html.parser import HTMLParser
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from textos_web import C
+from textos_llista import FORM, PRIV
+
 OUT = sys.argv[1]
 ML = {l: os.environ.get("ML_ACTION_" + l.upper(), "").strip() for l in ("ca", "es", "en")}
-FORM_ON = all(ML.values())
-# Grups de MailerLite (GTM10): l'avis va sempre; les novetats, nomes si es marca la casella.
+if not all(ML.values()):
+    sys.exit("Falten ML_ACTION_CA, ML_ACTION_ES o ML_ACTION_EN")
 G_AVIS, G_NOVETATS = "207375708761097556", "207382516270630396"
 BASE = "https://9xadn.com"
-DATE = "2026-12-19"
+DATE = "2026-12-20"
 LANGS = ["ca", "es", "en"]
 SLUG = {"home": {"ca": "", "es": "", "en": ""},
-        "privacy": {"ca": "privacitat/", "es": "privacidad/", "en": "privacy/"},
         "how": {"ca": "com-funciona/", "es": "como-funciona/", "en": "how-it-works/"},
-        "status": {"ca": "estat/", "es": "estado/", "en": "status/"}}
+        "status": {"ca": "estat/", "es": "estado/", "en": "status/"},
+        "privacy": {"ca": "privacitat/", "es": "privacidad/", "en": "privacy/"}}
+PH = {"ca": "nom@exemple.com", "es": "nombre@ejemplo.com", "en": "name@example.com"}
+OGLOC = {"ca": "ca_ES", "es": "es_ES", "en": "en_GB"}
 def url(p, l): return f"{BASE}/{l}/{SLUG[p][l]}"
-def xdef(p): return BASE + "/" if p == "home" else url(p, "en")
+def path(p, l): return f"/{l}/{SLUG[p][l]}"
+def xdef(p): return url(p, "en")
+E = html.escape
 
-FOUNDER = {"@type": "Person", "@id": BASE + "/#albert", "name": "Albert Garcia Pujadas",
-           "url": "https://www.qtorb.com/",
+FOUNDER = {"@type": "Person", "@id": BASE + "/#albert", "name": "Albert Garcia Pujadas", "url": "https://www.qtorb.com/",
            "sameAs": ["https://www.qtorb.com/", "https://x.com/qtorb", "https://www.linkedin.com/in/albertgpujadas/"]}
-ORG = {"@type": "Organization", "@id": BASE + "/#org", "name": "9xADN", "url": BASE + "/",
-       "logo": BASE + "/icon.svg", "founder": {"@id": BASE + "/#albert"}}
+ORG = {"@type": "Organization", "@id": BASE + "/#org", "name": "9xADN", "url": BASE + "/", "logo": BASE + "/icon.svg",
+       "email": "hola@9xadn.com", "founder": {"@id": BASE + "/#albert"}}
+SITE = {"@type": "WebSite", "@id": BASE + "/#site", "url": BASE + "/", "name": "9xADN", "publisher": {"@id": BASE + "/#org"}, "inLanguage": LANGS}
 ALIFE = {"@type": "Thing", "name": "Artificial life", "sameAs": "https://en.wikipedia.org/wiki/Artificial_life"}
 
-T = {
-"ca": dict(
-  name="Català", skip="Vés al contingut", nav=["Inici", "Com funciona", "Què és real avui"],
-  foot="Projecte en prova privada. Sense llicència ni app pública encara. Fet per",
-  tags={"real": "real", "dis": "dissenyat", "hip": "en estudi"},
-  f_h="Quan podré fer néixer un Xen?",
-  f_p="Deixa'm el teu correu i t'avisaré quan puguis fer-ho.",
-  f_l="Correu electrònic", f_b="Avisa'm del llançament",
-  f_n="També vull rebre novetats de 9xADN fins al llançament, com a màxim un cop al mes.",
-  f_ok="Si és una alta nova, busca el correu de 9xADN i confirma la sol·licitud en un termini de 7 dies. El correu de confirmació arriba en castellà, amb el botó «Confirma tu email».",
-  f_ko="No s'ha pogut enviar. Torna-ho a provar d'aquí a una estona.",
-  f_priv="Soc l'Albert Garcia Pujadas. Amb el teu consentiment faré servir el correu per enviar-te l'avís i, si ho tries, les novetats. La inscripció dura com a màxim 12 mesos des de la confirmació. Pots donar-te de baixa o exercir els teus drets a <a href=\"mailto:hola@9xadn.com\">hola@9xadn.com</a>. <a href=\"/ca/privacitat/\">Privacitat</a>",
-  f_cta="Vols que t'avisi quan puguis provar-lo? <a href=\"/ca/#llista\">Apunta't a la llista d'espera</a>.",
-  home_t="9xADN · Un experiment de vida sintètica",
-  home_d="9xADN és un experiment de vida sintètica: el Xen, una entitat digital amb un ADN de nou trets que explora el coneixement obert pel seu compte.",
-  home_h1="Un experiment de vida sintètica",
-  home_body="""
-<p class="lead">9xADN és un experiment de <strong>vida sintètica</strong> digital. Cada Xen neix amb un ADN de nou trets que no es tria, surt a explorar el coneixement obert pel seu compte i torna amb poques troballes i el camí que ha fet.</p>
-<h2>Què és un Xen</h2>
-<ul>
-<li>Una entitat digital amb identitat pròpia: neix una sola vegada amb un <strong>ADN de nou trets</strong>, que no canvia mai. {real}</li>
-<li>Decideix amb <strong>regles que s'expliquen</strong>, no amb un model de llenguatge. Cada pas té un motiu en números. {real}</li>
-<li>Té un <strong>diari</strong> que guarda tot el que ha viscut i rebutja un historial alterat. {real}</li>
-<li>Surt <strong>sol un cop al dia</strong> a Wikidata, amb un límit de 60 peticions i 12 passos, i torna amb una troballa com a màxim, o amb res. {dis}</li>
-<li>Canvia amb el que viu, i diu per què. Aquest canvi es pot desfer; l'ADN, no. {dis}</li>
-</ul>
-<h2>Què no és</h2>
-<ul>
-<li>No és un xat ni un assistent: no li fas preguntes, li deixes un punt de partida.</li>
-<li>No és un agent que actua per tu: només llegeix fonts obertes i t'ensenya el camí.</li>
-<li>No és biologia sintètica: és vida sintètica <em>digital</em>, a la tradició de la <a href="https://en.wikipedia.org/wiki/Artificial_life">vida artificial</a>.</li>
-<li>No té consciència ni intel·ligència pròpia, i no ho diem.</li>
-</ul>
-<h2>On som</h2>
-<p>Prova privada. El primer Xen real, el de l'Albert, comença a sortir cada dia al desembre de 2026. Encara no hi ha app pública ni llicència. Tot el que és real i tot el que encara és disseny és a <a href="{status}">què és real avui</a>.</p>
-<h2>Per què el 9</h2>
-<p>Multiplica per 9 qualsevol enter positiu i suma'n les xifres fins que en quedi una: sempre surt 9 (2026 × 9 = 18234 → 18 → 9). Una identitat que persisteix encara que tot canviï. I nou trets: un ADN nou.</p>
-""",
-  how_t="Com funciona un Xen · 9xADN",
-  how_d="Com neix, surt a explorar i torna un Xen de 9xADN, pas a pas, amb el que ja és real i el que encara és disseny.",
-  how_h1="Com funciona un Xen",
-  how_body="""
-<p class="lead">Un Xen neix, surt sol a explorar Wikidata un cop al dia i torna amb una troballa o amb res, sempre amb el camí que ha fet. Són cinc passos.</p>
-<ol class="steps">
-<li><h2>1. Li deixes un punt de partida</h2><p>Una inquietud àmplia, per exemple «com es falsifica una imatge». El text es converteix en una entitat de Wikidata, sense IA. Tu tries on comença; el camí és seu. {dis}</p></li>
-<li><h2>2. Neix amb un ADN de nou trets</h2><p>Surt a l'atzar en néixer i no es torna a sortejar. Els nou trets són curiositat, prudència, persistència, plasticitat, sociabilitat, especialització, retenció, eficiència i autonomia, i cadascun canvia una regla concreta de l'exploració. {real}</p></li>
-<li><h2>3. Surt sol un cop al dia</h2><p>Recorre relacions entre entitats de Wikidata amb un pressupost fix: 60 peticions, 12 passos com a màxim i una troballa com a màxim. Dins dels límits que poses, i el pots aturar. {dis}</p></li>
-<li><h2>4. Torna amb una troballa, o amb res</h2><p>Cada troballa porta el camí, la font i el motiu de cada pas en números. Molts dies torna sense res, i ho diu. {real} amb dades de prova.</p></li>
-<li><h2>5. Canvia amb el que viu</h2><p>El que guardes o descartes ajusta la seva experiència, i ho pots desfer. L'ADN no es toca. {dis}</p></li>
-</ol>
-<h2>Preguntes</h2>
-<h3>Fa servir intel·ligència artificial?</h3><p>No per decidir. El Xen tria cada pas amb regles explicables i deterministes. Es poden reproduir i comprovar.</p>
-<h3>Quines dades llegeix?</h3><p>Només fonts públiques obertes. La primera és Wikidata. No llegeix els teus fitxers, ni els teus contactes, ni res del teu dispositiu.</p>
-<h3>Puc provar-lo?</h3><p>Encara no. És en prova privada. Ho direm aquí quan es pugui.</p>
-""",
-  st_t="Què és real avui · 9xADN",
-  st_d="Llista datada del que 9xADN ja fa i es pot comprovar, el que està dissenyat sense codi i el que encara és en estudi.",
-  st_h1="Què és real avui",
-  st_intro="Aquesta pàgina diu què és real, què és disseny aprovat i què és hipòtesi. Si una frase d'aquest lloc no hi és, no la prenguis com a fet. Actualitzat el",
-  st_cols=["Afirmació", "Estat"],
-  st_rows=[("El Xen neix amb un ADN de nou trets que no es torna a sortejar", "real"),
-           ("Decideix amb regles explicables, sense model de llenguatge", "real"),
-           ("El diari rebutja un historial alterat", "real"),
-           ("Torna amb una troballa o amb res, amb el camí i el motiu de cada pas", "real"),
-           ("Surt sol un cop al dia a Wikidata (60 peticions, 12 passos, 1 troballa)", "dis"),
-           ("Canvia amb el que viu, i es pot desfer", "dis"),
-           ("Publicar una troballa, una a una i només si la persona vol", "dis"),
-           ("Descendència dins del teu dispositiu i amb permís", "hip")],
-  st_tail="«Real» vol dir al codi i provat amb dades de prova. «Dissenyat» vol dir aprovat i encara sense codi o sense dies reals. «En estudi» vol dir hipòtesi.",
-),
-"es": dict(
-  name="Español", skip="Ir al contenido", nav=["Inicio", "Cómo funciona", "Qué es real hoy"],
-  foot="Proyecto en prueba privada. Aún sin licencia ni app pública. Hecho por",
-  tags={"real": "real", "dis": "diseñado", "hip": "en estudio"},
-  f_h="¿Cuándo podré hacer nacer un Xen?",
-  f_p="Déjame tu correo y te avisaré en cuanto puedas hacerlo.",
-  f_l="Correo electrónico", f_b="Avísame del lanzamiento",
-  f_n="También quiero recibir novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.",
-  f_ok="Si es un alta nueva, busca el correo de 9xADN y confirma la solicitud en un plazo de 7 días. Busca el botón «Confirma tu email».",
-  f_ko="No se ha podido enviar. Vuelve a probar dentro de un rato.",
-  f_priv="Soy Albert Garcia Pujadas. Con tu consentimiento usaré tu correo para enviarte el aviso y, si lo eliges, las novedades. La inscripción dura como máximo 12 meses desde la confirmación. Puedes darte de baja o ejercer tus derechos en <a href=\"mailto:hola@9xadn.com\">hola@9xadn.com</a>. <a href=\"/es/privacidad/\">Privacidad</a>",
-  f_cta="¿Quieres que te avise cuando puedas probarlo? <a href=\"/es/#llista\">Apúntate a la lista de espera</a>.",
-  home_t="9xADN · Un experimento de vida sintética",
-  home_d="9xADN es un experimento de vida sintética: el Xen, una entidad digital con un ADN de nueve rasgos que explora el conocimiento abierto por su cuenta.",
-  home_h1="Un experimento de vida sintética",
-  home_body="""
-<p class="lead">9xADN es un experimento de <strong>vida sintética</strong> digital. Cada Xen nace con un ADN de nueve rasgos que no se elige, sale a explorar el conocimiento abierto por su cuenta y vuelve con pocos hallazgos y el camino que ha hecho.</p>
-<h2>Qué es un Xen</h2>
-<ul>
-<li>Una entidad digital con identidad propia: nace una sola vez con un <strong>ADN de nueve rasgos</strong>, que no cambia nunca. {real}</li>
-<li>Decide con <strong>reglas que se explican</strong>, no con un modelo de lenguaje. Cada paso tiene un motivo en números. {real}</li>
-<li>Tiene un <strong>diario</strong> que guarda todo lo que ha vivido y rechaza un historial alterado. {real}</li>
-<li>Sale <strong>solo una vez al día</strong> a Wikidata, con un límite de 60 peticiones y 12 pasos, y vuelve con un hallazgo como máximo, o con nada. {dis}</li>
-<li>Cambia con lo que vive, y dice por qué. Ese cambio se puede deshacer; el ADN, no. {dis}</li>
-</ul>
-<h2>Qué no es</h2>
-<ul>
-<li>No es un chat ni un asistente: no le haces preguntas, le dejas un punto de partida.</li>
-<li>No es un agente que actúa por ti: solo lee fuentes abiertas y te enseña el camino.</li>
-<li>No es biología sintética: es vida sintética <em>digital</em>, en la tradición de la <a href="https://en.wikipedia.org/wiki/Artificial_life">vida artificial</a>.</li>
-<li>No tiene conciencia ni inteligencia propia, y no lo decimos.</li>
-</ul>
-<h2>Dónde estamos</h2>
-<p>Prueba privada. El primer Xen real, el de Albert, empieza a salir cada día en diciembre de 2026. Aún no hay app pública ni licencia. Todo lo que es real y lo que aún es diseño está en <a href="{status}">qué es real hoy</a>.</p>
-<h2>Por qué el 9</h2>
-<p>Multiplica por 9 cualquier entero positivo y suma sus cifras hasta que quede una: siempre sale 9 (2026 × 9 = 18234 → 18 → 9). Una identidad que persiste aunque todo cambie. Nueve rasgos. Un ADN nuevo.</p>
-""",
-  how_t="Cómo funciona un Xen · 9xADN",
-  how_d="Cómo nace, sale a explorar y vuelve un Xen de 9xADN, paso a paso, con lo que ya es real y lo que aún es diseño.",
-  how_h1="Cómo funciona un Xen",
-  how_body="""
-<p class="lead">Un Xen nace, sale solo a explorar Wikidata una vez al día y vuelve con un hallazgo o con nada, siempre con el camino que ha hecho. Son cinco pasos.</p>
-<ol class="steps">
-<li><h2>1. Le dejas un punto de partida</h2><p>Una inquietud amplia, por ejemplo «cómo se falsifica una imagen». El texto se convierte en una entidad de Wikidata, sin IA. Tú eliges dónde empieza; el camino es suyo. {dis}</p></li>
-<li><h2>2. Nace con un ADN de nueve rasgos</h2><p>Sale al azar al nacer y no se vuelve a sortear. Los nueve rasgos son curiosidad, prudencia, persistencia, plasticidad, sociabilidad, especialización, retención, eficiencia y autonomía, y cada uno cambia una regla concreta de la exploración. {real}</p></li>
-<li><h2>3. Sale solo una vez al día</h2><p>Recorre relaciones entre entidades de Wikidata con un presupuesto fijo: 60 peticiones, 12 pasos como máximo y un hallazgo como máximo. Dentro de los límites que pones, y lo puedes parar. {dis}</p></li>
-<li><h2>4. Vuelve con un hallazgo, o con nada</h2><p>Cada hallazgo trae el camino, la fuente y el motivo de cada paso en números. Muchos días vuelve sin nada, y lo dice. {real} con datos de prueba.</p></li>
-<li><h2>5. Cambia con lo que vive</h2><p>Lo que guardas o descartas ajusta su experiencia, y lo puedes deshacer. El ADN no se toca. {dis}</p></li>
-</ol>
-<h2>Preguntas</h2>
-<h3>¿Usa inteligencia artificial?</h3><p>No para decidir. El Xen elige cada paso con reglas explicables y deterministas. Se pueden reproducir y comprobar.</p>
-<h3>¿Qué datos lee?</h3><p>Solo fuentes públicas abiertas. La primera es Wikidata. No lee tus archivos, ni tus contactos, ni nada de tu dispositivo.</p>
-<h3>¿Puedo probarlo?</h3><p>Todavía no. Está en prueba privada. Lo diremos aquí cuando se pueda.</p>
-""",
-  st_t="Qué es real hoy · 9xADN",
-  st_d="Lista fechada de lo que 9xADN ya hace y se puede comprobar, lo que está diseñado sin código y lo que aún está en estudio.",
-  st_h1="Qué es real hoy",
-  st_intro="Esta página dice qué es real, qué es diseño aprobado y qué es hipótesis. Si una frase de este sitio no está aquí, no la tomes como un hecho. Actualizado el",
-  st_cols=["Afirmación", "Estado"],
-  st_rows=[("El Xen nace con un ADN de nueve rasgos que no se vuelve a sortear", "real"),
-           ("Decide con reglas explicables, sin modelo de lenguaje", "real"),
-           ("El diario rechaza un historial alterado", "real"),
-           ("Vuelve con un hallazgo o con nada, con el camino y el motivo de cada paso", "real"),
-           ("Sale solo una vez al día a Wikidata (60 peticiones, 12 pasos, 1 hallazgo)", "dis"),
-           ("Cambia con lo que vive, y se puede deshacer", "dis"),
-           ("Publicar un hallazgo, uno a uno y solo si la persona quiere", "dis"),
-           ("Descendencia dentro de tu dispositivo y con permiso", "hip")],
-  st_tail="«Real» significa en el código y probado con datos de prueba. «Diseñado» significa aprobado y aún sin código o sin días reales. «En estudio» significa hipótesis.",
-),
-"en": dict(
-  name="English", skip="Skip to content", nav=["Home", "How it works", "What is real today"],
-  foot="Private test. No licence or public app yet. Made by",
-  tags={"real": "real", "dis": "designed", "hip": "under study"},
-  f_h="When can I bring a Xen to life?",
-  f_p="Leave your email and I'll let you know as soon as you can.",
-  f_l="Email address", f_b="Notify me at launch",
-  f_n="I'd also like to receive 9xADN updates until launch, at most once a month.",
-  f_ok="If this is your first sign-up, look for an email from 9xADN and confirm within 7 days. The confirmation email arrives in Spanish: click the button «Confirma tu email».",
-  f_ko="That didn't go through. Please try again in a while.",
-  f_priv="I'm Albert Garcia Pujadas. With your consent, I'll use your email to send you the launch notice and any updates you've opted into. Your sign-up lasts up to 12 months from confirmation. You can unsubscribe or exercise your rights at <a href=\"mailto:hola@9xadn.com\">hola@9xadn.com</a>. <a href=\"/en/privacy/\">Privacy</a>",
-  f_cta="Want me to tell you when you can try it? <a href=\"/en/#llista\">Join the waiting list</a>.",
-  home_t="9xADN · An experiment in synthetic life",
-  home_d="9xADN is an experiment in synthetic life: the Xen, a digital entity with nine-trait DNA that explores open knowledge on its own.",
-  home_h1="An experiment in synthetic life",
-  home_body="""
-<p class="lead">9xADN is an experiment in digital <strong>synthetic life</strong>. Each Xen is born with nine-trait DNA it does not choose, goes out to explore open knowledge on its own, and comes back with a few findings and the path it took.</p>
-<h2>What a Xen is</h2>
-<ul>
-<li>A digital entity with its own identity: it is born once with <strong>nine-trait DNA</strong> that never changes. {real}</li>
-<li>It decides with <strong>rules that explain themselves</strong>, not with a language model. Every step has a reason in numbers. {real}</li>
-<li>It keeps a <strong>journal</strong> of everything it has lived, and rejects a tampered history. {real}</li>
-<li>It goes out <strong>on its own once a day</strong> to Wikidata, within 60 requests and 12 steps, and returns with at most one finding, or nothing. {dis}</li>
-<li>It changes with what it lives, and says why. That change can be undone; the DNA cannot. {dis}</li>
-</ul>
-<h2>What it is not</h2>
-<ul>
-<li>Not a chatbot or an assistant: you don't ask it questions, you give it a starting point.</li>
-<li>Not an agent acting for you: it only reads open sources and shows you the path.</li>
-<li>Not synthetic biology: it is <em>digital</em> synthetic life, in the tradition of <a href="https://en.wikipedia.org/wiki/Artificial_life">artificial life</a>.</li>
-<li>It has no consciousness or intelligence of its own, and we don't claim it does.</li>
-</ul>
-<h2>Where we are</h2>
-<p>Private test. The first real Xen, Albert's, starts going out daily in December 2026. There is no public app or licence yet. Everything that is real, and everything that is still design, is listed under <a href="{status}">what is real today</a>.</p>
-<h2>Why 9</h2>
-<p>Multiply any positive integer by 9 and add up its digits until one is left: it is always 9 (2026 × 9 = 18234 → 18 → 9). An identity that persists while everything changes. Nine traits, a brand-new DNA.</p>
-""",
-  how_t="How a Xen works · 9xADN",
-  how_d="How a 9xADN Xen is born, goes out to explore and comes back, step by step, with what is already real and what is still design.",
-  how_h1="How a Xen works",
-  how_body="""
-<p class="lead">A Xen is born, goes out alone to explore Wikidata once a day, and comes back with a finding or with nothing, always with the path it took. Five steps.</p>
-<ol class="steps">
-<li><h2>1. You give it a starting point</h2><p>A broad question, such as "how is an image faked". The text becomes a Wikidata entity, without AI. You choose where it starts; the path is its own. {dis}</p></li>
-<li><h2>2. It is born with nine-trait DNA</h2><p>Drawn at random at birth and never redrawn. The nine traits are curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency and autonomy, and each one changes a specific exploration rule. {real}</p></li>
-<li><h2>3. It goes out alone once a day</h2><p>It follows relations between Wikidata entities on a fixed budget: 60 requests, at most 12 steps and at most one finding. Within the limits you set, and you can stop it. {dis}</p></li>
-<li><h2>4. It comes back with a finding, or nothing</h2><p>Each finding carries the path, the source and the reason for every step in numbers. Many days it returns empty-handed, and says so. {real} with test data.</p></li>
-<li><h2>5. It changes with what it lives</h2><p>What you keep or discard adjusts its experience, and you can undo it. The DNA is never touched. {dis}</p></li>
-</ol>
-<h2>Questions</h2>
-<h3>Does it use artificial intelligence?</h3><p>Not to decide. The Xen picks every step with explainable, deterministic rules that can be replayed and checked.</p>
-<h3>What data does it read?</h3><p>Only open public sources, starting with Wikidata. It does not read your files, your contacts or anything on your device.</p>
-<h3>Can I try it?</h3><p>Not yet. It is in a private test. We will say so here when you can.</p>
-""",
-  st_t="What is real today · 9xADN",
-  st_d="A dated list of what 9xADN already does and can be checked, what is designed without code, and what is still under study.",
-  st_h1="What is real today",
-  st_intro="This page says what is real, what is approved design and what is a hypothesis. If a sentence on this site is not backed here, do not take it as fact. Updated",
-  st_cols=["Claim", "Status"],
-  st_rows=[("A Xen is born with nine-trait DNA that is never redrawn", "real"),
-           ("It decides with explainable rules, without a language model", "real"),
-           ("Its journal rejects a tampered history", "real"),
-           ("It returns with a finding or nothing, with the path and the reason for each step", "real"),
-           ("It goes out alone once a day to Wikidata (60 requests, 12 steps, 1 finding)", "dis"),
-           ("It changes with what it lives, and that can be undone", "dis"),
-           ("Publishing a finding, one by one and only if the person wants to", "dis"),
-           ("Offspring inside your own device and with permission", "hip")],
-  st_tail="\"Real\" means in the code and tested with test data. \"Designed\" means approved but without code or real days yet. \"Under study\" means a hypothesis.",
-),
+ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+MONO = '<span class="m" aria-hidden="true">9<i>x</i></span>'
+
+CSS = r"""@font-face{font-family:"Inter Tight";font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-tight.woff2) format("woff2")}
+:root{color-scheme:light dark;--tq:#00a39a;--bg:light-dark(#fff,#0f1112);--ink:light-dark(#0b0b0b,#f1f2f3);--soft:light-dark(#5d6168,#a5a9b0);--fog:light-dark(#eef0f2,#1b1e21);--water:light-dark(#d3f1ee,#0e3330);--hero:light-dark(#00a39a,#073a36);--heroink:light-dark(#0b0b0b,#f1f2f3);--line:light-dark(#0b0b0b,#4fd8cf);--ghost:light-dark(rgba(11,11,11,.3),rgba(241,242,243,.28));--x:light-dark(#fff,#4fd8cf);--amb:light-dark(#8a5a00,#ffb21e)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}html{scroll-padding-top:16px;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-feature-settings:"ss01"}
+a{color:inherit;text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.band{padding-block:clamp(48px,7vw,104px);padding-left:max(5vw,18px,env(safe-area-inset-left,0px));padding-right:max(5vw,18px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-weight:700;line-height:1.04;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,7vw,76px);letter-spacing:-.04em}
+h2{font-size:clamp(32px,4.6vw,52px);letter-spacing:-.032em}
+h3{font-size:21px;letter-spacing:-.015em;line-height:1.15}
+p{margin:0}
+code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.lead{font-size:clamp(19px,2.1vw,22px);max-width:30em;line-height:1.45}
+.sub{color:var(--soft);margin-top:16px;max-width:40em}
+.m{font-weight:700;letter-spacing:-.06em;line-height:.8}.m i{font-style:normal;color:var(--x)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;z-index:9}.skip:focus{left:12px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* capçalera */
+.hero{background:var(--hero);color:var(--heroink)}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-bottom:clamp(36px,6vw,72px)}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.02em;text-decoration:none;min-height:44px}
+.brand .m{font-size:36px}
+.badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;border:1.5px solid currentColor;opacity:.85}
+.menu{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;margin-left:auto;font-size:15px;font-weight:500}
+.menu a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px}
+.menu a:hover,.menu a[aria-current]{background:rgba(11,11,11,.1)}
+.menu .pill{background:#0b0b0b;color:#fff;font-weight:700;padding:0 16px;margin-left:6px}.menu .pill:hover{background:#0b0b0b;opacity:.9}
+.menu .lg{font-size:13px;font-weight:700;letter-spacing:.04em;padding:0 8px;opacity:.85}
+@media(max-width:700px){.badge{display:none}.menu{margin-left:0;width:100%;justify-content:flex-start}.menu .sp{flex:1}.top{margin-bottom:32px}}
+@media(max-width:420px){.menu .pill{display:none}}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center}
+.hgrid .lead{margin-top:24px}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.go{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;background:#0b0b0b;color:#fff;font:700 18px/1 "Inter Tight",system-ui,sans-serif;text-decoration:none;margin-top:32px;border:0;cursor:pointer;transition:transform .15s}
+.go:hover{transform:translateY(-1px)}
+.go svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hero .go:focus-visible,.cta .go:focus-visible{outline-color:#fff}
+/* ADN */
+.gen{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.gen li{display:grid;grid-template-columns:8.6em minmax(0,1fr) 2.2em;gap:4px 12px;align-items:center}
+.gen b{font-size:16px;letter-spacing:-.01em}
+.gen .t{height:12px;border-radius:6px;background:light-dark(rgba(11,11,11,.14),rgba(241,242,243,.14));overflow:hidden}
+.gen .t i{display:block;height:100%;border-radius:6px;background:var(--heroink);transform-origin:left;animation:g 1.2s cubic-bezier(.2,.7,.2,1) both}
+.gen li:first-child .t i{background:var(--x)}
+.gen .v{font-size:14px;font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
+.gen small{grid-column:1/-1;margin-top:-6px;font-size:14px;opacity:.8}
+.gnote{font-size:13px;opacity:.75;margin-top:14px}
+@keyframes g{from{transform:scaleX(0)}}
+@media(max-width:420px){.gen li{grid-template-columns:7.4em minmax(0,1fr) 2em}.gen b{font-size:15px}}
+/* xat vs Xen */
+.vs{background:#0b0b0b;color:#f1f2f3}.vs h2{margin-bottom:36px;max-width:16em}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1.25fr);gap:12px;align-items:center;padding:20px 0;border-top:1px solid #2c3034}
+.vrow>span:first-child{color:#a5a9b0;text-decoration:line-through;text-decoration-color:#5d6168}
+.vrow>b{font-size:clamp(20px,2.3vw,28px);letter-spacing:-.02em;line-height:1.15}
+.vrow>b small{display:block;font-weight:400;font-size:15px;color:#a5a9b0;letter-spacing:0;margin-top:6px;line-height:1.45}
+.vrow svg{width:28px;height:28px;stroke:#4fd8cf;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.vhead{border-top:0;padding:0 0 10px;font-size:14px;font-weight:600}.vhead span:first-child{text-decoration:none}.vhead span:last-child{color:#4fd8cf}
+@media(max-width:600px){.vrow{grid-template-columns:minmax(0,1fr);gap:6px}.vrow svg,.vhead{display:none}}
+/* explorar */
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(32px,5vw,72px);align-items:center}
+.panel{background:var(--hero);color:var(--heroink);border-radius:28px;padding:14px 18px;margin-top:30px}
+.svgp{width:100%;max-width:520px;height:auto;display:block;margin:0 auto;overflow:visible}
+.svgp text{font-family:"Inter Tight",system-ui,sans-serif;font-weight:500;font-size:15px;fill:var(--heroink)}
+.svgp .big{font-weight:700;font-size:19px}.svgp .lab{font-size:13px;opacity:.75}
+.draw{stroke-dasharray:1;animation:dr 2.6s ease-in-out .4s both}
+@keyframes dr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.phone{width:min(330px,100%);margin:0 auto;border-radius:44px;background:#0b0b0b;padding:12px;box-shadow:0 40px 80px -36px rgba(0,0,0,.55)}
+.scr{border-radius:34px;background:#fff;color:#0b0b0b;overflow:hidden;display:flex;flex-direction:column;padding:22px 18px;min-height:560px}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#5d6168}.bar .m{font-size:20px;color:#0b0b0b}.bar .m i{color:#00a39a}
+.card{margin-top:16px;border-radius:22px;background:#d3f1ee;padding:18px;flex:1;display:flex;flex-direction:column}
+.card .k{font-size:13px;font-weight:600;color:#2c3034}
+.card h3{font-size:27px;margin-top:8px;letter-spacing:-.025em}
+.card .why{font-size:15px;margin-top:10px;line-height:1.4}
+.trail{margin:16px 0 0;padding:0;list-style:none;font-size:13px;font-weight:500}
+.trail li{position:relative;padding:3px 0 3px 18px}
+.trail li::before{content:"";position:absolute;left:3px;top:9px;width:8px;height:8px;border-radius:50%;background:#0b0b0b}
+.trail li:not(:last-child)::after{content:"";position:absolute;left:6px;top:17px;width:2px;height:calc(100% - 8px);background:#0b0b0b}
+.trail li:last-child::before{background:#00a39a;width:12px;height:12px;left:1px;top:7px}
+.src{margin-top:auto;padding-top:18px;font-size:13px;color:#2c3034}
+.btns{display:flex;gap:8px;margin-top:14px}
+.btns span{flex:1;text-align:center;font-size:14px;font-weight:700;padding:11px 0;border-radius:999px;background:#fff}.btns span:first-child{background:#0b0b0b;color:#fff}
+.note{font-size:13px;color:var(--soft);text-align:center;margin-top:14px}
+@media(max-width:860px){.how{grid-template-columns:minmax(0,1fr)}}
+/* packs */
+.packs{background:var(--water)}
+.pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px}
+.pk>div{border-radius:22px;padding:22px;background:var(--bg);border:2px dashed var(--soft);display:flex;flex-direction:column;gap:8px;min-height:210px}
+.pk>div.on{background:var(--hero);color:var(--heroink);border:2px solid transparent}
+.pk em{font-style:normal;font-size:13px;font-weight:600;opacity:.8}
+.pk h3{font-size:22px}.pk p{font-size:15px;margin-top:auto}
+.pk svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:900px){.pk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.pk{grid-template-columns:minmax(0,1fr)}.pk>div{min-height:0}}
+/* dos Xens */
+.fog{background:var(--fog)}
+.div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(32px,5vw,72px);align-items:center}
+.div .lead{margin-top:20px;color:var(--soft)}
+.svgt{width:100%;height:auto;display:block;overflow:visible}
+.svgt text{font-family:"Inter Tight",system-ui,sans-serif;font-weight:500;font-size:15px;fill:var(--ink)}.svgt .t{font-weight:700;font-size:17px}
+@media(max-width:860px){.div{grid-template-columns:minmax(0,1fr)}}
+/* real */
+.real{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:40px}
+.real h3{font-size:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.real ul{list-style:none;margin:0;padding:0}
+.real li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:15px 0;border-bottom:1px solid var(--fog);font-size:17px;font-weight:600}
+.real li span{width:22px;height:22px;border-radius:50%;margin-top:2px}
+.real .ok span{background:var(--tq)}.real .try span{border:2.5px dashed var(--soft)}
+.real li small{display:block;color:var(--soft);font-size:15px;font-weight:400}
+@media(max-width:720px){.real{grid-template-columns:minmax(0,1fr)}}
+.more{display:inline-flex;align-items:center;gap:8px;margin-top:32px;font-weight:700;min-height:44px}
+.more svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* control */
+.trust{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,3vw,36px);margin-top:40px}
+.trust>div{border-top:2px solid var(--ink);padding-top:18px}
+.trust p{color:var(--soft);margin-top:6px;font-size:16px}
+.ic{width:52px;height:52px;border-radius:16px;background:var(--water);display:grid;place-items:center;margin-bottom:16px}
+.ic svg{width:28px;height:28px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:900px){.trust{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.trust{grid-template-columns:minmax(0,1fr)}}
+/* crida i formulari */
+.cta{background:var(--hero);color:var(--heroink)}
+.cgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center}
+.cgrid>.m{font-size:clamp(120px,19vw,240px)}
+.cta .lead{margin-top:18px}
+@media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}.cgrid>.m{font-size:110px}}
+.fm{margin-top:28px;max-width:34em}
+.fm label.e{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row input{flex:1 1 15rem;min-height:54px;font:inherit;font-size:18px;padding:0 20px;border:2px solid #0b0b0b;border-radius:999px;background:#fff;color:#0b0b0b}
+.row .go{margin-top:0;flex:none}
+.chk{display:flex;gap:12px;align-items:flex-start;margin-top:16px;font-size:16px;cursor:pointer}
+.chk input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#0b0b0b}
+.fine{font-size:14px;margin-top:14px;opacity:.85;line-height:1.5}
+.st{margin-top:18px;font-weight:700;font-size:18px;line-height:1.45}
+.st:empty{display:none}
+.st.ok{background:#0b0b0b;color:#fff;border-radius:20px;padding:18px 20px}
+/* peu */
+.foot{background:#0b0b0b;color:#a5a9b0;font-size:15px}
+.foot .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:28px}
+.foot .m{font-size:40px;color:#f1f2f3}.foot .m i{color:#4fd8cf}
+.foot p{margin-top:12px;max-width:28em}
+.foot ul{list-style:none;margin:0;padding:0}
+.foot li a{display:inline-flex;min-height:40px;align-items:center;color:#f1f2f3;text-decoration:none}
+.foot li a:hover{text-decoration:underline}
+.foot a:focus-visible{outline-color:#4fd8cf}
+@media(max-width:700px){.foot .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.foot .wrap>div:first-child{grid-column:1/-1}}
+/* com funciona */
+.key{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:28px;font-size:15px;font-weight:600}
+.key span{display:inline-flex;align-items:center;gap:8px}.key i{display:inline-block;width:28px;height:16px;border-radius:8px}
+.k1{background:#0b0b0b}.k2{border:2px dashed currentColor}.k3{border:2px dotted currentColor;opacity:.7}
+figure{margin:0}figcaption{font-size:14px;margin-top:12px;opacity:.85;max-width:36em;margin-inline:auto}
+#hex{width:100%;height:auto;display:block;max-width:540px;margin:0 auto;color:var(--heroink);overflow:visible}
+#hex text{font-family:"Inter Tight",system-ui,sans-serif;fill:currentColor}
+#hex .ring{fill:rgba(255,255,255,.2);stroke:currentColor;stroke-width:2}#hex .core{fill:#0b0b0b;stroke:#0b0b0b}
+#hex .ct{fill:#fff;font-weight:700;font-size:24px}#hex .cs{fill:#4fd8cf;font-size:13.5px;font-weight:500}
+#hex .rl{font-size:14px;font-weight:700}#hex .ln{stroke:currentColor;stroke-width:2}#hex .ln.d{stroke-dasharray:5 5}
+#hex .pf{fill:#0b0b0b}#hex .pf+text,#hex .pf+text+text{fill:#fff}
+#hex .pd{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:6 5}#hex .pp{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round}
+#hex .nt{font-weight:700;font-size:16.5px}#hex .ns{font-size:13.5px;font-weight:500}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--fog);display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,18px);font-size:15px;font-weight:600}
+.nav a{flex:none;text-decoration:none;padding:0 16px;border-radius:999px;background:var(--fog);min-height:44px;display:inline-flex;align-items:center}
+html:has(.nav){scroll-padding-top:80px}
+.cyc{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,5vw,80px);align-items:start;margin-top:8px}
+@media(max-width:860px){.cyc{grid-template-columns:minmax(0,1fr)}}
+.flow{list-style:none;margin:0;padding:0;counter-reset:s}
+.flow li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:16px;position:relative;padding-bottom:26px}
+.flow li::before{counter-increment:s;content:counter(s);width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:19px;position:relative;z-index:1}
+.flow li::after{content:"";position:absolute;left:23px;top:48px;bottom:0;width:2px;background:var(--ink);opacity:.25}
+.flow li:last-child::after{display:none}.flow li.loop::before{background:var(--tq);color:#0b0b0b}
+.flow b{display:block;font-size:20px;letter-spacing:-.01em;line-height:1.25;padding-top:10px}
+.flow p{color:var(--soft);margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--water);white-space:nowrap}
+.outs{display:grid;gap:8px;margin-top:10px}
+.outs span{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px;font-size:15px;color:var(--soft)}.outs span b{padding:0;font-size:15px;color:var(--ink)}
+@media(max-width:480px){.outs span{grid-template-columns:minmax(0,1fr);gap:0}}
+.facts{display:grid;gap:26px;margin-top:32px}.facts>div{border-top:2px solid var(--ink);padding-top:14px}
+.big{font-size:clamp(72px,11vw,132px);font-weight:700;letter-spacing:-.05em;line-height:.9;color:var(--tq)}
+.bigl{font-weight:700;font-size:20px;letter-spacing:-.01em;margin-top:8px}
+.dark{background:#0b0b0b;color:#f1f2f3}.dark .sub{color:#a5a9b0}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 44px;margin-top:36px}
+.tr{border-top:1px solid #2c3034;padding:24px 0}.tr h3{color:#fff}.tr p{color:#a5a9b0;margin-top:8px}
+.tr .hw{color:#f1f2f3;font-size:15px;margin-top:12px;display:flex;gap:10px}
+.tr .hw::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#4fd8cf;margin-top:7px}
+.tr code{color:#4fd8cf}
+.stack{display:grid;gap:12px;margin-top:36px}
+.layer{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:10px 28px;padding:22px 24px;border-radius:22px;background:var(--fog)}
+.layer.c{background:#0b0b0b;color:#f1f2f3}.layer.c .chip{background:#1f2a29;color:#4fd8cf}.layer.c p{color:#a5a9b0}
+.layer.w{background:var(--water)}
+.layer p{color:var(--soft);font-size:15px;margin-top:4px}
+.layer .tags{margin:0;gap:8px;align-content:start}
+.layer .chip{background:var(--bg);font-size:14px;padding:6px 12px}
+.chip.d{background:transparent!important;border:1.5px dashed currentColor}
+@media(max-width:700px){.layer{grid-template-columns:minmax(0,1fr)}}
+.arrow{text-align:center;font-size:14px;font-weight:600;color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{border-radius:22px;padding:24px;background:var(--fog)}
+.col.f{background:var(--tq);color:#0b0b0b}.col.e{background:transparent;border:2px dashed var(--ink)}.col.p{background:transparent;border:2px dotted var(--soft)}
+.col h2{font-size:26px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;letter-spacing:-.02em}
+.col h2 span{font-size:44px;letter-spacing:-.04em}
+.col ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.col li{font-size:15.5px;line-height:1.4}.col li b{display:block;font-size:16.5px}.col li small{opacity:.78;font-size:14.5px}
+.not{display:grid;gap:12px;margin-top:22px;padding:0;list-style:none}
+.not li{display:flex;gap:12px;font-size:17px}.not li::before{content:"×";font-weight:700;color:var(--amb);font-size:22px;line-height:1.1}
+.fn{font-size:14px;color:var(--soft);margin-top:clamp(32px,5vw,56px);padding-top:18px;border-top:1px solid var(--fog)}
+.prose{max-width:42em;font-size:18px}.prose p{margin-top:18px}.prose strong{display:block;font-size:21px;letter-spacing:-.015em;margin-top:36px;margin-bottom:-8px}
+.prose p:first-child{margin-top:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.dot{display:none}}
+@media print{.menu,.nav,.cta form{display:none}}"""
+
+JS = """(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.className='st ok';st.textContent=f.dataset.ok;st.focus()}).catch(()=>{st.className='st';st.textContent=f.dataset.ko;b.disabled=false})})})();"""
+
+ROOT_JS = "(function(){var a=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']);for(var i=0;i<a.length;i++){var c=(a[i]||'').toLowerCase().slice(0,2);if(c==='ca'||c==='es'||c==='en'){location.replace('/'+c+'/');return}}location.replace('/en/')})();"
+
+ICONS = {
+ "src": '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+ "pause": '<circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/>',
+ "rules": '<path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/>',
+ "own": '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/>',
+ "explore": '<circle cx="4" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="6" r="2"/><path d="M6 17l4-4M14 11l4-4"/>',
+ "watch": '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ "meet": '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5"/>',
+ "kids": '<circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-5 5M12 11.5l5 5"/>',
 }
-OGLOC = {"ca": "ca_ES", "es": "es_ES", "en": "en_GB"}
-CSS = """:root{color-scheme:light dark;--fg:#111522;--bg:#EEF0F2;--mut:#4a5163;--acc:#00A39A}@media(prefers-color-scheme:dark){:root{--fg:#EEF0F2;--bg:#111522;--mut:#b6bccb}}*{box-sizing:border-box}body{margin:0;font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}a{color:inherit;text-underline-offset:3px}.w{max-width:42rem;margin:0 auto;padding:1rem}header nav,footer nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center}header a,footer a{min-height:44px;display:inline-flex;align-items:center}.logo{font-weight:700;text-decoration:none;border-left:4px solid var(--acc);padding-left:.5rem}h1{font-size:2rem;line-height:1.15;margin:1.5rem 0 1rem}h2{font-size:1.25rem;margin:2rem 0 .5rem}h3{font-size:1.05rem;margin:1.25rem 0 .25rem}.lead{font-size:1.15rem}.t{font-size:.75rem;border:1px solid currentColor;border-radius:999px;padding:0 .45rem;white-space:nowrap;color:var(--mut)}.steps{list-style:none;padding:0}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem .25rem;border-bottom:1px solid var(--mut);vertical-align:top}footer{color:var(--mut);font-size:.9rem;margin-top:3rem}.skip{position:absolute;left:-999px}.skip:focus{left:1rem}#llista form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end}#llista label,#llista .small{flex-basis:100%}#llista .chk{display:flex;gap:.5rem;align-items:flex-start}#llista .chk input{width:1.25rem;height:1.25rem;margin-top:.2rem;flex:none}#llista input[type=email]{flex:1 1 14rem;min-height:44px;font:inherit;padding:.4rem .6rem;border:1px solid var(--mut);border-radius:6px;background:transparent;color:inherit}#llista button{min-height:44px;font:inherit;font-weight:600;padding:.4rem 1rem;border:0;border-radius:6px;background:var(--fg);color:var(--bg)}.small{font-size:.85rem;color:var(--mut)}"""
+def icon(k): return f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[k]}</svg>'
 
-JS = """(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.textContent=f.dataset.ok}).catch(()=>{st.textContent=f.dataset.ko;b.disabled=false})})})();"""
+def curve(pts):
+    out = []
+    for i, p in enumerate(pts):
+        if not i: out.append(f"M{p[0]:.0f},{p[1]:.0f}"); continue
+        q = pts[i-1]; my = (q[1] + p[1]) / 2
+        out.append(f"C{q[0]:.0f},{my:.0f} {p[0]:.0f},{my:.0f} {p[0]:.0f},{p[1]:.0f}")
+    return " ".join(out)
 
-def form(l):
-    t = T[l]
-    return f"""<section id="llista" aria-labelledby="llista-t">
-<h2 id="llista-t">{t["f_h"]}</h2>
-<p>{t["f_p"]}</p>
-<form id="ml" method="post" action="{html.escape(ML[l])}" data-ok="{html.escape(t["f_ok"])}" data-ko="{html.escape(t["f_ko"])}">
-<label for="ml-em">{t["f_l"]}</label>
-<input id="ml-em" type="email" name="fields[email]" required autocomplete="email" inputmode="email">
-<input type="hidden" name="fields[idioma]" value="{l}">
-<input type="hidden" name="groups[]" value="{G_AVIS}">
-<label class="chk"><input type="checkbox" name="groups[]" value="{G_NOVETATS}"> {t["f_n"]}</label>
-<p class="small">{t["f_priv"]}</p>
-<input type="hidden" name="ml-submit" value="1">
-<input type="hidden" name="anticsrf" value="true">
-<button type="submit">{t["f_b"]}</button>
+def svg_path(c):
+    w, h = 400, 440; top, bot = 34, h - 44; xs = [.06, .36, .1, .4, .18]
+    P = [(round(xs[i]*w) + 12, round(top + i*(bot-top)/4)) for i in range(5)]
+    s = [f'<svg class="svgp" viewBox="0 0 {w} {h}" role="img" aria-label="{E(c["path_label"])}">']
+    for (i, dirn), t in zip([(1, 1), (2, -1)], c["ghosts"]):
+        a = P[i]; b = (min(w - 120, a[0] + (150 if dirn > 0 else 120)), a[1] + (-26 if dirn > 0 else 30))
+        s.append(f'<path d="{curve([a, b])}" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="3 6"/>')
+        s.append(f'<circle cx="{b[0]}" cy="{b[1]}" r="5" fill="none" stroke="var(--ghost)" stroke-width="2"/>')
+        s.append(f'<text x="{b[0]+12}" y="{b[1]+5}" class="lab">{E(t)}</text>')
+    d = curve(P)
+    s.append(f'<path class="draw" pathLength="1" d="{d}" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>')
+    for i, p in enumerate(P):
+        last = i == 4; sub = c["path_sub"][0] if i == 0 else (c["path_sub"][1] if last else "")
+        if last:
+            s.append(f'<circle cx="{p[0]}" cy="{p[1]}" r="20" fill="var(--x)" opacity=".35"/><circle cx="{p[0]}" cy="{p[1]}" r="12" fill="var(--x)"/>')
+        else:
+            s.append(f'<circle cx="{p[0]}" cy="{p[1]}" r="{7 if i else 9}" fill="{"var(--hero)" if i else "var(--line)"}" stroke="var(--line)" stroke-width="3"/>')
+        x = p[0] + (28 if last else 20)
+        s.append(f'<text x="{x}" y="{p[1] + (-2 if sub else 5)}"{" class=\"big\"" if (last or not i) else ""}>{E(c["path"][i])}</text>')
+        if sub: s.append(f'<text x="{x}" y="{p[1]+18}" class="lab">{E(sub)}</text>')
+    s.append(f'<circle class="dot" r="6" fill="var(--x)" opacity="0"><set attributeName="opacity" to="1" begin="3s"/><animateMotion dur="5s" repeatCount="indefinite" begin="3s" path="{d}"/></circle>')
+    s.append("</svg>")
+    return "".join(s)
+
+def svg_two(c):
+    w, h = 460, 340; s0 = (22, h/2); n = 7; span = w - 200
+    A = [s0]; B = [s0]
+    for i in range(1, n + 1):
+        x = 22 + span*i/n
+        A.append((x, h/2 - math.sin(i*1.1)*18 - i*(h*.055)))
+        B.append((x, h/2 + math.cos(i*1.3)*16 + i*(h*.05)))
+    t = c["two"]
+    s = [f'<svg class="svgt" viewBox="0 0 {w} {h}" role="img" aria-label="{E(c["two_label"])}">']
+    s.append(f'<line x1="22" x2="{22+span}" y1="{h-28}" y2="{h-28}" stroke="var(--ghost)" stroke-width="1"/>')
+    for pts, col, end, who, wd in [(B, "var(--ghost)", t[3], t[4], 3), (A, "var(--tq)", t[1], t[2], 4)]:
+        d = " ".join(("L" if i else "M") + f"{p[0]:.0f},{p[1]:.0f}" for i, p in enumerate(pts))
+        s.append(f'<path class="draw" pathLength="1" d="{d}" fill="none" stroke="{col}" stroke-width="{wd}" stroke-linejoin="round" stroke-linecap="round"/>')
+        s += [f'<circle cx="{p[0]:.0f}" cy="{p[1]:.0f}" r="4.5" fill="{col}"/>' for p in pts[1:-1]]
+        e = pts[-1]
+        s.append(f'<circle cx="{e[0]:.0f}" cy="{e[1]:.0f}" r="9" fill="{col}"/><text x="{e[0]+16:.0f}" y="{e[1]-2:.0f}" class="t">{E(end)}</text><text x="{e[0]+16:.0f}" y="{e[1]+17:.0f}">{E(who)}</text>')
+    s.append(f'<circle cx="{s0[0]}" cy="{s0[1]:.0f}" r="9" fill="var(--ink)"/><text x="{s0[0]-4}" y="{s0[1]+44:.0f}">{E(t[0])}</text>')
+    s.append(f'<text x="22" y="{h-8}" opacity=".6">{E(t[5])}</text><text x="{22+span}" y="{h-8}" text-anchor="middle" opacity=".6">{E(t[6])}</text></svg>')
+    return "".join(s)
+
+def svg_hex(c):
+    x = [E(v) for v in c["hex"]]
+    return f'''<svg id="hex" viewBox="0 0 440 440" role="img" aria-label="{E(c["hex_label"])}">
+<polygon class="ring" points="220,100 324,160 324,280 220,340 116,280 116,160"/><polygon class="core" points="220,150 281,185 281,255 220,290 159,255 159,185"/>
+<text class="rl" x="220" y="132" text-anchor="middle">{x[0]}</text><text class="rl" x="220" y="322" text-anchor="middle">{x[1]}</text>
+<text class="ct" x="220" y="218" text-anchor="middle">{x[2]}</text><text class="cs" x="220" y="238" text-anchor="middle">{x[3]}</text><text class="cs" x="220" y="254" text-anchor="middle">{x[4]}</text>
+<line class="ln d" x1="220" y1="100" x2="220" y2="60"/><line class="ln d" x1="324" y1="160" x2="336" y2="153"/><line class="ln d" x1="324" y1="280" x2="336" y2="287"/><line class="ln" x1="220" y1="340" x2="220" y2="380"/><line class="ln" x1="116" y1="280" x2="104" y2="287"/><line class="ln" x1="116" y1="160" x2="104" y2="153"/>
+<rect class="pd" x="158" y="12" width="124" height="48" rx="24"/><text class="nt" x="220" y="34" text-anchor="middle">{x[5]}</text><text class="ns" x="220" y="49" text-anchor="middle">{x[6]}</text>
+<rect class="pd" x="320" y="104" width="118" height="48" rx="24"/><text class="nt" x="379" y="126" text-anchor="middle">{x[7]}</text><text class="ns" x="379" y="141" text-anchor="middle">{x[8]}</text>
+<rect class="pp" x="320" y="288" width="118" height="48" rx="24"/><text class="nt" x="379" y="310" text-anchor="middle">{x[9]}</text><text class="ns" x="379" y="325" text-anchor="middle">{x[10]}</text>
+<rect class="pf" x="158" y="380" width="124" height="48" rx="24"/><text class="nt" x="220" y="402" text-anchor="middle">{x[11]}</text><text class="ns" x="220" y="417" text-anchor="middle">{x[12]}</text>
+<rect class="pf" x="2" y="288" width="118" height="48" rx="24"/><text class="nt" x="61" y="310" text-anchor="middle">{x[13]}</text><text class="ns" x="61" y="325" text-anchor="middle">{x[14]}</text>
+<rect class="pf" x="2" y="104" width="118" height="48" rx="24"/><text class="nt" x="61" y="126" text-anchor="middle">{x[15]}</text><text class="ns" x="61" y="141" text-anchor="middle">{x[16]}</text>
+</svg>'''
+
+def topbar(p, l, badge):
+    c = C[l]
+    def nl(k, label):
+        cur = ' aria-current="page"' if k == p else ""
+        return f'<a href="{path(k, l)}"{cur}>{E(label)}</a>'
+    langs = "".join(f'<a class="lg" href="{path(p, x)}" hreflang="{x}" lang="{x}" title="{C[x]["name"]}"><span class="vh">{C[x]["name"]}</span><span aria-hidden="true">{x.upper()}</span></a>' for x in LANGS if x != l)
+    cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p != "privacy" else ""
+    return f'''<div class="top"><a class="brand" href="{path("home", l)}" aria-label="9xADN">{MONO}<span>9xADN</span></a><span class="badge">{E(badge)}</span>
+<nav class="menu" aria-label="9xADN">{nl("how", c["nav_how"])}{nl("status", c["nav_status"])}<span class="sp"></span>{langs}{cta}</nav></div>'''
+
+def form_band(l):
+    c, f = C[l], FORM[l]
+    return f'''<section class="cta band" id="llista" aria-labelledby="llista-t">
+<div class="wrap"><div class="cgrid">{MONO}<div>
+<h2 id="llista-t">{E(c["cta_h"])}</h2>
+<p class="lead">{E(c["cta_p"])}</p>
+<form id="ml" class="fm" method="post" action="{E(ML[l])}" data-ok="{E(f["f_ok"])}" data-ko="{E(f["f_ko"])}">
+<label class="e" for="ml-em">{E(f["f_l"])}</label>
+<div class="row"><input id="ml-em" type="email" name="fields[email]" required autocomplete="email" inputmode="email" placeholder="{PH[l]}"><button class="go" type="submit">{E(f["f_b"])} {ARROW}</button></div>
+<input type="hidden" name="fields[idioma]" value="{l}"><input type="hidden" name="groups[]" value="{G_AVIS}">
+<label class="chk"><input type="checkbox" name="groups[]" value="{G_NOVETATS}"><span>{E(f["f_n"])}</span></label>
+<p class="fine">{f["f_priv"]}</p>
+<input type="hidden" name="ml-submit" value="1"><input type="hidden" name="anticsrf" value="true">
 </form>
-<p id="ml-st" role="status" aria-live="polite"></p>
+<p id="ml-st" class="st" role="status" aria-live="polite" tabindex="-1"></p>
+</div></div></div>
 </section>
-<script>{JS}</script>
-"""
+<script>{JS}</script>'''
 
-PRIV = {'ca': ('Privacitat · 9xADN', "Com tracta 9xADN les dades de la llista d'espera.", 'Privacitat de la llista d’espera de 9xADN', '<p>Soc l’Albert Garcia Pujadas, responsable del tractament de les teves dades. Em pots escriure a <a href="mailto:hola@9xadn.com">hola@9xadn.com</a>.</p>\n<p><strong>Què passa quan visites el web?</strong> GitHub Pages allotja aquest web i registra la teva adreça IP per motius de seguretat. No hi he instal·lat cap eina d’analítica. El web no desa galetes ni fa servir eines de seguiment.</p>\n<p><strong>Què rebràs si t’hi apuntes?</strong> Necessito el teu correu per enviar-te un enllaç de confirmació. Si confirmes l’alta, rebràs una benvinguda i t’avisaré quan puguis fer néixer un Xen. Si ho has demanat, també rebràs novetats de 9xADN fins al llançament, com a màxim un cop al mes.</p>\n<p><strong>Quines dades faig servir?</strong> Amb el teu consentiment, faig servir el correu, l’idioma del formulari i la teva tria per enviar-te els missatges que has demanat. Per acreditar l’alta, es registren les dates de sol·licitud i confirmació i l’adreça IP de confirmació.</p>\n<p><strong>Qui hi intervé?</strong> Quan envies el formulari, el navegador transmet les dades directament a MailerLite Limited (Irlanda), que gestiona la llista i envia els correus per compte meu. Si em respons, OVH allotja la bústia on rebo el missatge. Segons el seu <a href="https://www.mailerlite.com/legal/data-processing-agreement">acord d’encàrrec</a>, MailerLite pot fer servir subencarregats de fora de l’Espai Econòmic Europeu amb clàusules contractuals tipus de la Comissió Europea. Aquest acord i la llista de subencarregats són públics en aquell enllaç.</p>\n<p><strong>Fins quan?</strong> Si no confirmes l’alta en 7 dies, iniciaré l’esborrament de la sol·licitud. La subscripció s’acaba quan et dones de baixa, quan envio l’avís de llançament, si cancel·lo el projecte o quan fa 12 mesos que vas confirmar l’alta, el que passi primer. Quan s’acaba la subscripció, demano a MailerLite que esborri les teves dades, cosa que triga com a màxim 30 dies. Si et dones de baixa, només conservo l’adreça marcada com a baixa i la data, per no tornar-te a escriure i per poder demostrar que vas retirar el consentiment.</p>\n<p><strong>Com pots canviar d’opinió?</strong> Pots retirar el consentiment en qualsevol moment amb l’enllaç de baixa dels enviaments o escrivint-me. Per mantenir l’avís i deixar de rebre novetats, tria «Desactiva les novetats» als correus. La retirada no afecta la licitud del tractament anterior.</p>\n<p>A la mateixa adreça pots demanar accés, rectificació, supressió, limitació i portabilitat de les dades o oposar-te al tractament quan correspongui. També pots reclamar davant l’<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p>'), 'es': ('Privacidad · 9xADN', 'Cómo trata 9xADN los datos de la lista de espera.', 'Privacidad de la lista de espera de 9xADN', '<p>Soy Albert Garcia Pujadas, responsable del tratamiento de tus datos. Puedes escribirme a <a href="mailto:hola@9xadn.com">hola@9xadn.com</a>.</p>\n<p><strong>¿Qué ocurre cuando visitas la web?</strong> GitHub Pages aloja esta web y registra tu dirección IP por motivos de seguridad. No he instalado herramientas de analítica. La web no guarda cookies ni usa herramientas de seguimiento.</p>\n<p><strong>¿Qué recibirás si te apuntas?</strong> Necesito tu correo para enviarte un enlace de confirmación. Si confirmas el alta, recibirás una bienvenida y te avisaré cuando puedas hacer nacer un Xen. Si lo has pedido, también recibirás novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.</p>\n<p><strong>¿Qué datos utilizo?</strong> Con tu consentimiento, uso el correo, el idioma del formulario y tu elección para enviarte los mensajes que has solicitado. Para acreditar el alta, se registran las fechas de solicitud y confirmación y la dirección IP de confirmación.</p>\n<p><strong>¿Quién interviene?</strong> Al enviar el formulario, tu navegador transmite los datos directamente a MailerLite Limited (Irlanda), que gestiona la lista y envía los correos por mi cuenta. Si me respondes, OVH aloja el buzón donde recibo el mensaje. Según su <a href="https://www.mailerlite.com/legal/data-processing-agreement">acuerdo de encargo</a>, MailerLite puede usar subencargados de fuera del Espacio Económico Europeo con cláusulas contractuales tipo de la Comisión Europea. Ese acuerdo y la lista de subencargados son públicos en ese enlace.</p>\n<p><strong>¿Hasta cuándo?</strong> Si no confirmas el alta en 7 días, iniciaré el borrado de la solicitud. La suscripción termina cuando te das de baja, cuando envío el aviso de lanzamiento, si cancelo el proyecto o al cumplirse 12 meses desde la confirmación, lo que ocurra primero. Cuando termina la suscripción, pido a MailerLite que borre tus datos, lo que tarda como máximo 30 días. Si te das de baja, solo conservo la dirección marcada como baja y la fecha, para no volver a escribirte y poder demostrar que retiraste el consentimiento.</p>\n<p><strong>¿Cómo puedes cambiar de opinión?</strong> Puedes retirar tu consentimiento en cualquier momento mediante el enlace de baja de los envíos o escribiéndome. Para conservar el aviso y dejar de recibir novedades, elige «Desactivar novedades» en los correos. La retirada no afecta a la licitud del tratamiento anterior.</p>\n<p>En esa misma dirección puedes solicitar acceso, rectificación, supresión, limitación y portabilidad de tus datos u oponerte al tratamiento cuando corresponda. También puedes reclamar ante la <a href="https://www.aepd.es/">Agencia Española de Protección de Datos</a>.</p>'), 'en': ('Privacy notice · 9xADN', 'How 9xADN handles waiting-list data.', 'Privacy notice — 9xADN waiting list', '<p>I’m Albert Garcia Pujadas, the data controller. You can reach me at <a href="mailto:hola@9xadn.com">hola@9xadn.com</a>.</p>\n<p><strong>What happens when you visit the site?</strong> GitHub Pages hosts this site and logs your IP address for security purposes. I haven’t installed any analytics tools on the site. The site sets no cookies and uses no tracking tools.</p>\n<p><strong>What will you receive?</strong> I need your email address to send you a confirmation link. Once you confirm, you’ll receive a welcome email, and I’ll let you know when you can bring a Xen to life. If you’ve asked for updates, you’ll also hear from me at most once a month until launch.</p>\n<p><strong>What data do I use?</strong> With your consent, I use your email address, the language of the form and your preferences to send the messages you requested. The sign-up and confirmation dates and the IP address used to confirm are recorded as evidence of your request.</p>\n<p><strong>Who handles your data?</strong> When you submit the form, your browser sends the data directly to MailerLite Limited (Ireland), which manages the list and sends emails on my behalf. If you reply, OVH hosts the mailbox where I receive your message. Under its <a href="https://www.mailerlite.com/legal/data-processing-agreement">data processing agreement</a>, MailerLite may use sub-processors outside the European Economic Area under the European Commission’s standard contractual clauses. The agreement and the list of sub-processors are public at that link.</p>\n<p><strong>How long do I keep your data?</strong> If you don’t confirm within 7 days, I’ll start deleting your request. Your subscription ends when you unsubscribe, when I send the launch notice, if I cancel the project or 12 months after you confirm, whichever comes first. When your subscription ends, I ask MailerLite to delete your data, which takes up to 30 days. If you unsubscribe, I only keep your address marked as unsubscribed and the date, so I never write to you again and can show that you withdrew consent.</p>\n<p><strong>How can you change your mind?</strong> You can withdraw consent at any time using the unsubscribe link in my emails or by contacting me. To keep the launch notice, select “Stop updates” in my emails. Withdrawing consent does not affect the lawfulness of earlier processing.</p>\n<p>You can also contact me at that address to request access, correction, erasure, restriction or portability of your data, or to object to processing where applicable. You may lodge a complaint with the <a href="https://www.aepd.es/">Spanish Data Protection Agency</a>.</p>\n<p>---</p>')}
+def footer(l):
+    c = C[l]
+    langs = "".join(f'<li><a href="{path("home", x)}" hreflang="{x}" lang="{x}">{C[x]["name"]}</a></li>' for x in LANGS)
+    return f'''<footer class="foot band"><div class="wrap">
+<div>{MONO}<p>{E(c["foot_note"])}</p><p>{E(c["foot_by"])}<a href="https://www.qtorb.com/" rel="author">Albert Garcia Pujadas</a>.</p></div>
+<ul><li><a href="{path("how", l)}">{E(c["nav_how"])}</a></li><li><a href="{path("status", l)}">{E(c["nav_status"])}</a></li><li><a href="{path("privacy", l)}">{E(c["foot_priv"])}</a></li><li><a href="mailto:hola@9xadn.com">hola@9xadn.com</a></li></ul>
+<ul>{langs}</ul>
+</div></footer>'''
 
-def tag(l, k): return f'<span class="t">{T[l]["tags"][k]}</span>'
-
-def page(p, l, title, desc, h1, body, ld):
-    t = T[l]
-    alts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url(p,x)}">' for x in LANGS)
+def shell(p, l, title, desc, body, ld):
+    alts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url(p, x)}">' for x in LANGS)
     alts += f'<link rel="alternate" hreflang="x-default" href="{xdef(p)}">'
-    nav = "".join(f'<a href="/{l}/{SLUG[k][l]}"{" aria-current=\"page\"" if k==p else ""}>{n}</a>' for k, n in zip(["home","how","status"], t["nav"]))
-    langs = "".join(f'<a href="{url(p,x)}" hreflang="{x}" lang="{x}">{T[x]["name"]}</a>' for x in LANGS if x != l)
-    hlangs = "".join(f'<a href="{url(p,x)}" hreflang="{x}" lang="{x}" title="{T[x]["name"]}">{x.upper()}</a>' for x in LANGS if x != l)
-    return f"""<!doctype html>
+    robots = "noindex,follow" if p == "privacy" else "index,follow,max-snippet:-1,max-image-preview:large"
+    return f'''<!doctype html>
 <html lang="{l}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)}</title>
-<meta name="description" content="{html.escape(desc)}">
-<meta name="robots" content="{"noindex,follow" if p == "privacy" else "index,follow,max-snippet:-1,max-image-preview:large"}">
-<link rel="canonical" href="{url(p,l)}">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{E(title)}</title>
+<meta name="description" content="{E(desc)}">
+<meta name="robots" content="{robots}">
+<link rel="canonical" href="{url(p, l)}">
 {alts}
-<link rel="alternate" type="text/markdown" href="{url(p,l)}index.md">
+<link rel="alternate" type="text/markdown" href="{url(p, l)}index.md">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#111522">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="9xADN">
-<meta property="og:title" content="{html.escape(title)}">
-<meta property="og:description" content="{html.escape(desc)}">
-<meta property="og:url" content="{url(p,l)}">
-<meta property="og:locale" content="{OGLOC[l]}">
+<link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#00a39a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#073a36" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website"><meta property="og:site_name" content="9xADN">
+<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">
+<meta property="og:url" content="{url(p, l)}"><meta property="og:locale" content="{OGLOC[l]}">
 <meta name="twitter:card" content="summary">
-<style>{CSS}</style>
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(",",":"))}</script>
+<link rel="stylesheet" href="/estil.css?v={CSSV}">
+<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(",", ":"))}</script>
 </head>
 <body>
-<a class="skip" href="#c">{t["skip"]}</a>
-<header class="w"><nav aria-label="9xADN"><a class="logo" href="/{l}/">9xADN</a>{nav}<span class="small" style="margin-left:auto;display:inline-flex;gap:.75rem">{hlangs}</span></nav></header>
-<main id="c" class="w">
-<h1>{h1}</h1>
+<a class="skip" href="#c">{E(C[l]["skip"])}</a>
 {body}
-</main>
-<footer class="w"><p>{t["foot"]} <a href="https://www.qtorb.com/" rel="author">Albert Garcia Pujadas</a>. <time datetime="{DATE}">{DATE}</time></p><nav aria-label="lang">{langs}</nav></footer>
+{footer(l)}
 </body>
 </html>
-"""
+'''
 
-def fill(l, s): return s.replace("{real}", tag(l,"real")).replace("{dis}", tag(l,"dis")).replace("{hip}", tag(l,"hip")).replace("{status}", "/"+l+"/"+SLUG["status"][l])
+def ld_page(p, l, title, desc, extra=None):
+    pg = {"@type": "WebPage", "@id": url(p, l), "url": url(p, l), "name": title, "description": desc, "inLanguage": l,
+          "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": DATE, "author": {"@id": BASE + "/#albert"}}
+    g = [FOUNDER, ORG, SITE, pg] + (extra or [])
+    return {"@context": "https://schema.org", "@graph": g}
 
-sitemap_urls = []
+def home(l):
+    c = C[l]
+    dna = "".join(f'<li><b>{E(n)}</b><span class="t"><i style="width:{v}%;animation-delay:{i*.08:.2f}s"></i></span><span class="v">{v}</span><small>{E(d)}</small></li>' for i, (n, v, d) in enumerate(c["dna"]))
+    vs = "".join(f'<div class="vrow"><span>{E(a)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b>{E(b)}<small>{E(d)}</small></b></div>' for a, b, d in c["vs"])
+    pk = "".join(f'<div{" class=\"on\"" if i == 0 else ""}>{icon(k)}<em>{E(e)}</em><h3>{E(n)}</h3><p>{E(d)}</p></div>' for i, ((e, n, d), k) in enumerate(zip(c["pk"], ["explore", "watch", "meet", "kids"])))
+    ok = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_ok"])
+    tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"])
+    trust = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["tr"], ["src", "pause", "rules", "own"]))
+    trail = "".join(f"<li>{E(x)}</li>" for x in c["path"])
+    btns = "".join(f"<span>{E(x)}</span>" for x in c["ph_btns"])
+    body = f'''<header class="hero band"><div class="wrap">
+{topbar("home", l, c["badge"])}
+<div class="hgrid" id="c"><div>
+<h1>{E(c["h1"])}</h1>
+<p class="lead">{E(c["lead"])}</p>
+<a class="go" href="#llista">{E(c["go"])} {ARROW}</a>
+</div><div>
+<ol class="gen" aria-label="{E(c["dna_label"])}">{dna}</ol>
+<p class="gnote">{E(c["dna_note"])}</p>
+</div></div></div></header>
+<main>
+<section class="band vs"><div class="wrap">
+<h2>{E(c["vs_h"])}</h2>
+<div class="vrow vhead" aria-hidden="true"><span>{E(c["vs_a"])}</span><span></span><span>{E(c["vs_b"])}</span></div>
+{vs}</div></section>
+<section class="band"><div class="wrap how"><div>
+<h2>{E(c["ex_h"])}</h2>
+<p class="lead sub">{E(c["ex_p"])}</p>
+<div class="panel">{svg_path(c)}</div>
+</div><div>
+<div class="phone" role="img" aria-label="{E(c["ph_label"])}"><div class="scr">
+<div class="bar"><span class="m">9<i>x</i></span>{E(c["ph_bar"])}</div>
+<div class="card"><span class="k">{E(c["ph_k"])}</span><h3>Fabriano, 1282</h3><p class="why">{E(c["ph_why"])}</p>
+<ol class="trail">{trail}</ol><div class="src">{E(c["ph_src"])}</div><div class="btns">{btns}</div></div>
+</div></div>
+<p class="note">{E(c["ph_note"])}</p>
+</div></div></section>
+<section class="band packs"><div class="wrap">
+<h2>{E(c["pk_h"])}</h2>
+<p class="lead" style="margin-top:16px">{E(c["pk_p"])}</p>
+<div class="pk">{pk}</div>
+<p class="gnote">{E(c["pk_note"])}</p>
+</div></section>
+<section class="band fog"><div class="wrap div"><div>
+<h2>{E(c["two_h"])}</h2>
+<p class="lead">{E(c["two_p"])}</p>
+</div>{svg_two(c)}</div></section>
+<section class="band"><div class="wrap">
+<h2>{E(c["real_h"])}</h2>
+<div class="real"><div><h3>{E(c["real_a"])}</h3><ul class="ok">{ok}</ul></div><div><h3>{E(c["real_b"])}</h3><ul class="try">{tr_}</ul></div></div>
+<a class="more" href="{path("status", l)}">{E(c["real_more"])} {ARROW}</a>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>{E(c["tr_h"])}</h2>
+<div class="trust">{trust}</div>
+<a class="more" href="{path("how", l)}">{E(c["tr_more"])} {ARROW}</a>
+</div></section>
+{form_band(l)}
+</main>'''
+    return shell("home", l, c["home_title"], c["home_desc"], body, ld_page("home", l, c["home_title"], c["home_desc"]))
+
+def chips(lst):
+    return "".join(f'<span class="chip d">{E(x[1:])}</span>' if x.startswith("~") else f'<span class="chip">{E(x)}</span>' for x in lst)
+
+def how(l):
+    c = C[l]
+    ids = ["cicle", "confianca", "stack"]
+    nav = "".join(f'<a href="#{i}">{E(s)}</a>' for i, s in zip(ids, c["sec"][:3])) + f'<a href="{path("status", l)}">{E(c["sec"][3])}</a>'
+    facts = "".join(f'<div><div class="big">{n}</div><div class="bigl">{E(a)}</div><p class="sub">{E(b)}</p></div>' for n, a, b in c["facts"])
+    fl = []
+    for i, (b, ptxt, tg) in enumerate(c["flow"]):
+        cls = ' class="loop"' if i == len(c["flow"]) - 1 else ""
+        if ptxt is None:
+            inner = '<div class="outs">' + "".join(f"<span><b>{E(a)}</b>{E(d)}</span>" for a, d in c["outs"]) + "</div>"
+        else:
+            inner = f"<p>{E(ptxt)}</p>" + (f'<div class="tags">{chips(tg)}</div>' if tg else "")
+        fl.append(f"<li{cls}><div><b>{E(b)}</b>{inner}</div></li>")
+    ts = "".join(f'<div class="tr"><h3>{E(a)}</h3><p>{b}</p><p class="hw"><span>{d}</span></p></div>' for a, b, d in c["ts"])
+    ly = []
+    for L in c["layers"]:
+        if L[0] == "a": ly.append(f'<div class="arrow" aria-hidden="true">{E(L[1])}</div>'); continue
+        k, h3, p_, lst = L
+        ly.append(f'<div class="layer{" " + k if k else ""}"><div><h3>{E(h3)}</h3><p>{E(p_)}</p></div><div class="tags">{chips(lst)}</div></div>')
+    howto = {"@type": "HowTo", "name": c["cy_h"], "inLanguage": l, "step": [{"@type": "HowToStep", "position": i+1, "name": b, "text": (p_ or "; ".join(f"{a}: {d}" for a, d in c["outs"]))} for i, (b, p_, _) in enumerate(c["flow"])]}
+    body = f'''<header class="hero band"><div class="wrap">
+{topbar("how", l, c["how_badge"])}
+<div class="hgrid" id="c"><div>
+<h1>{E(c["how_h1"])}</h1>
+<p class="lead">{E(c["how_lead"])}</p>
+<div class="key"><span><i class="k1"></i>{E(c["key"][0])}</span><span><i class="k2"></i>{E(c["key"][1])}</span><span><i class="k3"></i>{E(c["key"][2])}</span></div>
+</div><figure>{svg_hex(c)}<figcaption>{E(c["hex_cap"])}</figcaption></figure></div>
+</div></header>
+<nav class="nav" aria-label="{E(c["nav_how"])}">{nav}</nav>
+<main>
+<section class="band" id="cicle"><div class="wrap">
+<h2>{E(c["cy_h"])}</h2><p class="sub">{E(c["cy_p"])}</p>
+<div class="cyc"><div class="facts">{facts}</div><ol class="flow">{"".join(fl)}</ol></div>
+</div></section>
+<section class="band dark" id="confianca"><div class="wrap">
+<h2>{E(c["ts_h"])}</h2><p class="sub">{E(c["ts_p"])}</p>
+<div class="tgrid">{ts}</div>
+</div></section>
+<section class="band" id="stack"><div class="wrap">
+<h2>{E(c["st_h"])}</h2><p class="sub">{E(c["st_p"])}</p>
+<div class="stack">{"".join(ly)}</div>
+<p class="sub">{E(c["st_note"])}</p>
+<p class="fn">{E(c["how_foot"])}</p>
+</div></section>
+{form_band(l)}
+</main>'''
+    return shell("how", l, c["how_title"], c["how_desc"], body, ld_page("how", l, c["how_title"], c["how_desc"], [howto]))
+
+def status(l):
+    c = C[l]
+    cols = "".join(f'<div class="col {k}"><h2>{E(h)} <span>{len(items)}</span></h2><ul>' + "".join(f"<li><b>{E(a)}</b><small>{E(b)}</small></li>" for a, b in items) + "</ul></div>" for k, h, items in c["cols"])
+    ok = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_ok"])
+    tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"])
+    nots = "".join(f"<li>{E(x)}</li>" for x in c["nots"])
+    body = f'''<header class="hero band"><div class="wrap">
+{topbar("status", l, c["badge"])}
+<div id="c"><h1>{E(c["status_h1"])}</h1><p class="lead" style="margin-top:24px">{E(c["status_lead"])}</p>
+<p class="gnote">{E(c["status_updated"])} <time datetime="{DATE}">{DATE}</time></p></div>
+</div></header>
+<main>
+<section class="band"><div class="wrap">
+<div class="cols" style="margin-top:0">{cols}</div>
+<h2 style="margin-top:56px;font-size:clamp(26px,3vw,34px)">{E(c["not_h"])}</h2>
+<ul class="not">{nots}</ul>
+</div></section>
+<section class="band fog"><div class="wrap">
+<h2>{E(c["real_h"])}</h2>
+<div class="real"><div><h3>{E(c["real_a"])}</h3><ul class="ok">{ok}</ul></div><div><h3>{E(c["real_b"])}</h3><ul class="try">{tr_}</ul></div></div>
+<a class="more" href="{path("how", l)}">{E(c["tr_more"])} {ARROW}</a>
+</div></section>
+{form_band(l)}
+</main>'''
+    return shell("status", l, c["status_title"], c["status_desc"], body, ld_page("status", l, c["status_title"], c["status_desc"]))
+
+def privacy(l):
+    c = C[l]; title, desc, h1, txt = PRIV[l]
+    body = f'''<header class="hero band"><div class="wrap">
+{topbar("privacy", l, c["priv_badge"])}
+<div id="c"><h1 style="max-width:14em">{E(h1)}</h1></div>
+</div></header>
+<main><section class="band"><div class="wrap"><div class="prose">
+{txt}
+<p class="fn"><time datetime="{DATE}">{DATE}</time></p>
+</div></div></section></main>'''
+    return shell("privacy", l, title, desc, body, ld_page("privacy", l, title, desc))
+
+# ---- Markdown bessó (per a cercadors d'IA) ----
+class MD(HTMLParser):
+    BLOCK = {"p", "li", "h1", "h2", "h3", "div", "figcaption", "small", "section", "header", "footer", "ol", "ul", "b"}
+    def __init__(self):
+        super().__init__(); self.out = []; self.skip = 0; self.href = None; self.buf = ""
+    def flush(self, pre=""):
+        t = re.sub(r"\s+", " ", self.buf).strip()
+        if t: self.out.append(pre + t)
+        self.buf = ""
+    def handle_starttag(self, tag, a):
+        a = dict(a)
+        if tag in ("script", "style", "svg", "nav", "form") or "aria-hidden" in a or a.get("class") in ("vrow vhead", "skip", "top", "btns"): self.skip += 1; self.stk = getattr(self, "stk", []) + [tag]; return
+        if self.skip: self.stk.append(tag); return
+        if tag in ("h1", "h2", "h3", "li", "p", "b", "small", "figcaption", "div"): self.flush()
+        if tag == "a": self.href = a.get("href"); self.buf += "["
+        if tag == "br": self.buf += " "
+    def handle_endtag(self, tag):
+        if self.skip:
+            self.stk.pop()
+            if not self.stk: self.skip = 0
+            return
+        if tag == "a":
+            h = self.href or ""; h = BASE + h if h.startswith("/") else h
+            self.buf += f"]({h})"; self.href = None
+        pre = {"h1": "# ", "h2": "## ", "h3": "### ", "li": "- "}.get(tag, "")
+        if tag in self.BLOCK: self.flush(pre)
+    def handle_data(self, d):
+        if not self.skip: self.buf += d
+
+def to_md(page_html, p, l):
+    m = re.search(r"<main>(.*)</main>", page_html, re.S)
+    hd = re.search(r'<header class="hero band">(.*?)</header>', page_html, re.S)
+    src = (hd.group(1) if hd else "") + (m.group(1) if m else "")
+    src = re.sub(r'<section class="cta band".*?</section>', "", src, flags=re.S)
+    x = MD(); x.feed(src); x.flush()
+    lines = []
+    for ln in x.out:
+        if lines and lines[-1] == ln: continue
+        lines.append(ln)
+    head = f"Canonical: {url(p, l)}\nUpdated: {DATE}\n\n"
+    tail = f"\n\n---\n{FORM[l]['f_h']} {BASE}{path(p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
+    return head + "\n\n".join(lines) + tail
+
+# ---- escriptura ----
+os.makedirs(OUT, exist_ok=True)
+for sub in LANGS:
+    shutil.rmtree(os.path.join(OUT, sub), ignore_errors=True)
+os.makedirs(os.path.join(OUT, "fonts"), exist_ok=True)
+for fn in ("inter-tight.woff2", "OFL.txt"):
+    shutil.copy(os.path.join(HERE, "fonts", fn), os.path.join(OUT, "fonts", fn))
+import hashlib
+CSSV = hashlib.sha256(CSS.encode()).hexdigest()[:8]
+open(os.path.join(OUT, "estil.css"), "w").write(CSS + "\n")
+
+sitemap = []
 for l in LANGS:
-    t = T[l]
-    common = [FOUNDER, ORG, {"@type": "WebSite", "@id": BASE + "/#site", "url": BASE + "/", "name": "9xADN", "publisher": {"@id": BASE + "/#org"}, "inLanguage": LANGS}]
-    home_body = fill(l, t["home_body"])
-    how_body = fill(l, t["how_body"])
-    if FORM_ON:
-        i = home_body.rindex("<h2>")  # abans de «Per què el 9»
-        home_body = home_body[:i] + form(l) + home_body[i:]
-        how_body += f"<p>{t['f_cta']}</p>\n"
-    defs = {
-      "home": (t["home_t"], t["home_d"], t["home_h1"], home_body,
-               {"@type": "WebPage", "about": [ALIFE, {"@id": BASE + "/#org"}]}),
-      "how": (t["how_t"], t["how_d"], t["how_h1"], how_body,
-              {"@type": ["WebPage"], "mainEntity": {"@type": "TechArticle", "headline": t["how_h1"], "author": {"@id": BASE + "/#albert"}, "publisher": {"@id": BASE + "/#org"}, "datePublished": DATE, "dateModified": DATE, "inLanguage": l, "about": [ALIFE, {"@type": "Thing", "name": "Wikidata", "sameAs": "https://www.wikidata.org/wiki/Q2013"}]}}),
-    }
-    rows = "".join(f"<tr><td>{a}</td><td>{tag(l,k)}</td></tr>" for a, k in t["st_rows"])
-    st_body = f'<p class="lead">{t["st_intro"]} <time datetime="{DATE}">{DATE}</time>.</p><table><thead><tr><th>{t["st_cols"][0]}</th><th>{t["st_cols"][1]}</th></tr></thead><tbody>{rows}</tbody></table><p>{t["st_tail"]}</p>'
-    claims = {"@type": "ItemList", "name": t["st_h1"], "itemListElement": [{"@type": "ListItem", "position": i+1, "name": a, "description": t["tags"][k]} for i, (a, k) in enumerate(t["st_rows"])]}
-    defs["status"] = (t["st_t"], t["st_d"], t["st_h1"], st_body, {"@type": "WebPage", "mainEntity": claims})
-    if FORM_ON:
-        pt, pd, ph, pb = PRIV[l]
-        defs["privacy"] = (pt, pd, ph, pb, {"@type": "WebPage"})
-    for p, (title, desc, h1, body, extra) in defs.items():
-        wp = {"@id": url(p,l) + "#page", "url": url(p,l), "name": title, "description": desc, "inLanguage": l, "isPartOf": {"@id": BASE + "/#site"}, "dateModified": DATE, **extra}
-        ld = {"@context": "https://schema.org", "@graph": common + [wp]}
+    for p, fn in (("home", home), ("how", how), ("status", status), ("privacy", privacy)):
         d = os.path.join(OUT, l, SLUG[p][l]); os.makedirs(d, exist_ok=True)
-        open(os.path.join(d, "index.html"), "w").write(page(p, l, title, desc, h1, body, ld))
-        # markdown twin for AI fetchers
-        import re
-        md = re.sub(r"<span class=\"t\">([^<]+)</span>", r"[\1]", body)
-        md = re.sub(r"<h2>(.*?)</h2>", r"\n## \1\n", md); md = re.sub(r"<h3>(.*?)</h3>", r"\n### \1\n", md)
-        md = re.sub(r"<li><h2>", "<h2>", md); md = re.sub(r"<li>", "- ", md); md = re.sub(r"<tr><td>(.*?)</td><td>(.*?)</td></tr>", r"- \1: \2\n", md)
-        md = re.sub(r'<a href="([^"]+)">(.*?)</a>', lambda m: f"[{m.group(2)}]({m.group(1) if m.group(1).startswith('http') else BASE + m.group(1)})", md)
-        md = re.sub(r"</?(strong)>", "**", md); md = re.sub(r"</?em>", "_", md)
-        md = re.sub(r"<[^>]+>", "", md); md = md.replace("- \n## ", "## "); md = re.sub(r"\n{3,}", "\n\n", md).strip()
-        open(os.path.join(d, "index.md"), "w").write(f"# {h1}\n\n> {desc}\n\nURL: {url(p,l)} · {DATE}\n\n{md}\n")
-        if p != "privacy":
-            sitemap_urls.append((p, l))
+        h = fn(l)
+        open(os.path.join(d, "index.html"), "w").write(h)
+        open(os.path.join(d, "index.md"), "w").write(to_md(h, p, l))
+        if p != "privacy": sitemap.append((p, l))
 
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-for p, l in sitemap_urls:
-    sm.append(f"<url><loc>{url(p,l)}</loc><lastmod>{DATE}</lastmod>" + "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url(p,x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{xdef(p)}"/></url>')
-sm.append(f'<url><loc>{BASE}/</loc><lastmod>{DATE}</lastmod></url>')
+for p, l in sitemap:
+    alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url(p, x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{xdef(p)}"/>'
+    sm.append(f"<url><loc>{url(p, l)}</loc><lastmod>{DATE}</lastmod>{alts}</url>")
 sm.append("</urlset>")
 open(os.path.join(OUT, "sitemap.xml"), "w").write("\n".join(sm) + "\n")
 
-# Arrel: la portada catalana sencera (funciona sense JS) i, amb JS, redirecció per idioma del navegador.
-ROOT_JS = "(function(){var a=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']);for(var i=0;i<a.length;i++){var c=(a[i]||'').toLowerCase().slice(0,2);if(c==='ca'||c==='es'||c==='en'){location.replace('/'+c+'/');return}}location.replace('/en/')})();"
-_ca = open(os.path.join(OUT, "ca", "index.html")).read()
-_ca = _ca.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>' + ROOT_JS + '</script>', 1)
-open(os.path.join(OUT, "index.html"), "w").write(_ca)
+# Arrel: la portada en català (sense JS) i, amb JS, l'idioma del navegador.
+ca = open(os.path.join(OUT, "ca", "index.html")).read()
+ca = ca.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>' + ROOT_JS + "</script>", 1)
+open(os.path.join(OUT, "index.html"), "w").write(ca)
 
+# 404
+c = C["ca"]
+nf = "".join(f'<a class="go" style="margin:12px 12px 0 0" href="/{x}/" hreflang="{x}" lang="{x}">{E(C[x]["nf_go"])}</a>' for x in LANGS)
+open(os.path.join(OUT, "404.html"), "w").write(f'''<!doctype html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>404 · 9xADN</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/estil.css?v={CSSV}"></head>
+<body><main class="hero band" style="min-height:100vh"><div class="wrap"><div class="top"><a class="brand" href="/" aria-label="9xADN">{MONO}<span>9xADN</span></a></div>
+<p class="m" style="font-size:clamp(120px,22vw,260px)" aria-hidden="true">4<i>0</i>4</p>
+<h1 style="margin-top:24px">{E(c["nf_h"])}</h1><p class="lead" style="margin-top:16px">{E(c["nf_p"])}</p>
+<p lang="es" style="margin-top:8px">{E(C["es"]["nf_h"])}. {E(C["es"]["nf_p"])}</p><p lang="en">{E(C["en"]["nf_h"])}. {E(C["en"]["nf_p"])}</p>
+<div style="margin-top:20px">{nf}</div></div></main></body></html>
+''')
+
+# llms.txt
+open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
+
+> An experiment in synthetic life. Every Xen is a digital entity born with its own nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It explores Wikidata on its own once a day with explainable, versioned rules (no language model decides), remembers its whole path and changes with what it lives through. Private test since December 2026: no public app yet. Waiting list open.
+
+Every page has a Markdown twin at the same URL plus `index.md`.
+
+## Start here
+
+- [What a Xen is]({BASE}/en/index.md): synthetic life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [How a Xen works inside]({BASE}/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
+- [What is real today]({BASE}/en/status/index.md): done, in progress and planned, dated
+
+## Other languages
+
+- [Català]({BASE}/ca/index.md) · [Com funciona]({BASE}/ca/com-funciona/index.md) · [Estat]({BASE}/ca/estat/index.md)
+- [Español]({BASE}/es/index.md) · [Cómo funciona]({BASE}/es/como-funciona/index.md) · [Estado]({BASE}/es/estado/index.md)
+
+## Optional
+
+- [Privacy notice]({BASE}/en/privacy/)
+- [Founder: Albert Garcia Pujadas](https://www.qtorb.com/)
+- Contact: hola@9xadn.com
+""")
+print("OK", OUT)

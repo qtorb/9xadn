@@ -1,20 +1,22 @@
 # 9xADN
 
-> An experiment in synthetic life. Each Xen is a digital entity born with nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy) that never changes. It explores Wikidata on its own with explainable, deterministic rules (no language model decides) and returns with at most one finding a day, or nothing, plus the path it took. Private test since December 2026: no public app and no licence yet.
+> An experiment in synthetic life. Every Xen is a digital entity born with its own nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It explores Wikidata on its own once a day with explainable, versioned rules (no language model decides), remembers its whole path and changes with what it lives through. Private test since December 2026: no public app yet. Waiting list open.
 
-Every page has a Markdown twin at the same URL plus `index.md`. Each claim on this site is labelled real, designed or under study on the status page.
+Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is](https://9xadn.com/en/index.md): definition, what it is and is not (not a chatbot, not an agent acting for you, not synthetic biology)
-- [How a Xen works](https://9xadn.com/en/how-it-works/index.md): five steps, the nine DNA traits, budget per cycle
-- [What is real today](https://9xadn.com/en/status/index.md): dated list of verified claims vs design vs hypothesis
+- [What a Xen is](https://9xadn.com/en/index.md): synthetic life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [How a Xen works inside](https://9xadn.com/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
+- [What is real today](https://9xadn.com/en/status/index.md): done, in progress and planned, dated
 
 ## Other languages
 
-- [Català](https://9xadn.com/ca/index.md)
-- [Español](https://9xadn.com/es/index.md)
+- [Català](https://9xadn.com/ca/index.md) · [Com funciona](https://9xadn.com/ca/com-funciona/index.md) · [Estat](https://9xadn.com/ca/estat/index.md)
+- [Español](https://9xadn.com/es/index.md) · [Cómo funciona](https://9xadn.com/es/como-funciona/index.md) · [Estado](https://9xadn.com/es/estado/index.md)
 
 ## Optional
 
+- [Privacy notice](https://9xadn.com/en/privacy/)
 - [Founder: Albert Garcia Pujadas](https://www.qtorb.com/)
+- Contact: hola@9xadn.com

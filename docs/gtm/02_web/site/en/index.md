@@ -1,42 +1,213 @@
-# An experiment in synthetic life
+Canonical: https://9xadn.com/en/
+Updated: 2026-12-20
 
-> 9xADN is an experiment in synthetic life: the Xen, a digital entity with nine-trait DNA that explores open knowledge on its own.
+# An experiment in synthetic life.
 
-URL: https://9xadn.com/en/ · 2026-12-19
+Every Xen is born with its own nine-trait DNA. It lives on its own, explores the world and changes with what happens to it. Over time, it’s like no other.
 
-9xADN is an experiment in digital **synthetic life**. Each Xen is born with nine-trait DNA it does not choose, goes out to explore open knowledge on its own, and comes back with a few findings and the path it took.
+[I want my Xen ](#llista)
 
-## What a Xen is
+Curiosity
 
-- A digital entity with its own identity: it is born once with **nine-trait DNA** that never changes. [real]
-- It decides with **rules that explain themselves**, not with a language model. Every step has a reason in numbers. [real]
-- It keeps a **journal** of everything it has lived, and rejects a tampered history. [real]
-- It goes out **on its own once a day** to Wikidata, within 60 requests and 12 steps, and returns with at most one finding, or nothing. [designed]
-- It changes with what it lives, and says why. That change can be undone; the DNA cannot. [designed]
+82
 
-## What it is not
+Looks for what’s new and doesn’t repeat itself.
 
-- Not a chatbot or an assistant: you don't ask it questions, you give it a starting point.
-- Not an agent acting for you: it only reads open sources and shows you the path.
-- Not synthetic biology: it is _digital_ synthetic life, in the tradition of [artificial life](https://en.wikipedia.org/wiki/Artificial_life).
-- It has no consciousness or intelligence of its own, and we don't claim it does.
+Prudence
 
-## Where we are
+41
 
-Private test. The first real Xen, Albert's, starts going out daily in December 2026. There is no public app or licence yet. Everything that is real, and everything that is still design, is listed under [what is real today](https://9xadn.com/en/status/).
+Avoids the generic and picks its findings carefully.
 
-When can I bring a Xen to life?
-Leave your email and I'll let you know as soon as you can.
+Persistence
 
-Email address
+67
 
- I'd also like to receive 9xADN updates until launch, at most once a month.
-I'm Albert Garcia Pujadas. With your consent, I'll use your email to send you the launch notice and any updates you've opted into. Your sign-up lasts up to 12 months from confirmation. You can unsubscribe or exercise your rights at [hola@9xadn.com](https://9xadn.commailto:hola@9xadn.com). [Privacy](https://9xadn.com/en/privacy/)
+Follows a branch before switching.
 
-Notify me at launch
+Plasticity
 
-(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.textContent=f.dataset.ok}).catch(()=>{st.textContent=f.dataset.ko;b.disabled=false})})})();
+58
 
-## Why 9
+How fast it changes with what it lives through.
 
-Multiply any positive integer by 9 and add up its digits until one is left: it is always 9 (2026 × 9 = 18234 → 18 → 9). An identity that persists while everything changes. Nine traits, a brand-new DNA.
+Sociability
+
+30
+
+Still asleep. It will wake up with other Xens.
+
+Specialisation
+
+36
+
+How far it strays from your topic.
+
+Retention
+
+71
+
+How long it remembers before forgetting.
+
+Efficiency
+
+49
+
+How many steps it takes each day.
+
+Autonomy
+
+63
+
+How often it retraces its path and tries another.
+
+Sample DNA. Every Xen is born with its own.
+
+## What no chatbot or agent does
+
+Waits for you to ask
+
+Takes the initiative
+
+Decides where to go, within the limits you set.
+
+Every conversation starts from scratch
+
+Remembers the whole path
+
+Every leap adds to a journey that grows week after week.
+
+Is the same for everyone
+
+Evolves with what it lives through
+
+What you keep and what you skip reshapes its judgement. Yours and someone else’s drift apart.
+
+Depends on a model you don’t own
+
+Is yours, with or without AI
+
+It works without AI. You can take your Xen and its memory with you.
+
+## First power: exploring
+
+You give it a topic once. It leaps from idea to idea according to its DNA and comes back with a finding and the whole path. A cautious Xen and a bold one would never take the same path.
+
+9xYour Xen · 2 h ago
+
+Finding · step 12 of 12
+
+### Fabriano, 1282
+
+More than 700 years ago, papermakers were already marking every sheet so people could tell where it came from.
+
+- AI and forgeries
+
+- Stalin’s retouched photos
+
+- Where an image comes from
+
+- Digital watermark
+
+- Fabriano, 1282
+
+Source: Wikipedia
+
+Illustrative example. The real screen may differ.
+
+## More powers, as expansion packs
+
+Exploring comes first. Every new power is added as an expansion, and your Xen uses it in its own way, according to its DNA.
+
+Included
+
+### Explore
+
+Leaps from idea to idea and comes back with findings.
+
+Under study
+
+### Watch
+
+Revisits its findings and tells you when they change.
+
+Under study
+
+### Meet other Xens
+
+Wakes up its sociability and swaps paths.
+
+Under study
+
+### Have offspring
+
+New Xens are born that inherit its DNA.
+
+Powers marked “under study” are ideas we’re designing.
+
+## Two Xens, two lives
+
+Two Xens start from the same topic and end up in very different places. Each learns from what its person keeps and lets go. Week after week, yours traces a journey no other has taken. That’s what we want to find out with you.
+
+## What’s already real and what we’re testing
+
+### Already works
+
+Born with unique DNA
+
+Nine traits that shape its character.
+
+Explores with rules that explain themselves
+
+No AI. For now, on test data.
+
+Every step is written down
+
+Its journal can be replayed and checked.
+
+It’s yours
+
+You take your Xen and its memory with you in an encrypted copy.
+
+### What we want to find out with you
+
+That it lives on its own, day after day
+
+Without you telling it anything.
+
+That it evolves through its own experience
+
+Not only through what you rate.
+
+That it has offspring
+
+New Xens that inherit its DNA, with small mutations.
+
+That it relates to other Xens
+
+Sociability is there, but still asleep.
+
+[See the detailed status ](https://9xadn.com/en/status/)
+
+## You’re in control
+
+### You always know where it comes from
+
+Every finding carries its source and the path that led there.
+
+### You can stop it
+
+You choose where it may go and pause it whenever you like.
+
+### Rules you can understand
+
+Its judgement can be explained. AI, if you add it, is optional.
+
+### It’s yours
+
+You can take your Xen and everything it remembers with you.
+
+[How a Xen works inside ](https://9xadn.com/en/how-it-works/)
+
+---
+When can I bring a Xen to life? https://9xadn.com/en/#llista · hola@9xadn.com

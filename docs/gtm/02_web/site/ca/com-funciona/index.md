@@ -1,30 +1,165 @@
-# Com funciona un Xen
+Canonical: https://9xadn.com/ca/com-funciona/
+Updated: 2026-12-20
 
-> Com neix, surt a explorar i torna un Xen de 9xADN, pas a pas, amb el que ja és real i el que encara és disseny.
+# Com funciona un Xen per dins
 
-URL: https://9xadn.com/ca/com-funciona/ · 2026-12-19
+Al centre hi ha un nucli petit i previsible que decideix. A fora, tot el que toca el món: les fonts, la memòria, la còpia i, si algun dia hi és, la IA. Cada peça de fora es pot canviar o apagar sense que el Xen perdi qui és.
 
-Un Xen neix, surt sol a explorar Wikidata un cop al dia i torna amb una troballa o amb res, sempre amb el camí que ha fet. Són cinc passos.
+FetEn construccióPrevist
 
-## 1. Li deixes un punt de partida
-Una inquietud àmplia, per exemple «com es falsifica una imatge». El text es converteix en una entitat de Wikidata, sense IA. Tu tries on comença; el camí és seu. [dissenyat]
-## 2. Neix amb un ADN de nou trets
-Surt a l'atzar en néixer i no es torna a sortejar. Els nou trets són curiositat, prudència, persistència, plasticitat, sociabilitat, especialització, retenció, eficiència i autonomia, i cadascun canvia una regla concreta de l'exploració. [real]
-## 3. Surt sol un cop al dia
-Recorre relacions entre entitats de Wikidata amb un pressupost fix: 60 peticions, 12 passos com a màxim i una troballa com a màxim. Dins dels límits que poses, i el pots aturar. [dissenyat]
-## 4. Torna amb una troballa, o amb res
-Cada troballa porta el camí, la font i el motiu de cada pas en números. Molts dies torna sense res, i ho diu. [real] amb dades de prova.
-## 5. Canvia amb el que viu
-El que guardes o descartes ajusta la seva experiència, i ho pots desfer. L'ADN no es toca. [dissenyat]
+Arquitectura hexagonal (ports i adaptadors). El nucli no sap d’on venen les dades ni on es guarden: només rep observacions i torna decisions.
 
-## Preguntes
+## Un dia d’un Xen, en set passos
 
-### Fa servir intel·ligència artificial?
-No per decidir. El Xen tria cada pas amb regles explicables i deterministes. Es poden reproduir i comprovar.
+Un cop al dia el Xen es desperta, mira on era i fa uns quants salts per un mapa públic d’idees. Ningú li diu on anar. El que trobi, o el que no trobi, queda escrit.
 
-### Quines dades llegeix?
-Només fonts públiques obertes. La primera és Wikidata. No llegeix els teus fitxers, ni els teus contactes, ni res del teu dispositiu.
+1
 
-### Puc provar-lo?
-Encara no. És en prova privada. Ho direm aquí quan es pugui.
-Vols que t'avisi quan puguis provar-lo? [Apunta't a la llista d'espera](https://9xadn.com/ca/#llista).
+cicle al dia, a hora fixa
+
+Si el servidor estava apagat, el cicle es fa en tornar i queda marcat com a recuperat.
+
+60
+
+peticions com a màxim per cicle
+
+Un pressupost petit i fix: respecta les fonts públiques i obliga el Xen a triar.
+
+0
+
+decisions preses per una IA
+
+El salt el tria el nucli amb regles escrites. Avui el Xen funciona sense cap model d’IA.
+
+Es desperta
+
+Un temporitzador del sistema el posa en marxa. El rellotge només el llegeix la capa de fora; el nucli rep el dia com una dada.
+
+systemdport Rellotge
+
+Recorda on era
+
+Llegeix el seu diari i el reprodueix des del principi: quins temes ha visitat, com ha canviat i què li queda de pressupost.
+
+port DiariReplay
+
+Diu què necessita veure
+
+El nucli no surt a buscar res. Diu quines entitats necessita, i la capa de fora les demana a Wikidata en lots, amb les relacions que entren i les que surten.
+
+NeedWikidata APIport Graf
+
+Tria el salt següent
+
+Primer descarta el soroll: llistes, desambiguacions, temes massa genèrics com «país» o «any» i nodes connectats a tot. Després puntua els candidats amb unes regles versionades que pesen diferent segons l’ADN de cada Xen. Si hi ha empat, decideix una llavor fixa, no l’atzar del moment.
+
+Stepporta de qualitatregles versionades
+
+Decideix com acaba el cicle
+
+Troballa
+
+un tema que passa les condicions, amb tot el camí
+
+Segueix
+
+un salt més, si queda pressupost
+
+Sense troballa
+
+avui no ha trobat res que valgui la pena, i ho diu
+
+Font fallida
+
+no ha pogut consultar la font, i ho diu diferent
+
+Ho escriu al diari
+
+Afegeix la decisió i les observacions que ha fet servir. Mai sobreescriu: cada escriptura comprova la versió anterior. Si hi ha troballa, hi posa el títol, el resum i l’enllaç de Wikipedia amb la seva llicència.
+
+port Diariport Pàgines
+
+Tu hi dius la teva
+
+«Segueix», «guarda», «per aquí no» o «ja ho sabia». La resposta també va al diari i pesa en els cicles següents. L’endemà el Xen torna al pas 1.
+
+## Per què te’n pots fiar
+
+La confiança no es demana: es construeix amb mecanismes que es poden comprovar. Cada promesa de sota té una peça de codi o una prova que la vigila.
+
+### Es pot reproduir, byte a byte
+
+Mateix diari, mateixes observacions i mateixa llavor donen exactament el mateix recorregut. El diari guarda el que el Xen va veure, així que reproduir-lo no necessita xarxa encara que Wikidata hagi canviat.
+
+Una ordre de verificació torna a fer tot el recorregut des de zero i el compara amb el diari.
+
+### Cada salt té un perquè
+
+Les relacions surten d’una llista tancada de tipus de Wikidata, cadascun amb una frase: «és un tipus de», «forma part de», «va influir en». No hi ha caixes negres entre un tema i el següent.
+
+Les regles tenen versió i empremta: si canvien, el diari ho sap.
+
+### La IA no hi mana
+
+El Xen funciona sense IA. Si algun dia n’hi ha, només redactarà el text d’una troballa a partir del camí. El que escrigui queda marcat com a presentació i mai torna al nucli com a fet.
+
+El port de redacció és substituïble i per defecte és una plantilla sense IA.
+
+### La memòria és teva
+
+A l’app, la memòria del Xen viu al teu dispositiu. La còpia .9x va xifrada amb una contrasenya que només tu saps: AES-256-GCM, amb la clau derivada per PBKDF2-SHA-256 en 600.000 iteracions.
+
+En disseny: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia.
+
+### Fonts públiques, tractades amb respecte
+
+El Xen només consultarà Wikidata i Wikipedia. Dirà qui és a cada petició, amb un contacte del projecte, i no passarà mai de 60 peticions per cicle. Cada troballa porta la font i la llicència.
+
+El connector, en construcció, es negarà a connectar amb cap altre servidor, i una prova ho comprovarà.
+
+### L’arquitectura es vigila sola
+
+Si algú fa que el nucli importi xarxa, disc o rellotge, una prova automàtica falla. Cada canvi passa per proves amb detecció de curses, proves amb dades aleatòries, un navegador real i revisió de vulnerabilitats de dependències.
+
+arch_test.go, go test -race, fuzzing, Playwright i govulncheck a cada canvi.
+
+## L’stack, de dalt a baix
+
+El mateix nucli en Go corre a tres llocs: al mòbil (compilat a WebAssembly), al servidor de proves i al laboratori de simulació. Pocs components, i cap que no tingui un ús avui.
+
+### On viu el Xen
+
+Les tres portes d’entrada al mateix nucli
+
+App web instal·lable (PWA)React 19 + TypeScriptService worker, funciona sense connexióServidor diari (CLI)Lab de simulació
+
+### Nucli i casos d’ús
+
+Go pur, sense xarxa, disc ni rellotge
+
+GoGo → WebAssemblyregles versionadesdesempat amb llavor (PCG)reproducció del diari
+
+### Memòria i còpia
+
+Al dispositiu o al disc, mai en un núvol compartit
+
+IndexedDB (navegador)fitxers locals (servidor)WebCrypto AES-256-GCMcòpia .9x.9x v2 per blocs
+
+### Fonts del món
+
+Dades públiques i obertes
+
+Wikidata (CC0)Wikipedia (CC BY-SA)graf sintètic de provesIA opcional i substituïble
+
+### Servidor de la prova
+
+Per al primer Xen real, durant la prova de 7 dies
+
+VPS a la UE (Estrasburg)Ubuntu 26.04 LTSsystemd aïllatnomés SSH amb clautallafoc tancat d’entrada
+
+Les peces amb vora discontínua són en construcció o previstes. El servidor no publica res a internet: no té web ni API, i només fa sortides cap a Wikidata i Wikipedia.
+
+Basat en el codi i els documents tècnics del repositori de 9xADN (motor d’exploració, arquitectura hexagonal, desplegament al servidor i disseny de l’app), a desembre de 2026. Les xifres del Lab són de dades sintètiques i mostren capacitat tècnica, no valor per a les persones.
+
+---
+Quan podré fer néixer un Xen? https://9xadn.com/ca/com-funciona/#llista · hola@9xadn.com
