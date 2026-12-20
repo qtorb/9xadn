@@ -190,7 +190,9 @@ CTO60 (Dl 21/12) → 3 pantalles de Marca/UX (Dc 23/12) → E19
 
 ### 8.1 CTO50–CTO54, tornades a proposar amb l'abast nou (per començar aquesta nit)
 
-#### CTO50 · Com funciona el Xen #1 sobre els projectes
+Albert, 20/12/2026: «CTO50–CTO54 i CTO64 aprovades». S'aproven amb l'opció recomanada a cada una (CTO50 A, CTO52 A, CTO53 A).
+
+#### CTO50 · Com funciona el Xen #1 sobre els projectes (**aprovada**, 20/12/2026)
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -199,7 +201,7 @@ CTO60 (Dl 21/12) → 3 pantalles de Marca/UX (Dc 23/12) → E19
 
 **Recomanació: A**, que corre al VPS actual. A la versió 1, la CTO50 deia «el Xen de cada provador corre al VPS», i ara aquesta pregunta queda ajornada amb els provadors.
 
-#### CTO51 · Fonts i credencials, només de lectura
+#### CTO51 · Fonts i credencials, només de lectura (**aprovada**, 20/12/2026)
 
 1. **Primera onada (obligatòria per al F2):** 1–2 projectes per començar, i la resta dels repos abans del F7. GitHub, amb un token *fine-grained* de **només lectura** limitat als repos que tu llistis (contingut, issues, PR, Actions, alertes de Dependabot i metadades) i caducitat de 90 dies.
 2. **Segona onada (després de la validació):** Search Console i GA4 amb un compte de servei amb accés de només lectura; UXMachine i Masover només si tenen una API de lectura amb un token propi.
@@ -209,7 +211,7 @@ CTO60 (Dl 21/12) → 3 pantalles de Marca/UX (Dc 23/12) → E19
 
 **Recomanació: aprovar.** Necessito la llista exacta de repos (p. ex. `UXMachine`, `rosmarops-*`, `Masover`, `9xadn`).
 
-#### CTO52 · Model opcional
+#### CTO52 · Model opcional (**aprovada**, 20/12/2026)
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -218,7 +220,7 @@ CTO60 (Dl 21/12) → 3 pantalles de Marca/UX (Dc 23/12) → E19
 
 **Recomanació: A**, amb un sostre de despesa a cada proveïdor i `cap` per defecte si un proveïdor falla.
 
-#### CTO53 · Qui executa l'acció quan dius sí
+#### CTO53 · Qui executa l'acció quan dius sí (**aprovada**, 20/12/2026)
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -227,7 +229,7 @@ CTO60 (Dl 21/12) → 3 pantalles de Marca/UX (Dc 23/12) → E19
 
 **Recomanació: A.** El que Masover faci amb la llista és cosa de Masover.
 
-#### CTO54 · Comptes, peces del VPS i auditoria en l'abast nou
+#### CTO54 · Comptes, peces del VPS i auditoria en l'abast nou (**aprovada**, 20/12/2026)
 
 1. Tot al VPS actual, amb les peces del §2: un sol escriptor de diaris (`xen-motor`) sense ports oberts, `xen-explica` sense disc ni credencials, `xen-api` sense disc ni sortida, `xen-id` amb sortida només a l'SMTP, i Caddy al 443. Amplia la CTO49.
 2. Comptes amb TOTP obligatori, 10 codis, restabliment amb segon factor i recuperació diferida de 7 dies (sense partir claus: el diari és al VPS). A la v0.1 només hi ha el teu compte.
@@ -257,7 +259,7 @@ Albert: «Validació de 14 dies (CTO62 aprovada: dies alternats a l'atzar, a ceg
 
 Recomano **mantenir el F0 dilluns**: 7 dies reals de Wikidata al VPS. No és el Xen #1, sinó el banc del motor. Prova el runner, la represa, el bloqueig, la congelació CTO13 i la verificació byte a byte amb dades reals, que és el mateix que farà servir el Xen #1. A tu et costa 2 hores, i la màquina ja la tens. El generador del «Diari» (E12 de la versió 1) surt del pla: publicar el banc és decisió de GTM.
 
-#### CTO64 · Ordres i textos sense naixement (punt 8)
+#### CTO64 · Ordres i textos sense naixement (punt 8) (**aprovada**, 20/12/2026)
 
 `xen-run neix` passa a ser `xen-run crea`, i les sortides de les ordres i el runbook deixen de parlar de néixer, rituals o mascotes. El camp `Birth` del diari v1, ja congelat, es manté tal com és perquè no es mostra enlloc. Les pantalles i els textos de marca són de Marca. **Recomanació: aprovar.**
 
