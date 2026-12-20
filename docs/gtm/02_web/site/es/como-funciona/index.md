@@ -110,4 +110,4 @@ Las piezas con borde discontinuo están en construcción o previstas. El servido
 Basado en el código y los documentos técnicos del repositorio de 9xADN (motor de exploración, arquitectura hexagonal, despliegue en el servidor y diseño de la app), en diciembre de 2026. Las cifras del Lab son de datos sintéticos y muestran capacidad técnica, no valor para las personas.
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/como-funciona/#llista · hola@9xadn.com
+¿Cuándo podré probar un Xen? https://9xadn.com/es/como-funciona/#llista · hola@9xadn.com

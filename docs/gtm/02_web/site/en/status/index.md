@@ -33,43 +33,41 @@ Updated on 2026-12-20
 
 ## Planned (3)
 
-- AI that drafts — Optional and swappable, never decides
+- Watching your projects — Read-only, every morning, sourced. Albert’s first
 
-- Powers as packs — Watching a topic, meeting other Xens and offspring, under study
+- AI that drafts — Optional and swappable, never decides
 
 - Accounts with 2FA — Password and memory recovery from day one
 
 ## What a Xen doesn’t do
 
-- It doesn’t install or copy itself onto other machines. Offspring is only considered inside your device and with your permission.
+- It doesn’t install or copy itself onto other machines.
 
-- It doesn’t run anything it reads. It only stores data.
+- It doesn’t run anything it reads. It only keeps data.
+
+- It doesn’t write or change anything in your projects: it only reads.
 
 - It doesn’t use an AI to decide where to go.
 
-## What’s already real and what we’re testing
+## What’s real already and what we’re testing
 
 ### Already works
 
-- Born with unique DNA — Nine traits that shape its character.
+- Its own judgement — Nine traits that decide how it explores.
 
-- Explores with rules that explain themselves — No AI. For now, on test data.
+- Explores with rules that explain themselves — No AI. For now on test data and, from this week, on Wikidata.
 
-- Every step is written down — Its journal can be replayed and checked.
+- Every step written down — Its log can be replayed and checked.
 
-- It’s yours — You take your Xen and its memory with you in an encrypted copy.
+- It’s yours — You take the Xen and its memory with you in an encrypted backup.
 
-### What we want to find out with you
+### What we want to prove
 
-- That it lives on its own, day after day — Without you telling it anything.
+- That it works on its own, day after day — Without you telling it anything.
 
-- That it evolves through its own experience — Not only through what you rate.
-
-- That it has offspring — New Xens that inherit its DNA, with small mutations.
-
-- That it relates to other Xens — Sociability is there, but still asleep.
+- That it tells you things you need — About your projects, sourced and without noise.
 
 [How a Xen works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/status/#llista · hola@9xadn.com
+When can I try a Xen? https://9xadn.com/en/status/#llista · hola@9xadn.com

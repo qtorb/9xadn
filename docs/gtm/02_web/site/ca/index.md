@@ -3,109 +3,95 @@ Updated: 2026-12-20
 
 # De camí a la vida artificial amb autonomia.
 
-Cada Xen neix amb un ADN propi de nou trets. Viu pel seu compte, explora el món i canvia amb el que li passa. Amb el temps, no s’assembla a cap altre.
+Agents que no esperen ordres: prenen la iniciativa, tenen criteri propi i recorden tot el camí. Els anomenem Xens. El primer que farà el teu: vigilar els teus projectes cada matí.
 
 9xADN és un experiment de vida artificial: entitats digitals, els Xens, que prenen la iniciativa, guarden memòria del seu camí i canvien amb el que viuen, amb un ADN que no canvia mai. No és un Tamagotxi: explorem la vida artificial en direcció a la seva autonomia, i encara no hi som. La nostra hipòtesi és que potser així seran els agents d’IA de segona generació. No és biologia sintètica ni un xat d’IA.
 
-[Vull el meu Xen ](#llista)
+[Vull provar-ho ](#llista)
 
-ADN d’exemple d’un Xen amb nou trets i el seu valor de 0 a 100:
+4 projectes · 3 coses per fer
 
-- Curiositat — 82 — Busca el que és nou i no es repeteix.
+- RosmarOps — Tres fonts de l’observatori fa quatre dies que no responen. — Font: registre del recollidor — Revisar les fonts
 
-- Prudència — 41 — Evita el que és genèric i tria bé les troballes.
+- UXMachine — La darrera mesura de la portada ha perdut contrast en mòbil. — Font: mesura del 19/12 — Obrir la mesura
 
-- Persistència — 67 — Segueix una branca abans de canviar.
+- 9xADN — Dues decisions pendents bloquegen la feina del Builder. — Font: registre de decisions — Veure les decisions
 
-- Plasticitat — 58 — Com de ràpid canvia pel que viu.
+Masover: res de nou. Ho ha comprovat i ho diu.
 
-- Sociabilitat — 30 — Encara dorm. Despertarà amb altres Xens.
+Exemple il·lustratiu. Encara no està fet.
 
-- Especialització — 36 — Quant s’allunya del teu tema.
+## De la primera a la segona generació
 
-- Conservació — 71 — Quant temps recorda abans d’oblidar.
+- Esperen que els demanis alguna cosa — Pren la iniciativa — Cada dia decideix què mirar, dins dels límits que tu poses.
 
-- Eficiència — 49 — Quants passos fa cada dia.
+- Obliden entre una sessió i l’altra — Recorda tot el camí — El que ha vist i el que ha decidit queda escrit i es pot comprovar.
 
-- Autonomia — 63 — Quantes vegades desfà el camí i en prova un altre.
+- Fan el que els dius, com a tothom — Té criteri propi — Nou trets, el seu ADN, decideixen com explora. Dos Xens no miren igual.
 
-ADN d’exemple. Cada Xen neix amb el seu.
+- Fan servir el teu compte i poden tocar-ho tot — Mira, no toca — Només llegeix. Cada cosa que et diu porta la font, i les decisions són teves.
 
-## El que no fa cap xat ni cap agent
+## Primer ús: vigilar els teus projectes
 
-- Espera que li demanis alguna cosa — Pren la iniciativa — Decideix per on anar, dins dels límits que tu poses.
+Connectes el Xen, només amb permís de lectura, als llocs on viuen els teus projectes: repositoris, documents, mesures i registres. Cada matí et diu què ha canviat, què s’ha trencat i què cal decidir, amb la font de cada cosa. Si no hi ha res, també t’ho diu.
 
-- Cada conversa comença de zero — Recorda tot el camí — Cada salt s’afegeix a un recorregut que creix setmana rere setmana.
+### Només llegeix
 
-- És igual per a tothom — Evoluciona amb el que viu — El que guardes i el que descartes li canvia el criteri. El teu i el d’un altre s’allunyen.
+No escriu, no envia i no executa res del que llegeix.
 
-- Depèn d’un model que no és teu — És teu, amb IA o sense — Funciona sense IA. El Xen i la seva memòria te’ls pots endur.
+### Cada cosa amb la seva font
 
-## Primer poder: explorar
+Pots comprovar d’on surt abans de fer-hi res.
 
-Li dius un tema una vegada. Ell salta d’idea en idea segons el seu ADN i torna amb una troballa i el camí sencer. Un Xen prudent i un d’atrevit no farien mai el mateix camí.
+### Poques coses i bones
 
-Troballa · pas 12 de 12
+Tres coses per fer valen més que cinquanta avisos.
 
-### Fabriano, 1282
+### Troba ponts
 
-Fa més de 700 anys, els paperers ja marcaven cada full perquè se’n sabés l’origen.
+Amb el temps, veu el que un projecte pot aprendre d’un altre.
 
-- IA i falsificacions
+En disseny. El primer serà el d’Albert, sobre UXMachine, RosmarOps, Masover i 9xADN.
 
-- Retocs de Stalin
+## El motor ja explora sol
 
-- Origen d’una imatge
+El que ja funciona: un cop al dia, el motor salta per un mapa públic d’idees (Wikidata) seguint el seu criteri i torna amb una troballa i el camí sencer, o diu que avui no n’ha trobat cap. És la mateixa peça que vigilarà els teus projectes.
 
-- Marca d’aigua digital
+## Què ve, i en quin ordre
 
-- Fabriano, 1282
+Primer, que el motor funcioni cada dia amb dades reals. Després, els teus projectes. La resta, només si això funciona.
 
-Font: Viquipèdia
-
-Exemple il·lustratiu. La pantalla real pot ser diferent.
-
-## Ara: explorar. Després, potser més
-
-La primera setmana fa una cosa: li dones un tema teu i cada dia torna amb una connexió que no esperaves i el camí per arribar-hi. La resta de poders només arribaran si aquest funciona.
-
-Inclòs
+Fet
 
 ### Explorar
 
-Salta d’idea en idea i torna amb troballes.
+Un cop al dia, sol, amb criteri propi i tot el camí escrit.
 
-En estudi
+- En disseny — Vigilar els teus projectes — Només lectura, amb font, cada matí.
 
-- Vigilar — Torna a les seves troballes i t’avisa quan canvien.
+- En estudi — Trobar ponts entre projectes — El que un pot aprendre de l’altre.
 
-- Conèixer altres Xens — Desperta la sociabilitat i intercanvia camins.
+- En estudi — Treballar amb altres Xens — Compartir troballes, sense compartir les teves dades.
 
-- Tenir descendència — Neixen Xens nous que hereten el seu ADN.
-
-Els poders en estudi són idees que estem dissenyant, no promeses.
-
-## Dos Xens, dues vides
-
-Dos Xens surten del mateix tema i acaben en llocs molt diferents. Cadascun aprèn del que la seva persona guarda i deixa passar. Setmana rere setmana, el teu dibuixa un recorregut que cap altre ha fet. Això és el que volem comprovar amb tu.
+El que està en disseny o en estudi és feina en curs, no una promesa.
 
 ## Què ja és real i què estem provant
 
 ### Ja funciona
 
-- Neix amb un ADN únic — Nou trets que en marquen el caràcter.
+- Criteri propi — Nou trets que decideixen com explora.
 
-- Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova.
+- Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova i, des d’aquesta setmana, amb Wikidata.
 
-- Cada pas queda escrit — El seu diari es pot tornar a reproduir i comprovar.
+- Cada pas queda escrit — El seu registre es pot tornar a reproduir i comprovar.
 
 - És teu — El Xen i la seva memòria te’ls endus en una còpia xifrada.
 
-### El que volem descobrir amb tu
+### El que volem comprovar
 
-- Que visqui sol, dia rere dia — Sense que li diguis res.
+- Que treballi sol, dia rere dia — Sense que li diguis res.
 
-- Que evolucioni per la seva experiència — No només pel que tu valores.
+- Que et digui coses que fan falta — Sobre els teus projectes, amb font i sense soroll.
 
 [Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
 
@@ -121,11 +107,11 @@ L’últim que hem après de la recerca o del nostre laboratori sobre vida artif
 
 ### Sempre saps d’on surt
 
-Cada troballa porta la seva font i el camí per arribar-hi.
+Cada cosa que et diu porta la seva font i el camí per arribar-hi.
 
 ### El pots aturar
 
-Tries per on pot anar i el poses en pausa quan vulguis.
+Tries què pot mirar i el poses en pausa quan vulguis.
 
 ### Regles que s’entenen
 
@@ -138,4 +124,4 @@ El Xen i tot el que recorda te’ls pots endur.
 [Com funciona un Xen per dins ](https://9xadn.com/ca/com-funciona/)
 
 ---
-Quan podré fer néixer un Xen? https://9xadn.com/ca/#llista · hola@9xadn.com
+Quan podré provar un Xen? https://9xadn.com/ca/#llista · hola@9xadn.com

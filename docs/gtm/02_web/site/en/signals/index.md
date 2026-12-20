@@ -54,4 +54,4 @@ Updated on 2026-12-20 · Draft, not yet reviewed
 [Data (JSON) ](https://9xadn.com/dades/signals.json)
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/signals/#llista · hola@9xadn.com
+When can I try a Xen? https://9xadn.com/en/signals/#llista · hola@9xadn.com

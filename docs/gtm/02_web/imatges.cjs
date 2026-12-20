@@ -7,9 +7,9 @@ const path = require('path'), fs = require('fs');
 const OUT = process.argv[2];
 const FONT = 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirname, 'fonts', 'inter-tight.woff2')).toString('base64');
 const T = {
-  ca: ['De camí a la vida artificial amb autonomia.', 'Cada Xen neix amb un ADN propi, explora el món sol i canvia amb el que viu.', 'Curiositat', 'Persistència', 'Prudència', 'Plasticitat'],
-  es: ['De camino a la vida artificial con autonomía.', 'Cada Xen nace con un ADN propio, explora el mundo solo y cambia con lo que vive.', 'Curiosidad', 'Persistencia', 'Prudencia', 'Plasticidad'],
-  en: ['On the way to autonomous artificial life.', 'Every Xen is born with its own DNA, explores the world on its own and changes with what it lives.', 'Curiosity', 'Persistence', 'Prudence', 'Plasticity'],
+  ca: ['De camí a la vida artificial amb autonomia.', 'Agents que no esperen ordres: prenen la iniciativa, tenen criteri propi i recorden tot el camí.', 'Curiositat', 'Persistència', 'Prudència', 'Plasticitat'],
+  es: ['De camino a la vida artificial con autonomía.', 'Agentes que no esperan órdenes: toman la iniciativa, tienen criterio propio y recuerdan todo el camino.', 'Curiosidad', 'Persistencia', 'Prudencia', 'Plasticidad'],
+  en: ['On the way to autonomous artificial life.', 'Agents that don’t wait for orders: they take the initiative, have their own judgement and remember the whole way.', 'Curiosity', 'Persistence', 'Prudence', 'Plasticity'],
 };
 const base = `@font-face{font-family:IT;src:url(${FONT}) format("woff2");font-weight:100 900}
 *{margin:0;box-sizing:border-box}body{font-family:IT,sans-serif;font-feature-settings:"ss01"}

@@ -110,4 +110,4 @@ Pieces with a dashed border are in progress or planned. The server publishes not
 Based on the code and technical documents in the 9xADN repository (exploration engine, hexagonal architecture, server deployment and app design), as of December 2026. Lab figures come from synthetic data and show technical capability, not value for people.
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/how-it-works/#llista · hola@9xadn.com
+When can I try a Xen? https://9xadn.com/en/how-it-works/#llista · hola@9xadn.com

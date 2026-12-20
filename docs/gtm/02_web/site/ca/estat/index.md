@@ -33,17 +33,19 @@ Actualitzat el 2026-12-20
 
 ## Previst (3)
 
-- IA que redacta — Opcional i substituïble, mai decideix
+- Vigilar els teus projectes — Només lectura, cada matí, amb font. El primer, el d’Albert
 
-- Poders com a packs — Vigilar un tema, conèixer altres Xens i descendència, en estudi
+- IA que redacta — Opcional i substituïble, mai decideix
 
 - Comptes amb 2FA — Recuperació de la contrasenya i de la memòria des del primer dia
 
 ## El que el Xen no fa
 
-- No s’instal·la ni es copia en altres equips. La descendència només es contempla dins del teu dispositiu i amb el teu permís.
+- No s’instal·la ni es copia en altres equips.
 
 - No executa res del que llegeix. Només en guarda dades.
+
+- No escriu ni toca res als teus projectes: només llegeix.
 
 - No fa servir una IA per decidir on va.
 
@@ -51,25 +53,21 @@ Actualitzat el 2026-12-20
 
 ### Ja funciona
 
-- Neix amb un ADN únic — Nou trets que en marquen el caràcter.
+- Criteri propi — Nou trets que decideixen com explora.
 
-- Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova.
+- Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova i, des d’aquesta setmana, amb Wikidata.
 
-- Cada pas queda escrit — El seu diari es pot tornar a reproduir i comprovar.
+- Cada pas queda escrit — El seu registre es pot tornar a reproduir i comprovar.
 
 - És teu — El Xen i la seva memòria te’ls endus en una còpia xifrada.
 
-### El que volem descobrir amb tu
+### El que volem comprovar
 
-- Que visqui sol, dia rere dia — Sense que li diguis res.
+- Que treballi sol, dia rere dia — Sense que li diguis res.
 
-- Que evolucioni per la seva experiència — No només pel que tu valores.
-
-- Que tingui descendència — Xens nous que hereten el seu ADN, amb petites mutacions.
-
-- Que es relacioni amb altres Xens — La sociabilitat hi és, però encara dorm.
+- Que et digui coses que fan falta — Sobre els teus projectes, amb font i sense soroll.
 
 [Com funciona un Xen per dins ](https://9xadn.com/ca/com-funciona/)
 
 ---
-Quan podré fer néixer un Xen? https://9xadn.com/ca/estat/#llista · hola@9xadn.com
+Quan podré provar un Xen? https://9xadn.com/ca/estat/#llista · hola@9xadn.com

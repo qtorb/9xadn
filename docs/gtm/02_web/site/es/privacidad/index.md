@@ -7,7 +7,7 @@ Soy Albert Garcia Pujadas, responsable del tratamiento de tus datos. Puedes escr
 
 ¿Qué ocurre cuando visitas la web? GitHub Pages aloja esta web y registra tu dirección IP por motivos de seguridad. No he instalado herramientas de analítica. La web no guarda cookies ni usa herramientas de seguimiento.
 
-¿Qué recibirás si te apuntas? Necesito tu correo para enviarte un enlace de confirmación. Si confirmas el alta, recibirás una bienvenida y te avisaré cuando puedas hacer nacer un Xen. Si lo has pedido, también recibirás novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.
+¿Qué recibirás si te apuntas? Necesito tu correo para enviarte un enlace de confirmación. Si confirmas el alta, recibirás una bienvenida y te avisaré cuando puedas probar un Xen. Si lo has pedido, también recibirás novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.
 
 ¿Qué datos utilizo? Con tu consentimiento, uso el correo, el idioma del formulario y tu elección para enviarte los mensajes que has solicitado. Para acreditar el alta, se registran las fechas de solicitud y confirmación y la dirección IP de confirmación.
 
@@ -22,4 +22,4 @@ En esa misma dirección puedes solicitar acceso, rectificación, supresión, lim
 2026-12-20
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/#llista · hola@9xadn.com
+¿Cuándo podré probar un Xen? https://9xadn.com/es/#llista · hola@9xadn.com

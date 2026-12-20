@@ -107,6 +107,17 @@ code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:an
 .langs{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.langs p{flex:1 1 16em;font-size:15px;line-height:1.5}.langs .go{margin-bottom:14px}
 @keyframes g{from{transform:scaleX(0)}}
 @media(max-width:420px){.gen li{grid-template-columns:7.4em minmax(0,1fr) 2em}.gen b{font-size:15px}}
+.rep{margin:0;background:#fff;color:#0b0b0b;border-radius:28px;padding:22px 22px 16px;box-shadow:0 40px 80px -40px rgba(0,0,0,.45)}
+.rep .rk{font-size:13px;font-weight:600;color:#2c3034;margin-top:12px}
+.rep ol{list-style:none;padding:0;margin:8px 0 0}
+.rep li{border-top:1px solid #e3e5e8;padding:13px 0}
+.rep li b{font-size:13px;font-weight:700;color:#00857e;letter-spacing:.01em}
+.rep li p{font-size:16px;line-height:1.35;margin-top:3px;font-weight:600}
+.rep li small{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:13px;color:#5d6168;margin-top:6px}
+.rep li small span:last-child{color:#0b0b0b;font-weight:700;white-space:nowrap}
+.rep li small svg{width:12px;height:12px;vertical-align:-1px}
+.rep .q{font-size:14px;color:#5d6168;border-top:1px solid #e3e5e8;padding-top:12px}
+.later em{font-style:normal;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#00857e;margin-right:4px}
 /* xat vs Xen */
 .vs{background:#0b0b0b;color:#f1f2f3}.vs h2{margin-bottom:36px;max-width:16em}
 .vrow{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1.25fr);gap:12px;align-items:center;padding:20px 0;border-top:1px solid #2c3034}
@@ -310,6 +321,7 @@ ICONS = {
  "explore": '<circle cx="4" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="6" r="2"/><path d="M6 17l4-4M14 11l4-4"/>',
  "watch": '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
  "meet": '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5"/>',
+ "bridge": '<circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="17" r="2.5"/><path d="M5 14.5C5 9 8 6 12 6s7 3 7 8.5M9 10v6M15 10v6"/>',
  "kids": '<circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-5 5M12 11.5l5 5"/>',
 }
 def icon(k): return f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[k]}</svg>'
@@ -462,17 +474,15 @@ def ld_page(p, l, title, desc, extra=None):
 
 def home(l):
     c = C[l]
-    dna = "".join(f'<li><b>{E(n)}</b><span class="t"><i style="width:{v}%;animation-delay:{i*.08:.2f}s"></i></span><span class="v">{v}</span><small>{E(d)}</small></li>' for i, (n, v, d) in enumerate(c["dna"]))
+    rep = "".join(f'<li><b>{E(n)}</b><p>{E(t)}</p><small><span>{E(src)}</span><span>{E(act)} {ARROW}</span></small></li>' for n, t, src, act in c["rep"])
     vs = "".join(f'<div class="vrow"><span>{E(a)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b>{E(b)}<small>{E(d)}</small></b></div>' for a, b, d in c["vs"])
+    sup = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["sup_pts"], ["watch", "src", "rules", "bridge"]))
     (e0, n0, d0) = c["pk"][0]
-    later = "".join(f'<li>{icon(k)}<span><b>{E(n)}</b> {E(d)}</span></li>' for (e, n, d), k in zip(c["pk"][1:], ["watch", "meet", "kids"]))
-    pk = f'<div class="on">{icon("explore")}<em>{E(e0)}</em><h3>{E(n0)}</h3><p>{E(d0)}</p></div><div class="later"><em>{E(c["pk"][1][0])}</em><ul>{later}</ul></div>'
-    
+    later = "".join(f'<li>{icon(k)}<span><em>{E(e)}</em> <b>{E(n)}</b> {E(d)}</span></li>' for (e, n, d), k in zip(c["pk"][1:], ["watch", "bridge", "meet"]))
+    pk = f'<div class="on">{icon("explore")}<em>{E(e0)}</em><h3>{E(n0)}</h3><p>{E(d0)}</p></div><div class="later"><ul>{later}</ul></div>'
     ok = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_ok"])
     tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"][:2])
     trust = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["tr"], ["src", "pause", "rules", "own"]))
-    trail = "".join(f"<li>{E(x)}</li>" for x in c["path"])
-    btns = "".join(f"<span>{E(x)}</span>" for x in c["ph_btns"])
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("home", l, c["badge"])}
 <div class="hgrid" id="c"><div>
@@ -481,36 +491,35 @@ def home(l):
 <p class="defn">{E(c["defn"])}</p>
 <a class="go" href="#llista">{E(c["go"])} {ARROW}</a>
 </div><div>
-<ol class="gen" aria-label="{E(c["dna_label"])}">{dna}</ol>
-<p class="gnote">{E(c["dna_note"])}</p>
+<figure class="rep" aria-label="{E(c["rep_label"])}">
+<div class="bar"><span class="m">9<i>x</i></span>{E(c["rep_bar"])}</div>
+<p class="rk">{E(c["rep_k"])}</p>
+<ol>{rep}</ol>
+<p class="q">{E(c["rep_quiet"])}</p>
+</figure>
+<p class="gnote">{E(c["rep_note"])}</p>
 </div></div></div></header>
 <main>
 <section class="band vs"><div class="wrap">
 <h2>{E(c["vs_h"])}</h2>
 <div class="vrow vhead" aria-hidden="true"><span>{E(c["vs_a"])}</span><span></span><span>{E(c["vs_b"])}</span></div>
 {vs}</div></section>
-<section class="band"><div class="wrap how"><div>
+<section class="band"><div class="wrap">
+<h2>{E(c["sup_h"])}</h2>
+<p class="lead" style="margin-top:16px;max-width:38em">{E(c["sup_p"])}</p>
+<div class="trust">{sup}</div>
+<p class="gnote">{E(c["sup_note"])}</p>
+</div></section>
+<section class="band fog"><div class="wrap how"><div>
 <h2>{E(c["ex_h"])}</h2>
 <p class="lead sub">{E(c["ex_p"])}</p>
-<div class="panel">{svg_path(c)}</div>
-</div><div>
-<div class="phone" role="img" aria-label="{E(c["ph_label"])}"><div class="scr">
-<div class="bar"><span class="m">9<i>x</i></span>{E(c["ph_bar"])}</div>
-<div class="card"><span class="k">{E(c["ph_k"])}</span><h3>Fabriano, 1282</h3><p class="why">{E(c["ph_why"])}</p>
-<ol class="trail">{trail}</ol><div class="src">{E(c["ph_src"])}</div><div class="btns">{btns}</div></div>
-</div></div>
-<p class="note">{E(c["ph_note"])}</p>
-</div></div></section>
+</div><div class="panel">{svg_path(c)}</div></div></section>
 <section class="band packs"><div class="wrap">
 <h2>{E(c["pk_h"])}</h2>
 <p class="lead" style="margin-top:16px">{E(c["pk_p"])}</p>
 <div class="pk two-up">{pk}</div>
 <p class="gnote">{E(c["pk_note"])}</p>
 </div></section>
-<section class="band fog"><div class="wrap div"><div>
-<h2>{E(c["two_h"])}</h2>
-<p class="lead">{E(c["two_p"])}</p>
-</div>{svg_two(c)}</div></section>
 <section class="band"><div class="wrap">
 <h2>{E(c["real_h"])}</h2>
 <div class="real"><div><h3>{E(c["real_a"])}</h3><ul class="ok">{ok}</ul></div><div><h3>{E(c["real_b"])}</h3><ul class="try">{tr_}</ul></div></div>
@@ -618,13 +627,13 @@ def privacy(l):
 
 THX = {
  "ca": ("Ja hi ets · 9xADN", "Has confirmat el correu. Ja ets a la llista d’espera de 9xADN.", "Confirmat", "Ja hi ets.",
-        "El teu lloc a la llista d’espera de 9xADN està guardat. Quan puguis fer néixer el teu Xen, amb el seu ADN propi, seràs dels primers a saber-ho.",
+        "El teu lloc a la llista d’espera de 9xADN està guardat. Quan puguis provar un Xen, seràs dels primers a saber-ho.",
         "Ara t’arribarà un correu de benvinguda. Si no el veus, mira a la carpeta de correu brossa.", "Mentrestant, fes-hi un cop d’ull"),
  "es": ("Ya estás dentro · 9xADN", "Has confirmado tu correo. Ya estás en la lista de espera de 9xADN.", "Confirmado", "Ya estás dentro.",
-        "Tu sitio en la lista de espera de 9xADN está guardado. Cuando puedas hacer nacer tu Xen, con su propio ADN, serás de los primeros en saberlo.",
+        "Tu sitio en la lista de espera de 9xADN está guardado. Cuando puedas probar un Xen, serás de los primeros en saberlo.",
         "Ahora te llegará un correo de bienvenida. Si no lo ves, mira en la carpeta de spam.", "Mientras tanto, echa un vistazo"),
  "en": ("You’re in · 9xADN", "You’ve confirmed your email. You’re on the 9xADN waiting list.", "Confirmed", "You’re in.",
-        "Your place on the 9xADN waiting list is saved. When you can bring your own Xen to life, with its own DNA, you’ll be among the first to know.",
+        "Your place on the 9xADN waiting list is saved. When you can try a Xen, you’ll be among the first to know.",
         "A welcome email is on its way. If you can’t see it, check your spam folder.", "In the meantime, take a look"),
 }
 def thanks(l):
@@ -867,17 +876,17 @@ open(os.path.join(OUT, "404.html"), "w").write(f'''<!doctype html>
 # llms.txt
 open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
 
-> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity born with its own fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
+> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity with its own fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. First intended use (in design, not built yet): a Xen that watches a person's projects read-only (repositories, documents, measurements, logs) and every morning reports what changed, what broke and what needs deciding, each item with its source. The first one will watch the founder's own projects. Private test since December 2026: no public app yet. Waiting list open.
 
 Definition: 9xADN is an experiment in artificial life (ca/es: «vida artificial»): digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. They are not fully autonomous yet; the project's own framing is «de camí a la vida artificial amb autonomia» (on the way to autonomous artificial life). Working hypothesis, not a claim: this may be what second-generation AI agents look like. It is not synthetic biology and it is not an AI chat.
 
-What is real today (see the status page, the source of truth, dated): the DNA at birth, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
+What is real today (see the status page, the source of truth, dated): the fixed DNA, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: watching your projects read-only, finding bridges between projects, working with other Xens, optional AI that writes (never decides).
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is]({BASE}/en/index.md): artificial life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [What a Xen is]({BASE}/en/index.md): artificial life, how a Xen differs from today's AI agents, first use (watching your projects), what is next
 - [How a Xen works inside]({BASE}/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
 - [Signals]({BASE}/en/signals/index.md): what we see in research and in our own lab about artificial life, and what changes at 9xADN, dated and sourced; data at {BASE}/dades/signals.json (CC BY 4.0)
 - [What is real today]({BASE}/en/status/index.md): done, in progress and planned, dated

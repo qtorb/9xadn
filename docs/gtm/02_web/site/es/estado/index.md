@@ -33,17 +33,19 @@ Actualizado el 2026-12-20
 
 ## Previsto (3)
 
-- IA que redacta — Opcional y sustituible, nunca decide
+- Vigilar tus proyectos — Solo lectura, cada mañana, con fuente. El primero, el de Albert
 
-- Poderes como packs — Vigilar un tema, conocer a otros Xens y descendencia, en estudio
+- IA que redacta — Opcional y sustituible, nunca decide
 
 - Cuentas con 2FA — Recuperación de la contraseña y de la memoria desde el primer día
 
 ## Lo que el Xen no hace
 
-- No se instala ni se copia en otros equipos. La descendencia solo se contempla dentro de tu dispositivo y con tu permiso.
+- No se instala ni se copia en otros equipos.
 
 - No ejecuta nada de lo que lee. Solo guarda datos.
+
+- No escribe ni toca nada en tus proyectos: solo lee.
 
 - No usa una IA para decidir adónde va.
 
@@ -51,25 +53,21 @@ Actualizado el 2026-12-20
 
 ### Ya funciona
 
-- Nace con un ADN único — Nueve rasgos que marcan su carácter.
+- Criterio propio — Nueve rasgos que deciden cómo explora.
 
-- Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
+- Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba y, desde esta semana, con Wikidata.
 
-- Cada paso queda escrito — Su diario se puede reproducir y comprobar.
+- Cada paso queda escrito — Su registro se puede volver a reproducir y comprobar.
 
 - Es tuyo — El Xen y su memoria te los llevas en una copia cifrada.
 
-### Lo que queremos descubrir contigo
+### Lo que queremos comprobar
 
-- Que viva solo, día tras día — Sin que le digas nada.
+- Que trabaje solo, día tras día — Sin que le digas nada.
 
-- Que evolucione por su experiencia — No solo por lo que tú valoras.
-
-- Que tenga descendencia — Xens nuevos que heredan su ADN, con pequeñas mutaciones.
-
-- Que se relacione con otros Xens — La sociabilidad está ahí, pero aún duerme.
+- Que te diga cosas que hacen falta — Sobre tus proyectos, con fuente y sin ruido.
 
 [Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/estado/#llista · hola@9xadn.com
+¿Cuándo podré probar un Xen? https://9xadn.com/es/estado/#llista · hola@9xadn.com

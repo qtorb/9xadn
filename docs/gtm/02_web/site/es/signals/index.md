@@ -54,4 +54,4 @@ Actualizado el 20/12/2026 · Borrador, pendiente de revisar
 [Datos (JSON) ](https://9xadn.com/dades/signals.json)
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/signals/#llista · hola@9xadn.com
+¿Cuándo podré probar un Xen? https://9xadn.com/es/signals/#llista · hola@9xadn.com

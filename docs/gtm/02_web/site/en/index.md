@@ -3,109 +3,95 @@ Updated: 2026-12-20
 
 # On the way to autonomous artificial life.
 
-Every Xen is born with its own nine-trait DNA. It lives on its own, explores the world and changes with what happens to it. Over time, it’s like no other.
+Agents that don’t wait for orders: they take the initiative, have their own judgement and remember the whole way. We call them Xens. The first thing yours will do: watch your projects every morning.
 
 9xADN is an experiment in artificial life: digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. Not a Tamagotchi: we are exploring artificial life heading towards its autonomy, and we are not there yet. Our hypothesis is that this may be what second-generation AI agents look like. It is not synthetic biology, and it is not an AI chat.
 
-[I want my Xen ](#llista)
+[I want to try it ](#llista)
 
-Sample DNA of a Xen: nine traits, each scored from 0 to 100:
+4 projects · 3 things to do
 
-- Curiosity — 82 — Looks for what’s new and doesn’t repeat itself.
+- RosmarOps — Three observatory sources haven’t responded for four days. — Source: collector log — Check the sources
 
-- Prudence — 41 — Avoids the generic and picks its findings carefully.
+- UXMachine — The latest homepage measurement lost contrast on mobile. — Source: 19 Dec measurement — Open the measurement
 
-- Persistence — 67 — Follows a branch before switching.
+- 9xADN — Two pending decisions are blocking the Builder. — Source: decision log — See the decisions
 
-- Plasticity — 58 — How fast it changes with what it lives through.
+Masover: nothing new. It checked, and says so.
 
-- Sociability — 30 — Still asleep. It will wake up with other Xens.
+Illustrative example. Not built yet.
 
-- Specialisation — 36 — How far it strays from your topic.
+## From the first generation to the second
 
-- Retention — 71 — How long it remembers before forgetting.
+- Wait for you to ask — Takes the initiative — Every day it decides what to look at, within the limits you set.
 
-- Efficiency — 49 — How many steps it takes each day.
+- Forget between sessions — Remembers the whole way — What it saw and decided is written down and can be checked.
 
-- Autonomy — 63 — How often it retraces its path and tries another.
+- Do what you say, the same for everyone — Has its own judgement — Nine traits, its DNA, decide how it explores. No two Xens look the same way.
 
-Sample DNA. Every Xen is born with its own.
+- Use your account and can touch everything — Looks, doesn’t touch — Read-only. Everything it tells you comes with its source, and the decisions are yours.
 
-## What no chatbot or agent does
+## First use: watching your projects
 
-- Waits for you to ask — Takes the initiative — Decides where to go, within the limits you set.
+You connect the Xen, read-only, to where your projects live: repositories, documents, measurements and logs. Every morning it tells you what changed, what broke and what needs deciding, with the source for each. If there’s nothing, it says so.
 
-- Every conversation starts from scratch — Remembers the whole path — Every leap adds to a journey that grows week after week.
+### Read-only
 
-- Is the same for everyone — Evolves with what it lives through — What you keep and what you skip reshapes its judgement. Yours and someone else’s drift apart.
+It doesn’t write, send or run anything it reads.
 
-- Depends on a model you don’t own — Is yours, with or without AI — It works without AI. You can take your Xen and its memory with you.
+### Every item sourced
 
-## First power: exploring
+You can check where it comes from before acting.
 
-You give it a topic once. It leaps from idea to idea according to its DNA and comes back with a finding and the whole path. A cautious Xen and a bold one would never take the same path.
+### Few things, good ones
 
-Finding · step 12 of 12
+Three things to do beat fifty alerts.
 
-### Fabriano, 1282
+### Finds bridges
 
-More than 700 years ago, papermakers were already marking every sheet so people could tell where it came from.
+Over time, it sees what one project can learn from another.
 
-- AI and forgeries
+In design. The first will be Albert’s, over UXMachine, RosmarOps, Masover and 9xADN.
 
-- Stalin’s retouched photos
+## The engine already explores on its own
 
-- Where an image comes from
+What already works: once a day, the engine leaps across a public map of ideas (Wikidata) following its own judgement and comes back with a finding and the whole path, or says it found nothing today. It’s the same piece that will watch your projects.
 
-- Digital watermark
+## What’s next, and in what order
 
-- Fabriano, 1282
+First, the engine working every day on real data. Then your projects. The rest only if that works.
 
-Source: Wikipedia
-
-Illustrative example. The real screen may differ.
-
-## Now: exploring. Later, maybe more
-
-In week one it does one thing: you give it a topic of yours and every day it comes back with a connection you didn’t expect and the path that led there. Other powers only come if this one works.
-
-Included
+Done
 
 ### Explore
 
-Leaps from idea to idea and comes back with findings.
+Once a day, on its own, with its own judgement and the whole path written down.
 
-Under study
+- In design — Watch your projects — Read-only, sourced, every morning.
 
-- Watch — Revisits its findings and tells you when they change.
+- Under study — Find bridges between projects — What one can learn from another.
 
-- Meet other Xens — Wakes up its sociability and swaps paths.
+- Under study — Work with other Xens — Share findings without sharing your data.
 
-- Have offspring — New Xens are born that inherit its DNA.
+What’s in design or under study is work in progress, not a promise.
 
-Powers under study are ideas we’re designing, not promises.
-
-## Two Xens, two lives
-
-Two Xens start from the same topic and end up in very different places. Each learns from what its person keeps and lets go. Week after week, yours traces a journey no other has taken. That’s what we want to find out with you.
-
-## What’s already real and what we’re testing
+## What’s real already and what we’re testing
 
 ### Already works
 
-- Born with unique DNA — Nine traits that shape its character.
+- Its own judgement — Nine traits that decide how it explores.
 
-- Explores with rules that explain themselves — No AI. For now, on test data.
+- Explores with rules that explain themselves — No AI. For now on test data and, from this week, on Wikidata.
 
-- Every step is written down — Its journal can be replayed and checked.
+- Every step written down — Its log can be replayed and checked.
 
-- It’s yours — You take your Xen and its memory with you in an encrypted copy.
+- It’s yours — You take the Xen and its memory with you in an encrypted backup.
 
-### What we want to find out with you
+### What we want to prove
 
-- That it lives on its own, day after day — Without you telling it anything.
+- That it works on its own, day after day — Without you telling it anything.
 
-- That it evolves through its own experience — Not only through what you rate.
+- That it tells you things you need — About your projects, sourced and without noise.
 
 [See the detailed status ](https://9xadn.com/en/status/)
 
@@ -121,11 +107,11 @@ The latest thing we learned from research or our own lab about artificial life, 
 
 ### You always know where it comes from
 
-Every finding carries its source and the path that led there.
+Everything it tells you carries its source and the path that led there.
 
 ### You can stop it
 
-You choose where it may go and pause it whenever you like.
+You choose what it may look at and pause it whenever you like.
 
 ### Rules you can understand
 
@@ -133,9 +119,9 @@ Its judgement can be explained. AI, if you add it, is optional.
 
 ### It’s yours
 
-You can take your Xen and everything it remembers with you.
+You can take the Xen and everything it remembers with you.
 
 [How a Xen works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/#llista · hola@9xadn.com
+When can I try a Xen? https://9xadn.com/en/#llista · hola@9xadn.com
