@@ -133,6 +133,8 @@ Aquest document substitueix, per al producte actual, el `docs/THREAT_MODEL.md` (
 ### 1.8 Telemetria (proposta de marca, PR 38, pendent d'aprovar)
 
 > **Actualització (20/12/2026):** MARCA9–MARCA13 aprovades per Albert. El disseny tècnic que compleix aquesta taula és al [doc 24](24_telemetria.md) (CTO40–CTO48, proposades): màquina d'aparador pròpia, porta `xen-porta` davant d'Umami (la ruta d'enviament és la de la porta, no `/u/api/send`) i comptadors del motor sense obrir el VPS del Xen. L'àncora d'aquest títol es manté perquè altres documents hi enllacen.
+>
+> **Decisió d'Albert (20/12/2026), que modifica aquesta secció, el §4.1 i el flux F8:** la telemetria (Umami i `xen-porta`) va al **VPS del Xen**, sense màquina nova (fila CTO32-tel del registre). La fila «Umami a la mateixa màquina que el diari → No» queda substituïda per l'aïllament del [doc 24 §12](24_telemetria.md#12-decisió-dalbert-tot-al-vps-del-xen-amb-el-màxim-aïllament).
 
 | | Amenaça | Control |
 |---|---|---|
