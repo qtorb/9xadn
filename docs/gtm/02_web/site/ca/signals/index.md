@@ -54,4 +54,4 @@ Actualitzat el 20/12/2026 · Esborrany, pendent de revisar
 [Dades (JSON) ](https://9xadn.com/dades/signals.json)
 
 ---
-Quan podré fer néixer un Xen? https://9xadn.com/ca/signals/#llista · hola@9xadn.com
+Vols provar un Xen? https://9xadn.com/ca/signals/#llista · hola@9xadn.com

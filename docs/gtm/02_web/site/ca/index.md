@@ -3,13 +3,13 @@ Updated: 2026-12-20
 
 # De camí a la vida artificial amb autonomia.
 
-Cada Xen neix amb un ADN propi de nou trets. Viu pel seu compte, explora el món i canvia amb el que li passa. Amb el temps, no s’assembla a cap altre.
+Un Xen pren la iniciativa, recorda el que ha vist i canvia amb el que li respons. No espera que li demanis res: cada dia torna amb una troballa.
 
-9xADN és un experiment de vida artificial: entitats digitals, els Xens, que prenen la iniciativa, guarden memòria del seu camí i canvien amb el que viuen, amb un ADN que no canvia mai. No és un Tamagotxi: explorem la vida artificial en direcció a la seva autonomia, i encara no hi som. La nostra hipòtesi és que potser així seran els agents d’IA de segona generació. No és biologia sintètica ni un xat d’IA.
+9xADN és un experiment de vida artificial: entitats digitals, els Xens, que prenen la iniciativa, guarden memòria del seu camí i canvien amb el que viuen, amb un criteri (l’ADN) que no canvia mai. No és una mascota digital: explorem la vida artificial en direcció a la seva autonomia, i encara no hi som. La nostra hipòtesi és que potser així seran els agents d’IA de segona generació. No és biologia sintètica ni un xat d’IA.
 
-[Vull el meu Xen ](#llista)
+[Apunta’m a la llista ](#llista)
 
-ADN d’exemple d’un Xen amb nou trets i el seu valor de 0 a 100:
+Perfil d’exemple: els nou trets de l’ADN d’un Xen, de 0 a 100, que pesen en cada decisió:
 
 - Curiositat — 82 — Busca el que és nou i no es repeteix.
 
@@ -29,7 +29,25 @@ ADN d’exemple d’un Xen amb nou trets i el seu valor de 0 a 100:
 
 - Autonomia — 63 — Quantes vegades desfà el camí i en prova un altre.
 
-ADN d’exemple. Cada Xen neix amb el seu.
+Perfil d’exemple. L’ADN és el criteri del Xen i no canvia; el que canvia és el que aprèn.
+
+## El cas de la v0.1: supervisar projectes reals
+
+El primer Xen real treballarà per a l’Albert Garcia Pujadas, el fundador, sobre els seus projectes de programari en producció. Els llegeix, no els toca. Cada dia ha de tornar amb una troballa que es pugui fer servir.
+
+### Només lectura
+
+No escriu, no executa i no canvia res dels projectes. Qui decideix és la persona.
+
+### Una troballa accionable al dia
+
+O res, si no n’hi ha cap que valgui la pena. El silenci també queda escrit.
+
+### Amb el camí sencer
+
+Cada troballa diu d’on surt i per què, i es pot comprovar.
+
+En construcció. La pàgina d’estat diu què ja funciona i què no.
 
 ## El que no fa cap xat ni cap agent
 
@@ -79,33 +97,31 @@ En estudi
 
 - Vigilar — Torna a les seves troballes i t’avisa quan canvien.
 
-- Conèixer altres Xens — Desperta la sociabilitat i intercanvia camins.
-
-- Tenir descendència — Neixen Xens nous que hereten el seu ADN.
+- Conèixer altres Xens — Intercanvia camins amb altres Xens.
 
 Els poders en estudi són idees que estem dissenyant, no promeses.
 
-## Dos Xens, dues vides
+## Dos Xens, dos criteris
 
-Dos Xens surten del mateix tema i acaben en llocs molt diferents. Cadascun aprèn del que la seva persona guarda i deixa passar. Setmana rere setmana, el teu dibuixa un recorregut que cap altre ha fet. Això és el que volem comprovar amb tu.
+Dos Xens surten del mateix tema i acaben en llocs molt diferents. Cadascun aprèn del que la seva persona guarda i deixa passar. Setmana rere setmana, el teu dibuixa un recorregut que cap altre ha fet. Això és el que volem comprovar.
 
 ## Què ja és real i què estem provant
 
 ### Ja funciona
 
-- Neix amb un ADN únic — Nou trets que en marquen el caràcter.
+- Té un criteri propi — Nou trets d’ADN que pesen en cada decisió.
 
 - Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova.
 
 - Cada pas queda escrit — El seu diari es pot tornar a reproduir i comprovar.
 
-- És teu — El Xen i la seva memòria te’ls endus en una còpia xifrada.
+- La memòria és teva — El Xen i la seva memòria te’ls endus en una còpia xifrada.
 
 ### El que volem descobrir amb tu
 
-- Que visqui sol, dia rere dia — Sense que li diguis res.
+- Que treballi sol, dia rere dia — Sense que li diguis res.
 
-- Que evolucioni per la seva experiència — No només pel que tu valores.
+- Que aprengui de la seva experiència — No només del que tu valores.
 
 [Vegeu l’estat detallat ](https://9xadn.com/ca/estat/)
 
@@ -138,4 +154,4 @@ El Xen i tot el que recorda te’ls pots endur.
 [Com funciona un Xen per dins ](https://9xadn.com/ca/com-funciona/)
 
 ---
-Quan podré fer néixer un Xen? https://9xadn.com/ca/#llista · hola@9xadn.com
+Vols provar un Xen? https://9xadn.com/ca/#llista · hola@9xadn.com

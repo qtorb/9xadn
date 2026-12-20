@@ -35,13 +35,13 @@ Actualitzat el 2026-12-20
 
 - IA que redacta — Opcional i substituïble, mai decideix
 
-- Poders com a packs — Vigilar un tema, conèixer altres Xens i descendència, en estudi
+- Poders com a packs — Vigilar un tema i conèixer altres Xens, en estudi
 
 - Comptes amb 2FA — Recuperació de la contrasenya i de la memòria des del primer dia
 
 ## El que el Xen no fa
 
-- No s’instal·la ni es copia en altres equips. La descendència només es contempla dins del teu dispositiu i amb el teu permís.
+- No s’instal·la ni es copia en altres equips.
 
 - No executa res del que llegeix. Només en guarda dades.
 
@@ -51,25 +51,25 @@ Actualitzat el 2026-12-20
 
 ### Ja funciona
 
-- Neix amb un ADN únic — Nou trets que en marquen el caràcter.
+- Té un criteri propi — Nou trets d’ADN que pesen en cada decisió.
 
 - Explora amb regles que s’expliquen — Sense IA. Ara mateix, sobre dades de prova.
 
 - Cada pas queda escrit — El seu diari es pot tornar a reproduir i comprovar.
 
-- És teu — El Xen i la seva memòria te’ls endus en una còpia xifrada.
+- La memòria és teva — El Xen i la seva memòria te’ls endus en una còpia xifrada.
 
 ### El que volem descobrir amb tu
 
-- Que visqui sol, dia rere dia — Sense que li diguis res.
+- Que treballi sol, dia rere dia — Sense que li diguis res.
 
-- Que evolucioni per la seva experiència — No només pel que tu valores.
+- Que aprengui de la seva experiència — No només del que tu valores.
 
-- Que tingui descendència — Xens nous que hereten el seu ADN, amb petites mutacions.
+- Que supervisi projectes reals — Només en lectura, amb una troballa accionable al dia.
 
-- Que es relacioni amb altres Xens — La sociabilitat hi és, però encara dorm.
+- Que es relacioni amb altres Xens — Encara és una idea en estudi.
 
 [Com funciona un Xen per dins ](https://9xadn.com/ca/com-funciona/)
 
 ---
-Quan podré fer néixer un Xen? https://9xadn.com/ca/estat/#llista · hola@9xadn.com
+Vols provar un Xen? https://9xadn.com/ca/estat/#llista · hola@9xadn.com

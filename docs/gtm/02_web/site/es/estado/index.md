@@ -35,13 +35,13 @@ Actualizado el 2026-12-20
 
 - IA que redacta — Opcional y sustituible, nunca decide
 
-- Poderes como packs — Vigilar un tema, conocer a otros Xens y descendencia, en estudio
+- Poderes como packs — Vigilar un tema y conocer a otros Xens, en estudio
 
 - Cuentas con 2FA — Recuperación de la contraseña y de la memoria desde el primer día
 
 ## Lo que el Xen no hace
 
-- No se instala ni se copia en otros equipos. La descendencia solo se contempla dentro de tu dispositivo y con tu permiso.
+- No se instala ni se copia en otros equipos.
 
 - No ejecuta nada de lo que lee. Solo guarda datos.
 
@@ -51,25 +51,25 @@ Actualizado el 2026-12-20
 
 ### Ya funciona
 
-- Nace con un ADN único — Nueve rasgos que marcan su carácter.
+- Tiene un criterio propio — Nueve rasgos de ADN que pesan en cada decisión.
 
 - Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
 
-- Cada paso queda escrito — Su diario se puede reproducir y comprobar.
+- Cada paso queda escrito — Su diario se puede volver a reproducir y comprobar.
 
-- Es tuyo — El Xen y su memoria te los llevas en una copia cifrada.
+- La memoria es tuya — El Xen y su memoria te los llevas en una copia cifrada.
 
 ### Lo que queremos descubrir contigo
 
-- Que viva solo, día tras día — Sin que le digas nada.
+- Que trabaje solo, día tras día — Sin que le digas nada.
 
-- Que evolucione por su experiencia — No solo por lo que tú valoras.
+- Que aprenda de su experiencia — No solo de lo que tú valoras.
 
-- Que tenga descendencia — Xens nuevos que heredan su ADN, con pequeñas mutaciones.
+- Que supervise proyectos reales — Solo en lectura, con un hallazgo accionable al día.
 
-- Que se relacione con otros Xens — La sociabilidad está ahí, pero aún duerme.
+- Que se relacione con otros Xens — Todavía es una idea en estudio.
 
 [Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/estado/#llista · hola@9xadn.com
+¿Quieres probar un Xen? https://9xadn.com/es/estado/#llista · hola@9xadn.com

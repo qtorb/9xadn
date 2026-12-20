@@ -22,4 +22,4 @@ En esa misma dirección puedes solicitar acceso, rectificación, supresión, lim
 2026-12-20
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/#llista · hola@9xadn.com
+¿Quieres probar un Xen? https://9xadn.com/es/#llista · hola@9xadn.com

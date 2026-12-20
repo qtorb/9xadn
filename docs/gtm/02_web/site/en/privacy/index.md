@@ -22,4 +22,4 @@ You can also contact me at that address to request access, correction, erasure, 
 2026-12-20
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/#llista · hola@9xadn.com
+Want to try a Xen? https://9xadn.com/en/#llista · hola@9xadn.com

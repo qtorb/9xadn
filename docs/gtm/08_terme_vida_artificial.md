@@ -36,12 +36,30 @@ La categoria de 9xADN és **«vida artificial»** i el lema és **«de camí a l
 
 ## 4. Lema: tres opcions (pendent de l'Albert)
 
-Va sota el títol, al lloc de la frase actual («Cada Xen neix amb un ADN propi de nou trets. Viu pel seu compte…»). Les tres fan servir els verbs explora, recorda i canvia.
+Va sota el títol. Ara hi ha provisionalment la B. Les tres fan servir els verbs explora, recorda i canvia, i segueixen el posicionament del §5.
 
 | Opció | Català | Castellà | Anglès |
 |---|---|---|---|
-| A (recomanada) | Explora, recorda i canvia. Cada Xen neix amb un ADN propi i, amb el temps, no s'assembla a cap altre. | Explora, recuerda y cambia. Cada Xen nace con un ADN propio y, con el tiempo, no se parece a ningún otro. | It explores, remembers and changes. Every Xen is born with its own DNA and, over time, is like no other. |
-| B | Explora pel seu compte, recorda tot el camí i canvia amb el que viu. L'ADN no li canvia mai. | Explora por su cuenta, recuerda todo el camino y cambia con lo que vive. Su ADN nunca cambia. | It explores on its own, remembers its whole path and changes with what it lives through. Its DNA never changes. |
+| A (recomanada) | Explora, recorda i canvia. Cada dia, una troballa accionable sobre projectes reals, sense tocar-ne res. | Explora, recuerda y cambia. Cada día, un hallazgo accionable sobre proyectos reales, sin tocar nada. | It explores, remembers and changes. Every day, one actionable finding on real projects, without touching anything. |
+| B (provisional a la web) | Un Xen pren la iniciativa, recorda el que ha vist i canvia amb el que li respons. No espera que li demanis res: cada dia torna amb una troballa. | Un Xen toma la iniciativa, recuerda lo que ha visto y cambia con lo que le respondes. No espera a que le pidas nada: cada día vuelve con un hallazgo. | A Xen takes the initiative, remembers what it has seen and changes with how you respond. It doesn't wait to be asked: every day it comes back with a finding. |
 | C | Explora, recorda, canvia. Encara aprèn a fer-ho sol: per això diem «de camí». | Explora, recuerda, cambia. Aún aprende a hacerlo solo: por eso decimos «de camino». | It explores, remembers, changes. It is still learning to do it alone: that is why we say "on the way". |
 
-Recomano la A: és curta, no repeteix el «de camí» del títol i no diu com a fet res que la pàgina d'estat tingui en construcció.
+Recomano la A: porta el cas de la v0.1 a la primera pantalla i no dona com a fet res que estigui en construcció.
+
+## 5. Canvi de posicionament (Albert, 20/12/2026) i què canvia a la web
+
+Literal (resum de l'Albert per a tots els rols): «9xADN explora la vida artificial en direcció a la seva autonomia: el que potser seran els agents d'IA de 2a generació. NO és un Tamagotchi: fora el naixement, el ritual d'ADN, la mascota i la descendència.» El cas principal de la v0.1 és el Xen de l'Albert supervisant els seus projectes reals en mode només lectura, amb troballes accionables cada dia. To executiu, seriós i sense ínfules. Signals és la base pública d'aprenentatges.
+
+Canvis a la web (PR 69):
+
+- Fora el naixement i la descendència: portada, estat, formulari («Vols provar un Xen?»), imatges per compartir, llms.txt i Markdown. El poder «Tenir descendència» desapareix.
+- L'ADN deixa de ser un ritual: es presenta com el criteri del Xen («Perfil d'exemple… L'ADN és el criteri del Xen i no canvia; el que canvia és el que aprèn»).
+- Secció nova a la portada: «El cas de la v0.1: supervisar projectes reals» (només lectura, una troballa accionable al dia, amb el camí sencer), marcada «en construcció».
+- «Dos Xens, dues vides» passa a «Dos Xens, dos criteris».
+
+Queda fora d'aquesta PR i cal una decisió:
+
+- **Terme:** el resum de l'Albert diu «Vida autònoma substitueix vida sintètica», però la GTM15 (també del 20/12) fixa «vida artificial» i el lema «de camí a la vida artificial amb autonomia». La web segueix la GTM15 fins que l'Albert ho aclareixi.
+- Els textos aprovats de la GTM10 (avís de privacitat: «quan puguis fer néixer un Xen») no es toquen sense una decisió GTM nova.
+- Les fitxes de recerca de Signals que parlen de descendència són evidència externa i les gestiona Signals.
+- No es diferencia amb noms de competidors a la web (Muse, GrokBot): la diferència és el cas real, només lectura, i el camí comprovable.

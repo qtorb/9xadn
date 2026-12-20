@@ -35,13 +35,13 @@ Updated on 2026-12-20
 
 - AI that drafts — Optional and swappable, never decides
 
-- Powers as packs — Watching a topic, meeting other Xens and offspring, under study
+- Powers as packs — Watching a topic and meeting other Xens, under study
 
 - Accounts with 2FA — Password and memory recovery from day one
 
 ## What a Xen doesn’t do
 
-- It doesn’t install or copy itself onto other machines. Offspring is only considered inside your device and with your permission.
+- It doesn’t install or copy itself onto other machines.
 
 - It doesn’t run anything it reads. It only stores data.
 
@@ -51,25 +51,25 @@ Updated on 2026-12-20
 
 ### Already works
 
-- Born with unique DNA — Nine traits that shape its character.
+- Has its own judgement — Nine DNA traits that weigh on every decision.
 
 - Explores with rules that explain themselves — No AI. For now, on test data.
 
 - Every step is written down — Its journal can be replayed and checked.
 
-- It’s yours — You take your Xen and its memory with you in an encrypted copy.
+- The memory is yours — You can take your Xen and its memory with you in an encrypted copy.
 
 ### What we want to find out with you
 
-- That it lives on its own, day after day — Without you telling it anything.
+- That it works on its own, day after day — Without you telling it anything.
 
-- That it evolves through its own experience — Not only through what you rate.
+- That it learns from its own experience — Not only from what you rate.
 
-- That it has offspring — New Xens that inherit its DNA, with small mutations.
+- That it oversees real projects — Read-only, with one actionable finding a day.
 
-- That it relates to other Xens — Sociability is there, but still asleep.
+- That it relates to other Xens — Still an idea under study.
 
 [How a Xen works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/status/#llista · hola@9xadn.com
+Want to try a Xen? https://9xadn.com/en/status/#llista · hola@9xadn.com

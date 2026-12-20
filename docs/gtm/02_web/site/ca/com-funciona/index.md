@@ -110,4 +110,4 @@ Les peces amb vora discontínua són en construcció o previstes. El servidor no
 Basat en el codi i els documents tècnics del repositori de 9xADN (motor d’exploració, arquitectura hexagonal, desplegament al servidor i disseny de l’app), a desembre de 2026. Les xifres del Lab són de dades sintètiques i mostren capacitat tècnica, no valor per a les persones.
 
 ---
-Quan podré fer néixer un Xen? https://9xadn.com/ca/com-funciona/#llista · hola@9xadn.com
+Vols provar un Xen? https://9xadn.com/ca/com-funciona/#llista · hola@9xadn.com

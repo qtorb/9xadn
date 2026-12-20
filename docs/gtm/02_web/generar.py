@@ -471,6 +471,7 @@ def home(l):
     tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"][:2])
     trust = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["tr"], ["src", "pause", "rules", "own"]))
     trail = "".join(f"<li>{E(x)}</li>" for x in c["path"])
+    case = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["case_pts"], ["watch", "explore", "src"]))
     btns = "".join(f"<span>{E(x)}</span>" for x in c["ph_btns"])
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("home", l, c["badge"])}
@@ -484,6 +485,12 @@ def home(l):
 <p class="gnote">{E(c["dna_note"])}</p>
 </div></div></div></header>
 <main>
+<section class="band"><div class="wrap">
+<h2>{E(c["case_h"])}</h2>
+<p class="lead" style="margin-top:16px">{E(c["case_p"])}</p>
+<div class="trust">{case}</div>
+<p class="gnote">{E(c["case_note"])}</p>
+</div></section>
 <section class="band vs"><div class="wrap">
 <h2>{E(c["vs_h"])}</h2>
 <div class="vrow vhead" aria-hidden="true"><span>{E(c["vs_a"])}</span><span></span><span>{E(c["vs_b"])}</span></div>
@@ -754,7 +761,7 @@ def to_md(page_html, p, l):
         if lines and lines[-1] == ln: continue
         lines.append(ln)
     head = f"Canonical: {url(p, l)}\nUpdated: {DATE}\n\n"
-    tail = f"\n\n---\n{FORM[l]['f_h']} {BASE}{path(p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
+    tail = f"\n\n---\n{C[l]['cta_h']} {BASE}{path(p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
     return head + "\n\n".join(lines) + tail
 
 # ---- escriptura ----
@@ -841,11 +848,11 @@ open(os.path.join(OUT, "404.html"), "w").write(f'''<!doctype html>
 # llms.txt
 open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
 
-> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity born with its own fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
+> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity whose judgement is a fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is not a digital pet. The main v0.1 case, in progress: a Xen that oversees the founder's real software projects read-only and brings one actionable finding a day. It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
 
 Definition: 9xADN is an experiment in artificial life (ca/es: «vida artificial»): digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. They are not fully autonomous yet; the project's own framing is «de camí a la vida artificial amb autonomia» (on the way to autonomous artificial life). Working hypothesis, not a claim: this may be what second-generation AI agents look like. It is not synthetic biology and it is not an AI chat.
 
-What is real today (see the status page, the source of truth, dated): the DNA at birth, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
+What is real today (see the status page, the source of truth, dated): a fixed DNA as judgement, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 

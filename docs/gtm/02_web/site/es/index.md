@@ -3,13 +3,13 @@ Updated: 2026-12-20
 
 # De camino a la vida artificial con autonomía.
 
-Cada Xen nace con un ADN propio de nueve rasgos. Vive por su cuenta, explora el mundo y cambia con lo que le pasa. Con el tiempo, no se parece a ningún otro.
+Un Xen toma la iniciativa, recuerda lo que ha visto y cambia con lo que le respondes. No espera a que le pidas nada: cada día vuelve con un hallazgo.
 
-9xADN es un experimento de vida artificial: entidades digitales, los Xens, que toman la iniciativa, guardan memoria de su camino y cambian con lo que viven, con un ADN que nunca cambia. No es un Tamagotchi: exploramos la vida artificial en dirección a su autonomía, y aún no hemos llegado. Nuestra hipótesis es que quizá así serán los agentes de IA de segunda generación. No es biología sintética ni un chat de IA.
+9xADN es un experimento de vida artificial: entidades digitales, los Xens, que toman la iniciativa, guardan memoria de su camino y cambian con lo que viven, con un criterio (el ADN) que nunca cambia. No es una mascota digital: exploramos la vida artificial en dirección a su autonomía, y aún no hemos llegado. Nuestra hipótesis es que quizá así serán los agentes de IA de segunda generación. No es biología sintética ni un chat de IA.
 
-[Quiero mi Xen ](#llista)
+[Apúntame a la lista ](#llista)
 
-ADN de ejemplo de un Xen con nueve rasgos y su valor de 0 a 100:
+Perfil de ejemplo: los nueve rasgos del ADN de un Xen, de 0 a 100, que pesan en cada decisión:
 
 - Curiosidad — 82 — Busca lo nuevo y no se repite.
 
@@ -29,7 +29,25 @@ ADN de ejemplo de un Xen con nueve rasgos y su valor de 0 a 100:
 
 - Autonomía — 63 — Cuántas veces deshace el camino y prueba otro.
 
-ADN de ejemplo. Cada Xen nace con el suyo.
+Perfil de ejemplo. El ADN es el criterio del Xen y no cambia; lo que cambia es lo que aprende.
+
+## El caso de la v0.1: supervisar proyectos reales
+
+El primer Xen real trabajará para Albert Garcia Pujadas, el fundador, sobre sus proyectos de software en producción. Los lee, no los toca. Cada día debe volver con un hallazgo que se pueda usar.
+
+### Solo lectura
+
+No escribe, no ejecuta y no cambia nada de los proyectos. Quien decide es la persona.
+
+### Un hallazgo accionable al día
+
+O nada, si no hay ninguno que valga la pena. El silencio también queda escrito.
+
+### Con el camino entero
+
+Cada hallazgo dice de dónde sale y por qué, y se puede comprobar.
+
+En construcción. La página de estado dice qué funciona ya y qué no.
 
 ## Lo que no hace ningún chat ni ningún agente
 
@@ -79,33 +97,31 @@ En estudio
 
 - Vigilar — Vuelve a sus hallazgos y te avisa cuando cambian.
 
-- Conocer a otros Xens — Despierta la sociabilidad e intercambia caminos.
-
-- Tener descendencia — Nacen Xens nuevos que heredan su ADN.
+- Conocer a otros Xens — Intercambia caminos con otros Xens.
 
 Los poderes en estudio son ideas que estamos diseñando, no promesas.
 
-## Dos Xens, dos vidas
+## Dos Xens, dos criterios
 
-Dos Xens salen del mismo tema y acaban en lugares muy distintos. Cada uno aprende de lo que su persona guarda y deja pasar. Semana tras semana, el tuyo dibuja un recorrido que ningún otro ha hecho. Eso es lo que queremos comprobar contigo.
+Dos Xens salen del mismo tema y acaban en lugares muy distintos. Cada uno aprende de lo que su persona guarda y deja pasar. Semana tras semana, el tuyo dibuja un recorrido que ningún otro ha hecho. Eso es lo que queremos comprobar.
 
 ## Qué ya es real y qué estamos probando
 
 ### Ya funciona
 
-- Nace con un ADN único — Nueve rasgos que marcan su carácter.
+- Tiene un criterio propio — Nueve rasgos de ADN que pesan en cada decisión.
 
 - Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
 
-- Cada paso queda escrito — Su diario se puede reproducir y comprobar.
+- Cada paso queda escrito — Su diario se puede volver a reproducir y comprobar.
 
-- Es tuyo — El Xen y su memoria te los llevas en una copia cifrada.
+- La memoria es tuya — El Xen y su memoria te los llevas en una copia cifrada.
 
 ### Lo que queremos descubrir contigo
 
-- Que viva solo, día tras día — Sin que le digas nada.
+- Que trabaje solo, día tras día — Sin que le digas nada.
 
-- Que evolucione por su experiencia — No solo por lo que tú valoras.
+- Que aprenda de su experiencia — No solo de lo que tú valoras.
 
 [Ver el estado detallado ](https://9xadn.com/es/estado/)
 
@@ -138,4 +154,4 @@ El Xen y todo lo que recuerda te los puedes llevar.
 [Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
 
 ---
-¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/#llista · hola@9xadn.com
+¿Quieres probar un Xen? https://9xadn.com/es/#llista · hola@9xadn.com

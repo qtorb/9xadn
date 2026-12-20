@@ -3,13 +3,13 @@ Updated: 2026-12-20
 
 # On the way to autonomous artificial life.
 
-Every Xen is born with its own nine-trait DNA. It lives on its own, explores the world and changes with what happens to it. Over time, it’s like no other.
+A Xen takes the initiative, remembers what it has seen and changes with how you respond. It doesn’t wait to be asked: every day it comes back with a finding.
 
-9xADN is an experiment in artificial life: digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. Not a Tamagotchi: we are exploring artificial life heading towards its autonomy, and we are not there yet. Our hypothesis is that this may be what second-generation AI agents look like. It is not synthetic biology, and it is not an AI chat.
+9xADN is an experiment in artificial life: digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their judgement (the DNA) never changes. Not a digital pet: we are exploring artificial life heading towards its autonomy, and we are not there yet. Our hypothesis is that this may be what second-generation AI agents look like. It is not synthetic biology, and it is not an AI chat.
 
-[I want my Xen ](#llista)
+[Put me on the list ](#llista)
 
-Sample DNA of a Xen: nine traits, each scored from 0 to 100:
+Sample profile: the nine DNA traits of a Xen, scored 0 to 100, that weigh on every decision:
 
 - Curiosity — 82 — Looks for what’s new and doesn’t repeat itself.
 
@@ -29,7 +29,25 @@ Sample DNA of a Xen: nine traits, each scored from 0 to 100:
 
 - Autonomy — 63 — How often it retraces its path and tries another.
 
-Sample DNA. Every Xen is born with its own.
+Sample profile. The DNA is the Xen’s judgement and never changes; what changes is what it learns.
+
+## The v0.1 case: overseeing real projects
+
+The first real Xen will work for Albert Garcia Pujadas, the founder, on his software projects in production. It reads them and never touches them. Every day it has to come back with a finding that can be acted on.
+
+### Read-only
+
+It doesn’t write, run or change anything in the projects. The person decides.
+
+### One actionable finding a day
+
+Or nothing, if nothing is worth it. Silence is written down too.
+
+### With the whole path
+
+Every finding says where it comes from and why, and can be checked.
+
+In progress. The status page says what works today and what doesn’t.
 
 ## What no chatbot or agent does
 
@@ -79,33 +97,31 @@ Under study
 
 - Watch — Revisits its findings and tells you when they change.
 
-- Meet other Xens — Wakes up its sociability and swaps paths.
-
-- Have offspring — New Xens are born that inherit its DNA.
+- Meet other Xens — Swaps paths with other Xens.
 
 Powers under study are ideas we’re designing, not promises.
 
-## Two Xens, two lives
+## Two Xens, two judgements
 
-Two Xens start from the same topic and end up in very different places. Each learns from what its person keeps and lets go. Week after week, yours traces a journey no other has taken. That’s what we want to find out with you.
+Two Xens start from the same topic and end up in very different places. Each learns from what its person keeps and lets go. Week after week, yours traces a journey no other has taken. That’s what we want to find out.
 
 ## What’s already real and what we’re testing
 
 ### Already works
 
-- Born with unique DNA — Nine traits that shape its character.
+- Has its own judgement — Nine DNA traits that weigh on every decision.
 
 - Explores with rules that explain themselves — No AI. For now, on test data.
 
 - Every step is written down — Its journal can be replayed and checked.
 
-- It’s yours — You take your Xen and its memory with you in an encrypted copy.
+- The memory is yours — You can take your Xen and its memory with you in an encrypted copy.
 
 ### What we want to find out with you
 
-- That it lives on its own, day after day — Without you telling it anything.
+- That it works on its own, day after day — Without you telling it anything.
 
-- That it evolves through its own experience — Not only through what you rate.
+- That it learns from its own experience — Not only from what you rate.
 
 [See the detailed status ](https://9xadn.com/en/status/)
 
@@ -138,4 +154,4 @@ You can take your Xen and everything it remembers with you.
 [How a Xen works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-When can I bring a Xen to life? https://9xadn.com/en/#llista · hola@9xadn.com
+Want to try a Xen? https://9xadn.com/en/#llista · hola@9xadn.com
