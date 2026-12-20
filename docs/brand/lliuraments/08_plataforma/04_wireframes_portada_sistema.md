@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 08 · 04 · Graus d’autonomia, wireframes, portada i sistema visual
 
-20/12/2026 · Claude (marca, UX i UI) · Estat: **proposat**. MARCA29–MARCA32 no estan aprovades. Els wireframes O1–O8 i la direcció de portada **es dibuixen després de l’OK** (encàrrec 08 §5): aquí només fixo què ha de contenir cada pantalla.
+20/12/2026 · Claude (marca, UX i UI) · Estat: **aprovat per l’Albert el 20/12/2026** («Aprovo MARCA25–MARCA32 tal com són a la PR 75»). Els wireframes O1–O8 i la direcció de portada **es dibuixen després de l’OK** (encàrrec 08 §5): aquí només fixo què ha de contenir cada pantalla.
 
 ## MARCA29 · Com es guanya un grau d’autonomia
 

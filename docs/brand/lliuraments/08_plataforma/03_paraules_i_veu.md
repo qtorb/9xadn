@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 08 · 03 · Paraules i veu
 
-20/12/2026 · Claude (marca, UX i UI) · Estat: **proposat**. Les decisions MARCA27 i MARCA28 no estan aprovades.
+20/12/2026 · Claude (marca, UX i UI) · Estat: **aprovat per l’Albert el 20/12/2026** («Aprovo MARCA25–MARCA32 tal com són a la PR 75»).
 
 ## MARCA27 · Llista de paraules
 

@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 08 · 02 · Revisió de la MARCA7 i de la MARCA3
 
-20/12/2026 · Claude (marca, UX i UI) · Estat: **proposat**. Les decisions MARCA25 i MARCA26 no estan aprovades.
+20/12/2026 · Claude (marca, UX i UI) · Estat: **aprovat per l’Albert el 20/12/2026** («Aprovo MARCA25–MARCA32 tal com són a la PR 75»).
 
 ## MARCA25 · La primera frase (revisa la MARCA7)
 
