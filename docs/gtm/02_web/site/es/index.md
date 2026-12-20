@@ -5,7 +5,7 @@ Updated: 2026-12-20
 
 Cada Xen nace con un ADN propio de nueve rasgos. Vive por su cuenta, explora el mundo y cambia con lo que le pasa. Con el tiempo, no se parece a ningún otro.
 
-9xADN es un experimento de vida artificial: entidades digitales, los Xens, que toman la iniciativa, guardan memoria de su camino y cambian con lo que viven, con un ADN que nunca cambia. Aún no son del todo autónomos: vamos de camino. No es biología sintética ni un chat de IA.
+9xADN es un experimento de vida artificial: entidades digitales, los Xens, que toman la iniciativa, guardan memoria de su camino y cambian con lo que viven, con un ADN que nunca cambia. No es un Tamagotchi: exploramos la vida artificial en dirección a su autonomía, y aún no hemos llegado. Nuestra hipótesis es que quizá así serán los agentes de IA de segunda generación. No es biología sintética ni un chat de IA.
 
 [Quiero mi Xen ](#llista)
 

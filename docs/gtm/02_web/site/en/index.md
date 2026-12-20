@@ -5,7 +5,7 @@ Updated: 2026-12-20
 
 Every Xen is born with its own nine-trait DNA. It lives on its own, explores the world and changes with what happens to it. Over time, it’s like no other.
 
-9xADN is an experiment in artificial life: digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. They are not fully autonomous yet: that is where we are heading. It is not synthetic biology, and it is not an AI chat.
+9xADN is an experiment in artificial life: digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. Not a Tamagotchi: we are exploring artificial life heading towards its autonomy, and we are not there yet. Our hypothesis is that this may be what second-generation AI agents look like. It is not synthetic biology, and it is not an AI chat.
 
 [I want my Xen ](#llista)
 

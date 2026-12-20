@@ -17,6 +17,8 @@ La categoria de 9xADN és **«vida artificial»** i el lema és **«de camí a l
 > «vida digital és fins a cert punt, algo assimilat (estar a les xarxes socialls, etc.. és tenir una vida digital). Vida artificial és diferent»
 >
 > «vida artificial ....de camí a la vida artificial amb autonomia»
+>
+> «no tenim un Tamagochi, estem explorant vida artificial en direcció cap a la seva autonomía.. el que potser seran els agents d'IA de 2ª generació»
 
 | Terme | Per què no |
 |---|---|
@@ -28,7 +30,7 @@ La categoria de 9xADN és **«vida artificial»** i el lema és **«de camí a l
 ## 3. On s'aplica (PR 69)
 
 - Títol i h1 de la portada ca/es/en: «De camí a la vida artificial amb autonomia.» / «De camino a la vida artificial con autonomía.» / «On the way to autonomous artificial life.»
-- Definició (portada, arrel, `llms.txt`, `DefinedTerm`): «9xADN és un experiment de vida artificial: entitats digitals, els Xens, que prenen la iniciativa, guarden memòria del seu camí i canvien amb el que viuen, amb un ADN que no canvia mai. Encara no són del tot autònoms: hi anem de camí. No és biologia sintètica ni un xat d'IA.»
+- Definició (portada, arrel, `llms.txt`, `DefinedTerm`): «9xADN és un experiment de vida artificial: entitats digitals, els Xens, que prenen la iniciativa, guarden memòria del seu camí i canvien amb el que viuen, amb un ADN que no canvia mai. No és un Tamagotxi: explorem la vida artificial en direcció a la seva autonomia, i encara no hi som. La nostra hipòtesi és que potser així seran els agents d'IA de segona generació. No és biologia sintètica ni un xat d'IA.» Els «agents de segona generació» van sempre com a hipòtesi («potser»), mai com a fet.
 - Imatges per compartir, la pàgina Signals, els Markdown per a IA i les dades estructurades (`about`: *Artificial life*).
 - L'aposta 2 de la GTM8 passa a ser: **ser la referència de «vida artificial amb autonomia»** en català i castellà. Una pàgina pròpia de definició, amb fonts, continua sent la peça següent.
 

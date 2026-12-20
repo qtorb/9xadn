@@ -5,7 +5,7 @@ Updated: 2026-12-20
 
 Cada Xen neix amb un ADN propi de nou trets. Viu pel seu compte, explora el món i canvia amb el que li passa. Amb el temps, no s’assembla a cap altre.
 
-9xADN és un experiment de vida artificial: entitats digitals, els Xens, que prenen la iniciativa, guarden memòria del seu camí i canvien amb el que viuen, amb un ADN que no canvia mai. Encara no són del tot autònoms: hi anem de camí. No és biologia sintètica ni un xat d’IA.
+9xADN és un experiment de vida artificial: entitats digitals, els Xens, que prenen la iniciativa, guarden memòria del seu camí i canvien amb el que viuen, amb un ADN que no canvia mai. No és un Tamagotxi: explorem la vida artificial en direcció a la seva autonomia, i encara no hi som. La nostra hipòtesi és que potser així seran els agents d’IA de segona generació. No és biologia sintètica ni un xat d’IA.
 
 [Vull el meu Xen ](#llista)
 
