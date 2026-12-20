@@ -82,7 +82,7 @@ Sobre `twins-v2` (desenvolupament) hi ha finestra a les llavors 1, 6, 7, 9, 10, 
 
 ## Decisions BUILDER77–BUILDER88
 
-Les decideix Albert; fusionar la PR no n'aprova cap. Comencen a la 77 perquè l'encàrrec 07 va fer servir de la 74 a la 76.
+**Aprovades per Albert el 19/12/2026, totes tal com són en aquesta taula,** incloses la BUILDER82 (l'activació va cap a la v2 vigent) i la BUILDER83 (en activar, les tendències i els comptadors es posen a 0). La PR 42 es va fusionar abans; fusionar no n'aprovava cap. Comencen a la 77 perquè l'encàrrec 07 va fer servir de la 74 a la 76.
 
 | ID | Decisió | Motiu |
 |---|---|---|
