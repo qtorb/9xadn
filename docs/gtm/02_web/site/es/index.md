@@ -1,7 +1,7 @@
 Canonical: https://9xadn.com/es/
 Updated: 2026-12-20
 
-# Un experimento de vida sintética.
+# Un experimento de vida autónoma.
 
 Cada Xen nace con un ADN propio de nueve rasgos. Vive por su cuenta, explora el mundo y cambia con lo que le pasa. Con el tiempo, no se parece a ningún otro.
 
@@ -115,9 +115,9 @@ Fuente: Wikipedia
 
 Ejemplo ilustrativo. La pantalla real puede ser distinta.
 
-## Más poderes, como packs de expansión
+## Ahora: explorar. Después, quizá más
 
-Explorar es el primero. Cada poder nuevo se añade como una expansión, y tu Xen lo usa a su manera, según su ADN.
+La primera semana hace una cosa: le das un tema tuyo y cada día vuelve con una conexión que no esperabas y el camino para llegar. El resto de poderes solo llegarán si este funciona.
 
 Incluido
 
@@ -127,23 +127,19 @@ Salta de idea en idea y vuelve con hallazgos.
 
 En estudio
 
-### Vigilar
+Vigilar
 
-Vuelve a sus hallazgos y te avisa cuando cambian.
+- Vuelve a sus hallazgos y te avisa cuando cambian.
 
-En estudio
+Conocer a otros Xens
 
-### Conocer a otros Xens
+- Despierta la sociabilidad e intercambia caminos.
 
-Despierta la sociabilidad e intercambia caminos.
+Tener descendencia
 
-En estudio
+- Nacen Xens nuevos que heredan su ADN.
 
-### Tener descendencia
-
-Nacen Xens nuevos que heredan su ADN.
-
-Los poderes marcados «en estudio» son ideas que estamos diseñando.
+Los poderes en estudio son ideas que estamos diseñando, no promesas.
 
 ## Dos Xens, dos vidas
 
@@ -179,15 +175,53 @@ Que evolucione por su experiencia
 
 No solo por lo que tú valoras.
 
-Que tenga descendencia
-
-Xens nuevos que heredan su ADN, con pequeñas mutaciones.
-
-Que se relacione con otros Xens
-
-La sociabilidad está ahí, pero aún duerme.
-
 [Ver el estado detallado ](https://9xadn.com/es/estado/)
+
+## Qué sabemos de la vida autónoma
+
+El proyecto avanza con evidencias, no con intuiciones. Recogemos lo que dice la investigación y lo que sale de nuestro laboratorio, y decimos qué decisión ha cambiado cada cosa.
+
+Laboratorio 9xADNLo sólida que es: Moderada
+
+### En un mundo nuevo, el Xen gana en 30 de 30 semillas
+
+Xen Lab · mundo sintético v4 (semilla 20261223) · 30 semillas · 2026 · Builder · encargo 07 (Documento interno del proyecto)
+
+Qué diceCon el criterio nuevo fijado antes, el motor supera al azar en las 30 semillas. Dos ADN diferentes hacen caminos muy diferentes (solo comparten el 16 % de lo que visitan).
+
+Qué ha tocado en 9xADN
+
+- SostieneMARCA3El ADN sale al azar y no se elige
+
+- SostieneCTO25Un mundo de validación nuevo, generado antes de mirarlo
+
+Estudio revisadoLo sólida que es: Sólida
+
+### Buscar lo nuevo gana a buscar el objetivo
+
+Lehman, Stanley · Evolutionary Computation 19(2) · 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
+
+Qué diceEn problemas engañosos, como un laberinto con callejones sin salida, premiar solo el comportamiento nuevo llega a la solución más a menudo que premiar el acercamiento al objetivo.
+
+Qué ha tocado en 9xADN
+
+- SostieneD10Descubrimiento autónomo y serendipia en el centro
+
+- SostieneCTO19La novedad se mide contra lo que el Xen ya ha encontrado
+
+Laboratorio 9xADNLo sólida que es: Débil
+
+### La experiencia propia funciona, pero depende del mundo
+
+Xen Lab · prueba de gemelos · mundos v4 y twins-v2 · 2026 · Builder · encargo 08 (Documento interno del proyecto)
+
+Qué diceDos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).
+
+Qué ha tocado en 9xADN
+
+- CuestionaCTO12Evolución propia: el Xen ajusta cómo explora según lo que vive
+
+[Abre el observatorio ](https://9xadn.com/es/observatorio/)
 
 ## Tú tienes el control
 

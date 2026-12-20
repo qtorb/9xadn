@@ -1,7 +1,7 @@
 Canonical: https://9xadn.com/en/
 Updated: 2026-12-20
 
-# An experiment in synthetic life.
+# An experiment in autonomous life.
 
 Every Xen is born with its own nine-trait DNA. It lives on its own, explores the world and changes with what happens to it. Over time, it’s like no other.
 
@@ -115,9 +115,9 @@ Source: Wikipedia
 
 Illustrative example. The real screen may differ.
 
-## More powers, as expansion packs
+## Now: exploring. Later, maybe more
 
-Exploring comes first. Every new power is added as an expansion, and your Xen uses it in its own way, according to its DNA.
+In week one it does one thing: you give it a topic of yours and every day it comes back with a connection you didn’t expect and the path that led there. Other powers only come if this one works.
 
 Included
 
@@ -127,23 +127,19 @@ Leaps from idea to idea and comes back with findings.
 
 Under study
 
-### Watch
+Watch
 
-Revisits its findings and tells you when they change.
+- Revisits its findings and tells you when they change.
 
-Under study
+Meet other Xens
 
-### Meet other Xens
+- Wakes up its sociability and swaps paths.
 
-Wakes up its sociability and swaps paths.
+Have offspring
 
-Under study
+- New Xens are born that inherit its DNA.
 
-### Have offspring
-
-New Xens are born that inherit its DNA.
-
-Powers marked “under study” are ideas we’re designing.
+Powers under study are ideas we’re designing, not promises.
 
 ## Two Xens, two lives
 
@@ -179,15 +175,53 @@ That it evolves through its own experience
 
 Not only through what you rate.
 
-That it has offspring
-
-New Xens that inherit its DNA, with small mutations.
-
-That it relates to other Xens
-
-Sociability is there, but still asleep.
-
 [See the detailed status ](https://9xadn.com/en/status/)
+
+## What we know about autonomous life
+
+The project moves on evidence, not hunches. We collect what research says and what comes out of our own lab, and say which decision each thing changed.
+
+9xADN labHow solid: Moderate
+
+### In a new world, the Xen wins in 30 of 30 seeds
+
+Xen Lab · synthetic world v4 (seed 20261223) · 30 seeds · 2026 · Builder · brief 07 (Internal project document)
+
+What it saysWith the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit).
+
+What it touched at 9xADN
+
+- SupportsMARCA3DNA is drawn at random and never chosen
+
+- SupportsCTO25A new validation world, generated before looking at it
+
+Peer-reviewed studyHow solid: Solid
+
+### Searching for novelty beats searching for the goal
+
+Lehman, Stanley · Evolutionary Computation 19(2) · 2011 · [doi:10.1162/EVCO_a_00025](https://doi.org/10.1162/EVCO_a_00025)
+
+What it saysIn deceptive problems, like a maze with dead ends, rewarding only new behaviour reaches the solution more often than rewarding progress toward the goal.
+
+What it touched at 9xADN
+
+- SupportsD10Autonomous discovery and serendipity at the core
+
+- SupportsCTO19Novelty is measured against what the Xen has already found
+
+9xADN labHow solid: Weak
+
+### Own experience works, but it depends on the world
+
+Xen Lab · twin test · worlds v4 and twins-v2 · 2026 · Builder · brief 08 (Internal project document)
+
+What it saysTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).
+
+What it touched at 9xADN
+
+- QuestionsCTO12Own evolution: the Xen adjusts how it explores from what it lives
+
+[Open the observatory ](https://9xadn.com/en/observatory/)
 
 ## You’re in control
 
