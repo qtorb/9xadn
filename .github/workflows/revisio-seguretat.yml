@@ -20,9 +20,31 @@ jobs:
         with:
           go-version: stable
           cache: false
+      # The gate and the list of sensitive paths come from the BASE, not from
+      # the PR: a PR cannot change the rule that judges it (CTO, 20/12/2026).
+      # Only while the base has no xen-gate yet (the PR that adds it) is the
+      # PR's own copy used, and the summary says so.
+      - name: Gate from the base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          mkdir -p "$RUNNER_TEMP/bin"
+          if [ -d "$RUNNER_TEMP/base/cmd/xen-gate" ] && [ -f "$RUNNER_TEMP/base/security/camins-sensibles.txt" ]; then
+            (cd "$RUNNER_TEMP/base" && go build -o "$RUNNER_TEMP/bin/xen-gate" ./cmd/xen-gate)
+            echo "GATE_DIR=$RUNNER_TEMP/base" >> "$GITHUB_ENV"
+          else
+            echo "La base encara no té xen-gate: s'usa el de la PR (només la PR que l'afegeix)." | tee -a "$GITHUB_STEP_SUMMARY"
+            go build -o "$RUNNER_TEMP/bin/xen-gate" ./cmd/xen-gate
+            echo "GATE_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          fi
       - name: Sensitive paths and label
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: git diff --name-only "$BASE...$HEAD" | go run ./cmd/xen-gate revisio "$LABELS" | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[1]}"
+        run: |
+          git diff --name-only "$BASE...$HEAD" > "$RUNNER_TEMP/changed.txt"
+          cd "$GATE_DIR"
+          "$RUNNER_TEMP/bin/xen-gate" revisio "$LABELS" < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"

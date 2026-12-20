@@ -28,6 +28,7 @@ Albert el va encarregar el 20/12/2026 («Fes-la ara»), abans de decidir la CTO3
 | BUILDER148 | Les accions es fixen a l'última versió de la major que ja es feia servir: `checkout` v6.1.0, `setup-go` v6.5.0 i `setup-node` v6.5.0. `upload-artifact` és v6.0.0. No es puja de versió major | Fixar no ha de canviar el comportament. Dependabot proposarà les versions noves en PR a part |
 | BUILDER149 | L'SBOM es fa amb `syft dir:.`. Les dependències noves surten de comparar-lo amb l'SBOM de la base (un `git worktree` al commit base) | Doc 21 §3.2. Serveix també per a l'inventari de llicències |
 | BUILDER150 | Camins sensibles (`security/camins-sensibles.txt`): els del doc 21 §5.1 més els del doc 25 (`font/`, `adapter/github/`, `adapter/model/`, `cmd/xen-motor/`, `cmd/xen-explica/`, `cmd/xen-api/`), `security/` i el mateix `cmd/xen-gate/` | El doc 25 §4 demana la revisió de seguretat per a fonts, credencials, el model, servidors, `deploy/` i el CI. El gate no s'ha de poder canviar sense revisió |
+| BUILDER151 | `revisio-seguretat` compila `xen-gate` i llegeix `camins-sensibles.txt` des de la **base** (un `git worktree` al commit base), no des de la PR. Només mentre la base encara no té `xen-gate` (aquesta mateixa PR) es fa servir la còpia de la PR, i el resum ho diu | Petició del CTO (20/12/2026): una PR no pot canviar la regla que la jutja. La llista ja inclou `cmd/xen-gate/`, `security/` i `.github/` |
 
 ## Què ha de fer Albert
 
