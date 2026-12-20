@@ -1,356 +1,222 @@
-# GTM · 05 · Distribució: el producte com a canal (GTM11–GTM14) · v2
+# GTM · 05 · Canals i primer llançament amb proves (GTM11–GTM14) · v3
 
-Albert Garcia Pujadas · 20 de desembre de 2026 · Proposta de GTM · només documentació · **v2, alineada amb el canvi de posicionament del 20/12**
+Albert Garcia Pujadas · 20 de desembre de 2026 · Proposta de GTM · només documentació · **v3, alineada amb la plataforma de marca MARCA14–MARCA24 ([PR 75](https://github.com/qtorb/9xadn/pull/75)) i el pla del CTO ([PR 74](https://github.com/qtorb/9xadn/pull/74))**
 
-**Per què hi ha una v2.** L'Albert ha canviat el posicionament (20/12/2026): 9xADN explora la vida artificial en direcció a la seva autonomia, el que potser seran els agents d'IA de segona generació; **no és un Tamagotxi** (fora el naixement, el ritual d'ADN, la mascota i la descendència); el cas principal de la v0.1 és **el Xen de l'Albert supervisant els seus projectes reals en mode només lectura, amb troballes accionables cada dia**; **Signals** és la base pública d'aprenentatges i cada senyal acaba en un canvi (SIG0); to executiu, seriós i sense ínfules, i diferenciació clara davant de Muse o Grok Bot. La v1 (PR 64) es basava en un naixement en directe i en un Xen que publica com una criatura: queda substituïda sencera.
+**Encàrrec (Albert, 20/12, 22:10).** «Redefineix els canals per a aquest públic i aquest missatge. La fita de comunicació és el 8/1 aprox. (es publiquen a Signals les proves de canvi de model i de migració): planifica-ho com el primer llançament, basat en proves. Fins que Marca tanqui la PR 75, prepara canals, llistes i calendari, però no publiquis cap text nou.»
 
-Es manté de la v1: cap post de l'Albert a qtorb.com, LinkedIn o X com a canal principal; cap origen desat per persona (GTM10); HN i Reddit, encara no.
+**Regla d'aquest document.** Res d'aquí és text per publicar. Els esborranys del §5 són interns i no surten fins que la PR 75 sigui a `main` i Marca els revisi. Cap paraula de la llista evitada (MARCA27, proposada): naixement, ritual, mascota, criatura, Tamagotchi, malware, bot, consciència, intel·ligent. «Agent», només per contrast.
 
-Llegenda: **C** = comprovat avui, amb la font. **S** = suposició; et demano confirmar-la.
+La v1 (naixement en directe) i la v2 (agent que no actua per tu) queden substituïdes.
+
+Llegenda: **C** = comprovat, amb la font. **S** = suposició; et demano confirmar-la.
 
 ## Primera pàgina
 
-1. **Missatge:** el Xen és un agent que **pren la iniciativa i no actua per tu**. Mira, recorda i et porta cada dia una troballa accionable, amb el camí i el motiu. Tu decideixes. Davant de Muse i Grok Bot, que actuen en nom teu dins dels teus comptes, la diferència és d'arquitectura, no d'adjectius (§1.2).
-2. **Canal nº1: el registre de feina públic del Xen.** Cada dia, el Xen de l'Albert publica què ha mirat i què proposa sobre UXMachine, RosmarOps, Masover i 9xADN, i després què se n'ha fet (acceptat, canviat o descartat). Al seu compte de Bluesky i a 9xadn.com. Les troballes de seguretat no surten mai.
-3. **Canal nº2: Signals com a registre de decisions públic.** Cada senyal ja acaba en un canvi (SIG0). GTM el converteix en canal: RSS, el mateix compte, `llms.txt` i el correu de novetats mensual com a resum de senyals.
-4. **El que és radical:** una empresa que ensenya, amb data, què ha après i quina decisió ha canviat, i un agent que ensenya la seva feina en lloc de demanar accés als teus comptes. Cap dels dos ho fa ningú del sector.
-5. **Límit honest:** la supervisió dels projectes **no existeix encara**. El pla del CTO (doc 25) té el Xen explorant Wikidata i Wikipedia els 7 dies reals (21/12–28/12). Fins que el CTO hi posi fonts de només lectura dels projectes, el registre diu «en construcció» i publica el que és cert. Cal un encàrrec al CTO (§6).
-6. **Terme:** faig servir «vida artificial amb autonomia» (GTM15, aprovada). El teu punt 3 diu «vida autònoma substitueix vida sintètica», però la GTM15 va descartar «vida autònoma» com a nom perquè encara no es pot demostrar. **Et demano confirmar quin dels dos es manté** (GTM12).
-7. **Mesura (GTM13):** xifres del compte, subscriptors de Signals per RSS si n'hi ha, altes confirmades per dia en finestres de 48 h, i el `?o=` per a la telemetria futura. Cap origen per persona.
-8. **Et demano decidir:** GTM11 (propostes i les dues primeres), GTM12 (missatge i terme), GTM13 (mesura) i GTM14 (calendari i correu de novetats). Bloc al §7. No he publicat ni enviat res.
+1. **Públic (MARCA22):** persones amb diversos projectes digitals vius: fundadors en solitari, *indie makers*, estudis petits i consultors amb webs de clients. Tu en ets l'exemple: quatre projectes. El públic general, després.
+2. **Missatge (MARCA14, MARCA21):** «Els agents moren quan canvia el model. Un Xen, no.» El model és un recanvi, no l'amo. Davant de Meta Muse i Grok Bot, que viuen dins del seu model i de la seva plataforma, la vida del Xen és en un fitxer teu.
+3. **El llançament és una prova, no un anunci.** El 8/1 es publiquen a Signals dues proves del CTO (PR 74): el 6/1 es canvia i s'apaga el model a mig cicle i el diari dona el mateix hash; el 7–8/1 el Xen passa al teu ordinador i torna al VPS, verificat byte a byte. Tot el que es diu aquell dia es pot comprovar.
+4. **Canals, per ordre:** 1) **Signals**, on viuen les proves; 2) **el registre del Xen** sobre els teus projectes (primera persona només al registre, MARCA28 A), com a compte de Bluesky; 3) **la llista d'espera**: el correu de novetats de gener són les dues proves; 4) **Hacker News** amb un enviament normal del senyal (no Show HN), escrit per tu; 5) comunitats de qui té diversos projectes, només on les normes ho permetin.
+5. **Si una prova falla:** es publica igual a Signals (SIG6: també els errors), però no s'empeny a cap comunitat. El llançament es mou a la nova data de la prova.
+6. **Cost per a tu:** signar SIG1–SIG12 abans del 5/1 (ja ho demana el CTO), donar l'OK als dos senyals el 8/1 (SIG12), escriure tu el text d'HN (1 h) i obrir les normes de 4 subreddits (20 min). Unes 3 hores.
+7. **Mesura (GTM13):** comptadors públics de cada lloc (punts, comentaris, seguidors), altes confirmades per dia amb finestres de 48 h i visites per `?o=` quan hi hagi telemetria. Cap origen per persona (GTM10).
+8. **Et demano decidir** GTM11–GTM14 (§8), quan la PR 75 sigui a `main`. No he publicat ni enviat res.
 
 ---
 
-## 1. Missatge
+## 1. Públic: qui té diversos projectes digitals vius
 
-### 1.1 El que diem
+| Segment | Què li fa mal avui | Per què li parla la tesi |
+|---|---|---|
+| **Fundadors en solitari i *indie makers*** amb 3 o més productes | No arriben a mirar-los tots cada dia; les eines d'IA que fan servir canvien de model cada pocs mesos | Un Xen que mira tots els projectes cada dia, amb la prova, i que no es perd quan canvia el model |
+| **Estudis petits i consultors** amb webs o apps de clients | Molts projectes, poca atenció per a cadascun | Mateix cas; i la frase «només lectura» és el que permet que un client hi digui sí |
+| **Desenvolupadors que prefereixen el que és seu** (*self-hosted*, *local-first*) | Desconfien de les plataformes que es queden les dades | «El teu Xen és teu», fitxer propi, migració verificada |
+| **Investigadors de vida artificial** (secundari) | Volen casos reproduïbles | Diari reproduïble byte a byte |
 
-- **Categoria:** vida artificial, de camí a l'autonomia (GTM15). «Potser els agents d'IA de segona generació» va sempre com a hipòtesi.
-- **Què fa el Xen, en una frase executiva:** «Un agent que no actua per tu. Mira els teus projectes pel seu compte, recorda el que ha vist i et porta cada dia una troballa que pots fer servir, amb el camí i el motiu.»
-- **Tres proves que es poden ensenyar:** només lectura per disseny; regles que s'expliquen, sense cap model de llenguatge decidint; un diari que rebutja un historial alterat.
-- **Evolució:** memòria i feedback (tu dius si una troballa serveix o no, i això canvia on mira). Es pot desfer. L'ADN existeix i no canvia, però no és el missatge.
-- **To:** executiu, seriós, sense ínfules. Frases curtes, fets amb data, cap superlatiu.
+**Què no són:** el públic general (MARCA22, després), qui busca un assistent que faci feina per ell (això és Muse o Grok Bot) i qui vol orquestrar agents (Masover, MARCA20).
 
-### 1.2 Diferenciació davant de Muse i Grok Bot
+---
 
-| | Meta Muse | Grok Bot (xAI) | Xen (9xADN) |
+## 2. Missatge per a aquest públic
+
+| Peça | Text de referència (aprovat, MARCA14–MARCA21) | Prova que l'acompanya el 8/1 |
+|---|---|---|
+| Tesi | «No donem vida als agents: construïm l'organisme que sobreviu als models.» | Les dues proves |
+| Missatge 1 | «Els agents moren quan canvia el model. Un Xen, no.» | Prova 1: canvi i apagada del model a mig cicle, mateix hash del diari |
+| Missatge 2 | «El model és un recanvi, no l'amo.» | Prova 1 |
+| Missatge 3 | «No espera ordres.» | L'agenda del Xen (el registre diu què ha mirat i per què) |
+| Missatge 4 | «Cada troballa, amb proves.» | Cada entrada del registre amb font i camí |
+| Missatge 5 | «El teu Xen és teu; el que aprenem de tots els Xens és de tots.» | Prova 2: migració verificada byte a byte. **Fins al 8/1 no es diu en present** (conflicte 3 de la PR 75) |
+| Missatge 6 | «El contrari d'un cuc: autònom, però amb permís.» | Només lectura, cap credencial d'escriptura (F3 del CTO) |
+
+### Diferenciació davant de Meta Muse i Grok Bot (per a premsa i «Com funciona», no per a anuncis)
+
+| | Meta Muse | Grok Bot (xAI) | Xen |
 |---|---|---|---|
-| Què és | «Personal AI agent» que «actually does the work» (Meta, 8/9/2026) | «Always-on agents» amb «their own computer» (grok.com, 11/8/2026) | Agent de vida artificial, de camí a l'autonomia |
-| Actua en nom teu | Sí: correus, viatges, formularis, compres; demana aprovació per a accions sensibles | Sí: entra als teus comptes i acaba feines «end to end» | **No. Només llegeix** |
-| Accés | Connectors a correu, calendari, pagaments, salut; navegador si no hi ha API | Les teves sessions a eines, safates i webs | Fonts de només lectura que tu tries |
-| Decideix amb | Model de llenguatge (Muse Spark) | Model de llenguatge (Grok) | Regles explicables, sense model de llenguatge |
-| Memòria | Sí, amb «forget» | Sí | Sí, amb un diari que no es pot retocar |
-| Què et dona | Feina feta | Feina feta | Una troballa accionable al dia i el camí |
+| On viu | Dins de Meta, sobre el seu model Muse Spark (Meta, 8/9/2026) | Dins d'xAI, en «their own computer» al núvol (11/8/2026) | En un fitxer teu, fora del model |
+| Si canvia el model | Depèn de Meta | Depèn d'xAI | Prova 1: el mateix diari amb un altre model o sense cap |
+| Què fa | Actua en nom teu: correus, compres, viatges | Entra a les teves eines i acaba feines | Només llegeix els teus projectes i proposa; l'acció la fas tu (o Masover) |
+| Te l'emportes | No | No | Prova 2: migració verificada |
 
-**La línia:** «Muse i Grok Bot fan coses per tu. El Xen no toca res: mira, recorda i et diu què faria ell, i per què.» No els critiquem ni els anomenem en anuncis; la taula és per a la pàgina «Com funciona» i per a preguntes de premsa.
-
-### 1.3 Paraules
-
-Fora: naixement, néixer, ritual, sorteig de l'ADN, mascota, criatura, cuidar, alimentar, descendència, fills, Tamagotxi, «vida sintètica», consciència, intel·ligent, revolucionari. **Endins:** autonomia, iniciativa, només lectura, troballa accionable, camí, motiu, diari, senyal, decisió.
-
-La llista final és de Marca (lema i paraules evitades, MARCA7).
+**Línia:** «Muse i Grok Bot són agents d'una plataforma. Un Xen és teu: el model n'és un recanvi.»
 
 ---
 
-## 2. Propostes, ordenades per impacte i risc
+## 3. Canals
 
-| # | Proposta | Impacte | Risc | Cap aquesta setmana? |
+### 3.1 Propis (el producte com a canal)
+
+| # | Canal | Paper el 8/1 | Què cal | Estat |
 |---|---|---|---|---|
-| 1 | **El registre de feina públic del Xen** | Alt | Mitjà (exposa els teus projectes) | Parcial: el format sí; la supervisió, quan el CTO la construeixi |
-| 2 | **Signals com a registre de decisions públic** | Alt i acumulatiu | Baix | Sí |
-| 3 | **Diari verificable** (empremta diària) | Mitjà; fa creïbles l'1 i el 2 | Baix | Sí, dins de l'1 |
-| 4 | **Criteris oberts dels agents de segona generació** | Mitjà–alt (definició i GEO) | Mitjà (to) | Esborrany sí |
-| 5 | **Provadors amb projectes reals** com a casos públics | Alt | Mitjà | No (lot 1 del CTO, 22/1) |
-| 6 | **La comunitat de vida artificial** (ALIFE 2027) | Mitjà, lent | Baix | No |
-| 7 | Buits de Wikidata per a la comunitat | Baix | Mitjà | No |
+| 1 | **Signals** (9xadn.com/…/signals/) | Hi viuen les dues proves, generades dels fitxers de resultats sense IA (SIG6) i publicades amb el teu OK (SIG12) | E23 del CTO; signatura de SIG1–SIG12 abans del 5/1 | Al camí crític del CTO |
+| 2 | **Registre del Xen #1** (compte de Bluesky `xen.9xadn.com` i pàgina) | Des del 5/1 (F3), una entrada al dia: «Avui he mirat UXMachine perquè…». El 6/1 i el 8/1, l'entrada diu que el model s'ha canviat o que el Xen ha canviat de màquina | Publicador que només publica (sense seguir, respondre ni fer m'agrada), amb retard per al teu veto. **Cap troballa de seguretat surt mai** | Encàrrec al CTO (§7). Fins al 5/1 el Xen és al banc de Wikidata (F0–F1): no es publica com a cas d'ús |
+| 3 | **Llista d'espera** | El correu de novetats de gener són les dues proves (§4.3) | Grup de novetats a MailerLite | Llesta (GTM10) |
+| 4 | **RSS de Signals** | Per a lectors de RSS i agregadors | Enllaç visible a la portada | Fil de la web |
 
-**Fora per al nou posicionament:** naixement a la vista (v1, proposta 2), escassetat de naixements, padrins de Xens (era «un Xen per a cada divulgador») i el Xen d'un tema d'actualitat.
+### 3.2 Comunitats (llista preparada; res no s'hi publica sense el teu text i el teu sí)
 
-### 2.1 El registre de feina públic del Xen
+| Comunitat | Per què hi és aquest públic | Norma comprovada | Paper | Estat |
+|---|---|---|---|---|
+| **Hacker News** | Fundadors i desenvolupadors amb projectes | «It's ok to post your own stuff part of the time»; «Don't post generated text or AI-edited text»; títol original sense adjectius; «Don't solicit upvotes» ([guidelines](https://news.ycombinator.com/newsguidelines.html), C) | Enviament normal del senyal de la prova 1, el 8/1, amb el títol del senyal. **No Show HN:** no es pot provar res i Show HN exclou «reading material» ([Show HN](https://news.ycombinator.com/showhn.html), C). Primer comentari teu, escrit per tu | Llest per al 8/1; et preparo els fets, no el text |
+| **Indie Hackers** | El nucli del públic: gent amb diversos productes | Molta queixa de la mateixa comunitat per l'autopromoció (S, [fil](https://www.indiehackers.com/post/i-watch-how-ih-is-turning-into-a-marketing-sink-and-i-feel-sad-a107459d92)) | Article en primera persona: «Tinc quatre projectes i un Xen que els mira cada dia; el 6/1 en vam canviar el model a mig cicle» | 9/1 o més tard |
+| **r/selfhosted** | Qui vol el que és seu | Té normes pròpies d'autopromoció; no les puc obrir des d'aquí (S) | Prova 2 (migració, fitxer teu) | Obre-les tu |
+| **r/LocalLLaMA** | Qui canvia de model sovint | Sense comprovar (S) | Prova 1 (el model és un recanvi) | Obre-les tu |
+| **r/SideProject, r/indiehackers** | Persones amb diversos projectes | Sense comprovar (S) | Registre del Xen sobre projectes reals | Després del 26/1, amb el veredicte |
+| **Lobsters** | Desenvolupadors exigents | Només amb invitació, i hi ha baneigs documentats per autopromoció ([antonz.org](https://antonz.org/self-promo/), C) | Cap, llevat que algú hi enviï el senyal pel seu compte | Fora |
+| **Product Hunt, BetaList** | Llançaments | Demanen alguna cosa per provar | Quan hi hagi provadors | Després del 26/1 |
+| **ALIFE 2027** (Praga, 19–23/7/2027) | Vida artificial | Dates d'enviament sense publicar ([alife.org](https://alife.org/conferences/), C) | Article amb les proves i la validació | Després del 26/1 |
 
-- **Què és:** cada dia feiner, el Xen de l'Albert publica una entrada curta: què ha mirat, quina troballa proposa i el motiu. Al cap d'uns dies, l'entrada s'actualitza amb què n'has fet: acceptada (i quin canvi), descartada (i per què) o pendent. Al seu compte de Bluesky i en una pàgina de 9xadn.com. Les que acaben en canvi poden ser senyals de laboratori a Signals (SIG0).
-- **Per què funciona:** ensenya el cas d'ús de veritat amb projectes de veritat. El lector veu la utilitat i la taxa d'encert sense que ningú li vengui res. És el contrari d'una demo.
-- **Què cal construir:** fonts de només lectura per als quatre projectes (per exemple, el repositori, la web pública, les mesures d'UXMachine) i el cicle que en treu troballes. **No és al pla del CTO (doc 25)**: cal encàrrec (§6). Mentre no hi sigui, el registre publica els 7 dies reals amb Wikidata com a «laboratori» i diu que la supervisió és en construcció.
-- **Què fa l'Albert:** decidir quins projectes i quines fonts es poden mirar, i marcar cada troballa com a acceptada, descartada o pendent (2 minuts al dia). Revisar setmanalment què és publicable.
-- **Risc:** exposar debilitats dels teus productes, i sobretot de seguretat. Regla: **cap troballa de seguretat, credencial, dada de client o configuració es publica mai**, i hi ha un retard de publicació perquè ho puguis vetar. Reputacional: dies sense troballes bones, que es diuen.
-- **Mesura:** seguidors i interaccions del compte (agregats); troballes publicades i acceptades per setmana (dada pròpia, no de persones).
+### 3.3 Llistes per preparar (abans del 5/1, sense contactar ningú)
 
-### 2.2 Signals com a registre de decisions públic
+1. **Comunitats:** la taula del §3.2, amb les normes que obris tu dels subreddits.
+2. **Butlletins i autors que escriuen sobre agents, models locals o *local-first*:** una llista de 10–15, amb l'enllaç d'on han escrit del tema i com es contacta. La faig jo si m'ho demanes; el contacte el fas tu, un per un, després del 8/1 i només amb les proves.
+3. **10 co-investigadors (MARCA22):** criteris, no noms: 3 o més projectes vius, repositoris a GitHub, disposat a donar un token de només lectura i a publicar el resultat. La crida va al correu de novetats de febrer, després del veredicte del 26/1 (el CTO ha ajornat els provadors fins aleshores).
 
-- **Què és:** Signals ja existeix (06, SIG0). GTM el distribueix: un post del compte per cada senyal nou («Signal of the day»), RSS enllaçat a la portada, i el correu de novetats mensual com a resum dels senyals que han canviat alguna decisió.
-- **Per què funciona:** cap empresa publica què ha après amb la decisió que canvia. Per a premsa, investigadors i inversors és més creïble que qualsevol anunci. I treballa per a cercadors i assistents d'IA (Signals és indexable).
-- **Què cal construir:** res de gran: el compte, l'enllaç de RSS si no hi és, i que el publicador de la proposta 1 també publiqui els senyals nous.
-- **Què fa l'Albert:** signar els senyals (ja ho fa, 06 §5).
-- **Risc:** senyals fluixos que no canvien res; la SIG0 ja ho filtra.
-- **Mesura:** seguidors i interaccions; subscriptors del RSS si el lloc els pot comptar (GitHub Pages no; S).
+### 3.4 Els teus comptes
 
-### 2.3 Diari verificable
-
-- **Què és:** cada entrada del registre porta l'empremta del diari del dia. Qualsevol pot comprovar més endavant que el que el Xen va dir aquell dia no s'ha retocat. Davant d'agents que actuen dins dels teus comptes, l'argument és l'auditabilitat.
-- **Què cal construir:** que l'informe inclogui l'empremta estable (CTO; el diari ja la té, doc tech 22).
-- **Risc:** si el format canvia, les empremtes antigues no serveixen; es diu. Marca confirma que no és cap dada de la MARCA11.
-- **Mesura:** la de l'1.
-
-### 2.4 Criteris oberts dels agents de segona generació
-
-- **Què és:** una pàgina pública i datada amb els criteris que fan servir per dir que un agent és «de segona generació»: pren la iniciativa, té memòria verificable, explica cada pas, només llegeix per defecte, i qui el fa servir pot desfer el que ha après. Amb el que el Xen compleix avui i el que no. És l'aposta 2 de la GTM8 reformulada per la GTM15 («ser la referència de vida artificial amb autonomia»).
-- **Per què funciona:** qui defineix els criteris ocupa la categoria, i és el que citen els assistents d'IA. A més, no es ven: és una vara de mesurar que s'aplica també al Xen.
-- **Què cal construir:** una pàgina (fil de la web). Esborrany de GTM.
-- **Risc:** que soni pretensiós. Per això ha de dir «hipòtesi» i ensenyar on el Xen suspèn.
-- **Mesura:** enllaços entrants i consultes a Search Console; citacions.
-
-### 2.5 Provadors amb projectes reals
-
-- **Què és:** quan arribin els provadors (doc 25: lot 1 el 22/1, de la llista d'espera), els que hi estiguin d'acord publiquen el seu cas: quin projecte, quina troballa, quin canvi. Amb consentiment explícit i sense dades seves que no vulguin.
-- **Límit:** la v0.1 del CTO fa explorar Wikidata i Wikipedia als provadors, no els seus projectes. Si el cas principal passa a ser la supervisió, és el CTO qui ha de dir quan.
-- **Risc:** privacitat dels provadors; la GTM10 no cobreix cap publicació. **No cap aquesta setmana.**
-
-### 2.6 La comunitat de vida artificial
-
-ALIFE 2027 és a Praga del 19 al 23 de juliol de 2027 ([alife.org](https://alife.org/conferences/)); sense dates d'enviament publicades (C). Un treball sobre un agent sense model de llenguatge, de només lectura, amb diari verificable i un any de registre públic. Lent i exigent (10–20 h teves, S). **No cap aquesta setmana.**
-
-### 2.7 Buits de Wikidata
-
-Informe públic dels llocs on el Xen es queda sense camí, sense editar mai (editar amb bot demana la comunitat, [Bot requests](https://www.wikidata.org/wiki/Wikidata:Bot_requests)). Pesa menys amb el nou cas d'ús. Al final de la llista.
+qtorb.com, LinkedIn i X: amplificador, mai canal principal (la teva regla del 20/12). Com a molt, un enllaç al senyal el 8/1 o més tard.
 
 ---
 
-## 3. Les dues primeres: pla d'una setmana
+## 4. El primer llançament: 8/1, amb proves
 
-### 3.1 Qui fa què
+### 4.1 Condicions
 
-| Qui | Feina |
-|---|---|
-| **Albert** | Compte de Bluesky `xen.9xadn.com` (entrada TXT `_atproto.xen` a OVH), tria de projectes i fonts que el Xen pot mirar, regla de veto, signar senyals. ~2 h la setmana |
-| **CTO** | Encàrrec de fonts de només lectura dels projectes (§6). Plantilla de l'entrada diària i empremta. Publicador de Bluesky (només publica) |
-| **Fil de la web** | Pàgina del registre i enllaç al RSS de Signals a la portada |
-| **Marca** | Lema, paraules evitades i plantilles amb el to nou |
-| **GTM** | Textos (§3.3), criteris de la proposta 4 (esborrany) i registre de la mesura |
+- **Porta:** les dues proves han passat (F4 i F5 del CTO) i tu has donat l'OK als dos senyals (SIG12). La PR 75 és a `main` i Marca ha revisat els textos.
+- **Si una prova falla:** el senyal es publica igual (SIG6), però no hi ha enviament a HN ni a comunitats. El llançament es fa el dia que la prova torni a passar.
+- **El que no es diu:** que es pot tenir un Xen (no hi ha provadors fins després del 26/1), «evoluciona» (MARCA27), cap xifra que no surti dels fitxers de resultats.
 
-### 3.2 Dia a dia (amb les dates del pla del CTO, doc 25)
+### 4.2 Pla del dia i de la setmana
 
-| Dia | Què |
-|---|---|
-| **Dl 21/12** | F0 del CTO: el Xen comença el primer cicle al VPS. Cap esdeveniment públic. Albert obre el compte i tria projectes i fonts. Encàrrec al CTO |
-| **Dt 22/12** | Primer post del compte: què és i què no és (§3.3). Enllaç a Signals |
-| **Dc 23/12 → Dl 28/12** | Una entrada diària dels 7 dies reals, etiquetada com a laboratori (Wikidata). Cada senyal nou de Signals, un post |
-| **Dc 30/12** | Diari dels 7 dies publicable (F1 del CTO): resum al compte i senyal a Signals si canvia alguna decisió |
-| **Dj 31/12** | Esborrany de la pàgina de criteris (proposta 4) per a Marca |
+| Dia | Què | Qui |
+|---|---|---|
+| Dt 5/1 (F3) | El Xen #1 comença sobre els teus projectes. Primera entrada del registre, si el publicador hi és | CTO, automàtic |
+| Dc 6/1 (F4) | Prova 1. L'entrada del registre del dia diu que el model ha canviat a mig cicle | CTO |
+| Dj 7/1 – Dv 8/1 (F5) | Prova 2. Les entrades d'aquests dos dies diuen a quina màquina s'han fet | Tu i el CTO |
+| **Dv 8/1 (F6)** | **Dos senyals a Signals** (amb el teu OK). Post del registre amb l'enllaç. Enviament a HN del senyal de la prova 1, escrit per tu, i el teu primer comentari. Estar-hi 2–3 hores per respondre | Tu |
+| Ds 9/1 | Correu de novetats de gener, només a qui ha triat novetats (§4.3) | Tu (envies) |
+| Dl 11/1 | Comença la validació de 14 dies (F7). Indie Hackers, r/selfhosted i r/LocalLLaMA, un per dia i només si les normes ho permeten | Tu |
+| Dt 26/1 – Dv 29/1 | Veredicte (F9) i senyal (F10). Segon llançament: crida als 10 co-investigadors | GTM prepara, tu publiques |
 
-Quan el CTO tingui les fonts dels projectes, l'entrada diària passa de Wikidata als projectes. Fins aleshores, ningú no llegeix que ja ho fa.
+### 4.3 Correu de novetats de gener
 
-### 3.3 Primers textos (compte del Xen, en anglès)
+Condicions de la GTM9 i la GTM10: després del dia 13 del Xen de banc (F0 el 21/12), no abans del 2/1, només a qui ha marcat novetats, un al mes, baixa parcial provada. El 9/1 les compleix totes. Remitent **hola@9xadn.com**; respostes a albert@9xadn.com.
 
-Recomano anglès (és on hi ha la categoria i la comparació amb Muse i Grok Bot). Alternativa: català (GTM12). Plantilles sense model de llenguatge; el que va entre claudàtors ho omple l'informe.
+Contingut (esquema, no text): les dues proves en dues línies cadascuna, amb l'enllaç a Signals; què ve ara (validació fins al 24/1, veredicte el 26/1); i que encara no es pot tenir un Xen. El text es redacta quan la PR 75 sigui a `main`.
 
-**Nom i bio**
+### 4.4 Què et preparo per a HN (fets, no frases)
 
-```
-Nom: Xen · 9xADN (automated)
-Bio: An artificial life agent on its way to autonomy. It reads, it never acts. Every day it brings one actionable finding, with the path and the reason. Automated account, no AI writing. 9xADN (working name). https://9xadn.com/en/?o=bluesky
-```
-
-**Post 1 · presentació · dt 22/12**
-
-```
-Most AI agents act on your behalf. This one doesn't. It reads, remembers what it saw and brings one finding a day, with the path and the reason. You decide. Daily log and what we learn: https://9xadn.com/en/signals/?o=bluesky
-```
-
-**Post 2 · entrada diària (laboratori, 7 dies reals)**
-
-```
-Day [N] · lab. Source: Wikidata. [STEPS] steps. Finding: [FINDING | none]. Reason: [REASON]. Journal fingerprint: [HASH-12]. Project supervision is under construction.
-```
-
-**Post 3 · entrada diària (quan hi hagi supervisió)**
-
-```
-[PROJECT] · [DATE]. Looked at: [SOURCE]. Finding: [FINDING]. Why: [REASON]. Status: [proposed | accepted: CHANGE | discarded: WHY]. Fingerprint: [HASH-12].
-```
-
-**Post 4 · senyal nou**
-
-```
-New signal: [TITLE]. What changes at 9xADN: [DECISION, effect]. Source and date: https://9xadn.com/en/signals/?o=bluesky
-```
-
-Regles del compte: no segueix ningú, no respon, no fa m'agrada; com a molt una entrada diària més els senyals; cap troballa de seguretat.
+Les normes prohibeixen el text generat o editat per IA, així que no te l'escric. Et deixo: el títol del senyal tal com surti de Signals; els fets verificables de la prova (què es va canviar, a quina hora, el hash abans i després, on és el fitxer de resultats); i les objeccions previsibles amb la resposta en una línia: «si el model no decideix, per a què serveix?», «quin hash i de què?», «és codi obert?» (la llicència és pendent, S), «per què no un cron amb un LLM?», «què llegeix exactament dels meus repos?».
 
 ---
 
-## 4. Mesura sense desar l'origen (GTM13)
+## 5. Esborranys interns (no publicar fins a la PR 75 i la revisió de Marca)
 
-1. **Xifres del compte** (agregades): seguidors el dia 0, 7 i 14; republicacions i respostes per setmana.
-2. **Altes confirmades per dia** a MailerLite i **finestres de 48 h** al voltant de cada fet (presentació, diari dels 7 dies, criteris). Es diu «va coincidir amb», no «va portar».
-3. **Troballes publicades i acceptades per setmana** (dada del producte, no de persones).
+**Bio del compte del registre (anglès)**
+
+```
+Xen #1 · 9xADN (working name). It reads four live projects, read-only, and logs what it looked at and why. The model is a spare part. Automated account. https://9xadn.com/en/signals/?o=bluesky
+```
+
+**Entrada diària del registre (plantilla, veu A de la MARCA28)**
+
+```
+[DATE] · Today I looked at [PROJECT] because [REASON]. [FINDING | Nothing today: looked at N projects.] Proof: [SOURCE]. Model: [anthropic | mistral | none]. Journal: [HASH-12].
+```
+
+**Entrada del dia de la prova 1**
+
+```
+[DATE] · Model changed mid-cycle: [A] → [B] → none. Same agenda, same findings. Journal: [HASH-12]. Signal: https://9xadn.com/en/signals/?o=bluesky
+```
+
+---
+
+## 6. Mesura sense desar l'origen (GTM13)
+
+1. **Comptadors públics de cada lloc:** punts i comentaris a HN; seguidors i republicacions del compte; comentaris a Indie Hackers i Reddit. Són agregats per naturalesa.
+2. **Altes confirmades per dia** a MailerLite i **finestres de 48 h** al voltant de cada fet (8/1, 11/1, 29/1). Es diu «va coincidir amb», no «va portar».
+3. **`?o=`** a cada enllaç (`hn`, `bluesky`, `indiehackers`, `reddit`, `butlleti`): servirà quan la telemetria el llegeixi (nota al CTO). Avui no desa res.
 4. **Recomptes, cap percentatge** amb menys de 20 (GTM2, MARCA12).
-5. **`?o=`** als enllaços (`bluesky` i següents): avui no mesura res; la telemetria del CTO l'ha de llegir (nota al §6).
-
-Descartat: camp `origen` a la fitxa (GTM10), referent a MailerLite (seria per persona), clics dels correus (seguiment desactivat, GTM10), un formulari per canal (tornaria a desar el canal per persona).
 
 ---
 
-## 5. Calendari de dues setmanes i primer correu de novetats (GTM14)
-
-### 5.1 Calendari (dl 21/12 – dg 3/1)
-
-| Dies | Què |
-|---|---|
-| Dl 21/12 | F0 (CTO). Compte i tria de fonts (Albert) |
-| Dt 22/12 | Presentació del compte |
-| Dc 23/12 – Dl 28/12 | Entrades diàries de laboratori; senyals nous |
-| Dc 30/12 | Diari dels 7 dies publicable; resum al compte |
-| Dj 31/12 | Esborrany de criteris (proposta 4) |
-| Dl 28/12 – Dg 3/1 | Lectura de la mesura. Encàrrec de supervisió en marxa al CTO |
-| **≥ Ds 2/1** | Primer correu de novetats, si es compleix el §5.2 |
-
-### 5.2 Condicions del primer correu de novetats
-
-No abans del 2/1 (lectura del «no abans del dia 13»); després del dia 13 del Xen (GTM9; amb F0 el 21/12, és el 28/12 o més tard); només a qui ha marcat la casella de novetats (GTM10); un sol correu al mes; la baixa només de novetats provada.
-
-### 5.3 Esborrany
-
-Remitent: **Albert Garcia Pujadas · 9xADN `<hola@9xadn.com>`**; respostes a albert@9xadn.com. Els claudàtors s'omplen amb dades reals; si no n'hi ha, la frase cau.
-
-**Català**
-
-```
-Assumpte: 9xADN · Què hem après al desembre
-
-Hola,
-
-Reps aquest correu perquè vas demanar novetats de 9xADN. N'hi haurà un al mes com a molt.
-
-Primer Xen en marxa. Des del [data] fa un cicle cada dia al nostre servidor, amb regles que s'expliquen i sense cap model de llenguatge. En [N] dies: [X] troballes i [Y] dies sense res. [La més útil, en una línia.]
-
-Què hem après. [Senyal 1: què hem vist → què canvia.] [Senyal 2.] Tots els senyals, amb data i font: https://9xadn.com/ca/signals/
-
-Què ve ara. [Una frase: per exemple, el Xen passa a mirar els meus projectes en mode només lectura.]
-
-Encara no pots tenir el teu Xen i no hi ha data. Quan es pugui, rebràs l'avís.
-
-Albert
-
----
-Deixar de rebre novetats (continuaràs rebent l'avís de llançament): {$unsubscribe_novetats} · Baixa de tot: {$unsubscribe}
-```
-
-**Castellà**
-
-```
-Asunto: 9xADN · Qué hemos aprendido en diciembre
-
-Hola:
-
-Recibes este correo porque pediste novedades de 9xADN. Habrá uno al mes como mucho.
-
-Primer Xen en marcha. Desde el [fecha] hace un ciclo cada día en nuestro servidor, con reglas que se explican y sin ningún modelo de lenguaje. En [N] días: [X] hallazgos y [Y] días sin nada. [El más útil, en una línea.]
-
-Qué hemos aprendido. [Señal 1: qué hemos visto → qué cambia.] [Señal 2.] Todas las señales, con fecha y fuente: https://9xadn.com/es/signals/
-
-Qué viene ahora. [Una frase.]
-
-Todavía no puedes tener tu Xen y no hay fecha. Cuando se pueda, recibirás el aviso.
-
-Albert
-
----
-Dejar de recibir novedades (seguirás recibiendo el aviso de lanzamiento): {$unsubscribe_novetats} · Baja de todo: {$unsubscribe}
-```
-
-**Anglès**
-
-```
-Subject: 9xADN · What we learned in December
-
-Hi,
-
-You're getting this because you asked for 9xADN updates. One a month at most.
-
-First Xen running. Since [date] it has run one cycle a day on our server, with rules that explain themselves and no language model. In [N] days: [X] findings and [Y] days with nothing. [The most useful one, in a line.]
-
-What we learned. [Signal 1: what we saw → what changes.] [Signal 2.] All signals, with date and source: https://9xadn.com/en/signals/
-
-What's next. [One sentence.]
-
-You can't have your own Xen yet, and there is no date. When you can, you'll get the notice.
-
-Albert
-
----
-Stop updates (you'll still get the launch notice): {$unsubscribe_novetats} · Unsubscribe from everything: {$unsubscribe}
-```
-
-Les variables del peu depenen de com quedi la baixa parcial a MailerLite (GTM10). Marca revisa el text abans d'enviar-lo.
-
----
-
-## 6. Notes per als altres rols
+## 7. Notes per als altres rols
 
 **Per al CTO**
 
 ```
-GTM (05 v2): el nou cas principal és el Xen de l'Albert supervisant UXMachine, RosmarOps, Masover i
-9xADN en només lectura, amb una troballa accionable al dia. No és al doc 25. Cal saber: quines fonts
-de només lectura (repositori, web pública, mesures d'UXMachine…), quan i amb quin cost. Mentrestant:
-1) plantilla de l'entrada diària des de reports/AAAA-MM-DD.txt, sense model de llenguatge;
-2) empremta estable del diari a l'informe (CTO13);
-3) publicador de Bluesky que només publica (contrasenya d'aplicació fora del repo), on arriba la
-   còpia diària (CTO4 v2), amb retard per al veto de l'Albert i cap troballa de seguretat;
-4) telemetria (PR 62/doc 24): pagina_vista ha de llegir ?o= en llista tancada, agregat.
+GTM (05 v3): el llançament del 8/1 és la publicació de les proves F4 i F5 a Signals (E23). Demano:
+1) registre del Xen #1 des del F3: entrada diària des de l'informe, sense model, en primera persona
+   (MARCA28 A) i amb el model del dia i l'empremta del diari;
+2) publicador de Bluesky que només publica, amb retard per al veto de l'Albert i cap troballa de
+   seguretat, credencial ni configuració;
+3) que els fitxers de resultats de F4 i F5 tinguin les dades per a les objeccions d'HN (hora del
+   canvi, hashos, màquines) i que siguin enllaçables des del senyal;
+4) telemetria: pagina_vista llegeix ?o= en llista tancada (hn, bluesky, indiehackers, reddit,
+   butlleti, linkedin, x, qtorb; altre valor = altre), agregat.
 ```
 
 **Per a Marca**
 
 ```
-GTM (05 v2): missatge «un agent que no actua per tu: mira, recorda i porta una troballa accionable
-al dia, amb el camí i el motiu». Paraules fora i endins al §1.3. Taula de diferenciació amb Muse i
-Grok Bot al §1.2 (no per a anuncis). Conflicte a resoldre: l'Albert diu «vida autònoma substitueix
-vida sintètica»; la GTM15 té «vida artificial» + «de camí a la vida artificial amb autonomia».
+GTM (05 v3) espera la PR 75 a main per redactar cap text públic. Demano revisar quan toqui: bio i
+plantilles del registre (§5), el correu de novetats de gener (§4.3) i la taula de diferenciació amb
+Muse i Grok Bot (§2), que és per a premsa i «Com funciona», no per a anuncis.
 ```
 
 ---
 
-## 7. Decisions proposades (substitueixen les de la v1)
+## 8. Decisions proposades (substitueixen les de la v1 i la v2)
 
-### GTM11 · Quines propostes primer
-
-| Opció | Pros | Contres |
-|---|---|---|
-| **A. Ordre del §2; ara la 1 (registre de feina públic) i la 2 (Signals com a registre de decisions), amb la 3 dins** (recomanada) | El canal és el producte i el cas d'ús real | La supervisió depèn d'un encàrrec al CTO; exposa els teus projectes |
-| B. Només Signals, fins que la supervisió existeixi | Cap risc d'exposició | Ningú veu el cas d'ús |
-| C. Començar pels criteris (proposta 4) | Ocupa la categoria | Sense producte visible al darrere |
-
-### GTM12 · Missatge i terme
+### GTM11 · Canals
 
 | Opció | Pros | Contres |
 |---|---|---|
-| **A. «Vida artificial, de camí a l'autonomia» (GTM15) com a categoria; «autonomia» com a direcció; missatge del §1.1; compte en anglès** (recomanada) | No contradiu cap decisió aprovada | — |
-| B. «Vida autònoma» com a nom de categoria | És la teva paraula d'avui | Contradiu la GTM15 i diu com a fet una autonomia que no es pot demostrar |
+| **A. Signals, registre del Xen, llista d'espera i HN el 8/1; comunitats de qui té diversos projectes des de l'11/1** (recomanada) | Tot el que es diu es pot comprovar. No depèn del teu capital social | HN depèn d'un text teu i d'un compte sense historial (C) |
+| B. Només canals propis fins al veredicte del 26/1 | Cap risc a comunitats | El 8/1 no arriba a ningú de nou |
+
+### GTM12 · Públic i missatge
+
+**A (recomanada):** públic del §1 i missatges de la MARCA21 en aquest ordre, cadascun amb la seva prova (§2); la taula de Muse i Grok Bot només per a premsa i «Com funciona».
 
 ### GTM13 · Mesura
 
-**A (recomanada):** xifres del compte, altes per dia en finestres de 48 h, troballes publicades i acceptades, `?o=` per a la telemetria. Sense origen per persona.
+**A (recomanada):** comptadors públics, altes per dia en finestres de 48 h, `?o=` per a la telemetria; cap origen per persona.
 
 ### GTM14 · Calendari i correu
 
-**A (recomanada):** calendari del §5.1 i correu del §5.3, no abans del 2/1, després del dia 13 del Xen i només a qui hagi triat novetats.
+**A (recomanada):** pla del §4.2 lligat a les dates del CTO (porta: F4 i F5 passades); correu de novetats el 9/1 amb les proves; crida als 10 co-investigadors després del 26/1.
 
 **Per aprovar-les tal com estan:**
 
 ```
-GTM11: opció A (registre de feina públic del Xen i Signals com a registre de decisions, amb l'empremta del diari; cap troballa de seguretat es publica; supervisió de projectes quan el CTO la construeixi).
-GTM12: opció A («vida artificial, de camí a l'autonomia» com a categoria; compte en anglès).
-GTM13: opció A.
-GTM14: opció A.
-Registra-les com a decisions meves.
+GTM11: opció A. GTM12: opció A. GTM13: opció A. GTM14: opció A. Registra-les com a decisions meves.
 ```
 
 ---
 
 ## Fonts
 
-- Meta Muse: [Meta, 8/9/2026](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) i [TechCrunch, 8/9/2026](https://techcrunch.com/2026/09/08/meta-debuts-its-muse-ai-agent-will-consumers-trust-it/).
-- Grok Bot: [xAI, 11/8/2026](https://x.ai/news/introducing-grok-bot) i [InfoQ, 17/8/2026](https://infoq.com/news/2026/08/grok-bot-agent).
-- Hacker News: [guidelines](https://news.ycombinator.com/newsguidelines.html) i [Show HN](https://news.ycombinator.com/showhn.html). Bluesky: [Community Guidelines](https://bsky.social/about/support/community-guidelines) i [Developer Guidelines](https://bsky.network/docs/developer-guidelines). ALIFE 2027: [alife.org](https://alife.org/conferences/). Wikidata: [Bot requests](https://www.wikidata.org/wiki/Wikidata:Bot_requests). Consultats el 20/12/2026.
-- Projecte: [06 Signals](06_signals.md) (SIG0), [tech 25](../tech/25_pla_v0.1_provadors.md) (dates F0–F8), GTM15 a la [PR 69](https://github.com/qtorb/9xadn/pull/69), GTM10 al [registre](../brand/03_Registre_decisions.md).
+- Marca: [PR 75](https://github.com/qtorb/9xadn/pull/75) (MARCA14–MARCA24 aprovades; MARCA25–MARCA32 proposades). CTO: [PR 74](https://github.com/qtorb/9xadn/pull/74) (F3–F10, proves del 6/1 i del 7–8/1). Signals: [06](06_signals.md).
+- Meta Muse: [Meta, 8/9/2026](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/). Grok Bot: [xAI, 11/8/2026](https://x.ai/news/introducing-grok-bot).
+- Hacker News: [guidelines](https://news.ycombinator.com/newsguidelines.html), [Show HN](https://news.ycombinator.com/showhn.html). Lobsters: [antonz.org](https://antonz.org/self-promo/). ALIFE 2027: [alife.org](https://alife.org/conferences/). Consultats el 20/12/2026.
