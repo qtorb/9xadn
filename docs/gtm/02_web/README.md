@@ -28,3 +28,19 @@ Amb les tres adreces dels formularis de MailerLite, afegeix la llista d'espera i
 ```sh
 ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site
 ```
+
+## Signals
+
+Pàgina `/ca/signals/`, `/es/signals/`, `/en/signals/` (el nom és el mateix en els tres idiomes), i dades a `/dades/signals.json` (CC BY 4.0). Llista amb data, el més nou primer; cada senyal té tres línies: què hem vist, què en traiem i què canvia a 9xADN. No és un blog. La cadena automàtica i les regles SIG1–SIG12 són a [06_signals.md](../06_signals.md).
+
+- **Dades:** `signals.py` (de moment a mà; quan les regles estiguin signades i la cadena feta, `signals/senyals/*.json`).
+- **Afegir un senyal:** una entrada a `EV`, una línia a `LOG` amb la data, `UPDATED` a la data del dia, i tornar a generar.
+
+## Imatges
+
+`imatges.cjs` genera `og/ca.png`, `og/es.png`, `og/en.png` (1200×630, per compartir) i `icon-512.png` amb Playwright i la font Inter Tight. Després `generar.py` fa `icon.svg`; `favicon.ico`, `apple-touch-icon.png` i `icon-192.png` es fan amb Pillow:
+
+```sh
+node docs/gtm/02_web/imatges.cjs docs/gtm/02_web/site
+python3 -c "from PIL import Image as I;i=I.open('docs/gtm/02_web/site/icon-512.png');i.save('docs/gtm/02_web/site/favicon.ico',sizes=[(16,16),(32,32),(48,48)]);i.resize((180,180)).save('docs/gtm/02_web/site/apple-touch-icon.png');i.resize((192,192)).save('docs/gtm/02_web/site/icon-192.png')"
+```

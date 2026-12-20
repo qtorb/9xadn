@@ -1,30 +1,165 @@
-# Cómo funciona un Xen
+Canonical: https://9xadn.com/es/como-funciona/
+Updated: 2026-12-20
 
-> Cómo nace, sale a explorar y vuelve un Xen de 9xADN, paso a paso, con lo que ya es real y lo que aún es diseño.
+# Cómo funciona un Xen por dentro
 
-URL: https://9xadn.com/es/como-funciona/ · 2026-12-19
+En el centro hay un núcleo pequeño y previsible que decide. Fuera, todo lo que toca el mundo: las fuentes, la memoria, la copia y, si algún día la hay, la IA. Cada pieza de fuera se puede cambiar o apagar sin que el Xen pierda quién es.
 
-Un Xen nace, sale solo a explorar Wikidata una vez al día y vuelve con un hallazgo o con nada, siempre con el camino que ha hecho. Son cinco pasos.
+HechoEn construcciónPrevisto
 
-## 1. Le dejas un punto de partida
-Una inquietud amplia, por ejemplo «cómo se falsifica una imagen». El texto se convierte en una entidad de Wikidata, sin IA. Tú eliges dónde empieza; el camino es suyo. [diseñado]
-## 2. Nace con un ADN de nueve rasgos
-Sale al azar al nacer y no se vuelve a sortear. Los nueve rasgos son curiosidad, prudencia, persistencia, plasticidad, sociabilidad, especialización, retención, eficiencia y autonomía, y cada uno cambia una regla concreta de la exploración. [real]
-## 3. Sale solo una vez al día
-Recorre relaciones entre entidades de Wikidata con un presupuesto fijo: 60 peticiones, 12 pasos como máximo y un hallazgo como máximo. Dentro de los límites que pones, y lo puedes parar. [diseñado]
-## 4. Vuelve con un hallazgo, o con nada
-Cada hallazgo trae el camino, la fuente y el motivo de cada paso en números. Muchos días vuelve sin nada, y lo dice. [real] con datos de prueba.
-## 5. Cambia con lo que vive
-Lo que guardas o descartas ajusta su experiencia, y lo puedes deshacer. El ADN no se toca. [diseñado]
+Arquitectura hexagonal (puertos y adaptadores). El núcleo no sabe de dónde vienen los datos ni dónde se guardan: solo recibe observaciones y devuelve decisiones.
 
-## Preguntas
+## Un día de un Xen, en siete pasos
 
-### ¿Usa inteligencia artificial?
-No para decidir. El Xen elige cada paso con reglas explicables y deterministas. Se pueden reproducir y comprobar.
+Una vez al día el Xen se despierta, mira dónde estaba y da unos cuantos saltos por un mapa público de ideas. Nadie le dice adónde ir. Lo que encuentre, o lo que no, queda escrito.
 
-### ¿Qué datos lee?
-Solo fuentes públicas abiertas. La primera es Wikidata. No lee tus archivos, ni tus contactos, ni nada de tu dispositivo.
+1
 
-### ¿Puedo probarlo?
-Todavía no. Está en prueba privada. Lo diremos aquí cuando se pueda.
-¿Quieres que te avise cuando puedas probarlo? [Apúntate a la lista de espera](https://9xadn.com/es/#llista).
+ciclo al día, a hora fija
+
+Si el servidor estaba apagado, el ciclo se hace al volver y queda marcado como recuperado.
+
+60
+
+peticiones como máximo por ciclo
+
+Un presupuesto pequeño y fijo: respeta las fuentes públicas y obliga al Xen a elegir.
+
+0
+
+decisiones tomadas por una IA
+
+El salto lo elige el núcleo con reglas escritas. Hoy el Xen funciona sin ningún modelo de IA.
+
+Se despierta
+
+Un temporizador del sistema lo pone en marcha. El reloj solo lo lee la capa de fuera; el núcleo recibe el día como un dato.
+
+systemdpuerto Reloj
+
+Recuerda dónde estaba
+
+Lee su diario y lo reproduce desde el principio: qué temas ha visitado, cómo ha cambiado y cuánto presupuesto le queda.
+
+puerto DiarioReplay
+
+Dice qué necesita ver
+
+El núcleo no sale a buscar nada. Dice qué entidades necesita, y la capa de fuera las pide a Wikidata en lotes, con las relaciones que entran y las que salen.
+
+NeedWikidata APIpuerto Grafo
+
+Elige el siguiente salto
+
+Primero descarta el ruido: listas, desambiguaciones, temas demasiado genéricos como «país» o «año» y nodos conectados a todo. Después puntúa los candidatos con unas reglas versionadas que pesan distinto según el ADN de cada Xen. Si hay empate, decide una semilla fija, no el azar del momento.
+
+Steppuerta de calidadreglas versionadas
+
+Decide cómo acaba el ciclo
+
+Hallazgo
+
+un tema que cumple las condiciones, con todo el camino
+
+Sigue
+
+un salto más, si queda presupuesto
+
+Sin hallazgo
+
+hoy no ha encontrado nada que valga la pena, y lo dice
+
+Fuente fallida
+
+no ha podido consultar la fuente, y lo dice distinto
+
+Lo escribe en el diario
+
+Añade la decisión y las observaciones que ha usado. Nunca sobrescribe: cada escritura comprueba la versión anterior. Si hay hallazgo, añade el título, el resumen y el enlace de Wikipedia con su licencia.
+
+puerto Diariopuerto Páginas
+
+Tú das tu opinión
+
+«Sigue», «guarda», «por aquí no» o «ya lo sabía». La respuesta también va al diario y pesa en los ciclos siguientes. Al día siguiente el Xen vuelve al paso 1.
+
+## Por qué puedes fiarte
+
+La confianza no se pide: se construye con mecanismos que se pueden comprobar. Cada promesa de abajo tiene una pieza de código o una prueba que la vigila.
+
+### Se puede reproducir, byte a byte
+
+Mismo diario, mismas observaciones y misma semilla dan exactamente el mismo recorrido. El diario guarda lo que el Xen vio, así que reproducirlo no necesita red aunque Wikidata haya cambiado.
+
+Una orden de verificación rehace todo el recorrido desde cero y lo compara con el diario.
+
+### Cada salto tiene un porqué
+
+Las relaciones salen de una lista cerrada de tipos de Wikidata, cada uno con una frase: «es un tipo de», «forma parte de», «influyó en». No hay cajas negras entre un tema y el siguiente.
+
+Las reglas tienen versión y huella: si cambian, el diario lo sabe.
+
+### La IA no manda
+
+El Xen funciona sin IA. Si algún día la hay, solo redactará el texto de un hallazgo a partir del camino. Lo que escriba queda marcado como presentación y nunca vuelve al núcleo como hecho.
+
+El puerto de redacción es sustituible y por defecto es una plantilla sin IA.
+
+### La memoria es tuya
+
+En la app, la memoria del Xen vive en tu dispositivo. La copia .9x va cifrada con una contraseña que solo tú sabes: AES-256-GCM, con la clave derivada por PBKDF2-SHA-256 en 600.000 iteraciones.
+
+En diseño: cuentas con verificación en dos pasos (2FA) y recuperación de la contraseña desde el primer día.
+
+### Fuentes públicas, tratadas con respeto
+
+El Xen solo consultará Wikidata y Wikipedia. Dirá quién es en cada petición, con un contacto del proyecto, y nunca pasará de 60 peticiones por ciclo. Cada hallazgo lleva la fuente y la licencia.
+
+El conector, en construcción, se negará a conectar con cualquier otro servidor, y una prueba lo comprobará.
+
+### La arquitectura se vigila sola
+
+Si alguien hace que el núcleo importe red, disco o reloj, una prueba automática falla. Cada cambio pasa por pruebas con detección de carreras, pruebas con datos aleatorios, un navegador real y revisión de vulnerabilidades de dependencias.
+
+arch_test.go, go test -race, fuzzing, Playwright y govulncheck en cada cambio.
+
+## El stack, de arriba abajo
+
+El mismo núcleo en Go corre en tres sitios: en el móvil (compilado a WebAssembly), en el servidor de pruebas y en el laboratorio de simulación. Pocos componentes, y ninguno que no tenga un uso hoy.
+
+### Dónde vive el Xen
+
+Las tres puertas de entrada al mismo núcleo
+
+App web instalable (PWA)React 19 + TypeScriptService worker, funciona sin conexiónServidor diario (CLI)Lab de simulación
+
+### Núcleo y casos de uso
+
+Go puro, sin red, disco ni reloj
+
+GoGo → WebAssemblyreglas versionadasdesempate con semilla (PCG)reproducción del diario
+
+### Memoria y copia
+
+En el dispositivo o en el disco, nunca en una nube compartida
+
+IndexedDB (navegador)ficheros locales (servidor)WebCrypto AES-256-GCMcopia .9x.9x v2 por bloques
+
+### Fuentes del mundo
+
+Datos públicos y abiertos
+
+Wikidata (CC0)Wikipedia (CC BY-SA)grafo sintético de pruebasIA opcional y sustituible
+
+### Servidor de la prueba
+
+Para el primer Xen real, durante la prueba de 7 días
+
+VPS en la UE (Estrasburgo)Ubuntu 26.04 LTSsystemd aisladosolo SSH con clavecortafuegos cerrado de entrada
+
+Las piezas con borde discontinuo están en construcción o previstas. El servidor no publica nada en internet: no tiene web ni API, y solo sale hacia Wikidata y Wikipedia.
+
+Basado en el código y los documentos técnicos del repositorio de 9xADN (motor de exploración, arquitectura hexagonal, despliegue en el servidor y diseño de la app), en diciembre de 2026. Las cifras del Lab son de datos sintéticos y muestran capacidad técnica, no valor para las personas.
+
+---
+¿Cuándo podré hacer nacer un Xen? https://9xadn.com/es/como-funciona/#llista · hola@9xadn.com
