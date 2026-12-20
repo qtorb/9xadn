@@ -1,6 +1,6 @@
 # 26 · Diari v2 i detectors: el Xen #1 sobre els projectes (CTO65, CTO66)
 
-20/12/2026 · CTO (Claude) · Estat: **proposta**. Decideix Albert. Desbloqueja l'E14 ([PR 82](https://github.com/qtorb/9xadn/pull/82), proposta del Builder). Base: doc 25 v2 (CTO50–CTO54, CTO62), doc 22 (contracte `Graph`, CTO33–CTO35) i CTO13.
+20/12/2026 · CTO (Claude) · Estat: **CTO65 i CTO66 aprovades (20/12/2026)**. Literal d'Albert: «CTO65 i CTO66 aprovades tal com estan al doc 26». Desbloqueja l'E14 ([PR 82](https://github.com/qtorb/9xadn/pull/82), proposta del Builder). Base: doc 25 v2 (CTO50–CTO54, CTO62), doc 22 (contracte `Graph`, CTO33–CTO35) i CTO13.
 
 ## 0. En poques paraules
 
@@ -12,7 +12,7 @@
 
 ---
 
-## 1. CTO65 · El contracte del diari v2
+## 1. CTO65 · El contracte del diari v2 (aprovada 20/12/2026)
 
 ### 1.1 Capçalera
 
@@ -119,7 +119,7 @@ El diari v2 està fet perquè les dues proves de la tesi passin **per construcci
 
 ---
 
-## 2. CTO66 · Els detectors i els seus llindars
+## 2. CTO66 · Els detectors i els seus llindars (aprovada 20/12/2026)
 
 Taula versionada `detectors-v1`, amb hash a la capçalera. Cada detector és una funció pura de les observacions del cicle (i de les respostes anteriors) i té un vector de prova. Cap detector llegeix text, tret dels `Paths` i el `Marker` ja extrets.
 
@@ -154,6 +154,8 @@ Taula versionada `detectors-v1`, amb hash a la capçalera. Cada detector és una
 ---
 
 ## 4. Què ha de decidir Albert
+
+**Decidit el 20/12/2026:** «CTO65 i CTO66 aprovades tal com estan al doc 26».
 
 ```
 CTO65 i CTO66 aprovades tal com estan al doc 26.
