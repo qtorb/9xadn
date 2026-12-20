@@ -33,6 +33,7 @@ SLUG = {"home": {"ca": "", "es": "", "en": ""},
         "how": {"ca": "com-funciona/", "es": "como-funciona/", "en": "how-it-works/"},
         "status": {"ca": "estat/", "es": "estado/", "en": "status/"},
         "privacy": {"ca": "privacitat/", "es": "privacidad/", "en": "privacy/"},
+        "thanks": {"ca": "gracies/", "es": "gracias/", "en": "thanks/"},
         "obs": {l: OB.T[l]["slug"] for l in ("ca", "es", "en")}}
 PH = {"ca": "nom@exemple.com", "es": "nombre@ejemplo.com", "en": "name@example.com"}
 OGLOC = {"ca": "ca_ES", "es": "es_ES", "en": "en_GB"}
@@ -382,7 +383,7 @@ def topbar(p, l, badge):
         cur = ' aria-current="page"' if k == p else ""
         return f'<a href="{path(k, l)}"{cur}>{E(label)}</a>'
     langs = "".join(f'<a class="lg" href="{path(p, x)}" hreflang="{x}" lang="{x}" title="{C[x]["name"]}"><span class="vh">{C[x]["name"]}</span><span aria-hidden="true">{x.upper()}</span></a>' for x in LANGS if x != l)
-    cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p != "privacy" else ""
+    cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p not in ("privacy", "thanks") else ""
     return f'''<div class="top"><a class="brand" href="{path("home", l)}" aria-label="9xADN">{MONO}<span>9xADN</span></a><span class="badge">{E(badge)}</span>
 <nav class="menu" aria-label="9xADN">{nl("how", c["nav_how"])}{nl("obs", OB.T[l]["nav"])}{nl("status", c["nav_status"])}<span class="sp"></span>{langs}{cta}</nav></div>'''
 
@@ -417,7 +418,7 @@ def footer(l):
 def shell(p, l, title, desc, body, ld):
     alts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url(p, x)}">' for x in LANGS)
     alts += f'<link rel="alternate" hreflang="x-default" href="{xdef(p)}">'
-    robots = "noindex,follow" if p == "privacy" else "index,follow,max-snippet:-1,max-image-preview:large"
+    robots = "noindex,follow" if p in ("privacy", "thanks") else "index,follow,max-snippet:-1,max-image-preview:large"
     return f'''<!doctype html>
 <html lang="{l}">
 <head>
@@ -609,6 +610,31 @@ def privacy(l):
 </div></div></section></main>'''
     return shell("privacy", l, title, desc, body, ld_page("privacy", l, title, desc))
 
+THX = {
+ "ca": ("Ja hi ets · 9xADN", "Has confirmat el correu. Ja ets a la llista d’espera de 9xADN.", "Confirmat", "Ja hi ets.",
+        "El teu lloc a la llista d’espera de 9xADN està guardat. Quan puguis fer néixer el teu Xen, amb el seu ADN propi, seràs dels primers a saber-ho.",
+        "Ara t’arribarà un correu de benvinguda. Si no el veus, mira a la carpeta de correu brossa.", "Mentrestant, fes-hi un cop d’ull"),
+ "es": ("Ya estás dentro · 9xADN", "Has confirmado tu correo. Ya estás en la lista de espera de 9xADN.", "Confirmado", "Ya estás dentro.",
+        "Tu sitio en la lista de espera de 9xADN está guardado. Cuando puedas hacer nacer tu Xen, con su propio ADN, serás de los primeros en saberlo.",
+        "Ahora te llegará un correo de bienvenida. Si no lo ves, mira en la carpeta de spam.", "Mientras tanto, echa un vistazo"),
+ "en": ("You’re in · 9xADN", "You’ve confirmed your email. You’re on the 9xADN waiting list.", "Confirmed", "You’re in.",
+        "Your place on the 9xADN waiting list is saved. When you can bring your own Xen to life, with its own DNA, you’ll be among the first to know.",
+        "A welcome email is on its way. If you can’t see it, check your spam folder.", "In the meantime, take a look"),
+}
+def thanks(l):
+    c = C[l]; title, desc, badge, h1, lead, note, more = THX[l]
+    links = "".join(f'<a class="go" style="margin:0 12px 12px 0" href="{path(k, l)}">{E(n)} {ARROW}</a>' for k, n in (("how", c["nav_how"]), ("obs", OB.T[l]["nav"]), ("status", c["nav_status"])))
+    body = f'''<header class="hero band" style="min-height:min(100vh,900px)"><div class="wrap">
+{topbar("thanks", l, badge)}
+<div class="cgrid" id="c">{MONO}<div>
+<h1>{E(h1)}</h1>
+<p class="lead" style="margin-top:22px">{E(lead)}</p>
+<p class="fine" style="margin-top:18px;font-size:16px">{E(note)}</p>
+<p style="margin-top:36px;font-weight:700">{E(more)}</p>
+<div style="margin-top:4px">{links}</div>
+</div></div></div></header>'''
+    return shell("thanks", l, title, desc, body, ld_page("thanks", l, title, desc))
+
 # ---- Signals ----
 def fdate(d, l):
     y, m, dd = d.split("-")
@@ -739,12 +765,12 @@ open(os.path.join(OUT, "estil.css"), "w").write(CSS + "\n")
 
 sitemap = []
 for l in LANGS:
-    for p, fn in (("home", home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy)):
+    for p, fn in (("home", home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy), ("thanks", thanks)):
         d = os.path.join(OUT, l, SLUG[p][l]); os.makedirs(d, exist_ok=True)
         h = fn(l)
         open(os.path.join(d, "index.html"), "w").write(h)
         open(os.path.join(d, "index.md"), "w").write(to_md(h, p, l))
-        if p != "privacy": sitemap.append((p, l))
+        if p not in ("privacy", "thanks"): sitemap.append((p, l))
 
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
 for p, l in sitemap:
