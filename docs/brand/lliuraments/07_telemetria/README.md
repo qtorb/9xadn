@@ -8,7 +8,7 @@ Fet a petició de l'Albert: «és important tenir un sistema de telemetria per s
 
 ## Primera pàgina
 
-**Recomanació.** La mesura entra al primer llançament, no després. Comptem passos i retorns, mai continguts. Tres capes amb tres regles de permís, totes al VPS d'OVH amb eines obertes, darrere d'un port `Telemetry` de l'arquitectura hexagonal.
+**Recomanació.** La mesura entra al primer llançament, no després. Comptem passos i retorns, mai continguts. Tres capes amb tres regles de permís, amb eines obertes en una màquina d'aparador pròpia a la UE (CTO32), darrere d'un port `Telemetry` de l'arquitectura hexagonal.
 
 **Mètrica nord.** Retorns espontanis amb pregunta nova per setmana: persones que obren el Xen sense venir d'una notificació i li fan una pregunta o un punt de partida nou (lliurament 01 v0.2 §3, brief de marca §8). Al costat: activació (naixements que veuen el primer cicle sencer i responen la primera troballa), descoberta útil (almenys un «Guarda» o «Segueix» la primera setmana), retenció D1, D7, D30 per cohort, i silenci (cicles sense troballa i amb font fallida).
 
@@ -58,13 +58,13 @@ Cada Xen amb permís envia `actiu` com a màxim un cop al dia amb la setmana de 
 
 | Per a què | Eina | Per què | Descartat |
 |---|---|---|---|
-| Capes 1 i 2 | Umami autoallotjat (MIT, Postgres), servit a `/u/` via Caddy | Sense galetes, script ~2 KB no obligatori, embuts, lleuger al VPS de 8 GB | Plausible CE (ClickHouse), Matomo (pes), GA4 (EUA, galetes) |
+| Capes 1 i 2 | Umami autoallotjat (MIT, Postgres), en una màquina d'aparador pròpia (CTO32) | Sense galetes, script ~2 KB no obligatori, embuts, lleuger | Plausible CE (ClickHouse), Matomo (pes), GA4 (EUA, galetes) |
 | Cerca i IA des de fora | Search Console i Bing Webmaster Tools | Consultes i indexació per troballa; ja es fan servir a RosmarOps | — |
 | Robots d'IA (GEO) | GoAccess sobre el registre de Caddy | GPTBot, ClaudeBot, PerplexityBot, Google-Extended per pàgina, zero JS | — |
 | Errors amb traça (≥ ~50 persones) | Bugsink autoallotjat, amb permís | Un contenidor, SDK de Sentry, neteja forta | Sentry autoallotjat, GlitchTip |
 | Transparència | `/ca/estat` | Xifres agregades públiques | — |
 
-No cal cap VPS nou.
+**Correcció (20/12/2026):** «no cal cap VPS nou» queda substituït per la CTO32 (doc 21 §1.8 i §4.1): Umami va a una màquina d'aparador pròpia, mai al VPS del Xen ni al de comptes. Mentre el lloc sigui a GitHub Pages, GoAccess no té registres per llegir; arriba quan el lloc passi a l'aparador.
 
 ## Arquitectura
 
@@ -94,41 +94,59 @@ MARCA9, MARCA10, MARCA11, MARCA12 i MARCA13 aprovades tal com estan al lliuramen
 Registra-les com a decisions meves.
 ```
 
-## Encàrrec per al CTO (quan les aprovis, fora de l'sprint)
+## Encàrrec per al CTO (v2, 20/12/2026, amb la CTO32)
 
 ```
-Llegeix docs/brand/lliuraments/07_telemetria/README.md (MARCA9–MARCA13, aprovades per Albert).
-Proposa'm, només en docs (docs/tech/), amb decisions CTOn numerades a partir de la següent lliure:
+Llegeix docs/brand/lliuraments/07_telemetria/README.md. Les decisions MARCA9–MARCA13
+(telemetria) són APROVADES per Albert el 20/12/2026 (literal «ok telemetria»),
+al registre des de la PR 60. Respecta la CTO32 (doc 21 §1.8 i §4.1): Umami no viu
+mai al VPS del Xen ni al servidor de comptes.
 
-1. Port de sortida "Telemetry" a app/ (Emit(Signal)), mai importat per explore/.
+Proposa'm, només en docs (docs/tech/), amb decisions CTOn numerades a partir de la
+següent lliure:
+
+1. Port de sortida "Telemetry" a app/ (Emit(Signal)), mai importat per explore/ ni core/.
    Adaptadors: none (per defecte), memory, queue (cua local per a "Què enviem"),
-   umami (HTTP al mateix domini, /u/api/send). Versió TypeScript per a la PWA.
-   Revisa la frase del doc 06 §7 "no hi ha port ... de telemetria".
+   umami (HTTP). Versió TypeScript per a la PWA. Revisa la frase del doc 06 §7
+   "no hi ha port ... de telemetria".
 2. Catàleg tancat telemetry/catalog.v1.json compartit Go/TS, amb vectors a testdata/.
    Cada propietat és enum o enter en trams; cap string lliure.
    Tests: (a) un senyal amb un camp fora del catàleg falla al client i al servidor;
-   (b) arch_test.go: explore/ no importa el port; (c) enviar o no enviar no canvia
-   cap byte del diari ni cap decisió (prova bessona amb none vs memory).
-3. Capa 1 sense permís: Umami autoallotjat al VPS OVH actual (Docker, Postgres),
-   servit pel mateix domini via Caddy a /u/, sense galetes, IP descartada (només país),
-   retenció de dades brutes 13 mesos. Passos O1–O6 com a pàgines virtuals; res desat
-   al dispositiu abans del sí de la persona.
-4. Capa 2 amb permís: interruptor propi a O5, apagat fins al sí. Esdeveniment "actiu"
-   un cop al dia com a màxim amb setmana de naixement i dia de vida en trams
-   (0, 1, 2-3, 4-7, 8-14, 15-30, 31+). Sense identificador del Xen, la persona ni el
-   dispositiu. La marca d'enviat d'avui viu al diari local.
-5. Capa 3: comptadors agregats dels cicles al servidor (resultat, peticions contra CTO9,
-   durada, errors) a partir del diari, sense camins ni QID.
-6. Registre de Caddy + GoAccess per a robots de cerca i d'IA per pàgina de troballa.
-   Search Console i Bing Webmaster quan el lloc públic estigui en línia.
-7. Pressupost: el script d'Umami no és obligatori (la pàgina funciona sense JS),
-   asíncron, i no ha de trencar el límit de 60 KB ni LCP 2,0 s del lliurament 05.
-8. Pla per fases i què necessites d'Albert (domini, VPS, comptes de Search Console
-   i Bing). Digues-me si cal un VPS nou: la meva recomanació és que no.
+   (b) arch_test.go: explore/ i core/ no importen el port; (c) enviar o no enviar no
+   canvia cap byte del diari ni cap decisió (prova bessona amb none vs memory).
+3. On viu: màquina d'aparador pròpia (doc 21 §4.1, opció A), la més petita d'OVHcloud
+   a la UE, amb Umami (Docker + Postgres) i, quan el lloc deixi GitHub Pages, les
+   pàgines públiques. Panell d'Umami només per túnel SSH; a internet només la ruta
+   d'enviament. Mentre el lloc sigui a GitHub Pages, Umami en un subdomini propi
+   (per exemple u.9xadn.com), mai a cap tercer. Digues-me el preu exacte i quan l'he
+   de contractar.
+4. Capa 1 sense permís: sense galetes, IP descartada (només país), dades brutes
+   13 mesos, catàleg validat al servidor i límits per IP (amenaça A10). Passos O1–O6
+   com a pàgines virtuals; res desat al dispositiu abans del sí de la persona.
+   El script d'Umami no és obligatori (la pàgina funciona sense JS), asíncron, i no ha
+   de trencar 60 KB per pàgina ni LCP 2,0 s (lliurament 05).
+5. Capa 2 amb permís: interruptor propi a O5, apagat fins al sí, i pantalla
+   "Què enviem". Esdeveniment "actiu" un cop al dia com a màxim amb setmana de
+   naixement i dia de vida en trams (0, 1, 2-3, 4-7, 8-14, 15-30, 31+). Sense
+   identificador del Xen, la persona ni el dispositiu. La marca d'enviat d'avui viu
+   al diari local. Percentatges només amb n >= 20.
+6. Capa 3: comptadors agregats dels cicles (resultat, peticions contra CTO9, durada,
+   errors) a partir del diari, sense camins ni QID. El VPS del Xen continua sense
+   servir res a internet: proposa com arriben els comptadors a l'aparador sense
+   obrir-lo (CTO32, fluxos F4 i F8).
+7. Robots de cerca i d'IA per pàgina de troballa: GoAccess sobre els registres del
+   servidor quan el lloc sigui a l'aparador (GitHub Pages no en dona). Search Console
+   i Bing Webmaster des d'ara, amb el lloc ja en línia.
+8. Xifres agregades públiques a /estat (MARCA13), amb la proporció de sí al costat.
+   La telemetria mai decideix res automàticament: només informa.
+9. Pla per fases (abans del lloc nou, abans de la primera persona a l'app, a partir
+   de ~50 persones amb Bugsink i permís) i què necessites d'Albert (màquina, domini,
+   comptes de Search Console i Bing).
 
-Prohibit enviar: contingut del diari, àncores, text de punts de partida, QID, títols,
-trets de l'ADN, perfil d'experiència, IP, hores exactes, res de la còpia .9x.
-No toquis core/ ni explore/. No és per a l'sprint de 7 dies.
+Prohibit enviar: contingut del diari, àncores, text de punts de partida, camins, QID,
+títols, trets de l'ADN, perfil d'experiència, identificadors persistents, IP, hores
+exactes, res de la còpia .9x. Cap eina de tercers dins la pàgina.
+No toquis core/ ni explore/. Només docs. No és per a l'sprint de 7 dies.
 ```
 
 ## Què em faria canviar
