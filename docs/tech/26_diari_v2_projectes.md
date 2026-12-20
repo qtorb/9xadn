@@ -107,7 +107,13 @@ El mateix algorisme de v1 (CTO18, CTO19, CTO33, CTO35), amb aquests canvis a la 
 
 - `Validate`, `Replay` i `verify` trien el camí pel camp `Version`. El codi de v1 no canvia: els vectors CTO13 de v1 han de continuar passant sense tocar-los.
 - Un vector nou `testdata/trajectory-v2/` amb una gravació sintètica de 2 repos i 3 cicles (un en agenda, un en llista i un amb `resposta` i `accio`) fixa el format. Després del primer cicle real, qualsevol canvi és v3.
-- **Prova del model (F4):** reproduir el diari amb l'adaptador `cap` dona el mateix hash.
+### 1.7 Les dues proves (model i migració) amb aquest diari
+
+El diari v2 està fet perquè les dues proves de la tesi passin **per construcció**, i el vector de §1.6 les comprova al CI des del primer dia:
+
+- **Prova del model (F4, Dj 24/12).** El diari no guarda res del model: ni el text, ni el nom del proveïdor, ni l'hora de la crida. Les explicacions van a un fitxer a part (`explicacions/`), que no entra al hash. Prova: a meitat d'un cicle es canvia l'adaptador (`anthropic` → `mistral` → `cap`) o s'apaga; el cicle acaba igual i `verify` dona **el mateix hash** que amb `cap` de principi a fi.
+- **Prova de migració (F5, Ds 26–Dg 27/12; tu deies 28/12, hi cap).** El diari no conté res de la màquina: cap camí absolut, ni nom d'usuari, ni IP, ni el token, ni el bloqueig (el bloqueig de la BUILDER30, amb PID i màquina, és un fitxer a part que **no** viatja). Les respostes de GitHub hi són guardades per hash, així que a la màquina nova `verify` reprodueix tots els cicles **sense xarxa**. Prova: ordinador → `.9x` v2 (E17) → VPS → `.9x` → ordinador; a cada salt el hash del diari és idèntic byte a byte, i el cicle següent continua la numeració (`Seq`) sense salts.
+- **Què ho trenca:** qualsevol camp nou que depengui del model o de la màquina. Per això la validació de v2 **rebutja** camps desconeguts, i el vector inclou un cas que ho comprova.
 
 **Recomanació: aprovar la CTO65 tal com està.**
 
