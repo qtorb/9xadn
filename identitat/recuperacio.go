@@ -304,7 +304,7 @@ func (s *Servei) CompletaRecuperacio(allibera, nova, codiNou, ip string) ([]stri
 	s.posaContrasenya(&c, nova)
 	codis := s.nousCodis(&c)
 	c.TOTP, c.TOTPPas, c.TOTPNou = c.TOTPNou, p, nil
-	c.Recuperacio, c.Sessions, c.Fallades, c.BloquejatFins, c.Repte, c.Restabliment = nil, nil, nil, 0, nil, nil
+	c.Recuperacio, c.Sessions, c.Fallades, c.FalladesSegon, c.BloquejatFins, c.Repte, c.Restabliment = nil, nil, nil, nil, 0, nil, nil
 	if err := s.desa(&c, "recuperacio_alliberada", ip, "ok"); err != nil {
 		return nil, err
 	}
