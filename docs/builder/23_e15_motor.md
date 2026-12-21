@@ -19,7 +19,7 @@ La resposta és `{"ok":true}`, a vegades amb `vista`, o bé `{"ok":false,"error"
 
 Abans d'obrir el socket, el motor comprova que el Xen existeix i que el sorteig coincideix amb la seva empremta. Si alguna de les dues coses falla, no obre res.
 
-## 2. Decisions del Builder (les aprova Albert; fusionar no les aprova)
+## 2. Decisions del Builder (aprovades per Albert el 21/12/2026, tal com són aquí)
 
 | # | Decisió | Per què |
 |---|---|---|
@@ -31,5 +31,9 @@ Abans d'obrir el socket, el motor comprova que el Xen existeix i que el sorteig 
 
 ## 3. Punts oberts
 
-- **El desplegament (E21):** unitat systemd per a l'usuari `xen`, `RuntimeDirectory`, el grup del socket i l'enduriment.
+- **El desplegament (E21)**, amb les notes de la revisió del CTO a la PR 109:
+  - unitat systemd per a l'usuari `xen` amb `RestrictAddressFamilies=AF_UNIX` i `IPAddressDeny=any`;
+  - el socket a `RuntimeDirectory=xen-motor` (0750, grup de `xen-api`), mai a `/tmp`;
+  - `sorteig.json`, de l'usuari del motor i amb permisos 0600, perquè `xen-api` no el pugui llegir;
+  - al grup del socket només hi ha `xen-api`, i el runbook ho ha de dir.
 - **`xen-api` (E19)** farà servir aquest socket.

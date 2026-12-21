@@ -548,7 +548,7 @@ El detall és a [docs/builder/20_e14c_seguiment.md](docs/builder/20_e14c_seguime
 
 ## v0.1 · E15 · `xen-motor` (servei del Xen per a l'app) · Linux x86_64, Go 1.26.12 · Xens sintètics
 
-El detall és a [docs/builder/23_e15_motor.md](docs/builder/23_e15_motor.md) (BUILDER228–232, pendents d'Albert).
+El detall és a [docs/builder/23_e15_motor.md](docs/builder/23_e15_motor.md) (BUILDER228–232, aprovades per Albert el 21/12).
 
 - passed · Ordres (`TestOrders`, amb el vector v2):
   - el socket és 0660;
