@@ -9,6 +9,7 @@ cmd/xen-api/
 cmd/xen-motor/
 cmd/xen-explica/
 cmd/xen-gate/
+web/xen/
 adapter/ninex/
 adapter/wikidata/
 adapter/github/
