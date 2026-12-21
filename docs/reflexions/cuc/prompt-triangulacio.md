@@ -11,7 +11,7 @@ Per contrastar la comparació amb altres models (ChatGPT, Gemini, Grok, Mistral,
 ## Prompt (enganxa'l sencer)
 
 ```text
-Ets un revisor crític independent. Et passo un document intern d'una startup que construeix «vida artificial personal» (9xADN). Compara un cuc informàtic amb el seu producte per decidir què n'aprenen i què inverteixen.
+Ets un revisor crític independent. Et passo un document intern d'una startup que construeix «vida artificial personal» (9xADN). Compara un cuc informàtic i ARTEX (un marc d'agents d'IA autònoms reutilitzat en atacs el 2026) amb el seu producte per decidir què n'aprenen i què inverteixen.
 
 La teva feina NO és estar d'acord. És trobar-hi els errors.
 
