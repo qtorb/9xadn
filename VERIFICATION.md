@@ -304,6 +304,22 @@ El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs
 - passed · `TestArchitecture`: `font` és pur, i només `adapter/github`, `adapter/wikidata` i `cmd/xen-record` importen `net`.
 - not_run · Una lectura real d'`api.github.com` amb el token d'Albert: es fa al F2, amb la guia.
 
+## v0.1 · E17 · `.9x` v2 amb importació · Linux x86_64, Go 1.26.12, Node 22 · vectors i Xens sintètics
+
+El detall és a [docs/builder/15_e17_9x_v2.md](docs/builder/15_e17_9x_v2.md) (BUILDER152–161, pendents d'Albert).
+
+- passed · Vectors compartits Go/navegador: Go escriu `v2.9x` byte a byte a partir del mateix atzar i obre `v2.9x` i `v1.9x` (`TestVectors`). WebCrypto fa el mateix (`node adapter/ninex/web/check.mjs`).
+- passed · Una frase equivocada dona `locked`; un bit canviat a la capçalera, a la ranura, al nonce o al cos, o un fitxer tallat, no s'obre (`TestWrongPassAndTamper`). Capçalera no compacta, camp desconegut, menys de 600.000 o més de 10.000.000 iteracions, tipus de ranura invàlid i noms de bloc hostils (`../x`, `.x`, buits, massa llargs) es refusen (`TestStrictHeaderAndBlocks`).
+- passed · Una ranura de tipus desconegut es conserva byte a byte en tornar a segellar; un fitxer amb només ranures desconegudes dona `no_slot` (`TestUnknownSlotKept`). Una segona ranura `frase` obre la mateixa clau (`TestAddFrase`).
+- passed · Fuzz de `Open` 20 s en local (643.257 execucions), sense pànics; al CI, 5 s.
+- passed · `Export` → `Import` en una altra carpeta: mateixos fitxers, permisos i bytes, mateixa versió; només blocs `trajectoria`, `life` i `obs/…` (`TestExportImport`). Bloc desconegut, «token», observació que falta, que sobra, que no és canònica, diari que falta o no canònic i `life` massa gran es refusen sense deixar res (`TestImportRefuses`). Un tall abans de reanomenar no deixa cap Xen a mitges (`TestImportCrash`).
+- passed · Migració pel CLI, cada ordre en un procés, amb un Xen de **regles v1** i un de **regles v2**: `exporta` (0600, `9X02`, sense el text de l'àncora), `importa` a una altra carpeta, carpetes idèntiques byte a byte, `verify`, un cicle més a totes dues i continuen idèntiques, i tornada a una tercera carpeta (`TestMigrate`).
+- passed · `exporta` no sobreescriu cap fitxer; `importa` no sobreescriu cap Xen; frase curta o buida, frase equivocada, `--frase` com a opció i el `9X01` (`only_life`) es refusen, i la frase no surt mai a la sortida (`TestPortableRefusals`).
+- passed · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...` (amb `TestArchitecture`).
+- not_run · La F5 amb dues màquines reals (ordinador i VPS): és del 26 i 27/12, amb la guia del §4.
+- not_run · `ninex.mjs` en un navegador real (només Node 22, que fa servir la mateixa WebCrypto). Cap pantalla l'utilitza encara.
+- not_run · Temps i mida amb un diari de 14 dies.
+
 ## v0.1 · E11 · gate de seguretat al CI (CTO32.3, CTO32.5) · Linux x86_64, Go 1.26.12
 
 El detall és a [docs/builder/13_e11_seguretat.md](docs/builder/13_e11_seguretat.md) (BUILDER143–150).

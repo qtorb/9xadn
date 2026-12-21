@@ -24,6 +24,8 @@ jobs:
       - run: go test ./discovery -fuzz FuzzRSS -fuzztime 5s
       - run: go test ./explore -run '^$' -fuzz FuzzParse -fuzztime 5s -fuzzminimizetime 50x
       - run: go test ./explore -run '^$' -fuzz FuzzObservation -fuzztime 5s -fuzzminimizetime 50x
+      - run: go test ./adapter/ninex -run '^$' -fuzz FuzzOpen -fuzztime 5s -fuzzminimizetime 50x
+      - run: node adapter/ninex/web/check.mjs
       - run: go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json
       - run: go run explore/testdata/graph/gen-v2.go | cmp - explore/testdata/graph/synthetic-v2.json
       - run: go run explore/testdata/graph/gen-v2.go -v3 | cmp - explore/testdata/graph/synthetic-v3.json
