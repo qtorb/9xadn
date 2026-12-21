@@ -25,12 +25,14 @@ import (
 type env struct {
 	now   func() time.Time
 	graph func(day int) explore.Graph
+	stdin io.Reader // the passphrase of exporta and importa
 }
 
 func live() env {
 	return env{
 		now:   time.Now,
 		graph: func(day int) explore.Graph { return wikidata.New(wikidata.Options{Day: day}) },
+		stdin: os.Stdin,
 	}
 }
 
