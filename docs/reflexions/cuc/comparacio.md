@@ -1,7 +1,7 @@
 # Un cuc informàtic, ARTEX i 9xADN: què n'aprenem i què invertim
 
 > **Document intern.** No es publica ni se cita fora del projecte.
-> Versió **v2 · 21/12/2026** · Autor: Advisor (Claude) · Revisió periòdica: vegeu el [README](README.md).
+> Versió **v3 · 21/12/2026** · Autor: Advisor (Claude) · Revisió periòdica: vegeu el [README](README.md).
 > És autocontingut: es pot enganxar sencer a un altre model per contrastar-lo (vegeu el [prompt de triangulació](prompt-triangulacio.md)).
 
 ---
@@ -92,6 +92,25 @@ El cuc i el Xen comparteixen l'eix «no espera ordres». ARTEX i el Xen comparte
 4. **El context de mercat ha canviat.** Des de novembre de 2026, «agents autònoms» evoca atacs a l'opinió pública i als reguladors. Això fa més valuós el «segur per disseny» d'Albert i més arriscat qualsevol copy que soni a autonomia sense límits.
 5. **Orquestrar agents no és vida.** ARTEX és orquestració multiagent pura. Reforça la frontera: això és territori de Masover (amb signatura humana), no de 9xADN.
 
+## 4 ter. Què prenem d'ARTEX per a l'arquitectura del Xen
+
+Albert, 21/12/2026: ARTEX té un propòsit fosc, però «es basa en una tecnologia de la que hem d'aprendre per incorporar-la a 9xADN (amb un propòsit constructiu)». Aquí hi ha els patrons d'arquitectura que val la pena prendre, a nivell de concepte, i com es tornen constructius. Cap no implica capacitat ofensiva.
+
+| Patró d'ARTEX | Què fa allà | Com el prenem al Xen | Límit que el fa constructiu |
+|---|---|---|---|
+| **Bucle d'objectiu** (planifica → executa → analitza → ajusta) | Persegueix un objectiu fins a aconseguir-lo | El cicle diari del Xen: tria què mirar, llegeix, avalua, ajusta el criteri per demà | L'objectiu el fixa el **criteri del Xen** dins del propòsit del propietari; el bucle **pot acabar amb «avui no hi ha res»** |
+| **Rols separats** (planificador, executor, informador) | Divideix la feina entre agents | Tres funcions dins d'un sol individu: **decidir** (nucli determinista), **llegir** (adaptadors de fonts), **explicar** (model opcional) | És un organisme amb òrgans, no un eixam: una identitat, una memòria, un responsable |
+| **Graf de coneixement viu** | Manté l'estat del que ha descobert | La memòria del Xen com a graf de troballes, fonts i relacions entre projectes (base per a la pol·linització creuada) | Viu al fitxer de vida (`.9x`) del propietari; verificable amb `verify` |
+| **Reserva de models** | Si un model falla o es nega, en fa servir un altre | Si el model està caigut, és car o el propietari el canvia, el Xen continua amb un altre o sense cap | Canvia per **disponibilitat o per voluntat del propietari, mai per una negativa** (I9). Si un model es nega, el Xen calla i ho registra |
+| **Operacions en paral·lel** | Treballa sobre molts objectius alhora | Vigila diversos projectes del propietari dins del mateix cicle | Només projectes del propietari, dins del **pressupost** de peticions |
+| **Orquestra eines existents** | No reinventa: coordina eines que ja hi són | Ports i adaptadors (arquitectura hexagonal): GitHub, UXMachine, Search Console, GA4… com a `Font` | Totes les fonts són de **només lectura** i en llista tancada |
+| **Informe automàtic** | L'agent informador resumeix resultats | Cada troballa amb prova i acció preparada, i els aprenentatges del laboratori a Signals | L'informe és **per al propietari**, i cada afirmació porta la seva prova |
+| **Insistència** | Reintenta el que falla | Reintent prudent quan una font no respon | Amb límit i espera; si no surt, **ho deixa i ho diu**. Insistir no és forçar |
+
+**El que no prenem:** acceptar objectius de qualsevol operador, saltar d'un model a un altre per esquivar negatives, capacitat d'escriptura o d'acció per defecte, i ser una eina sense identitat que algú pot redirigir.
+
+**La lectura de fons:** ARTEX demostra que l'arquitectura d'agents autònoms ja funciona a escala real. 9xADN no ha d'inventar el motor; ha d'inventar **l'organisme** que el fa responsable: identitat, memòria pròpia, propietari, límits al nucli i proves.
+
 ## 5. El que 9xADN ha d'invertir
 
 1. **De paràsit a hoste convidat.** Només corre on el propietari l'ha posat i amb recursos que el propietari paga.
@@ -164,4 +183,5 @@ Estat a v1 (21/12/2026): **cap senyal actiu** segons el pla v0.1 (només lectura
 | Versió | Data | Canvis | Triangulacions integrades |
 |---|---|---|---|
 | v1 | 21/12/2026 | Primera versió | Cap encara |
+| v3 | 21/12/2026 | §4 ter: patrons d'arquitectura que prenem d'ARTEX amb propòsit constructiu (Albert confirma que és l'ARTEX de ciberseguretat) | Cap encara |
 | v2 | 21/12/2026 | Tercera columna ARTEX (demanada per Albert), §4 bis, I9–I10, tensió de codi obert, 2 senyals d'alerta nous | Cap encara |
