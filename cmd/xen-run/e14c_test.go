@@ -177,6 +177,36 @@ func TestDrawBlind(t *testing.T) {
 		t.Fatalf("tick: %+v", r)
 	}
 	blind("show", sh(t, e, "show", "--data", data, "--xen", id))
+	// Within the 14 days, show --sorteig gives a failed source's code, not its node.
+	r = sh(t, e, "show", "--data", data, "--xen", id, "--sorteig", file)
+	blind("show --sorteig", r)
+	if !strings.Contains(r.out, "font_fallida no_gravat") || strings.Contains(r.out, "font_fallida gh:") {
+		t.Fatalf("show --sorteig within the draw: %+v", r)
+	}
+	after := at(d.Start+projectes.DrawDays, nil)
+	if r := sh(t, after, "show", "--data", data, "--xen", id, "--sorteig", file); r.code != 0 || !strings.Contains(r.out, "font_fallida gh:sintetic/") {
+		t.Fatalf("show --sorteig after the draw: %+v", r)
+	}
+	// Within the 14 days --mode with --sorteig is refused the same way,
+	// whichever mode it names: the answer is no oracle of the draw.
+	var first result
+	for i, m := range []string{projectes.ModeAgenda, projectes.ModeList} {
+		r := sh(t, e, "cycle", "--data", data, "--xen", id, "--day", strconv.Itoa(days[1]+1), "--gravacio", rec, "--sorteig", file, "--mode", m)
+		if r.code != 1 || !strings.Contains(r.errs, "bad_flags") || r.out != "" {
+			t.Fatalf("--mode %s with --sorteig: %+v", m, r)
+		}
+		if i == 0 {
+			first = r
+		} else if r.errs != first.errs {
+			t.Fatalf("the refusal depends on the mode: %q, %q", first.errs, r.errs)
+		}
+		e3 := at(days[1]+1, nil)
+		e3.github = e.github
+		r = sh(t, e3, "tick", "--data", data, "--xen", id, "--permet", "github:sintetic/alfa", "--permet", "github:sintetic/beta", "--sorteig", file, "--mode", m)
+		if r.code != 1 || r.errs != first.errs {
+			t.Fatalf("tick --mode %s with --sorteig: %+v", m, r)
+		}
+	}
 	// (c) After the 14 days, with --mode, the requests are said again.
 	r = sh(t, e, "cycle", "--data", data, "--xen", id, "--day", strconv.Itoa(d.Start+projectes.DrawDays), "--gravacio", rec, "--sorteig", file, "--mode", "llista")
 	if r.code != 0 || !requestsOut.MatchString(r.out) {
@@ -193,7 +223,7 @@ func TestDrawBlind(t *testing.T) {
 	if r := sh(t, last, "verify", "--data", data, "--xen", id, "--sorteig", file); r.code != 0 || strings.Contains(r.out, "esdeveniments") {
 		t.Fatalf("verify on the last day of the draw: %+v", r)
 	}
-	after := at(d.Start+projectes.DrawDays, nil)
+	after = at(d.Start+projectes.DrawDays, nil)
 	if r := sh(t, after, "verify", "--data", data, "--xen", id, "--sorteig", file); r.code != 0 || !strings.Contains(r.out, "3 cicles") || !strings.Contains(r.out, "esdeveniments") {
 		t.Fatalf("verify after the draw: %+v", r)
 	}
