@@ -1,5 +1,5 @@
-// Package files is an explore.Journal on local files, in a folder the person
-// chooses (CTO4, decided by Albert on 19/12/2026):
+// Package files is an explore.Journal, the log (registre), on local files,
+// in a folder the person chooses (CTO4, decided by Albert on 19/12/2026):
 //
 //	<dir>/<XenID>/trajectory.json   canonical JSON of the trajectory
 //	<dir>/<XenID>/obs/<sha256>.json one observation per file, named by its hash

@@ -393,7 +393,7 @@ func (st *stored) observe(_ context.Context, req explore.Request, _ []string) ([
 		if st.fail != nil && slices.Contains(ask, st.fail.To) {
 			return nil, 0, st.fail.To, st.fail.Err
 		}
-		return nil, 0, ask[0], "verificació: crida que el diari no registra"
+		return nil, 0, ask[0], "verificació: crida que el registre no recull"
 	}
 	out := make([]explore.Observation, 0, len(ask))
 	for i, q := range ask {
