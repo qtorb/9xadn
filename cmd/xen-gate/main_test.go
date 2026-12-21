@@ -108,6 +108,26 @@ func TestRevisio(t *testing.T) {
 	if code, _ := gate(dir, "go.mod\n", "revisio", "seguretat-revisada-no"); code != 1 {
 		t.Fatal("a look-alike label passes")
 	}
+	// After a new commit (synchronize) the label does not count (point 2).
+	if code, _ := gate(dir, "deploy/x\n", "revisio", Label, "synchronize"); code != 1 {
+		t.Fatal("the label passes a new commit")
+	}
+	if code, _ := gate(dir, "deploy/x\n", "revisio", Label, "labeled"); code != 0 {
+		t.Fatal("the label does not pass on labeled")
+	}
+	// NUL-separated (git diff -z, the API through jq): a path with a non-ASCII
+	// name, or a newline, keeps its prefix (CTO, PR 80, point 4).
+	if code, out := gate(dir, "README.md\x00deploy/à.go\x00docs/a\nb\x00", "revisio", ""); code != 1 || !strings.Contains(out, "deploy/à.go") {
+		t.Fatalf("NUL input: %d %s", code, out)
+	}
+	// A rename lists both names; the old one is sensitive (point 3).
+	if code, _ := gate(dir, "docs/x.json\x00deploy/x.json\x00", "revisio", ""); code != 1 {
+		t.Fatal("a rename out of a sensitive path passes")
+	}
+	// A path quoted by git hides its prefix: refused, not passed (point 4).
+	if code, _ := gate(dir, "\"deploy/\\303\\240.go\"\n", "revisio", ""); code != 2 {
+		t.Fatal("a quoted path is not refused")
+	}
 }
 
 func TestDeps(t *testing.T) {

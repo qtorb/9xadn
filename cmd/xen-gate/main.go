@@ -3,7 +3,7 @@
 //
 //	xen-gate npm FILE              npm audit --json: fails with a high or critical vulnerability
 //	xen-gate go FILE               govulncheck -format json: fails with any vulnerability the code calls
-//	xen-gate revisio LABELS        changed files on stdin: fails if one is sensitive and LABELS lacks seguretat-revisada
+//	xen-gate revisio LABELS [ACTION]  changed files on stdin (NUL or lines): fails if one is sensitive and LABELS lacks seguretat-revisada; ACTION synchronize ignores LABELS
 //	xen-gate deps OLD NEW          two CycloneDX SBOMs: lists the new components (never fails)
 //
 // npm and go honour security/excepcions.json: an exception names the
@@ -13,7 +13,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -34,7 +33,7 @@ func main() {
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer, now time.Time, dir string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-gate: usage: npm FILE | go FILE | revisio LABELS | deps OLD NEW")
+		fmt.Fprintln(stderr, "xen-gate: usage: npm FILE | go FILE | revisio LABELS [ACTION] | deps OLD NEW")
 		return 2
 	}
 	read := func(name string) ([]byte, bool) {
@@ -67,16 +66,21 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, now time.Time
 			return 2
 		}
 		return judge(found, ex, stdout)
-	case args[0] == "revisio" && len(args) == 2:
+	case args[0] == "revisio" && (len(args) == 2 || len(args) == 3):
 		raw, ok := read(dir + "/camins-sensibles.txt")
 		if !ok {
 			return 2
 		}
-		files, err := lines(stdin)
+		files, err := paths(stdin)
 		if err != nil {
+			fmt.Fprintln(stderr, "xen-gate:", err)
 			return 2
 		}
-		return revisio(prefixes(raw), files, strings.Split(args[1], ","), stdout)
+		labels := strings.Split(args[1], ",")
+		if len(args) == 3 && args[2] == "synchronize" {
+			labels = nil // a new commit is not reviewed yet: the label does not count
+		}
+		return revisio(prefixes(raw), files, labels, stdout)
 	case args[0] == "deps" && len(args) == 3:
 		old, ok1 := read(args[1])
 		cur, ok2 := read(args[2])
@@ -101,6 +105,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, now time.Time
 	fmt.Fprintln(stderr, "xen-gate: usage")
 	return 2
 }
+
+// maxInput bounds the list of changed paths on stdin.
+const maxInput = 16 << 20
 
 func readSmall(name string) ([]byte, error) {
 	f, err := os.Open(name)
@@ -266,15 +273,35 @@ func goFindings(raw []byte) ([]finding, error) {
 	return out, nil
 }
 
-func lines(r io.Reader) ([]string, error) {
-	var out []string
-	s := bufio.NewScanner(r)
-	for s.Scan() {
-		if l := strings.TrimSpace(s.Text()); l != "" {
-			out = append(out, l)
-		}
+// paths reads the changed paths: separated by NUL (git diff -z, or the
+// GitHub API through jq) or, without any NUL, one per line. A path quoted by
+// git (core.quotePath) is refused: it would hide its real prefix.
+func paths(r io.Reader) ([]string, error) {
+	raw, err := io.ReadAll(io.LimitReader(r, maxInput+1))
+	if err != nil {
+		return nil, err
 	}
-	return out, s.Err()
+	if len(raw) > maxInput {
+		return nil, errors.New("too many changed paths")
+	}
+	sep := "\n"
+	if strings.Contains(string(raw), "\x00") {
+		sep = "\x00"
+	}
+	var out []string
+	for _, p := range strings.Split(string(raw), sep) {
+		if sep == "\n" {
+			p = strings.TrimSpace(p)
+		}
+		if p == "" {
+			continue
+		}
+		if strings.HasPrefix(p, `"`) {
+			return nil, errors.New("a quoted path: use git diff -z or core.quotePath=false")
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 func prefixes(raw []byte) []string {

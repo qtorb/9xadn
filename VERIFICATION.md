@@ -320,3 +320,5 @@ El detall és a [docs/builder/13_e11_seguretat.md](docs/builder/13_e11_seguretat
 - passed · SHA-256 de `gitleaks` i `syft` comprovats amb els fitxers de sumes de cada versió.
 - not_run · `govulncheck` en local: aquest entorn no arriba a `vuln.go.dev`. Corre al CI.
 - not_run · Els workflows mateixos: corren per primer cop a la PR.
+- passed · `TestRevisio` (BUILDER162): en un `synchronize` l'etiqueta no compta; entrada separada per NUL amb un nom no ASCII i un amb salt de línia; un canvi de nom fora d'un camí sensible demana l'etiqueta pel nom antic; un camí entre cometes de git surt amb el codi 2 (revisió del CTO a la PR 80, punts 2–4).
+- not_run · `revisio-seguretat` amb `pull_request_target`, el `git fetch` de `refs/pull/N/head` amb el token per `GIT_CONFIG_*` i la treta de l'etiqueta en un `synchronize`: només es poden veure en una PR posterior, un cop el workflow sigui a `main`. Aquesta PR 80 no té el check: la revisa el CTO a mà.

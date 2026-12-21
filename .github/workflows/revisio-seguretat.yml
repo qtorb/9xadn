@@ -1,50 +1,73 @@
 # CTO32.5 (doc 21 §5.1): a PR that touches a sensitive path stays red until
 # Albert puts the label seguretat-revisada, after reading the CTO's security
 # review. The review approves nothing: Albert still merges.
+#
+# pull_request_target runs THIS file as it is on the base branch, so a PR
+# cannot change the rule that judges it: not this YAML, not xen-gate, not the
+# list of sensitive paths (CTO review of PR 80, points 1 and 5). It is safe
+# here because the job never checks out, builds or runs anything of the PR:
+# it fetches the PR's objects, diffs their names and runs xen-gate built from
+# the base.
 name: Revisió de seguretat
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
-permissions:
-  contents: read
+permissions: {}
 jobs:
   revisio-seguretat:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version: stable
           cache: false
-      # The gate and the list of sensitive paths come from the BASE, not from
-      # the PR: a PR cannot change the rule that judges it (CTO, 20/12/2026).
-      # Only while the base has no xen-gate yet (the PR that adds it) is the
-      # PR's own copy used, and the summary says so.
       - name: Gate from the base
+        run: go build -o "$RUNNER_TEMP/xen-gate" ./cmd/xen-gate
+      # Only the objects of the PR, never a checkout or a build of them. The
+      # repo is private and the checkout keeps no credentials, so the fetch
+      # gets the read-only token through GIT_CONFIG_* (environment, not argv).
+      - name: Fetch the PR head
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          TOKEN: ${{ github.token }}
         run: |
-          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
-          mkdir -p "$RUNNER_TEMP/bin"
-          if [ -d "$RUNNER_TEMP/base/cmd/xen-gate" ] && [ -f "$RUNNER_TEMP/base/security/camins-sensibles.txt" ]; then
-            (cd "$RUNNER_TEMP/base" && go build -o "$RUNNER_TEMP/bin/xen-gate" ./cmd/xen-gate)
-            echo "GATE_DIR=$RUNNER_TEMP/base" >> "$GITHUB_ENV"
-          else
-            echo "La base encara no té xen-gate: s'usa el de la PR (només la PR que l'afegeix)." | tee -a "$GITHUB_STEP_SUMMARY"
-            go build -o "$RUNNER_TEMP/bin/xen-gate" ./cmd/xen-gate
-            echo "GATE_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          fi
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch --no-tags origin "refs/pull/$PR/head"
+      # Every changed path, both names of a renamed one (--no-renames, point
+      # 3), separated by NUL so that no name is quoted (-z, point 4).
+      # A new commit makes the PR unreviewed again (point 2): on synchronize
+      # the label does not count, and the job below takes it off.
       - name: Sensitive paths and label
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          ACTION: ${{ github.event.action }}
         run: |
-          git diff --name-only "$BASE...$HEAD" > "$RUNNER_TEMP/changed.txt"
-          cd "$GATE_DIR"
-          "$RUNNER_TEMP/bin/xen-gate" revisio "$LABELS" < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          git diff -z --no-renames --name-only "$BASE...$HEAD" > "$RUNNER_TEMP/changed"
+          "$RUNNER_TEMP/xen-gate" revisio "$LABELS" "$ACTION" < "$RUNNER_TEMP/changed" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
+  treu-etiqueta:
+    if: github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'seguretat-revisada')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Take the label off after a new commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api -X DELETE "repos/$REPO/issues/$PR/labels/seguretat-revisada"
+          echo "Hi ha commits nous després de la revisió: cal tornar-la a fer i tornar a posar l'etiqueta." >> "$GITHUB_STEP_SUMMARY"
