@@ -568,3 +568,34 @@ func appendOne(j JournalV2, c explore.Clock, xenID string, make func(projectes.S
 	_, err = j.AppendV2(xenID, version, []projectes.Event{e}, nil)
 	return err
 }
+
+// PausarV2 writes a pausa: no cycle runs until ReprendreV2. Answers and fet
+// are still written: they are the person's, not the cycle's.
+func PausarV2(j JournalV2, c explore.Clock, xenID string) error {
+	return appendOne(j, c, xenID, func(s projectes.State) (projectes.Event, error) {
+		if s.Paused {
+			return projectes.Event{}, ErrPaused
+		}
+		return projectes.Event{Kind: projectes.KindPause}, nil
+	})
+}
+
+// ReprendreV2 writes a represa.
+func ReprendreV2(j JournalV2, c explore.Clock, xenID string) error {
+	return appendOne(j, c, xenID, func(s projectes.State) (projectes.Event, error) {
+		if !s.Paused {
+			return projectes.Event{}, ErrNotPaused
+		}
+		return projectes.Event{Kind: projectes.KindResume}, nil
+	})
+}
+
+// PausadaV2 reports whether the Xen is paused, without reading any source.
+func PausadaV2(j JournalV2, xenID string) (bool, error) {
+	t, store, _, err := j.LoadV2(xenID)
+	if err != nil {
+		return false, err
+	}
+	s, err := projectes.Validate(t, store)
+	return s.Paused, err
+}
