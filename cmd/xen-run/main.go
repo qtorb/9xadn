@@ -19,6 +19,9 @@
 //	xen-run exporta --xen ID --out FILE   (passphrase on stdin; E17)
 //	xen-run importa --in FILE             (passphrase on stdin; E17)
 //	xen-run show    --xen ID [--experiencia]
+//
+//	xen-run crea  --graph projectes --font github:OWNER/REPO [--font …]   (E14a)
+//	xen-run cycle --xen ID --day N --gravacio FILE                         (E14a)
 //	xen-run experiencia restaura --xen ID --day N --cicle N
 //	xen-run experiencia activa   --xen ID --day N
 //
@@ -86,6 +89,9 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	if cmd == "exporta" || cmd == "importa" {
 		return portable(cmd, args[1:], stdout, stderr, env)
 	}
+	if isProjectes(cmd, args[1:]) {
+		return projectesCmd(ctx, cmd, args[1:], stdout, stderr, env)
+	}
 	if cmd == "experiencia" {
 		if len(args) < 2 || (args[1] != "restaura" && args[1] != "activa") {
 			fmt.Fprintln(stderr, "xen-run: usage (experiencia restaura | experiencia activa)")
@@ -135,6 +141,18 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	}
 	defer j.Close()
 	clock := fixed.Clock(*day)
+
+	if v, err := j.VersionOf(*xenID); *xenID != "" && err == nil && v == 2 {
+		switch cmd {
+		case "tick":
+			return tickV2(ctx, stdout, stderr, j, *xenID, env)
+		case "verify":
+			return verifyV2(stdout, stderr, j, *xenID)
+		case "show":
+			return showV2(stdout, stderr, j, *xenID)
+		}
+		return code(stderr, "journal_v2", "this Xen reads projects: crea --graph, cycle --gravacio, tick, verify, show, exporta")
+	}
 
 	switch cmd {
 	case "crea":
@@ -300,6 +318,8 @@ func fail(stderr io.Writer, err error) int {
 		return code(stderr, "unsafe_entry", "")
 	case errors.Is(err, files.ErrDamaged):
 		return code(stderr, "damaged", "")
+	case errors.Is(err, files.ErrV2):
+		return code(stderr, "journal_v2", "")
 	}
 	return code(stderr, "refused", "")
 }

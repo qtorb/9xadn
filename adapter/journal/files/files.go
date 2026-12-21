@@ -26,6 +26,7 @@ import (
 	"sync"
 
 	"github.com/qtorb/9xadn/explore"
+	"github.com/qtorb/9xadn/projectes"
 )
 
 const (
@@ -413,6 +414,9 @@ func (j *Journal) Load(xenID string) (explore.Trajectory, explore.Store, string,
 	}
 	if err != nil {
 		return explore.Trajectory{}, nil, "", err
+	}
+	if projectes.PeekVersion(raw) == projectes.VersionV2 {
+		return explore.Trajectory{}, nil, "", ErrV2
 	}
 	t, _, err := explore.Parse(raw, nil)
 	if err != nil {
