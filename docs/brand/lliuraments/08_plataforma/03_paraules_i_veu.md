@@ -1,5 +1,7 @@
 # 9xADN · Lliurament 08 · 03 · Paraules i veu
 
+> **Actualització 21/12/2026 (CTO67):** «diari» passa a «registre» (es: registro, en: log). Afegit a les taules de sota.
+
 20/12/2026 · Claude (marca, UX i UI) · Estat: **aprovat per l’Albert el 20/12/2026** («Aprovo MARCA25–MARCA32 tal com són a la PR 75»).
 
 ## MARCA27 · Llista de paraules
@@ -23,6 +25,7 @@ Parteix del lliurament 04 (ADN, evolució, consciència, intel·ligent, autònom
 | vida sintètica, vida autònoma (com a nom) | **Proposta meva** | Substituïdes per «vida artificial personal» (MARCA16, MARCA25) |
 | sortejar (en públic) | **Proposta meva** | Fa pensar en un joc. Per dins es pot dir |
 | desbloquejar, nivell, ratxa | **Proposta meva** | D02. Els graus d’autonomia es **concedeixen**, no es desbloquegen |
+| diari (el que escriu el Xen) | CTO67 (21/12/2026) | Es diu **registre** (es: registro, en: log). L’adjectiu «diari» (cicle diari, còpia diària) es queda |
 
 ### Amb regla: només així
 
@@ -43,6 +46,7 @@ Parteix del lliurament 04 (ADN, evolució, consciència, intel·ligent, autònom
 |---|---|
 | Xen | La vida artificial de cada persona. «El teu Xen» |
 | hàbitat | Els projectes on viu el Xen, en només lectura |
+| registre (es: registro, en: log) | El que el Xen escriu cicle a cicle i que es pot reproduir (CTO67). Si pot confondre’s: «registre del Xen». El «registre de decisions» sempre amb el nom sencer |
 | agenda | El que el Xen ha decidit mirar avui, i per què |
 | criteri | Com decideix. Té un punt de partida (criteri inicial) i canvia amb el que viu |
 | troballa | El que porta, amb font, camí i com reproduir-la |

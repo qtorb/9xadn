@@ -16,7 +16,7 @@ Els agents d’avui viuen dins del model o de la plataforma i moren cada vegada 
 
 Tota la plataforma surt d’aquí: el pilar Lliure n’és la prova diària (funciona sense model), el pilar Teu n’és la prova de fons (el fitxer i la migració) i el 9 que sempre torna (MARCA8) n’és el signe.
 
-**Què és real avui:** la vida fora del model és real al nucli (D11: motor determinista sense IA, diari reproduïble). El fitxer teu (`.9x` v2) i la migració verificada encara no existeixen (CTO4). «Sobreviu als models» es pot demostrar avui amb el nucli sense model; «te l’emportes» encara no.
+**Què és real avui:** la vida fora del model és real al nucli (D11: motor determinista sense IA, registre reproduïble). El fitxer teu (`.9x` v2) i la migració verificada encara no existeixen (CTO4). «Sobreviu als models» es pot demostrar avui amb el nucli sense model; «te l’emportes» encara no.
 
 ## Què canvia
 
