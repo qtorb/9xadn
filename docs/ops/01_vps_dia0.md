@@ -648,3 +648,33 @@ Get-Content "$env:USERPROFILE\9xadn-copies\copia.log" -Tail 1
    sudo rm /etc/systemd/system/xen-export.service.d/validacio.conf /etc/xen-run/frase-copia /var/lib/xen-export/xen-latest.9x
    sudo systemctl daemon-reload
    ```
+
+---
+
+## 13. Registre: Xen #1 posat en marxa (21/12/2026)
+
+Fet per Claude des del portàtil d'Albert. Encara **no** s'ha fet el sorteig ni la còpia `.9x` de la secció 12: s'han de fer abans del 30/12.
+
+- **Binari:** `xen-run` de `main` 13d1df8 (codi igual que 4f3e6e3), `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath ./cmd/xen-run`, SHA-256 `d88123e6a4c476bd805a752eba0fea54c67d3a57b60a7fef84df090583a747da`. Instal·lat amb `deploy/install.sh`. No hi havia cap etiqueta revisada.
+- **Token:** credencial `github-token` (el nom que llegeix `xen-run`, no `github` com deia la guia del token), xifrada amb la clau de la màquina perquè el VPS no té TPM: `systemd-creds encrypt --with-key=host --name=github-token … /etc/credstore.encrypted/github-token` (0400). El fitxer de pas s'ha esborrat amb `shred`. El token no s'ha mostrat enlloc.
+- **Servei v2:** el `deploy/xen.service` de `main` encara crida `tick` a la manera v1. S'hi ha afegit `/etc/systemd/system/xen.service.d/v2.conf`:
+
+  ```ini
+  [Service]
+  LoadCredentialEncrypted=github-token:/etc/credstore.encrypted/github-token
+  ExecStart=
+  ExecStart=/usr/local/bin/xen-run tick --data ${XEN_DATA} --xen ${XEN_ID} --permet github:qtorb/9xadn --permet github:qtorb/rosmarops-web --mode agenda
+  ```
+
+  `--mode agenda` només fins al 30/12. Per a la validació, canvia'l per `--sorteig /var/lib/xen-sorteig/sorteig.json` (12.2): amb `--mode` dins dels 14 dies, `tick` falla si no coincideix amb el sorteig. `systemd-analyze security xen.service`: 1,1.
+- **Xen #1:** `crea --graph projectes --font github:qtorb/9xadn --font github:qtorb/rosmarops-web`. `XEN_ID=5534215c-cca2-4d11-9972-5c9ceaa94595`. Primer cicle amb el servei, 21/12 09:49 UTC: 13 peticions, 0 fallides, 0 propostes, sense avís `sense_token`. `verify`: 1 cicle, 10 esdeveniments, 110 nodes. `xen.timer` actiu (04:00 UTC). Sense `HTTPS_PROXY`: el VPS arriba a `api.github.com` directament.
+- **Carpeta del sorteig:** `/var/lib/xen-sorteig` ja creada (0700, `xen`).
+- **sudo sense contrasenya, només per al Xen** (decisió d'Albert, 21/12): `/etc/sudoers.d/xen-ordres`:
+
+  ```text
+  albert ALL=(xen) NOPASSWD: /usr/local/bin/xen-run
+  albert ALL=(root) NOPASSWD: /usr/bin/systemctl start xen.service, /usr/bin/systemctl start xen-export.service, /usr/bin/journalctl --no-pager -u xen.service -n 100
+  ```
+
+  Per tant, `sudo -u xen xen-run …` (sorteig, `verify`, `show`, `resposta`, `fet`) ja no demana contrasenya. Qualsevol altra ordre de root sí, i la contrasenya de `sudo` d'`albert` **no es coneix** (la desada no funciona i el restabliment per KVM no va sortir). Per a la 12.3 o la migració caldrà restablir-la abans.
+- **KVM d'OVH, per a la propera vegada:** la consola perd la tecla Maj en els símbols (`"`→`'`, `(`→`9`, `>`→`.`, `:`→`;`), però les majúscules funcionen. Per escriure un fitxer sense símbols amb Maj: `sed -n 's,xen-vps,TEXT,w FITXER' /etc/hostname`, amb `\d040` = `(`, `\d041` = `)`, `\d058` = `:`. Per entrar al GRUB: «Send CtrlAltDel» i, de seguida, Esc moltes vegades; arrencar l'entrada editada amb F10.
