@@ -7,6 +7,7 @@
 | [comparacio.md](comparacio.md) | La comparació, autocontinguda (es pot enganxar sencera a un altre model) |
 | [prompt-triangulacio.md](prompt-triangulacio.md) | Prompt llest per demanar a un altre model que la critiqui |
 | [triangulacio/](triangulacio/README.md) | On es desen les respostes dels altres models i com s'integren |
+| [../xen/que-fa-un-xen.md](../xen/que-fa-un-xen.md) | Document germà: què fa que un Xen sigui un Xen (identitat, criteri, mort, proves) |
 
 ## Com es manté
 
