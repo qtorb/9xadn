@@ -454,3 +454,64 @@ Encàrrec R1 del CTO (doc 27 §5). Canvien les paraules, no el format. Decisió 
 - passed · Format intacte: cap fitxer de `testdata` canvia; els vectors CTO13 i v2 i els hashos de regles passen igual. `importa` d'una `.9x` feta abans del canvi (`adapter/ninex/testdata/v1.9x`) funciona, i `verify` del Xen importat passa (`TestMigrate`, `TestPortableRefusals`).
 - passed · Els textos del Lab (`lab/graph`) no entren en cap hash, vector ni fitxer de referència (els hashos del Lab són dels fitxers d'entrada), i per això canvien.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+
+## v0.1 · E18 · comptes (`identitat/` i `xen-id`) · Linux x86_64, Go 1.26.12 · compte i dades sintètics
+
+El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md) (BUILDER205–218 i 227, pendents d'Albert).
+
+- passed · TOTP: els vectors SHA-1 de l'RFC 6238 (8 xifres i les 6 darreres); s'accepta ±1 pas; es refusen ±2 passos, un codi ja fet servir, un d'anterior al darrer, lletres, longitud equivocada i xifres no ASCII (`TestRFC6238`, `TestComprovaTOTP`).
+- passed · Alta: un sol compte; es refusen una contrasenya curta, una de comuna, una de massa llarga i una adreça mal formada; 10 codis de 16 caràcters en grups de quatre (`TestAlta`, `TestAltaVerifica` amb SQLite i l'Argon2id real; la contrasenya no és a la base de dades).
+- passed · Entrada (`TestEntrada`):
+  - Una adreça sense compte i una contrasenya errònia donen el mateix error.
+  - Un TOTP no serveix dues vegades; un codi de recuperació serveix una vegada i envia `avis_codi`.
+  - Amb 5 codis erronis, cal tornar a la contrasenya; el pas intermedi caduca als 5 minuts.
+  - En sortir, la sessió es tanca.
+- passed · Espera d'1, 2, 4, 8, 16, 32 i 60 s; a la desena errada en una hora, bloqueig de 15 minuts i `avis_bloqueig`; després es pot tornar a entrar; les errades de fa més d'una hora no compten (`TestEspera`).
+- passed · Segon factor en bucle amb la contrasenya (BUILDER227, revisió del CTO a la PR 106; `TestSegonFactorEnBucle`):
+  - «contrasenya → codis» repetit i l'enllaç de restabliment sumen al mateix comptador del compte;
+  - al desè codi erroni en una hora: bloqueig de 15 minuts i `avis_segon_factor`;
+  - durant el bloqueig no serveixen ni la contrasenya, ni el repte d'abans, ni l'enllaç d'abans, ni tan sols amb el codi bo;
+  - després, una entrada completa esborra el comptador.
+  
+  Comprovat amb mutació: si les fallades no es compten per compte, la prova falla.
+- passed · Sessió: caduca als 14 dies sense ús i als 30 dies encara que s'usi (`TestSessioCaduca`).
+- passed · Canvis (`TestCanvis`):
+  - La contrasenya nova tanca totes les sessions i envia un avís; la vella ja no serveix.
+  - Els codis nous anul·len els vells.
+  - El TOTP nou només val després d'un codi seu.
+- passed · Restabliment (`TestRestabliment`):
+  - Una adreça sense compte no rep cap correu i la resposta és la mateixa.
+  - Com a màxim 3 per hora; un enllaç anterior no serveix.
+  - L'enllaç sol no basta; serveix una vegada i caduca als 30 minuts; 5 intents erronis l'anul·len.
+  - Un codi de recuperació serveix de segon factor.
+  - Tanca les sessions.
+- passed · Recuperació diferida (`TestRecuperacio*`, `TestFreGlobal`):
+  - Avisos els dies 0, 1, 3, 5, 6 i 7.
+  - Camí sencer: l'enllaç final serveix una sola vegada i el TOTP vell no completa la recuperació; al final hi ha contrasenya, TOTP i codis nous, i les sessions velles es tanquen.
+  - Cap enllaç enviat abans del dia 7 no la confirma.
+  - S'atura per correu, en entrar i des d'una sessió.
+  - Com a màxim 3 en 30 dies, i després 30 dies de bloqueig.
+  - Una adreça sense compte, o una recuperació ja en curs, no envia res; desactivada, no fa res.
+  - Amb el fre: 14 dies i alerta.
+  - Caduca 7 dies després de l'espera.
+- passed · Registre de seguretat: la cadena és sencera; es detecten una entrada canviada i una d'esborrada; no conté l'adreça, cap contrasenya, cap codi ni cap testimoni (`TestRegistre`); `xen-id verifica` (`TestAltaVerifica`).
+- passed · Adaptadors:
+  - SQLite: 0600, WAL, versió, alta repetida, registre, tornar a obrir.
+  - Caixa: nonce aleatori; refusa un AD, un segell, una clau o una mida equivocats, i un fitxer de clau que puguin llegir altres.
+  - Argon2id: paràmetres; com a màxim 4 alhora amb 40 peticions simultànies.
+  - Llista de 10.000 contrasenyes comunes.
+  - SMTP: totes les plantilles; testimonis només al fragment; refusa adreces amb salts de línia o comes.
+- passed · HTTP (`cmd/xen-id`):
+  - Les cinc capçaleres a totes les respostes, també a 404, a 405 i als errors.
+  - `Origin` absent, d'un altre lloc o amb barra: 403. Un formulari: 415. Un camp desconegut, dos objectes o un cos que no és JSON: 400. Més de 64 KB: 413.
+  - CORS només per a l'origen exacte.
+  - Galeta `__Host-` amb `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` i 30 dies.
+  - El restabliment respon igual amb compte o sense.
+  - Límit de 30 per IP i minut, que es reinicia; `X-Forwarded-For` només des de loopback.
+  - Rutes enumerades: cap no allibera ni escurça una recuperació.
+  - Es refusa escoltar fora de loopback i un origen sense `https`.
+- passed · Fuzz de les peticions a totes les rutes POST: 60 s en local, sense pànics ni respostes 500.
+- passed · `arch_test`: `identitat` és domini pur; la xarxa només la importen `cmd/xen-id` i `adapter/correu/smtp`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm, `GOOS=js GOARCH=wasm go vet ./...` (el servidor i SQLite no es compilen per a wasm, BUILDER218) i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · `govulncheck` en local (la xarxa d'aquesta màquina no arriba a vuln.go.dev). El passa el gate `seguretat` del CI.
+- not_run · Enviament real per SMTP, `xen-id serveix` darrere de Caddy al VPS, la unitat de `systemd` i la prova de càrrega curta del doc 21 (C4). Són de l'E21b.
