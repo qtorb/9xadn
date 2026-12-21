@@ -118,7 +118,7 @@ func failPortable(stderr io.Writer, err error) int {
 	case errors.Is(err, files.ErrBlock):
 		return code(stderr, "unknown_block", "the copy has blocks this program does not know: nothing was imported")
 	case errors.Is(err, files.ErrNotEmpty):
-		return code(stderr, "busy", "a staging folder (.neix) is in the data folder: another crea or importa is running or crashed")
+		return code(stderr, "busy", "a staging folder (.crea) is in the data folder: another crea or importa is running or crashed")
 	}
 	return fail(stderr, err)
 }

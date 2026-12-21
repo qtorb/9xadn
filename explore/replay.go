@@ -33,7 +33,7 @@ func nothingReasons() []string {
 
 // Births of a Xen, recorded in the header (CTO39).
 const (
-	BirthLab  = "laboratori" // born with xen-run neix: DNA drawn at random by the program
+	BirthLab  = "laboratori" // made with xen-run crea (CTO39, CTO64): DNA drawn at random by the program
 	BirthLife = "life"       // born from an external Life v1 (xen-run new)
 )
 

@@ -453,13 +453,13 @@ Són les portes que se salten tot l'anterior (doc 21: F7, A7, A8).
 3. Instal·lar-ho amb `sudo sh deploy/install.sh ./xen-run <SHA-256>`. Si el SHA-256 no coincideix, no instal·la res. Fa servir `XEN_DATA` d'`/etc/xen-run/xen-run.env`, posa `ReadWritePaths` igual i **no** activa el temporitzador.
 4. Comprovar que `systemd-analyze security xen.service` dona ≤ 2,0 (`install.sh` ja ho ensenya).
 5. El `User-Agent` (https://qtorb.com) i la llista blanca de hosts els porta el programa (B4): no cal tocar res.
-6. Fer néixer el Xen (CTO39). L'ADN es sorteja sol, no es tria i no es torna a sortejar. Posa-hi el nom que vulguis:
+6. Crear el Xen (CTO39, CTO64). L'ADN surt a l'atzar, no es tria i no es torna a sortejar. Posa-hi el nom que vulguis:
 
    ```bash
-   sudo -u xen xen-run neix --data /var/lib/xen --name "NOM" --rules v2
+   sudo -u xen xen-run crea --data /var/lib/xen --name "NOM" --rules v2
    ```
 
-   Escriu l'identificador del Xen i l'ADN que li ha tocat. Si respon `exists` i a `/var/lib/xen` no hi ha cap Xen, vol dir que un `neix` anterior es va tallar abans d'acabar, i l'ADN no es va arribar a ensenyar. En aquest cas, esborra la carpeta `/var/lib/xen/.neix` (`sudo rm -r /var/lib/xen/.neix`) i torna-ho a fer. El `life.json` queda a `/var/lib/xen/<identificador>/` i viatja amb la còpia diària; el primer dia, desa'n també una còpia a part (per exemple, al gestor de contrasenyes). Afegeix `XEN_ID=<identificador>` a `/etc/xen-run/xen-run.env` (`sudo nano /etc/xen-run/xen-run.env`) i ancora la teva curiositat:
+   Escriu l'identificador del Xen i l'ADN que li ha tocat. Si respon `exists` i a `/var/lib/xen` no hi ha cap Xen, vol dir que un `crea` anterior es va tallar abans d'acabar, i l'ADN no es va arribar a ensenyar. En aquest cas, esborra la carpeta `/var/lib/xen/.crea` (`sudo rm -r /var/lib/xen/.crea`) i torna-ho a fer. El `life.json` queda a `/var/lib/xen/<identificador>/` i viatja amb la còpia diària; el primer dia, desa'n també una còpia a part (per exemple, al gestor de contrasenyes). Afegeix `XEN_ID=<identificador>` a `/etc/xen-run/xen-run.env` (`sudo nano /etc/xen-run/xen-run.env`) i ancora la teva curiositat:
 
    ```bash
    sudo -u xen xen-run anchor --data /var/lib/xen --xen <identificador> --qid Q… --text "…"
