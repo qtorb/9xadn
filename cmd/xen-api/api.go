@@ -1,0 +1,403 @@
+//go:build !js
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	maxBody    = 4 << 10 // a request of the app
+	maxMotor   = 1 << 20 // an answer of the motor
+	galeta     = "__Host-xen-sessio"
+	perMinut   = 120 // requests per IP and minute
+	ipsMax     = 10000
+	motorTemps = 10 * time.Second
+	idTemps    = 5 * time.Second
+)
+
+// sessions checks a session cookie with xen-id.
+type sessions interface {
+	Valid(ctx context.Context, cookie, ip string) (bool, error)
+}
+
+// motor sends one order to xen-motor and returns its raw answer.
+type motor interface {
+	Send(ctx context.Context, order any) (motorAnswer, error)
+}
+
+type motorAnswer struct {
+	OK    bool            `json:"ok"`
+	Error string          `json:"error,omitempty"`
+	View  json.RawMessage `json:"vista,omitempty"`
+}
+
+type api struct {
+	origen string
+	id     sessions
+	m      motor
+	log    *log.Logger
+	ara    func() time.Time
+	mu     sync.Mutex
+	ips    map[string]*comptador
+}
+
+type comptador struct {
+	inici time.Time
+	n     int
+}
+
+func newAPI(origen string, id sessions, m motor, lg *log.Logger) *api {
+	return &api{origen: origen, id: id, m: m, log: lg, ara: time.Now, ips: map[string]*comptador{}}
+}
+
+// ruta is one route. The list is closed (TestRutes): one per order of the
+// motor that the app needs, and no other (BUILDER234).
+type ruta struct {
+	metode, cami string
+	f            func(a *api, r *http.Request) (any, error)
+}
+
+var rutes = []ruta{
+	{"GET", "/api/xen/avui", (*api).avui},
+	{"POST", "/api/xen/resposta", (*api).resposta},
+	{"POST", "/api/xen/fet", (*api).fet},
+	{"POST", "/api/xen/represa", (*api).represa},
+}
+
+func (a *api) Handler() http.Handler {
+	m := http.NewServeMux()
+	for _, rt := range rutes {
+		m.HandleFunc(rt.cami, func(w http.ResponseWriter, r *http.Request) { a.serveix(w, r, rt) })
+	}
+	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		capcaleres(w)
+		escriu(w, http.StatusNotFound, map[string]string{"error": "no_trobat"})
+	})
+	return m
+}
+
+func capcaleres(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Cross-Origin-Resource-Policy", "same-site")
+	h.Set("Cache-Control", "no-store")
+}
+
+func escriu(w http.ResponseWriter, codi int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(codi)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// ipDe is the client's address: the last X-Forwarded-For entry when the
+// request comes from Caddy on loopback, else the peer address (as xen-id).
+func ipDe(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
+			parts := strings.Split(xff[len(xff)-1], ",")
+			if c := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); c != nil {
+				return c.String()
+			}
+		}
+	}
+	return host
+}
+
+func (a *api) limit(ip string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	ara := a.ara()
+	c := a.ips[ip]
+	if c == nil || ara.Sub(c.inici) >= time.Minute {
+		if c == nil && len(a.ips) >= ipsMax {
+			for k, v := range a.ips {
+				if ara.Sub(v.inici) >= time.Minute {
+					delete(a.ips, k)
+				}
+			}
+			if len(a.ips) >= ipsMax {
+				return true
+			}
+		}
+		c = &comptador{inici: ara}
+		a.ips[ip] = c
+	}
+	c.n++
+	return c.n > perMinut
+}
+
+// errHTTP is an answer with a status and a short code.
+type errHTTP struct {
+	status int
+	code   string
+}
+
+func (e errHTTP) Error() string { return e.code }
+
+func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
+	capcaleres(w)
+	origen := r.Header.Get("Origin")
+	if r.Method != rt.metode {
+		w.Header().Set("Allow", rt.metode)
+		escriu(w, http.StatusMethodNotAllowed, map[string]string{"error": "metode"})
+		return
+	}
+	ip := ipDe(r)
+	if a.limit(ip) {
+		w.Header().Set("Retry-After", "60")
+		escriu(w, http.StatusTooManyRequests, map[string]string{"error": "massa_peticions"})
+		return
+	}
+	// The app and the API share their origin behind Caddy: no CORS. A POST
+	// must still carry the exact origin, on top of SameSite=Strict.
+	if rt.metode == http.MethodPost {
+		if origen != a.origen {
+			escriu(w, http.StatusForbidden, map[string]string{"error": "origen"})
+			return
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" && !strings.HasPrefix(ct, "application/json;") {
+			escriu(w, http.StatusUnsupportedMediaType, map[string]string{"error": "tipus"})
+			return
+		}
+	} else if origen != "" && origen != a.origen {
+		escriu(w, http.StatusForbidden, map[string]string{"error": "origen"})
+		return
+	}
+	c, err := r.Cookie(galeta)
+	if err != nil || c.Value == "" {
+		escriu(w, http.StatusUnauthorized, map[string]string{"error": "sessio"})
+		return
+	}
+	ok, err := a.id.Valid(r.Context(), c.Value, ip)
+	if err != nil {
+		a.log.Printf("xen-id: %v", err)
+		escriu(w, http.StatusBadGateway, map[string]string{"error": "comptes"})
+		return
+	}
+	if !ok {
+		escriu(w, http.StatusUnauthorized, map[string]string{"error": "sessio"})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+	v, err := rt.f(a, r)
+	var e errHTTP
+	switch {
+	case err == nil:
+		escriu(w, http.StatusOK, v)
+	case errors.As(err, &e):
+		if e.status == http.StatusServiceUnavailable {
+			w.Header().Set("Retry-After", "5")
+		}
+		escriu(w, e.status, map[string]string{"error": e.code})
+	default:
+		a.log.Printf("motor: %v", err)
+		escriu(w, http.StatusBadGateway, map[string]string{"error": "motor"})
+	}
+}
+
+var errFormat = errHTTP{http.StatusBadRequest, "format"}
+
+// llegeix decodes one JSON object with exactly the fields of v.
+func llegeix(r *http.Request, v any) error {
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		return errFormat
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(v) != nil || dec.More() {
+		return errFormat
+	}
+	return nil
+}
+
+// ordre sends an order and maps the motor's code to an answer.
+func (a *api) ordre(r *http.Request, order any) (motorAnswer, error) {
+	ctx, cancel := context.WithTimeout(r.Context(), motorTemps)
+	defer cancel()
+	ans, err := a.m.Send(ctx, order)
+	if err != nil {
+		return motorAnswer{}, err
+	}
+	switch ans.Error {
+	case "":
+		if !ans.OK {
+			return motorAnswer{}, errors.New("motor: not ok and no code")
+		}
+		return ans, nil
+	case "busy":
+		return motorAnswer{}, errHTTP{http.StatusServiceUnavailable, "ocupat"}
+	case "no_proposal", "not_paused":
+		return motorAnswer{}, errHTTP{http.StatusConflict, ans.Error}
+	case "bad_answer", "bad_request":
+		return motorAnswer{}, errFormat
+	}
+	return motorAnswer{}, errors.New("motor: " + ans.Error)
+}
+
+// avui is the view of a day: ?dia=N, or today. The view passes through as
+// the motor wrote it; the API does not read it.
+func (a *api) avui(r *http.Request) (any, error) {
+	q := r.URL.Query()
+	day := 0
+	for k, v := range q {
+		if k != "dia" || len(v) != 1 {
+			return nil, errFormat
+		}
+		n, err := strconv.Atoi(v[0])
+		if err != nil || n < 1 || n > 1_000_000 || strconv.Itoa(n) != v[0] {
+			return nil, errFormat
+		}
+		day = n
+	}
+	ans, err := a.ordre(r, struct {
+		Order string `json:"ordre"`
+		Day   int    `json:"dia,omitempty"`
+	}{"vista", day})
+	if err != nil {
+		return nil, err
+	}
+	if len(ans.View) == 0 {
+		return nil, errors.New("motor: no view")
+	}
+	return ans.View, nil
+}
+
+func (a *api) resposta(r *http.Request) (any, error) {
+	var in struct {
+		Proposal int    `json:"proposta"`
+		Answer   string `json:"resposta"`
+	}
+	if err := llegeix(r, &in); err != nil {
+		return nil, err
+	}
+	if in.Proposal < 1 || (in.Answer != "si" && in.Answer != "no_ara" && in.Answer != "soroll") {
+		return nil, errFormat
+	}
+	if _, err := a.ordre(r, struct {
+		Order    string `json:"ordre"`
+		Proposal int    `json:"proposta"`
+		Answer   string `json:"resposta"`
+	}{"resposta", in.Proposal, in.Answer}); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+func (a *api) fet(r *http.Request) (any, error) {
+	var in struct {
+		Proposal int `json:"proposta"`
+	}
+	if err := llegeix(r, &in); err != nil {
+		return nil, err
+	}
+	if in.Proposal < 1 {
+		return nil, errFormat
+	}
+	if _, err := a.ordre(r, struct {
+		Order    string `json:"ordre"`
+		Proposal int    `json:"proposta"`
+	}{"fet", in.Proposal}); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+func (a *api) represa(r *http.Request) (any, error) {
+	var in struct{}
+	if err := llegeix(r, &in); err != nil {
+		return nil, err
+	}
+	if _, err := a.ordre(r, struct {
+		Order string `json:"ordre"`
+	}{"represa"}); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+// motorClient talks to xen-motor: one connection per order.
+type motorClient struct{ path string }
+
+func (m motorClient) Send(ctx context.Context, order any) (motorAnswer, error) {
+	var d net.Dialer
+	c, err := d.DialContext(ctx, "unix", m.path)
+	if err != nil {
+		return motorAnswer{}, err
+	}
+	defer c.Close()
+	if dl, ok := ctx.Deadline(); ok {
+		_ = c.SetDeadline(dl)
+	}
+	if err := json.NewEncoder(c).Encode(order); err != nil {
+		return motorAnswer{}, err
+	}
+	if uc, ok := c.(*net.UnixConn); ok {
+		_ = uc.CloseWrite()
+	}
+	raw, err := io.ReadAll(io.LimitReader(c, maxMotor+1))
+	if err != nil || len(raw) > maxMotor {
+		return motorAnswer{}, errors.New("motor: answer unreadable or too big")
+	}
+	var ans motorAnswer
+	if err := json.Unmarshal(raw, &ans); err != nil {
+		return motorAnswer{}, err
+	}
+	return ans, nil
+}
+
+// idClient asks xen-id whether a session is live: GET /api/estat with the
+// cookie. No proxy, no redirects, a short deadline; only the status is read.
+type idClient struct {
+	base string
+	c    *http.Client
+}
+
+func newIDClient(base string) idClient {
+	return idClient{base: base, c: &http.Client{
+		Timeout:       idTemps,
+		Transport:     &http.Transport{Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: time.Minute},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
+}
+
+func (c idClient) Valid(ctx context.Context, cookie, ip string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/estat", nil)
+	if err != nil {
+		return false, err
+	}
+	req.AddCookie(&http.Cookie{Name: galeta, Value: cookie})
+	// xen-id counts its limits by the client's IP, as Caddy gives it.
+	req.Header.Set("X-Forwarded-For", ip)
+	resp, err := c.c.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	switch resp.StatusCode {
+	case http.StatusOK:
+		return true, nil
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+		return false, nil
+	}
+	return false, errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+}

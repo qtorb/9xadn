@@ -569,3 +569,24 @@ El detall és a [docs/builder/23_e15_motor.md](docs/builder/23_e15_motor.md) (BU
 - passed · `arch_test.go`: `cmd/xen-motor` no arriba a la xarxa per cap paquet i no importa `net/…`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · El motor desplegat al VPS amb el seu usuari i el grup del socket: és l'E21.
+
+## v0.1 · E19 · `xen-api` (porta de l'app al Xen) · Linux x86_64, Go 1.26.12 · sessions i motor sintètics
+
+El detall és a [docs/builder/24_e19_api.md](docs/builder/24_e19_api.md) (BUILDER233–239, per aprovar).
+
+- passed · La vista passa tal com la dona el motor; `?dia=N` envia el dia, i una consulta mal feta (`0`, `01`, `x`, dos dies, un altre paràmetre) dona 400 sense arribar al motor (`TestAvuiPassesTheViewThrough`, `TestAvuiRejectsBadQueries`).
+- passed · `resposta` (`si`, `no_ara`, `soroll`), `fet` i `represa` envien exactament l'ordre del motor (`TestOrders`); un cos incorrecte, amb camps de més, amb dos objectes o de més de 4 KB dona 400 sense arribar al motor (`TestBadBodies`).
+- passed · Sessió (`TestSession`, `TestClientIPGoesToXenID`):
+  - sense galeta o amb una sessió que `xen-id` no reconeix, 401 i cap ordre;
+  - si `xen-id` falla o redirigeix, 502 i cap ordre;
+  - a `xen-id` hi arriba la galeta i la IP del client (l'última de l'`X-Forwarded-For` només si ve de loopback);
+  - la galeta no surt mai al registre (log).
+- passed · Origen i tipus: un POST sense l'origen exacte dona 403; un POST que no és JSON, 415; un GET d'un altre origen, 403. Mètodes i rutes que no toquen donen 405 o 404, i la llista de rutes és tancada (`TestOriginAndType`, `TestMethodsAndRoutes`, `TestRutes`).
+- passed · Capçaleres de seguretat a totes les respostes, sense CORS (`TestHeaders`).
+- passed · Codis del motor: `busy` → 503 amb `Retry-After`; `no_proposal` i `not_paused` → 409; `bad_answer` i `bad_request` → 400; la resta, una resposta il·legible o de més d'1 MB, o un motor absent → 502 (`TestMotorCodes`, `TestMotorAbsent`).
+- passed · Límit de 120 peticions per minut i IP; la petició limitada no arriba a `xen-id`, i el minut següent es torna a comptar (`TestRateLimit`).
+- passed · Arguments: l'escolta i `xen-id` només en loopback, l'origen només `https://host` (`TestFlags`).
+- passed · `arch_test.go`: `cmd/xen-api` no importa cap paquet del projecte. Mutació comprovada: si s'hi afegeix la importació de `vista`, la prova falla.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · `xen-api` desplegat al VPS darrere de Caddy amb `xen-id` i `xen-motor`: és l'E21.
+- not_run · Les pantalles de l'app: segona part de l'E19.
