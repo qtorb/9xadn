@@ -444,3 +444,23 @@ El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_so
 - passed · Guions del runbook §12.3 (`xen-export`, `xen-copia-envia`): `sh -n`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Runbook §12 en un VPS real: el sorteig, `tick` amb `--sorteig`, la còpia `.9x` amb `runuser` i la revelació. Es farà amb Albert abans del 30/12.
+
+## v0.1 · E15 · vista per a l'app · Linux x86_64, Go 1.26.12 · registres i Xens sintètics
+
+El detall és a [docs/builder/22_e15_vista.md](docs/builder/22_e15_vista.md) (BUILDER219–226, pendents d'Albert).
+
+- passed · A cegues, un cicle `agenda` i un de `llista` amb les mateixes propostes donen la mateixa vista, byte a byte. Cap de les dues diu «agenda», «llista», «peticions», `mirats`, `llegit`, `mirat`, `mode` ni el repo de la fallida (`TestBlindSameForBothModes`). Fora del sorteig, les dues vistes són diferents i diuen el mode i les peticions. Comprovat amb mutació: si la vista no s'atura a cegues, o si diu el repo de la fallida, la prova falla.
+- passed · Troballes (`TestFindings`): títols, prova i enllaços dels detectors `ci_vermell`, `alerta_dependencia` i `issue_fitxer_canviat`. El títol del node (amb `<script>`) no surt enlloc. La URL de l'issue va a `github.com/…/issues/new` i, descodificada amb `net/url`, té el títol, el cos i, com a última línia, `xen-proposta: <marca>`. L'encàrrec no porta URL.
+- passed · Respostes i accions: el dia 1 només mostra el que s'havia respost al final d'aquell dia. Un dia sense cicle dona `sense_cicle`; un cicle sense propostes dona `res` (`TestFindings`).
+- passed · Pausa i represa (`TestPause`).
+- passed · `Build` no canvia el registre ni el magatzem (`TestReadOnly`).
+- passed · `xen-run vista` sobre el vector v2 (`TestVista`):
+  - amb `--sorteig`, dins dels 14 dies: troballes, sense mode, peticions, lectures ni agenda, i amb `amagada.fins`; el JSON no té claus desconegudes;
+  - l'últim dia del sorteig continua a cegues; l'endemà, o sense `--sorteig`, ho diu tot;
+  - una resposta es veu a la vista;
+  - `vista` no canvia cap fitxer del registre;
+  - un sorteig canviat dona `sorteig_no_coincideix`, i `--day -1` és un error d'ús.
+- passed · `arch_test.go`: `vista` és domini i només importa `projectes` i `detect`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Revisió de Marca dels textos de les troballes i de l'agenda (BUILDER225).
+- not_run · La vista a les pantalles reals: és l'E19.
