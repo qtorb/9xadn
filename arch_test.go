@@ -71,7 +71,7 @@ var domain = map[string][]string{
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -89,8 +89,10 @@ func TestArchitecture(t *testing.T) {
 			// 2. app imports the domain and, to read a Life v1 in CrearXen, core (rule 5).
 			case dir == "app" && internal && domain[own] == nil && own != "core":
 				t.Errorf("app imports %s", p)
-			// 3. An adapter imports the ports and the journal types (explore, font, projectes), never app, detect or another adapter.
-			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore" && own != "font" && own != "projectes":
+			// 3. An adapter imports the ports and the journal types (explore, font,
+			// projectes) or the account domain (identitat, E18), never app, detect
+			// or another adapter.
+			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore" && own != "font" && own != "projectes" && own != "identitat":
 				t.Errorf("%s imports %s", dir, p)
 			// 5. core (Life v1) knows nothing of the project.
 			case dir == "core" && internal:
@@ -139,11 +141,13 @@ func TestArchitecture(t *testing.T) {
 	}
 	// The network is imported only by adapter/wikidata, by cmd/xen-record, the
 	// one command that records (encàrrec 09, CTO2), and by adapter/github, read
-	// only (E13, CTO51): no other project package imports net or net/…,
-	// cmd/xen-run included.
+	// only (E13, CTO51), and by the account server (E18): cmd/xen-id, which
+	// listens on loopback, and adapter/correu/smtp, its one way out. No other
+	// project package imports net or net/…, cmd/xen-run included.
 	for dir, list := range pkgs {
 		for _, p := range list {
-			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" {
+			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" &&
+				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}

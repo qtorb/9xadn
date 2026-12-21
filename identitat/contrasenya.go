@@ -83,7 +83,7 @@ func normalitzaCodi(c string) (string, bool) {
 }
 
 // hashCodi is SHA-256 of the account's salt and the code. The codes carry 80
-// random bits, so a fast hash is enough (BUILDER204).
+// random bits, so a fast hash is enough (BUILDER206).
 func hashCodi(sal []byte, codi string) []byte {
 	h := sha256.New()
 	h.Write(sal)

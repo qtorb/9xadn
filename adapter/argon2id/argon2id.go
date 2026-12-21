@@ -23,6 +23,7 @@ const (
 type Hash struct {
 	sem       chan struct{}
 	mem, pass uint32
+	dins      func(int32) // tests: called with +1 and -1 around each hash
 }
 
 // Nou returns the hash with the parameters of the annex.
@@ -34,6 +35,10 @@ func Lleuger() *Hash { return &Hash{sem: make(chan struct{}, Concurren), mem: 64
 func (h *Hash) Deriva(secret, sal []byte) []byte {
 	h.sem <- struct{}{}
 	defer func() { <-h.sem }()
+	if h.dins != nil {
+		h.dins(1)
+		defer h.dins(-1)
+	}
 	return argon2.IDKey(secret, sal, h.pass, h.mem, Fils, Longitud)
 }
 

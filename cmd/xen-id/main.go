@@ -1,0 +1,234 @@
+// Command xen-id is the account server of v0.1 (E18, docs 20 and 21,
+// CTO54): one account, password, mandatory TOTP, ten recovery codes,
+// reset with a second factor, the 7-day delayed recovery and a
+// hash-chained security log. It listens on 127.0.0.1 behind Caddy; its
+// only way out is SMTP.
+//
+//	xen-id alta     --db F --clau F --correu A          password on stdin; prints the TOTP address and the codes once
+//	xen-id serveix  --db F --clau F --origen URL [mail flags]
+//	xen-id verifica --db F                              checks the chain of the security log
+//
+// There is no command, and no route, that releases a recovery or shortens
+// its wait (doc 20 §10.1.6).
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/rand"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/qtorb/9xadn/adapter/argon2id"
+	"github.com/qtorb/9xadn/adapter/caixa"
+	"github.com/qtorb/9xadn/adapter/comptes/sqlite"
+	"github.com/qtorb/9xadn/adapter/contrasenyes"
+	"github.com/qtorb/9xadn/adapter/correu/fitxer"
+	"github.com/qtorb/9xadn/adapter/correu/smtp"
+	"github.com/qtorb/9xadn/identitat"
+)
+
+type rellotge struct{}
+
+func (rellotge) Ara() int64 { return time.Now().Unix() }
+
+type atzar struct{}
+
+func (atzar) Llegeix(n int) []byte {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic(err) // crypto/rand does not fail on Linux; if it did, nothing safe could go on
+	}
+	return b
+}
+
+func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
+
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F"
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, us)
+		return 2
+	}
+	cmd := args[0]
+	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	fl.SetOutput(io.Discard)
+	db := fl.String("db", "", "SQLite file")
+	clau := fl.String("clau", "", "server key file (64 hex), 0400")
+	correu := fl.String("correu", "", "address of the account")
+	origen := fl.String("origen", "", "the app's exact origin")
+	escolta := fl.String("escolta", "127.0.0.1:8081", "address to listen on (loopback only)")
+	dir := fl.String("correu-dir", "", "write mails as files here (tests and development)")
+	host := fl.String("smtp-host", "", "SMTP host")
+	port := fl.Int("smtp-port", 587, "SMTP port (STARTTLS)")
+	usuari := fl.String("smtp-usuari", "", "SMTP user")
+	pwFile := fl.String("smtp-contrasenya", "", "file with the SMTP password")
+	de := fl.String("de", "", "sender address")
+	alerta := fl.String("alerta", "", "address for the brake alert")
+	fre := fl.Int("fre", 3, "recovery requests in 24 h that turn the brake on")
+	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *db == "" {
+		fmt.Fprintln(stderr, us)
+		return 2
+	}
+	switch cmd {
+	case "verifica":
+		return verifica(*db, stdout, stderr)
+	case "alta":
+		if *clau == "" || *correu == "" {
+			break
+		}
+		return alta(*db, *clau, *correu, stdin, stdout, stderr)
+	case "serveix":
+		if *clau == "" || *origen == "" || (*dir == "") == (*host == "") {
+			break
+		}
+		var m identitat.Correu
+		if *dir != "" {
+			m = fitxer.Nou(*dir)
+		} else {
+			if *usuari == "" || *pwFile == "" || *de == "" {
+				break
+			}
+			pw, err := os.ReadFile(*pwFile)
+			if err != nil {
+				return falla(stderr, "smtp_contrasenya", err)
+			}
+			m = smtp.Nou(smtp.Config{Host: *host, Port: *port, Usuari: *usuari, Contrasenya: strings.TrimSpace(string(pw)), De: *de, Origen: *origen})
+		}
+		return serveix(*db, *clau, *origen, *escolta, m, identitat.Config{UnSolCompte: true, FreLlindar: *fre, Alerta: *alerta}, stderr)
+	}
+	fmt.Fprintln(stderr, us)
+	return 2
+}
+
+func falla(stderr io.Writer, codi string, err error) int {
+	fmt.Fprintf(stderr, "xen-id: %s: %v\n", codi, err)
+	return 1
+}
+
+func servei(db, clau string, m identitat.Correu, cfg identitat.Config) (*identitat.Servei, *sqlite.Comptes, error) {
+	k, err := caixa.DelFitxer(clau)
+	if err != nil {
+		return nil, nil, err
+	}
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return nil, nil, err
+	}
+	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Caixa: k, Rellotge: rellotge{}, Atzar: atzar{}, Hash: argon2id.Nou(), Comunes: contrasenyes.Nova()}, cfg), c, nil
+}
+
+// alta creates the one account. The password comes on stdin, never as an
+// argument (it would show in the process list and the shell history).
+func alta(db, clau, correu string, stdin io.Reader, stdout, stderr io.Writer) int {
+	s, c, err := servei(db, clau, nil, identitat.Config{UnSolCompte: true})
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	line, err := bufio.NewReader(io.LimitReader(stdin, 1024)).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return falla(stderr, "contrasenya", err)
+	}
+	uri, codis, err := s.Alta(correu, strings.TrimRight(line, "\r\n"))
+	var pw identitat.ErrContrasenya
+	switch {
+	case errors.As(err, &pw):
+		fmt.Fprintf(stderr, "xen-id: contrasenya: %s\n", pw.Motiu)
+		return 1
+	case errors.Is(err, identitat.ErrJaHiHa):
+		fmt.Fprintln(stderr, "xen-id: ja_hi_ha: aquest servidor ja té el seu compte")
+		return 1
+	case err != nil:
+		return falla(stderr, "alta", err)
+	}
+	fmt.Fprintf(stdout, "Compte creat. Es mostra una sola vegada:\n\nTOTP (afegeix-lo a l'app d'autenticació, p. ex. amb `qrencode -t ansiutf8`):\n%s\n\nCodis de recuperació:\n", uri)
+	for _, k := range codis {
+		fmt.Fprintln(stdout, "  "+k)
+	}
+	return 0
+}
+
+func verifica(db string, stdout, stderr io.Writer) int {
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	r, err := c.Registre()
+	if err == nil {
+		err = identitat.VerificaRegistre(r)
+	}
+	if err != nil {
+		return falla(stderr, "registre", err)
+	}
+	fmt.Fprintf(stdout, "registre de seguretat sencer: %d entrades\n", len(r))
+	return 0
+}
+
+func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat.Config, stderr io.Writer) int {
+	host, _, err := net.SplitHostPort(escolta)
+	if ip := net.ParseIP(host); err != nil || ip == nil || !ip.IsLoopback() {
+		fmt.Fprintln(stderr, "xen-id: escolta: només una adreça de loopback (Caddy és davant)")
+		return 2
+	}
+	if !strings.HasPrefix(origen, "https://") || strings.Count(origen, "/") != 2 {
+		fmt.Fprintln(stderr, "xen-id: origen: ha de ser https://host, sense camí")
+		return 2
+	}
+	s, c, err := servei(db, clau, m, cfg)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	lg := log.New(stderr, "xen-id ", log.LstdFlags|log.LUTC)
+	a := &api{s: s, origen: origen, ara: time.Now, ips: map[string]*comptador{}, log: lg}
+	srv := &http.Server{
+		Addr:              escolta,
+		Handler:           a.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 << 10,
+		ErrorLog:          lg,
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for {
+			if err := s.Avisos(); err != nil {
+				lg.Printf("avisos: %v", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+	go func() {
+		<-ctx.Done()
+		sc, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(sc)
+	}()
+	lg.Printf("escolta a %s per a %s", escolta, origen)
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return falla(stderr, "escolta", err)
+	}
+	return 0
+}

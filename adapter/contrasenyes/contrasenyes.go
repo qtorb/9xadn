@@ -4,7 +4,7 @@
 // frequency, the first 10,000 entries of 12 to 128 printable ASCII
 // characters of xato-net-10-million-passwords-1000000.txt from SecLists
 // (MIT licence, see LLICENCIA.md). Shorter ones are refused by length
-// anyway. BUILDER205.
+// anyway. BUILDER207.
 package contrasenyes
 
 import (

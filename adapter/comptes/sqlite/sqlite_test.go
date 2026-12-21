@@ -1,0 +1,75 @@
+package sqlite
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/qtorb/9xadn/identitat"
+)
+
+func TestComptes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "comptes.db")
+	s, err := Obre(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Tanca()
+	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("permisos: %v %v", fi.Mode(), err)
+	}
+	if _, err := s.Llegeix("a@example.org"); !errors.Is(err, identitat.ErrNoTrobat) {
+		t.Fatal(err)
+	}
+	c := identitat.Compte{Id: "a@example.org", Correu: "a@example.org", Codis: []identitat.Codi{{Hash: []byte{1, 2}}}}
+	if err := s.Desa(c); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Desa(c); !errors.Is(err, identitat.ErrConflicte) {
+		t.Fatalf("alta dues vegades: %v", err)
+	}
+	got, err := s.Llegeix(c.Id)
+	if err != nil || got.Versio != 1 || string(got.Codis[0].Hash) != "\x01\x02" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	got.Diferida = true
+	if err := s.Desa(got); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Desa(got); !errors.Is(err, identitat.ErrConflicte) {
+		t.Fatalf("versió vella: %v", err)
+	}
+	ids, err := s.Ids()
+	if err != nil || len(ids) != 1 || ids[0] != c.Id {
+		t.Fatalf("%v %v", ids, err)
+	}
+	if _, ok, err := s.Darrera(); ok || err != nil {
+		t.Fatal("registre buit")
+	}
+	for i := int64(1); i <= 3; i++ {
+		if err := s.Afegeix(identitat.Entrada{N: i, Tipus: "prova"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Afegeix(identitat.Entrada{N: 3}); err == nil {
+		t.Fatal("una entrada amb el mateix número")
+	}
+	d, ok, err := s.Darrera()
+	r, err2 := s.Registre()
+	if !ok || err != nil || d.N != 3 || err2 != nil || len(r) != 3 || r[0].N != 1 {
+		t.Fatalf("%+v %v %v", d, r, err2)
+	}
+	s.Tanca()
+	s, err = Obre(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Llegeix(c.Id); err != nil || got.Versio != 2 || !got.Diferida {
+		t.Fatalf("en tornar a obrir: %+v %v", got, err)
+	}
+	var mode string
+	if err := s.db.QueryRow(`PRAGMA journal_mode`).Scan(&mode); err != nil || mode != "wal" {
+		t.Fatalf("journal_mode %q %v", mode, err)
+	}
+}

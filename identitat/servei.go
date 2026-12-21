@@ -131,7 +131,7 @@ func (s *Servei) nouSecret(c *Compte) ([]byte, []byte, error) {
 
 // Alta creates the account and returns, once, the TOTP address and the ten
 // recovery codes. In v0.1 it is an administration command, not a web page:
-// there is no sign-up open to the public (BUILDER203).
+// there is no sign-up open to the public (BUILDER205).
 func (s *Servei) Alta(correu, contrasenya string) (string, []string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -1,7 +1,7 @@
 // Package smtp is the Correu port of identitat in production: SMTP with
 // STARTTLS required and authentication, to an EU transactional provider
 // (doc 20 §4.2). Changing provider is changing configuration. The texts are
-// plain and functional (BUILDER209): the links carry the tokens in the
+// plain and functional (BUILDER210): the links carry the tokens in the
 // fragment (#…), so they reach neither a server log nor a Referer.
 package smtp
 
