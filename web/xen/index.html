@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>El teu Xen</title>
+<link rel="stylesheet" href="xen.css">
+<script src="xen.js" defer></script>
+</head>
+<body>
+<!-- App del Xen #1 (E19): Entrada, Avui i Agenda del lliurament 10 (MARCA36).
+     Cap dada entra com a HTML: tot el text de la vista entra amb textContent. -->
+
+<main id="entrada" class="pantalla" hidden>
+ <form id="f-entrada" class="cos entrada" novalidate>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl">Entra al teu Xen</h1>
+  <label class="fld">Correu
+   <input id="correu" class="inp" type="email" autocomplete="username" inputmode="email" required>
+  </label>
+  <label class="fld">Contrasenya
+   <input id="contrasenya" class="inp" type="password" autocomplete="current-password" required>
+  </label>
+  <fieldset class="fld otp-grup">
+   <legend>Codi de l’app d’autenticació</legend>
+   <div class="otp" id="otp">
+    <input class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Xifra 1 del codi">
+    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 2 del codi">
+    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 3 del codi">
+    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 4 del codi">
+    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 5 del codi">
+    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 6 del codi">
+   </div>
+  </fieldset>
+  <p id="e-error" class="warn" role="alert" hidden></p>
+  <div class="creix"></div>
+  <button class="b1" type="submit">Entra</button>
+  <button id="b-recupera" class="enllac note" type="button">Has perdut el codi? Recuperació en 7 dies</button>
+ </form>
+</main>
+
+<div id="app" class="pantalla" hidden>
+ <header class="ah">
+  <span class="m" aria-hidden="true">9<i>x</i></span>
+  <span class="ah-dreta"><small>El teu Xen</small><button id="b-surt" class="enllac note" type="button">Surt</button></span>
+ </header>
+
+ <main id="avui" class="cos" tabindex="-1" aria-labelledby="avui-ttl">
+  <p class="dt" id="avui-dt"></p>
+  <h1 class="ttl" id="avui-ttl"></h1>
+  <div id="avui-cos" class="llista"></div>
+ </main>
+
+ <main id="agenda" class="cos" tabindex="-1" aria-labelledby="agenda-ttl" hidden>
+  <p class="dt" id="agenda-dt"></p>
+  <h1 class="ttl" id="agenda-ttl">Avui he mirat</h1>
+  <div id="agenda-cos"></div>
+ </main>
+
+ <nav class="tabs" aria-label="Pantalles">
+  <button type="button" id="t-avui" aria-current="page">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Avui</button>
+  <button type="button" id="t-agenda">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Agenda</button>
+ </nav>
+</div>
+
+<p id="avis" class="avis" role="status" aria-live="polite" hidden></p>
+</body>
+</html>
