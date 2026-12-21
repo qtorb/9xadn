@@ -313,13 +313,12 @@ El detall és a [docs/builder/16_e14a_diari_v2.md](docs/builder/16_e14a_diari_v2
 - passed · Els 4 detectors de `detectors-v1`, amb casos que salten i que no; màxim 3 per cicle, prioritat, ordre per llavor i cicle independent de l'ordre de lectura; silencis de 7 dies, `soroll` 30, `no_ara` 7 i `si` fins que el node canvia; hash de la taula (`TestDetectors`, `TestLimitsAndOrder`, `TestSilence`, `TestHash`).
 - passed · Cicle `llista` amb una font sintètica de 2 repos: 14 peticions, 1 `font_fallida` (`no_gravat`), 3 propostes amb marca; el diari no conté cap cos, títol de fitxer de fora ni `patch`; un segon cicle el mateix dia no escriu res; l'endemà no es repeteixen les propostes i surt la quarta; amb 8 repos, 40 peticions i una sola lectura amb `pressupost`; una interrupció no escriu res; `verify` torna a fer les propostes i detecta una proposta canviada (`TestCicleLlista*`, `TestVerificarV2Tampered`).
 - passed · Vector `app/testdata/trajectory-v2/`: dues gravacions marcades `Synthetic: true`, 2 cicles i una `resposta`; es refà byte a byte i `verify` el reprodueix sense font (`TestVectorV2`).
-- passed · CLI, cada ordre en un procés: `crea --graph projectes` (una sola Xen per carpeta, fonts en minúscules, `gitlab:` refusat), `cycle --gravacio`, `verify`, `show` sense títols, ordres v1 → `journal_v2`, `tick` amb la font de prova (`TestProjectesCommands`, `TestProjectesTick`).
+- passed · CLI, cada ordre en un procés: `crea --graph projectes` (una sola Xen per carpeta, fonts en minúscules, `gitlab:` refusat), `cycle --gravacio`, `verify`, `show` sense títols, ordres v1 → `journal_v2`, `tick` amb la font de prova, i sense token avisa `sense_token` (`TestProjectesCommands`, `TestProjectesTick`).
 - passed · Migració d'un Xen v2: `exporta` (`9X02`, sense cap font en clar), `importa`, carpetes idèntiques byte a byte, un cicle més a totes dues i continuen idèntiques, `verify` (`TestProjectesMigrate`).
 - passed · Fuzz dels lectors de `projectes` i de la traducció 20 s en local (842.595 execucions), sense pànics; al CI, 5 s.
 - passed · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`, amb `TestArchitecture` (`projectes` i `detect` purs; `xen-run` arriba a la xarxa només per `adapter/wikidata` i `adapter/github`).
 - not_run · Cap lectura real d'`api.github.com` ni cap `tick` real: el primer, amb Albert i la guia.
 - not_run · Mode `agenda`, `resposta` pel CLI, `accio` i issues trampa: E14b.
-- not_run · Els valors de `projectes-v1` de la BUILDER167 sense confirmar pel CTO.
 
 ## v0.1 · E17 · `.9x` v2 amb importació · Linux x86_64, Go 1.26.12, Node 22 · vectors i Xens sintètics
 

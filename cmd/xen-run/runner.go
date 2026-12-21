@@ -29,14 +29,17 @@ type env struct {
 	stdin io.Reader // the passphrase of exporta and importa
 	// github is the source of a Xen over projects (E14a).
 	github func(repos []string) (font.Font, error)
+	// anonymous reports that tick has no token and reads public repos only.
+	anonymous func() bool
 }
 
 func live() env {
 	return env{
-		now:    time.Now,
-		graph:  func(day int) explore.Graph { return wikidata.New(wikidata.Options{Day: day}) },
-		stdin:  os.Stdin,
-		github: liveGitHub,
+		now:       time.Now,
+		graph:     func(day int) explore.Graph { return wikidata.New(wikidata.Options{Day: day}) },
+		stdin:     os.Stdin,
+		github:    liveGitHub,
+		anonymous: func() bool { return os.Getenv("CREDENTIALS_DIRECTORY") == "" },
 	}
 }
 

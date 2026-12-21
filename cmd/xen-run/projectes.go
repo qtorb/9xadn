@@ -122,6 +122,11 @@ func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xen
 	if err != nil {
 		return code(stderr, "font_unavailable", "")
 	}
+	if e.anonymous != nil && e.anonymous() {
+		// Without the credential a private repo answers 404 and the cycle
+		// would look empty for no visible reason (CTO review of PR 91).
+		fmt.Fprintln(stderr, "xen-run: avís sense_token: lectura anònima, només repos públics (credencial "+tokenCredential+")")
+	}
 	clock := e.clock()
 	res, err := app.CicleLlista(ctx, j, f, clock, xenID)
 	if err != nil {

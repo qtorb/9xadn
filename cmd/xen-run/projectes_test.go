@@ -94,9 +94,13 @@ func TestProjectesTick(t *testing.T) {
 	}
 	r := sh(t, e, "crea", "--data", data, "--graph", "projectes", "--font", "github:sintetic/alfa", "--font", "github:sintetic/beta")
 	id := strings.SplitN(r.out, "\n", 2)[0]
+	e.anonymous = func() bool { return true }
 	r = sh(t, e, "tick", "--data", data, "--xen", id)
 	if r.code != 0 || !strings.Contains(r.out, "3 propostes") || strings.Join(asked, " ") != "sintetic/alfa sintetic/beta" {
 		t.Fatalf("tick: %+v %v", r, asked)
+	}
+	if !strings.Contains(r.errs, "sense_token") {
+		t.Fatalf("tick without token did not say so: %q", r.errs)
 	}
 	var out bytes.Buffer
 	if c := runWith(context.Background(), []string{"tick", "--data", data, "--xen", id}, &out, &out, e); c != 0 || !strings.Contains(out.String(), "ja fet") {

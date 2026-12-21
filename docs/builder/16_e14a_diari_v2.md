@@ -51,7 +51,7 @@ xen-run verify --data /tmp/x --xen ID
 xen-run show --data /tmp/x --xen ID
 ```
 
-`tick` llegeix `api.github.com` (només GET, CTO51) amb el token de la credencial de systemd `github-token`. Sense credencial, llegeix com a anònim (només repos públics). No s'ha fet cap lectura real.
+`tick` llegeix `api.github.com` (només GET, CTO51) amb el token de la credencial de systemd `github-token`. Sense credencial, llegeix com a anònim (només repos públics) i ho avisa per la sortida d'error (`sense_token`). No s'ha fet cap lectura real.
 
 ## 4. Decisions del Builder (d'Albert; fusionar no les aprova)
 
@@ -61,7 +61,7 @@ xen-run show --data /tmp/x --xen ID
 | BUILDER164 | `CreateV2` fa servir la carpeta `.crea`, com el `crea` v1: una carpeta de dades té un sol Xen | La mateixa regla que CTO39 i MARCA3 |
 | BUILDER165 | El node `run` porta l'atribut `workflow` (l'ID numèric) | `ci_vermell` agrupa per workflow sense llegir-ne el nom |
 | BUILDER166 | Títols, `Rev` i textos: cap caràcter de control ni de format (Cf). La traducció els canvia per espais i talla a 255 bytes | Un títol no pot amagar text (p. ex. U+202E) ni seqüències de terminal a `show` |
-| BUILDER167 | Valors de `projectes-v1` que el doc 26 no fixa: pesos de relació (te_issue 70, te_pr 80, cita_fitxer 60, te_execucio 90, execucio_de 50, te_alerta 90, te_commit 60, toca_fitxer 50), preferències (si 250, no_ara 0, soroll −250, màx. 1000) i fórmules copiades d'`explore.RulesV1` | Hi són perquè el hash de regles no canviï a l'E14b. **El CTO els ha de confirmar abans del primer cicle real**. El mode `llista` no els fa servir |
+| BUILDER167 | Valors de `projectes-v1` que el doc 26 no fixa: pesos de relació (te_issue 70, te_pr 80, cita_fitxer 60, te_execucio 90, execucio_de 50, te_alerta 90, te_commit 60, toca_fitxer 50), preferències (si 250, no_ara 0, soroll −250, màx. 1000) i fórmules copiades d'`explore.RulesV1` | Hi són perquè el hash de regles no canviï a l'E14b. El CTO els confirma (revisió de la PR 91); després del primer cicle real, qualsevol canvi és una taula nova. El mode `llista` no els fa servir |
 | BUILDER168 | Una proposta amb resposta `si` no es repeteix fins que el node canvia (`Rev`), sense límit de dies | Ja s'ha acceptat; repetir-la seria soroll |
 | BUILDER169 | Els camins d'una issue són només els que el cicle ha vist en els fitxers dels commits | El cos d'una issue no és de confiança: no pot fer aparèixer cap camí ni text al diari |
 | BUILDER170 | `Marker` de la proposta = 12 hex de SHA-256(`"xen-proposta|"` + XenID + `"|"` + seq). El node `issue` porta la marca que hi troba, només si és la darrera línia exacta `xen-proposta: <12 hex>` | Així l'E14b reconeix una issue creada per una proposta sense desar cap text |
