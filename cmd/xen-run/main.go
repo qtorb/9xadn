@@ -149,7 +149,7 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 		case "verify":
 			return verifyV2(stdout, stderr, j, *xenID, drawFiles{}, env.clock().Today())
 		case "show":
-			return showV2(stdout, stderr, j, *xenID)
+			return showV2(stdout, stderr, j, *xenID, drawFiles{}, env.clock().Today())
 		case "pause", "resume":
 			return markV2(stdout, stderr, j, clock, *xenID, cmd)
 		}

@@ -64,7 +64,7 @@ func isProjectes(cmd string, args []string) bool {
 		case cmd == "crea" && name == "graph",
 			cmd == "cycle" && (name == "gravacio" || name == "mode" || name == "sorteig" || name == "empremta"),
 			cmd == "tick" && (name == "permet" || name == "mode" || name == "sorteig" || name == "empremta"),
-			cmd == "verify" && (name == "sorteig" || name == "empremta"):
+			(cmd == "verify" || cmd == "show") && (name == "sorteig" || name == "empremta"):
 			return true
 		}
 	}
@@ -73,7 +73,7 @@ func isProjectes(cmd string, args []string) bool {
 
 const projectesUsage = "xen-run: usage (crea --graph projectes --font github:OWNER/REPO … | " +
 	"cycle --xen ID --day N --gravacio FILE --mode M|--sorteig FILE [--empremta FILE] | tick --xen ID --permet github:OWNER/REPO … --mode M|--sorteig FILE [--empremta FILE] | " +
-	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE])"
+	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE])"
 
 func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr io.Writer, e env) int {
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
@@ -86,7 +86,7 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	case "crea":
 		fl.StringVar(&graph, "graph", "", "projectes")
 		fl.Var(&src, "font", "github:OWNER/REPO, repeated")
-	case "cycle", "tick", "verify", "resposta", "fet", "sorteig":
+	case "cycle", "tick", "verify", "show", "resposta", "fet", "sorteig":
 		fl.StringVar(&xenID, "xen", "", "XenID")
 	}
 	switch cmd {
@@ -104,7 +104,7 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		fl.StringVar(&start, "inici", "", "day 1 of the validation, AAAA-MM-DD")
 		fl.StringVar(&out, "out", "", "file to write")
 	}
-	if cmd == "cycle" || cmd == "tick" || cmd == "verify" {
+	if cmd == "cycle" || cmd == "tick" || cmd == "verify" || cmd == "show" {
 		fl.StringVar(&draw, "sorteig", "", "sorteig.json")
 		fl.StringVar(&digest, "empremta", "", "SHA-256 of the draw (default: the --sorteig file + .sha256)")
 	}
@@ -172,6 +172,8 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		return makeDraw(stdout, stderr, j, xenID, projectes.Day(start+"T00:00:00Z"), out)
 	case "verify":
 		return verifyV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
+	case "show":
+		return showV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
 	}
 	return 0
 }
@@ -187,8 +189,9 @@ func (d drawFiles) digestFile() string {
 	return d.draw + ".sha256"
 }
 
-// modeFor is the mode of a cycle on day: the draw's within its 14 days
-// (an explicit --mode must agree), else --mode. blind is true within the
+// modeFor is the mode of a cycle on day: the draw's within its 14 days,
+// else --mode. Within the 14 days --mode is refused whatever its value, so
+// that the answer says nothing of the mode drawn (BUILDER202). blind is true within the
 // 14 days: then the output says neither the mode nor the requests (CTO62 bis).
 func modeFor(files drawFiles, mode, xenID string, day int) (m string, blind bool, err error) {
 	if mode != "" && mode != projectes.ModeAgenda && mode != projectes.ModeList {
@@ -203,8 +206,8 @@ func modeFor(files drawFiles, mode, xenID string, day int) (m string, blind bool
 	}
 	m, ok := d.ModeOn(day)
 	switch {
-	case ok && mode != "" && mode != m:
-		return "", false, errModeAgainstDraw
+	case ok && mode != "":
+		return "", false, errModeWithDraw
 	case ok:
 		return m, true, nil
 	case mode == "":
@@ -214,9 +217,9 @@ func modeFor(files drawFiles, mode, xenID string, day int) (m string, blind bool
 }
 
 var (
-	errModeAgainstDraw = errors.New("--mode is not the mode drawn for this day")
-	errOutsideDraw     = errors.New("the day is outside the draw and no --mode was given")
-	errNotAllowed      = errors.New("a source of the Xen is not in --permet")
+	errModeWithDraw = errors.New("--mode with --sorteig within the 14 days of the draw")
+	errOutsideDraw  = errors.New("the day is outside the draw and no --mode was given")
+	errNotAllowed   = errors.New("a source of the Xen is not in --permet")
 )
 
 // readDraw reads the draw and checks it against its empremta first: a draw
@@ -442,11 +445,21 @@ func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw dra
 
 // showV2 prints the header, the cycles, each proposal with its fields, the
 // answers and the actions. Titles are left out, and so are the mode and the
-// walk of each cycle (CTO62).
-func showV2(stdout, stderr io.Writer, j *files.Journal, xenID string) int {
+// walk of each cycle (CTO62). With --sorteig, within its 14 days, a failed
+// source shows only its code, not its node: in agenda the Xen reads nodes
+// that llista never reads (BUILDER203).
+func showV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw drawFiles, today int) int {
 	t, _, _, err := j.LoadV2(xenID)
 	if err != nil {
 		return failV2(stderr, err)
+	}
+	blind := false
+	if draw.draw != "" {
+		d, err := readDraw(draw, xenID)
+		if err != nil {
+			return failV2(stderr, err)
+		}
+		blind = today < d.Start+projectes.DrawDays
 	}
 	fmt.Fprintf(stdout, "Xen %s · motor %s · graf %s\n", t.XenID, t.Engine.Version, t.Graph)
 	fmt.Fprintf(stdout, "fonts: %s\n", strings.Join(t.Sources, " "))
@@ -455,6 +468,10 @@ func showV2(stdout, stderr io.Writer, j *files.Journal, xenID string) int {
 		case projectes.KindMode:
 			fmt.Fprintf(stdout, "cicle %d · dia %d\n", e.Cycle, e.Day)
 		case projectes.KindFailure:
+			if blind {
+				fmt.Fprintf(stdout, "  #%d font_fallida %s\n", e.Seq, e.Err)
+				continue
+			}
 			fmt.Fprintf(stdout, "  #%d font_fallida %s %s\n", e.Seq, e.Node, e.Err)
 		case projectes.KindProposal:
 			var fs []string
@@ -501,8 +518,8 @@ func failV2(stderr io.Writer, err error) int {
 		return code(stderr, "sorteig_no_coincideix", "the draw is not the one of its empremta")
 	case errors.Is(err, projectes.ErrDraw):
 		return code(stderr, "bad_draw", "")
-	case errors.Is(err, errModeAgainstDraw):
-		return code(stderr, "mode_against_draw", "")
+	case errors.Is(err, errModeWithDraw):
+		return code(stderr, "bad_flags", "no --mode with --sorteig within the 14 days of the draw")
 	case errors.Is(err, errOutsideDraw):
 		return code(stderr, "outside_draw", "")
 	case errors.Is(err, errNotAllowed):

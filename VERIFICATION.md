@@ -444,3 +444,13 @@ El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_so
 - passed · Guions del runbook §12.3 (`xen-export`, `xen-copia-envia`): `sh -n`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Runbook §12 en un VPS real: el sorteig, `tick` amb `--sorteig`, la còpia `.9x` amb `runuser` i la revelació. Es farà amb Albert abans del 30/12.
+
+## v0.1 · Seguiment de l'E14c (revisió del CTO a la PR 98) · Linux x86_64, Go 1.26.12 · Xens sintètics
+
+El detall és a [docs/builder/20_e14c_seguiment.md](docs/builder/20_e14c_seguiment.md) (BUILDER202–203, pendents d'Albert).
+
+- passed · Dins dels 14 dies, `cycle` i `tick` amb `--mode agenda` o `--mode llista` i `--sorteig` donen `bad_flags`, sortida 1, el mateix error per als dos modes i res a la sortida estàndard (`TestDrawBlind`). Fora dels 14 dies, `--mode` funciona com abans (`TestDrawBlind`, cas c). L'antic `mode_against_draw` ja no existeix (`TestProjectesDraw`).
+- passed · `show --sorteig` dins dels 14 dies dona `font_fallida no_gravat` sense el node; l'endemà de l'últim dia torna a donar el node (`TestDrawBlind`).
+- passed · `xen-export` llegeix la `.9x` amb `runuser -u xen -- cat` (runbook §12.3): `sh -n`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · `xen-export` amb `runuser` en un VPS real: ha de sortir `xen-latest.9x` amb grup `copia` i cap `.tar.gz`. La prova la fa Albert abans del 30/12.

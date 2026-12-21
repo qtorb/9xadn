@@ -52,8 +52,8 @@ func TestProjectesDraw(t *testing.T) {
 		other = projectes.ModeAgenda
 	}
 	rec := filepath.Join(vectorV2, "recording-1.json")
-	if r := sh(t, e, "cycle", "--data", data, "--xen", id, "--day", "20808", "--gravacio", rec, "--sorteig", file, "--mode", other); r.code != 1 || !strings.Contains(r.errs, "mode_against_draw") {
-		t.Fatalf("mode against the draw: %+v", r)
+	if r := sh(t, e, "cycle", "--data", data, "--xen", id, "--day", "20808", "--gravacio", rec, "--sorteig", file, "--mode", other); r.code != 1 || !strings.Contains(r.errs, "bad_flags") {
+		t.Fatalf("mode with the draw: %+v", r)
 	}
 	if r := sh(t, e, "cycle", "--data", data, "--xen", id, "--day", "20822", "--gravacio", rec, "--sorteig", file); r.code != 1 || !strings.Contains(r.errs, "outside_draw") {
 		t.Fatalf("outside the draw: %+v", r)
