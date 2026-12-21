@@ -44,7 +44,9 @@ xen-api (usuari xenapi) ──▶ /run/xen-id/id.sock
 | `caddy` | `caddy` | `xenapi-sock`, `xenid-sock` | TCP 80 i 443 (ACME i OCSP) |
 | `copia` | `copia` | cap | Cap |
 
-## 2. Decisions (per aprovar)
+## 2. Decisions
+
+**Aprovades per Albert el 21/12/2026** (BUILDER248–258), tal com són en aquest document. La BUILDER252 inclou el tallafoc que falla tancat que va demanar el CTO a la PR 114.
 
 | # | Decisió | Per què |
 |---|---|---|
@@ -68,7 +70,7 @@ xen-api (usuari xenapi) ──▶ /run/xen-id/id.sock
 ## 4. Punts oberts (per a Albert)
 
 - **Contrasenya de `sudo`:** cal restablir-la abans del Dj 24/12 (runbook 02 §0).
-- **Adreça de `security.txt`:** la tria Albert (per exemple `seguretat@9xadn.com`).
+- **Adreça de `security.txt`:** triada per Albert el 21/12/2026: `albert@9xadn.com` (`SEGURETAT_CONTACTE`).
 - **Avís per «pic d'entrades fallides»** (doc 21 §4.7): no s'ha fet. `xen-id` ja limita, bloqueja i registra els intents, però no envia cap correu per un pic. Proposta: un llindar al domini, com el fre. És un canvi a `identitat/`, i per tant cal aprovar-lo.
 - **Còpia del Xen amb `age`:** la còpia del registre continua com al runbook 01 §7, en clar cap al disc xifrat del portàtil. Xifrar-la amb `age` canviaria la prova 2 (F5), que fa servir la `.9x` entre les dues màquines. Proposta: decidir-ho després de la validació.
 - **`runuser` dins d'una unitat endurida:** `xen-id-copia`, com `xen-export`, fa servir `runuser`. S'ha de provar al VPS abans del 30/12.
