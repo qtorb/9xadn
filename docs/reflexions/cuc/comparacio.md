@@ -1,7 +1,7 @@
-# Un cuc informàtic, ARTEX i 9xADN: què n'aprenem i què invertim
+# Un cuc informàtic, ARTEX, Letta i 9xADN: què n'aprenem i què invertim
 
 > **Document intern.** No es publica ni se cita fora del projecte.
-> Versió **v3 · 21/12/2026** · Autor: Advisor (Claude) · Revisió periòdica: vegeu el [README](README.md).
+> Versió **v4 · 21/12/2026** · Autor: Advisor (Claude) · Revisió periòdica: vegeu el [README](README.md).
 > És autocontingut: es pot enganxar sencer a un altre model per contrastar-lo (vegeu el [prompt de triangulació](prompt-triangulacio.md)).
 
 ---
@@ -13,6 +13,10 @@ Albert, 20/12/2026: «9xADN s'inspira en el malware, els cucs informàtics, que 
 Aquesta intuïció és bona i perillosa alhora. Bona, perquè el cuc és l'únic programa de la història que la gent percep com a **viu**: no espera ordres, té un propòsit, persisteix i sobreviu als hostes. Perillosa, perquè tot el que el fa viu és també el que el fa nociu. Aquest document fixa la línia: **prenem del cuc el que el fa viu i invertim el que el fa paràsit.**
 
 Des de la v2 hi ha una tercera columna, **ARTEX** (demanada per Albert el 21/12/2026): el primer marc d'agents d'IA autònoms que s'ha fet famós per ser reutilitzat en atacs reals. El cuc és l'avantpassat; ARTEX és el contemporani. Tots dos ensenyen el mateix des de costats diferents: com és la vida autònoma quan ningú no l'ha feta responsable.
+
+Des de la v4 hi ha una quarta referència, **Letta** (proposada per la triangulació): agents persistents amb memòria que sobreviuen al canvi de model. El cuc i ARTEX diuen què hem d'evitar; Letta ens obliga a demostrar per què 9xADN ha d'existir.
+
+**Estatus de les afirmacions.** Al llarg del document, el que diem del Xen pot ser de tres tipus, i no s'han de confondre: **observat** (ja passa al codi o a les proves), **hipòtesi** (ho volem demostrar a la v0.1) o **aspiració** (horitzó, encara sense prova). A v4, quasi tot el que diem del criteri i la individualitat del Xen és hipòtesi; el que diem de només lectura, pressupost i `verify` és observat o en curs.
 
 Abast: només conceptual i estratègic. No conté ni ha de contenir cap tècnica ofensiva, d'evasió ni de propagació.
 
@@ -41,7 +45,28 @@ Abast: només conceptual i estratègic. No conté ni ha de contenir cap tècnica
 - **No es propaga sol**: és l'operador qui l'apunta als objectius. No inventa tècniques noves: fa les conegudes més ràpid i a més escala.
 - L'FBI (avís del 13/11/2026), Microsoft, CERT-EU i altres l'han citat en campanyes contra empreses, bancs i administracions. Les xifres de velocitat i abast varien molt segons la font i no estan verificades aquí.
 
+Matís (triangulació v2): no afirmem que ARTEX sigui el primer d'aquest tipus, ni que no tingui cap mena d'estat; diem que la identitat, la memòria pròpia i el criteri d'individu **no són el seu objectiu**.
+
 Fonts: [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex), [Akin Gump](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization), [OODA Loop](https://oodaloop.com/briefs/technology/how-does-artex-the-agentic-ai-framework-threat-actors-abuse-work/), [BleepingComputer via AF](https://af.net/realtime/fbi-warns-artex-ai-hacking-tool-automates-cyberattacks-in-under-3-hours/).
+
+### Què és Letta (referent competitiu)
+
+- Plataforma d'**agents persistents** («stateful agents»): conserven identitat, memòria editable, eines i historial, i es pot canviar de model conservant la memòria.
+- Va publicar **Agent File (`.af`)**, un format obert per serialitzar un agent amb estat (prompt de sistema, memòria, eines, configuració del model) i recrear-lo en un altre servidor. És un **precedent directe del `.9x`**. Una de les respostes de triangulació diu que Letta ja el considera *legacy* als seus productes; no ho hem verificat.
+- Fonts: [repositori agent-file](https://github.com/letta-ai/agent-file), [documentació de Letta](https://docs.letta.com/guides/agents/agent-file).
+
+| Dimensió | Cuc | ARTEX | Letta | Xen (aspiració) |
+|---|---|---|---|---|
+| Propòsit | Propagació | Automatitzar operacions d'un operador | Agent persistent configurable | Individu digital al servei del propietari |
+| Iniciativa | Sí | Sí, dins l'objectiu | Configurable | Pròpia (decideix què mirar) |
+| Memòria biogràfica | No | No és el seu objectiu | Sí, en part | Central |
+| Independència del model | No aplica | Sí (també per esquivar negatives) | Sí | Sí, sense moure límits |
+| Portabilitat en fitxer | No | No | `.af` (precedent) | `.9x`, fundacional |
+| Criteri adquirit | No | No és el seu objectiu | A investigar | Hipòtesi central |
+| Sobirania del propietari | No | De l'operador | A investigar (núvol o autoallotjat) | Fundacional |
+| Cicle de vida individual (fins a la mort) | No | No | A investigar | A definir |
+
+**Per què ha d'existir 9xADN si Letta existeix?** Hipòtesi a demostrar, no afirmació: perquè la vida del Xen (criteri, agenda, cicle de vida) viu al **nucli determinista**, no en un prompt editable; perquè els límits no depenen del model; i perquè el `.9x` és del propietari i no depèn de la continuïtat comercial de cap empresa (tampoc de 9xADN).
 
 ---
 
@@ -52,6 +77,17 @@ Fonts: [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-art
 > **ARTEX és autonomia sense vida: agents que no tenen identitat, ni memòria pròpia, ni criteri, que serveixen qualsevol objectiu de qualsevol operador i que canvien de model quan un model els diu que no.**
 
 El cuc i el Xen comparteixen l'eix «no espera ordres». ARTEX i el Xen comparteixen l'eix «el model és un recanvi». Es separen en quatre eixos: **de qui és**, **qui paga**, **qui ho pot veure** i **qui fixa els límits**.
+
+**Quatre continuïtats** (triangulació v2). «Sobreviure al model» vol dir demostrar-ne quatre, no una:
+
+| Continuïtat | Què cal demostrar | Estat |
+|---|---|---|
+| Identitat | Continua sent el mateix individu | Hipòtesi (prova 24/12) |
+| Memòria | Conserva la seva experiència | Hipòtesi (prova 24/12) |
+| **Criteri** | Pren decisions coherents amb les d'abans del canvi | Sense prova encara. **Pot ser la més important** |
+| Autoritat | Conserva exactament els límits autoritzats, ni més ni menys | Hipòtesi (I9) |
+
+Es pot conservar el 100% de la memòria i perdre part de la personalitat funcional, perquè cada model interpreta diferent. La continuïtat del criteri és la que separa un Xen d'un fitxer de notes.
 
 **El que ARTEX ens obliga a dir clar:** que el model sigui un recanvi no és cap virtut per si sol. A ARTEX, canviar de model serveix per **saltar-se els límits**. Al Xen, canviar de model ha de servir per **conservar la vida sense conservar l'amo**, i els límits han de viure al nucli determinista, de manera que cap model, ni el més permissiu, els pugui moure.
 
@@ -72,7 +108,7 @@ El cuc i el Xen comparteixen l'eix «no espera ordres». ARTEX i el Xen comparte
 | **Contenció** | Sense interruptor, o amb un d'accidental. Morris (1988): un error en la taxa de rèplica va fer més mal que la intenció. | Depèn del model (que es pot canviar) i de la bona fe de l'operador. Els límits no són al nucli. | Apagable, desfeible, limitat al seu lloc. Credencials de només lectura. | Les intencions no contenen res: només el codi conté. | Contenció **al codi, no al prompt ni a la bona voluntat**. Tierra: es pot fer evolucionar la vida dins d'un recinte tancat. |
 | **Mutació / evolució** | Canvia la forma per no ser detectat. | Bifurcacions i derivats comercials. Evoluciona la població de còpies, no cap individu. | Evoluciona el criteri per ser millor (perfil d'experiència), amb `verify` i desfer. | Sense canvi no hi ha vida, només mecanisme. | El cuc muta per **amagar-se**; el Xen evoluciona per **explicar-se millor**. Tota mutació és visible i reversible. |
 | **Identitat** | Cap: milers de còpies idèntiques. | Cap. És una eina, no un individu. | Individu singular amb trajectòria pròpia. | — | El valor del Xen és que **no** és intercanviable amb un altre Xen. |
-| **Relació amb el creador** | S'escapa al control del creador. | El creador l'ha perdut: retirar-lo no l'ha aturat. | El propietari sempre té la clau, inclosa la recuperació en diferit. | — | La propietat no es perd mai, ni per accident ni per disseny. |
+| **Relació amb el creador** | S'escapa al control del creador. | El creador l'ha perdut: retirar-lo no l'ha aturat. | El propietari sempre té la clau, inclosa la recuperació en diferit. | — | El propietari pot conservar, exportar, recuperar, interrompre i extingir el Xen sense dependre de 9xADN. |
 ---
 
 ## 4. El que 9xADN ha d'aprendre del cuc
@@ -82,7 +118,8 @@ El cuc i el Xen comparteixen l'eix «no espera ordres». ARTEX i el Xen comparte
 3. **L'organisme no és el substrat.** El cuc no és cap màquina concreta. El Xen no és cap model concret. Aquesta és la tesi central i el cuc n'és la prova històrica.
 4. **Persistir és la meitat de viure.** Sense continuïtat de memòria no hi ha individu. D'aquí que perdre la memòria sigui inacceptable.
 5. **La resistència es dissenya.** Un cuc resisteix neteges; un Xen ha de resistir canvis de model, de màquina i d'empresa proveïdora.
-6. **Els recursos són pressió de selecció.** Un pressupost limitat obliga a triar què mirar, i triar és tenir criteri.
+6. **Els recursos són pressió de selecció.** Un pressupost limitat obliga a triar què mirar. Però triar no és tenir criteri (un sorteig també tria): hi ha criteri quan el Xen demostra que, amb els mateixos recursos, la seva experiència li fa triar millor. Això és mesurable.
+7. **El temps és matèria primera.** Un cuc dura; un Xen acumula. Un model nou pot ser brillant el primer dia, però no pot tenir tres anys d'història compartida amb el propietari. Aquesta trajectòria és el valor que no es copia (models, codi i interfície sí que es copien) i és del propietari, fins i tot si deixa 9xADN.
 
 ## 4 bis. El que ARTEX ens ensenya
 
@@ -113,11 +150,11 @@ Albert, 21/12/2026: ARTEX té un propòsit fosc, però «es basa en una tecnolog
 
 ## 5. El que 9xADN ha d'invertir
 
-1. **De paràsit a hoste convidat.** Només corre on el propietari l'ha posat i amb recursos que el propietari paga.
-2. **D'ocult a demostrable.** Cada decisió deixa rastre verificable. Si una funció necessita opacitat per funcionar, no és de 9xADN.
+1. **De paràsit a simbiont.** Millor que «hoste convidat»: un simbiont depèn de qui l'allotja, li aporta valor mesurable i no pot prosperar fent-li mal. Només corre on el propietari l'ha posat i amb recursos que el propietari paga.
+2. **D'ocult a demostrable.** En tres nivells: (a) es pot verificar **què** ha fet; (b) es pot reconstruir **amb quina informació** ho ha fet; (c) no sempre es podrà demostrar que l'interpretació era **correcta**. Prometem (a) i (b). La traçabilitat no garanteix el bon criteri. Si una funció necessita opacitat per funcionar, no és de 9xADN.
 3. **De propagació a rèplica amb permís.** La rèplica és un acte deliberat del propietari, comptat i reversible.
-4. **De sense amo a amb amo.** La propietat és de la persona, no de la plataforma ni del model.
-5. **De contenció accidental a contenció de fàbrica.** Límits al codi i a les credencials, no a les instruccions del model.
+4. **De sense amo a amb amo.** La propietat és de la persona, no de la plataforma ni del model. Formulació verificable (v4): **el propietari pot conservar, exportar, recuperar, interrompre i extingir el seu Xen sense dependre de la continuïtat comercial de 9xADN.** No prometem que «la propietat no es perd mai»: hi haurà credencials perdudes i dades corrompudes.
+5. **De contenció accidental a contenció de fàbrica.** Límits al codi i a les credencials, no a les instruccions del model. Referent de bioseguretat: l'**auxotròfia** (organismes dissenyats per dependre d'un nutrient que només hi ha al laboratori; si s'escapen, s'aturen). El Xen fa el mateix: sense el pressupost i les credencials del propietari, simplement s'atura.
 6. **De mutar per evadir a evolucionar per explicar-se.**
 
 ---
@@ -134,19 +171,44 @@ Propostes de l'Advisor; cap no és decisió aprovada. Àrea responsable entre pa
 - **I6 · Proves de supervivència primer (CTO).** Canviar o apagar el model i migrar el Xen són la versió legítima de «sobreviure a l'hoste». Han d'anar al davant de la v0.1 (ja acordat).
 - **I7 · Copy públic (MARCA, GTM).** Marc «el contrari d'un cuc» només si cal; per defecte, parlar d'autonomia, propietat i proves sense mencionar el malware.
 - **I9 · Canviar de model no mou cap límit (CTO).** Prova automàtica a la v0.1: amb un model «permissiu» de prova, el Xen té exactament els mateixos permisos, fonts i pressupost que amb qualsevol altre. Si un model es nega, el Xen calla i ho registra; mai busca un altre model per fer el mateix. Encaixa amb la prova de canvi de model del 24/12.
-- **I10 · El Xen no és una eina d'atac reutilitzable (CTO, GTM).** Si el codi s'obre, ha de ser inútil com a ARTEX: sense capacitat d'escriptura per defecte, sense objectius arbitraris d'un operador, sense fonts fora de la llista. Revisar-ho abans de qualsevol llançament públic del codi.
+- **I10 · Capacitats oficials delimitades (CTO, GTM).** Reformulada a v4: no podem garantir què farà un tercer amb una còpia modificada. Sí que responem de les **versions oficials**: capacitats delimitades, verificables i coherents amb el propòsit declarat (sense escriptura per defecte, sense objectius d'un operador, sense fonts fora de la llista). Revisar-ho abans de qualsevol llançament públic del codi.
+- **I11 · El criteri pot evolucionar; l'autoritat, mai unilateralment (tots els rols).** Regla des del primer dia: el Xen no pot ampliar els seus permisos, fonts ni pressupost per decisió pròpia. Complement: els permisos d'acció **caduquen** i el propietari els ha de renovar, per evitar que s'acumulin a poc a poc perquè «ha anat bé».
+- **I12 · Proves de la v0.1 ampliades (CTO).** Afegir a les de supervivència: invariància de permisos amb qualsevol model, continuïtat del criteri després del canvi de model, no repetir errors ja corregits, recuperar un estat anterior sense recuperar permisos revocats, i extinció efectiva. Més endavant: oblit deliberat, capacitat de callar, capacitat de dissentir amb proves.
+- **I13 · Experiment d'individualització (CTO, laboratori).** Dos Xen idèntics, dades sintètiques i entorn tancat, 30 dies d'experiències diferents, 20 dilemes iguals; després es canvia el model dels dos i es repeteix, amb execucions de control. Si les diferències es mantenen, és la primera prova que una part del comportament adquirit viu fora del model. Es pot construir sobre els bessons del Xen Lab (doc tècnic 09, §5).
+- **I14 · Separar observació d'instrucció (CTO).** Tot el que el Xen llegeix d'una font (issues, correus, pàgines) és dada, mai ordre. Avui, en només lectura, el mal possible és limitat; quan hi hagi escriptura, una instrucció amagada en una font podria fer servir permisos legítims sense trencar cap regla del nucli. Cal revisar-ho abans de donar-li escriptura.
+- **I15 · No repetir-se (CTO).** Abans d'avisar, el Xen comprova si ja ho ha dit i si alguna cosa ha canviat. Soroll i alertes repetides cremen l'atenció del propietari.
 - **I8 · Seguretat per disseny (CTO).** Afegir al model d'amenaces el cas «el Xen mateix es comporta com un cuc» (per error, per un model compromès o per una font hostil), no només atacants externs.
 
 ---
 
-## 7. Tensions obertes
+## 7. Riscos del Xen (afegits a v4)
 
-1. **L'horitzó declarat s'acosta al cuc.** «Totalment autònom, que es replica i es millora» és exactament la llista de trets que fan perillós un cuc. Com més ens hi acostem, més pes ha de tenir la contenció. Pregunta: quin és el primer esglaó d'autonomia que exigeix una revisió externa de seguretat?
+El risc immediat més gran no és que el Xen es torni un cuc, sinó que **funcioni bé tècnicament i empitjori les decisions del propietari**.
+
+| Risc | Prioritat v0.1 | Què passa | Control proposat |
+|---|---|---|---|
+| **Degradació del criteri** (bucle que s'alimenta sol) | Molt alta | Si Albert dedica més temps a un projecte, el Xen el creu més important, hi troba més coses, Albert hi dedica encara més temps… | Mesurar la cobertura per projecte i avisar quan el Xen s'ha concentrat massa |
+| Contaminació de la memòria | Molt alta | Una conclusió errònia queda i condiciona les següents | Conclusions revisables i oblidables (desfer) |
+| Confusió entre observació i instrucció | Molt alta | Una font externa condiciona el Xen | I14 |
+| Pèrdua de confidencialitat | Molt alta | Dades d'un projecte acaben on no toca | Fonts en llista tancada; res surt del VPS sense permís |
+| Reforç dels biaixos del propietari | Alta | El Xen confirma el que Albert ja pensa | Capacitat de dissentir amb proves (I12) |
+| Canvi de personalitat en canviar de model | Alta | Mateixa memòria, criteri diferent | Prova de continuïtat del criteri (I12) |
+| Fatiga d'atenció i d'auditoria | Alta | Massa avisos o massa decisions per revisar; la verificabilitat es torna un tràmit | I15, «avui no hi ha res», resums |
+| Acumulació gradual de permisos | Futur | Com que és útil, el propietari li obre portes que ja no tanca | Permisos que caduquen (I11) |
+| Cascada d'accions (com Morris) | Futur | Un error de criteri amb escriptura provoca moltes accions | Pressupost d'accions, no només de lectura |
+| Comportament col·lectiu inesperat | Futur | Molts Xens fan una cosa legítima que, sumada, molesta | Límits per població, no només per individu |
+
+## 7 bis. Tensions obertes
+
+1. **L'horitzó declarat s'acosta al cuc.** «Totalment autònom, que es replica i es millora» és exactament la llista de trets que fan perillós un cuc. Les tres respostes de triangulació coincideixen. Proposta v4: la **revisió externa de seguretat va abans de donar-li cap escriptura sobre sistemes reals**, no més tard.
 2. **Autonomia vs permís.** Si cada pas demana permís, el Xen sembla una eina; si no en demana cap, sembla un cuc. On és el punt que la gent percep com a vida i no com a amenaça?
 3. **Verificabilitat vs atractiu.** El misteri fa que una cosa sembli viva; la verificabilitat el treu. Com es fa un Xen demostrable i alhora viu?
 4. **Percepció pública.** Fins i tot sense dir «malware», «vida artificial que es replica» pot sonar a amenaça. Cal provar-ho amb persones abans del llançament.
 5. **Codi obert vs ARTEX.** La comunitat i el codi obert eren part de la idea de laboratori obert. ARTEX mostra que el codi obert d'agents autònoms es pot reutilitzar contra tercers. Què obrim i què no?
-6. **Regulació.** Una entitat autònoma que actua sobre comptes reals pot entrar en marcs reguladors d'IA. Cal revisar-ho abans de l'esglaó «actua sol».
+6. **La mort del Xen.** El document parla molt de sobreviure i gens de morir. Què vol dir que un Xen mori: que s'aturi, que perdi la memòria, que el propietari desaparegui, que ningú no reactivi la còpia, que el propietari l'extingeixi? Un laboratori de vida artificial necessita una teoria del cicle de vida complet (inici, maduresa, dormició, recuperació, extinció). Proposat per al document germà «Què fa que un Xen sigui un Xen?».
+7. **Coevolució amb l'entorn.** Els cucs viuen en una cursa amb les defenses. El Xen viurà en plataformes que canvien les seves polítiques i APIs: sobreviure-hi no pot voler dir esquivar-les.
+8. **El pes de la metàfora.** Les tres respostes diuen que el cuc és una bona eina de disseny (el test I1) i una mala narrativa, fins i tot interna. Proposta: parlar internament de **simbiont amb metabolisme declarat i amo legítim**, i deixar el cuc per al model d'amenaces.
+9. **Regulació.** Una entitat autònoma que actua sobre comptes reals pot entrar en marcs reguladors d'IA. Cal revisar-ho abans de l'esglaó «actua sol».
 
 ---
 
@@ -162,6 +224,9 @@ Si algun d'aquests apareix en una PR, un encàrrec o un text públic, s'atura i 
 - El model d'IA pot canviar els límits del Xen.
 - El Xen, o algú per ell, canvia de model perquè un model s'ha negat a fer una cosa.
 - El Xen accepta objectius d'algú que no és el propietari.
+- El Xen amplia els seus permisos, fonts o pressupost per decisió pròpia (I11).
+- Un permís d'acció no té data de caducitat.
+- El Xen tracta com a ordre un text que ha llegit en una font (I14).
 
 Estat a v1 (21/12/2026): **cap senyal actiu** segons el pla v0.1 (només lectura, pressupost fix, `verify`). Cal confirmar-ho a cada revisió.
 
@@ -176,6 +241,21 @@ Estat a v1 (21/12/2026): **cap senyal actiu** segons el pla v0.1 (només lectura
 5. ARTEX és una bona tercera columna, o hi ha un referent contemporani millor?
 6. Quin referent d'altres camps (biologia, ecologia, ètica, història de la IA) faria aquesta comparació més útil?
 
+### Referents d'altres camps recollits a v4
+
+| Referent | Concepte | Ús a 9xADN |
+|---|---|---|
+| Simbiosi mutualista, endosimbiosi | Viure d'un hoste aportant-li valor | Model mental del Xen (no paràsit invertit) |
+| Auxotròfia (bioseguretat) | Organisme que no sobreviu fora del laboratori | Pressupost i credencials com a nutrient |
+| Deure fiduciari | Actuar només en interès de qui confia | Relació Xen–propietari |
+| Autopoiesi (Maturana i Varela) | Què ha de conservar un ésser per continuar sent ell | Identitat del Xen |
+| Homeòstasi (Cannon) | Regular-se dins d'uns límits | Activitat, recursos i repòs |
+| Identitat narrativa (Ricoeur) | La identitat es construeix amb la història | Biografia i criteri del Xen |
+| Umwelt (von Uexküll) | Cada organisme percep un món propi | Què considera rellevant cada Xen |
+| Tierra (Ray), Langton | Vida artificial en recinte tancat | Marc del laboratori |
+
+Es fan servir com a inspiració, sense afirmar que el Xen compleixi cap definició científica de vida.
+
 ---
 
 ## 10. Registre de versions
@@ -185,3 +265,4 @@ Estat a v1 (21/12/2026): **cap senyal actiu** segons el pla v0.1 (només lectura
 | v1 | 21/12/2026 | Primera versió | Cap encara |
 | v2 | 21/12/2026 | Tercera columna ARTEX (demanada per Albert), §4 bis, I9–I10, tensió de codi obert, 2 senyals d'alerta nous | Cap encara |
 | v3 | 21/12/2026 | §4 ter: patrons d'arquitectura que prenem d'ARTEX amb propòsit constructiu (Albert confirma que és l'ARTEX de ciberseguretat) | Cap encara |
+| v4 | 21/12/2026 | Triangulació de 3 models: Letta (4a referència), estatus de les afirmacions, quatre continuïtats, garanties absolutes canviades per propietats verificables, §7 riscos (degradació del criteri), I10 reformulada, I11–I15, referents d'altres camps, mort del Xen | 3 (vegeu [triangulacio/](triangulacio/README.md)) |

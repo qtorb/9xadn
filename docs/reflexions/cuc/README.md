@@ -1,6 +1,6 @@
-# Reflexió interna: cuc informàtic, ARTEX i 9xADN
+# Reflexió interna: cuc informàtic, ARTEX, Letta i 9xADN
 
-**Intern. No es publica.** Reflexió permanent de l'Advisor que compara un cuc informàtic i ARTEX amb 9xADN: què n'aprenem, què invertim i quines decisions de producte en surten.
+**Intern. No es publica.** Reflexió permanent de l'Advisor que compara un cuc informàtic, ARTEX i Letta amb 9xADN: què n'aprenem, què invertim i quines decisions de producte en surten.
 
 | Fitxer | Per a què |
 |---|---|
