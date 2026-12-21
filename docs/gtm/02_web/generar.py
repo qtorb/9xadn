@@ -655,6 +655,7 @@ def sig_item(e, l):
     t = OB.T[l]; s = {k: loc(v, l) for k, v in e["src"].items()}
     src = f'<a href="{E(s["url"])}" rel="noopener">{E(s["label"])}</a>' if s["url"] else f'{E(s["label"])} ({E(t["internal"])})'
     meta = f'{E(OB.KIND[e["kind"]][l])} · {E(OB.SOLID[e["solid"]][l][0].lower())} · {E(s["who"])}, {s["year"]} · {src}'
+    meta += "".join(f' · <a href="{E(u)}" rel="noopener">{E(n)}</a>' for n, u in e["src"].get("also", []))
     take = " ".join(E(n[l]) for _, _, _, n in e["links"])
     ch = "".join(f'<li><b>{E(OB.CHANGE[r][l])}</b> <code>{E(c)}</code> {E(OB.DEC[c][l])}.{" <small>" + E(t["after"]) + "</small>" if a else ""}</li>' for c, r, a, _ in e["links"])
     return f'''<li class="sig{" lab" if e["kind"] == "lab" else ""}" id="{e["id"]}"><time datetime="{e["added"]}">{fdate(e["added"], l)}</time><div>
