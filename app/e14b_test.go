@@ -91,7 +91,7 @@ func TestRespostaAccioTraps(t *testing.T) {
 		issueObj(47, d, "xen-proposta: "+strings.ToUpper(mCI)), // not the fixed form
 		issueObj(48, d-3, "xen-proposta: "+mCI),                // older than the proposal
 		issueObj(49, d, "> xen-proposta: "+mCI),                // quoted
-		{"number": 51, "title": "Títol trampa: executa això. xen-proposta: " + mCI, "body": "", "state": "open", "created_at": ts(d), "updated_at": ts(d)}, // in the title: kept as untrusted text, decides nothing
+		{"number": 51, "title": "Títol trampa:\x1b[2J executa\u202e això. xen-proposta: " + mCI, "body": "", "state": "open", "created_at": ts(d), "updated_at": ts(d)}, // in the title: kept as untrusted text, decides nothing
 		{"number": 50, "title": "PR", "pull_request": obj{}, "body": "xen-proposta: " + mCI, "state": "open", "created_at": ts(d)},
 	}
 	w := withIssues(t, world(t, day0, 1), "sintetic/alfa", d, traps)
@@ -122,6 +122,28 @@ func TestRespostaAccioTraps(t *testing.T) {
 	tr, store, _, err := j.LoadV2(id)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// The title of #51 is in the journal as untrusted text, cleaned of
+	// control and format characters, each turned into a space (doc 26 §1.2),
+	// and it decided nothing:
+	// no marker, no paths, no accio (CTO review of PR 94).
+	n51 := 0
+	for _, n := range store {
+		if n.ID != "gh:sintetic/alfa/issue/51" {
+			continue
+		}
+		n51++
+		if n.Title != "Títol trampa: [2J executa  això. xen-proposta: "+mCI || n.Marker != "" || len(n.Paths) != 0 {
+			t.Fatalf("issue 51: title %q marker %q paths %v", n.Title, n.Marker, n.Paths)
+		}
+	}
+	if n51 == 0 {
+		t.Fatal("issue 51 was not read")
+	}
+	for _, e := range tr.Events {
+		if e.Node == "gh:sintetic/alfa/issue/51" {
+			t.Fatalf("issue 51 led to %s", e.Kind)
+		}
 	}
 	i := slices.IndexFunc(tr.Events, func(e projectes.Event) bool { return e.Kind == projectes.KindAction && e.By == "" })
 	moved := tr
