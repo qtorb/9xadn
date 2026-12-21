@@ -17,4 +17,4 @@ A cada revisió, l'Advisor:
 3. Revisa els senyals d'alerta (§8) contra l'estat real.
 4. Publica una versió nova de `comparacio.md` (vN+1) amb el registre actualitzat, en una PR només de documentació.
 
-Cadència: pendent que Albert la confirmi.
+Cadència (Albert, 21/12/2026): **setmanal, dilluns a les 8h, i a cada fita de la v0.1** (revisions de fita el 25/12 i el 29/12; les següents s'afegeixen quan es fixin les fites). Cada revisió s'executa com a tasca programada en un fil nou del projecte.
