@@ -319,3 +319,22 @@ El detall és a [docs/builder/15_e17_9x_v2.md](docs/builder/15_e17_9x_v2.md) (BU
 - not_run · La F5 amb dues màquines reals (ordinador i VPS): és del 26 i 27/12, amb la guia del §4.
 - not_run · `ninex.mjs` en un navegador real (només Node 22, que fa servir la mateixa WebCrypto). Cap pantalla l'utilitza encara.
 - not_run · Temps i mida amb un diari de 14 dies.
+
+## v0.1 · E11 · gate de seguretat al CI (CTO32.3, CTO32.5) · Linux x86_64, Go 1.26.12
+
+El detall és a [docs/builder/13_e11_seguretat.md](docs/builder/13_e11_seguretat.md) (BUILDER143–150).
+
+- passed · `cmd/xen-gate`, amb informes sintètics:
+  - npm: una vulnerabilitat alta falla i una moderada és un avís; un informe mal format dona el codi 2 (`TestNPM`);
+  - excepcions: una de vigent deixa passar, una de caducada torna a fallar, i el fitxer es rebutja si una excepció dura més de 14 dies, no té aprovació o té un camp desconegut (`TestExceptions`);
+  - Go: una vulnerabilitat cridada falla i una que només és al mòdul és un avís (`TestGo`);
+  - camins sensibles i etiqueta, també una etiqueta que s'hi assembla (`TestRevisio`);
+  - dependències noves (`TestDeps`).
+- passed · `gitleaks` 8.30.1 sobre tot l'historial (186 commits): cap secret.
+- passed · `npm ci --ignore-scripts && npm run build` compila. `npm audit`: 0 vulnerabilitats.
+- passed · `syft` 1.58.0 genera l'SBOM CycloneDX (73 components).
+- passed · SHA-256 de `gitleaks` i `syft` comprovats amb els fitxers de sumes de cada versió.
+- not_run · `govulncheck` en local: aquest entorn no arriba a `vuln.go.dev`. Corre al CI.
+- not_run · Els workflows mateixos: corren per primer cop a la PR.
+- passed · `TestRevisio` (BUILDER162): en un `synchronize` l'etiqueta no compta; entrada separada per NUL amb un nom no ASCII i un amb salt de línia; un canvi de nom fora d'un camí sensible demana l'etiqueta pel nom antic; un camí entre cometes de git surt amb el codi 2 (revisió del CTO a la PR 80, punts 2–4).
+- not_run · `revisio-seguretat` amb `pull_request_target`, el `git fetch` de `refs/pull/N/head` amb el token per `GIT_CONFIG_*` i la treta de l'etiqueta en un `synchronize`: només es poden veure en una PR posterior, un cop el workflow sigui a `main`. Aquesta PR 80 no té el check: la revisa el CTO a mà.

@@ -1,0 +1,23 @@
+# Camins que demanen la revisió de seguretat del CTO (doc 21 §5.1, CTO32.5;
+# doc 25 §4: fonts, credencials, model, servidors, deploy/ i CI). Un prefix per
+# línia; una PR que en toqui algun necessita l'etiqueta seguretat-revisada.
+identitat/
+guardia/
+cmd/xen-id/
+cmd/xen-guardia/
+cmd/xen-api/
+cmd/xen-motor/
+cmd/xen-explica/
+cmd/xen-gate/
+adapter/ninex/
+adapter/wikidata/
+adapter/github/
+adapter/model/
+font/
+deploy/
+security/
+.github/
+go.mod
+go.sum
+package.json
+package-lock.json
