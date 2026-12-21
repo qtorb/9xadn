@@ -52,7 +52,7 @@ func (f *many) Set(v string) error { *f = append(*f, v); return nil }
 // that v1 does not know.
 func isProjectes(cmd string, args []string) bool {
 	switch cmd {
-	case "resposta", "fet", "sorteig":
+	case "resposta", "fet", "sorteig", "vista":
 		return true
 	}
 	for _, a := range args {
@@ -73,7 +73,7 @@ func isProjectes(cmd string, args []string) bool {
 
 const projectesUsage = "xen-run: usage (crea --graph projectes --font github:OWNER/REPO … | " +
 	"cycle --xen ID --day N --gravacio FILE --mode M|--sorteig FILE [--empremta FILE] | tick --xen ID --permet github:OWNER/REPO … --mode M|--sorteig FILE [--empremta FILE] | " +
-	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE])"
+	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE] | vista --xen ID [--day N] [--sorteig FILE [--empremta FILE]])"
 
 func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr io.Writer, e env) int {
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
@@ -86,13 +86,15 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	case "crea":
 		fl.StringVar(&graph, "graph", "", "projectes")
 		fl.Var(&src, "font", "github:OWNER/REPO, repeated")
-	case "cycle", "tick", "verify", "show", "resposta", "fet", "sorteig":
+	case "cycle", "tick", "verify", "show", "resposta", "fet", "sorteig", "vista":
 		fl.StringVar(&xenID, "xen", "", "XenID")
 	}
 	switch cmd {
 	case "cycle":
 		fl.IntVar(&day, "day", 0, "UTC day")
 		fl.StringVar(&rec, "gravacio", "", "recording of the source")
+	case "vista":
+		fl.IntVar(&day, "day", 0, "UTC day (default: today)")
 	case "tick":
 		fl.Var(&allow, "permet", "github:OWNER/REPO the service may read, repeated")
 	case "resposta":
@@ -104,7 +106,7 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		fl.StringVar(&start, "inici", "", "day 1 of the validation, AAAA-MM-DD")
 		fl.StringVar(&out, "out", "", "file to write")
 	}
-	if cmd == "cycle" || cmd == "tick" || cmd == "verify" || cmd == "show" {
+	if cmd == "cycle" || cmd == "tick" || cmd == "verify" || cmd == "show" || cmd == "vista" {
 		fl.StringVar(&draw, "sorteig", "", "sorteig.json")
 		fl.StringVar(&digest, "empremta", "", "SHA-256 of the draw (default: the --sorteig file + .sha256)")
 	}
@@ -121,6 +123,8 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		bad = bad || len(allow) == 0 || (mode == "" && draw == "")
 	case "resposta", "fet":
 		bad = bad || ref < 1
+	case "vista":
+		bad = bad || day < 0
 	case "sorteig":
 		bad = bad || projectes.Day(start+"T00:00:00Z") < 1 || out == ""
 	}
@@ -174,6 +178,8 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		return verifyV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
 	case "show":
 		return showV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
+	case "vista":
+		return vistaV2(stdout, stderr, j, xenID, day, drawFiles{draw, digest}, e.clock().Today())
 	}
 	return 0
 }

@@ -67,11 +67,12 @@ var domain = map[string][]string{
 	"projectes": {"explore"},
 	"detect":    {"projectes"},
 	"identitat": {},
+	"vista":     {"projectes", "detect"},
 }
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
