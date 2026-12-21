@@ -535,6 +535,8 @@ Sense `--empremta`, `xen-run` fa servir l'empremta que hi ha al costat (`sorteig
 
 Dins dels 14 dies, la sortida del servei només diu «cicle N: Y fallides, Z propostes», les accions i les propostes. `show` no diu mai el mode.
 
+Si durant els 14 dies vols comprovar el diari, fes servir sempre `verify` **amb** `--sorteig /var/lib/xen-sorteig/sorteig.json`. Així només diu cicles, propostes i accions. Sense `--sorteig`, `verify` diu també quants esdeveniments i nodes té el diari, i això pot delatar el mode.
+
 ### 12.3 Còpia diària xifrada durant els 14 dies
 
 **Frase de pas de la còpia.** Ha de tenir 12 caràcters o més. Desa-la al gestor de contrasenyes: sense ella, la còpia no s'obre.

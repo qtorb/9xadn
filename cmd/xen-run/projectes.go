@@ -171,7 +171,7 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	case "sorteig":
 		return makeDraw(stdout, stderr, j, xenID, projectes.Day(start+"T00:00:00Z"), out)
 	case "verify":
-		return verifyV2(stdout, stderr, j, xenID, drawFiles{draw, digest})
+		return verifyV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
 	}
 	return 0
 }
@@ -406,11 +406,17 @@ func writeFile(name string, raw []byte, perm os.FileMode) (err error) {
 	return err
 }
 
-func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw drawFiles) int {
+// verifyV2 replays the journal and, with a draw, checks each cycle against
+// it. Until the last day of the draw (by the clock), it does not say the
+// events or the nodes: an agenda cycle writes pas and torna, a llista one
+// does not, and the difference from one day to the next would say the mode
+// (CTO62 bis, BUILDER201).
+func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw drawFiles, today int) int {
 	rep, err := app.VerificarV2(j, xenID)
 	if err != nil {
 		return failV2(stderr, err)
 	}
+	blind := false
 	if draw.draw != "" {
 		d, err := readDraw(draw, xenID)
 		if err != nil {
@@ -423,6 +429,11 @@ func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw dra
 		if seq, _ := projectes.CheckDraw(t, d); seq != 0 {
 			return code(stderr, "verify_mismatch", fmt.Sprintf("seq %d: mode fora del sorteig", seq))
 		}
+		blind = today < d.Start+projectes.DrawDays
+	}
+	if blind {
+		fmt.Fprintf(stdout, "verificat sense cap font: %d cicles, %d propostes, %d accions\n", rep.Cycles, rep.Proposals, rep.Actions)
+		return 0
 	}
 	fmt.Fprintf(stdout, "verificat sense cap font: %d cicles, %d esdeveniments, %d nodes, %d propostes, %d accions\n",
 		rep.Cycles, rep.Events, rep.Nodes, rep.Proposals, rep.Actions)

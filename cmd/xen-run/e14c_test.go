@@ -182,7 +182,19 @@ func TestDrawBlind(t *testing.T) {
 	if r.code != 0 || !requestsOut.MatchString(r.out) {
 		t.Fatalf("cycle after the draw: %+v", r)
 	}
-	if r := sh(t, e, "verify", "--data", data, "--xen", id, "--sorteig", file); r.code != 0 || !strings.Contains(r.out, "3 cicles") {
-		t.Fatalf("verify: %+v", r)
+	// verify within the draw says neither the events nor the nodes; from the
+	// day after the draw, by the clock, it says them again.
+	r = sh(t, e, "verify", "--data", data, "--xen", id, "--sorteig", file)
+	blind("verify", r)
+	if !strings.Contains(r.out, "3 cicles") || strings.Contains(r.out, "esdeveniments") || strings.Contains(r.out, "nodes") {
+		t.Fatalf("verify within the draw: %+v", r)
+	}
+	last := at(d.Start+projectes.DrawDays-1, nil)
+	if r := sh(t, last, "verify", "--data", data, "--xen", id, "--sorteig", file); r.code != 0 || strings.Contains(r.out, "esdeveniments") {
+		t.Fatalf("verify on the last day of the draw: %+v", r)
+	}
+	after := at(d.Start+projectes.DrawDays, nil)
+	if r := sh(t, after, "verify", "--data", data, "--xen", id, "--sorteig", file); r.code != 0 || !strings.Contains(r.out, "3 cicles") || !strings.Contains(r.out, "esdeveniments") {
+		t.Fatalf("verify after the draw: %+v", r)
 	}
 }
