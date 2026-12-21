@@ -21,7 +21,20 @@ func TestVista(t *testing.T) {
 	e.github = noGitHub
 	id, file, d := newDraw(t, e, data)
 	rec := filepath.Join(vectorV2, "recording-1.json")
-	if r := sh(t, e, "cycle", "--data", data, "--xen", id, "--day", "20808", "--gravacio", rec, "--sorteig", file); r.code != 0 {
+	// The draw is random: the cycle runs on a llista day, where the vector
+	// makes three proposals; noCycle is another day of the draw.
+	listDay, noCycle := 0, 0
+	for i, m := range d.Modes {
+		if m == projectes.ModeList && listDay == 0 {
+			listDay = d.Start + i
+		} else if noCycle == 0 {
+			noCycle = d.Start + i
+		}
+	}
+	day := strconv.Itoa(listDay)
+	e = at(listDay, nil)
+	e.github = noGitHub
+	if r := sh(t, e, "cycle", "--data", data, "--xen", id, "--day", day, "--gravacio", rec, "--sorteig", file); r.code != 0 {
 		t.Fatalf("cycle: %+v", r)
 	}
 	journal := filepath.Join(data, id)
@@ -54,17 +67,17 @@ func TestVista(t *testing.T) {
 	}
 	// Without the draw, or after its 14 days by the clock, the view says all.
 	after := at(d.Start+projectes.DrawDays, nil)
-	for _, args := range [][]string{{"--day", "20808"}, {"--day", "20808", "--sorteig", file}} {
+	for _, args := range [][]string{{"--day", day}, {"--day", day, "--sorteig", file}} {
 		v, out = view(after, args...)
 		if v.Blind || v.Agenda == nil || v.Mode == "" || v.Requests == nil || *v.Requests < 1 || v.Hidden != nil {
 			t.Fatalf("view %v: %s", args, out)
 		}
 	}
 	// The last day of the draw is still blind; a day with no cycle says so.
-	if v, out = view(at(d.Start+projectes.DrawDays-1, nil), "--day", "20808", "--sorteig", file); !v.Blind || v.Mode != "" {
+	if v, out = view(at(d.Start+projectes.DrawDays-1, nil), "--day", day, "--sorteig", file); !v.Blind || v.Mode != "" {
 		t.Fatalf("last day of the draw: %s", out)
 	}
-	if v, out = view(e, "--day", "20809", "--sorteig", file); v.State != vista.StateNoCycle || len(v.Findings) != 0 {
+	if v, out = view(e, "--day", strconv.Itoa(noCycle), "--sorteig", file); v.State != vista.StateNoCycle || len(v.Findings) != 0 {
 		t.Fatalf("no cycle: %s", out)
 	}
 	// An answer shows in the view.
