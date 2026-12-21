@@ -183,5 +183,5 @@ Estat a v1 (21/12/2026): **cap senyal actiu** segons el pla v0.1 (només lectura
 | Versió | Data | Canvis | Triangulacions integrades |
 |---|---|---|---|
 | v1 | 21/12/2026 | Primera versió | Cap encara |
-| v3 | 21/12/2026 | §4 ter: patrons d'arquitectura que prenem d'ARTEX amb propòsit constructiu (Albert confirma que és l'ARTEX de ciberseguretat) | Cap encara |
 | v2 | 21/12/2026 | Tercera columna ARTEX (demanada per Albert), §4 bis, I9–I10, tensió de codi obert, 2 senyals d'alerta nous | Cap encara |
+| v3 | 21/12/2026 | §4 ter: patrons d'arquitectura que prenem d'ARTEX amb propòsit constructiu (Albert confirma que és l'ARTEX de ciberseguretat) | Cap encara |
