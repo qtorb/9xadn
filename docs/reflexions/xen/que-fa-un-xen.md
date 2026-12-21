@@ -19,7 +19,7 @@ Aquest document respon set preguntes per acotar-ho. Si les respostes no es poden
 ### Què tenim avui per construir-hi (observat)
 
 - **ADN**: la identitat i la predisposició del Xen. Fixa des de l'inici (contracte Life v1 congelat, CTO5).
-- **Registre** (fins ara, «registre»): tot el que el Xen ha fet i vist. És la font de veritat: tot l'estat es pot reconstruir a partir del registre (`Replay`, `verify`). El registre v2 (registre v2, CTO65) ja porta els projectes reals.
+- **Registre** (fins ara, «diari»): tot el que el Xen ha fet i vist. És la font de veritat: tot l'estat es pot reconstruir a partir del registre (`Replay`, `verify`). El registre v2 (CTO65, als documents tècnics «diari v2») ja porta els projectes reals.
 - **Regles**: la taula global i versionada amb hash que diu com decideix el motor. La mateixa per a tots els Xens.
 - **Experiència pròpia** (CTO12, aprovada): dues tendències (obertura, tenacitat) que es calculen del registre, retoquen pocs valors dins de marges fixos i es poden desfer.
 - **Model d'IA**: avui no n'hi ha cap al nucli. Quan n'hi hagi, és opcional i només explica.
