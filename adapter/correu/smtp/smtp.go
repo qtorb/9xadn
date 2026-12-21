@@ -1,0 +1,145 @@
+// Package smtp is the Correu port of identitat in production: SMTP with
+// STARTTLS required and authentication, to an EU transactional provider
+// (doc 20 §4.2). Changing provider is changing configuration. The texts are
+// plain and functional (BUILDER209): the links carry the tokens in the
+// fragment (#…), so they reach neither a server log nor a Referer.
+package smtp
+
+import (
+	"bytes"
+	"crypto/rand"
+	"crypto/tls"
+	"encoding/hex"
+	"fmt"
+	"mime"
+	"mime/quotedprintable"
+	"net"
+	"net/smtp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/qtorb/9xadn/identitat"
+)
+
+// Config of the provider. Contrasenya comes from a systemd credential.
+type Config struct {
+	Host        string
+	Port        int
+	Usuari      string
+	Contrasenya string
+	De          string // sender address, on a domain with SPF, DKIM and DMARC
+	Origen      string // the app, e.g. https://app.example.org, for the links
+}
+
+// Correu implements identitat.Correu.
+type Correu struct{ cfg Config }
+
+// Nou builds the adapter.
+func Nou(cfg Config) *Correu { return &Correu{cfg: cfg} }
+
+func data(t int64) string { return time.Unix(t, 0).UTC().Format("02/01/2006 15:04 UTC") }
+
+// Redacta gives the subject and the body of a mail.
+func Redacta(m identitat.Missatge, origen string) (string, string, error) {
+	v := m.Vars
+	enllac := func(tipus, t string) string { return origen + "/#" + tipus + "=" + t }
+	switch m.Plantilla {
+	case "avis_contrasenya":
+		return "La contrasenya del teu compte ha canviat", "La contrasenya del teu compte de 9xadn ha canviat i s'han tancat totes les sessions.\n\nSi no has estat tu, demana un restabliment ara i revisa el teu correu.\n", nil
+	case "avis_2fa":
+		return "Canvi en el segon factor del teu compte", "Hi ha hagut un canvi en el segon factor del teu compte de 9xadn (TOTP, codis de recuperació o recuperació diferida).\n\nSi no has estat tu, demana un restabliment ara.\n", nil
+	case "avis_codi":
+		return "S'ha fet servir un codi de recuperació", "S'ha fet servir un dels teus codis de recuperació per entrar al compte de 9xadn.\n\nSi no has estat tu, canvia la contrasenya i genera codis nous.\n", nil
+	case "avis_bloqueig":
+		return "Compte bloquejat 15 minuts", "Hi ha hagut 10 intents de contrasenya errònia en una hora. El compte queda bloquejat 15 minuts; després es pot tornar a entrar.\n", nil
+	case "restabliment":
+		return "Restabliment de la contrasenya", "Per posar una contrasenya nova, obre aquest enllaç en els propers 30 minuts. Et demanarà també el codi de l'app d'autenticació o un codi de recuperació:\n\n" + enllac("restabliment", v["testimoni"]) + "\n\nSi no ho has demanat tu, no cal que facis res.\n", nil
+	case "recuperacio_avis":
+		dia, _ := strconv.ParseInt(v["fi"], 10, 64)
+		return "Algú ha demanat recuperar el teu compte", "Algú ha demanat recuperar el teu compte de 9xadn sense contrasenya ni segon factor (avís del dia " + v["dia"] + " de " + v["dies"] + "). Si ningú no ho atura, es podrà completar a partir del " + data(dia) + ".\n\nSi no has estat tu, atura-ho ara:\n\n" + enllac("atura", v["atura"]) + "\n\nTambé ho atura entrar al compte des de qualsevol sessió.\n", nil
+	case "recuperacio_final":
+		return "Confirma la recuperació del teu compte", "L'espera de la recuperació del teu compte de 9xadn ha acabat. Per posar una contrasenya i un segon factor nous, obre aquest enllaç en els propers 7 dies:\n\n" + enllac("confirma", v["confirma"]) + "\n\nSi no has estat tu, atura-ho:\n\n" + enllac("atura", v["atura"]) + "\n", nil
+	case "recuperacio_aturada":
+		return "Recuperació aturada", "S'ha aturat la recuperació del teu compte de 9xadn.\n", nil
+	case "recuperacio_limit":
+		return "Massa sol·licituds de recuperació", "S'han demanat 3 recuperacions del teu compte de 9xadn en 30 dies. Durant 30 dies no se'n podrà demanar cap més.\n", nil
+	case "recuperacio_alliberada":
+		return "Compte recuperat", "El teu compte de 9xadn s'ha recuperat: contrasenya, segon factor i codis nous, i s'han tancat totes les sessions.\n\nSi no has estat tu, escriu a l'administrador ara.\n", nil
+	case "fre_global":
+		return "Fre global de recuperacions activat", "Avui hi ha hagut més sol·licituds de recuperació en diferit del normal. Les noves esperen 14 dies en lloc de 7.\n", nil
+	}
+	return "", "", fmt.Errorf("correu: plantilla desconeguda %q", m.Plantilla)
+}
+
+// Missatge builds the RFC 5322 message.
+func (c *Correu) Missatge(m identitat.Missatge) ([]byte, error) {
+	if _, err := identitat.NormalitzaCorreu(m.A); err != nil {
+		return nil, err
+	}
+	assumpte, cos, err := Redacta(m, c.cfg.Origen)
+	if err != nil {
+		return nil, err
+	}
+	id := make([]byte, 16)
+	if _, err := rand.Read(id); err != nil {
+		return nil, err
+	}
+	dom := c.cfg.De[strings.LastIndexByte(c.cfg.De, '@')+1:]
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n",
+		c.cfg.De, m.A, mime.QEncoding.Encode("UTF-8", assumpte), time.Now().UTC().Format(time.RFC1123Z), hex.EncodeToString(id), dom)
+	w := quotedprintable.NewWriter(&b)
+	if _, err := w.Write([]byte(strings.ReplaceAll(cos, "\n", "\r\n"))); err != nil {
+		return nil, err
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+func (c *Correu) Envia(m identitat.Missatge) error {
+	msg, err := c.Missatge(m)
+	if err != nil {
+		return err
+	}
+	addr := net.JoinHostPort(c.cfg.Host, strconv.Itoa(c.cfg.Port))
+	conn, err := net.DialTimeout("tcp", addr, 20*time.Second)
+	if err != nil {
+		return err
+	}
+	_ = conn.SetDeadline(time.Now().Add(60 * time.Second))
+	cl, err := smtp.NewClient(conn, c.cfg.Host)
+	if err != nil {
+		conn.Close()
+		return err
+	}
+	defer cl.Close()
+	if ok, _ := cl.Extension("STARTTLS"); !ok {
+		return fmt.Errorf("correu: %s no ofereix STARTTLS", c.cfg.Host)
+	}
+	if err := cl.StartTLS(&tls.Config{ServerName: c.cfg.Host, MinVersion: tls.VersionTLS13}); err != nil {
+		return err
+	}
+	if err := cl.Auth(smtp.PlainAuth("", c.cfg.Usuari, c.cfg.Contrasenya, c.cfg.Host)); err != nil {
+		return fmt.Errorf("correu: autenticació refusada")
+	}
+	if err := cl.Mail(c.cfg.De); err != nil {
+		return err
+	}
+	if err := cl.Rcpt(m.A); err != nil {
+		return err
+	}
+	w, err := cl.Data()
+	if err != nil {
+		return err
+	}
+	if _, err := w.Write(msg); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return cl.Quit()
+}

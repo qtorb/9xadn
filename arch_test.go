@@ -66,6 +66,7 @@ var domain = map[string][]string{
 	"font":      {},
 	"projectes": {"explore"},
 	"detect":    {"projectes"},
+	"identitat": {},
 }
 
 func TestArchitecture(t *testing.T) {

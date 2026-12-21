@@ -1,0 +1,80 @@
+package identitat
+
+// Compte is one account, stored whole. Secrets are never kept in clear: the
+// password as a slow hash, the TOTP secret sealed by the Caixa, the recovery
+// codes and every token as SHA-256 of a value with at least 80 random bits.
+type Compte struct {
+	Versio int64
+	Id     string // the address, normalized: the key
+	Ref    string // random reference used in the security log instead of the address
+	Correu string
+
+	Sal     []byte
+	Hash    []byte
+	HashNom string
+
+	TOTP    []byte // sealed secret
+	TOTPPas int64  // last time step accepted: no code is accepted twice
+	TOTPNou []byte // sealed secret waiting for its first code (change of TOTP)
+
+	CodiSal []byte
+	Codis   []Codi
+
+	Sessions []Sessio
+
+	Fallades      []int64 // wrong passwords in the last hour
+	BloquejatFins int64
+	Repte         *Testimoni // between the password and the second factor
+
+	Restabliments []int64 // reset mails sent, last hour
+	Restabliment  *Testimoni
+
+	Diferida      bool // delayed recovery on (by default)
+	Recuperacio   *Recuperacio
+	Recuperacions []int64 // requests, last 30 days
+	RecBloqFins   int64   // no new request before this
+}
+
+// Codi is one recovery code.
+type Codi struct {
+	Hash []byte
+	Usat int64 // 0 while unused
+}
+
+// Sessio is one open session.
+type Sessio struct {
+	Hash   []byte
+	Creada int64
+	Usada  int64
+}
+
+// Testimoni is a single-use token with a deadline and a count of tries.
+type Testimoni struct {
+	Hash    []byte
+	Fins    int64
+	Intents int
+}
+
+// Recuperacio is a delayed recovery in progress (doc 20 §10.1, without the
+// split key of v1: CTO54.2). Waiting, then confirmed by the final link, then
+// released when a new password and a new TOTP are set. Cancelled or expired
+// requests are not kept here; the log keeps them.
+type Recuperacio struct {
+	Inici    int64
+	Espera   int64 // seconds: 7 days, or 14 with the global brake
+	Avisos   []int // days already notified
+	Atura    [][]byte
+	Confirma []byte // the final link, sent when the wait is over
+	Allibera *Testimoni
+}
+
+// Fi is when the wait is over.
+func (r *Recuperacio) Fi() int64 { return r.Inici + r.Espera }
+
+// Vista is what the owner sees of the account.
+type Vista struct {
+	Correu        string
+	CodisRestants int
+	Diferida      bool
+	Recuperacio   int64 // end of a delayed recovery in progress, or 0
+}
