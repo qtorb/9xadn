@@ -68,6 +68,8 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 		return "Massa sol·licituds de recuperació", "S'han demanat 3 recuperacions del teu compte de 9xadn en 30 dies. Durant 30 dies no se'n podrà demanar cap més.\n", nil
 	case "recuperacio_alliberada":
 		return "Compte recuperat", "El teu compte de 9xadn s'ha recuperat: contrasenya, segon factor i codis nous, i s'han tancat totes les sessions.\n\nSi no has estat tu, escriu a l'administrador ara.\n", nil
+	case "avis_servei":
+		return "Avís del servidor: " + v["servei"] + " ha fallat", "El servei " + v["servei"] + " ha fallat al servidor del Xen.\n\nMira'n el registre amb: journalctl -u " + v["servei"] + " -n 100\n", nil
 	case "fre_global":
 		return "Fre global de recuperacions activat", "Avui hi ha hagut més sol·licituds de recuperació en diferit del normal. Les noves esperen 14 dies en lloc de 7.\n", nil
 	}

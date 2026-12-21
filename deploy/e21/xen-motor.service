@@ -1,0 +1,58 @@
+# 9xADN · xen-motor: el servei del Xen per a l'app (E15, E21a). Escolta només
+# al socket /run/xen-motor/motor.sock (0660); el grup xen-motor no té cap
+# membre: xen-api hi entra amb SupplementaryGroups (doc 26 §2). Sense xarxa:
+# PrivateNetwork, només AF_UNIX i IPAddressDeny=any (notes del CTO, doc 23).
+# ReadWritePaths = XEN_DATA el posa install-e21.sh en un fitxer d'ampliació.
+[Unit]
+Description=9xADN: xen-motor (servei del Xen per a l'app)
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/02_e21.md
+OnFailure=xen-avis@%n.service
+
+[Service]
+Type=simple
+User=xen
+Group=xen-motor
+EnvironmentFile=/etc/xen-run/xen-run.env
+EnvironmentFile=/etc/xen-run/e21.env
+ExecStart=/usr/local/bin/xen-motor serveix --data ${XEN_DATA} --xen ${XEN_ID} --socket /run/xen-motor/motor.sock $XEN_MOTOR_OPCIONS
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+RuntimeDirectory=xen-motor
+RuntimeDirectoryMode=0750
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateUsers=yes
+PrivateNetwork=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

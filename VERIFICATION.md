@@ -618,3 +618,28 @@ El detall és a [docs/builder/24_e19_api.md](docs/builder/24_e19_api.md) (BUILDE
 - passed · `arch_test.go`: `cmd/xen-api` no importa cap paquet del projecte. Mutació comprovada: si s'hi afegeix la importació de `vista`, la prova falla.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · `xen-api` desplegat al VPS darrere de Caddy amb `xen-id` i `xen-motor`: és l'E21.
+
+## v0.1 · E21 · Desplegament (sockets, tallafoc, còpies i avisos) · Linux x86_64, Go 1.26.12 · comptes, sessions i motor sintètics
+
+El detall és a [docs/builder/26_e21_desplegament.md](docs/builder/26_e21_desplegament.md) (BUILDER248–258, per aprovar) i el pas a pas a [docs/ops/02_e21.md](docs/ops/02_e21.md).
+
+- passed · `X-Forwarded-For` (BUILDER248): en un socket Unix, `xen-id` i `xen-api` en prenen l'última entrada; en loopback no se'l creuen mai (`TestIPDe`, `TestClientIPGoesToXenID`, `TestRateLimit`). Mutació comprovada: si se'l creuen també en loopback, les proves fallen a tots dos.
+- passed · IPv6 per /64 (BUILDER249): dues adreces del mateix /64 comparteixen el límit, i una d'un altre /64 no (`TestLimitIPv6`, `TestRateLimitIPv6`). Mutació comprovada: amb /128, les proves fallen a tots dos.
+- passed · Escolta: només `unix:` amb camí absolut i net, o loopback; el socket és 0660 i no se n'esborra mai un fitxer que no sigui un socket (`TestEscolta` a tots dos). `xen-api` i `xen-id` parlen per sockets Unix de veritat (`TestUnixSockets`).
+- passed · `xen-id copia`: còpia coherent amb el compte, 0600, que `verifica` accepta, i que mai no escriu sobre un fitxer que ja hi és (`TestCopia`, `TestCopiaAvisa`). `xen-id avisa`: plantilla fixa i nom de servei limitat (`TestCopiaAvisa`, prova de plantilles de l'SMTP).
+- passed · Caddy 2.11.9, compilat al contenidor: `caddy validate` i `caddy fmt` del Caddyfile. Amb dos sockets de prova:
+  - un `X-Forwarded-For` inventat pel client arriba als serveis reescrit amb la IP de la connexió;
+  - 200, 404 i 413 porten HSTS, i 200 i 404 també `nosniff`, `no-referrer` i la CSP, sense `Server`;
+  - un cos de 70 KB es refusa amb 413.
+- passed · `nft -c` i càrrega real de la taula `xen_sortida` al contenidor, dues vegades seguides (sense regles duplicades), amb i sense el fitxer de Caddy.
+- passed · `systemd-analyze verify` (systemd 255) de totes les unitats, amb binaris de prova.
+- passed · `shellcheck` dels scripts. `install-e21.sh` fases a i b al contenidor, amb `systemctl` simulat:
+  - crea `e21.env` i s'atura;
+  - refusa una configuració incompleta i una credencial que falta;
+  - amb un SHA-256 que no coincideix, no instal·la cap binari;
+  - refusa un fitxer de `deploy/` canviat o que no és a `SHA256SUMS`, i instal·la l'app des de `web-xen/` amb les empremtes comprovades;
+  - genera `security.txt` amb `Expires` d'aquí a 365 dies i el Caddyfile amb el domini.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Res de l'E21 s'ha executat al VPS. Hi falten: `systemd-analyze security`, els sockets amb els grups de veritat, el tallafoc amb el banc funcionant, l'avís per correu amb l'SMTP real, `runuser` dins de `xen-id-copia.service`, Caddy d'Ubuntu i el certificat ACME. És el runbook 02 (Dj 24/12 i Dt 29/12).
+- not_run · `xen-explica`: és de l'E16, que encara no existeix.
+- not_run · Avís per «pic d'entrades fallides» (doc 21 §4.7): no s'ha fet (doc 26 §4).

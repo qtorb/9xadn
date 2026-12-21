@@ -75,3 +75,36 @@ func TestComptes(t *testing.T) {
 		t.Fatalf("journal_mode %q %v", mode, err)
 	}
 }
+
+// TestCopia checks the hot copy: a whole database, 0600, readable on its
+// own, and never over an existing file.
+func TestCopia(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Obre(filepath.Join(dir, "comptes.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Tanca()
+	c := identitat.Compte{Id: "a@example.org", Correu: "a@example.org"}
+	if err := s.Desa(c); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "copia.db")
+	if err := s.Copia(out); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(out); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("permisos: %v %v", fi.Mode(), err)
+	}
+	k, err := Obre(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Tanca()
+	if got, err := k.Llegeix("a@example.org"); err != nil || got.Correu != "a@example.org" {
+		t.Fatalf("la còpia no té el compte: %v %v", got, err)
+	}
+	if err := s.Copia(out); err == nil {
+		t.Fatal("ha escrit sobre una còpia que ja hi era")
+	}
+}

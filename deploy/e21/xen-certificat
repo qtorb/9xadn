@@ -1,0 +1,12 @@
+#!/bin/sh
+# 9xADN · comprova que el certificat de l'app no caduca d'aquí a menys de 14
+# dies (doc 21 §4.7). Si no el pot llegir o li queden menys de 14 dies, falla,
+# i OnFailure envia el correu.
+set -eu
+# e21.env no es llegeix com a shell: només el valor que cal.
+XEN_HOST=$(sed -n 's/^XEN_HOST=//p' /etc/xen-run/e21.env | tail -n 1)
+end=$(openssl s_client -connect 127.0.0.1:443 -servername "$XEN_HOST" </dev/null 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+[ -n "$end" ] || { echo "xen-certificat: no s'ha pogut llegir el certificat" >&2; exit 1; }
+left=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+echo "xen-certificat: queden $left dies"
+[ "$left" -ge 14 ]

@@ -4,12 +4,14 @@
 // Command xen-id is the account server of v0.1 (E18, docs 20 and 21,
 // CTO54): one account, password, mandatory TOTP, ten recovery codes,
 // reset with a second factor, the 7-day delayed recovery and a
-// hash-chained security log. It listens on 127.0.0.1 behind Caddy; its
-// only way out is SMTP.
+// hash-chained security log. It listens on a Unix socket behind Caddy
+// (or on 127.0.0.1, in development); its only way out is SMTP.
 //
 //	xen-id alta     --db F --clau F --correu A          password on stdin; prints the TOTP address and the codes once
-//	xen-id serveix  --db F --clau F --origen URL [mail flags]
+//	xen-id serveix  --db F --clau F --origen URL [--escolta unix:PATH|127.0.0.1:PORT] [mail flags]
 //	xen-id verifica --db F                              checks the chain of the security log
+//	xen-id copia    --db F --out F                      a consistent copy while the server runs (E21)
+//	xen-id avisa    --servei UNIT --alerta A [mail flags]  mails that a unit failed (E21)
 //
 // There is no command, and no route, that releases a recovery or shortens
 // its wait (doc 20 §10.1.6).
@@ -24,7 +26,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -57,7 +58,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -71,7 +72,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	clau := fl.String("clau", "", "server key file (64 hex), 0400")
 	correu := fl.String("correu", "", "address of the account")
 	origen := fl.String("origen", "", "the app's exact origin")
-	escolta := fl.String("escolta", "127.0.0.1:8081", "address to listen on (loopback only)")
+	escolta := fl.String("escolta", "127.0.0.1:8081", "unix:PATH (deployment, behind Caddy) or a loopback address (development)")
 	dir := fl.String("correu-dir", "", "write mails as files here (tests and development)")
 	host := fl.String("smtp-host", "", "SMTP host")
 	port := fl.Int("smtp-port", 587, "SMTP port (STARTTLS)")
@@ -80,11 +81,47 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	de := fl.String("de", "", "sender address")
 	alerta := fl.String("alerta", "", "address for the brake alert")
 	fre := fl.Int("fre", 3, "recovery requests in 24 h that turn the brake on")
-	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *db == "" {
+	out := fl.String("out", "", "copia: file to write (must not exist)")
+	nom := fl.String("servei", "", "avisa: the unit that failed")
+	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa") {
 		fmt.Fprintln(stderr, us)
 		return 2
 	}
+	// correuDe builds the mail of serveix and avisa from the flags.
+	correuDe := func(origen string) (identitat.Correu, int) {
+		if *dir != "" {
+			return fitxer.Nou(*dir), 0
+		}
+		if *usuari == "" || *pwFile == "" || *de == "" {
+			return nil, 2
+		}
+		pw, err := os.ReadFile(*pwFile)
+		if err != nil {
+			return nil, falla(stderr, "smtp_contrasenya", err)
+		}
+		return smtp.Nou(smtp.Config{Host: *host, Port: *port, Usuari: *usuari, Contrasenya: strings.TrimSpace(string(pw)), De: *de, Origen: origen}), 0
+	}
 	switch cmd {
+	case "copia":
+		if *out == "" {
+			break
+		}
+		return copia(*db, *out, stdout, stderr)
+	case "avisa":
+		if *alerta == "" || !nomServei(*nom) || (*dir == "") == (*host == "") {
+			break
+		}
+		m, codi := correuDe("")
+		if m == nil {
+			if codi == 2 {
+				break
+			}
+			return codi
+		}
+		if err := m.Envia(identitat.Missatge{Plantilla: "avis_servei", A: *alerta, Vars: map[string]string{"servei": *nom}}); err != nil {
+			return falla(stderr, "avisa", err)
+		}
+		return 0
 	case "verifica":
 		return verifica(*db, stdout, stderr)
 	case "alta":
@@ -96,23 +133,46 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		if *clau == "" || *origen == "" || (*dir == "") == (*host == "") {
 			break
 		}
-		var m identitat.Correu
-		if *dir != "" {
-			m = fitxer.Nou(*dir)
-		} else {
-			if *usuari == "" || *pwFile == "" || *de == "" {
+		m, codi := correuDe(*origen)
+		if m == nil {
+			if codi == 2 {
 				break
 			}
-			pw, err := os.ReadFile(*pwFile)
-			if err != nil {
-				return falla(stderr, "smtp_contrasenya", err)
-			}
-			m = smtp.Nou(smtp.Config{Host: *host, Port: *port, Usuari: *usuari, Contrasenya: strings.TrimSpace(string(pw)), De: *de, Origen: *origen})
+			return codi
 		}
 		return serveix(*db, *clau, *origen, *escolta, m, identitat.Config{UnSolCompte: true, FreLlindar: *fre, Alerta: *alerta}, stderr)
 	}
 	fmt.Fprintln(stderr, us)
 	return 2
+}
+
+// nomServei is a unit name as systemd gives it with %n: no spaces, no
+// newlines, nothing that could change the mail.
+func nomServei(n string) bool {
+	if n == "" || len(n) > 64 {
+		return false
+	}
+	for _, r := range n {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || strings.ContainsRune("@._-", r)) {
+			return false
+		}
+	}
+	return true
+}
+
+// copia writes a consistent copy of the database while xen-id keeps
+// serving (E21b). The daily copy encrypts it with age at once.
+func copia(db, out string, stdout, stderr io.Writer) int {
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	if err := c.Copia(out); err != nil {
+		return falla(stderr, "copia", err)
+	}
+	fmt.Fprintln(stdout, "còpia feta")
+	return 0
 }
 
 func falla(stderr io.Writer, codi string, err error) int {
@@ -181,11 +241,12 @@ func verifica(db string, stdout, stderr io.Writer) int {
 }
 
 func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat.Config, stderr io.Writer) int {
-	host, _, err := net.SplitHostPort(escolta)
-	if ip := net.ParseIP(host); err != nil || ip == nil || !ip.IsLoopback() {
-		fmt.Fprintln(stderr, "xen-id: escolta: només una adreça de loopback (Caddy és davant)")
+	l, proxy, err := escoltaA(escolta)
+	if err != nil {
+		fmt.Fprintf(stderr, "xen-id: escolta: %v\n", err)
 		return 2
 	}
+	defer l.Close()
 	if !strings.HasPrefix(origen, "https://") || strings.Count(origen, "/") != 2 {
 		fmt.Fprintln(stderr, "xen-id: origen: ha de ser https://host, sense camí")
 		return 2
@@ -196,9 +257,8 @@ func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat
 	}
 	defer c.Tanca()
 	lg := log.New(stderr, "xen-id ", log.LstdFlags|log.LUTC)
-	a := &api{s: s, origen: origen, ara: time.Now, ips: map[string]*comptador{}, log: lg}
+	a := &api{s: s, origen: origen, ara: time.Now, ips: map[string]*comptador{}, log: lg, proxy: proxy}
 	srv := &http.Server{
-		Addr:              escolta,
 		Handler:           a.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -230,7 +290,7 @@ func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat
 		_ = srv.Shutdown(sc)
 	}()
 	lg.Printf("escolta a %s per a %s", escolta, origen)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
 		return falla(stderr, "escolta", err)
 	}
 	return 0

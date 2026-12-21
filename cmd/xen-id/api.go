@@ -13,7 +13,6 @@ import (
 	"errors"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -42,6 +41,7 @@ type api struct {
 	mu     sync.Mutex
 	ips    map[string]*comptador
 	log    *log.Logger
+	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
 }
 
 type comptador struct {
@@ -105,24 +105,6 @@ func escriu(w http.ResponseWriter, codi int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// ipDe is the client's address: the last X-Forwarded-For entry when the
-// request comes from Caddy on loopback, else the peer address.
-func ipDe(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
-			parts := strings.Split(xff[len(xff)-1], ",")
-			if c := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); c != nil {
-				return c.String()
-			}
-		}
-	}
-	return host
-}
-
 // limit counts the request and says whether it is over a limit.
 func (a *api) limit(ip string, esPorta bool) bool {
 	a.mu.Lock()
@@ -170,7 +152,7 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 		escriu(w, http.StatusMethodNotAllowed, map[string]string{"error": "metode"})
 		return
 	}
-	ip := ipDe(r)
+	ip := a.ipDe(r)
 	if a.limit(ip, rt.porta) {
 		w.Header().Set("Retry-After", "60")
 		escriu(w, http.StatusTooManyRequests, map[string]string{"error": "massa_peticions"})
@@ -275,7 +257,7 @@ func (a *api) entrada(w http.ResponseWriter, r *http.Request, _ string) error {
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	t, err := a.s.Entra(p.Correu, p.Contrasenya, ipDe(r))
+	t, err := a.s.Entra(p.Correu, p.Contrasenya, a.ipDe(r))
 	if err != nil {
 		return err
 	}
@@ -288,7 +270,7 @@ func (a *api) segon(w http.ResponseWriter, r *http.Request, _ string) error {
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	t, err := a.s.SegonFactor(p.Repte, p.Codi, ipDe(r))
+	t, err := a.s.SegonFactor(p.Repte, p.Codi, a.ipDe(r))
 	if err != nil {
 		return err
 	}
@@ -298,7 +280,7 @@ func (a *api) segon(w http.ResponseWriter, r *http.Request, _ string) error {
 
 func (a *api) sortida(w http.ResponseWriter, r *http.Request, s string) error {
 	a.tancaSessio(w)
-	if err := a.s.Surt(s, ipDe(r)); err != nil && !errors.Is(err, identitat.ErrSessio) {
+	if err := a.s.Surt(s, a.ipDe(r)); err != nil && !errors.Is(err, identitat.ErrSessio) {
 		return err
 	}
 	return ok(w)
@@ -327,7 +309,7 @@ func (a *api) contrasenya(w http.ResponseWriter, r *http.Request, s string) erro
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	if err := a.s.CanviaContrasenya(s, p.Actual, p.Codi, p.Nova, ipDe(r)); err != nil {
+	if err := a.s.CanviaContrasenya(s, p.Actual, p.Codi, p.Nova, a.ipDe(r)); err != nil {
 		return err
 	}
 	a.tancaSessio(w)
@@ -339,7 +321,7 @@ func (a *api) codis(w http.ResponseWriter, r *http.Request, s string) error {
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	c, err := a.s.RegeneraCodis(s, p.Contrasenya, p.Codi, ipDe(r))
+	c, err := a.s.RegeneraCodis(s, p.Contrasenya, p.Codi, a.ipDe(r))
 	if err != nil {
 		return err
 	}
@@ -353,7 +335,7 @@ func (a *api) totp(w http.ResponseWriter, r *http.Request, s string) error {
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	uri, err := a.s.NouTOTP(s, p.Contrasenya, p.Codi, ipDe(r))
+	uri, err := a.s.NouTOTP(s, p.Contrasenya, p.Codi, a.ipDe(r))
 	if err != nil {
 		return err
 	}
@@ -366,7 +348,7 @@ func (a *api) totpConfirma(w http.ResponseWriter, r *http.Request, s string) err
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	if err := a.s.ConfirmaTOTP(s, p.Codi, ipDe(r)); err != nil {
+	if err := a.s.ConfirmaTOTP(s, p.Codi, a.ipDe(r)); err != nil {
 		return err
 	}
 	a.tancaSessio(w)
@@ -381,7 +363,7 @@ func (a *api) diferida(w http.ResponseWriter, r *http.Request, s string) error {
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	if err := a.s.Diferida(s, p.Activa, p.Contrasenya, p.Codi, ipDe(r)); err != nil {
+	if err := a.s.Diferida(s, p.Activa, p.Contrasenya, p.Codi, a.ipDe(r)); err != nil {
 		return err
 	}
 	return ok(w)
@@ -393,7 +375,7 @@ func (a *api) restabliment(w http.ResponseWriter, r *http.Request, _ string) err
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	if err := a.s.DemanaRestabliment(p.Correu, ipDe(r)); err != nil {
+	if err := a.s.DemanaRestabliment(p.Correu, a.ipDe(r)); err != nil {
 		return err
 	}
 	escriu(w, http.StatusAccepted, map[string]bool{"ok": true})
@@ -405,7 +387,7 @@ func (a *api) restablimentFi(w http.ResponseWriter, r *http.Request, _ string) e
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	if err := a.s.Restableix(p.Testimoni, p.Codi, p.Nova, ipDe(r)); err != nil {
+	if err := a.s.Restableix(p.Testimoni, p.Codi, p.Nova, a.ipDe(r)); err != nil {
 		return err
 	}
 	return ok(w)
@@ -416,7 +398,7 @@ func (a *api) recuperacio(w http.ResponseWriter, r *http.Request, _ string) erro
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	if err := a.s.DemanaRecuperacio(p.Correu, ipDe(r)); err != nil {
+	if err := a.s.DemanaRecuperacio(p.Correu, a.ipDe(r)); err != nil {
 		return err
 	}
 	escriu(w, http.StatusAccepted, map[string]bool{"ok": true})
@@ -431,7 +413,7 @@ func (a *api) recuperacioAtura(w http.ResponseWriter, r *http.Request, _ string)
 		return err
 	}
 	if p.Testimoni != "" {
-		if err := a.s.AturaRecuperacio(p.Testimoni, ipDe(r)); err != nil {
+		if err := a.s.AturaRecuperacio(p.Testimoni, a.ipDe(r)); err != nil {
 			return err
 		}
 		return ok(w)
@@ -440,7 +422,7 @@ func (a *api) recuperacioAtura(w http.ResponseWriter, r *http.Request, _ string)
 	if err != nil {
 		return identitat.ErrSessio
 	}
-	if err := a.s.AturaRecuperacioSessio(c.Value, ipDe(r)); err != nil {
+	if err := a.s.AturaRecuperacioSessio(c.Value, a.ipDe(r)); err != nil {
 		return err
 	}
 	return ok(w)
@@ -451,7 +433,7 @@ func (a *api) recuperacioConfirma(w http.ResponseWriter, r *http.Request, _ stri
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	t, uri, err := a.s.ConfirmaRecuperacio(p.Testimoni, ipDe(r))
+	t, uri, err := a.s.ConfirmaRecuperacio(p.Testimoni, a.ipDe(r))
 	if err != nil {
 		return err
 	}
@@ -464,7 +446,7 @@ func (a *api) recuperacioCompleta(w http.ResponseWriter, r *http.Request, _ stri
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	c, err := a.s.CompletaRecuperacio(p.Allibera, p.Nova, p.Codi, ipDe(r))
+	c, err := a.s.CompletaRecuperacio(p.Allibera, p.Nova, p.Codi, a.ipDe(r))
 	if err != nil {
 		return err
 	}

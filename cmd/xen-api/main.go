@@ -2,11 +2,13 @@
 
 // Command xen-api is the API of the app of the Xen #1 (E19, doc 25 §2). It
 // has no disk of the Xen and no way out: it checks the session with xen-id
-// on loopback and passes a closed list of orders to xen-motor on its local
-// socket. It imports no package of the project, so it cannot open a journal
-// (BUILDER233).
+// on its Unix socket (or on loopback, in development) and passes a closed
+// list of orders to xen-motor on its local socket. It imports no package of
+// the project, so it cannot open a journal (BUILDER233). It trusts
+// X-Forwarded-For only on a Unix socket, where only Caddy can connect
+// (BUILDER248), and counts IPv6 clients by /64 (BUILDER249).
 //
-//	xen-api serveix --escolta 127.0.0.1:PORT --origen https://HOST --id http://127.0.0.1:PORT --motor SOCKET
+//	xen-api serveix --escolta unix:SOCKET|127.0.0.1:PORT --origen https://HOST --id unix:SOCKET|http://127.0.0.1:PORT --motor SOCKET
 package main
 
 import (
@@ -26,7 +28,7 @@ import (
 	"time"
 )
 
-const usage = "xen-api: usage: serveix --escolta 127.0.0.1:PORT --origen https://HOST --id http://127.0.0.1:PORT --motor SOCKET"
+const usage = "xen-api: usage: serveix --escolta unix:SOCKET|127.0.0.1:PORT --origen https://HOST --id unix:SOCKET|http://127.0.0.1:PORT --motor SOCKET"
 
 func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
 
@@ -45,23 +47,25 @@ func run(args []string, stderr io.Writer) int {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	if !loopback(*escolta) {
-		fmt.Fprintln(stderr, "xen-api: escolta: només una adreça de loopback")
-		return 2
-	}
 	if !strings.HasPrefix(*origen, "https://") || strings.Count(*origen, "/") != 2 {
 		fmt.Fprintln(stderr, "xen-api: origen: ha de ser https://host, sense camí")
 		return 2
 	}
-	u, err := url.Parse(*id)
-	if err != nil || u.Scheme != "http" || !loopback(u.Host) || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.User != nil {
-		fmt.Fprintln(stderr, "xen-api: id: ha de ser http://ADREÇA_DE_LOOPBACK:PORT")
+	idAddr, ok := idAdreca(*id)
+	if !ok {
+		fmt.Fprintln(stderr, "xen-api: id: ha de ser unix:CAMÍ o http://ADREÇA_DE_LOOPBACK:PORT")
 		return 2
 	}
+	l, proxy, err := escoltaA(*escolta)
+	if err != nil {
+		fmt.Fprintf(stderr, "xen-api: escolta: %v\n", err)
+		return 2
+	}
+	defer l.Close()
 	lg := log.New(stderr, "xen-api ", log.LstdFlags|log.LUTC)
-	a := newAPI(*origen, newIDClient("http://"+u.Host), motorClient{path: *motor}, lg)
+	a := newAPI(*origen, newIDClient(idAddr), motorClient{path: *motor}, lg)
+	a.proxy = proxy
 	srv := &http.Server{
-		Addr:              *escolta,
 		Handler:           a.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -79,11 +83,24 @@ func run(args []string, stderr io.Writer) int {
 		_ = srv.Shutdown(sc)
 	}()
 	lg.Printf("escolta a %s per a %s", *escolta, *origen)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintf(stderr, "xen-api: escolta: %v\n", err)
 		return 1
 	}
 	return 0
+}
+
+// idAdreca checks the address of xen-id: unix:PATH (deployment) or
+// http://LOOPBACK:PORT (development), with no path, query or user.
+func idAdreca(id string) (string, bool) {
+	if path, ok := strings.CutPrefix(id, "unix:"); ok {
+		return id, socketNet(path)
+	}
+	u, err := url.Parse(id)
+	if err != nil || u.Scheme != "http" || !loopback(u.Host) || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.User != nil {
+		return "", false
+	}
+	return "http://" + u.Host, true
 }
 
 // loopback says whether host:port names a loopback IP (not a name).
