@@ -198,7 +198,7 @@ func TestFlux(t *testing.T) {
 	if g.Name != "__Host-xen-sessio" || !g.HttpOnly || !g.Secure || g.SameSite != http.SameSiteStrictMode || g.Path != "/" || g.Domain != "" || g.MaxAge != 30*24*3600 {
 		t.Fatalf("galeta: %+v", g)
 	}
-	if r := b.fes("GET", "/api/estat", "", amb(g)); r.codi != 200 || r.cos["Correu"] != adreca || r.cos["CodisRestants"] != float64(10) {
+	if r := b.fes("GET", "/api/estat", "", amb(g)); r.codi != 200 || r.cos["Correu"] != adreca || r.cos["CodisRestants"] != float64(10) || len(fmt.Sprint(r.cos["Compte"])) != 16 {
 		t.Fatalf("estat: %+v", r)
 	}
 	if r := b.fes("POST", "/api/recuperacio/atura", `{}`, amb(g)); r.codi != 409 {

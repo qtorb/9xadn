@@ -28,6 +28,17 @@ func TestAltaVerifica(t *testing.T) {
 	if !strings.Contains(out.String(), "otpauth://totp/9xadn:provador%40example.org?secret=") || strings.Count(out.String(), "-") < 30 {
 		t.Fatalf("sortida: %s", out.String())
 	}
+	// The reference of the account, for xen-api --compte (BUILDER259): alta
+	// shows it, and compte prints it alone, without the address.
+	alta := out.String()
+	out.Reset()
+	if c := run([]string{"compte", "--db", db}, nil, &out, &errs); c != 0 {
+		t.Fatalf("compte: %d %s", c, errs.String())
+	}
+	ref := strings.TrimSpace(out.String())
+	if len(ref) != 16 || strings.Trim(ref, "0123456789abcdef") != "" || !strings.Contains(alta, "XEN_COMPTE de xen-api): "+ref+"\n") || strings.Contains(out.String(), "@") {
+		t.Fatalf("referència: %q / %s", ref, alta)
+	}
 	errs.Reset()
 	if c := run([]string{"alta", "--db", db, "--clau", clau, "--correu", "altre@example.org"}, strings.NewReader(pw+"\n"), &out, &errs); c != 1 || !strings.Contains(errs.String(), "ja_hi_ha") {
 		t.Fatalf("segon compte: %d %s", c, errs.String())

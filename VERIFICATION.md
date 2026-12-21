@@ -643,3 +643,14 @@ El detall és a [docs/builder/26_e21_desplegament.md](docs/builder/26_e21_desple
 - not_run · Res de l'E21 s'ha executat al VPS. Hi falten: `systemd-analyze security`, els sockets amb els grups de veritat, el tallafoc amb el banc funcionant, l'avís per correu amb l'SMTP real, `runuser` dins de `xen-id-copia.service`, Caddy d'Ubuntu i el certificat ACME. És el runbook 02 (Dj 24/12 i Dt 29/12).
 - not_run · `xen-explica`: és de l'E16, que encara no existeix.
 - not_run · Avís per «pic d'entrades fallides» (doc 21 §4.7): no s'ha fet (doc 26 §4).
+
+## v0.1 · `xen-api` lliga cada Xen al seu compte (condició del CTO) · Linux x86_64, Go 1.26.12 · sessions i motor sintètics
+
+El detall és a la BUILDER259 ([docs/builder/26_e21_desplegament.md](docs/builder/26_e21_desplegament.md), per aprovar).
+
+- passed · Una sessió viva d'un altre compte rep 403 `compte` en un GET i en dos POST, i cap ordre arriba al motor. Una resposta de `xen-id` sense compte dona 502. El compte propi passa. Cap referència de compte surt al registre (log) (`TestCompte`). Mutacions comprovades: si es treu la comparació, o la comprovació de la forma de la referència, `TestCompte` falla.
+- passed · `--compte` és obligatori i ha de tenir la forma d'una referència (16 xifres hex en minúscula). Els casos que ja hi eren porten ara un `--compte` vàlid, perquè fallin pel seu motiu (`TestFlags`).
+- passed · `GET /api/estat` de `xen-id` porta `Compte`. `xen-id alta` mostra la referència, i `xen-id compte` la torna a mostrar, sense l'adreça (`TestFlux`, `TestAltaVerifica`). Mutació comprovada: si la vista no porta `Compte`, `TestFlux` falla.
+- passed · `systemd-analyze verify` de `xen-api.service` amb `--compte ${XEN_COMPTE}`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Al VPS: és l'E21b (Dt 29/12), runbook 02 §4, pas 6.

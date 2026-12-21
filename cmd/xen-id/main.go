@@ -10,6 +10,7 @@
 //	xen-id alta     --db F --clau F --correu A          password on stdin; prints the TOTP address and the codes once
 //	xen-id serveix  --db F --clau F --origen URL [--escolta unix:PATH|127.0.0.1:PORT] [mail flags]
 //	xen-id verifica --db F                              checks the chain of the security log
+//	xen-id compte   --db F                              prints the reference of the account, for xen-api --compte
 //	xen-id copia    --db F --out F                      a consistent copy while the server runs (E21)
 //	xen-id avisa    --servei UNIT --alerta A [mail flags]  mails that a unit failed (E21)
 //
@@ -58,7 +59,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | compte --db F | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -124,6 +125,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 0
 	case "verifica":
 		return verifica(*db, stdout, stderr)
+	case "compte":
+		return compte(*db, stdout, stderr)
 	case "alta":
 		if *clau == "" || *correu == "" {
 			break
@@ -216,9 +219,49 @@ func alta(db, clau, correu string, stdin io.Reader, stdout, stderr io.Writer) in
 	case err != nil:
 		return falla(stderr, "alta", err)
 	}
+	refs, err := refs(c)
+	if err != nil || len(refs) != 1 {
+		return falla(stderr, "compte", fmt.Errorf("%d comptes: %v", len(refs), err))
+	}
+	fmt.Fprintf(stdout, "Referència del compte (XEN_COMPTE de xen-api): %s\n\n", refs[0])
 	fmt.Fprintf(stdout, "Compte creat. Es mostra una sola vegada:\n\nTOTP (afegeix-lo a l'app d'autenticació, p. ex. amb `qrencode -t ansiutf8`):\n%s\n\nCodis de recuperació:\n", uri)
 	for _, k := range codis {
 		fmt.Fprintln(stdout, "  "+k)
+	}
+	return 0
+}
+
+// refs are the references (Compte.Ref) of the accounts, in order of id.
+func refs(c *sqlite.Comptes) ([]string, error) {
+	ids, err := c.Ids()
+	if err != nil {
+		return nil, err
+	}
+	var r []string
+	for _, id := range ids {
+		k, err := c.Llegeix(id)
+		if err != nil {
+			return nil, err
+		}
+		r = append(r, k.Ref)
+	}
+	return r, nil
+}
+
+// compte prints the reference of each account, one per line, and not its
+// address: it is what xen-api needs (--compte) and nothing more (BUILDER259).
+func compte(db string, stdout, stderr io.Writer) int {
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	r, err := refs(c)
+	if err != nil {
+		return falla(stderr, "compte", err)
+	}
+	for _, k := range r {
+		fmt.Fprintln(stdout, k)
 	}
 	return 0
 }
