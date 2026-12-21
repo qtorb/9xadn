@@ -7,7 +7,7 @@ I’m Albert Garcia Pujadas, the data controller. You can reach me at [hola@9xad
 
 What happens when you visit the site? GitHub Pages hosts this site and logs your IP address for security purposes. I haven’t installed any analytics tools on the site. The site sets no cookies and uses no tracking tools.
 
-What will you receive? I need your email address to send you a confirmation link. Once you confirm, you’ll receive a welcome email, and I’ll let you know when you can bring a Xen to life. If you’ve asked for updates, you’ll also hear from me at most once a month until launch.
+What will you receive? I need your email address to send you a confirmation link. Once you confirm, you’ll receive a welcome email, and I’ll let you know when you can try a Xen. If you’ve asked for updates, you’ll also hear from me at most once a month until launch.
 
 What data do I use? With your consent, I use your email address, the language of the form and your preferences to send the messages you requested. The sign-up and confirmation dates and the IP address used to confirm are recorded as evidence of your request.
 
@@ -22,4 +22,4 @@ You can also contact me at that address to request access, correction, erasure, 
 2026-12-20
 
 ---
-Want to try a Xen? https://9xadn.com/en/#llista · hola@9xadn.com
+First, 10 people with live projects https://9xadn.com/en/#llista · hola@9xadn.com

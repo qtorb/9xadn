@@ -88,14 +88,14 @@
    "en": "Deterministic core, no generative AI"
   },
   "MARCA3": {
-   "ca": "L’ADN surt a l’atzar i no es tria",
-   "es": "El ADN sale al azar y no se elige",
-   "en": "DNA is drawn at random and never chosen"
+   "ca": "El criteri inicial surt a l’atzar i no es tria",
+   "es": "El criterio inicial sale al azar y no se elige",
+   "en": "The starting judgement is drawn at random and never chosen"
   },
   "MARCA7": {
-   "ca": "«Vida sintètica» i les seves proves: ADN, autònom, evoluciona, descendència",
-   "es": "«Vida sintética» y sus pruebas: ADN, autónomo, evoluciona, descendencia",
-   "en": "“Synthetic life” and its proofs: DNA, autonomous, evolves, offspring"
+   "ca": "Les paraules de la marca i el límit de cadascuna (revisades per les MARCA25–MARCA27)",
+   "es": "Las palabras de la marca y el límite de cada una (revisadas por las MARCA25–MARCA27)",
+   "en": "The brand’s words and the limit of each (revised by MARCA25–MARCA27)"
   },
   "MARCA9": {
    "ca": "Mètrica nord: retorns espontanis amb pregunta nova",
@@ -108,9 +108,9 @@
    "en": "Own evolution: the Xen adjusts how it explores from what it lives"
   },
   "CTO13": {
-   "ca": "El diari del Xen (Trajectory) es congela abans del primer dia real",
-   "es": "El diario del Xen (Trajectory) se congela antes del primer día real",
-   "en": "The Xen’s journal (Trajectory) is frozen before the first real day"
+   "ca": "El registre del Xen (Trajectory) es congela abans del primer dia real",
+   "es": "El registro del Xen (Trajectory) se congela antes del primer día real",
+   "en": "The Xen’s log (Trajectory) is frozen before the first real day"
   },
   "CTO14": {
    "ca": "Superpoders com a mòduls amb un contracte comú",
@@ -562,9 +562,9 @@
     "en": "In a new world, the Xen wins in 30 of 30 seeds"
    },
    "says": {
-    "ca": "Amb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos ADN diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).",
-    "es": "Con el criterio nuevo fijado antes, el motor supera al azar en las 30 semillas. Dos ADN diferentes hacen caminos muy diferentes (solo comparten el 16 % de lo que visitan).",
-    "en": "With the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different DNAs take very different paths (they share only 16% of what they visit)."
+    "ca": "Amb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos criteris inicials diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).",
+    "es": "Con el criterio nuevo fijado antes, el motor supera al azar en las 30 semillas. Dos criterios iniciales diferentes hacen caminos muy diferentes (solo comparten el 16 % de lo que visitan).",
+    "en": "With the new criterion fixed in advance, the engine beats chance in all 30 seeds. Two different starting judgements take very different paths (they share only 16% of what they visit)."
    },
    "why_solidity": {
     "ca": "Mesura reproduïble i amb el món generat abans de mirar-lo. Però continua sent un món sintètic, no Wikidata.",
@@ -577,9 +577,9 @@
      "relation": "supports",
      "read_after_decision": false,
      "note": {
-      "ca": "Si l’ADN canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada Xen únic.",
-      "es": "Si el ADN cambia tanto el camino, sortearlo y no dejar elegirlo es lo que hace único a cada Xen.",
-      "en": "If DNA changes the path this much, drawing it at random and not letting anyone pick it is what makes each Xen unique."
+      "ca": "Si el criteri inicial canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada Xen únic.",
+      "es": "Si el criterio inicial cambia tanto el camino, sortearlo y no dejar elegirlo es lo que hace único a cada Xen.",
+      "en": "If the starting judgement changes the path this much, drawing it at random and not letting anyone pick it is what makes each Xen unique."
      }
     },
     {
@@ -628,9 +628,9 @@
      "relation": "supports",
      "read_after_decision": true,
      "note": {
-      "ca": "Guardar el diari sencer del Xen, i no només l’estat final, és la peça que aquí més pesa.",
-      "es": "Guardar el diario entero del Xen, y no solo el estado final, es la pieza que aquí más pesa.",
-      "en": "Keeping the Xen’s whole journal, not just its final state, is the part that matters most here."
+      "ca": "Guardar el registre sencer del Xen, i no només l’estat final, és la peça que aquí més pesa.",
+      "es": "Guardar el registro entero del Xen, y no solo el estado final, es la pieza que aquí más pesa.",
+      "en": "Keeping the Xen’s whole log, not just its final state, is the part that matters most here."
      }
     }
    ]

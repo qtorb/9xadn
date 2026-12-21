@@ -3,7 +3,7 @@ Updated: 2026-12-20
 
 # How a Xen works inside
 
-At the centre is a small, predictable core that makes the decisions. Around it, everything that touches the world: the sources, the memory, the backup and, if it ever arrives, AI. Every outer piece can be swapped or switched off without the Xen losing who it is.
+At the centre is a small, predictable core that makes the decisions. Around it, everything that touches the world: the sources, the memory, the backup and, if it ever arrives, AI. Every outer piece can be swapped or switched off without the Xen losing who it is. Today the engine is tested on Wikidata, its test bench. From 23 Dec, the first Xen will also read real GitHub projects, read-only.
 
 Hexagonal architecture (ports and adapters). The core doesn’t know where data comes from or where it’s stored: it only receives observations and returns decisions.
 
@@ -19,17 +19,17 @@ Once a day the Xen wakes up, checks where it was and takes a few leaps across a 
 
 - It wakes up — A system timer starts it. Only the outer layer reads the clock; the core receives the day as data. — systemd — Clock port
 
-- It remembers where it was — It reads its journal and replays it from the start: which topics it has visited, how it has changed and how much budget is left. — Journal port — Replay
+- It remembers where it was — It reads its log and replays it from the start: which topics it has visited, how it has changed and how much budget is left. — Log port — Replay
 
 - It says what it needs to see — The core doesn’t go looking for anything. It names the entities it needs, and the outer layer fetches them from Wikidata in batches, with incoming and outgoing relations. — Need — Wikidata API — Graph port
 
-- It picks the next leap — First it filters out the noise: lists, disambiguation pages, topics as generic as “country” or “year”, and nodes linked to everything. Then it scores the candidates with versioned rules that weigh differently depending on each Xen’s DNA. Ties are settled by a fixed seed, not by chance. — Step — quality gate — versioned rules
+- It picks the next leap — First it filters out the noise: lists, disambiguation pages, topics as generic as “country” or “year”, and nodes linked to everything. Then it scores the candidates with versioned rules that weigh differently depending on each Xen’s starting judgement. Ties are settled by a fixed seed, not by chance. — Step — quality gate — versioned rules
 
 - It decides how the cycle ends — Finding — a topic that meets the conditions, with the whole path — Go on — one more leap, if budget remains — No finding — nothing worth it today, and it says so — Source failed — it couldn’t reach the source, and says so differently
 
-- It writes it in the journal — It appends the decision and the observations it used. It never overwrites: every write checks the previous version. If there’s a finding, it adds the title, the summary and the Wikipedia link with its licence. — Journal port — Pages port
+- It writes it in the log — It appends the decision and the observations it used. It never overwrites: every write checks the previous version. If there’s a finding, it adds the title, the summary and the Wikipedia link with its licence. — Log port — Pages port
 
-- You have your say — “Go on”, “save”, “not this way” or “I knew that”. Your answer also goes into the journal and weighs on the next cycles. The next day the Xen goes back to step 1.
+- You have your say — “Go on”, “save”, “not this way” or “I knew that”. Your answer also goes into the log and weighs on the next cycles. The next day the Xen goes back to step 1.
 
 ## Why you can trust it
 
@@ -37,15 +37,15 @@ Trust isn’t asked for: it’s built with mechanisms anyone can check. Every pr
 
 ### Reproducible, byte for byte
 
-Same journal, same observations and same seed give exactly the same journey. The journal stores what the Xen saw, so replaying it needs no network even if Wikidata has changed.
+Same log, same observations and same seed give exactly the same journey. The log stores what the Xen saw, so replaying it needs no network even if Wikidata has changed.
 
-A verification command reruns the whole journey from scratch and compares it with the journal.
+A verification command reruns the whole journey from scratch and compares it with the log.
 
 ### Every leap has a reason
 
 Relations come from a closed list of Wikidata types, each with a sentence: “is a type of”, “is part of”, “influenced”. There are no black boxes between one topic and the next.
 
-Rules carry a version and a fingerprint: if they change, the journal knows.
+Rules carry a version and a fingerprint: if they change, the log knows.
 
 ### AI isn’t in charge
 
@@ -85,7 +85,7 @@ Installable web app (PWA)React 19 + TypeScriptService worker, works offlineDaily
 
 Pure Go, no network, disk or clock
 
-GoGo → WebAssemblyversioned rulesseeded tie-break (PCG)journal replay
+GoGo → WebAssemblyversioned rulesseeded tie-break (PCG)log replay
 
 ### Memory and backup
 
@@ -101,13 +101,13 @@ Wikidata (CC0)Wikipedia (CC BY-SA)synthetic test graphoptional, swappable AI
 
 ### Test server
 
-For the first real Xen, during the 7-day trial
+For the first real Xen, during the December trial
 
 VPS in the EU (Strasbourg)Ubuntu 26.04 LTSsandboxed systemdkey-only SSHinbound firewall closed
 
-Pieces with a dashed border are in progress or planned. The server publishes nothing to the internet: no website, no API, and its only outbound traffic is to Wikidata and Wikipedia.
+Pieces with a dashed border are in progress or planned. The server publishes nothing to the internet: no website, no API. Today its only outbound traffic is to Wikidata and Wikipedia; from 23 Dec, also to GitHub, read-only.
 
 Based on the code and technical documents in the 9xADN repository (exploration engine, hexagonal architecture, server deployment and app design), as of December 2026. Lab figures come from synthetic data and show technical capability, not value for people.
 
 ---
-Want to try a Xen? https://9xadn.com/en/how-it-works/#llista · hola@9xadn.com
+First, 10 people with live projects https://9xadn.com/en/how-it-works/#llista · hola@9xadn.com

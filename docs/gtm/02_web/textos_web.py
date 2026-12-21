@@ -323,3 +323,153 @@ C["en"] = dict(
   priv_badge="Waiting list",
   nf_h="This page doesn’t exist", nf_p="The link may be old. Head back to the home page.", nf_go="Back to home",
 )
+
+# ---- Portada nova (21/12/2026) ----
+# Direcció de portada de Marca: MARCA25 v2, MARCA31 (línia d'estat «desembre»), MARCA33 i lliurament 10 (UI).
+# Plataforma: MARCA14–MARCA24 i MARCA26–MARCA28. Calendari de les proves: PR 74 (CTO50–54) i MARCA35.
+# Regla: el que no és al codi i provat porta l'estat al costat. Cap paraula de la llista evitada (MARCA27).
+C["ca"].update(
+  badge="Laboratori obert",
+  home_title="9xADN · Construïm l’organisme que sobreviu als models",
+  home_desc="Vida artificial que és teva. Un Xen no espera ordres: la seva identitat, memòria, criteri i agenda viuen fora del model. El model és un recanvi, no l’amo. Primera prova pública: desembre de 2026, a Signals.",
+  defn="9xADN és un laboratori obert de vida artificial personal. Hi construïm els Xens: organismes digitals que decideixen sols què mirar, guarden la seva identitat, memòria, criteri i agenda fora de qualsevol model d’IA i es guanyen cada grau d’autonomia amb proves. El model és un recanvi, no l’amo. No és biologia sintètica ni un xat d’IA, i encara no és del tot autònom.",
+  h1="Construïm l’organisme que sobreviu als models.",
+  lead="Vida artificial que és teva. No espera ordres.",
+  go="Avisa’m quan el pugui provar",
+  stl="Primera prova: desembre. La seguirem a Signals.",
+  why_k="Per què", why_h="Els agents moren quan canvia el model. Un Xen, no.",
+  why_p="No donem vida als agents: construïm l’organisme que sobreviu als models.",
+  cmp=[("Un agent","Viu dins del model o de la plataforma. Quan canvien, comença de zero."),("Un Xen","Identitat, memòria, criteri i agenda viuen fora del model. El model és un recanvi, no l’amo.")],
+  why_note="És la tesi que posem a prova aquest desembre.",
+  log_k="Avui, de debò", log_h="Què ha fet avui",
+  log=[("06:00","He mirat qtorb/9xadn perquè ahir es va fusionar una PR."),("06:03","He mirat qtorb/rosmarops-web: hi ha una alerta oberta fa 9 dies."),("06:05","Issues: avui no hi ha res.")],
+  log_label="Exemple del registre d’un Xen",
+  log_note="Exemple. El primer registre real sortirà quan el Xen #1 faci el primer cicle.",
+  pil_k="Quatre pilars, cadascun amb la seva prova",
+  pil=[("Autònom","Agenda pròpia i cicle diari que corre sol.","p","En prova"),("Lliure","Funciona sense model. Cada canvi, a Signals.","f","Ja funciona"),("Teu","Identitat, memòria i criteri en un fitxer que t’emportes.","n","Encara no existeix"),("Demostrable","Cada troballa amb font, camí i reproducció.","f","Ja funciona")],
+  cal_k="La prova de desembre", cal_h="Amb data, no amb adjectius",
+  cal=[("23/12","El Xen #1 comença a llegir qtorb/9xadn i qtorb/rosmarops-web, només en lectura."),("24/12","Prova del model: el canviem i l’apaguem a mig camí. El criteri no s’ha de perdre."),("26–27/12","Prova de migració: el Xen passa a una altra màquina i continua, verificat byte a byte."),("28/12","Publiquem les dues proves a Signals, tant si surten bé com si no.")],
+  cal_note="Previst. Si una data es mou, ho direm aquí.",
+  two=[("El producte","El teu Xen és teu","Viurà sobre els teus projectes, en només lectura."),("El laboratori","9xADN és obert","El que aprenem de tots els Xens és de tots, a Signals.")],
+  lim_k="Amb permís", lim_h="Autònom, però amb permís",
+  lim_p="Només llegeix. No escriu, no envia, no executa. Mai entra als teus comptes.",
+  lim_note="Dissenyat així des del primer dia.",
+  cta_h="Primer, 10 persones amb projectes vius",
+  cta_p="Busquem 10 persones amb diversos projectes digitals en marxa per provar-lo com a co-investigadores. Deixa el correu i t’avisarem quan el puguis provar.",
+)
+C["es"].update(
+  badge="Laboratorio abierto",
+  home_title="9xADN · Construimos el organismo que sobrevive a los modelos",
+  home_desc="Vida artificial que es tuya. Un Xen no espera órdenes: su identidad, memoria, criterio y agenda viven fuera del modelo. El modelo es un recambio, no el amo. Primera prueba pública: diciembre de 2026, en Signals.",
+  defn="9xADN es un laboratorio abierto de vida artificial personal. En él construimos los Xens: organismos digitales que deciden solos qué mirar, guardan su identidad, memoria, criterio y agenda fuera de cualquier modelo de IA y se ganan cada grado de autonomía con pruebas. El modelo es un recambio, no el amo. No es biología sintética ni un chat de IA, y aún no es del todo autónomo.",
+  h1="Construimos el organismo que sobrevive a los modelos.",
+  lead="Vida artificial que es tuya. No espera órdenes.",
+  go="Avísame cuando pueda probarlo",
+  stl="Primera prueba: diciembre. La seguiremos en Signals.",
+  why_k="Por qué", why_h="Los agentes mueren cuando cambia el modelo. Un Xen, no.",
+  why_p="No damos vida a los agentes: construimos el organismo que sobrevive a los modelos.",
+  cmp=[("Un agente","Vive dentro del modelo o de la plataforma. Cuando cambian, empieza de cero."),("Un Xen","Identidad, memoria, criterio y agenda viven fuera del modelo. El modelo es un recambio, no el amo.")],
+  why_note="Es la tesis que ponemos a prueba este diciembre.",
+  log_k="Hoy, de verdad", log_h="Qué ha hecho hoy",
+  log=[("06:00","He mirado qtorb/9xadn porque ayer se fusionó una PR."),("06:03","He mirado qtorb/rosmarops-web: hay una alerta abierta hace 9 días."),("06:05","Issues: hoy no hay nada.")],
+  log_label="Ejemplo del registro de un Xen",
+  log_note="Ejemplo. El primer registro real saldrá cuando el Xen #1 haga su primer ciclo.",
+  pil_k="Cuatro pilares, cada uno con su prueba",
+  pil=[("Autónomo","Agenda propia y ciclo diario que corre solo.","p","En prueba"),("Libre","Funciona sin modelo. Cada cambio, en Signals.","f","Ya funciona"),("Tuyo","Identidad, memoria y criterio en un archivo que te llevas.","n","Aún no existe"),("Demostrable","Cada hallazgo con fuente, camino y reproducción.","f","Ya funciona")],
+  cal_k="La prueba de diciembre", cal_h="Con fecha, no con adjetivos",
+  cal=[("23/12","El Xen #1 empieza a leer qtorb/9xadn y qtorb/rosmarops-web, solo en lectura."),("24/12","Prueba del modelo: lo cambiamos y lo apagamos a medio camino. El criterio no debe perderse."),("26–27/12","Prueba de migración: el Xen pasa a otra máquina y sigue, verificado byte a byte."),("28/12","Publicamos las dos pruebas en Signals, salgan bien o no.")],
+  cal_note="Previsto. Si una fecha se mueve, lo diremos aquí.",
+  two=[("El producto","Tu Xen es tuyo","Vivirá sobre tus proyectos, solo en lectura."),("El laboratorio","9xADN es abierto","Lo que aprendemos de todos los Xens es de todos, en Signals.")],
+  lim_k="Con permiso", lim_h="Autónomo, pero con permiso",
+  lim_p="Solo lee. No escribe, no envía, no ejecuta. Nunca entra en tus cuentas.",
+  lim_note="Diseñado así desde el primer día.",
+  cta_h="Primero, 10 personas con proyectos vivos",
+  cta_p="Buscamos 10 personas con varios proyectos digitales en marcha para probarlo como co-investigadoras. Deja tu correo y te avisaremos cuando puedas probarlo.",
+)
+C["en"].update(
+  badge="Open lab",
+  home_title="9xADN · We’re building the organism that outlives the models",
+  home_desc="Artificial life that’s yours. A Xen doesn’t wait for orders: its identity, memory, judgement and agenda live outside the model. The model is a spare part, not the owner. First public proof: December 2026, on Signals.",
+  defn="9xADN is an open lab for personal artificial life. We build Xens: digital organisms that decide on their own what to look at, keep their identity, memory, judgement and agenda outside any AI model, and earn each step of autonomy with proof. The model is a spare part, not the owner. It isn’t synthetic biology or an AI chat, and it isn’t fully autonomous yet.",
+  h1="We’re building the organism that outlives the models.",
+  lead="Artificial life that’s yours. It doesn’t wait for orders.",
+  go="Tell me when I can try it",
+  stl="First proof: December. Follow it on Signals.",
+  why_k="Why", why_h="Agents die when the model changes. A Xen doesn’t.",
+  why_p="We don’t bring agents to life: we build the organism that outlives the models.",
+  cmp=[("An agent","Lives inside the model or the platform. When they change, it starts from zero."),("A Xen","Identity, memory, judgement and agenda live outside the model. The model is a spare part, not the owner.")],
+  why_note="This is the thesis we’re testing this December.",
+  log_k="Today, for real", log_h="What it did today",
+  log=[("06:00","I looked at qtorb/9xadn because a PR was merged yesterday."),("06:03","I looked at qtorb/rosmarops-web: an alert has been open for 9 days."),("06:05","Issues: nothing today.")],
+  log_label="Example of a Xen’s log",
+  log_note="Example. The first real log will appear when Xen #1 runs its first cycle.",
+  pil_k="Four pillars, each with its proof",
+  pil=[("Autonomous","Its own agenda and a daily cycle that runs by itself.","p","In testing"),("Free","Works without a model. Every change, on Signals.","f","Works today"),("Yours","Identity, memory and judgement in a file you take with you.","n","Doesn’t exist yet"),("Provable","Every finding with source, path and replay.","f","Works today")],
+  cal_k="The December proof", cal_h="With dates, not adjectives",
+  cal=[("23 Dec","Xen #1 starts reading qtorb/9xadn and qtorb/rosmarops-web, read-only."),("24 Dec","Model proof: we swap the model and switch it off midway. The judgement must not be lost."),("26–27 Dec","Migration proof: the Xen moves to another machine and carries on, verified byte for byte."),("28 Dec","We publish both proofs on Signals, whether they pass or not.")],
+  cal_note="Planned. If a date moves, we’ll say so here.",
+  two=[("The product","Your Xen is yours","It will live on your projects, read-only."),("The lab","9xADN is open","What we learn from all Xens belongs to everyone, on Signals.")],
+  lim_k="With permission", lim_h="Autonomous, but with permission",
+  lim_p="It only reads. It doesn’t write, send or run anything. It never gets into your accounts.",
+  lim_note="Designed this way from day one.",
+  cta_h="First, 10 people with live projects",
+  cta_p="We’re looking for 10 people running several digital projects to try it as co-researchers. Leave your email and we’ll tell you when you can try it.",
+)
+
+# Pàgina d'estat (21/12/2026): calendari de la PR 74, «registre» en lloc de «diari» (MARCA28; CTO67 en curs),
+# «criteri inicial» en lloc d'ADN (MARCA26) i l'avís del fitxer portable fins a la prova de migració (MARCA35).
+C["ca"].update(
+  status_lead="Preferim dir-ho clar. El nucli està fet i provat; Wikidata és el banc de proves del motor. Del 23 al 28 de desembre, el primer Xen llegeix projectes reals i passa les dues proves: canvi de model i migració.",
+  cols=[("f","Fet",[("Nucli que decideix","Porta de qualitat, silenci honest, font fallida i reproducció, amb proves"),("Registre persistent","Es pot aturar i reprendre i el registre queda idèntic"),("Funciona sense model","Cap decisió la pren una IA"),("Regla d’arquitectura","Una prova que impedeix que el nucli toqui el món"),("Servidor de la prova","VPS a la UE: només SSH amb clau, tallafoc i còpia diària")]),
+        ("e","En construcció",[("Llegir projectes reals","Des del 23/12, en només lectura: qtorb/9xadn i qtorb/rosmarops-web"),("Prova del model","24/12: canviar-lo i apagar-lo a mig camí sense perdre el criteri"),("Fitxer portable","Encara no existeix. Prova de migració el 26–27/12, verificada byte a byte"),("Les dues proves, a Signals","28/12, surtin bé o no")]),
+        ("p","Previst",[("Validació de 14 dies","Del 30/12 al 12/1, sobre els projectes de l’Albert"),("Model opcional","Substituïble; només explica i ordena, mai decideix"),("Comptes amb 2FA","Recuperació de la contrasenya i de la memòria des del primer dia")])],
+  real_ok=[("Té un criteri propi","Nou trets, fixats a l’inici, que pesen en cada decisió."),("Decideix amb regles que s’expliquen","Sense IA. Ara, sobre el banc de proves."),("Cada pas queda escrit","El seu registre es pot tornar a reproduir i comprovar.")],
+  real_try=[("Que treballi sol, dia rere dia","Sense que li diguis res."),("Que sobrevisqui al model","Canviar-lo o apagar-lo sense perdre el criteri."),("Que te l’emportis","El fitxer portable encara no existeix."),("Que et digui coses que fan falta","Sobre els teus projectes, amb font i sense soroll.")],
+  tr=[("Sempre saps d’on surt","Cada cosa que et diu porta la seva font i el camí per arribar-hi."),("El pots aturar","Tries què pot mirar i el poses en pausa quan vulguis."),("Regles que s’entenen","El seu criteri es pot explicar. La IA, si n’hi poses, és opcional."),("Serà teu","El fitxer portable encara no existeix: la prova de migració és el 26–27/12.")],
+  nots=["No s’instal·la ni es copia en altres equips.","No executa res del que llegeix. Només en guarda dades.","No escriu ni toca res als teus projectes: només llegeix.","No fa servir una IA per decidir."],
+)
+C["es"].update(
+  status_lead="Preferimos decirlo claro. El núcleo está hecho y probado; Wikidata es el banco de pruebas del motor. Del 23 al 28 de diciembre, el primer Xen lee proyectos reales y pasa las dos pruebas: cambio de modelo y migración.",
+  cols=[("f","Hecho",[("Núcleo que decide","Puerta de calidad, silencio honesto, fuente fallida y reproducción, con pruebas"),("Registro persistente","Se puede parar y reanudar y el registro queda idéntico"),("Funciona sin modelo","Ninguna decisión la toma una IA"),("Regla de arquitectura","Una prueba que impide que el núcleo toque el mundo"),("Servidor de la prueba","VPS en la UE: solo SSH con clave, cortafuegos y copia diaria")]),
+        ("e","En construcción",[("Leer proyectos reales","Desde el 23/12, solo en lectura: qtorb/9xadn y qtorb/rosmarops-web"),("Prueba del modelo","24/12: cambiarlo y apagarlo a medio camino sin perder el criterio"),("Archivo portable","Aún no existe. Prueba de migración el 26–27/12, verificada byte a byte"),("Las dos pruebas, en Signals","28/12, salgan bien o no")]),
+        ("p","Previsto",[("Validación de 14 días","Del 30/12 al 12/1, sobre los proyectos de Albert"),("Modelo opcional","Sustituible; solo explica y ordena, nunca decide"),("Cuentas con 2FA","Recuperación de la contraseña y de la memoria desde el primer día")])],
+  real_ok=[("Tiene un criterio propio","Nueve rasgos, fijados al inicio, que pesan en cada decisión."),("Decide con reglas que se explican","Sin IA. Ahora, sobre el banco de pruebas."),("Cada paso queda escrito","Su registro se puede volver a reproducir y comprobar.")],
+  real_try=[("Que trabaje solo, día tras día","Sin que le digas nada."),("Que sobreviva al modelo","Cambiarlo o apagarlo sin perder el criterio."),("Que te lo lleves","El archivo portable aún no existe."),("Que te diga cosas que hacen falta","Sobre tus proyectos, con fuente y sin ruido.")],
+  tr=[("Siempre sabes de dónde sale","Cada cosa que te dice lleva su fuente y el camino para llegar."),("Lo puedes parar","Eliges qué puede mirar y lo pones en pausa cuando quieras."),("Reglas que se entienden","Su criterio se puede explicar. La IA, si se la pones, es opcional."),("Será tuyo","El archivo portable aún no existe: la prueba de migración es el 26–27/12.")],
+  nots=["No se instala ni se copia en otros equipos.","No ejecuta nada de lo que lee. Solo guarda datos.","No escribe ni toca nada en tus proyectos: solo lee.","No usa una IA para decidir."],
+)
+C["en"].update(
+  status_lead="We’d rather say it plainly. The core is built and tested; Wikidata is the engine’s test bench. From 23 to 28 December, the first Xen reads real projects and goes through both proofs: model swap and migration.",
+  cols=[("f","Done",[("A core that decides","Quality gate, honest silence, source failure and replay, with tests"),("Persistent log","It can stop and resume and the log stays identical"),("Works without a model","No decision is made by an AI"),("Architecture rule","A test that stops the core from touching the world"),("Test server","EU VPS: key-only SSH, firewall and daily backup")]),
+        ("e","In progress",[("Reading real projects","From 23 Dec, read-only: qtorb/9xadn and qtorb/rosmarops-web"),("Model proof","24 Dec: swap it and switch it off midway without losing judgement"),("Portable file","Doesn’t exist yet. Migration proof on 26–27 Dec, verified byte for byte"),("Both proofs, on Signals","28 Dec, pass or fail")]),
+        ("p","Planned",[("14-day validation","30 Dec to 12 Jan, on Albert’s projects"),("Optional model","Swappable; it only explains and ranks, never decides"),("Accounts with 2FA","Password and memory recovery from day one")])],
+  real_ok=[("Has its own judgement","Nine traits, fixed at the start, that weigh on every decision."),("Decides with rules that explain themselves","No AI. For now, on the test bench."),("Every step is written down","Its log can be replayed and checked.")],
+  real_try=[("That it works on its own, day after day","Without you telling it anything."),("That it outlives the model","Swap it or switch it off without losing judgement."),("That you can take it with you","The portable file doesn’t exist yet."),("That it tells you what matters","About your projects, sourced and without noise.")],
+  tr=[("You always know where it comes from","Everything it tells you carries its source and the path to it."),("You can stop it","You choose what it may look at and pause it whenever you like."),("Rules you can understand","Its judgement can be explained. AI, if you add it, is optional."),("It will be yours","The portable file doesn’t exist yet: the migration proof is on 26–27 Dec.")],
+  nots=["It doesn’t install or copy itself onto other machines.","It doesn’t run anything it reads. It only stores data.","It doesn’t write or change anything in your projects: it only reads.","It doesn’t use an AI to decide."],
+)
+
+# Terminologia a «Com funciona»: «registre» (MARCA28) i «criteri inicial» (MARCA26), sense tocar «cicle diari».
+import re as _re, json as _json
+_TERM = {
+  "ca": [(r"\bDiari\b", "Registre"), (r"\b([Ee]l seu|al|[Ee]l|del|[Mm]ateix) diari\b", r"\1 registre"), (r"\bdiari local\b", "registre local"),
+         (r"l’ADN de cada Xen", "el criteri inicial de cada Xen"), (r"del seu ADN", "del seu criteri inicial"), (r"prova de 7 dies", "prova de desembre")],
+  "es": [(r"\bDiario\b", "Registro"), (r"\b([Ss]u|[Ee]l|del|[Mm]ismo) diario\b", r"\1 registro"), (r"\bdiario local\b", "registro local"),
+         (r"según el ADN", "según el criterio inicial"), (r"de su ADN", "de su criterio inicial"), (r"prueba de 7 días", "prueba de diciembre")],
+  "en": [(r"\bJournal\b", "Log"), (r"\bjournal\b", "log"), (r"each Xen’s DNA", "each Xen’s starting judgement"), (r"its DNA", "its starting judgement"), (r"the 7-day trial", "the December trial")],
+}
+for _l, _rules in _TERM.items():
+    for _k in ["how_desc", "how_lead", "hex", "hex_label", "sec", "cy_p", "flow", "outs", "ts", "layers", "st_note", "how_foot"]:
+        if _k not in C[_l]: continue
+        _s = _json.dumps(C[_l][_k], ensure_ascii=False)
+        for _a, _b in _rules: _s = _re.sub(_a, _b, _s)
+        _v = _json.loads(_s)
+        C[_l][_k] = [tuple(x) if isinstance(x, list) and _k != "layers" else x for x in _v] if isinstance(_v, list) else _v
+
+# «Com funciona» (21/12/2026): el cicle d'aquesta pàgina és el del banc de proves (Wikidata); els projectes reals, des del 23/12.
+C["ca"]["how_lead"] += " Avui el motor es prova sobre Wikidata, que és el banc de proves. Des del 23/12, el primer Xen llegirà també projectes reals de GitHub, només en lectura."
+C["es"]["how_lead"] += " Hoy el motor se prueba sobre Wikidata, que es el banco de pruebas. Desde el 23/12, el primer Xen leerá también proyectos reales de GitHub, solo en lectura."
+C["en"]["how_lead"] += " Today the engine is tested on Wikidata, its test bench. From 23 Dec, the first Xen will also read real GitHub projects, read-only."
+C["ca"]["st_note"] = "Les peces amb vora discontínua són en construcció o previstes. El servidor no publica res a internet: no té web ni API. Avui només fa sortides cap a Wikidata i Wikipedia; des del 23/12, també cap a GitHub, en només lectura."
+C["es"]["st_note"] = "Las piezas con borde discontinuo están en construcción o previstas. El servidor no publica nada en internet: no tiene web ni API. Hoy solo sale hacia Wikidata y Wikipedia; desde el 23/12, también hacia GitHub, solo en lectura."
+C["en"]["st_note"] = "Pieces with a dashed border are in progress or planned. The server publishes nothing to the internet: no website, no API. Today its only outbound traffic is to Wikidata and Wikipedia; from 23 Dec, also to GitHub, read-only."
