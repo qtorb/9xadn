@@ -262,9 +262,9 @@ free -h
 
 ---
 
-## 6. Usuari `xen` i carpeta del diari (CTO4)
+## 6. Usuari `xen` i carpeta del registre (CTO4)
 
-Usuari de sistema **sense intèrpret ni contrasenya**; la carpeta és seva i ningú més la pot llegir (0700). La ubicació del diari és **configurable** en un sol lloc: `/etc/xen-run/xen-run.env`. `xen-run` ja accepta `--data <carpeta>`, i el servei de B5 l'ha de llegir d'aquí.
+Usuari de sistema **sense intèrpret ni contrasenya**; la carpeta és seva i ningú més la pot llegir (0700). La ubicació del registre és **configurable** en un sol lloc: `/etc/xen-run/xen-run.env`. `xen-run` ja accepta `--data <carpeta>`, i el servei de B5 l'ha de llegir d'aquí.
 
 ```bash
 sudo useradd --system --user-group --home-dir /var/lib/xen --no-create-home --shell /usr/sbin/nologin xen
@@ -274,15 +274,15 @@ echo 'XEN_DATA=/var/lib/xen' | sudo tee /etc/xen-run/xen-run.env
 sudo chmod 0644 /etc/xen-run/xen-run.env
 ```
 
-Per moure el diari a una altra carpeta més endavant: crea-la amb els mateixos permisos (`install -d -m 0700 -o xen -g xen`), canvia `XEN_DATA` en aquest fitxer i, a B5, posa la mateixa carpeta a `ReadWritePaths=` del servei.
+Per moure el registre a una altra carpeta més endavant: crea-la amb els mateixos permisos (`install -d -m 0700 -o xen -g xen`), canvia `XEN_DATA` en aquest fitxer i, a B5, posa la mateixa carpeta a `ReadWritePaths=` del servei.
 
 ---
 
 ## 7. Còpia diària al portàtil
 
-**Com funciona:** cada dia a les 06:00 UTC, el VPS empaqueta la carpeta del diari en un `.tar.gz` (`xen-export`). Un usuari `copia`, que **només pot fer una cosa** (enviar aquest paquet), el dona al portàtil quan el portàtil el demana. La clau `xen_copia` no obre cap intèrpret, ni túnels, ni res més. Windows no porta `rsync`; amb aquest sistema n'hi ha prou amb `ssh` i `tar`, que ja hi són.
+**Com funciona:** cada dia a les 06:00 UTC, el VPS empaqueta la carpeta del registre en un `.tar.gz` (`xen-export`). Un usuari `copia`, que **només pot fer una cosa** (enviar aquest paquet), el dona al portàtil quan el portàtil el demana. La clau `xen_copia` no obre cap intèrpret, ni túnels, ni res més. Windows no porta `rsync`; amb aquest sistema n'hi ha prou amb `ssh` i `tar`, que ja hi són.
 
-Fins a B6 el diari va **en clar**: no posis la carpeta de còpies dins de Dropbox ni Proton Drive, i tingues el disc xifrat (secció 9).
+Fins a B6 el registre va **en clar**: no posis la carpeta de còpies dins de Dropbox ni Proton Drive, i tingues el disc xifrat (secció 9).
 
 ### 7.1 Al VPS: usuari `copia`, paquet i temporitzador
 
@@ -475,7 +475,7 @@ Són les portes que se salten tot l'anterior (doc 21: F7, A7, A8).
    ```
 
    Si tot és correcte, activa el temporitzador: `sudo systemctl enable --now xen.timer`. **Aquí comença el dia 1 dels 7.** Si surt `font_fallida` per la xarxa, el primer que cal mirar és l'aïllament del servei. Fes sempre servir `sudo -u xen`, mai `xen-run` com a `root`.
-8. L'endemà, comprova que `copia.log` diu `OK`. El paquet porta el diari i també `reports/` (l'informe de cada dia, només amb QID i xifres).
+8. L'endemà, comprova que `copia.log` diu `OK`. El paquet porta el registre i també `reports/` (l'informe de cada dia, només amb QID i xifres).
 
 Per respondre a una troballa: `sudo -u xen xen-run feedback --data /var/lib/xen --xen <identificador> --troballa <núm.> --resposta segueix|guarda|per_aqui_no|ja_ho_sabia`.
 
@@ -496,7 +496,7 @@ Per respondre a una troballa: `sudo -u xen xen-run feedback --data /var/lib/xen 
 
 Durant els 14 dies de la validació, cap sortida ha de dir el mode del dia (`agenda` o `llista`), ni el nombre de peticions, que el podria delatar. El sorteig es fa abans del dia 1. Al repo només s'hi publica la seva **empremta** (SHA-256). El fitxer es queda al VPS fins al **13/1**, i aquell dia es publica perquè qualsevol pugui comprovar que és el mateix.
 
-> El diari del VPS **porta el mode de cada cicle** (el necessita `verify`). Per això, durant els 14 dies, la còpia diària al portàtil és la `.9x` xifrada, no el `.tar.gz` en clar (12.3). No obris el diari ni `sorteig.json` al VPS. La còpia automatitzada d'OVHcloud també els porta en clar: no en restauris cap fins al 13/1, tret que sigui una emergència.
+> El registre del VPS **porta el mode de cada cicle** (el necessita `verify`). Per això, durant els 14 dies, la còpia diària al portàtil és la `.9x` xifrada, no el `.tar.gz` en clar (12.3). No obris el registre ni `sorteig.json` al VPS. La còpia automatitzada d'OVHcloud també els porta en clar: no en restauris cap fins al 13/1, tret que sigui una emergència.
 
 Les ordres d'aquesta secció es fan al VPS, com a `albert`, i suposen que `/etc/xen-run/xen-run.env` porta `XEN_DATA` i `XEN_ID` (secció 10).
 
@@ -535,7 +535,7 @@ Sense `--empremta`, `xen-run` fa servir l'empremta que hi ha al costat (`sorteig
 
 Dins dels 14 dies, la sortida del servei només diu «cicle N: Y fallides, Z propostes», les accions i les propostes. `show` no diu mai el mode.
 
-Si durant els 14 dies vols comprovar el diari, fes servir sempre `verify` **amb** `--sorteig /var/lib/xen-sorteig/sorteig.json`. Així només diu cicles, propostes i accions. Sense `--sorteig`, `verify` diu també quants esdeveniments i nodes té el diari, i això pot delatar el mode.
+Si durant els 14 dies vols comprovar el registre, fes servir sempre `verify` **amb** `--sorteig /var/lib/xen-sorteig/sorteig.json`. Així només diu cicles, propostes i accions. Sense `--sorteig`, `verify` diu també quants esdeveniments i nodes té el registre, i això pot delatar el mode.
 
 El mateix val per a `show`: amb `--sorteig`, dins dels 14 dies, una font fallida surt només amb el codi (`font_fallida no_gravat`), sense el node. I dins dels 14 dies no passis mai `--mode` amb `--sorteig`: `cycle` i `tick` el refusen amb `bad_flags`, sigui quin sigui el mode.
 
@@ -637,7 +637,7 @@ Get-Content "$env:USERPROFILE\9xadn-copies\copia.log" -Tail 1
    ```
 
    Ha de dir `sorteig.json: OK`.
-3. Verifica tot el diari contra el sorteig publicat.
+3. Verifica tot el registre contra el sorteig publicat.
 
    ```bash
    . /etc/xen-run/xen-run.env
@@ -651,3 +651,33 @@ Get-Content "$env:USERPROFILE\9xadn-copies\copia.log" -Tail 1
    sudo rm /etc/systemd/system/xen-export.service.d/validacio.conf /etc/xen-run/frase-copia /var/lib/xen-export/xen-latest.9x
    sudo systemctl daemon-reload
    ```
+
+---
+
+## 13. Registre: Xen #1 posat en marxa (21/12/2026)
+
+Fet per Claude des del portàtil d'Albert. Encara **no** s'ha fet el sorteig ni la còpia `.9x` de la secció 12: s'han de fer abans del 30/12.
+
+- **Binari:** `xen-run` de `main` 13d1df8 (codi igual que 4f3e6e3), `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath ./cmd/xen-run`, SHA-256 `d88123e6a4c476bd805a752eba0fea54c67d3a57b60a7fef84df090583a747da`. Instal·lat amb `deploy/install.sh`. No hi havia cap etiqueta revisada.
+- **Token:** credencial `github-token` (el nom que llegeix `xen-run`, no `github` com deia la guia del token), xifrada amb la clau de la màquina perquè el VPS no té TPM: `systemd-creds encrypt --with-key=host --name=github-token … /etc/credstore.encrypted/github-token` (0400). El fitxer de pas s'ha esborrat amb `shred`. El token no s'ha mostrat enlloc.
+- **Servei v2:** el `deploy/xen.service` de `main` encara crida `tick` a la manera v1. S'hi ha afegit `/etc/systemd/system/xen.service.d/v2.conf`:
+
+  ```ini
+  [Service]
+  LoadCredentialEncrypted=github-token:/etc/credstore.encrypted/github-token
+  ExecStart=
+  ExecStart=/usr/local/bin/xen-run tick --data ${XEN_DATA} --xen ${XEN_ID} --permet github:qtorb/9xadn --permet github:qtorb/rosmarops-web --mode agenda
+  ```
+
+  `--mode agenda` només fins al 30/12. Per a la validació, canvia'l per `--sorteig /var/lib/xen-sorteig/sorteig.json` (12.2): amb `--mode` dins dels 14 dies, `tick` falla si no coincideix amb el sorteig. `systemd-analyze security xen.service`: 1,1.
+- **Xen #1:** `crea --graph projectes --font github:qtorb/9xadn --font github:qtorb/rosmarops-web`. `XEN_ID=5534215c-cca2-4d11-9972-5c9ceaa94595`. Primer cicle amb el servei, 21/12 09:49 UTC: 13 peticions, 0 fallides, 0 propostes, sense avís `sense_token`. `verify`: 1 cicle, 10 esdeveniments, 110 nodes. `xen.timer` actiu (04:00 UTC). Sense `HTTPS_PROXY`: el VPS arriba a `api.github.com` directament.
+- **Carpeta del sorteig:** `/var/lib/xen-sorteig` ja creada (0700, `xen`).
+- **sudo sense contrasenya, només per al Xen** (decisió d'Albert, 21/12): `/etc/sudoers.d/xen-ordres`:
+
+  ```text
+  albert ALL=(xen) NOPASSWD: /usr/local/bin/xen-run
+  albert ALL=(root) NOPASSWD: /usr/bin/systemctl start xen.service, /usr/bin/systemctl start xen-export.service, /usr/bin/journalctl --no-pager -u xen.service -n 100
+  ```
+
+  Per tant, `sudo -u xen xen-run …` (sorteig, `verify`, `show`, `resposta`, `fet`) ja no demana contrasenya. Qualsevol altra ordre de root sí, i la contrasenya de `sudo` d'`albert` **no es coneix** (la desada no funciona i el restabliment per KVM no va sortir). Per a la 12.3 o la migració caldrà restablir-la abans.
+- **KVM d'OVH, per a la propera vegada:** la consola perd la tecla Maj en els símbols (`"`→`'`, `(`→`9`, `>`→`.`, `:`→`;`), però les majúscules funcionen. Per escriure un fitxer sense símbols amb Maj: `sed -n 's,xen-vps,TEXT,w FITXER' /etc/hostname`, amb `\d040` = `(`, `\d041` = `)`, `\d058` = `:`. Per entrar al GRUB: «Send CtrlAltDel» i, de seguida, Esc moltes vegades; arrencar l'entrada editada amb F10.

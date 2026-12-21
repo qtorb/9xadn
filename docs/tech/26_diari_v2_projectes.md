@@ -83,7 +83,9 @@ Es mantenen de v1: `pas`, `torna`, `sense_troballa`, `font_fallida`, `pausa`, `r
 | `fonts` | Albert afegeix o treu un repo | `Sources` nova (llista sencera). **Mai durant els 14 dies de validació** |
 | `sense_troballa` | Cicle sense cap detector que salti | `Reason`: `cap_detector` (nou), o els de v1 |
 
-El sorteig dels dies alterns (CTO62) **no** és al diari: és un fitxer a part, `validacio/sorteig.json`, publicat al repo abans del dia 1 amb la llavor i la llista de modes. Cada `mode` del diari s'hi ha de correspondre, i la verificació ho comprova.
+El sorteig dels dies alterns (CTO62) **no** és al diari: és un fitxer a part, `validacio/sorteig.json`, amb la llavor i la llista de modes. Cada `mode` del diari s'hi ha de correspondre, i la verificació ho comprova.
+
+**Esmena CTO62 bis (aprovada, 21/12/2026): compromís i revelació.** Abans del dia 1, al repo només s'hi publica l'empremta SHA-256 del fitxer (`validacio/sorteig.sha256`). El fitxer es queda al VPS, llegible només per l'usuari del Xen, i es publica al repo el 13/1; `verify --sorteig` comprova que coincideix amb l'empremta. Durant els 14 dies, ni el `tick` ni el registre (`show`, i la vista de l'app) mostren el mode ni el nombre de peticions del cicle. El fitxer del registre al VPS conserva el camp `Mode`, perquè `verify` el necessita; la còpia diària a l'ordinador d'Albert no l'ha de deixar llegir sense voler (encàrrec E14c).
 
 ### 1.4 Com sap el Xen que una proposta s'ha convertit en acció
 

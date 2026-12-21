@@ -1,6 +1,6 @@
 # 06 · Signals: la cadena automàtica i les regles
 
-20/12/2026 · Advisor (Claude) · Estat: **proposta**. Albert signa les regles SIG1–SIG12 una sola vegada; després les màquines les apliquen sense demanar-li res, excepte el que les regles diuen que és seu. No hi ha cap tasca programada creada fins a la signatura.
+20/12/2026 · Advisor (Claude) · Estat: **regles SIG0–SIG12 aprovades** per Albert el 20/12/2026 (literal: «Aprovo SIG0–SIG12 de Signals tal com són a docs/gtm/06_signals.md.»). A partir d'ara les màquines les apliquen sense demanar-li res, excepte el que les regles diuen que és seu. La cadena la construeix el Builder com a **E23** del pla v0.1 (`docs/tech/25_pla_v0.1_provadors.md`, 12–15/1, prioritat baixa). Les tasques programades de redacció i de salut no es creen fins que la cadena sigui a `main` (§7).
 
 Basat en com funciona l'observatori de RosmarOps (resposta del seu advisor, 20/12/2026), adaptat a senyals sobre vida autònoma i amb un format propi. Nom: **Signals**, el mateix en català, castellà i anglès (Albert, 20/12). La pàgina pública és `/ca/signals/` (`docs/gtm/02_web/signals.py`).
 
@@ -97,7 +97,7 @@ Les visites a Signals es mesuren en persones, no en clics, amb la telemetria apr
 ## 7. Encàrrec al CTO, quan Albert signi
 
 ```
-Encàrrec: Signals, cadena automàtica (docs/gtm/06_signals.md, regles SIG1–SIG12 signades per Albert).
+Encàrrec: Signals, cadena automàtica (docs/gtm/06_signals.md, regles SIG0–SIG12 signades per Albert el 20/12/2026).
 Proposa en un doc a docs/tech/ el disseny i l'encàrrec per al Builder de:
 1) signals/fonts.json amb les fonts del §2 i els termes del filtre del §3;
 2) el recollidor en Go a cmd/observa, reaprofitant el parser de cmd/digest: llegeix els RSS de fonts.json, compara per identificador amb el brut anterior, aplica el filtre (màx. 40/dia) i escriu signals/brut/AAAA-MM-DD.json; sense IA; un User-Agent amb contacte https://qtorb.com i una petició per font i dia;

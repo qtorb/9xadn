@@ -99,9 +99,9 @@ var twinsPage = template.Must(template.New("twins").Funcs(funcs).Parse(`<!DOCTYP
 <p class="tag">{{.Label}} · capacitat tècnica (T), no valor per a persones</p>
 <p>Motor {{.Engine}} · regles v2 {{.RulesHash}} · control {{.ControlHash}} · món normal {{.Normal}} · món erm {{.Barren}} · {{.Seeds}} llavors · {{.Phase}} cicles per fase · pressupost {{.Budget}} · {{.Verified}} trajectòries verificades amb Replay i Verificar</p>
 
-<h2>E1 · Mateix món, mateix diari · {{state .E1.Passed}}</h2>
+<h2>E1 · Mateix món, mateix registre · {{state .E1.Passed}}</h2>
 <p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>
-<p>{{.E1.Identical}} de {{.E1.Pairs}} parells de bessons al mateix món donen diaris idèntics byte a byte.</p>
+<p>{{.E1.Identical}} de {{.E1.Pairs}} parells de bessons al mateix món donen registres idèntics byte a byte.</p>
 
 <h2>E2 · Divergència per experiència · {{state .E2.Passed}}</h2>
 <p class="tag">{{.Label}} · RulesHash {{.RulesHash}} · control {{.ControlHash}}</p>
@@ -123,7 +123,7 @@ var twinsPage = template.Must(template.New("twins").Funcs(funcs).Parse(`<!DOCTYP
 
 <h2>E6 · Desfer · {{state .E6.Passed}}</h2>
 <p class="tag">{{.Label}} · RulesHash {{.RulesHash}}</p>
-<p>Restaura a zero abans de la fase 2: pesos de l'ADN a tot el primer cicle, {{yes .E6.ZeroWeights}}. Restaura al cicle {{.Half}}: tendències iguals a les d'aquell cicle, {{yes .E6.ToCycle}}. Verificar accepta els dos diaris: {{yes .E6.Verified}}.</p>
+<p>Restaura a zero abans de la fase 2: pesos de l'ADN a tot el primer cicle, {{yes .E6.ZeroWeights}}. Restaura al cicle {{.Half}}: tendències iguals a les d'aquell cicle, {{yes .E6.ToCycle}}. Verificar accepta els dos registres: {{yes .E6.Verified}}.</p>
 <p>Un criteri que passa sobre un graf sintètic no demostra res sobre Wikidata.</p>
 </body></html>
 `))
