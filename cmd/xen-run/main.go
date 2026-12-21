@@ -1,23 +1,28 @@
 // Command xen-run is the sprint CLI (06 §5): it composes a Graph, the journal
 // on local files (CTO4) and a clock, and calls the use cases of package app.
 // The commands with --day use a fixed clock and the synthetic fixture. tick,
-// feedback (B5, encàrrec 10) and neix (CTO39) use the system clock (UTC day),
+// feedback (B5, encàrrec 10) and crea (CTO39, CTO64) use the system clock (UTC day),
 // and tick reads Wikidata through adapter/wikidata, the only network code it
-// reaches. neix draws the DNA with crypto/rand: it has no option to give it.
+// reaches. crea draws the DNA with crypto/rand: it has no option to give it.
+// neix is a hidden alias of crea until F1 (E12).
 //
 //	xen-run tick     --xen ID
 //	xen-run feedback --xen ID --troballa SEQ --resposta segueix|guarda|per_aqui_no|ja_ho_sabia
 //
-//	xen-run neix    --name NOM --rules v1|v2|v2-control
+//	xen-run crea    --name NOM --rules v1|v2|v2-control
 //	xen-run new     --life FILE --day N [--rules v1|v2|v2-control]
 //	xen-run anchor  --xen ID --qid Q --text TEXT
 //	xen-run cycle   --xen ID --day N [--budget B] [--fixture FILE]
 //	xen-run pause   --xen ID --day N
 //	xen-run resume  --xen ID --day N
 //	xen-run verify  --xen ID
+//	xen-run exporta --xen ID --out FILE   (passphrase on stdin; E17)
+//	xen-run importa --in FILE             (passphrase on stdin; E17)
 //	xen-run show    --xen ID [--experiencia]
 //	xen-run experiencia restaura --xen ID --day N --cicle N
 //	xen-run experiencia activa   --xen ID --day N
+//
+// The commands of a Xen over projects (E14a, E14b) are in projectes.go.
 //
 // Every command takes --data DIR (default: a folder in the user's config
 // directory, outside the repository). Errors go to stderr as a short code and,
@@ -73,10 +78,19 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env env) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: neix | new | anchor | cycle | tick | feedback | pause | resume | verify | show | experiencia restaura | experiencia activa")
+		fmt.Fprintln(stderr, "xen-run: usage: crea | new | anchor | cycle | tick | feedback | resposta | fet | sorteig | pause | resume | verify | show | exporta | importa | experiencia restaura | experiencia activa")
 		return 2
 	}
 	cmd := args[0]
+	if cmd == "neix" {
+		cmd = "crea" // hidden alias until F1 (E12, CTO64)
+	}
+	if cmd == "exporta" || cmd == "importa" {
+		return portable(cmd, args[1:], stdout, stderr, env)
+	}
+	if isProjectes(cmd, args[1:]) {
+		return projectesCmd(ctx, cmd, args[1:], stdout, stderr, env)
+	}
 	if cmd == "experiencia" {
 		if len(args) < 2 || (args[1] != "restaura" && args[1] != "activa") {
 			fmt.Fprintln(stderr, "xen-run: usage (experiencia restaura | experiencia activa)")
@@ -99,13 +113,13 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	experience := fl.Bool("experiencia", false, "show the experience")
 	finding := fl.Int("troballa", 0, "seq of the troballa to answer")
 	answer := fl.String("resposta", "", "segueix, guarda, per_aqui_no or ja_ho_sabia")
-	name := fl.String("name", "", "name of a Xen born with neix")
+	name := fl.String("name", "", "name of a Xen made with crea")
 	if err := fl.Parse(args[1:]); err != nil || fl.NArg() != 0 || *dataDir == "" {
 		fmt.Fprintln(stderr, "xen-run: usage")
 		return 2
 	}
-	if cmd == "neix" && !neixFlags(fl) {
-		fmt.Fprintln(stderr, "xen-run: usage (neix --data DIR --name NOM --rules v1|v2|v2-control, and nothing else)")
+	if cmd == "crea" && !creaFlags(fl) {
+		fmt.Fprintln(stderr, "xen-run: usage (crea --data DIR --name NOM --rules v1|v2|v2-control, and nothing else)")
 		return 2
 	}
 	switch cmd {
@@ -127,8 +141,23 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	defer j.Close()
 	clock := fixed.Clock(*day)
 
+	if v, err := j.VersionOf(*xenID); *xenID != "" && err == nil && v == 2 {
+		switch cmd {
+		case "tick":
+			fmt.Fprintln(stderr, projectesUsage)
+			return 2
+		case "verify":
+			return verifyV2(stdout, stderr, j, *xenID, drawFiles{}, env.clock().Today())
+		case "show":
+			return showV2(stdout, stderr, j, *xenID)
+		case "pause", "resume":
+			return markV2(stdout, stderr, j, clock, *xenID, cmd)
+		}
+		return code(stderr, "journal_v2", "this Xen reads projects: cycle, tick, resposta, fet, sorteig, pause, resume, verify, show, exporta")
+	}
+
 	switch cmd {
-	case "neix":
+	case "crea":
 		l, err := app.Neixer(j, env.clock(), rand.Reader, *name, rulesHash)
 		if err != nil {
 			return fail(stderr, err)
@@ -138,7 +167,7 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 			dna[i] = strconv.Itoa(v)
 		}
 		fmt.Fprintln(stdout, l.ID)
-		fmt.Fprintf(stdout, "ADN sortejat: %s · naixement laboratori · dia %d\n", strings.Join(dna, " "), l.Born)
+		fmt.Fprintf(stdout, "ADN a l'atzar: %s · dia %d\n", strings.Join(dna, " "), l.Born)
 	case "new":
 		raw, err := readSmall(*life, 1<<20)
 		if err != nil {
@@ -221,9 +250,9 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	return 0
 }
 
-// neixFlags reports whether a neix command gives --name and --rules and no
+// creaFlags reports whether a crea command gives --name and --rules and no
 // other option but --data: the DNA, the seed and the day are never given (CTO39).
-func neixFlags(fl *flag.FlagSet) bool {
+func creaFlags(fl *flag.FlagSet) bool {
 	seen := map[string]bool{}
 	ok := true
 	fl.Visit(func(f *flag.Flag) {
@@ -274,7 +303,7 @@ func fail(stderr io.Writer, err error) int {
 	case errors.Is(err, app.ErrNoFinding):
 		return code(stderr, "no_finding", "")
 	case errors.Is(err, files.ErrNotEmpty):
-		return code(stderr, "exists", "the data folder already has a Xen, or a birth left by a crash (.neix): a Xen is born only once")
+		return code(stderr, "exists", "the data folder already has a Xen, or a crea cut halfway left .crea: a folder holds one Xen, made once")
 	case errors.Is(err, app.ErrBadName):
 		return code(stderr, "bad_name", "")
 	case errors.Is(err, app.ErrBadAnswer):
@@ -291,6 +320,8 @@ func fail(stderr io.Writer, err error) int {
 		return code(stderr, "unsafe_entry", "")
 	case errors.Is(err, files.ErrDamaged):
 		return code(stderr, "damaged", "")
+	case errors.Is(err, files.ErrV2):
+		return code(stderr, "journal_v2", "")
 	}
 	return code(stderr, "refused", "")
 }
@@ -318,7 +349,7 @@ func show(w io.Writer, t explore.Trajectory, store explore.Store) {
 		}
 		return q
 	}
-	fmt.Fprintf(w, "Xen %s · naixement %s · motor %s · regles %s · llavor %d\n", t.XenID, t.Birth, t.Engine.Version, t.Engine.RulesHash[:12], t.Seed)
+	fmt.Fprintf(w, "Xen %s · motor %s · regles %s · llavor %d\n", t.XenID, t.Engine.Version, t.Engine.RulesHash[:12], t.Seed)
 	for _, a := range t.Anchors {
 		fmt.Fprintf(w, "àncora des de #%d: %s · %q (%s)\n", a.Seq, name(a.QID), a.Text, a.By)
 	}

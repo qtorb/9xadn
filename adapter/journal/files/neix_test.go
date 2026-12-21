@@ -81,7 +81,7 @@ func TestNeixAfterNew(t *testing.T) {
 		t.Fatalf("birth next to a Xen: %v", err)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, nurseryDir)); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("a refused birth left .neix")
+		t.Fatal("a refused birth left .crea")
 	}
 }
 
@@ -111,7 +111,7 @@ func TestNeixCut(t *testing.T) {
 	}
 }
 
-// A .neix left by a crash (a kill, a power cut) is never reused or removed by
+// A .crea left by a crash (a kill, a power cut) is never reused or removed by
 // the program: births are refused until the person removes it.
 func TestNeixLeftByCrash(t *testing.T) {
 	dir := t.TempDir()

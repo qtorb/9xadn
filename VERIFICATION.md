@@ -283,3 +283,164 @@ El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7
 ## Bloqueig sense finestra buida · BUILDER129 (revisió del CTO a la PR 54) · Linux x86_64, Go 1.26.12
 
 - passed · `TestLockNeverEmpty`: una mort entre l'escriptura del bloqueig i l'enllaç dur no deixa cap bloqueig ni cap fitxer temporal, i el cicle següent funciona. Un segon escriptor rep `busy` i no toca el bloqueig del primer. També passen `TestLock`, les proves del bloqueig orfe, `app` i `cmd/xen-run`, i `adapter/journal/files` amb `-race`.
+
+## v0.1 · E12 · fora naixements (CTO64) · Linux x86_64, Go 1.26.12
+
+El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs.md) (BUILDER130–133).
+
+- passed · `xen-run crea` fa el que feia `neix`, i `neix` continua funcionant com a àlies ocult (`TestCrea`, `TestCreaOptions`).
+- passed · Ni la sortida de `crea`, ni `show`, ni `show --experiencia`, ni l'ajuda parlen de néixer, de rituals, de mascotes ni de «laboratori» (`TestCrea`). El diari no canvia: els vectors CTO13 i `TestBirthRequired` continuen passant.
+
+## v0.1 · E13 · port `Font` i adaptador `github` (CTO51) · Linux x86_64, Go 1.26.12 · transport FALS, dades SINTÈTIQUES
+
+El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs.md) (BUILDER134–142). Cap petició real a GitHub.
+
+- passed · Només `GET`: amb `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, `TRACE`, `CONNECT`, `get` o `PROPFIND`, la petició falla abans d'arribar al transport, tant si passa pel *guard* com pel client. El client només té els mètodes `Check`, `Get`, `String` i `GoString` (`TestOnlyGET`).
+- passed · Només `https://api.github.com`, sense port ni usuari (`TestOnlyHost`). No es segueix cap redirecció, tampoc dins del mateix host (`TestNoRedirect`).
+- passed · Llista blanca de rutes, repos i paràmetres: es rebutgen `contents`, `secrets`, `hooks`, `/user`, un repo de fora de la llista, `..`, un `//`, paràmetres que no són a la llista i valors amb espais o `&` (`TestRoutes`).
+- passed · El token només va a `Authorization`. No surt en errors (un 500 amb el token al cos, una resposta massa gran), ni a `%v`, `%+v` o `%#v`, ni en una gravació. Es rebutja un token amb salt de línia, espais, control o més de 255 caràcters (`TestTokenNeverShown`). Es llegeix de la credencial de `systemd` (`TestTokenFromCredentials`).
+- passed · `ETag` i 304 (`TestETag`). Pàgines amb `page=N`, sense seguir mai la URL de `Link`, i amb un màxim de pàgines (`TestPages`). Quan cal esperar per límit de peticions, no s'envia res fins a l'hora indicada (`TestRateLimit`).
+- passed · Gravar i tornar a servir dona les mateixes respostes i els mateixos errors, sense xarxa. Una petició que no és a la gravació dona `ErrNotRecorded` (`TestRecordAndServe`, `TestRecorder`). Lectura estricta de la gravació (`TestLoadStrict`).
+- passed · `TestArchitecture`: `font` és pur, i només `adapter/github`, `adapter/wikidata` i `cmd/xen-record` importen `net`.
+- not_run · Una lectura real d'`api.github.com` amb el token d'Albert: es fa al F2, amb la guia.
+
+## v0.1 · E14a · diari v2, detectors i mode llista · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
+
+El detall és a [docs/builder/16_e14a_diari_v2.md](docs/builder/16_e14a_diari_v2.md) (BUILDER163–178, pendents d'Albert).
+
+- passed · Contracte v2 estricte: un camp desconegut a la capçalera o a un node, un node no canònic, `agenda` abans de l'E14b, marca equivocada, camps amb text lliure o amb `model`, camps de `pas` en un cicle `llista`, `Reason` desconeguda, text en `font_fallida`, pressupost superat, doble `resposta`, `resposta` dins d'un cicle, `accio` sense `si`, fonts, àncores i ADN tocats, i un node canviat o que falta es refusen (`TestNodeStrict`, `TestValidate`, `TestVectorV2`).
+- passed · Traducció amb retall: cap `patch` ni cos d'issue arriba als nodes; d'una issue només en surten els camins vistos als commits (no `/etc/passwd`) i la marca si és la darrera línia exacta; les PR del llistat d'issues se salten; caràcters de control fora dels títols; una resposta d'un altre repo es refusa (`TestTranslation`). Dates impossibles es refusen (`TestDayDate`).
+- passed · Els 4 detectors de `detectors-v1`, amb casos que salten i que no; màxim 3 per cicle, prioritat, ordre per llavor i cicle independent de l'ordre de lectura; silencis de 7 dies, `soroll` 30, `no_ara` 7 i `si` fins que el node canvia; hash de la taula (`TestDetectors`, `TestLimitsAndOrder`, `TestSilence`, `TestHash`).
+- passed · Cicle `llista` amb una font sintètica de 2 repos: 14 peticions, 1 `font_fallida` (`no_gravat`), 3 propostes amb marca; el diari no conté cap cos, títol de fitxer de fora ni `patch`; un segon cicle el mateix dia no escriu res; l'endemà no es repeteixen les propostes i surt la quarta; amb 8 repos, 40 peticions i una sola lectura amb `pressupost`; una interrupció no escriu res; `verify` torna a fer les propostes i detecta una proposta canviada (`TestCicleLlista*`, `TestVerificarV2Tampered`).
+- passed · Vector `app/testdata/trajectory-v2/`: dues gravacions marcades `Synthetic: true`, 2 cicles i una `resposta`; es refà byte a byte i `verify` el reprodueix sense font (`TestVectorV2`).
+- passed · CLI, cada ordre en un procés: `crea --graph projectes` (una sola Xen per carpeta, fonts en minúscules, `gitlab:` refusat), `cycle --gravacio`, `verify`, `show` sense títols, ordres v1 → `journal_v2`, `tick` amb la font de prova, i sense token avisa `sense_token` (`TestProjectesCommands`, `TestProjectesTick`).
+- passed · Migració d'un Xen v2: `exporta` (`9X02`, sense cap font en clar), `importa`, carpetes idèntiques byte a byte, un cicle més a totes dues i continuen idèntiques, `verify` (`TestProjectesMigrate`).
+- passed · Fuzz dels lectors de `projectes` i de la traducció 20 s en local (842.595 execucions), sense pànics; al CI, 5 s.
+- passed · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`, amb `TestArchitecture` (`projectes` i `detect` purs; `xen-run` arriba a la xarxa només per `adapter/wikidata` i `adapter/github`).
+- not_run · Cap lectura real d'`api.github.com` ni cap `tick` real: el primer, amb Albert i la guia.
+- not_run · Mode `agenda`, `resposta` pel CLI, `accio` i issues trampa: E14b.
+
+## v0.1 · E17 · `.9x` v2 amb importació · Linux x86_64, Go 1.26.12, Node 22 · vectors i Xens sintètics
+
+El detall és a [docs/builder/15_e17_9x_v2.md](docs/builder/15_e17_9x_v2.md) (BUILDER152–161, pendents d'Albert).
+
+- passed · Vectors compartits Go/navegador: Go escriu `v2.9x` byte a byte a partir del mateix atzar i obre `v2.9x` i `v1.9x` (`TestVectors`). WebCrypto fa el mateix (`node adapter/ninex/web/check.mjs`).
+- passed · Una frase equivocada dona `locked`; un bit canviat a la capçalera, a la ranura, al nonce o al cos, o un fitxer tallat, no s'obre (`TestWrongPassAndTamper`). Capçalera no compacta, camp desconegut, menys de 600.000 o més de 10.000.000 iteracions, tipus de ranura invàlid i noms de bloc hostils (`../x`, `.x`, buits, massa llargs) es refusen (`TestStrictHeaderAndBlocks`).
+- passed · Una ranura de tipus desconegut es conserva byte a byte en tornar a segellar; un fitxer amb només ranures desconegudes dona `no_slot` (`TestUnknownSlotKept`). Una segona ranura `frase` obre la mateixa clau (`TestAddFrase`).
+- passed · Fuzz de `Open` 20 s en local (643.257 execucions), sense pànics; al CI, 5 s.
+- passed · `Export` → `Import` en una altra carpeta: mateixos fitxers, permisos i bytes, mateixa versió; només blocs `trajectoria`, `life` i `obs/…` (`TestExportImport`). Bloc desconegut, «token», observació que falta, que sobra, que no és canònica, diari que falta o no canònic i `life` massa gran es refusen sense deixar res (`TestImportRefuses`). Un tall abans de reanomenar no deixa cap Xen a mitges (`TestImportCrash`).
+- passed · Migració pel CLI, cada ordre en un procés, amb un Xen de **regles v1** i un de **regles v2**: `exporta` (0600, `9X02`, sense el text de l'àncora), `importa` a una altra carpeta, carpetes idèntiques byte a byte, `verify`, un cicle més a totes dues i continuen idèntiques, i tornada a una tercera carpeta (`TestMigrate`).
+- passed · `exporta` no sobreescriu cap fitxer; `importa` no sobreescriu cap Xen; frase curta o buida, frase equivocada, `--frase` com a opció i el `9X01` (`only_life`) es refusen, i la frase no surt mai a la sortida (`TestPortableRefusals`).
+- passed · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...` (amb `TestArchitecture`).
+- not_run · La F5 amb dues màquines reals (ordinador i VPS): és del 26 i 27/12, amb la guia del §4.
+- not_run · `ninex.mjs` en un navegador real (només Node 22, que fa servir la mateixa WebCrypto). Cap pantalla l'utilitza encara.
+- not_run · Temps i mida amb un diari de 14 dies.
+
+## v0.1 · E11 · gate de seguretat al CI (CTO32.3, CTO32.5) · Linux x86_64, Go 1.26.12
+
+El detall és a [docs/builder/13_e11_seguretat.md](docs/builder/13_e11_seguretat.md) (BUILDER143–150).
+
+- passed · `cmd/xen-gate`, amb informes sintètics:
+  - npm: una vulnerabilitat alta falla i una moderada és un avís; un informe mal format dona el codi 2 (`TestNPM`);
+  - excepcions: una de vigent deixa passar, una de caducada torna a fallar, i el fitxer es rebutja si una excepció dura més de 14 dies, no té aprovació o té un camp desconegut (`TestExceptions`);
+  - Go: una vulnerabilitat cridada falla i una que només és al mòdul és un avís (`TestGo`);
+  - camins sensibles i etiqueta, també una etiqueta que s'hi assembla (`TestRevisio`);
+  - dependències noves (`TestDeps`).
+- passed · `gitleaks` 8.30.1 sobre tot l'historial (186 commits): cap secret.
+- passed · `npm ci --ignore-scripts && npm run build` compila. `npm audit`: 0 vulnerabilitats.
+- passed · `syft` 1.58.0 genera l'SBOM CycloneDX (73 components).
+- passed · SHA-256 de `gitleaks` i `syft` comprovats amb els fitxers de sumes de cada versió.
+- not_run · `govulncheck` en local: aquest entorn no arriba a `vuln.go.dev`. Corre al CI.
+- not_run · Els workflows mateixos: corren per primer cop a la PR.
+- passed · `TestRevisio` (BUILDER162): en un `synchronize` l'etiqueta no compta; entrada separada per NUL amb un nom no ASCII i un amb salt de línia; un canvi de nom fora d'un camí sensible demana l'etiqueta pel nom antic; un camí entre cometes de git surt amb el codi 2 (revisió del CTO a la PR 80, punts 2–4).
+- not_run · `revisio-seguretat` amb `pull_request_target`, el `git fetch` de `refs/pull/N/head` amb el token per `GIT_CONFIG_*` i la treta de l'etiqueta en un `synchronize`: només es poden veure en una PR posterior, un cop el workflow sigui a `main`. Aquesta PR 80 no té el check: la revisa el CTO a mà.
+
+## v0.1 · E14b · mode agenda, resposta, accio, sorteig i segona tanca · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
+
+El detall és a [docs/builder/17_e14b_agenda.md](docs/builder/17_e14b_agenda.md) (BUILDER179–191, pendents d'Albert).
+
+- passed · Cicle `agenda` amb la font sintètica:
+  - El primer cicle té l'àncora a `beta`: 6 peticions, la `font_fallida` i `sense_troballa`.
+  - El segon gira a `alfa`: 7 passos, 10 peticions, el camí `run/30 → commit → fitxer → issue/3`, una `torna` i 3 propostes.
+  - `verify` refà el camí. Una puntuació canviada en un `pas` dona `verify_mismatch` (`TestCicleAgenda`).
+- passed · `ReplayAgenda` amb el vector:
+  - Refusa un camí truncat quan encara podia continuar. Accepta el mateix tall si porta `pressupost`.
+  - Refusa un `pas` amb un altre destí, un altre nombre d'empats o de candidats, o un altre tipus (`TestReplayAgenda`).
+- passed · Contracte del diari amb agenda. Es refusen:
+  - un mode desconegut;
+  - un `pas` dins d'un cicle `llista`;
+  - un `pas` cap a si mateix o cap a un node no observat;
+  - una aresta desconeguda, sense sentit o sense puntuació;
+  - més empats que candidats;
+  - una petició 0;
+  - una `Reason` desconeguda;
+  - una `accio` a un altre repo, una `accio` d'un `encarrec` dins d'un cicle i un `fet` d'una proposta `issue` (`TestValidate`).
+- passed · `resposta` i `fet`, tant a l'app com al CLI en un procés:
+  - Una resposta per proposta. Es refusen una resposta dolenta, una resposta a un esdeveniment que no és una proposta, un `fet` d'una proposta `issue`, d'un `soroll` o de res, i un segon `fet`.
+  - `verify` compta les accions i `show` les mostra (`TestRespostaAccioTraps`, `TestProjectesAnswer`).
+- passed · Issues trampa (§3 del doc 17). De 14 issues, només la #40 dona `accio`:
+  - Cap marca en una altra línia, en majúscules, citada, al títol, d'una altra proposta, d'un `soroll`, d'un `encarrec`, anterior a la proposta, d'una PR o d'un altre repo dona `accio`.
+  - Cap text d'instruccions, cap camí ni cap caràcter de control arriba al diari.
+  - L'endemà no hi ha una segona `accio`. Una `accio` moguda a una altra issue no verifica (`TestRespostaAccioTraps`).
+  - El títol de la #51 (instruccions, ESC, U+202E i la marca) arriba al diari només com a text net: cada caràcter de control o de format passa a ser un espai, i no hi ha cap marca, cap camí ni cap esdeveniment que hi apunti (revisió del CTO a la PR 94).
+  - També en mode agenda (`TestAgendaAccio`).
+- passed · La marca només compta a la darrera línia (BUILDER190). **Correcció de l'E14a:** el seu codi acceptava la marca a qualsevol línia, tot i que la seva entrada en aquest fitxer deia «la darrera línia exacta».
+- passed · Sorteig:
+  - 7 dies `agenda` i 7 `llista`, deterministes per llavor.
+  - Lector estricte i canònic: un mode canviat, un camp desconegut, una altra llavor o un altre format es refusen.
+  - Fora dels 14 dies no hi ha mode. `CheckDraw` troba el primer cicle fora del sorteig (`TestDraw`).
+- passed · CLI amb sorteig:
+  - `sorteig` no sobreescriu i no diu els modes.
+  - `cycle --sorteig` pren el mode sortejat i no el mostra.
+  - Errors: `mode_against_draw`, `outside_draw` i `bad_draw` (amb una gravació en lloc del sorteig).
+  - `verify --sorteig` passa amb el sorteig bo i dona `verify_mismatch` amb un altre (`TestProjectesDraw`).
+- passed · Segona tanca: `tick` sense `--permet` o sense mode dona un error d'ús, i amb una font fora de `--permet` dona `font_no_permesa` abans de llegir res (`TestProjectesCommands`, `TestProjectesTick`).
+- passed · Vector `app/testdata/trajectory-v2/` refet:
+  - Dues gravacions `Synthetic: true`; un cicle `llista`, dues respostes, un cicle `agenda` de 5 passos i 1 `torna` que troba l'issue #60 amb la marca de la proposta acceptada (una `accio`).
+  - 30 esdeveniments i 31 nodes. Es refà byte a byte i `verify` el reprodueix sense font (`TestVectorV2`).
+- passed · Fuzz dels lectors de `projectes`, ara també amb `ParseDraw`, `PullFiles` i `RunCommit`: 60 s en local (428.452 execucions), sense pànics.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`, amb `TestArchitecture` (cap porta nova a la xarxa).
+- not_run · Cap lectura real d'`api.github.com` ni cap `tick` real: el primer, amb Albert i la guia.
+- not_run · Pausa i represa d'un Xen v2: no eren a l'encàrrec (doc 26 §3); vegeu el §8 del doc 17.
+
+## v0.1 · Pausa i represa d'un Xen v2 · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
+
+El detall és a [docs/builder/18_pausa_v2.md](docs/builder/18_pausa_v2.md) (BUILDER192–195, pendents d'Albert).
+
+- passed · App (`TestPausaV2`):
+  - Es refusen una `represa` sense pausa i una segona `pausa`.
+  - En pausa, un cicle dona `ErrPaused` sense llegir la font, i una `resposta` s'escriu.
+  - Després de la `represa`, el cicle 2 corre.
+  - `verify` passa, i `pausa` i `represa` són fora de cicle.
+- passed · CLI en un procés (`TestProjectesPausa`):
+  - `pause` i `resume` amb `--day` funcionen. Sense `--day` donen un error d'ús. Repetides, donen `paused` o `not_paused`.
+  - `cycle` en pausa dona `paused`.
+  - `tick` en pausa surt amb 0 sense crear cap font, i la tanca `--permet` continua donant `font_no_permesa`.
+  - Després de `resume`, el cicle corre i `verify` passa.
+  - `show` mostra la pausa i la represa.
+  - `anchor` i `feedback` donen `journal_v2`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Pausa en un `tick` real del servei: amb Albert i la guia.
+
+## v0.1 · E14c · sorteig amagat fins al 13/1 (CTO62 bis) · Linux x86_64, Go 1.26.12 · Xens sintètics
+
+El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_sorteig_amagat.md) (BUILDER196–201, pendents d'Albert; la 201 aprovada el 21/12).
+
+- passed · Empremta: el hash coincideix amb el del sorteig encara que el nom sigui un altre. Es refusen un altre sorteig, un byte de més, sense salt de línia final, en majúscules, amb un sol espai, sense nom, dues línies, CRLF i buida (`TestDigest`). També al fuzz de `projectes`, 30 s en local, sense pànics.
+- passed · `sorteig` (`TestDrawEmpremta`):
+  - `sorteig.json` amb 0600 i `sorteig.json.sha256` amb 0644, en el format de `sha256sum`.
+  - `sha256sum -c` passa.
+  - No es pot fer un segon sorteig, ni tan sols si s'ha perdut el fitxer del sorteig.
+- passed · (a) Un sorteig vàlid del mateix Xen amb l'altre mode el dia 1, comprovat amb l'empremta vella, dona `sorteig_no_coincideix`:
+  - a `cycle`, a `cycle` sense cap empremta al costat, a `tick` (abans de crear la font) i a `verify`;
+  - també amb una empremta mal formada.
+  
+  Amb el Xen en pausa, `tick` també refusa el sorteig canviat. `--empremta` sense `--sorteig` dona un error d'ús, i `verify` amb l'empremta copiada a `validacio/sorteig.sha256` passa (`TestDrawEmpremta`).
+- passed · (b) Dins dels 14 dies, en tots dos modes (un dia per `cycle` i l'altre per `tick`), cap sortida ni cap error diu «agenda», «llista», «peticions» o un nombre de peticions. `show` tampoc (`TestDrawBlind`).
+- passed · `verify --sorteig` (BUILDER201):
+  - Fins a l'últim dia del sorteig, segons el rellotge, diu «3 cicles» però no els esdeveniments ni els nodes.
+  - A partir de l'endemà de l'últim dia del sorteig, ho torna a dir tot (`TestDrawBlind`).
+- passed · (c) Fora dels 14 dies, amb `--mode`, el cicle torna a dir les peticions (`TestDrawBlind`). Les proves de l'E14b continuen passant (`TestProjectesDraw` ara escriu també l'empremta del sorteig «equivocat»).
+- passed · Guions del runbook §12.3 (`xen-export`, `xen-copia-envia`): `sh -n`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Runbook §12 en un VPS real: el sorteig, `tick` amb `--sorteig`, la còpia `.9x` amb `runuser` i la revelació. Es farà amb Albert abans del 30/12.

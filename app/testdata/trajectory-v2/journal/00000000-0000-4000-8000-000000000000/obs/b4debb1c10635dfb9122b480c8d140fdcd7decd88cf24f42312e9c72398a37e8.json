@@ -1,0 +1,1 @@
+{"ID":"gh:sintetic/alfa/run/30","Kind":"run","Rev":"2026-12-20T00:00:00ZT10:00:00Z","Day":20809,"Title":"ci","Attrs":{"conclusion":1,"created_day":20807,"default_branch":1,"workflow":7},"Edges":[{"Rel":"execucio_de","To":"gh:sintetic/alfa/commit/111111111111"}],"Expanded":true}

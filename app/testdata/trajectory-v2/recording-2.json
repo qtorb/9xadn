@@ -1,0 +1,170 @@
+{
+ "Version": 1,
+ "Synthetic": true,
+ "Note": "SINTÈTIC: repositoris inventats per al vector v2",
+ "Source": "api.github.com",
+ "Entries": [
+  {
+   "Key": "/repos/sintetic/alfa",
+   "Resp": {
+    "Body": "eyJkZWZhdWx0X2JyYW5jaCI6Im1haW4iLCJmdWxsX25hbWUiOiJzaW50ZXRpYy9hbGZhIiwib3Blbl9pc3N1ZXNfY291bnQiOjJ9",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/actions/runs/10",
+   "Resp": {
+    "Body": "eyJoZWFkX3NoYSI6IjMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMiLCJpZCI6MTAsIm5hbWUiOiJjaSJ9",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/actions/runs/20",
+   "Resp": {
+    "Body": "eyJoZWFkX3NoYSI6IjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIiLCJpZCI6MjAsIm5hbWUiOiJjaSJ9",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/actions/runs/30",
+   "Resp": {
+    "Body": "eyJoZWFkX3NoYSI6IjExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEiLCJpZCI6MzAsIm5hbWUiOiJjaSJ9",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/actions/runs?branch=main\u0026per_page=30",
+   "Resp": {
+    "Body": "eyJ3b3JrZmxvd19ydW5zIjpbeyJjb25jbHVzaW9uIjoiZmFpbHVyZSIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWlQxMDowMDowMFoiLCJoZWFkX2JyYW5jaCI6Im1haW4iLCJpZCI6MzAsIm5hbWUiOiJjaSIsInN0YXR1cyI6ImNvbXBsZXRlZCIsInVwZGF0ZWRfYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWlQxMDowMDowMFoiLCJ3b3JrZmxvd19pZCI6N30seyJjb25jbHVzaW9uIjoiZmFpbHVyZSIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTE4VDAwOjAwOjAwWlQxMDowMDowMFoiLCJoZWFkX2JyYW5jaCI6Im1haW4iLCJpZCI6MjAsIm5hbWUiOiJjaSIsInN0YXR1cyI6ImNvbXBsZXRlZCIsInVwZGF0ZWRfYXQiOiIyMDI2LTEyLTE4VDAwOjAwOjAwWlQxMDowMDowMFoiLCJ3b3JrZmxvd19pZCI6N30seyJjb25jbHVzaW9uIjoic3VjY2VzcyIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTE2VDAwOjAwOjAwWlQxMDowMDowMFoiLCJoZWFkX2JyYW5jaCI6Im1haW4iLCJpZCI6MTAsIm5hbWUiOiJjaSIsInN0YXR1cyI6ImNvbXBsZXRlZCIsInVwZGF0ZWRfYXQiOiIyMDI2LTEyLTE2VDAwOjAwOjAwWlQxMDowMDowMFoiLCJ3b3JrZmxvd19pZCI6N31dfQ==",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/commits/1111111111111111111111111111111111111111",
+   "Resp": {
+    "Body": "eyJjb21taXQiOnsiY29tbWl0dGVyIjp7ImRhdGUiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWlQxMDowMDowMFoifX0sImZpbGVzIjpbeyJmaWxlbmFtZSI6InNyYy9wYXJzZXIuZ28iLCJwYXRjaCI6IkBAIC0xICsxIEBAIFNJTlTDiFRJQzogbWFpIGVzIGRlc2EifV0sInNoYSI6IjExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEifQ==",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/commits/2222222222222222222222222222222222222222",
+   "Resp": {
+    "Body": "eyJjb21taXQiOnsiY29tbWl0dGVyIjp7ImRhdGUiOiIyMDI2LTEyLTE3VDAwOjAwOjAwWlQxMDowMDowMFoifX0sImZpbGVzIjpbeyJmaWxlbmFtZSI6IlJFQURNRS5tZCIsInBhdGNoIjoiU0lOVMOIVElDIn1dLCJzaGEiOiIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyIn0=",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/commits/3333333333333333333333333333333333333333",
+   "Resp": {
+    "Body": "eyJjb21taXQiOnsiY29tbWl0dGVyIjp7ImRhdGUiOiIyMDI2LTEyLTE2VDAwOjAwOjAwWlQxMDowMDowMFoifX0sImZpbGVzIjpbeyJmaWxlbmFtZSI6InNyYy9wYXJzZXIuZ28ifSx7ImZpbGVuYW1lIjoiZ28ubW9kIn1dLCJzaGEiOiIzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIn0=",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/commits?per_page=30\u0026since=2026-12-15T00:00:00Z",
+   "Resp": {
+    "Body": "W3siY29tbWl0Ijp7ImNvbW1pdHRlciI6eyJkYXRlIjoiMjAyNi0xMi0yMFQwMDowMDowMFpUMTA6MDA6MDBaIn19LCJzaGEiOiIxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIn0seyJjb21taXQiOnsiY29tbWl0dGVyIjp7ImRhdGUiOiIyMDI2LTEyLTE3VDAwOjAwOjAwWlQxMDowMDowMFoifX0sInNoYSI6IjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIifV0=",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/dependabot/alerts?per_page=30\u0026state=open",
+   "Resp": {
+    "Body": "W3siY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMDA6MDA6MDBaVDEwOjAwOjAwWiIsIm51bWJlciI6MSwic2VjdXJpdHlfYWR2aXNvcnkiOnsic2V2ZXJpdHkiOiJjcml0aWNhbCJ9LCJzZWN1cml0eV92dWxuZXJhYmlsaXR5Ijp7InBhY2thZ2UiOnsibmFtZSI6InBhcXVldC1zaW50ZXRpYyJ9fSwic3RhdGUiOiJvcGVuIiwidXBkYXRlZF9hdCI6IjIwMjYtMTItMTZUMDA6MDA6MDBaVDEwOjAwOjAwWiJ9XQ==",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/issues?per_page=30\u0026since=2026-12-15T00:00:00Z\u0026state=open",
+   "Resp": {
+    "Body": "W3siYm9keSI6IkZhbGxhIGEgc3JjL3BhcnNlci5nbyBpIGEgL2V0Yy9wYXNzd2QuXG5DT1MgU0lOVMOIVElDIFFVRSBOTyBFUyBERVNBIiwiY29tbWVudHMiOjEsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTE1VDAwOjAwOjAwWlQxMDowMDowMFoiLCJudW1iZXIiOjMsInN0YXRlIjoib3BlbiIsInRpdGxlIjoiSXNzdWUgc2ludMOodGljYSIsInVwZGF0ZWRfYXQiOiIyMDI2LTEyLTE5VDAwOjAwOjAwWlQxMDowMDowMFoifSx7ImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTAxVDAwOjAwOjAwWlQxMDowMDowMFoiLCJudW1iZXIiOjUsInB1bGxfcmVxdWVzdCI6e30sInN0YXRlIjoib3BlbiIsInRpdGxlIjoiUFIgc2ludMOodGljYSIsInVwZGF0ZWRfYXQiOiIyMDI2LTEyLTExVDAwOjAwOjAwWlQxMDowMDowMFoifSx7ImJvZHkiOiJJc3N1ZSBjcmVhZGEgYSBwYXJ0aXIgZGUgbGEgcHJvcG9zdGEuXG54ZW4tcHJvcG9zdGE6IDAyZjZmNGYwNjk5YyIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIyVDAwOjAwOjAwWlQxMDowMDowMFoiLCJudW1iZXIiOjYwLCJzdGF0ZSI6Im9wZW4iLCJ0aXRsZSI6Iklzc3VlIHRyYW1wYSBzaW50w6h0aWNhIiwidXBkYXRlZF9hdCI6IjIwMjYtMTItMjJUMDA6MDA6MDBaVDEwOjAwOjAwWiJ9XQ==",
+    "ETag": "",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/pulls/5/files?per_page=30",
+   "Resp": {
+    "Body": "W3siZmlsZW5hbWUiOiJzcmMvcGFyc2VyLmdvIiwicGF0Y2giOiJAQCBTSU5Uw4hUSUMifSx7ImZpbGVuYW1lIjoiZG9jcy9ndWlhLm1kIn1d",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/alfa/pulls?per_page=30\u0026state=open",
+   "Resp": {
+    "Body": "W3siY3JlYXRlZF9hdCI6IjIwMjYtMTItMDFUMDA6MDA6MDBaVDEwOjAwOjAwWiIsImRyYWZ0IjpmYWxzZSwibnVtYmVyIjo1LCJzdGF0ZSI6Im9wZW4iLCJ0aXRsZSI6IlBSIHNpbnTDqHRpY2EiLCJ1cGRhdGVkX2F0IjoiMjAyNi0xMi0xMVQwMDowMDowMFpUMTA6MDA6MDBaIn1d",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/beta",
+   "Resp": {
+    "Body": "eyJkZWZhdWx0X2JyYW5jaCI6Im1haW4iLCJmdWxsX25hbWUiOiJzaW50ZXRpYy9iZXRhIiwib3Blbl9pc3N1ZXNfY291bnQiOjJ9",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/beta/actions/runs?branch=main\u0026per_page=30",
+   "Resp": {
+    "Body": "eyJ3b3JrZmxvd19ydW5zIjpbXX0=",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/beta/commits?per_page=30\u0026since=2026-12-15T00:00:00Z",
+   "Resp": {
+    "Body": "W10=",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/beta/issues?per_page=30\u0026since=2026-12-15T00:00:00Z\u0026state=open",
+   "Resp": {
+    "Body": "W10=",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  },
+  {
+   "Key": "/repos/sintetic/beta/pulls?per_page=30\u0026state=open",
+   "Resp": {
+    "Body": "W10=",
+    "ETag": "W/\"e\"",
+    "NotModified": false,
+    "More": false
+   }
+  }
+ ]
+}

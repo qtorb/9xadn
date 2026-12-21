@@ -3,39 +3,37 @@ Updated: 2026-12-20
 
 # Qué es real hoy y qué viene
 
-Preferimos decirlo claro. El núcleo está hecho y probado sobre un grafo de pruebas; la conexión con Wikidata en directo y el ciclo diario en el servidor son el trabajo de ahora.
+Preferimos decirlo claro. El núcleo está hecho y probado; Wikidata es el banco de pruebas del motor. Del 23 al 28 de diciembre, el primer Xen lee proyectos reales y pasa las dos pruebas: cambio de modelo y migración.
 
 Actualizado el 2026-12-20
 
-## Hecho (6)
+## Hecho (5)
 
-- Núcleo de exploración — Puerta de calidad, silencio honesto, fuente fallida y reproducción, con pruebas
+- Núcleo que decide — Puerta de calidad, silencio honesto, fuente fallida y reproducción, con pruebas
 
-- Diario persistente — Se puede parar y reanudar y el diario queda idéntico
+- Registro persistente — Se puede parar y reanudar y el registro queda idéntico
 
-- Lab de grafo — Motor contra azar en 30 semillas, sobre datos sintéticos
-
-- App local — PWA con el núcleo en WebAssembly y copia cifrada
+- Funciona sin modelo — Ninguna decisión la toma una IA
 
 - Regla de arquitectura — Una prueba que impide que el núcleo toque el mundo
 
-- Servidor de la prueba — VPS en la UE preparado: solo SSH con clave, cortafuegos y copia diaria
+- Servidor de la prueba — VPS en la UE: solo SSH con clave, cortafuegos y copia diaria
 
 ## En construcción (4)
 
-- Experiencia propia — El Xen ajusta cómo explora según lo que vive, dentro de los límites de su ADN
+- Leer proyectos reales — Desde el 23/12, solo en lectura: qtorb/9xadn y qtorb/rosmarops-web
 
-- Wikidata y Wikipedia en directo — Con grabación de cada observación
+- Prueba del modelo — 24/12: cambiarlo y apagarlo a medio camino sin perder el criterio
 
-- Ciclo diario en el servidor — Empieza el contador de 7 días reales
+- Archivo portable — Aún no existe. Prueba de migración el 26–27/12, verificada byte a byte
 
-- Copia .9x v2 — La misma copia se abre igual en el servidor y en el navegador
+- Las dos pruebas, en Signals — 28/12, salgan bien o no
 
 ## Previsto (3)
 
-- IA que redacta — Opcional y sustituible, nunca decide
+- Validación de 14 días — Del 30/12 al 12/1, sobre los proyectos de Albert
 
-- Poderes como packs — Vigilar un tema y conocer a otros Xens, en estudio
+- Modelo opcional — Sustituible; solo explica y ordena, nunca decide
 
 - Cuentas con 2FA — Recuperación de la contraseña y de la memoria desde el primer día
 
@@ -45,31 +43,31 @@ Actualizado el 2026-12-20
 
 - No ejecuta nada de lo que lee. Solo guarda datos.
 
-- No usa una IA para decidir adónde va.
+- No escribe ni toca nada en tus proyectos: solo lee.
+
+- No usa una IA para decidir.
 
 ## Qué ya es real y qué estamos probando
 
 ### Ya funciona
 
-- Tiene un criterio propio — Nueve rasgos de ADN que pesan en cada decisión.
+- Tiene un criterio propio — Nueve rasgos, fijados al inicio, que pesan en cada decisión.
 
-- Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
+- Decide con reglas que se explican — Sin IA. Ahora, sobre el banco de pruebas.
 
-- Cada paso queda escrito — Su diario se puede volver a reproducir y comprobar.
-
-- La memoria es tuya — El Xen y su memoria te los llevas en una copia cifrada.
+- Cada paso queda escrito — Su registro se puede volver a reproducir y comprobar.
 
 ### Lo que queremos descubrir contigo
 
 - Que trabaje solo, día tras día — Sin que le digas nada.
 
-- Que aprenda de su experiencia — No solo de lo que tú valoras.
+- Que sobreviva al modelo — Cambiarlo o apagarlo sin perder el criterio.
 
-- Que supervise proyectos reales — Solo en lectura, con un hallazgo accionable al día.
+- Que te lo lleves — El archivo portable aún no existe.
 
-- Que se relacione con otros Xens — Todavía es una idea en estudio.
+- Que te diga cosas que hacen falta — Sobre tus proyectos, con fuente y sin ruido.
 
 [Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
 
 ---
-¿Quieres probar un Xen? https://9xadn.com/es/estado/#llista · hola@9xadn.com
+Primero, 10 personas con proyectos vivos https://9xadn.com/es/estado/#llista · hola@9xadn.com

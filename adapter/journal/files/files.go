@@ -26,6 +26,7 @@ import (
 	"sync"
 
 	"github.com/qtorb/9xadn/explore"
+	"github.com/qtorb/9xadn/projectes"
 )
 
 const (
@@ -33,7 +34,7 @@ const (
 	obsDir         = "obs"
 	lockFile       = "lock"
 	lifeFile       = "life.json"
-	nurseryDir     = ".neix"
+	nurseryDir     = ".crea"
 	tmpSuffix      = ".tmp"
 	dirPerm        = 0o700
 	filePerm       = 0o600
@@ -309,9 +310,9 @@ var ErrNotEmpty = errors.New("journal files: the data folder already has a Xen")
 
 // Neix stores a Xen born in the laboratory (CTO39): its Life v1, as life.json,
 // and its new trajectory, all at once. Both are written in a hidden folder
-// (.neix), created with O_EXCL, which is then renamed to <XenID>. If anything
+// (.crea), created with O_EXCL, which is then renamed to <XenID>. If anything
 // fails before the rename the folder is removed and nothing is left; a crash
-// can leave .neix behind, and then Neix refuses until the person removes it.
+// can leave .crea behind, and then Neix refuses until the person removes it.
 // It refuses with ErrNotEmpty when the data folder already has any Xen.
 func (j *Journal) Neix(t explore.Trajectory, life []byte) (v string, err error) {
 	dir, err := xenDir(t.XenID)
@@ -413,6 +414,9 @@ func (j *Journal) Load(xenID string) (explore.Trajectory, explore.Store, string,
 	}
 	if err != nil {
 		return explore.Trajectory{}, nil, "", err
+	}
+	if projectes.PeekVersion(raw) == projectes.VersionV2 {
+		return explore.Trajectory{}, nil, "", ErrV2
 	}
 	t, _, err := explore.Parse(raw, nil)
 	if err != nil {

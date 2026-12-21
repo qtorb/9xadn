@@ -33,6 +33,7 @@ SLUG = {"home": {"ca": "", "es": "", "en": ""},
         "how": {"ca": "com-funciona/", "es": "como-funciona/", "en": "how-it-works/"},
         "status": {"ca": "estat/", "es": "estado/", "en": "status/"},
         "privacy": {"ca": "privacitat/", "es": "privacidad/", "en": "privacy/"},
+        "thanks": {"ca": "gracies/", "es": "gracias/", "en": "thanks/"},
         "obs": {l: OB.T[l]["slug"] for l in ("ca", "es", "en")}}
 PH = {"ca": "nom@exemple.com", "es": "nombre@ejemplo.com", "en": "name@example.com"}
 OGLOC = {"ca": "ca_ES", "es": "es_ES", "en": "en_GB"}
@@ -41,7 +42,7 @@ def path(p, l): return f"/{l}/{SLUG[p][l]}"
 # x-default: l'arrel (selector d'idioma) per a la portada; l'anglès per a la resta.
 def xdef(p): return BASE + "/" if p == "home" else url(p, "en")
 E = html.escape
-TERM = {"ca": "vida artificial amb autonomia", "es": "vida artificial con autonomía", "en": "autonomous artificial life"}
+TERM = {"ca": "vida artificial personal", "es": "vida artificial personal", "en": "personal artificial life"}
 
 FOUNDER = {"@type": "Person", "@id": BASE + "/#albert", "name": "Albert Garcia Pujadas", "url": "https://www.qtorb.com/",
            "sameAs": ["https://www.qtorb.com/", "https://x.com/qtorb", "https://www.linkedin.com/in/albertgpujadas/"]}
@@ -295,7 +296,23 @@ html:has(.nav){scroll-padding-top:80px}
 .rules{list-style:none;margin:12px 0 0;padding:0;max-width:44em}.rules li{padding:12px 0 12px 26px;border-bottom:1px solid var(--bg);position:relative;font-size:16px}
 .rules li::before{content:"";position:absolute;left:2px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--tq)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.dot{display:none}}
-@media print{.menu,.nav,.cta form{display:none}}"""
+@media print{.menu,.nav,.cta form{display:none}}
+.kick{font-size:14px;font-weight:700;letter-spacing:.01em;margin-bottom:12px;opacity:.8}
+.hx{padding:clamp(40px,8vw,110px) 0 clamp(8px,2vw,24px)}.hx h1{max-width:13em;font-size:clamp(44px,7.4vw,92px)}.hx .lead{margin-top:22px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:32px}.acts .go{margin:0}
+.stl{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;border-radius:999px;background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.1));font-weight:600;font-size:15px;text-decoration:none;line-height:1.3}
+.stl::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.vs .kick{color:#4fd8cf;opacity:1}.thesis{margin-top:18px;color:#d4d6d9;max-width:36em}
+.cmps{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}.cmp{background:#1b1e21;border-radius:20px;padding:22px 24px}.cmp h3{color:#a5a9b0}.cmp.y h3{color:#4fd8cf}.cmp p{margin-top:10px;color:#d4d6d9}
+.vs .defn{margin-top:28px;color:#a5a9b0;opacity:1}.vs .gnote{color:#a5a9b0;opacity:1}
+.xlog{list-style:none;padding:0;margin:26px 0 0;max-width:40em}.xlog li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--fog);font-size:18px}.xlog li:last-child{border:0}.xlog time{font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--soft);padding-top:3px}
+.pils{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px}.pils>div{background:var(--bg);border-radius:20px;padding:22px}.pils p{color:var(--soft);margin:10px 0 14px;font-size:16px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}.tag.f{background:var(--tq);color:#0b0b0b}.tag.p{background:var(--fog);color:var(--ink);outline:1px solid var(--ghost)}.tag.n{background:light-dark(#fde9c4,#3a2a08);color:var(--amb)}
+.cal{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.cal li{border-top:2px solid var(--ink);padding-top:16px}.cal b{display:block;font-size:26px;letter-spacing:-.02em;margin-bottom:8px}.cal span{color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,64px)}.two .sub{margin-top:12px}
+@media(max-width:900px){.pils,.cal{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.cmps,.two,.pils,.cal{grid-template-columns:1fr}.stl{font-size:14px}.hx{padding-top:28px}}
+"""
 
 JS = """(()=>{const f=document.getElementById('ml');if(!f||!window.fetch)return;const st=document.getElementById('ml-st');f.addEventListener('submit',e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f),mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d&&d.success===false)throw 0;f.hidden=true;st.className='st ok';st.textContent=f.dataset.ok;st.focus()}).catch(()=>{st.className='st';st.textContent=f.dataset.ko;b.disabled=false})})})();"""
 
@@ -386,7 +403,7 @@ def topbar(p, l, badge):
         cur = ' aria-current="page"' if k == p else ""
         return f'<a href="{path(k, l)}"{cur}>{E(label)}</a>'
     langs = "".join(f'<a class="lg" href="{path(p, x)}" hreflang="{x}" lang="{x}" title="{C[x]["name"]}"><span class="vh">{C[x]["name"]}</span><span aria-hidden="true">{x.upper()}</span></a>' for x in LANGS if x != l)
-    cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p != "privacy" else ""
+    cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p not in ("privacy", "thanks") else ""
     return f'''<div class="top"><a class="brand" href="{path("home", l)}" aria-label="9xADN">{MONO}<span>9xADN</span></a><span class="badge">{E(badge)}</span>
 <nav class="menu" aria-label="9xADN">{nl("how", c["nav_how"])}{nl("obs", OB.T[l]["nav"])}{nl("status", c["nav_status"])}<span class="sp"></span>{langs}{cta}</nav></div>'''
 
@@ -421,7 +438,7 @@ def footer(l):
 def shell(p, l, title, desc, body, ld):
     alts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url(p, x)}">' for x in LANGS)
     alts += f'<link rel="alternate" hreflang="x-default" href="{xdef(p)}">'
-    robots = "noindex,follow" if p == "privacy" else "index,follow,max-snippet:-1,max-image-preview:large"
+    robots = "noindex,follow" if p in ("privacy", "thanks") else "index,follow,max-snippet:-1,max-image-preview:large"
     return f'''<!doctype html>
 <html lang="{l}">
 <head>
@@ -461,71 +478,51 @@ def ld_page(p, l, title, desc, extra=None):
 
 def home(l):
     c = C[l]
-    dna = "".join(f'<li><b>{E(n)}</b><span class="t"><i style="width:{v}%;animation-delay:{i*.08:.2f}s"></i></span><span class="v">{v}</span><small>{E(d)}</small></li>' for i, (n, v, d) in enumerate(c["dna"]))
-    vs = "".join(f'<div class="vrow"><span>{E(a)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b>{E(b)}<small>{E(d)}</small></b></div>' for a, b, d in c["vs"])
-    (e0, n0, d0) = c["pk"][0]
-    later = "".join(f'<li>{icon(k)}<span><b>{E(n)}</b> {E(d)}</span></li>' for (e, n, d), k in zip(c["pk"][1:], ["watch", "meet", "kids"]))
-    pk = f'<div class="on">{icon("explore")}<em>{E(e0)}</em><h3>{E(n0)}</h3><p>{E(d0)}</p></div><div class="later"><em>{E(c["pk"][1][0])}</em><ul>{later}</ul></div>'
-    
-    ok = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_ok"])
-    tr_ = "".join(f'<li><span></span><div>{E(a)}<small>{E(b)}</small></div></li>' for a, b in c["real_try"][:2])
-    trust = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["tr"], ["src", "pause", "rules", "own"]))
-    trail = "".join(f"<li>{E(x)}</li>" for x in c["path"])
-    case = "".join(f'<div><div class="ic">{icon(k)}</div><h3>{E(a)}</h3><p>{E(b)}</p></div>' for (a, b), k in zip(c["case_pts"], ["watch", "explore", "src"]))
-    btns = "".join(f"<span>{E(x)}</span>" for x in c["ph_btns"])
+    cmp = "".join(f'<div class="cmp{" y" if i else ""}"><h3>{E(a)}</h3><p>{E(b)}</p></div>' for i, (a, b) in enumerate(c["cmp"]))
+    log = "".join(f'<li><time>{E(t)}</time><span>{E(x)}</span></li>' for t, x in c["log"])
+    pil = "".join(f'<div><h3>{E(a)}</h3><p>{E(b)}</p><span class="tag {k}">{E(st)}</span></div>' for a, b, k, st in c["pil"])
+    cal = "".join(f'<li><b>{E(d)}</b><span>{E(x)}</span></li>' for d, x in c["cal"])
+    two = "".join(f'<div><p class="kick">{E(k)}</p><h2>{E(h)}</h2><p class="lead sub">{E(p)}</p></div>' for k, h, p in c["two"])
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("home", l, c["badge"])}
-<div class="hgrid" id="c"><div>
+<div class="hx" id="c">
 <h1>{E(c["h1"])}</h1>
 <p class="lead">{E(c["lead"])}</p>
-<p class="defn">{E(c["defn"])}</p>
-<a class="go" href="#llista">{E(c["go"])} {ARROW}</a>
-</div><div>
-<ol class="gen" aria-label="{E(c["dna_label"])}">{dna}</ol>
-<p class="gnote">{E(c["dna_note"])}</p>
-</div></div></div></header>
+<div class="acts"><a class="go" href="#llista">{E(c["go"])} {ARROW}</a><a class="stl" href="{path("obs", l)}">{E(c["stl"])}</a></div>
+</div></div></header>
 <main>
-<section class="band"><div class="wrap">
-<h2>{E(c["case_h"])}</h2>
-<p class="lead" style="margin-top:16px">{E(c["case_p"])}</p>
-<div class="trust">{case}</div>
-<p class="gnote">{E(c["case_note"])}</p>
-</div></section>
 <section class="band vs"><div class="wrap">
-<h2>{E(c["vs_h"])}</h2>
-<div class="vrow vhead" aria-hidden="true"><span>{E(c["vs_a"])}</span><span></span><span>{E(c["vs_b"])}</span></div>
-{vs}</div></section>
-<section class="band"><div class="wrap how"><div>
-<h2>{E(c["ex_h"])}</h2>
-<p class="lead sub">{E(c["ex_p"])}</p>
-<div class="panel">{svg_path(c)}</div>
-</div><div>
-<div class="phone" role="img" aria-label="{E(c["ph_label"])}"><div class="scr">
-<div class="bar"><span class="m">9<i>x</i></span>{E(c["ph_bar"])}</div>
-<div class="card"><span class="k">{E(c["ph_k"])}</span><h3>Fabriano, 1282</h3><p class="why">{E(c["ph_why"])}</p>
-<ol class="trail">{trail}</ol><div class="src">{E(c["ph_src"])}</div><div class="btns">{btns}</div></div>
-</div></div>
-<p class="note">{E(c["ph_note"])}</p>
-</div></div></section>
-<section class="band packs"><div class="wrap">
-<h2>{E(c["pk_h"])}</h2>
-<p class="lead" style="margin-top:16px">{E(c["pk_p"])}</p>
-<div class="pk two-up">{pk}</div>
-<p class="gnote">{E(c["pk_note"])}</p>
+<p class="kick">{E(c["why_k"])}</p>
+<h2>{E(c["why_h"])}</h2>
+<p class="lead thesis">{E(c["why_p"])}</p>
+<div class="cmps">{cmp}</div>
+<p class="defn">{E(c["defn"])}</p>
+<p class="gnote">{E(c["why_note"])}</p>
 </div></section>
-<section class="band fog"><div class="wrap div"><div>
-<h2>{E(c["two_h"])}</h2>
-<p class="lead">{E(c["two_p"])}</p>
-</div>{svg_two(c)}</div></section>
 <section class="band"><div class="wrap">
-<h2>{E(c["real_h"])}</h2>
-<div class="real"><div><h3>{E(c["real_a"])}</h3><ul class="ok">{ok}</ul></div><div><h3>{E(c["real_b"])}</h3><ul class="try">{tr_}</ul></div></div>
+<p class="kick">{E(c["log_k"])}</p>
+<h2>{E(c["log_h"])}</h2>
+<ol class="xlog" aria-label="{E(c["log_label"])}">{log}</ol>
+<p class="gnote">{E(c["log_note"])}</p>
+</div></section>
+<section class="band fog"><div class="wrap">
+<p class="kick">{E(c["pil_k"])}</p>
+<div class="pils">{pil}</div>
 <a class="more" href="{path("status", l)}">{E(c["real_more"])} {ARROW}</a>
 </div></section>
-{home_obs(l)}
 <section class="band"><div class="wrap">
-<h2>{E(c["tr_h"])}</h2>
-<div class="trust">{trust}</div>
+<p class="kick">{E(c["cal_k"])}</p>
+<h2>{E(c["cal_h"])}</h2>
+<ol class="cal">{cal}</ol>
+<p class="gnote">{E(c["cal_note"])}</p>
+</div></section>
+<section class="band fog"><div class="wrap"><div class="two">{two}</div></div></section>
+{home_obs(l)}
+<section class="band vs"><div class="wrap">
+<p class="kick">{E(c["lim_k"])}</p>
+<h2>{E(c["lim_h"])}</h2>
+<p class="lead thesis">{E(c["lim_p"])}</p>
+<p class="gnote">{E(c["lim_note"])}</p>
 <a class="more" href="{path("how", l)}">{E(c["tr_more"])} {ARROW}</a>
 </div></section>
 {form_band(l)}
@@ -621,6 +618,31 @@ def privacy(l):
 <p class="fn"><time datetime="{DATE}">{DATE}</time></p>
 </div></div></section></main>'''
     return shell("privacy", l, title, desc, body, ld_page("privacy", l, title, desc))
+
+THX = {
+ "ca": ("Ja hi ets · 9xADN", "Has confirmat el correu. Ja ets a la llista d’espera de 9xADN.", "Confirmat", "Ja hi ets.",
+        "El teu lloc a la llista d’espera de 9xADN està guardat. Quan puguis provar un Xen, seràs dels primers a saber-ho.",
+        "Ara t’arribarà un correu de benvinguda. Si no el veus, mira a la carpeta de correu brossa.", "Mentrestant, fes-hi un cop d’ull"),
+ "es": ("Ya estás dentro · 9xADN", "Has confirmado tu correo. Ya estás en la lista de espera de 9xADN.", "Confirmado", "Ya estás dentro.",
+        "Tu sitio en la lista de espera de 9xADN está guardado. Cuando puedas probar un Xen, serás de los primeros en saberlo.",
+        "Ahora te llegará un correo de bienvenida. Si no lo ves, mira en la carpeta de spam.", "Mientras tanto, echa un vistazo"),
+ "en": ("You’re in · 9xADN", "You’ve confirmed your email. You’re on the 9xADN waiting list.", "Confirmed", "You’re in.",
+        "Your place on the 9xADN waiting list is saved. When you can try a Xen, you’ll be among the first to know.",
+        "A welcome email is on its way. If you can’t see it, check your spam folder.", "In the meantime, take a look"),
+}
+def thanks(l):
+    c = C[l]; title, desc, badge, h1, lead, note, more = THX[l]
+    links = "".join(f'<a class="go" style="margin:0 12px 12px 0" href="{path(k, l)}">{E(n)} {ARROW}</a>' for k, n in (("how", c["nav_how"]), ("obs", OB.T[l]["nav"]), ("status", c["nav_status"])))
+    body = f'''<header class="hero band" style="min-height:min(100vh,900px)"><div class="wrap">
+{topbar("thanks", l, badge)}
+<div class="cgrid" id="c">{MONO}<div>
+<h1>{E(h1)}</h1>
+<p class="lead" style="margin-top:22px">{E(lead)}</p>
+<p class="fine" style="margin-top:18px;font-size:16px">{E(note)}</p>
+<p style="margin-top:36px;font-weight:700">{E(more)}</p>
+<div style="margin-top:4px">{links}</div>
+</div></div></div></header>'''
+    return shell("thanks", l, title, desc, body, ld_page("thanks", l, title, desc))
 
 # ---- Signals ----
 def fdate(d, l):
@@ -781,12 +803,12 @@ open(os.path.join(OUT, "estil.css"), "w").write(CSS + "\n")
 
 sitemap = []
 for l in LANGS:
-    for p, fn in (("home", home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy)):
+    for p, fn in (("home", home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy), ("thanks", thanks)):
         d = os.path.join(OUT, l, SLUG[p][l]); os.makedirs(d, exist_ok=True)
         h = fn(l)
         open(os.path.join(d, "index.html"), "w").write(h)
         open(os.path.join(d, "index.md"), "w").write(to_md(h, p, l))
-        if p != "privacy": sitemap.append((p, l))
+        if p not in ("privacy", "thanks"): sitemap.append((p, l))
 
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
 for p, l in sitemap:
@@ -848,17 +870,19 @@ open(os.path.join(OUT, "404.html"), "w").write(f'''<!doctype html>
 # llms.txt
 open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
 
-> On the way to autonomous artificial life. 9xADN is an experiment in artificial life. Every Xen is a digital entity whose judgement is a fixed nine-trait DNA (curiosity, prudence, persistence, plasticity, sociability, specialisation, retention, efficiency, autonomy). It is not a digital pet. The main v0.1 case, in progress: a Xen that oversees the founder's real software projects read-only and brings one actionable finding a day. It is designed to explore a public map of ideas on its own once a day, with explainable, versioned rules (no language model decides), keep a journal of its whole path and change how it explores with what it lives through, while its DNA never changes. Private test since December 2026: no public app yet. Waiting list open.
+> We're building the organism that outlives the models. 9xADN is an open lab for personal artificial life («vida artificial personal»). A Xen is a digital organism that doesn't wait for orders: it decides on its own what to look at, and its identity, memory, judgement and agenda live outside any AI model. The model is a spare part, not the owner. Read-only by design: it doesn't write, send or run anything and never gets into your accounts. Private test since December 2026: no public app yet. Waiting list open.
 
-Definition: 9xADN is an experiment in artificial life (ca/es: «vida artificial»): digital entities, called Xens, that take the initiative, keep a memory of their path and change with what they live through, while their DNA never changes. They are not fully autonomous yet; the project's own framing is «de camí a la vida artificial amb autonomia» (on the way to autonomous artificial life). Working hypothesis, not a claim: this may be what second-generation AI agents look like. It is not synthetic biology and it is not an AI chat.
+Definition: {C["en"]["defn"]}
 
-What is real today (see the status page, the source of truth, dated): a fixed DNA as judgement, the exploration core with explainable rules tested on a synthetic graph, a replayable journal and an encrypted copy you can take with you. In progress: live exploration of Wikidata and Wikipedia, the daily cycle on a server, and changing how it explores from its own experience. Planned or under study: optional AI that writes (never decides), more powers (watching a topic, meeting other Xens, offspring).
+Thesis, not a claim yet: today's agents live inside the model or the platform and start from zero when either changes; a Xen keeps its life outside the model. Two layers: the Xen is the product and it is yours; 9xADN is the open lab, and what we learn from all Xens belongs to everyone (published on Signals).
+
+What is real today (see the status page, the source of truth, dated): a core that decides with explainable, versioned rules and no AI model, a replayable activity log, and Wikidata as the engine's test bench. Dated plan for December 2026 (planned, not done): from 23 Dec the first Xen reads two real repositories read-only (qtorb/9xadn and qtorb/rosmarops-web); 24 Dec, model proof (swap the model and switch it off midway without losing judgement); 26–27 Dec, migration proof (move the Xen to another machine, verified byte for byte); 28 Dec, both proofs published on Signals, pass or fail. The portable file you take with you does not exist yet. Planned: a 14-day validation (30 Dec to 12 Jan), an optional swappable model that only explains and ranks, accounts with 2FA.
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is]({BASE}/en/index.md): artificial life, what a Xen does that no chatbot or agent does, first power (exploring), expansion packs
+- [What a Xen is]({BASE}/en/index.md): the organism that outlives the models, four pillars with their status, the December proof with dates, two layers
 - [How a Xen works inside]({BASE}/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
 - [Signals]({BASE}/en/signals/index.md): what we see in research and in our own lab about artificial life, and what changes at 9xADN, dated and sourced; data at {BASE}/dades/signals.json (CC BY 4.0)
 - [What is real today]({BASE}/en/status/index.md): done, in progress and planned, dated

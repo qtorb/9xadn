@@ -6,24 +6,21 @@ const path = require('path'), fs = require('fs');
 
 const OUT = process.argv[2];
 const FONT = 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirname, 'fonts', 'inter-tight.woff2')).toString('base64');
+// Text per compartir: MARCA25 v2 («Els agents moren quan canvia el model. Un Xen, no.» queda per compartir i per a xarxes).
 const T = {
-  ca: ['De camí a la vida artificial amb autonomia.', 'Pren la iniciativa, recorda el que ha vist i cada dia porta una troballa.', 'Curiositat', 'Persistència', 'Prudència', 'Plasticitat'],
-  es: ['De camino a la vida artificial con autonomía.', 'Toma la iniciativa, recuerda lo que ha visto y cada día trae un hallazgo.', 'Curiosidad', 'Persistencia', 'Prudencia', 'Plasticidad'],
-  en: ['On the way to autonomous artificial life.', 'It takes the initiative, remembers what it has seen and brings a finding every day.', 'Curiosity', 'Persistence', 'Prudence', 'Plasticity'],
+  ca: ['Els agents moren quan canvia el model. Un Xen, no.', 'Construïm l’organisme que sobreviu als models. Vida artificial que és teva.'],
+  es: ['Los agentes mueren cuando cambia el modelo. Un Xen, no.', 'Construimos el organismo que sobrevive a los modelos. Vida artificial que es tuya.'],
+  en: ['Agents die when the model changes. A Xen doesn’t.', 'We’re building the organism that outlives the models. Artificial life that’s yours.'],
 };
 const base = `@font-face{font-family:IT;src:url(${FONT}) format("woff2");font-weight:100 900}
 *{margin:0;box-sizing:border-box}body{font-family:IT,sans-serif;font-feature-settings:"ss01"}
 .m{font-weight:700;letter-spacing:-.06em;line-height:.8}.m i{font-style:normal;color:#fff}`;
 const og = (t) => `<style>${base}
-body{width:1200px;height:630px;background:#00a39a;color:#0b0b0b;padding:64px 72px;display:grid;grid-template-columns:1fr 360px;gap:56px;align-items:center}
-.top{display:flex;align-items:center;gap:14px;font-weight:700;font-size:30px;letter-spacing:-.02em;margin-bottom:56px}.top .m{font-size:56px}
-h1{font-size:76px;line-height:1;letter-spacing:-.045em;font-weight:700}
-p{font-size:27px;line-height:1.35;margin-top:26px;max-width:640px}
-ul{list-style:none;padding:0;display:grid;gap:22px}li{display:grid;gap:8px;font-weight:700;font-size:22px}
-li span{height:16px;border-radius:8px;background:rgba(11,11,11,.16);overflow:hidden}li span i{display:block;height:100%;border-radius:8px;background:#0b0b0b}
-li:first-child span i{background:#fff}
-</style><div><div class="top"><span class="m">9<i>x</i></span>9xADN</div><h1>${t[0]}</h1><p>${t[1]}</p></div>
-<ul><li>${t[2]}<span><i style="width:82%"></i></span></li><li>${t[3]}<span><i style="width:67%"></i></span></li><li>${t[4]}<span><i style="width:41%"></i></span></li><li>${t[5]}<span><i style="width:58%"></i></span></li></ul>`;
+body{width:1200px;height:630px;background:#00a39a;color:#0b0b0b;padding:64px 72px;display:flex;flex-direction:column;justify-content:center}
+.top{display:flex;align-items:center;gap:14px;font-weight:700;font-size:30px;letter-spacing:-.02em;margin-bottom:48px}.top .m{font-size:56px}
+h1{font-size:84px;line-height:1;letter-spacing:-.045em;font-weight:700;max-width:1000px}
+p{font-size:28px;line-height:1.35;margin-top:30px;max-width:880px}
+</style><div class="top"><span class="m">9<i>x</i></span>9xADN</div><h1>${t[0]}</h1><p>${t[1]}</p>`;
 const icon = `<style>${base}body{width:512px;height:512px;background:#00a39a;display:grid;place-items:center;border-radius:0}.m{font-size:330px;color:#0b0b0b;transform:translate(-6px,14px)}</style><span class="m">9<i>x</i></span>`;
 (async () => {
   const b = await chromium.launch();
