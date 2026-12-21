@@ -545,3 +545,27 @@ El detall és a [docs/builder/20_e14c_seguiment.md](docs/builder/20_e14c_seguime
 - passed · `xen-export` llegeix la `.9x` amb `runuser -u xen -- cat` (runbook §12.3): `sh -n`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · `xen-export` amb `runuser` en un VPS real: ha de sortir `xen-latest.9x` amb grup `copia` i cap `.tar.gz`. La prova la fa Albert abans del 30/12.
+
+## v0.1 · E15 · `xen-motor` (servei del Xen per a l'app) · Linux x86_64, Go 1.26.12 · Xens sintètics
+
+El detall és a [docs/builder/23_e15_motor.md](docs/builder/23_e15_motor.md) (BUILDER228–232, aprovades per Albert el 21/12).
+
+- passed · Ordres (`TestOrders`, amb el vector v2):
+  - el socket és 0660;
+  - `vista` dona les 3 troballes;
+  - `resposta si` s'escriu, i una segona resposta a la mateixa proposta dona `no_proposal`;
+  - una resposta desconeguda dona `bad_answer`;
+  - `fet` d'un encàrrec s'escriu, i la vista ho mostra;
+  - `represa` sense pausa dona `not_paused`.
+- passed · Ordres refusades amb `bad_request`, sense escriure res: buida, `{}`, llista, `cicle`, `pausa`, `exporta`, el camp `xen`, un dia negatiu o no enter, camps que no toquen, dos objectes i més de 4 KB (`TestOrders`).
+- passed · Sorteig (`TestDraw`):
+  - dins dels 14 dies, la vista és cega, sense agenda, mode ni peticions;
+  - l'endemà de l'últim dia del sorteig, ho diu tot;
+  - amb un sorteig canviat, el motor no arrenca (`sorteig_no_coincideix`) i no obre el socket.
+- passed · Ús (`TestUsage`):
+  - els errors d'ús donen el codi 2;
+  - un Xen que no existeix dona `no_xen`;
+  - un fitxer que no és un socket no s'esborra.
+- passed · `arch_test.go`: `cmd/xen-motor` no arriba a la xarxa per cap paquet i no importa `net/…`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · El motor desplegat al VPS amb el seu usuari i el grup del socket: és l'E21.

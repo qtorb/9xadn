@@ -1,0 +1,278 @@
+//go:build !js
+
+// Command xen-motor is the service of the Xen #1 for its app (E15, doc 25
+// §2): it holds the one journal of the Xen and answers, on a local Unix
+// socket, a closed list of orders. It is the only process the app reaches
+// that writes the journal, and it writes only the person's answers.
+//
+//	xen-motor serveix --data DIR --xen ID --socket PATH [--sorteig FILE [--empremta FILE]]
+//
+// Orders, one JSON object per connection, one JSON answer:
+//
+//	{"ordre":"vista","dia":N}                           the view of a day (0: today)
+//	{"ordre":"resposta","proposta":SEQ,"resposta":"si"} si | no_ara | soroll
+//	{"ordre":"fet","proposta":SEQ}                      an encàrrec marked as done
+//	{"ordre":"represa"}                                  the Xen reads again after a pausa
+//
+// There is no other order: no cycle, no source, no pausa, no export, no
+// path, no Xen but the one of --xen (BUILDER228). The cycle stays with
+// xen-run tick and its timer; both take the lock of the journal to write.
+// The socket is the fence: it is made 0660, and only the group of the
+// service that serves the app (xen-api) may be in it (E21).
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/qtorb/9xadn/adapter/clock/system"
+	"github.com/qtorb/9xadn/adapter/journal/files"
+	"github.com/qtorb/9xadn/app"
+	"github.com/qtorb/9xadn/explore"
+	"github.com/qtorb/9xadn/projectes"
+	"github.com/qtorb/9xadn/vista"
+)
+
+const (
+	maxRequest  = 4 << 10 // bytes of one order
+	connTimeout = 10 * time.Second
+	maxConns    = 8 // orders served at once
+)
+
+const usage = "xen-motor: usage: serveix --data DIR --xen ID --socket PATH [--sorteig FILE [--empremta FILE]]"
+
+func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
+
+func run(args []string, stderr io.Writer) int {
+	if len(args) == 0 || args[0] != "serveix" {
+		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	fl := flag.NewFlagSet("serveix", flag.ContinueOnError)
+	fl.SetOutput(io.Discard)
+	data := fl.String("data", "", "data folder of the journals")
+	xenID := fl.String("xen", "", "XenID")
+	sock := fl.String("socket", "", "path of the Unix socket")
+	draw := fl.String("sorteig", "", "sorteig.json of the validation")
+	digest := fl.String("empremta", "", "its empremta (default: --sorteig + .sha256)")
+	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || !explore.ValidXenID(*xenID) || (*digest != "" && *draw == "") {
+		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	m := &motor{data: *data, xenID: *xenID, draw: *draw, digest: *digest, clock: system.Clock{}}
+	// The Xen must exist and its draw, if any, must match its empremta
+	// before the socket opens.
+	if _, err := m.view(0); err != nil {
+		fmt.Fprintf(stderr, "xen-motor: %s\n", codeOf(err))
+		return 1
+	}
+	l, err := listen(*sock)
+	if err != nil {
+		fmt.Fprintf(stderr, "xen-motor: socket: %v\n", err)
+		return 1
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() { <-ctx.Done(); l.Close() }()
+	serve(l, m)
+	os.Remove(*sock)
+	return 0
+}
+
+// listen opens the socket 0660. A socket left by a dead motor is removed;
+// any other file at the path is not touched.
+func listen(path string) (net.Listener, error) {
+	if fi, err := os.Lstat(path); err == nil {
+		if fi.Mode().Type() != fs.ModeSocket {
+			return nil, errors.New("the path exists and is not a socket")
+		}
+		if err := os.Remove(path); err != nil {
+			return nil, err
+		}
+	}
+	old := syscall.Umask(0o117)
+	l, err := net.Listen("unix", path)
+	syscall.Umask(old)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.Chmod(path, 0o660); err != nil {
+		l.Close()
+		return nil, err
+	}
+	return l, nil
+}
+
+func serve(l net.Listener, m *motor) {
+	slots := make(chan struct{}, maxConns)
+	for {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		slots <- struct{}{}
+		go func() {
+			defer func() { <-slots }()
+			defer c.Close()
+			_ = c.SetDeadline(time.Now().Add(connTimeout))
+			_ = json.NewEncoder(c).Encode(m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1))))
+		}()
+	}
+}
+
+// Request is one order.
+type Request struct {
+	Order    string `json:"ordre"`
+	Day      int    `json:"dia,omitempty"`
+	Proposal int    `json:"proposta,omitempty"`
+	Answer   string `json:"resposta,omitempty"`
+}
+
+// Response is the answer to an order: Error is a short code, never a message.
+type Response struct {
+	OK    bool       `json:"ok"`
+	Error string     `json:"error,omitempty"`
+	View  *vista.Day `json:"vista,omitempty"`
+}
+
+type motor struct {
+	data, xenID  string
+	draw, digest string
+	clock        explore.Clock
+}
+
+func (m *motor) handle(r io.Reader) Response {
+	raw, err := io.ReadAll(r)
+	if err != nil || len(raw) > maxRequest {
+		return Response{Error: "bad_request"}
+	}
+	var q Request
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&q) != nil || dec.More() {
+		return Response{Error: "bad_request"}
+	}
+	switch {
+	case q.Order == "vista" && q.Proposal == 0 && q.Answer == "" && q.Day >= 0:
+		v, err := m.view(q.Day)
+		if err != nil {
+			return Response{Error: codeOf(err)}
+		}
+		return Response{OK: true, View: &v}
+	case q.Order == "resposta" && q.Proposal > 0 && q.Day == 0:
+		return m.write(func(j *files.Journal) error { return app.RespondreV2(j, m.clock, m.xenID, q.Proposal, q.Answer) })
+	case q.Order == "fet" && q.Proposal > 0 && q.Day == 0 && q.Answer == "":
+		return m.write(func(j *files.Journal) error { return app.FetV2(j, m.clock, m.xenID, q.Proposal) })
+	case q.Order == "represa" && q.Proposal == 0 && q.Day == 0 && q.Answer == "":
+		return m.write(func(j *files.Journal) error { return app.ReprendreV2(j, m.clock, m.xenID) })
+	}
+	return Response{Error: "bad_request"}
+}
+
+func (m *motor) write(f func(*files.Journal) error) Response {
+	j, err := files.Open(m.data)
+	if err != nil {
+		return Response{Error: "refused"}
+	}
+	defer j.Close()
+	if err := f(j); err != nil {
+		return Response{Error: codeOf(err)}
+	}
+	return Response{OK: true}
+}
+
+// view is the view of a day, blind within the draw by the clock (BUILDER220).
+func (m *motor) view(day int) (vista.Day, error) {
+	j, err := files.Open(m.data)
+	if err != nil {
+		return vista.Day{}, err
+	}
+	defer j.Close()
+	t, store, _, err := j.LoadV2(m.xenID)
+	if err != nil {
+		return vista.Day{}, err
+	}
+	today := m.clock.Today()
+	o := vista.Options{Day: day}
+	if o.Day == 0 {
+		o.Day = today
+	}
+	if m.draw != "" {
+		d, err := readDraw(m.draw, m.digestFile(), m.xenID)
+		if err != nil {
+			return vista.Day{}, err
+		}
+		o.Until = d.Start + projectes.DrawDays
+		o.Blind = today < o.Until
+	}
+	return vista.Build(t, store, o), nil
+}
+
+func (m *motor) digestFile() string {
+	if m.digest != "" {
+		return m.digest
+	}
+	return m.draw + ".sha256"
+}
+
+// readDraw checks the draw against its empremta first, as xen-run does.
+func readDraw(draw, digest, xenID string) (projectes.Draw, error) {
+	raw, err := readSmall(draw, 4096)
+	if err != nil {
+		return projectes.Draw{}, projectes.ErrDraw
+	}
+	sum, err := readSmall(digest, 512)
+	if err != nil || projectes.CheckDigest(raw, sum) != nil {
+		return projectes.Draw{}, projectes.ErrDigest
+	}
+	d, err := projectes.ParseDraw(raw)
+	if err != nil || d.XenID != xenID {
+		return projectes.Draw{}, projectes.ErrDraw
+	}
+	return d, nil
+}
+
+func readSmall(name string, max int64) ([]byte, error) {
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	raw, err := io.ReadAll(io.LimitReader(f, max+1))
+	if err != nil || int64(len(raw)) > max {
+		return nil, errors.New("too big")
+	}
+	return raw, nil
+}
+
+func codeOf(err error) string {
+	switch {
+	case errors.Is(err, app.ErrNoProposal):
+		return "no_proposal"
+	case errors.Is(err, app.ErrBadAnswer):
+		return "bad_answer"
+	case errors.Is(err, app.ErrNotPaused):
+		return "not_paused"
+	case errors.Is(err, explore.ErrBusy):
+		return "busy"
+	case errors.Is(err, explore.ErrNoXen):
+		return "no_xen"
+	case errors.Is(err, projectes.ErrDigest):
+		return "sorteig_no_coincideix"
+	case errors.Is(err, projectes.ErrDraw):
+		return "bad_draw"
+	}
+	return "refused"
+}
