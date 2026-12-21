@@ -283,3 +283,10 @@ El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7
 ## Bloqueig sense finestra buida · BUILDER129 (revisió del CTO a la PR 54) · Linux x86_64, Go 1.26.12
 
 - passed · `TestLockNeverEmpty`: una mort entre l'escriptura del bloqueig i l'enllaç dur no deixa cap bloqueig ni cap fitxer temporal, i el cicle següent funciona. Un segon escriptor rep `busy` i no toca el bloqueig del primer. També passen `TestLock`, les proves del bloqueig orfe, `app` i `cmd/xen-run`, i `adapter/journal/files` amb `-race`.
+
+## v0.1 · E12 · fora naixements (CTO64) · Linux x86_64, Go 1.26.12
+
+El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs.md) (BUILDER130–133).
+
+- passed · `xen-run crea` fa el que feia `neix`, i `neix` continua funcionant com a àlies ocult (`TestCrea`, `TestCreaOptions`).
+- passed · Ni la sortida de `crea`, ni `show`, ni `show --experiencia`, ni l'ajuda parlen de néixer, de rituals, de mascotes ni de «laboratori» (`TestCrea`). El diari no canvia: els vectors CTO13 i `TestBirthRequired` continuen passant.
