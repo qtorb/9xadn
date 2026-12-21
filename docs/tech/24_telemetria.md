@@ -1,33 +1,36 @@
-# 24 · Telemetria: port, catàleg, aparador i fases (CTO40–CTO48)
+# 24 · Telemetria: port, catàleg, aïllament i fases, tot al VPS del Xen (CTO40–CTO49)
 
-20/12/2026 · CTO (Claude) · Estat: **proposta**. Decideix Albert.
+20/12/2026, actualitzat el 21/12/2026 · CTO (Claude) · Estat: **decidit per Albert el 21/12/2026** ([registre de decisions](../brand/03_Registre_decisions.md), PR 99). CTO40, CTO41 i CTO43–CTO48 **aprovades amb un canvi**: adaptades a la CTO32-tel (tot al VPS del Xen). **CTO42 rebutjada.** **CTO49 aprovada.**
 
-> **Decisió d'Albert (20/12/2026, 14:32–14:33):** no hi haurà cap màquina nova («ni ara ni d'aqui 1 mes») i la telemetria va **tota al VPS del Xen** («ho poses tot a la mateixa màquina, ÉS UNA ORDRE»). Això **modifica la CTO32** (doc 21 §1.8, §4.1 i flux F8) i descarta la CTO42. El disseny vigent és la **[§12](#12-decisió-dalbert-tot-al-vps-del-xen-amb-el-màxim-aïllament)**; les seccions 3, 6, 7 i 9 que parlen de l'aparador queden substituïdes per la §12.
+> **On viu (CTO32-tel, decisió d'Albert del 20/12/2026):** no hi ha cap màquina nova («ni ara ni d'aqui 1 mes»). La telemetria va **tota al VPS del Xen** («ho poses tot a la mateixa màquina, ÉS UNA ORDRE»), amb l'aïllament de la **[§12](#12-decisió-dalbert-tot-al-vps-del-xen-amb-el-màxim-aïllament)** (CTO49). Aquesta versió del document ja està escrita així: on abans deia «aparador», ara diu «VPS del Xen». La versió amb aparador és a l'historial de Git.
+>
+> **Terminologia (CTO67):** el que el Xen escriu cicle a cicle ara es diu **registre** (abans «diari»). Els logs dels serveis (Caddy, `journalctl`) es diuen **logs del sistema**.
 
-Parteix de les decisions de marca **MARCA9–MARCA13, aprovades per Albert el 20/12/2026** ([lliurament 07](../brand/lliuraments/07_telemetria/README.md), registre des de la PR 60), i de la regla de seguretat **CTO32** ([doc 21 §1.8 i §4.1](21_seguretat_per_disseny.md#18-telemetria-proposta-de-marca-pr-38-pendent-daprovar)): Umami no viu mai al VPS del Xen ni al servidor de comptes.
+Parteix de les decisions de marca **MARCA9–MARCA13, aprovades per Albert el 20/12/2026** ([lliurament 07](../brand/lliuraments/07_telemetria/README.md), registre des de la PR 60), i de la regla de seguretat **CTO32** ([doc 21 §1.8 i §4.1](21_seguretat_per_disseny.md#18-telemetria-proposta-de-marca-pr-38-pendent-daprovar)), tal com la modifica la **CTO32-tel**: Umami i la porta viuen al VPS del Xen, aïllats del registre del Xen.
 
 ## 0. En poques paraules
 
-- **Una màquina nova i petita, només per a l'aparador**: la VPS-1 d'OVHcloud (2 vCores, 4 GB, 40 GB NVMe, trànsit il·limitat). Preu publicat avui a la web d'OVHcloud Espanya: **3,81 €/mes sense IVA, 4,61 €/mes amb IVA** (45,72 € / 55,32 € l'any). És un preu «des de»: confirma el final al carro, segons ubicació i compromís.
-- **Quan la contractes:** no ara. El dia que fusionis l'encàrrec T1 (porta de telemetria + Umami), i en qualsevol cas **després del dia 13** (fi dels 7 dies reals) i **abans d'anunciar el lloc** o de la primera persona a l'app. Així no pagues una màquina parada i no toques res durant la prova del Xen.
-- **El que pots fer ja, sense màquina:** donar d'alta `9xadn.com` a Google Search Console i a Bing Webmaster Tools (una entrada DNS cadascun). El lloc ja és en línia a GitHub Pages.
+- **Cap màquina nova.** Tot va al VPS del Xen que Albert ja té (OVHcloud VPS-2): Caddy al 443, `xen-porta`, Umami i Postgres, cadascun amb el seu usuari i sense poder veure el registre del Xen (CTO49, §12.2). Cost nou: 0 €.
+- **Quan es munta:** després del veredicte del 13/1 i abans del primer provador (encàrrec E22 del doc 25). No es toca el VPS durant la validació (30/12–12/1). L'HN del 4/1 es mesura com diu la GTM13: comptadors públics i altes per dia; els enllaços ja porten `?o=` per quan hi hagi telemetria.
+- **El que pots fer ja, sense res instal·lat:** donar d'alta `9xadn.com` a Google Search Console i a Bing Webmaster Tools (una entrada DNS cadascun). El lloc ja és en línia a GitHub Pages.
 - **Dues troballes que canvien el disseny del lliurament 07:**
-  1. **Umami sol no compleix la MARCA11.** Desa marques de temps exactes, calcula un identificador de sessió a partir de la IP i del navegador, pot desar la ciutat i no valida el catàleg. Proposo posar davant d'Umami una **porta pròpia petita** (`xen-porta`, en Go) que valida el catàleg, llença la IP, posa el país i neutralitza el que Umami desaria de més (CTO43).
-  2. **«La marca d'enviat d'avui viu al diari local» xoca amb «enviar o no enviar no canvia cap byte del diari»** i amb la congelació del diari (CTO13). Proposo que la marca visqui al mateix emmagatzematge local però **fora del diari de la trajectòria i fora de la `.9x`** (CTO44).
-- **Comptadors del motor (capa 3) sense obrir el VPS del Xen:** el VPS escriu un fitxer d'agregats que ja arriba a l'ordinador d'Albert amb la còpia diària, i és l'ordinador d'Albert qui l'envia a l'aparador (CTO45). Cap flux nou cap al VPS del Xen ni des d'ell.
+  1. **Umami sol no compleix la MARCA11.** Desa marques de temps exactes, calcula un identificador de sessió a partir de la IP i del navegador, pot desar la ciutat i no valida el catàleg. Davant d'Umami hi ha una **porta pròpia petita** (`xen-porta`, en Go) que valida el catàleg, llença la IP, posa el país i neutralitza el que Umami desaria de més (CTO43).
+  2. **«La marca d'enviat d'avui viu al diari local» xoca amb «enviar o no enviar no canvia cap byte del registre»** i amb la congelació del format (CTO13). La marca viu al mateix emmagatzematge local però **fora del registre i fora de la `.9x`** (CTO44).
+- **Comptadors del motor (capa 3):** `xen-run comptadors` deixa un fitxer d'agregats en una **bústia** local; la porta el valida i l'envia a Umami. Cap camí de la telemetria cap al Xen (CTO45 adaptada, §12.2 punt 7).
 - **La telemetria mai decideix res**: el port només té `Emit`. Cap codi del Xen pot llegir-ne res (CTO40, CTO47).
 
-| # | Decisió | Recomanació |
+| # | Decisió | Estat (21/12/2026) i com queda |
 |---|---|---|
-| CTO40 | Port `Telemetry` | Interfície a `app/`, tipus a un paquet fulla `telemetry/`; adaptadors `none`, `memory`, `queue`, `umami`; `explore/` i `core/` no l'importen mai; enviar és «dispara i oblida» |
-| CTO41 | Catàleg `telemetry/catalog.v1.json` | Llista tancada, cada propietat enum o enter en trams; vectors compartits Go/TS; proves (a) camp fora del catàleg, (b) arquitectura, (c) bessona `none`/`memory`, (d) adaptador que falla |
-| CTO42 | On viu | Màquina d'aparador pròpia (VPS-1 d'OVHcloud, UE). Caddy + `xen-porta` + Umami + Postgres. Panell només per túnel SSH. Mentre el lloc sigui a GitHub Pages, ruta d'enviament a `u.9xadn.com` |
-| CTO43 | Capa 1 sense permís | Porta pròpia davant d'Umami (opció A); script propi de < 2 KB en lloc del d'Umami; sense galetes ni res desat; IP llençada; 13 mesos |
-| CTO44 | Capa 2 amb permís | Interruptor a O5 apagat fins al sí, adaptador `queue` per a «Què enviem», `actiu` com a màxim un cop al dia, marca d'enviat fora del diari |
-| CTO45 | Capa 3 del motor | `xen-run comptadors` al VPS, fitxer agregat dins la còpia diària, enviament des de l'ordinador d'Albert (opció A) |
-| CTO46 | Robots i cercadors | Search Console i Bing ara; GoAccess sobre el registre de Caddy sense IP quan el lloc passi a l'aparador |
-| CTO47 | `/estat` i «només informa» | Fitxer d'agregats públic generat un cop al dia, amb la proporció de sí i n ≥ 20; regla de codi: res llegeix la telemetria per decidir |
-| CTO48 | Fases i calendari | T0 ara (docs i cercadors), T1 abans d'anunciar el lloc, T2 abans de la primera persona a l'app, T3 a partir de ~50 persones |
+| CTO40 | Port `Telemetry` | **Aprovada.** Interfície a `app/`, tipus a un paquet fulla `telemetry/`; adaptadors `none`, `memory`, `queue`, `umami`; `explore/` i `core/` no l'importen mai; enviar és «dispara i oblida» |
+| CTO41 | Catàleg `telemetry/catalog.v1.json` | **Aprovada.** Llista tancada, cada propietat enum o enter en trams; vectors compartits Go/TS; proves (a) camp fora del catàleg, (b) arquitectura, (c) bessona `none`/`memory`, (d) adaptador que falla |
+| CTO42 | On viu | **Rebutjada** (CTO32-tel): no hi ha màquina d'aparador. Tot al VPS del Xen, amb l'aïllament de la CTO49 |
+| CTO43 | Capa 1 sense permís | **Aprovada, adaptada.** Porta pròpia davant d'Umami, ara al VPS del Xen darrere de Caddy; script propi de < 2 KB en lloc del d'Umami; sense galetes ni res desat; IP llençada; 13 mesos |
+| CTO44 | Capa 2 amb permís | **Aprovada.** Interruptor a O5 apagat fins al sí, adaptador `queue` per a «Què enviem», `actiu` com a màxim un cop al dia, marca d'enviat fora del registre |
+| CTO45 | Capa 3 del motor | **Aprovada, adaptada.** `xen-run comptadors` al VPS deixa el fitxer a una bústia local; la porta el valida i l'envia. Ja no passa per l'ordinador d'Albert |
+| CTO46 | Robots i cercadors | **Aprovada, adaptada.** Search Console i Bing ara. Mentre el lloc sigui a GitHub Pages (GTM7), no hi ha recompte de robots; GoAccess, quan el lloc tingui allotjament amb logs |
+| CTO47 | `/estat` i «només informa» | **Aprovada.** Fitxer d'agregats públic generat un cop al dia, amb la proporció de sí i n ≥ 20; regla de codi: res llegeix la telemetria per decidir |
+| CTO48 | Fases i calendari | **Aprovada, adaptada.** T0 ara (docs i cercadors); T1 al VPS del Xen, després del 13/1 i abans del primer provador; T2 abans de la primera persona a l'app; T3 a partir de ~50 persones |
+| CTO49 | Aïllament dins el VPS del Xen | **Aprovada.** Només el 443, sense Docker, un usuari per peça, `InaccessiblePaths=/var/lib/xen`, bústia per a la capa 3 (§12.2) |
 
 ---
 
@@ -126,49 +129,26 @@ El **mateix** fitxer ha de donar el **mateix** resultat a Go (`telemetry.Validat
 |---|---|---|
 | **a** | `telemetry/`, `xen-porta`, TS | Cada vector `invalid` falla al client **i** al servidor; cada `valid` passa als tres |
 | **b** | `arch_test.go` | `explore/` i `core/` no importen `telemetry/` ni `adapter/telemetry/…`; `telemetry/` no importa cap paquet d'E/S |
-| **c** | `app/` | **Bessona:** 30 llavors × 20 cicles sobre fixture amb `none` i amb `memory`. El diari ha de ser idèntic byte a byte i totes les decisions iguals. Amb `memory` hi ha d'haver senyals (si no, la prova no prova res) |
-| **d** | `app/` | El mateix amb un adaptador que **retorna error**, un que **panica** (recuperat dins l'adaptador) i un que **dorm** 10 s: diari idèntic i el cicle no tarda més d'1 s de més |
+| **c** | `app/` | **Bessona:** 30 llavors × 20 cicles sobre fixture amb `none` i amb `memory`. El registre ha de ser idèntic byte a byte i totes les decisions iguals. Amb `memory` hi ha d'haver senyals (si no, la prova no prova res) |
+| **d** | `app/` | El mateix amb un adaptador que **retorna error**, un que **panica** (recuperat dins l'adaptador) i un que **dorm** 10 s: registre idèntic i el cicle no tarda més d'1 s de més |
 
 **Recomanació: tal com és aquí.**
 
-## 3. CTO42 · On viu: màquina d'aparador pròpia
+## 3. CTO42 · On viu (rebutjada: tot al VPS del Xen)
 
-### 3.1 La màquina
-
-| | |
-|---|---|
-| Proveïdor i model | OVHcloud **VPS-1** (gamma «VPS 2027»): 2 vCores, 4 GB de RAM, 40 GB NVMe, trànsit il·limitat, 500 Mb/s, còpia setmanal inclosa |
-| Preu (web d'OVHcloud Espanya, 20/12/2026) | **3,81 €/mes + IVA · 4,61 €/mes IVA inclòs** (és «des de»; el carro dona el preu final) |
-| Ubicació | Un centre de dades de la UE. Proposo un de diferent del VPS del Xen (Estrasburg), per exemple Gravelines, perquè una avaria d'un centre no s'emporti les dues coses |
-| Sistema | El mateix Ubuntu i els mateixos guions d'enduriment (`/mnt/project-files/cto/vps/`), amb **una clau SSH pròpia** d'aquesta màquina (F7) i 2FA al compte d'OVHcloud |
-| Encaix amb la CTO32 | És l'opció **A** del doc 21 §4.1. Aprovar la CTO42 resol aquest punt de la CTO32.4 per a pàgines i telemetria |
-
-Per què n'hi ha prou: Umami amb Postgres demana pocs recursos amb el volum d'un pilot; GoAccess i Caddy són lleugers. Si un dia no n'hi ha prou, es puja de model sense reinstal·lar.
-
-### 3.2 Què hi corre
+Albert va rebutjar la màquina d'aparador el 21/12/2026, per la CTO32-tel: «de moment NO HI HA NOU VPS». Tot el que aquest document posava a l'aparador va al **VPS del Xen**, amb el disseny de la **§12.2 (CTO49)**:
 
 ```
-internet ──443──► Caddy ──► xen-porta (127.0.0.1) ──► Umami (Docker, 127.0.0.1) ──► Postgres (Docker, xarxa interna)
-                     └────► fitxers estàtics del lloc (quan deixi GitHub Pages) i /estat
-Albert ──SSH (túnel)──► panell d'Umami (127.0.0.1:3000)
+internet ──443──► Caddy ──► xen-porta ──► Umami ──► Postgres        (tot dins el VPS del Xen, un usuari per peça)
+Albert ──SSH (túnel)──► panell d'Umami (127.0.0.1)
+xen-run (usuari xen) ──escriu només──► bústia de la capa 3
 ```
 
-- **A internet, només dues coses:** la ruta d'enviament `POST /v1/s` de `xen-porta` i, quan toqui, el lloc estàtic. El panell d'Umami i Postgres **no** escolten fora de `127.0.0.1`; Albert hi entra per túnel SSH (`ssh -L 3000:127.0.0.1:3000 …`).
-- **Mentre el lloc sigui a GitHub Pages:** l'aparador només serveix `u.9xadn.com` (ruta d'enviament). Cap tercer al mig: ni CDN ni servei d'analítica.
-- **Res de comptes ni de diaris** en aquesta màquina, ni cap credencial del VPS del Xen o del servidor de comptes (F4 i F8 intactes).
-- Docker només aquí, mai al servidor de comptes (doc 21 §4.1).
+- **A internet, només una ruta:** `POST /v1/s` de `xen-porta`, a `u.9xadn.com`. El panell d'Umami i Postgres no escolten fora de la màquina; Albert hi entra per túnel SSH (`ssh -L 3000:127.0.0.1:3000 …`).
+- **El lloc continua a GitHub Pages** (GTM7: la web viu fora del VPS del Xen). Cap tercer al mig: ni CDN ni servei d'analítica.
+- **Sense Docker** (CTO49 punt 3): Umami s'instal·la a partir de la seva versió publicada, amb el seu usuari, i Postgres des d'Ubuntu, només per socket local.
+- **Res de comptes** a les peces de telemetria, ni cap credencial del Xen. Cap servei de telemetria pot veure `/var/lib/xen`.
 - Còpia de Postgres xifrada amb `age` (com doc 21 §4.6), retenció 30 dies; les dades brutes viuen 13 mesos a la base (CTO43).
-
-### 3.3 Opcions
-
-| Opció | Pros | Contres |
-|---|---|---|
-| **A · VPS-1 pròpia d'aparador** | Un error a Umami, Docker o Postgres no toca cap clau ni cap diari. Barata | Una màquina més per mantenir (4,61 €/mes) |
-| B · Al servidor de comptes | Cap màquina nova | Docker i Postgres al costat de les claus. La CTO32 ho exclou |
-| C · Al VPS del Xen | Cap màquina nova | Obre a internet la màquina del diari en clar. La CTO32 ho exclou |
-| D · Umami Cloud o un altre servei | Res a mantenir | Tercer amb les dades; contradiu MARCA11 («cap eina de tercers») |
-
-**Recomanació: A.**
 
 ## 4. CTO43 · Capa 1 sense permís
 
@@ -185,7 +165,7 @@ El Builder ha de confirmar aquests punts sobre la versió exacta d'Umami que es 
 
 ### 4.2 `xen-porta`: una porta pròpia davant d'Umami
 
-Servei Go petit (`cmd/xen-porta`, ~300 línies), a l'aparador, darrere de Caddy:
+Servei Go petit (`cmd/xen-porta`, ~300 línies), al VPS del Xen, darrere de Caddy (CTO49):
 
 1. **Valida** el cos contra `catalog.v1.json` (el mateix codi que `telemetry.Validate`). Fora de catàleg → `400` i es compta com a rebutjat, sense desar-ne res.
 2. **Límits per IP** en memòria (p. ex. 60 senyals/minut i 500/dia per IP) i un límit global. La IP **mai** s'escriu a disc ni als registres; la taula en memòria es buida cada dia.
@@ -210,11 +190,11 @@ Servei Go petit (`cmd/xen-porta`, ~300 línies), a l'aparador, darrere de Caddy:
 
 | Opció | Pros | Contres |
 |---|---|---|
-| **A · Umami darrere de `xen-porta`** | Compleix MARCA11 i A10; Albert té el panell d'Umami | Una peça pròpia a mantenir; dues tasques nocturnes sobre la base d'Umami (s'han de revisar a cada versió) |
+| **A · Umami darrere de `xen-porta`** (aprovada) | Compleix MARCA11 i A10; Albert té el panell d'Umami | Una peça pròpia a mantenir; dues tasques nocturnes sobre la base d'Umami (s'han de revisar a cada versió) |
 | B · Només col·lector propi (sense Umami) | Encara més petit: desa directament comptadors per dia; sense Docker ni Postgres | Sense panell: Albert veu `/estat` i taules. El lliurament 07 ja el preveia «a partir de ~50 persones» |
 | C · Umami sol, com deia el lliurament | Res a programar | Hores exactes, empremta de sessió, ciutat, sense catàleg al servidor: trenca MARCA11 i la CTO32 §1.8 |
 
-**Recomanació: A.** Si en implementar-la la neutralització d'Umami resulta fràgil (punts 4 i 5 de §4.2), passar a B sense canviar ni el port ni el catàleg.
+**Aprovada: A.** Si en implementar-la la neutralització d'Umami resulta fràgil (punts 4 i 5 de §4.2), passar a B sense canviar ni el port ni el catàleg.
 
 **Conseqüència que cal acceptar:** sense identificador, no hi ha embuts «per persona». O1→O6 es llegeix com a recomptes per pas i per dia. És el que demana la MARCA12.
 
@@ -222,95 +202,82 @@ Servei Go petit (`cmd/xen-porta`, ~300 línies), a l'aparador, darrere de Caddy:
 
 - **Interruptor propi a O5** («Fins on pot anar»), **apagat** fins que la persona diu sí. Fins aleshores, l'adaptador és `none` i no es desa res de telemetria al dispositiu. La resposta a O5 només es compta com a `permis_telemetria` (capa 1, recompte).
 - **«Què enviem»**: pantalla que llegeix la cua de l'adaptador `queue` i mostra el JSON literal. L'interruptor es pot apagar sempre; apagar-lo buida la cua.
-- **`actiu`** com a màxim un cop al dia: `cohort` (setmana ISO de naixement), `dia_de_vida` en trams (0, 1, 2-3, 4-7, 8-14, 15-30, 31+), `origen` i `pregunta_nova`. Sense identificador del Xen, la persona ni el dispositiu. El dia de vida es calcula al dispositiu a partir del naixement del diari; el diari es **llegeix**, no s'escriu.
-- **On viu la marca «avui ja enviat».** El lliurament 07 diu «al diari local». Però el diari és la trajectòria que es reprodueix byte a byte i que es congela (CTO13), i la prova c exigeix que enviar o no enviar no en canviï cap byte. Opcions:
+- **`actiu`** com a màxim un cop al dia: `cohort` (setmana ISO de naixement), `dia_de_vida` en trams (0, 1, 2-3, 4-7, 8-14, 15-30, 31+), `origen` i `pregunta_nova`. Sense identificador del Xen, la persona ni el dispositiu. El dia de vida es calcula al dispositiu a partir de la data de creació del registre; el registre es **llegeix**, no s'escriu.
+- **On viu la marca «avui ja enviat».** El lliurament 07 diu «al diari local». Però el registre és la trajectòria que es reprodueix byte a byte i que es congela (CTO13), i la prova c exigeix que enviar o no enviar no en canviï cap byte. Opcions:
 
 | Opció | Pros | Contres |
 |---|---|---|
-| **A · Al mateix emmagatzematge local, en un registre a part** (`telemetria.json` a la carpeta del Xen, o una clau pròpia a IndexedDB), **fora del diari i fora de la `.9x`** | La prova c es manté; la marca no viatja enlloc; es crea només després del sí | No es restaura en un dispositiu nou: com a molt, un `actiu` de més aquell dia |
-| B · Com a esdeveniment del diari | Una sola font | Trenca la prova c i el format congelat (CTO13); la telemetria entraria a la `.9x` |
+| **A · Al mateix emmagatzematge local, en un fitxer a part** (`telemetria.json` a la carpeta del Xen, o una clau pròpia a IndexedDB), **fora del registre i fora de la `.9x`** | La prova c es manté; la marca no viatja enlloc; es crea només després del sí | No es restaura en un dispositiu nou: com a molt, un `actiu` de més aquell dia |
+| B · Com a esdeveniment del registre | Una sola font | Trenca la prova c i el format congelat (CTO13); la telemetria entraria a la `.9x` |
 
-**Recomanació: A.** Es manté el sentit de MARCA12 («la marca viu al dispositiu, no al servidor»).
+**Aprovada: A.** Es manté el sentit de MARCA12 («la marca viu al dispositiu, no al servidor»).
 
 - **Percentatges només amb n ≥ 20**; per sota, recomptes (CTO47).
 - **Enviament:** l'adaptador `queue` envia el lot en un moment a l'atzar del dia, no a l'hora del cicle ni a l'obrir l'app, perquè ni l'hora d'arribada a la porta digui res.
 
-## 6. CTO45 · Capa 3: comptadors del motor sense obrir el VPS del Xen
+## 6. CTO45 · Capa 3: comptadors del motor, per una bústia
 
-Avui l'únic Xen que fa cicles és el d'Albert, al VPS del Xen, que no serveix res a internet i només surt cap a Wikidata i Wikipedia (CTO2, doc 14). Els comptadors es fan **a partir del diari**, no a dins del cicle:
+Els comptadors es fan **a partir del registre**, no a dins del cicle, i la telemetria no toca mai el Xen:
 
-1. **`xen-run comptadors --data DIR --dia D`**: llegeix el diari i escriu `comptadors/AAAA-MM-DD.json` amb un senyal `cicle` per cicle del dia (`resultat`, `peticions` en tram contra els 60 de la CTO9, `durada_s` en tram, `error` amb codi fix). Validat amb `telemetry.Validate`. Cap camí, QID, títol ni hora.
-2. Aquest fitxer viatja **amb la còpia diària** que ja porta la carpeta del Xen a l'ordinador d'Albert per `rsync` (doc 14 pas 12, CTO4 v2).
-3. A l'ordinador d'Albert, **`xen-run envia-comptadors`** el torna a validar i l'envia a `xen-porta` per HTTPS.
+1. **`xen-run comptadors --data DIR --dia D`** (usuari `xen`): llegeix el registre i escriu `AAAA-MM-DD.json` a la **bústia** (`/var/lib/telemetria/entrada`), amb un senyal `cicle` per cicle del dia (`resultat`, `peticions` en tram contra el pressupost del cicle, `durada_s` en tram, `error` amb codi fix). Validat amb `telemetry.Validate`. Cap camí, QID, títol, node ni hora.
+2. La bústia és d'escriptura per a `xen` i de lectura per a `porta`, i cap dels dos pot esborrar ni llegir res de l'altre (§12.2 punt 7).
+3. **`xen-porta`** el torna a validar contra el catàleg i l'envia a Umami per la xarxa local. Un fitxer que no passa la validació es descarta i es compta com a rebutjat.
 
-| Opció | Pros | Contres |
-|---|---|---|
-| **A · Via l'ordinador d'Albert** | Cap flux nou cap al VPS del Xen ni des d'ell: F4 i F8 intactes, CTO2 intacta | Un dia de retard; si l'ordinador no s'engega, s'acumulen fitxers i s'envien després |
-| B · El VPS del Xen envia directament a l'aparador | Al dia | Afegeix un host a la llista de sortida (CTO2) i una credencial d'escriptura al VPS del diari |
-| C · L'aparador va a buscar els comptadors per SSH | Al dia | Una màquina oberta a internet amb una clau per entrar al VPS del diari. **No** |
+Això **substitueix l'enviament via l'ordinador d'Albert** que proposava la versió anterior (opció A): amb tot a la mateixa màquina, la bústia és més simple i no afegeix cap flux de xarxa nou. La CTO2 queda intacta: `xen-run` no surt cap a cap host nou.
 
-**Recomanació: A.** Quan hi hagi Xens que corrin en dispositius de persones, la capa 3 d'aquells Xens va per la capa 2 (amb permís); la capa 3 «de servei» només compta el que corri en màquines de 9xadn.
+**Durant la validació (30/12–12/1)** no hi ha telemetria muntada, i els comptadors no s'han de generar: el nombre de peticions per cicle podria delatar el mode del dia (CTO62 bis).
 
 ## 7. CTO46 · Robots de cerca i d'IA per pàgina de troballa
 
 - **Ara:** Google Search Console i Bing Webmaster Tools per a `9xadn.com`, verificats amb una entrada DNS cadascun (no cal res a la pàgina). Miren el lloc des de fora i diuen consultes, indexació i errors per pàgina. Ho fa Albert (els comptes són seus).
 - **GitHub Pages no dona registres.** Mentre el lloc hi sigui, no hi ha recompte de robots d'IA.
-- **Quan el lloc passi a l'aparador:** Caddy escriu un registre **sense IP** (filtre que esborra l'adreça remota) amb data, camí, estat i agent; retenció 30 dies. **GoAccess** en fa un informe estàtic per agent (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Bingbot, Googlebot…) i per pàgina de troballa, vist per túnel SSH o publicat agregat a `/estat`.
+- **Quan el lloc tingui allotjament amb logs** (avui no: GTM7 el manté a GitHub Pages, fora del VPS del Xen): Caddy escriu un log d'accés **sense IP** (filtre que esborra l'adreça remota) amb data, camí, estat i agent; retenció 30 dies. **GoAccess** en fa un informe estàtic per agent (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Bingbot, Googlebot…) i per pàgina de troballa, vist per túnel SSH o publicat agregat a `/estat`.
 - Sense IP no es poden distingir robots falsos que diuen ser GPTBot. S'accepta: és una mesura orientativa, i `/estat` ho diu.
 
-**Recomanació: tal com és aquí.**
+**Aprovada, adaptada** a la CTO32-tel: GoAccess queda per quan el lloc tingui logs.
 
 ## 8. CTO47 · `/estat` i «la telemetria només informa»
 
 - **Dades:** un cop al dia, `xen-porta` (o una tasca al costat) genera `estat.json` agregat: recomptes per setmana, D1/D7/D30 per cohort, proporció de sí a O5 al costat de cada xifra de la capa 2, i la incertesa (n i, si n < 20, cap percentatge). La pàgina `/estat` (aspecte i textos) és cosa de marca i UX; aquí només fixo les dades.
-- **Regla de codi:** el port només té `Emit`; cap paquet de `explore/`, `app/` ni `adapter/` llegeix res de l'aparador, i `xen-porta` no té cap ruta de lectura cap al Xen. Cap llindar, alarma ni canvi de comportament automàtic surt de la telemetria. Si mai es vol, és una decisió nova d'Albert.
+- **Regla de codi:** el port només té `Emit`; cap paquet de `explore/`, `app/` ni `adapter/` llegeix res de la telemetria, i `xen-porta` no té cap ruta de lectura cap al Xen. Cap llindar, alarma ni canvi de comportament automàtic surt de la telemetria. Si mai es vol, és una decisió nova d'Albert.
 
-**Recomanació: tal com és aquí.**
+**Aprovada.**
 
 ## 9. CTO48 · Fases i què necessito d'Albert
 
 | Fase | Quan | Què | Qui |
 |---|---|---|---|
-| **T0** | Ara (pot ser durant els dies reals: no toca el Xen) | Aquest document; alta a Search Console i Bing | CTO; Albert (15 min) |
-| **T1** | Després del dia 13 i **abans d'anunciar el lloc** | Encàrrec T1: `telemetry/` + catàleg + vectors + proves a–d (Go), `xen-porta`, desplegament de l'aparador (Caddy, Umami, Postgres, tasques nocturnes), script propi a les pàgines, `u.9xadn.com` | Builder (2–3 dies); Albert contracta la VPS-1 i crea l'entrada DNS |
-| **T1b** | Amb T1 | `xen-run comptadors` i `envia-comptadors` (capa 3) | Builder (0,5 dia) |
-| **T1c** | Quan el lloc deixi GitHub Pages | Lloc estàtic a l'aparador, registre de Caddy sense IP, GoAccess, `/estat` | Builder, i marca/UX per a `/estat` |
+| **T0** | Ara (no toca el Xen) | Aquest document; alta a Search Console i Bing | CTO; Albert (15 min) |
+| **T1** | Després del veredicte del 13/1 i **abans del primer provador** (E22, doc 25) | Encàrrec T1: `telemetry/` + catàleg + vectors + proves a–d (Go), `xen-porta`, guió d'instal·lació a `deploy/` amb tot el §12.2 (Caddy, Umami, Postgres, usuaris, `systemd`, tallafoc, tasques nocturnes), script propi a les pàgines, `u.9xadn.com` | Builder (2–3 dies); revisió de seguretat del CTO; Albert crea l'entrada DNS i executa el guió |
+| **T1b** | Amb T1 | `xen-run comptadors` i la bústia (capa 3) | Builder (0,5 dia) |
+| **T1c** | Quan el lloc tingui allotjament amb logs | Log d'accés sense IP, GoAccess, `/estat` | Builder, i marca/UX per a `/estat` |
 | **T2** | **Abans de la primera persona a l'app** (amb la UI represa, D13) | Port en TypeScript, O1–O6, interruptor a O5, «Què enviem», errors amb codi fix, cohorts | Builder |
-| **T3** | A partir de ~50 persones | Bugsink a l'aparador amb permís propi; valorar passar a l'opció B de la CTO43 | CTO proposa, Albert decideix |
+| **T3** | A partir de ~50 persones | Bugsink al VPS del Xen, amb el mateix aïllament i permís propi; valorar passar a l'opció B de la CTO43 | CTO proposa, Albert decideix |
 
 **El que necessito d'Albert:**
 
 1. **Ara:** alta de `9xadn.com` a Search Console i a Bing Webmaster Tools (una entrada TXT al DNS cadascun).
-2. **A T1:** contractar la **VPS-1 d'OVHcloud** (3,81 €/mes + IVA, 4,61 € amb IVA), a la UE i en un centre diferent del VPS del Xen; 2FA al compte d'OVHcloud (ja hauria d'estar); una clau SSH nova per a aquesta màquina; i una entrada DNS `u.9xadn.com` cap a la IP de la màquina (la IP mai al repo).
+2. **A T1:** una entrada DNS `u.9xadn.com` cap a la IP del VPS del Xen (la IP mai al repo) i executar el guió al VPS, com amb l'enduriment. Cap màquina nova ni cap pagament nou.
 3. **Abans de publicar res amb telemetria:** la revisió jurídica curta de la política de privacitat que ja demana el lliurament 07.
 
-**Impacte a l'sprint:** cap. Res d'això entra abans del dia 13 excepte T0.
+**Impacte a la v0.1:** cap. Fins al 13/1 només hi ha T0.
 
 ---
 
 ## 10. Materials afectats
 
-- [06 §7](06_arquitectura_hexagonal.md#7-què-guanyem-i-què-costa): la frase sobre el port de telemetria s'actualitza en aquesta PR.
-- [21 §1.8](21_seguretat_per_disseny.md#18-telemetria-proposta-de-marca-pr-38-pendent-daprovar): el títol deia «pendent d'aprovar»; ara les MARCA9–13 són aprovades i el detall és aquí. La ruta d'enviament passa a ser la de `xen-porta`. S'actualitza en aquesta PR.
-- Lliurament 07 de marca: no el toco. Les dues troballes (§0) les ha de tenir en compte el rol de marca: «Umami sol» no compleix la MARCA11, i la marca d'enviat no va dins el diari.
+- [06 §7](06_arquitectura_hexagonal.md#7-què-guanyem-i-què-costa): la frase sobre el port de telemetria ja es va actualitzar.
+- [21 §1.8 i §4.1](21_seguretat_per_disseny.md#18-telemetria-proposta-de-marca-pr-38-pendent-daprovar): ja porten la nota de la CTO32-tel.
+- [25](25_pla_v0.1_provadors.md): la telemetria és l'encàrrec E22, abans del primer provador, al VPS actual (CTO49).
+- Lliurament 07 de marca: no el toco. Les dues troballes (§0) les ha de tenir en compte el rol de marca: «Umami sol» no compleix la MARCA11, i la marca d'enviat no va dins el registre. La PR 61 d'Albert ja treu Umami del «VPS actual» del lliurament.
 
-## 11. Què ha de decidir Albert
+## 11. Què va decidir Albert (21/12/2026)
 
-1. **CTO40** port `Telemetry` (A). Recomano A.
-2. **CTO41** catàleg tancat i proves a–d. Recomano tal com és.
-3. **CTO42** màquina d'aparador VPS-1 d'OVHcloud (A). Recomano A.
-4. **CTO43** Umami darrere de `xen-porta` (A), amb B com a sortida. Recomano A.
-5. **CTO44** capa 2, amb la marca d'enviat fora del diari (A). Recomano A.
-6. **CTO45** comptadors via l'ordinador d'Albert (A). Recomano A.
-7. **CTO46** cercadors ara, GoAccess quan el lloc sigui a l'aparador. Recomano tal com és.
-8. **CTO47** `/estat` i regla «només informa». Recomano tal com és.
-9. **CTO48** fases T0–T3. Recomano tal com és.
+Al registre de decisions (PR 99), literal: «ok a totes les decisions», a la llista de pendents amb recomanació.
 
-Es pot aprovar sencera:
-
-```
-CTO40–CTO48 aprovades tal com estan al doc 24 (telemetria).
-```
+- **CTO40, CTO41 i CTO43–CTO48: aprovades amb un canvi**, adaptades a la CTO32-tel (tot al VPS del Xen). Aquest document ja les recull així.
+- **CTO42: rebutjada.**
+- **CTO49: aprovada** (§12.2).
 
 ---
 
@@ -318,12 +285,12 @@ CTO40–CTO48 aprovades tal com estan al doc 24 (telemetria).
 
 **Decisió (20/12/2026):** «de moment NO HI HA NOU VPS», «no penso contractar nova màquina», «ni ara ni d'aqui 1 mes» i «ho poses tot a la mateixa màquina, ÉS UNA ORDRE». Queda registrada com a decisió seva (fila **CTO32-tel** del registre). **Modifica la CTO32:** la regla «Umami mai a la mateixa màquina que el diari» (doc 21 §1.8, §4.1, F8) deixa de valer per a la telemetria. La resta de la CTO32 no canvia.
 
-El que segueix és **com fer-ho amb el màxim aïllament possible dins d'una sola màquina** (proposat, CTO49).
+El que segueix és **com fer-ho amb el màxim aïllament possible dins d'una sola màquina** (CTO49, **aprovada** el 21/12/2026).
 
 ### 12.1 El risc que s'accepta, dit clar
 
 - El VPS del Xen deixa de ser una màquina sense res obert a internet: hi haurà un port **443** obert.
-- Si algú trobés una falla en el programa que escolta aquest port i aconseguís ser administrador de la màquina, podria llegir el diari d'Albert en clar. L'aïllament de sota fa que calgui trencar **dues** barreres (el programa i després el sistema), no una.
+- Si algú trobés una falla en el programa que escolta aquest port i aconseguís ser administrador de la màquina, podria llegir el registre del Xen d'Albert en clar. L'aïllament de sota fa que calgui trencar **dues** barreres (el programa i després el sistema), no una.
 - L'adreça IP del VPS del Xen passa a ser pública al DNS (`u.9xadn.com`).
 
 ### 12.2 CTO49 · Disseny dins la mateixa màquina
@@ -332,11 +299,11 @@ El que segueix és **com fer-ho amb el màxim aïllament possible dins d'una sol
 internet ──443──► Caddy (usuari caddy) ──socket local──► xen-porta (usuari porta) ──127.0.0.1──► Umami (usuari umami) ──socket──► Postgres
                                                                                                     ▲
 Albert ──SSH (túnel)──────────────────────────────────────────────────────────────────────────────┘  panell
-xen-run (usuari xen, diari a /var/lib/xen, 0700) ──escriu només──► /var/lib/telemetria/entrada (bústia)
+xen-run (usuari xen, registre a /var/lib/xen, 0700) ──escriu només──► /var/lib/telemetria/entrada (bústia)
 ```
 
 1. **Només una porta oberta, i Umami no hi és.** A internet només hi ha Caddy al 443, que passa la ruta `POST /v1/s` a `xen-porta` i res més (qualsevol altra ruta: 404). Umami i Postgres escolten només dins la màquina; el panell d'Umami s'obre per túnel SSH.
-2. **Un usuari per peça.** `xen`, `caddy`, `porta`, `umami`, `postgres`. Cap pot llegir el diari: `/var/lib/xen` és de `xen` amb permisos 0700, i els serveis de telemetria tenen `InaccessiblePaths=/var/lib/xen` a `systemd`, així que ni tan sols hi veuen la carpeta.
+2. **Un usuari per peça.** `xen`, `caddy`, `porta`, `umami`, `postgres`. Cap pot llegir el registre del Xen: `/var/lib/xen` és de `xen` amb permisos 0700, i els serveis de telemetria tenen `InaccessiblePaths=/var/lib/xen` a `systemd`, així que ni tan sols hi veuen la carpeta.
 3. **Sense Docker.** Docker funciona com a administrador i s'obre pas pel tallafoc pel seu compte. Umami s'instal·la a partir de la seva versió publicada (Node) amb l'usuari `umami`, i Postgres des d'Ubuntu, només amb connexió local per socket. Versió d'Umami fixada; el Builder confirma que funciona així.
 4. **Cada servei tancat amb `systemd`:** `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `CapabilityBoundingSet=` (Caddy només `CAP_NET_BIND_SERVICE`), `RestrictAddressFamilies`, `SystemCallFilter=@system-service`, `MemoryDenyWriteExecute` (no a Node), i `systemd-analyze security` ≤ 2,0 per a Caddy i `xen-porta`. S'apunta el valor de cada servei a la PR.
 5. **El Xen té prioritat.** Límits de memòria i CPU per a Umami, Postgres i la porta (p. ex. `MemoryMax=1.5G` en total, `CPUQuota=100%`), perquè un pic de visites mai deixi el cicle sense recursos.
@@ -358,17 +325,13 @@ xen-run (usuari xen, diari a /var/lib/xen, 0700) ──escriu només──► /v
 
 ### 12.4 Quan i en quin ordre (passos per a Albert)
 
-Proposo muntar-ho **després del dia 13**, quan acaben els 7 dies reals, per no tocar el VPS mentre el Xen fa la prova. Si el vols abans, és decisió teva.
+Es munta **després del veredicte del 13/1**, per no tocar el VPS durant la validació (30/12–12/1), i **abans del primer provador** (E22, doc 25).
 
 1. **Ara:** alta de `9xadn.com` a Search Console i a Bing (una entrada DNS cadascun).
-2. **Després del dia 13:** el Builder fa l'encàrrec T1 (port, catàleg, porta, guió d'instal·lació a `deploy/` amb tot el §12.2). El CTO el revisa.
+2. **Després del 13/1:** el Builder fa l'encàrrec T1 (port, catàleg, porta, guió d'instal·lació a `deploy/` amb tot el §12.2). El CTO el revisa (camí sensible: revisió de seguretat i etiqueta d'Albert).
 3. **Tu:** crees l'entrada DNS `u.9xadn.com` cap a la IP del VPS (la IP mai al repo) i executes el guió al VPS, com vas fer amb l'enduriment.
 4. **Comprovació:** des de fora, només respon el 443 i només a `/v1/s`; el panell s'obre només per túnel; un servei de telemetria no pot llegir `/var/lib/xen`; el cicle del Xen surt igual que abans.
 
-### 12.5 Què ha de decidir Albert
+### 12.5 Decisió
 
-La decisió de lloc ja és seva i està registrada. Queda per aprovar el **com**:
-
-```
-CTO49 aprovada tal com està al doc 24 §12.
-```
+CTO49 **aprovada** per Albert el 21/12/2026 (registre de decisions, PR 99). Amb la CTO32-tel, és el disseny vigent de tot aquest document.
