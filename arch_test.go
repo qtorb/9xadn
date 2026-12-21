@@ -72,7 +72,7 @@ var domain = map[string][]string{
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista", "cmd/xen-motor"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -140,6 +140,37 @@ func TestArchitecture(t *testing.T) {
 			}
 		}
 	}
+	// cmd/xen-motor (E15) imports net only for its local Unix socket; nothing
+	// it reaches in the project imports net, so it has no way out: no source,
+	// no GitHub, no Wikidata (BUILDER229).
+	{
+		seen := map[string]bool{}
+		var walk func(dir string)
+		walk = func(dir string) {
+			if seen[dir] {
+				return
+			}
+			seen[dir] = true
+			for _, p := range pkgs[dir] {
+				if own, internal := project(p); internal {
+					walk(own)
+				} else if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "cmd/xen-motor" {
+					t.Errorf("cmd/xen-motor reaches %s through %s", p, dir)
+				}
+			}
+		}
+		walk("cmd/xen-motor")
+		for _, need := range []string{"app", "adapter/journal/files", "vista"} {
+			if !seen[need] {
+				t.Errorf("cmd/xen-motor does not compose %s: the closure check is not looking at it", need)
+			}
+		}
+		for _, p := range pkgs["cmd/xen-motor"] {
+			if strings.HasPrefix(p, "net/") {
+				t.Errorf("cmd/xen-motor imports %s: only net, for its Unix socket", p)
+			}
+		}
+	}
 	// The network is imported only by adapter/wikidata, by cmd/xen-record, the
 	// one command that records (encàrrec 09, CTO2), and by adapter/github, read
 	// only (E13, CTO51), and by the account server (E18): cmd/xen-id, which
@@ -148,7 +179,7 @@ func TestArchitecture(t *testing.T) {
 	for dir, list := range pkgs {
 		for _, p := range list {
 			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" &&
-				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" {
+				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
