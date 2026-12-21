@@ -2,12 +2,12 @@
 data: 2026-12-21
 versio_criticada: v2
 qui_ho_ha_fet: Albert
-nota: Albert va enganxar tres respostes al fil de l'Advisor sense dir de quin model són. Aquí n'hi ha un resum fidel per punts; el text íntegre és al fil del projecte (missatges del 21/12/2026 a les 07:17).
+nota: Albert va enganxar tres respostes al fil de l'Advisor. Va dir que són de Grok, Gemini i ChatGPT, sense dir l'ordre; l'atribució de cada una és inferida per l'estil i els enllaços. Aquí n'hi ha un resum fidel per punts; el text íntegre és al fil del projecte (missatges del 21/12/2026 a les 07:17).
 ---
 
 # Tres respostes a la v2
 
-## Model A (en castellà, model no indicat)
+## Model A · Gemini (inferit; en castellà)
 
 - Trets que falten: comprovar l'entorn i no repetir-se (no avisar dues vegades del mateix); separar el nucli vital (`.9x`, memòria, cicle) de les capacitats d'observar o actuar.
 - Inversions fràgils: la verificabilitat total xoca amb la fatiga d'auditoria quan creixi el volum de decisions; la contenció al codi no evita que una instrucció amagada en una font externa faci servir permisos legítims quan hi hagi escriptura.
@@ -16,7 +16,7 @@ nota: Albert va enganxar tres respostes al fil de l'Advisor sense dir de quin mo
 - ARTEX: bona tercera columna. Complement: assistents comercials amb memòria al núvol (tenen identitat aparent però són de la plataforma).
 - Referents: simbiosi mutualista, auxotròfia (bioseguretat), deure fiduciari.
 
-## Model B (en català; els enllaços porten utm_source=chatgpt.com)
+## Model B · ChatGPT (inferit; en català, enllaços amb utm_source=chatgpt.com)
 
 - Valoració: molt bo sobre límits, insuficient sobre la naturalesa del Xen. Pregunta fundacional: què ha de passar perquè un Xen sigui un individu i no un agent persistent amb memòria? Resposta provisional: una història que condicioni de manera singular les seves decisions.
 - Trets que falten: comportament emergent de població, externalitats, dependència ambiental i, sobretot, **extinció** (què és la mort d'un Xen).
@@ -30,7 +30,7 @@ nota: Albert va enganxar tres respostes al fil de l'Advisor sense dir de quin mo
 - Hipòtesi de proposta de valor: «un company digital que coneix la teva trajectòria…».
 - Proposa un segon document: «Què fa que un Xen sigui un Xen?» (7 preguntes).
 
-## Model C (en castellà, model no indicat)
+## Model C · Grok (inferit; en castellà, detalls d'ARTEX)
 
 - Confirma la caracterització d'ARTEX i hi afegeix detalls (autor, forks, empreses que n'han informat) que no hem verificat.
 - Trets que falten: coevolució amb les defenses; dependència de l'error humà i permisos que el propietari va obrint de forma progressiva; la percepció de «vida» com a font de por.

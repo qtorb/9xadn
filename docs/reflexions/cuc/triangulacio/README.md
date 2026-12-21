@@ -23,7 +23,7 @@ qui_ho_ha_fet: Albert
 
 L'Advisor llegeix totes les respostes noves des de la versió anterior i, per a cada crítica, escriu una línia a la taula de sota: **integrada** (amb el canvi fet), **rebutjada** (amb el motiu) o **oberta** (cal que decideixi Albert). Les crítiques en què coincideixen dos o més models tenen prioritat.
 
-Models: A, B i C, vegeu [2026-12-21-models-v2.md](2026-12-21-models-v2.md).
+Models (atribució inferida): A = Gemini, B = ChatGPT, C = Grok. Vegeu [2026-12-21-gemini-chatgpt-grok-v2.md](2026-12-21-gemini-chatgpt-grok-v2.md).
 
 | Data | Model | Crítica (resum) | Estat | Versió on es resol |
 |---|---|---|---|---|
