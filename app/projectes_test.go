@@ -54,6 +54,7 @@ type obj = map[string]any
 const (
 	sha1 = "1111111111111111111111111111111111111111"
 	sha2 = "2222222222222222222222222222222222222222"
+	sha3 = "3333333333333333333333333333333333333333"
 )
 
 // world returns a synthetic source with its facts dated around day d, as
@@ -108,6 +109,13 @@ func world(t testing.TB, d int, after ...int) synth {
 		{"number": 1, "state": "open", "created_at": ts(d - 5), "updated_at": ts(d - 5),
 			"security_advisory": obj{"severity": "critical"}, "security_vulnerability": obj{"package": obj{"name": "paquet-sintetic"}}},
 	})
+	// What the agenda reads to expand a PR or a run (E14b).
+	put(list(a+"/pulls/5/files"), []obj{{"filename": "src/parser.go", "patch": "@@ SINTÈTIC"}, {"filename": "docs/guia.md"}})
+	for id, sha := range map[string]string{"30": sha1, "20": sha2, "10": sha3} {
+		put(font.Request{Path: a + "/actions/runs/" + id}, obj{"id": json.Number(id), "head_sha": sha, "name": "ci"})
+	}
+	put(font.Request{Path: a + "/commits/" + sha3}, obj{"sha": sha3, "commit": obj{"committer": obj{"date": ts(d - 5)}},
+		"files": []obj{{"filename": "src/parser.go"}, {"filename": "go.mod"}}})
 	return s
 }
 
@@ -357,4 +365,65 @@ func (m *memV2) LoadV2(string) (projectes.Trajectory, projectes.Store, string, e
 }
 func (m *memV2) AppendV2(string, string, []projectes.Event, []projectes.Node) (string, error) {
 	return "", errors.ErrUnsupported
+}
+
+func TestCicleAgenda(t *testing.T) {
+	j, id, dir := newProjectes(t, "github:sintetic/alfa", "github:sintetic/beta")
+	w := world(t, day0)
+	res, err := app.CicleProjectes(ctx, j, w, today(day0), id, projectes.ModeAgenda)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr, store, _, err := j.LoadV2(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("agenda: %d requests, %d steps, %d proposals, anchor %s", res.Requests, res.Steps, len(res.Proposals), projectes.AgendaAnchor(tr, 0))
+	for _, e := range tr.Events {
+		t.Logf("%d %s %s→%s via %s %v req %v %s", e.Seq, e.Kind, e.From, e.To, e.Via, e.Score != nil, e.Req, e.Reason)
+	}
+	if res.Mode != projectes.ModeAgenda || res.Requests > projectes.RulesV1().Budget {
+		t.Fatalf("result %+v", res)
+	}
+	rep, err := app.VerificarV2(j, id)
+	if err != nil || rep.Walks != 1 {
+		t.Fatalf("verify %+v %v", rep, err)
+	}
+	for _, secret := range []string{"SINTÈTIC", "passwd", "@@"} {
+		if bytes.Contains(dump(t, dir), []byte(secret)) {
+			t.Errorf("%q reached the journal", secret)
+		}
+	}
+	// The other repo is the anchor of the next agenda cycle.
+	res2, err := app.CicleProjectes(ctx, j, world(t, day0, 1), today(day0+1), id, projectes.ModeAgenda)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr, store, _, _ = j.LoadV2(id)
+	second := slices.IndexFunc(tr.Events, func(e projectes.Event) bool { return e.Kind == projectes.KindMode && e.Cycle == 2 })
+	if a1, a2 := projectes.AgendaAnchor(tr, 0), projectes.AgendaAnchor(tr, second); a1 == a2 {
+		t.Fatalf("both cycles anchored at %s", a1)
+	}
+	if _, err := app.VerificarV2(j, id); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range tr.Events[second:] {
+		t.Logf("%d %s %s→%s via %s req %v %s %s", e.Seq, e.Kind, e.From, e.To, e.Via, e.Req, e.Reason, e.Node)
+	}
+	if res2.Steps < 3 || res2.Requests != 10 {
+		t.Fatalf("second agenda: %+v", res2)
+	}
+	// A pas changed to another candidate does not verify.
+	for i, e := range tr.Events {
+		if e.Kind == projectes.KindStep {
+			sc := *e.Score
+			sc.Total++
+			tr.Events[i].Score = &sc
+			break
+		}
+	}
+	var mm *app.MismatchError
+	if _, err := app.VerificarV2(&memV2{tr: tr, store: store}, id); !errors.As(err, &mm) {
+		t.Fatalf("a changed pas verified: %v", err)
+	}
 }

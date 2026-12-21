@@ -1,7 +1,8 @@
 package app_test
 
-// The vector of the journal v2 (E14a, doc 26 §1.6): two SYNTHETIC recordings,
-// two llista cycles with a resposta between them, and the journal they give.
+// The vector of the journal v2 (E14a and E14b, doc 26 §1.6): two SYNTHETIC
+// recordings, a llista cycle, two answers, an agenda cycle that finds the
+// issue of an accepted proposal (an accio), and the journal they give.
 // XEN_V2_WRITE=1 rewrites testdata/trajectory-v2; otherwise the test makes the
 // journal again and compares it byte for byte, then verifies the stored one.
 
@@ -49,15 +50,13 @@ func cutQuery(key string) (string, map[string]string, bool) {
 	return string(path), q, ok
 }
 
-// makeVector builds the vector in dir and returns the XenID.
+// makeVector builds the vector in dir and returns the XenID: cycle 1 in llista,
+// the answers si to the CI issue and soroll to the alert, then cycle 2 in
+// agenda over a source where the issue with the marker of the first proposal
+// exists, so the cycle records its accio. The recording of day 2 holds that
+// marker, so it is made after cycle 1.
 func makeVector(t testing.TB, dir string) string {
 	t.Helper()
-	rec1, rec2 := recording(t, world(t, day0)), recording(t, world(t, day0, 1))
-	for name, b := range map[string][]byte{"recording-1.json": rec1, "recording-2.json": rec2} {
-		if err := os.WriteFile(filepath.Join(dir, name), b, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
 	jdir := filepath.Join(dir, "journal")
 	if err := os.Mkdir(jdir, 0o700); err != nil {
 		t.Fatal(err)
@@ -72,30 +71,37 @@ func makeVector(t testing.TB, dir string) string {
 		t.Fatal(err)
 	}
 	id := tr.XenID
+	rec1 := recording(t, world(t, day0))
 	f1, _, err := font.Load(rec1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r1, err := app.CicleLlista(ctx, j, f1, today(day0), id)
-	if err != nil || len(r1.Proposals) != 3 {
+	r1, err := app.CicleProjectes(ctx, j, f1, today(day0), id, projectes.ModeList)
+	if err != nil || len(r1.Proposals) != 3 || r1.Proposals[0].Template != projectes.TemplateIssue {
 		t.Fatalf("cycle 1: %+v %v", r1, err)
 	}
-	// The person answers soroll to the alert (E14b brings the command; the
-	// vector already holds the event, as §1.3 defines it).
-	_, _, v, err := j.LoadV2(id)
-	if err != nil {
-		t.Fatal(err)
+	for _, a := range []struct {
+		ref    int
+		answer string
+	}{{r1.Proposals[0].Seq, projectes.AnswerYes}, {r1.Proposals[1].Seq, projectes.AnswerNoise}} {
+		if err := app.RespondreV2(j, today(day0), id, a.ref, a.answer); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err := j.AppendV2(id, v, []projectes.Event{{Seq: r1.Proposals[2].Seq + 1, Day: day0, Kind: projectes.KindAnswer,
-		Answer: projectes.AnswerNoise, Ref: r1.Proposals[1].Seq}}, nil); err != nil {
-		t.Fatal(err)
+	d := day0 + 1
+	rec2 := recording(t, withIssues(t, world(t, day0, 1), "sintetic/alfa", d,
+		[]obj{issueObj(60, d, "Issue creada a partir de la proposta.\nxen-proposta: "+r1.Proposals[0].Marker)}))
+	for name, b := range map[string][]byte{"recording-1.json": rec1, "recording-2.json": rec2} {
+		if err := os.WriteFile(filepath.Join(dir, name), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	f2, _, err := font.Load(rec2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r2, err := app.CicleLlista(ctx, j, f2, today(day0+1), id)
-	if err != nil || len(r2.Proposals) != 1 {
+	r2, err := app.CicleProjectes(ctx, j, f2, today(d), id, projectes.ModeAgenda)
+	if err != nil || len(r2.Actions) != 1 || r2.Actions[0].Ref != r1.Proposals[0].Seq || r2.Steps == 0 {
 		t.Fatalf("cycle 2: %+v %v", r2, err)
 	}
 	return id
@@ -156,7 +162,7 @@ func TestVectorV2(t *testing.T) {
 	}
 	defer j.Close()
 	rep, err := app.VerificarV2(j, id)
-	if err != nil || rep.Cycles != 2 || rep.Proposals != 4 {
+	if err != nil || rep.Cycles != 2 || rep.Proposals != 4 || rep.Actions != 1 || rep.Walks != 1 {
 		t.Fatalf("verify %+v %v", rep, err)
 	}
 	// The stored trajectory parses strictly and with an unknown field it does not.
