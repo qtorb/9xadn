@@ -49,7 +49,7 @@ func portable(cmd string, args []string, stdout, stderr io.Writer, e env) int {
 		if err != nil {
 			return failPortable(stderr, err)
 		}
-		fmt.Fprintf(stdout, "còpia 9X02 desada · diari %s\n", v)
+		fmt.Fprintf(stdout, "còpia 9X02 desada · registre %s\n", v)
 		return 0
 	}
 	raw, err := readSmall(*in, ninex.MaxFile)
@@ -61,7 +61,7 @@ func portable(cmd string, args []string, stdout, stderr io.Writer, e env) int {
 		return failPortable(stderr, err)
 	}
 	fmt.Fprintln(stdout, id)
-	fmt.Fprintf(stdout, "importat · diari %s · comprova'l amb: xen-run verify --xen %s\n", v, id)
+	fmt.Fprintf(stdout, "importat · registre %s · comprova'l amb: xen-run verify --xen %s\n", v, id)
 	return 0
 }
 

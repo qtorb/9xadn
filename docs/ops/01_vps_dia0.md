@@ -262,9 +262,9 @@ free -h
 
 ---
 
-## 6. Usuari `xen` i carpeta del diari (CTO4)
+## 6. Usuari `xen` i carpeta del registre (CTO4)
 
-Usuari de sistema **sense intèrpret ni contrasenya**; la carpeta és seva i ningú més la pot llegir (0700). La ubicació del diari és **configurable** en un sol lloc: `/etc/xen-run/xen-run.env`. `xen-run` ja accepta `--data <carpeta>`, i el servei de B5 l'ha de llegir d'aquí.
+Usuari de sistema **sense intèrpret ni contrasenya**; la carpeta és seva i ningú més la pot llegir (0700). La ubicació del registre és **configurable** en un sol lloc: `/etc/xen-run/xen-run.env`. `xen-run` ja accepta `--data <carpeta>`, i el servei de B5 l'ha de llegir d'aquí.
 
 ```bash
 sudo useradd --system --user-group --home-dir /var/lib/xen --no-create-home --shell /usr/sbin/nologin xen
@@ -274,15 +274,15 @@ echo 'XEN_DATA=/var/lib/xen' | sudo tee /etc/xen-run/xen-run.env
 sudo chmod 0644 /etc/xen-run/xen-run.env
 ```
 
-Per moure el diari a una altra carpeta més endavant: crea-la amb els mateixos permisos (`install -d -m 0700 -o xen -g xen`), canvia `XEN_DATA` en aquest fitxer i, a B5, posa la mateixa carpeta a `ReadWritePaths=` del servei.
+Per moure el registre a una altra carpeta més endavant: crea-la amb els mateixos permisos (`install -d -m 0700 -o xen -g xen`), canvia `XEN_DATA` en aquest fitxer i, a B5, posa la mateixa carpeta a `ReadWritePaths=` del servei.
 
 ---
 
 ## 7. Còpia diària al portàtil
 
-**Com funciona:** cada dia a les 06:00 UTC, el VPS empaqueta la carpeta del diari en un `.tar.gz` (`xen-export`). Un usuari `copia`, que **només pot fer una cosa** (enviar aquest paquet), el dona al portàtil quan el portàtil el demana. La clau `xen_copia` no obre cap intèrpret, ni túnels, ni res més. Windows no porta `rsync`; amb aquest sistema n'hi ha prou amb `ssh` i `tar`, que ja hi són.
+**Com funciona:** cada dia a les 06:00 UTC, el VPS empaqueta la carpeta del registre en un `.tar.gz` (`xen-export`). Un usuari `copia`, que **només pot fer una cosa** (enviar aquest paquet), el dona al portàtil quan el portàtil el demana. La clau `xen_copia` no obre cap intèrpret, ni túnels, ni res més. Windows no porta `rsync`; amb aquest sistema n'hi ha prou amb `ssh` i `tar`, que ja hi són.
 
-Fins a B6 el diari va **en clar**: no posis la carpeta de còpies dins de Dropbox ni Proton Drive, i tingues el disc xifrat (secció 9).
+Fins a B6 el registre va **en clar**: no posis la carpeta de còpies dins de Dropbox ni Proton Drive, i tingues el disc xifrat (secció 9).
 
 ### 7.1 Al VPS: usuari `copia`, paquet i temporitzador
 
@@ -475,7 +475,7 @@ Són les portes que se salten tot l'anterior (doc 21: F7, A7, A8).
    ```
 
    Si tot és correcte, activa el temporitzador: `sudo systemctl enable --now xen.timer`. **Aquí comença el dia 1 dels 7.** Si surt `font_fallida` per la xarxa, el primer que cal mirar és l'aïllament del servei. Fes sempre servir `sudo -u xen`, mai `xen-run` com a `root`.
-8. L'endemà, comprova que `copia.log` diu `OK`. El paquet porta el diari i també `reports/` (l'informe de cada dia, només amb QID i xifres).
+8. L'endemà, comprova que `copia.log` diu `OK`. El paquet porta el registre i també `reports/` (l'informe de cada dia, només amb QID i xifres).
 
 Per respondre a una troballa: `sudo -u xen xen-run feedback --data /var/lib/xen --xen <identificador> --troballa <núm.> --resposta segueix|guarda|per_aqui_no|ja_ho_sabia`.
 
@@ -496,7 +496,7 @@ Per respondre a una troballa: `sudo -u xen xen-run feedback --data /var/lib/xen 
 
 Durant els 14 dies de la validació, cap sortida ha de dir el mode del dia (`agenda` o `llista`), ni el nombre de peticions, que el podria delatar. El sorteig es fa abans del dia 1. Al repo només s'hi publica la seva **empremta** (SHA-256). El fitxer es queda al VPS fins al **13/1**, i aquell dia es publica perquè qualsevol pugui comprovar que és el mateix.
 
-> El diari del VPS **porta el mode de cada cicle** (el necessita `verify`). Per això, durant els 14 dies, la còpia diària al portàtil és la `.9x` xifrada, no el `.tar.gz` en clar (12.3). No obris el diari ni `sorteig.json` al VPS. La còpia automatitzada d'OVHcloud també els porta en clar: no en restauris cap fins al 13/1, tret que sigui una emergència.
+> El registre del VPS **porta el mode de cada cicle** (el necessita `verify`). Per això, durant els 14 dies, la còpia diària al portàtil és la `.9x` xifrada, no el `.tar.gz` en clar (12.3). No obris el registre ni `sorteig.json` al VPS. La còpia automatitzada d'OVHcloud també els porta en clar: no en restauris cap fins al 13/1, tret que sigui una emergència.
 
 Les ordres d'aquesta secció es fan al VPS, com a `albert`, i suposen que `/etc/xen-run/xen-run.env` porta `XEN_DATA` i `XEN_ID` (secció 10).
 
@@ -535,7 +535,7 @@ Sense `--empremta`, `xen-run` fa servir l'empremta que hi ha al costat (`sorteig
 
 Dins dels 14 dies, la sortida del servei només diu «cicle N: Y fallides, Z propostes», les accions i les propostes. `show` no diu mai el mode.
 
-Si durant els 14 dies vols comprovar el diari, fes servir sempre `verify` **amb** `--sorteig /var/lib/xen-sorteig/sorteig.json`. Així només diu cicles, propostes i accions. Sense `--sorteig`, `verify` diu també quants esdeveniments i nodes té el diari, i això pot delatar el mode.
+Si durant els 14 dies vols comprovar el registre, fes servir sempre `verify` **amb** `--sorteig /var/lib/xen-sorteig/sorteig.json`. Així només diu cicles, propostes i accions. Sense `--sorteig`, `verify` diu també quants esdeveniments i nodes té el registre, i això pot delatar el mode.
 
 ### 12.3 Còpia diària xifrada durant els 14 dies
 
@@ -634,7 +634,7 @@ Get-Content "$env:USERPROFILE\9xadn-copies\copia.log" -Tail 1
    ```
 
    Ha de dir `sorteig.json: OK`.
-3. Verifica tot el diari contra el sorteig publicat.
+3. Verifica tot el registre contra el sorteig publicat.
 
    ```bash
    . /etc/xen-run/xen-run.env
