@@ -1,0 +1,411 @@
+// App del Xen #1 (E19): Entrada, Avui i Agenda del lliurament 10 (MARCA36).
+//
+// Parla només amb el mateix origen: /api/entrada… i /api/estat de xen-id, i
+// /api/xen/… de xen-api. El «Sí» obre github.com amb l'issue preomplert; el
+// desa la persona. El Xen no escriu mai (CTO53). Tot el text que ve de la
+// vista entra amb textContent, mai com a HTML.
+"use strict";
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // el crea un element amb atributs i fills (text o elements).
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "on") for (const [ev, f] of Object.entries(v)) n.addEventListener(ev, f);
+      else n.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const c of kids.flat()) {
+      if (c === undefined || c === null || c === false) continue;
+      n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return n;
+  }
+
+  // Textos fixos del lliurament 10. La resta són propostes del Builder per
+  // a Marca (BUILDER245).
+  const T = {
+    perFer: (n) => (n === 1 ? "1 cosa per fer" : `${n} coses per fer`),
+    res: "Avui no hi ha res.",
+    perque: "Per què ho he mirat:",
+    si: "Sí, obre l’issue",
+    no: "No",
+    fallida: (x) => `No he pogut llegir ${x}. Ho torno a provar demà.`,
+    pausa: "El teu Xen està en pausa",
+    represa: "Torna’l a posar en marxa",
+    agenda: "Avui he mirat",
+    // Propostes del Builder (no són al lliurament 10):
+    unaFont: "una font",
+    codi: (c) => `Codi: ${c}`,
+    resNou: "Res nou",
+    enPausa: "En pausa",
+    pausaDes: (d) => `Des del ${d}. No mira res fins que el tornis a posar en marxa.`,
+    senseCicle: "Avui encara no ha mirat res.",
+    mirat: (n, l) => `He mirat ${n === 1 ? "1 projecte" : n + " projectes"}: ${l.commits} commits, ${l.issues} issues, ${l.execucions} execucions del CI.`,
+    projectes: (n, m) => (m === undefined ? `${n} ${n === 1 ? "projecte" : "projectes"}` : `${m} ${m === 1 ? "projecte mirat" : "projectes mirats"}`),
+    prova: "Prova:",
+    obre: (i, n) => (n === 1 ? "obre-la" : `obre la ${i + 1}`),
+    copia: "Copia l’encàrrec",
+    copiat: "Copiat.",
+    fet: "Ja està fet",
+    respostaSi: "Sí",
+    respostaNo: "No",
+    respostaFet: "Fet",
+    troballa: "Troballa",
+    resA: "Res",
+    noMirat: "No l’he mirat.",
+    amagada: (d) => `L’agenda es veurà a partir del ${d}.`,
+    senseAgenda: "Avui no hi ha agenda.",
+    errEntrada: "No has pogut entrar. Revisa el correu, la contrasenya i el codi.",
+    errEspera: (s) => `Massa intents. Torna-ho a provar d’aquí a ${Math.max(1, Math.ceil(s / 60))} minuts.`,
+    errXarxa: "No hi ha connexió amb el servidor. Torna-ho a provar.",
+    errOcupat: "El Xen està fent el cicle. Torna-ho a provar d’aquí a un moment.",
+    recupera: "Escriu el correu i torna a tocar l’enllaç.",
+    recuperaEnviat: "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.",
+  };
+
+  const DIES = ["Dg", "Dl", "Dt", "Dc", "Dj", "Dv", "Ds"];
+  // data «AAAA-MM-DD» (UTC) → «Dc 23/12».
+  function dia(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+    if (!m) return "";
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return `${DIES[d.getUTCDay()]} ${m[3]}/${m[2]}`;
+  }
+  const curt = (s) => dia(s).slice(3);
+
+  // Només enllaços a github.com, i només https.
+  function github(u) {
+    try {
+      const x = new URL(u);
+      return x.protocol === "https:" && x.hostname === "github.com" && x.username === "" && x.password === "" ? x.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function avis(text) {
+    const a = $("avis");
+    a.textContent = text;
+    a.hidden = false;
+    clearTimeout(avis.t);
+    avis.t = setTimeout(() => (a.hidden = true), 5000);
+  }
+
+  // api fa una petició JSON al mateix origen. Torna {status, body, retry}.
+  async function api(method, path, body) {
+    const init = { method, credentials: "same-origin", cache: "no-store", redirect: "error", headers: {} };
+    if (body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
+    }
+    for (let intent = 0; ; intent++) {
+      let r;
+      try {
+        r = await fetch(path, init);
+      } catch {
+        return { status: 0, body: {} };
+      }
+      let b = {};
+      try {
+        b = await r.json();
+      } catch {}
+      // El motor diu «ocupat» mentre el tick té el bloqueig: dos intents més.
+      if (r.status === 503 && intent < 2) {
+        const s = Math.min(10, Math.max(1, parseInt(r.headers.get("Retry-After") || "5", 10) || 5));
+        await new Promise((ok) => setTimeout(ok, s * 1000));
+        continue;
+      }
+      return { status: r.status, body: b, retry: r.headers.get("Retry-After") };
+    }
+  }
+
+  // ---- Entrada ----
+
+  const otp = () => Array.from($("otp").querySelectorAll("input"));
+
+  function posaCodi(from, text) {
+    const xs = (text.match(/\d/g) || []).slice(0, 6 - from);
+    const cs = otp();
+    xs.forEach((x, i) => (cs[from + i].value = x));
+    cs[Math.min(5, from + xs.length)].focus();
+  }
+
+  function preparaOtp() {
+    otp().forEach((c, i, cs) => {
+      c.addEventListener("input", () => {
+        const v = c.value.replace(/\D/g, "");
+        if (v.length > 1) {
+          c.value = "";
+          posaCodi(i, v);
+          return;
+        }
+        c.value = v;
+        if (v && i < 5) cs[i + 1].focus();
+      });
+      c.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !c.value && i > 0) cs[i - 1].focus();
+        if (e.key === "ArrowLeft" && i > 0) cs[i - 1].focus();
+        if (e.key === "ArrowRight" && i < 5) cs[i + 1].focus();
+      });
+      c.addEventListener("paste", (e) => {
+        e.preventDefault();
+        posaCodi(i, (e.clipboardData || window.clipboardData).getData("text"));
+      });
+    });
+  }
+
+  function errorEntrada(text) {
+    const e = $("e-error");
+    e.textContent = text;
+    e.hidden = false;
+  }
+
+  async function entra(ev) {
+    ev.preventDefault();
+    const correu = $("correu").value.trim();
+    const contrasenya = $("contrasenya").value;
+    const codi = otp().map((c) => c.value).join("");
+    const b = ev.submitter || $("f-entrada").querySelector("[type=submit]");
+    $("e-error").hidden = true;
+    if (!correu || !contrasenya || !/^\d{6}$/.test(codi)) {
+      errorEntrada(T.errEntrada);
+      return;
+    }
+    b.disabled = true;
+    try {
+      let r = await api("POST", "/api/entrada", { correu, contrasenya });
+      if (r.status === 200 && typeof r.body.repte === "string") {
+        r = await api("POST", "/api/entrada/segon", { repte: r.body.repte, codi });
+      }
+      if (r.status === 200) {
+        // Res de la contrasenya ni del codi es queda a la pàgina.
+        $("f-entrada").reset();
+        await inici();
+        return;
+      }
+      if (r.status === 0) errorEntrada(T.errXarxa);
+      else if (r.body.error === "espera") errorEntrada(T.errEspera(r.body.segons || 60));
+      else errorEntrada(T.errEntrada); // sense dir quin camp ha fallat
+    } finally {
+      b.disabled = false;
+    }
+  }
+
+  async function recupera() {
+    const correu = $("correu").value.trim();
+    if (!correu) {
+      $("correu").focus();
+      avis(T.recupera);
+      return;
+    }
+    const r = await api("POST", "/api/recuperacio", { correu });
+    avis(r.status === 0 ? T.errXarxa : r.body.error === "espera" ? T.errEspera(r.body.segons || 60) : T.recuperaEnviat);
+  }
+
+  // ---- Avui ----
+
+  let vista = null;
+
+  function capcalera(v) {
+    const parts = [dia(v.data)];
+    if (v.projectes) parts.push(T.projectes(v.projectes, v.mirats));
+    return parts.join(" · ");
+  }
+
+  async function respon(f, resposta) {
+    const r = await api("POST", "/api/xen/resposta", { proposta: f.seq, resposta });
+    if (r.status !== 200 && r.status !== 409) avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+    await carrega();
+  }
+
+  async function marcaFet(f) {
+    const r = await api("POST", "/api/xen/fet", { proposta: f.seq });
+    if (r.status !== 200 && r.status !== 409) avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+    await carrega();
+  }
+
+  function troballa(f, primera) {
+    const url = f.accio && f.accio.url ? github(f.accio.url) : null;
+    const pendent = f.resposta === "pendent" && !f.fet && !f.issue;
+    const enllacos = (f.enllacos || []).map(github).filter(Boolean);
+    const prova = f.prova || enllacos.length
+      ? el("p", { class: "prova" }, el("span", {}, f.prova ? `${T.prova} ${f.prova}` : T.prova),
+          enllacos.map((u, i) => el("a", { href: u, target: "_blank", rel: "noopener noreferrer" }, T.obre(i, enllacos.length))))
+      : null;
+    let accions;
+    if (pendent && url) {
+      accions = el("div", { class: "yn" },
+        el("button", { type: "button", class: "b1", on: { click: () => {
+          // Primer s'obre GitHub (dins del clic, perquè el navegador ho permeti),
+          // després es desa el «Sí». L'issue el desa la persona.
+          window.open(url, "_blank", "noopener,noreferrer");
+          respon(f, "si");
+        } } }, T.si),
+        el("button", { type: "button", class: "b2", on: { click: () => respon(f, "no_ara") } }, T.no));
+    } else if (pendent) {
+      accions = el("div", { class: "yn" },
+        el("button", { type: "button", class: "b1", on: { click: async () => {
+          try {
+            await navigator.clipboard.writeText(f.accio ? f.accio.text : "");
+            avis(T.copiat);
+          } catch {}
+          respon(f, "si");
+        } } }, T.copia),
+        el("button", { type: "button", class: "b2", on: { click: () => respon(f, "no_ara") } }, T.no));
+    } else if (!url && f.resposta === "si" && !f.fet) {
+      accions = el("button", { type: "button", class: "b2", on: { click: () => marcaFet(f) } }, T.fet);
+    } else {
+      const fet = f.fet || f.issue;
+      accions = el("span", { class: "chip st" }, fet ? T.respostaFet : f.resposta === "si" ? T.respostaSi : T.respostaNo);
+    }
+    return el("article", { class: primera ? "fd hot" : "fd" },
+      el("p", { class: "src" }, [f.repo, f.tipus].filter(Boolean).join(" · ")),
+      el("h2", {}, f.titol),
+      f.perque ? el("p", { class: "why" }, el("b", {}, T.perque), " ", f.perque) : null,
+      prova,
+      accions);
+  }
+
+  function fallida(x) {
+    return el("div", { class: "warn", role: "status" },
+      el("b", {}, T.fallida(x.repo || T.unaFont)),
+      x.codi ? el("small", {}, T.codi(x.codi)) : null);
+  }
+
+  function pintaAvui(v) {
+    $("avui-dt").textContent = capcalera(v);
+    const cos = $("avui-cos");
+    cos.replaceChildren();
+    const ttl = $("avui-ttl");
+    if (v.estat === "pausa") {
+      ttl.textContent = "";
+      ttl.hidden = true;
+      const b = el("button", { type: "button", class: "b1", on: { click: async () => {
+        b.disabled = true;
+        const r = await api("POST", "/api/xen/represa", {});
+        if (r.status !== 200 && r.status !== 409) avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+        await carrega();
+      } } }, T.represa);
+      cos.append(
+        el("div", { class: "nil pausa" },
+          el("span", { class: "chip st" }, T.enPausa),
+          el("b", {}, T.pausa),
+          v.pausa && v.pausa.des_de ? el("p", { class: "note" }, T.pausaDes(curt(v.pausa.des_de))) : null),
+        b);
+      // Les troballes del dia, si n'hi ha, es continuen veient (BUILDER223).
+      (v.troballes || []).forEach((f) => cos.append(troballa(f, false)));
+      return;
+    }
+    ttl.hidden = false;
+    (v.fallides || []).forEach((x) => cos.append(fallida(x)));
+    if (v.estat === "troballes") {
+      ttl.textContent = T.perFer(v.per_fer || 0);
+      (v.troballes || []).slice(0, 3).forEach((f, i) => cos.append(troballa(f, i === 0)));
+    } else if (v.estat === "res") {
+      ttl.textContent = "";
+      ttl.hidden = true;
+      const l = v.llegit;
+      cos.append(el("div", { class: "nil" },
+        el("span", { class: "chip st" }, T.resNou),
+        el("b", {}, T.res),
+        l && v.mirats !== undefined ? el("p", { class: "note" }, T.mirat(v.mirats, l)) : null));
+    } else {
+      ttl.textContent = "";
+      ttl.hidden = true;
+      cos.append(el("div", { class: "nil" }, el("b", {}, T.senseCicle)));
+    }
+  }
+
+  // ---- Agenda ----
+
+  function pintaAgenda(v) {
+    $("agenda-dt").textContent = `${dia(v.data)} · Agenda`;
+    const cos = $("agenda-cos");
+    cos.replaceChildren();
+    if (!v.agenda) {
+      // A cegues (CTO62 bis, BUILDER220): l'Agenda no es veu fins després del sorteig.
+      const fins = v.amagada && v.amagada.fins ? T.amagada(curt(v.amagada.fins)) : T.senseAgenda;
+      cos.append(el("div", { class: "nil" }, el("p", { class: "note" }, fins)));
+      return;
+    }
+    const files = [];
+    (v.agenda.mirat || []).forEach((e) => {
+      files.push(el("div", { class: "row" },
+        el("span", { class: "t" }, String(e.seq)),
+        el("div", {}, el("b", {}, e.que), el("p", {}, e.perque)),
+        el("span", { class: e.resultat === "troballa" ? "chip tq" : "chip st" }, e.resultat === "troballa" ? T.troballa : T.resA)));
+    });
+    (v.agenda.no_mirat || []).forEach((s) => {
+      files.push(el("div", { class: "row" },
+        el("span", { class: "t" }, "—"),
+        el("div", {}, el("b", {}, s.repo), el("p", {}, `${T.noMirat} ${s.perque}`))));
+    });
+    if (!files.length) files.push(el("p", { class: "note" }, T.senseAgenda));
+    cos.append(...files);
+  }
+
+  // ---- Navegació ----
+
+  function pestanya(nom) {
+    const avui = nom === "avui";
+    $("avui").hidden = !avui;
+    $("agenda").hidden = avui;
+    $(avui ? "t-avui" : "t-agenda").setAttribute("aria-current", "page");
+    $(avui ? "t-agenda" : "t-avui").removeAttribute("aria-current");
+    $(nom).focus({ preventScroll: true });
+  }
+
+  function mostra(pantalla) {
+    $("entrada").hidden = pantalla !== "entrada";
+    $("app").hidden = pantalla !== "app";
+    if (pantalla === "entrada") $("correu").focus();
+  }
+
+  async function carrega() {
+    const r = await api("GET", "/api/xen/avui");
+    if (r.status === 401) {
+      mostra("entrada");
+      return;
+    }
+    if (r.status !== 200) {
+      avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+      return;
+    }
+    vista = r.body;
+    pintaAvui(vista);
+    pintaAgenda(vista);
+  }
+
+  async function inici() {
+    const r = await api("GET", "/api/estat");
+    if (r.status !== 200) {
+      mostra("entrada");
+      if (r.status === 0) errorEntrada(T.errXarxa);
+      return;
+    }
+    mostra("app");
+    await carrega();
+  }
+
+  async function surt() {
+    await api("POST", "/api/sortida", {});
+    vista = null;
+    $("avui-cos").replaceChildren();
+    $("agenda-cos").replaceChildren();
+    mostra("entrada");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    preparaOtp();
+    $("f-entrada").addEventListener("submit", entra);
+    $("b-recupera").addEventListener("click", recupera);
+    $("b-surt").addEventListener("click", surt);
+    $("t-avui").addEventListener("click", () => pestanya("avui"));
+    $("t-agenda").addEventListener("click", () => pestanya("agenda"));
+    inici();
+  });
+})();
