@@ -401,3 +401,22 @@ El detall és a [docs/builder/17_e14b_agenda.md](docs/builder/17_e14b_agenda.md)
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`, amb `TestArchitecture` (cap porta nova a la xarxa).
 - not_run · Cap lectura real d'`api.github.com` ni cap `tick` real: el primer, amb Albert i la guia.
 - not_run · Pausa i represa d'un Xen v2: no eren a l'encàrrec (doc 26 §3); vegeu el §8 del doc 17.
+
+## v0.1 · Pausa i represa d'un Xen v2 · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
+
+El detall és a [docs/builder/18_pausa_v2.md](docs/builder/18_pausa_v2.md) (BUILDER192–195, pendents d'Albert).
+
+- passed · App (`TestPausaV2`):
+  - Es refusen una `represa` sense pausa i una segona `pausa`.
+  - En pausa, un cicle dona `ErrPaused` sense llegir la font, i una `resposta` s'escriu.
+  - Després de la `represa`, el cicle 2 corre.
+  - `verify` passa, i `pausa` i `represa` són fora de cicle.
+- passed · CLI en un procés (`TestProjectesPausa`):
+  - `pause` i `resume` amb `--day` funcionen. Sense `--day` donen un error d'ús. Repetides, donen `paused` o `not_paused`.
+  - `cycle` en pausa dona `paused`.
+  - `tick` en pausa surt amb 0 sense crear cap font, i la tanca `--permet` continua donant `font_no_permesa`.
+  - Després de `resume`, el cicle corre i `verify` passa.
+  - `show` mostra la pausa i la represa.
+  - `anchor` i `feedback` donen `journal_v2`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Pausa en un `tick` real del servei: amb Albert i la guia.
