@@ -46,3 +46,47 @@ func TestAltaVerifica(t *testing.T) {
 		t.Fatalf("clau llegible per altres: %d %s", c, errs.String())
 	}
 }
+
+// TestCopiaAvisa runs copia (a whole copy of the base, never over a file)
+// and avisa (the mail of a failed unit; the name of the unit is checked).
+func TestCopiaAvisa(t *testing.T) {
+	dir := t.TempDir()
+	db, clau := filepath.Join(dir, "comptes.db"), filepath.Join(dir, "clau")
+	os.WriteFile(clau, []byte(strings.Repeat("0f", 32)+"\n"), 0o400)
+	var out, errs strings.Builder
+	if c := run([]string{"alta", "--db", db, "--clau", clau, "--correu", adreca}, strings.NewReader(pw+"\n"), &out, &errs); c != 0 {
+		t.Fatalf("alta: %d %s", c, errs.String())
+	}
+	cp := filepath.Join(dir, "copia.db")
+	if c := run([]string{"copia", "--db", db, "--out", cp}, nil, &out, &errs); c != 0 {
+		t.Fatalf("copia: %d %s", c, errs.String())
+	}
+	out.Reset()
+	if c := run([]string{"verifica", "--db", cp}, nil, &out, &errs); c != 0 || !strings.Contains(out.String(), "1 entrades") {
+		t.Fatalf("verifica de la còpia: %d %s %s", c, out.String(), errs.String())
+	}
+	if c := run([]string{"copia", "--db", db, "--out", cp}, nil, &out, &errs); c != 1 {
+		t.Fatalf("copia sobre un fitxer: %d", c)
+	}
+	mails := filepath.Join(dir, "correus")
+	os.Mkdir(mails, 0o700)
+	if c := run([]string{"avisa", "--servei", "xen-motor.service", "--alerta", adreca, "--correu-dir", mails}, nil, &out, &errs); c != 0 {
+		t.Fatalf("avisa: %d %s", c, errs.String())
+	}
+	raw, _ := os.ReadFile(filepath.Join(mails, "000001.json"))
+	if !strings.Contains(string(raw), `"avis_servei"`) || !strings.Contains(string(raw), "xen-motor.service") {
+		t.Fatalf("correu: %s", raw)
+	}
+	for _, bad := range [][]string{
+		{"avisa", "--servei", "xen motor", "--alerta", adreca, "--correu-dir", mails},
+		{"avisa", "--servei", "x\nBcc: a@b", "--alerta", adreca, "--correu-dir", mails},
+		{"avisa", "--servei", "xen-motor.service", "--correu-dir", mails},
+		{"avisa", "--servei", "xen-motor.service", "--alerta", adreca},
+		{"avisa", "--db", db, "--servei", "xen-motor.service", "--alerta", adreca, "--correu-dir", mails},
+		{"copia", "--db", db},
+	} {
+		if c := run(bad, nil, &out, &errs); c != 2 {
+			t.Errorf("%v: %d", bad, c)
+		}
+	}
+}

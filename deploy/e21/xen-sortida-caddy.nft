@@ -1,0 +1,7 @@
+# 9xADN · sortida de Caddy (E21b): només ACME i OCSP, als ports 80 i 443.
+# S'afegeix a la cadena de xen-sortida.nft quan Caddy ja està instal·lat
+# (l'usuari caddy ha d'existir perquè nft accepti el nom).
+chain sortida {
+	meta skuid "caddy" tcp dport { 80, 443 } accept
+	meta skuid "caddy" counter drop
+}

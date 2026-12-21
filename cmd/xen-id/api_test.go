@@ -13,6 +13,8 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -57,7 +59,7 @@ func nouBanc(t *testing.T) *banc {
 	}
 	q := uri[strings.Index(uri, "secret=")+7:]
 	sec, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(q[:strings.IndexByte(q, '&')])
-	a := &api{s: s, origen: origenProva, ara: func() time.Time { return time.Unix(r.t, 0) }, ips: map[string]*comptador{}, log: log.New(io.Discard, "", 0)}
+	a := &api{s: s, origen: origenProva, ara: func() time.Time { return time.Unix(r.t, 0) }, ips: map[string]*comptador{}, log: log.New(io.Discard, "", 0), proxy: true}
 	b := &banc{t: t, srv: httptest.NewServer(a.Handler()), r: r, correu: m, secret: sec}
 	t.Cleanup(b.srv.Close)
 	return b
@@ -252,22 +254,95 @@ func TestLimitIP(t *testing.T) {
 	}
 }
 
+// TestIPDe checks the key of the client (E21b): behind the socket the last
+// X-Forwarded-For entry, on loopback always the peer; IPv6 by its /64.
 func TestIPDe(t *testing.T) {
-	for _, c := range []struct{ remot, xff, want string }{
-		{"127.0.0.1:5000", "203.0.113.1", "203.0.113.1"},
-		{"127.0.0.1:5000", "10.0.0.1, 203.0.113.1", "203.0.113.1"},
-		{"127.0.0.1:5000", "no-ip", "127.0.0.1"},
-		{"198.51.100.1:5000", "203.0.113.1", "198.51.100.1"},
-		{"[::1]:5000", "2001:db8::1", "2001:db8::1"},
+	for _, c := range []struct {
+		proxy            bool
+		remot, xff, want string
+	}{
+		{true, "@", "203.0.113.1", "203.0.113.1"},
+		{true, "@", "10.0.0.1, 203.0.113.1", "203.0.113.1"},
+		{true, "@", "no-ip", "socket"},
+		{true, "@", "", "socket"},
+		{true, "@", "2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"},
+		{true, "@", "2001:db8:1:2:bbbb::9", "2001:db8:1:2::/64"},
+		{true, "@", "2001:db8:1:3::1", "2001:db8:1:3::/64"},
+		{true, "@", "::ffff:203.0.113.5", "203.0.113.5"},
+		// On loopback the header is never trusted: any local user can connect.
+		{false, "127.0.0.1:5000", "203.0.113.1", "127.0.0.1"},
+		{false, "198.51.100.1:5000", "203.0.113.1", "198.51.100.1"},
+		{false, "[::1]:5000", "2001:db8::1", "::/64"},
+		{false, "[2001:db8:9:9:1::1]:5000", "", "2001:db8:9:9::/64"},
 	} {
 		r := httptest.NewRequest("GET", "/", nil)
 		r.RemoteAddr = c.remot
 		if c.xff != "" {
 			r.Header.Set("X-Forwarded-For", c.xff)
 		}
-		if got := ipDe(r); got != c.want {
-			t.Errorf("%s %s: %s", c.remot, c.xff, got)
+		a := &api{proxy: c.proxy}
+		if got := a.ipDe(r); got != c.want {
+			t.Errorf("proxy=%v %s %q: %s, want %s", c.proxy, c.remot, c.xff, got, c.want)
 		}
+	}
+}
+
+// TestLimitIPv6 checks that one /64 shares the sign-in limit, whatever
+// address of it each request comes from (E21b).
+func TestLimitIPv6(t *testing.T) {
+	b := nouBanc(t)
+	cos := `{"correu":"ningu@example.org","contrasenya":"una altra frase llarga"}`
+	for i := range 30 {
+		ip := fmt.Sprintf("2001:db8:5:6:%x::1", i+1)
+		if r := b.fes("POST", "/api/entrada", cos, func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }); r.codi != 401 {
+			t.Fatalf("petició %d: %+v", i+1, r)
+		}
+	}
+	if r := b.fes("POST", "/api/entrada", cos, func(r *http.Request) { r.Header.Set("X-Forwarded-For", "2001:db8:5:6:ffff::1") }); r.codi != 429 {
+		t.Fatalf("31a del mateix /64: %+v", r)
+	}
+	if r := b.fes("POST", "/api/entrada", cos, func(r *http.Request) { r.Header.Set("X-Forwarded-For", "2001:db8:5:7::1") }); r.codi != 401 {
+		t.Fatalf("un altre /64: %+v", r)
+	}
+}
+
+// TestEscolta checks where xen-id can listen: a clean absolute socket path
+// (0660, trusted) or loopback (not trusted); never another address, and a
+// file that is not a socket is not removed.
+func TestEscolta(t *testing.T) {
+	for _, bad := range []string{"0.0.0.0:8081", "192.0.2.1:8081", "localhost:8081", "unix:rel/id.sock", "unix:/tmp/../tmp/x.sock", ":8081"} {
+		if l, _, err := escoltaA(bad); err == nil {
+			l.Close()
+			t.Errorf("%s: s'ha obert", bad)
+		}
+	}
+	l, proxy, err := escoltaA("127.0.0.1:0")
+	if err != nil || proxy {
+		t.Fatalf("loopback: %v %v", proxy, err)
+	}
+	l.Close()
+	dir, err := os.MkdirTemp("", "xi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "id.sock")
+	l, proxy, err = escoltaA("unix:" + path)
+	if err != nil || !proxy {
+		t.Fatalf("socket: %v %v", proxy, err)
+	}
+	fi, err := os.Stat(path)
+	if err != nil || fi.Mode().Perm() != 0o660 {
+		t.Fatalf("permisos: %v %v", fi.Mode(), err)
+	}
+	l.Close()
+	file := filepath.Join(dir, "fitxer")
+	os.WriteFile(file, []byte("x"), 0o600)
+	if _, _, err := escoltaA("unix:" + file); err == nil {
+		t.Fatal("un fitxer que no és un socket s'ha obert")
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Fatal("el fitxer s'ha esborrat")
 	}
 }
 

@@ -44,6 +44,7 @@ type motorAnswer struct {
 }
 
 type api struct {
+	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
 	origen string
 	id     sessions
 	m      motor
@@ -103,24 +104,6 @@ func escriu(w http.ResponseWriter, codi int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// ipDe is the client's address: the last X-Forwarded-For entry when the
-// request comes from Caddy on loopback, else the peer address (as xen-id).
-func ipDe(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
-			parts := strings.Split(xff[len(xff)-1], ",")
-			if c := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); c != nil {
-				return c.String()
-			}
-		}
-	}
-	return host
-}
-
 func (a *api) limit(ip string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -160,8 +143,8 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 		escriu(w, http.StatusMethodNotAllowed, map[string]string{"error": "metode"})
 		return
 	}
-	ip := ipDe(r)
-	if a.limit(ip) {
+	ip := a.client(r)
+	if a.limit(clauIP(ip)) {
 		w.Header().Set("Retry-After", "60")
 		escriu(w, http.StatusTooManyRequests, map[string]string{"error": "massa_peticions"})
 		return
@@ -186,7 +169,11 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 		escriu(w, http.StatusUnauthorized, map[string]string{"error": "sessio"})
 		return
 	}
-	ok, err := a.id.Valid(r.Context(), c.Value, ip)
+	fwd := ""
+	if ip != nil {
+		fwd = ip.String()
+	}
+	ok, err := a.id.Valid(r.Context(), c.Value, fwd)
 	if err != nil {
 		a.log.Printf("xen-id: %v", err)
 		escriu(w, http.StatusBadGateway, map[string]string{"error": "comptes"})
@@ -371,10 +358,15 @@ type idClient struct {
 	c    *http.Client
 }
 
-func newIDClient(base string) idClient {
+func newIDClient(addr string) idClient {
+	tr := &http.Transport{Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: time.Minute}
+	base := addr
+	if path, ok := strings.CutPrefix(addr, "unix:"); ok {
+		tr, base = unixTransport(path), "http://xen-id"
+	}
 	return idClient{base: base, c: &http.Client{
 		Timeout:       idTemps,
-		Transport:     &http.Transport{Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: time.Minute},
+		Transport:     tr,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
 }
@@ -385,8 +377,11 @@ func (c idClient) Valid(ctx context.Context, cookie, ip string) (bool, error) {
 		return false, err
 	}
 	req.AddCookie(&http.Cookie{Name: galeta, Value: cookie})
-	// xen-id counts its limits by the client's IP, as Caddy gives it.
-	req.Header.Set("X-Forwarded-For", ip)
+	// xen-id counts its limits by the client's IP, as Caddy gave it. With
+	// no address the header goes empty, and xen-id groups such requests.
+	if ip != "" {
+		req.Header.Set("X-Forwarded-For", ip)
+	}
 	resp, err := c.c.Do(req)
 	if err != nil {
 		return false, err

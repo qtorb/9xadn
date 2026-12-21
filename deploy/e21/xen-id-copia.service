@@ -1,0 +1,18 @@
+# 9xADN · còpia diària de la base de xen-id, xifrada amb age (E21b).
+[Unit]
+Description=9xADN: còpia diària dels comptes, xifrada amb age
+OnFailure=xen-avis@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xen-id-copia
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/xen-export /var/lib/xen-id
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes

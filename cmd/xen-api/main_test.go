@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -304,26 +305,146 @@ func TestSession(t *testing.T) {
 	}
 }
 
+// TestClientIPGoesToXenID checks which address goes on to xen-id (E21b):
+// behind the socket, the last X-Forwarded-For entry, whole (not its /64);
+// on loopback, always the peer, whatever the header says.
 func TestClientIPGoesToXenID(t *testing.T) {
 	r := newRig(t)
+	r.a.proxy = true
 	q := get("/api/xen/avui")
-	q.remote = "127.0.0.1:5000"
-	q.xff = "203.0.113.9, 198.51.100.7"
+	q.remote = "@"
+	for _, xff := range []string{"203.0.113.9, 198.51.100.7", "2001:db8:1:2:3::4", "no-ip"} {
+		q.xff = xff
+		if w := r.do(q); w.Code != 200 {
+			t.Fatalf("status %d", w.Code)
+		}
+	}
+	q.xff = ""
 	if w := r.do(q); w.Code != 200 {
 		t.Fatalf("status %d", w.Code)
 	}
-	q.remote = "192.0.2.4:5000" // not loopback: its own X-Forwarded-For is not trusted
+	r.a.proxy = false
+	q.remote = "127.0.0.1:5000" // loopback: its X-Forwarded-For is not trusted
 	q.xff = "198.51.100.8"
 	if w := r.do(q); w.Code != 200 {
 		t.Fatalf("status %d", w.Code)
 	}
 	r.id.mu.Lock()
 	defer r.id.mu.Unlock()
-	if want := []string{"198.51.100.7", "192.0.2.4"}; strings.Join(r.id.xff, " ") != strings.Join(want, " ") {
-		t.Fatalf("xen-id saw %v, want %v", r.id.xff, want)
+	if want := []string{"198.51.100.7", "2001:db8:1:2:3::4", "", "", "127.0.0.1"}; strings.Join(r.id.xff, "|") != strings.Join(want, "|") {
+		t.Fatalf("xen-id saw %q, want %q", r.id.xff, want)
 	}
-	if strings.Join(r.id.cookie, " ") != bona+" "+bona {
+	if len(r.id.cookie) != 5 {
 		t.Fatalf("xen-id saw cookies %v", r.id.cookie)
+	}
+}
+
+// TestRateLimitIPv6 checks that the requests of one /64 share the limit,
+// whatever address of it each one comes from (E21b, BUILDER249).
+func TestRateLimitIPv6(t *testing.T) {
+	r := newRig(t)
+	r.a.proxy = true
+	ara := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	r.a.ara = func() time.Time { return ara }
+	q := req{method: "GET", path: "/api/xen/avui", remote: "@", cookie: bona}
+	for i := 0; i < perMinut; i++ {
+		q.xff = fmt.Sprintf("2001:db8:7:8:%x::1", i+1)
+		if w := r.do(q); w.Code != 200 {
+			t.Fatalf("request %d: status %d", i, w.Code)
+		}
+	}
+	q.xff = "2001:db8:7:8:ffff:ffff:ffff:ffff"
+	if w := r.do(q); w.Code != 429 {
+		t.Fatalf("same /64 over the limit: status %d", w.Code)
+	}
+	q.xff = "2001:db8:7:9::1"
+	if w := r.do(q); w.Code != 200 {
+		t.Fatalf("another /64: status %d", w.Code)
+	}
+}
+
+// TestUnixSockets runs xen-api on a Unix socket, with xen-id behind
+// another one, as deployed (E21b): the request goes through both sockets
+// and the client's address reaches xen-id.
+func TestUnixSockets(t *testing.T) {
+	dir, err := os.MkdirTemp("", "xs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	id := &fakeID{}
+	idl, err := net.Listen("unix", filepath.Join(dir, "id.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := httptest.NewUnstartedServer(nil)
+	ids.Listener.Close()
+	ids.Listener = idl
+	ids.Config.Handler = id.server(t).Config.Handler
+	ids.Start()
+	t.Cleanup(ids.Close)
+	m := &fakeMotor{reply: `{"ok":true,"vista":{"versio":1,"estat":"res"}}`}
+	mpath := m.listen(t)
+	l, proxy, err := escoltaA("unix:" + filepath.Join(dir, "api.sock"))
+	if err != nil || !proxy {
+		t.Fatalf("escolta: %v %v", proxy, err)
+	}
+	fi, err := os.Stat(filepath.Join(dir, "api.sock"))
+	if err != nil || fi.Mode().Perm() != 0o660 {
+		t.Fatalf("socket mode: %v %v", fi.Mode(), err)
+	}
+	a := newAPI(testOrigen, newIDClient("unix:"+filepath.Join(dir, "id.sock")), motorClient{path: mpath}, log.New(io.Discard, "", 0))
+	a.proxy = proxy
+	srv := &http.Server{Handler: a.Handler()}
+	go srv.Serve(l)
+	t.Cleanup(func() { srv.Close() })
+	c := &http.Client{Transport: unixTransport(filepath.Join(dir, "api.sock"))}
+	hr, _ := http.NewRequest("GET", "http://app/api/xen/avui", nil)
+	hr.AddCookie(&http.Cookie{Name: galeta, Value: bona})
+	hr.Header.Set("X-Forwarded-For", "203.0.113.77")
+	resp, err := c.Do(hr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.Contains(string(body), `"estat":"res"`) {
+		t.Fatalf("status %d %s", resp.StatusCode, body)
+	}
+	id.mu.Lock()
+	defer id.mu.Unlock()
+	if strings.Join(id.xff, " ") != "203.0.113.77" {
+		t.Fatalf("xen-id saw %v", id.xff)
+	}
+}
+
+func TestEscolta(t *testing.T) {
+	for _, bad := range []string{"0.0.0.0:8080", "192.0.2.1:8080", "localhost:8080", "unix:rel/a.sock", "unix:/tmp/../tmp/a.sock"} {
+		if l, _, err := escoltaA(bad); err == nil {
+			l.Close()
+			t.Errorf("%s: opened", bad)
+		}
+	}
+	l, proxy, err := escoltaA("127.0.0.1:0")
+	if err != nil || proxy {
+		t.Fatalf("loopback: %v %v", proxy, err)
+	}
+	l.Close()
+	file := filepath.Join(t.TempDir(), "fitxer")
+	os.WriteFile(file, []byte("x"), 0o600)
+	if _, _, err := escoltaA("unix:" + file); err == nil {
+		t.Fatal("a file that is not a socket was opened")
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Fatal("the file was removed")
+	}
+	for addr, want := range map[string]bool{
+		"unix:/run/xen-id/id.sock": true, "http://127.0.0.1:8081": true, "unix:id.sock": false,
+		"http://192.0.2.1:8081": false, "https://127.0.0.1:8081": false, "http://127.0.0.1:8081/x": false,
+	} {
+		if _, ok := idAdreca(addr); ok != want {
+			t.Errorf("idAdreca(%s) = %v", addr, ok)
+		}
 	}
 }
 

@@ -1,0 +1,18 @@
+# 9xADN · carrega el tallafoc de sortida per usuari en arrencar (E21a).
+[Unit]
+Description=9xADN: tallafoc de sortida per usuari
+DefaultDependencies=no
+Before=network-pre.target xen.service xen-motor.service xen-id.service xen-api.service caddy.service
+Wants=network-pre.target
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/xen-run/xen-sortida.nft
+ExecStop=/usr/sbin/nft delete table inet xen_sortida
+ProtectHome=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=sysinit.target

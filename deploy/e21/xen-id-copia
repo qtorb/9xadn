@@ -1,0 +1,25 @@
+#!/bin/sh
+# 9xADN · còpia diària de la base de xen-id (E21b, doc 21 §4.6). xen-id copia
+# en fa una còpia en calent com a xenid, i surt de la seva carpeta xifrada
+# amb age cap a la clau pública d'Albert: el servidor la pot fer, però no la
+# pot llegir. La dona l'usuari copia, com la del Xen (runbook 01 §7).
+set -eu
+# e21.env no es llegeix com a shell: només el valor que cal.
+AGE_DESTINATARI=$(sed -n 's/^AGE_DESTINATARI=//p' /etc/xen-run/e21.env | tail -n 1)
+case "$AGE_DESTINATARI" in
+age1*) ;;
+*) echo "xen-id-copia: AGE_DESTINATARI ha de ser una clau pública age1..." >&2; exit 1 ;;
+esac
+OUT=/var/lib/xen-export
+TMP=/var/lib/xen-id/copia.db
+tmp=""
+trap 'rm -f "$TMP" "$tmp"' EXIT
+umask 077
+rm -f "$TMP"
+runuser -u xenid -- /usr/local/bin/xen-id copia --db /var/lib/xen-id/comptes.db --out "$TMP" >/dev/null
+tmp=$(mktemp "$OUT/.comptes.XXXXXX")
+runuser -u xenid -- cat "$TMP" | age -r "$AGE_DESTINATARI" >"$tmp"
+chgrp copia "$tmp"
+chmod 0640 "$tmp"
+mv -f "$tmp" "$OUT/comptes-latest.db.age"
+tmp=""

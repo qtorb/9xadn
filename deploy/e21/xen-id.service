@@ -1,0 +1,61 @@
+# 9xADN · xen-id: comptes del Xen #1 (E18, E21b). Escolta al socket
+# /run/xen-id/id.sock (0660, grup xenid-sock). Hi entren Caddy i xen-api amb
+# SupplementaryGroups; ningú més. Per això confia en el seu X-Forwarded-For
+# (BUILDER248). La clau del servidor i la contrasenya de l'SMTP són
+# credencials xifrades de systemd (%d). Sortida: només l'SMTP (tallafoc).
+[Unit]
+Description=9xADN: xen-id (comptes)
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/02_e21.md
+OnFailure=xen-avis@%n.service
+
+[Service]
+Type=simple
+User=xenid
+Group=xenid-sock
+EnvironmentFile=/etc/xen-run/e21.env
+LoadCredentialEncrypted=clau:/etc/credstore.encrypted/xen-id-clau
+LoadCredentialEncrypted=smtp:/etc/credstore.encrypted/xen-id-smtp
+ExecStart=/usr/local/bin/xen-id serveix --db /var/lib/xen-id/comptes.db --clau %d/clau --origen ${XEN_ORIGEN} --escolta unix:/run/xen-id/id.sock --smtp-host ${SMTP_HOST} --smtp-usuari ${SMTP_USUARI} --smtp-contrasenya %d/smtp --de ${SMTP_DE} --alerta ${XEN_ALERTA}
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+StateDirectory=xen-id
+StateDirectoryMode=0700
+RuntimeDirectory=xen-id
+RuntimeDirectoryMode=0750
+MemoryMax=768M
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateUsers=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=link-local multicast
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

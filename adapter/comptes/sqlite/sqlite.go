@@ -46,6 +46,23 @@ func Obre(path string) (*Comptes, error) {
 	return &Comptes{db: db}, nil
 }
 
+// Copia writes a consistent copy of the database to path, which must not
+// exist (VACUUM INTO), while the server keeps running. The file is created
+// empty and 0600 first, so the copy is never readable by others (E21b: the
+// daily copy, encrypted with age before it leaves the folder).
+func (s *Comptes) Copia(path string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	f.Close()
+	if _, err := s.db.Exec("VACUUM INTO ?", path); err != nil {
+		os.Remove(path)
+		return err
+	}
+	return os.Chmod(path, 0o600)
+}
+
 // Tanca closes the database.
 func (s *Comptes) Tanca() error { return s.db.Close() }
 
