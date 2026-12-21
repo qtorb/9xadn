@@ -1,0 +1,74 @@
+/* App del Xen #1 (E19). Tokens del lliurament 10 (MARCA36): turquesa per a
+   marca, troballa i focus, mai per a text; ambre per a la font fallida, mai
+   vermell; pedra per a la pausa. Mode fosc amb els mateixos rols. */
+:root{color-scheme:light dark;
+--tq:#00a39a;--ink:light-dark(#0b0b0b,#f1f2f3);--bg:light-dark(#ffffff,#0f1112);--soft:light-dark(#5d6168,#a5a9b0);
+--fog:light-dark(#eef0f2,#1b1e21);--fog2:light-dark(#dfe2e6,#2a2e33);--line:light-dark(#d9dce0,#2c3034);
+--aq:light-dark(#d3f1ee,#0e3330);--amb:#ffb21e;--ambi:light-dark(#8a5300,#ffcf73);--stone:#7d8088}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,main:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+.pantalla{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.cos{flex:1;padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.entrada{padding-top:30px;gap:14px}
+.creix{flex:1}
+.m{font-weight:700;letter-spacing:-.06em;line-height:.8;font-size:24px}.m i{font-style:normal;color:var(--tq)}
+.m-gran{font-size:44px}
+.ah{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+.ah-dreta{display:flex;align-items:center;gap:8px}
+.ah small{font-size:13px;color:var(--soft);font-weight:500}
+.dt{font-size:13px;color:var(--soft);font-weight:500}
+.ttl{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.08}
+.note{font-size:13px;color:var(--soft)}
+.llista{display:flex;flex-direction:column;gap:10px}
+/* troballa */
+.fd{border-radius:18px;background:var(--fog);padding:14px;display:flex;flex-direction:column;gap:8px}
+.fd.hot{background:var(--aq)}
+.fd .src{font-size:13px;font-weight:600;color:var(--soft)}
+.fd h2{font-size:17px;letter-spacing:-.015em;line-height:1.2}
+.why{font-size:14px}.why b{font-weight:600}
+.prova{font-size:13px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.prova a{color:var(--ink);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.yn{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.b1,.b2{min-height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;border:0;padding:0 16px;cursor:pointer}
+.b1{background:var(--ink);color:var(--bg)}
+.b2{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.enllac{background:none;border:0;padding:0 4px;min-height:44px;font-family:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.entrada .enllac{align-self:center}
+.chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--fog);white-space:nowrap;align-self:flex-start}
+.chip.tq{background:var(--tq);color:#0b0b0b}
+.chip.st{background:var(--fog2);color:var(--soft)}
+/* estats */
+.nil{border-radius:18px;background:var(--fog);padding:16px;display:flex;flex-direction:column;gap:6px}
+.nil b{font-size:18px;letter-spacing:-.02em}
+.nil.pausa{box-shadow:inset 4px 0 0 var(--stone)}
+.warn{border-radius:14px;padding:10px 12px;font-size:14px;background:color-mix(in srgb,var(--amb) 18%,var(--bg));box-shadow:inset 4px 0 0 var(--amb)}
+.warn b{display:block}
+.warn small{color:var(--ambi);font-weight:600}
+/* agenda */
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{font-size:13px;color:var(--soft);font-weight:600;width:38px;flex:none;padding-top:1px}
+.row>div{flex:1}
+.row b{display:block;font-size:15px}
+.row p{font-size:14px;color:var(--soft)}
+/* entrada */
+.fld{display:grid;gap:5px;font-size:14px;font-weight:600;border:0;margin:0;padding:0}
+.fld legend{padding:0;margin-bottom:5px}
+.inp{min-height:46px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);padding:0 12px;font-family:inherit;font-size:16px;font-weight:400;color:var(--ink);background:var(--bg);width:100%}
+.inp:focus{box-shadow:inset 0 0 0 2px var(--ink)}
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.otp .inp{height:48px;text-align:center;font-size:20px;font-weight:700;padding:0}
+/* pestanyes */
+.tabs{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding:6px 6px 12px;background:var(--bg)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;background:none;border:0;font-family:inherit;font-size:12px;font-weight:500;line-height:1.2;color:var(--soft);cursor:pointer}
+.tabs svg{width:20px;height:20px}
+.tabs [aria-current=page]{color:var(--ink);font-weight:700}
+.tabs [aria-current=page] svg{color:var(--tq)}
+.avis{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:min(480px,92vw);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -569,3 +569,32 @@ El detall és a [docs/builder/23_e15_motor.md](docs/builder/23_e15_motor.md) (BU
 - passed · `arch_test.go`: `cmd/xen-motor` no arriba a la xarxa per cap paquet i no importa `net/…`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · El motor desplegat al VPS amb el seu usuari i el grup del socket: és l'E21.
+
+## v0.1 · E19 · App del Xen (Entrada, Avui i Agenda del lliurament 10) · Chromium (Playwright) i Go 1.26.12 · vista i comptes sintètics
+
+El detall és a [docs/builder/25_e19_app.md](docs/builder/25_e19_app.md) (BUILDER240–247, per aprovar).
+
+- passed · `TestAppXen` (CI):
+  - els textos fixos del lliurament 10 hi són;
+  - `xen.js` no fa servir `innerHTML`, `eval`, emmagatzematge local ni `document.cookie`;
+  - no hi ha cap URL absoluta;
+  - els enllaços es limiten a github.com;
+  - les rutes `/api` són exactament les nou de `xen-id` i `xen-api`;
+  - no hi ha script, estil ni gestors en línia, i hi ha CSP estricta;
+  - hi són els tokens, el focus de 3 px, els 44 px, els 16 px, el mode fosc i el moviment reduït.
+  - Mutació comprovada: canviar una ruta fa fallar la prova.
+- passed · Prova en Chromium a mà, amb un servidor fals al mateix origen (30 de 31 punts; vegeu el `failed` de sota):
+  - Entrada: enganxar «12 34 56» omple les sis caselles; un error no diu quin camp ha fallat; en entrar, el formulari es buida.
+  - Avui:
+    - «2 coses per fer», la data «Dc 23/12 · 2 projectes mirats», la fallida en ambre i «Per què ho he mirat:»;
+    - només surt l'enllaç de github.com;
+    - el títol amb `<img onerror>` surt com a text.
+  - «Sí, obre l’issue» obre la URL de GitHub sense `opener` i desa `{"proposta":5,"resposta":"si"}`. «No» desa `no_ara`. Tots els POST porten JSON i l'origen.
+  - Agenda: «Avui he mirat», amb el que ha mirat i el que no.
+  - A cegues: sense xifres, la data sense «mirats», la fallida sense repo i l'Agenda amagada fins al 06/01.
+  - Pausa: «El teu Xen està en pausa» i «Torna’l a posar en marxa», que desa la represa.
+  - En mode fosc, el focus és de 3 px, cap objectiu fa menys de 44 px, els camps tenen 16 px o més, i «Surt» buida la vista.
+- failed · «Cap error a la consola»: Chromium anota els dos 401 de `/api/estat` abans d'entrar. És la resposta esperada quan no hi ha sessió, i l'app no hi escriu res. No s'ha ajustat res.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · L'app servida per Caddy al VPS amb `xen-id`, `xen-api` i `xen-motor`: és l'E21.
+- not_run · La revisió dels textos de la BUILDER245 per Marca, i una persona fent servir l'app.
