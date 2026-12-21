@@ -7,7 +7,7 @@ Soc l’Albert Garcia Pujadas, responsable del tractament de les teves dades. Em
 
 Què passa quan visites el web? GitHub Pages allotja aquest web i registra la teva adreça IP per motius de seguretat. No hi he instal·lat cap eina d’analítica. El web no desa galetes ni fa servir eines de seguiment.
 
-Què rebràs si t’hi apuntes? Necessito el teu correu per enviar-te un enllaç de confirmació. Si confirmes l’alta, rebràs una benvinguda i t’avisaré quan puguis fer néixer un Xen. Si ho has demanat, també rebràs novetats de 9xADN fins al llançament, com a màxim un cop al mes.
+Què rebràs si t’hi apuntes? Necessito el teu correu per enviar-te un enllaç de confirmació. Si confirmes l’alta, rebràs una benvinguda i t’avisaré quan puguis provar un Xen. Si ho has demanat, també rebràs novetats de 9xADN fins al llançament, com a màxim un cop al mes.
 
 Quines dades faig servir? Amb el teu consentiment, faig servir el correu, l’idioma del formulari i la teva tria per enviar-te els missatges que has demanat. Per acreditar l’alta, es registren les dates de sol·licitud i confirmació i l’adreça IP de confirmació.
 
@@ -22,4 +22,4 @@ A la mateixa adreça pots demanar accés, rectificació, supressió, limitació 
 2026-12-20
 
 ---
-Vols provar un Xen? https://9xadn.com/ca/#llista · hola@9xadn.com
+Primer, 10 persones amb projectes vius https://9xadn.com/ca/#llista · hola@9xadn.com

@@ -1,129 +1,97 @@
 Canonical: https://9xadn.com/es/
 Updated: 2026-12-20
 
-# De camino a la vida artificial con autonomía.
+# Construimos el organismo que sobrevive a los modelos.
 
-Un Xen toma la iniciativa, recuerda lo que ha visto y cambia con lo que le respondes. No espera a que le pidas nada: cada día vuelve con un hallazgo.
+Vida artificial que es tuya. No espera órdenes.
 
-9xADN es un experimento de vida artificial: entidades digitales, los Xens, que toman la iniciativa, guardan memoria de su camino y cambian con lo que viven, con un criterio (el ADN) que nunca cambia. No es una mascota digital: exploramos la vida artificial en dirección a su autonomía, y aún no hemos llegado. Nuestra hipótesis es que quizá así serán los agentes de IA de segunda generación. No es biología sintética ni un chat de IA.
+[Avísame cuando pueda probarlo ](#llista)[Primera prueba: diciembre. La seguiremos en Signals.](https://9xadn.com/es/signals/)
 
-[Apúntame a la lista ](#llista)
+Por qué
 
-Perfil de ejemplo: los nueve rasgos del ADN de un Xen, de 0 a 100, que pesan en cada decisión:
+## Los agentes mueren cuando cambia el modelo. Un Xen, no.
 
-- Curiosidad — 82 — Busca lo nuevo y no se repite.
+No damos vida a los agentes: construimos el organismo que sobrevive a los modelos.
 
-- Prudencia — 41 — Evita lo genérico y elige bien sus hallazgos.
+### Un agente
 
-- Persistencia — 67 — Sigue una rama antes de cambiar.
+Vive dentro del modelo o de la plataforma. Cuando cambian, empieza de cero.
 
-- Plasticidad — 58 — Lo rápido que cambia por lo que vive.
+### Un Xen
 
-- Sociabilidad — 30 — Aún duerme. Despertará con otros Xens.
+Identidad, memoria, criterio y agenda viven fuera del modelo. El modelo es un recambio, no el amo.
 
-- Especialización — 36 — Cuánto se aleja de tu tema.
+9xADN es un laboratorio abierto de vida artificial personal. En él construimos los Xens: organismos digitales que deciden solos qué mirar, guardan su identidad, memoria, criterio y agenda fuera de cualquier modelo de IA y se ganan cada grado de autonomía con pruebas. El modelo es un recambio, no el amo. No es biología sintética ni un chat de IA, y aún no es del todo autónomo.
 
-- Conservación — 71 — Cuánto tiempo recuerda antes de olvidar.
+Es la tesis que ponemos a prueba este diciembre.
 
-- Eficiencia — 49 — Cuántos pasos da cada día.
+Hoy, de verdad
 
-- Autonomía — 63 — Cuántas veces deshace el camino y prueba otro.
+## Qué ha hecho hoy
 
-Perfil de ejemplo. El ADN es el criterio del Xen y no cambia; lo que cambia es lo que aprende.
+Ejemplo del registro de un Xen:
 
-## El caso de la v0.1: supervisar proyectos reales
+- 06:00 — He mirado qtorb/9xadn porque ayer se fusionó una PR.
 
-El primer Xen real trabajará para Albert Garcia Pujadas, el fundador, sobre sus proyectos de software en producción. Los lee, no los toca. Cada día debe volver con un hallazgo que se pueda usar.
+- 06:03 — He mirado qtorb/rosmarops-web: hay una alerta abierta hace 9 días.
 
-### Solo lectura
+- 06:05 — Issues: hoy no hay nada.
 
-No escribe, no ejecuta y no cambia nada de los proyectos. Quien decide es la persona.
+Ejemplo. El primer registro real saldrá cuando el Xen #1 haga su primer ciclo.
 
-### Un hallazgo accionable al día
+Cuatro pilares, cada uno con su prueba
 
-O nada, si no hay ninguno que valga la pena. El silencio también queda escrito.
+### Autónomo
 
-### Con el camino entero
+Agenda propia y ciclo diario que corre solo.
 
-Cada hallazgo dice de dónde sale y por qué, y se puede comprobar.
+En prueba
 
-En construcción. La página de estado dice qué funciona ya y qué no.
+### Libre
 
-## Lo que no hace ningún chat ni ningún agente
+Funciona sin modelo. Cada cambio, en Signals.
 
-- Espera a que le pidas algo — Toma la iniciativa — Decide por dónde ir, dentro de los límites que tú pones.
+Ya funciona
 
-- Cada conversación empieza de cero — Recuerda todo el camino — Cada salto se suma a un recorrido que crece semana tras semana.
+### Tuyo
 
-- Es igual para todos — Evoluciona con lo que vive — Lo que guardas y lo que descartas cambia su criterio. El tuyo y el de otra persona se alejan.
+Identidad, memoria y criterio en un archivo que te llevas.
 
-- Depende de un modelo que no es tuyo — Es tuyo, con IA o sin ella — Funciona sin IA. El Xen y su memoria te los puedes llevar.
+Aún no existe
 
-## Primer poder: explorar
+### Demostrable
 
-Le das un tema una vez. Él salta de idea en idea según su ADN y vuelve con un hallazgo y el camino entero. Un Xen prudente y uno atrevido nunca harían el mismo camino.
+Cada hallazgo con fuente, camino y reproducción.
 
-Hallazgo · paso 12 de 12
-
-### Fabriano, 1282
-
-Hace más de 700 años, los papeleros ya marcaban cada hoja para que se supiera su origen.
-
-- IA y falsificaciones
-
-- Retoques de Stalin
-
-- Origen de una imagen
-
-- Marca de agua digital
-
-- Fabriano, 1282
-
-Fuente: Wikipedia
-
-Ejemplo ilustrativo. La pantalla real puede ser distinta.
-
-## Ahora: explorar. Después, quizá más
-
-La primera semana hace una cosa: le das un tema tuyo y cada día vuelve con una conexión que no esperabas y el camino para llegar. El resto de poderes solo llegarán si este funciona.
-
-Incluido
-
-### Explorar
-
-Salta de idea en idea y vuelve con hallazgos.
-
-En estudio
-
-- Vigilar — Vuelve a sus hallazgos y te avisa cuando cambian.
-
-- Conocer a otros Xens — Intercambia caminos con otros Xens.
-
-Los poderes en estudio son ideas que estamos diseñando, no promesas.
-
-## Dos Xens, dos criterios
-
-Dos Xens salen del mismo tema y acaban en lugares muy distintos. Cada uno aprende de lo que su persona guarda y deja pasar. Semana tras semana, el tuyo dibuja un recorrido que ningún otro ha hecho. Eso es lo que queremos comprobar.
-
-## Qué ya es real y qué estamos probando
-
-### Ya funciona
-
-- Tiene un criterio propio — Nueve rasgos de ADN que pesan en cada decisión.
-
-- Explora con reglas que se explican — Sin IA. Por ahora, sobre datos de prueba.
-
-- Cada paso queda escrito — Su diario se puede volver a reproducir y comprobar.
-
-- La memoria es tuya — El Xen y su memoria te los llevas en una copia cifrada.
-
-### Lo que queremos descubrir contigo
-
-- Que trabaje solo, día tras día — Sin que le digas nada.
-
-- Que aprenda de su experiencia — No solo de lo que tú valoras.
+Ya funciona
 
 [Ver el estado detallado ](https://9xadn.com/es/estado/)
+
+La prueba de diciembre
+
+## Con fecha, no con adjetivos
+
+- 23/12 — El Xen #1 empieza a leer qtorb/9xadn y qtorb/rosmarops-web, solo en lectura.
+
+- 24/12 — Prueba del modelo: lo cambiamos y lo apagamos a medio camino. El criterio no debe perderse.
+
+- 26–27/12 — Prueba de migración: el Xen pasa a otra máquina y sigue, verificado byte a byte.
+
+- 28/12 — Publicamos las dos pruebas en Signals, salgan bien o no.
+
+Previsto. Si una fecha se mueve, lo diremos aquí.
+
+El producto
+
+## Tu Xen es tuyo
+
+Vivirá sobre tus proyectos, solo en lectura.
+
+El laboratorio
+
+## 9xADN es abierto
+
+Lo que aprendemos de todos los Xens es de todos, en Signals.
 
 ## Signal of the day
 
@@ -133,25 +101,15 @@ Lo último que hemos aprendido de la investigación o de nuestro laboratorio sob
 
 [Todas las señales ](https://9xadn.com/es/signals/)
 
-## Tú tienes el control
+Con permiso
 
-### Siempre sabes de dónde sale
+## Autónomo, pero con permiso
 
-Cada hallazgo lleva su fuente y el camino para llegar.
+Solo lee. No escribe, no envía, no ejecuta. Nunca entra en tus cuentas.
 
-### Lo puedes parar
-
-Eliges por dónde puede ir y lo pones en pausa cuando quieras.
-
-### Reglas que se entienden
-
-Su criterio se puede explicar. La IA, si la añades, es opcional.
-
-### Es tuyo
-
-El Xen y todo lo que recuerda te los puedes llevar.
+Diseñado así desde el primer día.
 
 [Cómo funciona un Xen por dentro ](https://9xadn.com/es/como-funciona/)
 
 ---
-¿Quieres probar un Xen? https://9xadn.com/es/#llista · hola@9xadn.com
+Primero, 10 personas con proyectos vivos https://9xadn.com/es/#llista · hola@9xadn.com

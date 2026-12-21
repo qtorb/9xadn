@@ -3,39 +3,37 @@ Updated: 2026-12-20
 
 # What’s real today and what’s next
 
-We’d rather say it plainly. The core is built and tested on a test graph; the live Wikidata connection and the daily cycle on the server are today’s work.
+We’d rather say it plainly. The core is built and tested; Wikidata is the engine’s test bench. From 23 to 28 December, the first Xen reads real projects and goes through both proofs: model swap and migration.
 
 Updated on 2026-12-20
 
-## Done (6)
+## Done (5)
 
-- Exploration core — Quality gate, honest silence, source failure and replay, with tests
+- A core that decides — Quality gate, honest silence, source failure and replay, with tests
 
-- Persistent journal — It can stop and resume and the journal stays identical
+- Persistent log — It can stop and resume and the log stays identical
 
-- Graph lab — Engine vs chance over 30 seeds, on synthetic data
-
-- Local app — PWA with the core in WebAssembly and encrypted backup
+- Works without a model — No decision is made by an AI
 
 - Architecture rule — A test that stops the core from touching the world
 
-- Test server — EU VPS ready: key-only SSH, firewall and daily backup
+- Test server — EU VPS: key-only SSH, firewall and daily backup
 
 ## In progress (4)
 
-- Own experience — The Xen adjusts how it explores based on what it lives through, within the limits of its DNA
+- Reading real projects — From 23 Dec, read-only: qtorb/9xadn and qtorb/rosmarops-web
 
-- Live Wikidata and Wikipedia — Recording every observation
+- Model proof — 24 Dec: swap it and switch it off midway without losing judgement
 
-- Daily cycle on the server — Starts the 7-real-days counter
+- Portable file — Doesn’t exist yet. Migration proof on 26–27 Dec, verified byte for byte
 
-- .9x backup v2 — The same backup opens the same way on the server and in the browser
+- Both proofs, on Signals — 28 Dec, pass or fail
 
 ## Planned (3)
 
-- AI that drafts — Optional and swappable, never decides
+- 14-day validation — 30 Dec to 12 Jan, on Albert’s projects
 
-- Powers as packs — Watching a topic and meeting other Xens, under study
+- Optional model — Swappable; it only explains and ranks, never decides
 
 - Accounts with 2FA — Password and memory recovery from day one
 
@@ -45,31 +43,31 @@ Updated on 2026-12-20
 
 - It doesn’t run anything it reads. It only stores data.
 
-- It doesn’t use an AI to decide where to go.
+- It doesn’t write or change anything in your projects: it only reads.
+
+- It doesn’t use an AI to decide.
 
 ## What’s already real and what we’re testing
 
 ### Already works
 
-- Has its own judgement — Nine DNA traits that weigh on every decision.
+- Has its own judgement — Nine traits, fixed at the start, that weigh on every decision.
 
-- Explores with rules that explain themselves — No AI. For now, on test data.
+- Decides with rules that explain themselves — No AI. For now, on the test bench.
 
-- Every step is written down — Its journal can be replayed and checked.
-
-- The memory is yours — You can take your Xen and its memory with you in an encrypted copy.
+- Every step is written down — Its log can be replayed and checked.
 
 ### What we want to find out with you
 
 - That it works on its own, day after day — Without you telling it anything.
 
-- That it learns from its own experience — Not only from what you rate.
+- That it outlives the model — Swap it or switch it off without losing judgement.
 
-- That it oversees real projects — Read-only, with one actionable finding a day.
+- That you can take it with you — The portable file doesn’t exist yet.
 
-- That it relates to other Xens — Still an idea under study.
+- That it tells you what matters — About your projects, sourced and without noise.
 
 [How a Xen works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-Want to try a Xen? https://9xadn.com/en/status/#llista · hola@9xadn.com
+First, 10 people with live projects https://9xadn.com/en/status/#llista · hola@9xadn.com
