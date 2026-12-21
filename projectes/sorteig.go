@@ -7,6 +7,8 @@ package projectes
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -90,4 +92,38 @@ func CheckDraw(t Trajectory, d Draw) (int, error) {
 		}
 	}
 	return 0, nil
+}
+
+// The empremta of the draw (CTO62 bis): until it is revealed, only the
+// SHA-256 of the exact bytes of sorteig.json is public. The file of the
+// empremta is one line in the format of sha256sum, so that sha256sum -c
+// checks the revealed file: 64 lowercase hex, two spaces, the file name.
+
+// ErrDigest is a draw that does not match its empremta, or an empremta that
+// cannot be read.
+var ErrDigest = errors.New("the draw does not match its empremta")
+
+// EncodeDigest is the empremta file of raw, a draw saved as name (a base
+// name, without folders).
+func EncodeDigest(raw []byte, name string) []byte {
+	sum := sha256.Sum256(raw)
+	return []byte(hex.EncodeToString(sum[:]) + "  " + name + "\n")
+}
+
+// CheckDigest reports whether digest is a well-formed empremta of raw. The
+// name in it is not compared: the file can be moved or renamed.
+func CheckDigest(raw, digest []byte) error {
+	line, ok := bytes.CutSuffix(digest, []byte("\n"))
+	if !ok || len(line) < 64+3 || bytes.ContainsAny(line, "\n\r") || string(line[64:66]) != "  " {
+		return ErrDigest
+	}
+	want, err := hex.DecodeString(string(line[:64]))
+	if err != nil || string(line[:64]) != hex.EncodeToString(want) {
+		return ErrDigest
+	}
+	sum := sha256.Sum256(raw)
+	if !bytes.Equal(sum[:], want) {
+		return ErrDigest
+	}
+	return nil
 }

@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -61,9 +62,9 @@ func isProjectes(cmd string, args []string) bool {
 		name, _, _ := strings.Cut(strings.TrimLeft(a, "-"), "=")
 		switch {
 		case cmd == "crea" && name == "graph",
-			cmd == "cycle" && (name == "gravacio" || name == "mode" || name == "sorteig"),
-			cmd == "tick" && (name == "permet" || name == "mode" || name == "sorteig"),
-			cmd == "verify" && name == "sorteig":
+			cmd == "cycle" && (name == "gravacio" || name == "mode" || name == "sorteig" || name == "empremta"),
+			cmd == "tick" && (name == "permet" || name == "mode" || name == "sorteig" || name == "empremta"),
+			cmd == "verify" && (name == "sorteig" || name == "empremta"):
 			return true
 		}
 	}
@@ -71,15 +72,15 @@ func isProjectes(cmd string, args []string) bool {
 }
 
 const projectesUsage = "xen-run: usage (crea --graph projectes --font github:OWNER/REPO … | " +
-	"cycle --xen ID --day N --gravacio FILE --mode M|--sorteig FILE | tick --xen ID --permet github:OWNER/REPO … --mode M|--sorteig FILE | " +
-	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE)"
+	"cycle --xen ID --day N --gravacio FILE --mode M|--sorteig FILE [--empremta FILE] | tick --xen ID --permet github:OWNER/REPO … --mode M|--sorteig FILE [--empremta FILE] | " +
+	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE])"
 
 func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr io.Writer, e env) int {
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	dataDir := fl.String("data", defaultData(), "data folder")
 	var src, allow many
-	var graph, xenID, rec, mode, draw, answer, start, out string
+	var graph, xenID, rec, mode, draw, digest, answer, start, out string
 	var day, ref int
 	switch cmd {
 	case "crea":
@@ -104,12 +105,13 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		fl.StringVar(&out, "out", "", "file to write")
 	}
 	if cmd == "cycle" || cmd == "tick" || cmd == "verify" {
-		fl.StringVar(&draw, "sorteig", "", "validacio/sorteig.json")
+		fl.StringVar(&draw, "sorteig", "", "sorteig.json")
+		fl.StringVar(&digest, "empremta", "", "SHA-256 of the draw (default: the --sorteig file + .sha256)")
 	}
 	if cmd == "cycle" || cmd == "tick" {
 		fl.StringVar(&mode, "mode", "", "agenda or llista")
 	}
-	bad := fl.Parse(args) != nil || fl.NArg() != 0 || *dataDir == ""
+	bad := fl.Parse(args) != nil || fl.NArg() != 0 || *dataDir == "" || (digest != "" && draw == "")
 	switch cmd {
 	case "crea":
 		bad = bad || graph != projectes.GraphProjectes || len(src) == 0
@@ -153,9 +155,9 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		if err != nil {
 			return code(stderr, "recording_unreadable", "")
 		}
-		return runCycle(ctx, stdout, stderr, j, r, fixed.Clock(day), xenID, mode, draw)
+		return runCycle(ctx, stdout, stderr, j, r, fixed.Clock(day), xenID, mode, drawFiles{draw, digest})
 	case "tick":
-		return tickV2(ctx, stdout, stderr, j, xenID, allow, mode, draw, e)
+		return tickV2(ctx, stdout, stderr, j, xenID, allow, mode, drawFiles{draw, digest}, e)
 	case "resposta":
 		if err := app.RespondreV2(j, e.clock(), xenID, ref, answer); err != nil {
 			return failV2(stderr, err)
@@ -169,34 +171,46 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	case "sorteig":
 		return makeDraw(stdout, stderr, j, xenID, projectes.Day(start+"T00:00:00Z"), out)
 	case "verify":
-		return verifyV2(stdout, stderr, j, xenID, draw)
+		return verifyV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
 	}
 	return 0
 }
 
+// drawFiles are the draw of the validation and its empremta. With no
+// --empremta, the empremta is the draw's file name + ".sha256" (BUILDER196).
+type drawFiles struct{ draw, digest string }
+
+func (d drawFiles) digestFile() string {
+	if d.digest != "" {
+		return d.digest
+	}
+	return d.draw + ".sha256"
+}
+
 // modeFor is the mode of a cycle on day: the draw's within its 14 days
-// (an explicit --mode must agree), else --mode.
-func modeFor(drawFile, mode, xenID string, day int) (string, error) {
+// (an explicit --mode must agree), else --mode. blind is true within the
+// 14 days: then the output says neither the mode nor the requests (CTO62 bis).
+func modeFor(files drawFiles, mode, xenID string, day int) (m string, blind bool, err error) {
 	if mode != "" && mode != projectes.ModeAgenda && mode != projectes.ModeList {
-		return "", app.ErrBadMode
+		return "", false, app.ErrBadMode
 	}
-	if drawFile == "" {
-		return mode, nil
+	if files.draw == "" {
+		return mode, false, nil
 	}
-	d, err := readDraw(drawFile, xenID)
+	d, err := readDraw(files, xenID)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	m, ok := d.ModeOn(day)
 	switch {
 	case ok && mode != "" && mode != m:
-		return "", errModeAgainstDraw
+		return "", false, errModeAgainstDraw
 	case ok:
-		return m, nil
+		return m, true, nil
 	case mode == "":
-		return "", errOutsideDraw
+		return "", false, errOutsideDraw
 	}
-	return mode, nil
+	return mode, false, nil
 }
 
 var (
@@ -205,10 +219,16 @@ var (
 	errNotAllowed      = errors.New("a source of the Xen is not in --permet")
 )
 
-func readDraw(file, xenID string) (projectes.Draw, error) {
-	raw, err := readSmall(file, 4096)
+// readDraw reads the draw and checks it against its empremta first: a draw
+// changed after its empremta was published is refused, whatever it says.
+func readDraw(files drawFiles, xenID string) (projectes.Draw, error) {
+	raw, err := readSmall(files.draw, 4096)
 	if err != nil {
 		return projectes.Draw{}, projectes.ErrDraw
+	}
+	digest, err := readSmall(files.digestFile(), 512)
+	if err != nil || projectes.CheckDigest(raw, digest) != nil {
+		return projectes.Draw{}, projectes.ErrDigest
 	}
 	d, err := projectes.ParseDraw(raw)
 	if err != nil || d.XenID != xenID {
@@ -217,9 +237,9 @@ func readDraw(file, xenID string) (projectes.Draw, error) {
 	return d, nil
 }
 
-func runCycle(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, f font.Font, clock explore.Clock, xenID, mode, draw string) int {
+func runCycle(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, f font.Font, clock explore.Clock, xenID, mode string, draw drawFiles) int {
 	day := clock.Today()
-	m, err := modeFor(draw, mode, xenID, day)
+	m, blind, err := modeFor(draw, mode, xenID, day)
 	if err != nil {
 		return failV2(stderr, err)
 	}
@@ -227,14 +247,14 @@ func runCycle(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, f
 	if err != nil {
 		return failV2(stderr, err)
 	}
-	printCycle(stdout, res, day)
+	printCycle(stdout, res, day, blind)
 	return 0
 }
 
 // tickV2 runs today's cycle against GitHub, at most once a day, if every
 // source of the Xen is in the list the service allows (the second fence;
 // the first is the token, limited to the same repositories).
-func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xenID string, allow []string, mode, draw string, e env) int {
+func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xenID string, allow []string, mode string, draw drawFiles, e env) int {
 	t, _, _, err := j.LoadV2(xenID)
 	if err != nil {
 		return failV2(stderr, err)
@@ -249,6 +269,13 @@ func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xen
 			return failV2(stderr, errNotAllowed)
 		}
 		repos = append(repos, strings.TrimPrefix(s, "github:"))
+	}
+	// A draw that does not match its empremta stops tick before any request,
+	// even while paused: a changed draw must not wait for the represa.
+	if draw.draw != "" {
+		if _, err := readDraw(draw, xenID); err != nil {
+			return failV2(stderr, err)
+		}
 	}
 	// The fence is checked first, so a wrong service shows even while paused.
 	// A paused Xen reads nothing, and the daily timer does not fail for it.
@@ -304,12 +331,19 @@ func liveGitHub(repos []string) (font.Font, error) {
 }
 
 // printCycle says what a cycle did, without its mode or its steps (CTO62).
-func printCycle(w io.Writer, res app.ResultV2, day int) {
+// printCycle never says the mode. Within the 14 days of the draw (blind) it
+// does not say the requests either: a llista reads an almost fixed number of
+// pages and an agenda does not (CTO62 bis).
+func printCycle(w io.Writer, res app.ResultV2, day int, blind bool) {
 	if res.Skipped {
 		fmt.Fprintf(w, "cicle %d ja fet el dia %d: no s'ha escrit res\n", res.Cycle, day)
 		return
 	}
-	fmt.Fprintf(w, "cicle %d: %d peticions, %d fallides, %d propostes\n", res.Cycle, res.Requests, res.Failures, len(res.Proposals))
+	if blind {
+		fmt.Fprintf(w, "cicle %d: %d fallides, %d propostes\n", res.Cycle, res.Failures, len(res.Proposals))
+	} else {
+		fmt.Fprintf(w, "cicle %d: %d peticions, %d fallides, %d propostes\n", res.Cycle, res.Requests, res.Failures, len(res.Proposals))
+	}
 	for _, a := range res.Actions {
 		fmt.Fprintf(w, "  accio: la proposta #%d ja és l'issue %s\n", a.Ref, a.Node)
 	}
@@ -318,38 +352,72 @@ func printCycle(w io.Writer, res app.ResultV2, day int) {
 	}
 }
 
-// makeDraw writes the draw of the validation with a seed from crypto/rand.
-// It never overwrites a file: the draw is made once, before day 1.
+// makeDraw writes the draw of the validation with a seed from crypto/rand,
+// readable only by its owner, and its empremta beside it (CTO62 bis): out
+// stays on the machine of the Xen until the 13/1; out.sha256 goes to the
+// repo. It never overwrites a file: the draw is made once, before day 1.
 func makeDraw(stdout, stderr io.Writer, j *files.Journal, xenID string, start int, out string) int {
 	if _, _, _, err := j.LoadV2(xenID); err != nil {
 		return failV2(stderr, err)
+	}
+	sumFile := out + ".sha256"
+	if _, err := os.Lstat(sumFile); !errors.Is(err, os.ErrNotExist) {
+		return code(stderr, "exists", "the empremta file exists: the draw is made once")
 	}
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		return code(stderr, "refused", "")
 	}
-	d := projectes.NewDraw(xenID, start, binary.BigEndian.Uint64(b[:]))
-	f, err := os.OpenFile(out, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return code(stderr, "exists", "the draw file exists: it is made once")
-	}
-	if _, err := f.Write(projectes.EncodeDraw(d)); err != nil {
-		f.Close()
+	raw := projectes.EncodeDraw(projectes.NewDraw(xenID, start, binary.BigEndian.Uint64(b[:])))
+	if err := writeFile(out, raw, 0o600); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return code(stderr, "exists", "the draw file exists: it is made once")
+		}
 		return code(stderr, "refused", "")
 	}
-	if err := f.Close(); err != nil {
+	if err := writeFile(sumFile, projectes.EncodeDigest(raw, filepath.Base(out)), 0o644); err != nil {
+		_ = os.Remove(out) // nothing is public yet: the draw can be made again
 		return code(stderr, "refused", "")
 	}
 	fmt.Fprintf(stdout, "sorteig de %d dies des del %s desat (els modes no es mostren)\n", projectes.DrawDays, projectes.Date(start)[:10])
+	fmt.Fprintf(stdout, "empremta: %s (al repo, com a validacio/sorteig.sha256; el sorteig no, fins al 13/1)\n", sumFile)
 	return 0
 }
 
-func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID, draw string) int {
+// writeFile writes a new file with perm, never over an existing one. The
+// umask of the process can only narrow perm, so it is set again.
+func writeFile(name string, raw []byte, perm os.FileMode) (err error) {
+	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if e := f.Close(); e != nil && err == nil {
+			err = e
+		}
+		if err != nil {
+			_ = os.Remove(name)
+		}
+	}()
+	if err := f.Chmod(perm); err != nil {
+		return err
+	}
+	_, err = f.Write(raw)
+	return err
+}
+
+// verifyV2 replays the journal and, with a draw, checks each cycle against
+// it. Until the last day of the draw (by the clock), it does not say the
+// events or the nodes: an agenda cycle writes pas and torna, a llista one
+// does not, and the difference from one day to the next would say the mode
+// (CTO62 bis, BUILDER201).
+func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw drawFiles, today int) int {
 	rep, err := app.VerificarV2(j, xenID)
 	if err != nil {
 		return failV2(stderr, err)
 	}
-	if draw != "" {
+	blind := false
+	if draw.draw != "" {
 		d, err := readDraw(draw, xenID)
 		if err != nil {
 			return failV2(stderr, err)
@@ -361,6 +429,11 @@ func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID, draw string) in
 		if seq, _ := projectes.CheckDraw(t, d); seq != 0 {
 			return code(stderr, "verify_mismatch", fmt.Sprintf("seq %d: mode fora del sorteig", seq))
 		}
+		blind = today < d.Start+projectes.DrawDays
+	}
+	if blind {
+		fmt.Fprintf(stdout, "verificat sense cap font: %d cicles, %d propostes, %d accions\n", rep.Cycles, rep.Proposals, rep.Actions)
+		return 0
 	}
 	fmt.Fprintf(stdout, "verificat sense cap font: %d cicles, %d esdeveniments, %d nodes, %d propostes, %d accions\n",
 		rep.Cycles, rep.Events, rep.Nodes, rep.Proposals, rep.Actions)
@@ -424,6 +497,8 @@ func failV2(stderr io.Writer, err error) int {
 		return code(stderr, "bad_answer", "si | no_ara | soroll")
 	case errors.Is(err, app.ErrBadMode):
 		return code(stderr, "bad_mode", "agenda | llista")
+	case errors.Is(err, projectes.ErrDigest):
+		return code(stderr, "sorteig_no_coincideix", "the draw is not the one of its empremta")
 	case errors.Is(err, projectes.ErrDraw):
 		return code(stderr, "bad_draw", "")
 	case errors.Is(err, errModeAgainstDraw):

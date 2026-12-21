@@ -421,3 +421,26 @@ El detall és a [docs/builder/18_pausa_v2.md](docs/builder/18_pausa_v2.md) (BUIL
   - `anchor` i `feedback` donen `journal_v2`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Pausa en un `tick` real del servei: amb Albert i la guia.
+
+## v0.1 · E14c · sorteig amagat fins al 13/1 (CTO62 bis) · Linux x86_64, Go 1.26.12 · Xens sintètics
+
+El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_sorteig_amagat.md) (BUILDER196–201, pendents d'Albert; la 201 aprovada el 21/12).
+
+- passed · Empremta: el hash coincideix amb el del sorteig encara que el nom sigui un altre. Es refusen un altre sorteig, un byte de més, sense salt de línia final, en majúscules, amb un sol espai, sense nom, dues línies, CRLF i buida (`TestDigest`). També al fuzz de `projectes`, 30 s en local, sense pànics.
+- passed · `sorteig` (`TestDrawEmpremta`):
+  - `sorteig.json` amb 0600 i `sorteig.json.sha256` amb 0644, en el format de `sha256sum`.
+  - `sha256sum -c` passa.
+  - No es pot fer un segon sorteig, ni tan sols si s'ha perdut el fitxer del sorteig.
+- passed · (a) Un sorteig vàlid del mateix Xen amb l'altre mode el dia 1, comprovat amb l'empremta vella, dona `sorteig_no_coincideix`:
+  - a `cycle`, a `cycle` sense cap empremta al costat, a `tick` (abans de crear la font) i a `verify`;
+  - també amb una empremta mal formada.
+  
+  Amb el Xen en pausa, `tick` també refusa el sorteig canviat. `--empremta` sense `--sorteig` dona un error d'ús, i `verify` amb l'empremta copiada a `validacio/sorteig.sha256` passa (`TestDrawEmpremta`).
+- passed · (b) Dins dels 14 dies, en tots dos modes (un dia per `cycle` i l'altre per `tick`), cap sortida ni cap error diu «agenda», «llista», «peticions» o un nombre de peticions. `show` tampoc (`TestDrawBlind`).
+- passed · `verify --sorteig` (BUILDER201):
+  - Fins a l'últim dia del sorteig, segons el rellotge, diu «3 cicles» però no els esdeveniments ni els nodes.
+  - A partir de l'endemà de l'últim dia del sorteig, ho torna a dir tot (`TestDrawBlind`).
+- passed · (c) Fora dels 14 dies, amb `--mode`, el cicle torna a dir les peticions (`TestDrawBlind`). Les proves de l'E14b continuen passant (`TestProjectesDraw` ara escriu també l'empremta del sorteig «equivocat»).
+- passed · Guions del runbook §12.3 (`xen-export`, `xen-copia-envia`): `sh -n`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Runbook §12 en un VPS real: el sorteig, `tick` amb `--sorteig`, la còpia `.9x` amb `runuser` i la revelació. Es farà amb Albert abans del 30/12.

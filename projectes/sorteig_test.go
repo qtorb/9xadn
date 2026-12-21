@@ -70,3 +70,31 @@ func swapOf(m string) string {
 	}
 	return projectes.ModeAgenda
 }
+
+func TestDigest(t *testing.T) {
+	raw := projectes.EncodeDraw(projectes.NewDraw(xenTest, 20808, 1))
+	sum := projectes.EncodeDigest(raw, "sorteig.json")
+	if err := projectes.CheckDigest(raw, sum); err != nil {
+		t.Fatal(err)
+	}
+	// The name is not compared: the empremta can live as validacio/sorteig.sha256.
+	if err := projectes.CheckDigest(raw, projectes.EncodeDigest(raw, "altre.json")); err != nil {
+		t.Fatal(err)
+	}
+	other := projectes.EncodeDraw(projectes.NewDraw(xenTest, 20808, 2))
+	for name, c := range map[string]struct{ raw, sum []byte }{
+		"other draw":    {other, sum},
+		"one more byte": {append(slices.Clone(raw), ' '), sum},
+		"no newline":    {raw, bytes.TrimSuffix(sum, []byte("\n"))},
+		"uppercase":     {raw, bytes.ToUpper(sum)},
+		"one space":     {raw, bytes.Replace(sum, []byte("  "), []byte(" "), 1)},
+		"no name":       {raw, append(slices.Clone(sum[:64]), '\n')},
+		"two lines":     {raw, append(slices.Clone(sum), sum...)},
+		"crlf":          {raw, bytes.Replace(sum, []byte("\n"), []byte("\r\n"), 1)},
+		"empty":         {raw, nil},
+	} {
+		if projectes.CheckDigest(c.raw, c.sum) == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}

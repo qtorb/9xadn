@@ -73,7 +73,11 @@ func TestProjectesDraw(t *testing.T) {
 	for seed = 1; projectes.NewDraw(id, 20808, seed).Modes[0] == d.Modes[0]; seed++ {
 	}
 	wrong := filepath.Join(t.TempDir(), "sorteig.json")
-	if err := os.WriteFile(wrong, projectes.EncodeDraw(projectes.NewDraw(id, 20808, seed)), 0o644); err != nil {
+	wrongRaw := projectes.EncodeDraw(projectes.NewDraw(id, 20808, seed))
+	if err := os.WriteFile(wrong, wrongRaw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(wrong+".sha256", projectes.EncodeDigest(wrongRaw, "sorteig.json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if r := sh(t, e, "verify", "--data", data, "--xen", id, "--sorteig", wrong); r.code != 1 || !strings.Contains(r.errs, "verify_mismatch") {
