@@ -7,6 +7,9 @@
 Description=9xADN: xen-id (comptes)
 Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/02_e21.md
 OnFailure=xen-avis@%n.service
+# Sense el tallafoc de sortida no s'engega (falla tancat, revisió del CTO a la PR 114).
+Requires=xen-sortida.service
+After=xen-sortida.service
 
 [Service]
 Type=simple
@@ -24,6 +27,7 @@ StateDirectoryMode=0700
 RuntimeDirectory=xen-id
 RuntimeDirectoryMode=0750
 MemoryMax=768M
+InaccessiblePaths=-/var/lib/xen -/var/lib/xen-sorteig -/var/lib/xen-export -/etc/credstore.encrypted
 
 NoNewPrivileges=yes
 ProtectSystem=strict

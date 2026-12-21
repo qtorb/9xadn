@@ -4,6 +4,9 @@
 # Fa servir la mateixa credencial SMTP que xen-id i surt només a l'SMTP.
 [Unit]
 Description=9xADN: avís per correu, %i ha fallat
+# Wants i no Requires: si el que falla és el tallafoc, l'avís ha de sortir igualment.
+Wants=xen-sortida.service
+After=xen-sortida.service
 
 [Service]
 Type=oneshot
@@ -13,6 +16,7 @@ EnvironmentFile=/etc/xen-run/e21.env
 LoadCredentialEncrypted=smtp:/etc/credstore.encrypted/xen-id-smtp
 ExecStart=/usr/local/bin/xen-id avisa --servei %i --alerta ${XEN_ALERTA} --smtp-host ${SMTP_HOST} --smtp-usuari ${SMTP_USUARI} --smtp-contrasenya %d/smtp --de ${SMTP_DE}
 TimeoutStartSec=2min
+InaccessiblePaths=-/var/lib/xen -/var/lib/xen-id -/var/lib/xen-sorteig -/var/lib/xen-export
 
 NoNewPrivileges=yes
 ProtectSystem=strict

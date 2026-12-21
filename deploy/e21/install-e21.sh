@@ -4,9 +4,11 @@
 #   sudo sh deploy/e21/install-e21.sh a BINDIR SUMS   # E21a: motor, avisos, tallafoc
 #   sudo sh deploy/e21/install-e21.sh b BINDIR SUMS   # E21b: xen-id, xen-api, Caddy
 #
-# BINDIR té els binaris compilats per a linux/amd64; SUMS és el fitxer
-# SHA256SUMS que Albert ha comprovat amb el de la compilació. Cap binari
-# s'instal·la si el seu SHA-256 no hi coincideix.
+# BINDIR és la carpeta que es porta de l'ordinador (runbook 02 §1): els
+# binaris per a linux/amd64, aquest script i la resta de deploy/e21 a
+# BINDIR/deploy, i l'app a BINDIR/web-xen. SUMS és el seu SHA256SUMS, que
+# Albert ha comprovat amb el de l'ordinador. No s'instal·la res si un fitxer
+# no hi coincideix, o si a deploy/ o a web-xen/ n'hi ha un que no hi és.
 #
 # Es pot tornar a executar: no duplica usuaris, no sobreescriu mai
 # /etc/xen-run/e21.env ni el Caddyfile d'un altre domini sense deixar-ne
@@ -44,11 +46,25 @@ binari() {
 	echo "$1 $got"
 }
 
-# Tots els binaris de la fase es comproven abans d'instal·lar-ne cap.
+# Abans d'instal·lar res: aquest script és a BINDIR/deploy, i tots els fitxers
+# de deploy/ (unitats i scripts que corren com a root), els binaris de la fase
+# i, a la fase b, l'app tenen el SHA-256 de SUMS.
+[ "$here" = "$(cd "$bindir" && pwd)/deploy" ] || falla "aquest script ha de ser a BINDIR/deploy"
+for f in "$bindir"/deploy/* "$bindir"/deploy/.[!.]*; do
+	[ -e "$f" ] || continue
+	[ -f "$f" ] || falla "$f no és un fitxer"
+	comprova "deploy/${f##*/}"
+done
 if [ "$fase" = a ]; then
 	for b in xen-id xen-motor; do comprova "$b"; done
 else
 	for b in xen-id xen-api; do comprova "$b"; done
+	[ -f "$bindir/web-xen/index.html" ] || falla "falta l'app a $bindir/web-xen"
+	for f in "$bindir"/web-xen/* "$bindir"/web-xen/.[!.]*; do
+		[ -e "$f" ] || continue
+		[ -f "$f" ] || falla "$f no és un fitxer"
+		comprova "web-xen/${f##*/}"
+	done
 fi
 
 grup() {
@@ -122,6 +138,7 @@ if [ "$fase" = a ]; then
 	install -d -m 0755 -o root -g root /etc/xen-run/xen-sortida.d
 	install -m 0644 -o root -g root "$here/xen-sortida.nft" /etc/xen-run/xen-sortida.nft
 	unitat xen-sortida.service
+	ampliacio xen.service sortida.conf xen-sortida.conf
 	nft -c -f /etc/xen-run/xen-sortida.nft
 
 	install -d -m 0755 -o root -g root /etc/systemd/journald.conf.d
@@ -182,6 +199,9 @@ chmod 0644 /etc/caddy/Caddyfile.nou
 caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile.nou
 mv -f /etc/caddy/Caddyfile.nou /etc/caddy/Caddyfile
 install -d -m 0755 -o root -g root /srv/xen-web /srv/xen-web/app /srv/xen-web/.well-known
+for f in "$bindir"/web-xen/*; do
+	install -m 0644 -o root -g root "$f" "/srv/xen-web/app/${f##*/}"
+done
 caduca=$(date -u -d '+365 days' +%Y-%m-%dT00:00:00Z)
 sed -e "s/@HOST@/$XEN_HOST/g" -e "s/@CONTACTE@/$CONTACTE/g" -e "s/@CADUCA@/$caduca/g" \
 	"$here/security.txt.in" >/srv/xen-web/.well-known/security.txt

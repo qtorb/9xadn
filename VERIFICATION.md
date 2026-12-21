@@ -637,6 +637,7 @@ El detall és a [docs/builder/26_e21_desplegament.md](docs/builder/26_e21_desple
   - crea `e21.env` i s'atura;
   - refusa una configuració incompleta i una credencial que falta;
   - amb un SHA-256 que no coincideix, no instal·la cap binari;
+  - refusa un fitxer de `deploy/` canviat o que no és a `SHA256SUMS`, i instal·la l'app des de `web-xen/` amb les empremtes comprovades;
   - genera `security.txt` amb `Expires` d'aquí a 365 dies i el Caddyfile amb el domini.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Res de l'E21 s'ha executat al VPS. Hi falten: `systemd-analyze security`, els sockets amb els grups de veritat, el tallafoc amb el banc funcionant, l'avís per correu amb l'SMTP real, `runuser` dins de `xen-id-copia.service`, Caddy d'Ubuntu i el certificat ACME. És el runbook 02 (Dj 24/12 i Dt 29/12).
