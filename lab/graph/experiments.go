@@ -35,7 +35,7 @@ type Metrics struct {
 const DivMinK = 7
 
 // DiversityDef is written on every table that shows diversity (CTO22).
-const DiversityDef = "Diversitat (CTO22): per a cada àncora, els moviments de la setmana en l'ordre del diari (un pas enrere no compta); k = el menor dels dos totals, motor o atzar; grups de relació diferents en els primers k moviments de cadascun; mitjana sobre les àncores amb k ≥ 7. Guanyar és ser estrictament més gran."
+const DiversityDef = "Diversitat (CTO22): per a cada àncora, els moviments de la setmana en l'ordre del registre (un pas enrere no compta); k = el menor dels dos totals, motor o atzar; grups de relació diferents en els primers k moviments de cadascun; mitjana sobre les àncores amb k ≥ 7. Guanyar és ser estrictament més gran."
 
 // sameSteps is the diversity of engine and random on one anchor with the same
 // number of moves k (CTO22). ok is false when k < DivMinK.

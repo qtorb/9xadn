@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 10 · UI v0.1
 
-20/12/2026 · Claude (marca, UX i UI) per a l’Albert · Estat: **pendent de revisió**. Dades d’exemple.
+20/12/2026 · Claude (marca, UX i UI) per a l’Albert · Estat: **aprovat per l’Albert el 21/12/2026** (MARCA36: Entrada, Avui i Agenda; «Sí» obre GitHub). Dades d’exemple.
 
 Fet a partir de l’OK de l’Albert (MARCA34 i MARCA35): «OK als wireframes O1–O8 i a la direcció de portada (lliurament 09, PR 75). Passa a UI. Ajust: la lectura de projectes arriba el 23/12 (PR 74, CTO50–54 aprovades), així que l’O2 ha de connectar els repos reals (començant per qtorb/9xadn i qtorb/rosmarops-web), no el banc de proves. Mantén l’avís honest del fitxer portable fins que la prova de migració passi (publicació a Signals el 28/12).»
 
