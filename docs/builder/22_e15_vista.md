@@ -39,7 +39,7 @@ L'acció preparada (`accio`):
 | # | Decisió | Per què |
 |---|---|---|
 | BUILDER219 | El títol de la troballa, el «per què», la prova i l'acció surten **només del detector i dels camps del registre** (ID, números i dies). El títol del node (text de la font, no fiable) no entra mai a la vista. L'única excepció és el camí del fitxer de l'`issue_fitxer_canviat`: surt dels `Paths` de l'issue, que ja han passat `ValidPath` | És la proposta del lliurament 10 («el títol de la troballa surt sempre del detector»). Així la vista no porta text de tercers a la pantalla ni a l'issue preparada |
-| BUILDER220 | **A cegues** (amb `--sorteig`, fins a l'últim dia del sorteig segons el rellotge, com la BUILDER201) la vista no diu el mode, ni les peticions, ni quants repos o nodes ha llegit, ni l'agenda, ni el repo de cada `font_fallida`. Diu les troballes, les respostes, el codi de cada fallida i la pausa. L'Agenda mostra `amagada.fins` | Un cicle `agenda` i un de `llista` llegeixen coses diferents: qualsevol d'aquestes dades delataria el mode (CTO62 bis). La prova és que dos cicles, un de cada mode i amb les mateixes propostes, donen la mateixa vista byte a byte. **Conseqüència:** durant els 14 dies l'Agenda no es veu. Cal que Albert i el CTO ho acceptin, o que triïn una altra manera (p. ex. mostrar-la a partir del 13/1 de tots els dies) |
+| BUILDER220 | **Aprovada per Albert el 21/12/2026** («Amaga l'Agenda»). **A cegues** (amb `--sorteig`, fins a l'últim dia del sorteig segons el rellotge, com la BUILDER201) la vista no diu el mode, ni les peticions, ni quants repos o nodes ha llegit, ni l'agenda, ni el repo de cada `font_fallida`. Diu les troballes, les respostes, el codi de cada fallida i la pausa. L'Agenda mostra `amagada.fins` | Un cicle `agenda` i un de `llista` llegeixen coses diferents: qualsevol d'aquestes dades delataria el mode (CTO62 bis). La prova és que dos cicles, un de cada mode i amb les mateixes propostes, donen la mateixa vista byte a byte. **Conseqüència:** durant els 14 dies l'Agenda no es veu; a partir de l'endemà de l'últim dia del sorteig, es veu la de tots els dies |
 | BUILDER221 | La vista dona la **data i no l'hora**. Les pantalles mostren «06:00» i l'hora de la fallida i de la pausa, però el registre v2 només guarda el dia | No es toca el format del registre v2. Si cal l'hora, ho ha de decidir el CTO: un camp nou al registre o una nota a part, fora del registre |
 | BUILDER222 | Sense `--sorteig`, la vista no és cega, com `show` i `verify` (BUILDER199). El servei de la validació sempre ha de portar `--sorteig` | Sense el sorteig, el programa no sap quins són els 14 dies |
 | BUILDER223 | `estat` és `pausa` si el Xen està en pausa al final del dia, encara que aquell dia hi hagi hagut un cicle; les troballes del cicle es continuen donant. `sense_cicle` vol dir que aquell dia no hi ha cicle | L'app decideix si mostra la pausa sola (com a la maqueta) o també les troballes |
@@ -49,7 +49,7 @@ L'acció preparada (`accio`):
 
 ## 4. Punts oberts
 
-- **Agenda durant els 14 dies** (BUILDER220): cal una decisió d'Albert i del CTO.
+- **Agenda durant els 14 dies** (BUILDER220): Albert ha decidit amagar-la (21/12).
 - **Hora** (BUILDER221): decisió del CTO.
 - **Servei amb socket local** de l'E15 i comptadors de la capa 3: en una PR a part.
 - **E19** (`xen-api` i pantalles) llegirà aquest contracte. Fins que l'E19 sigui a `main`, la vista es pot provar a l'ordinador amb la còpia diària (pla B del doc 25).

@@ -447,7 +447,7 @@ El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_so
 
 ## v0.1 · E15 · vista per a l'app · Linux x86_64, Go 1.26.12 · registres i Xens sintètics
 
-El detall és a [docs/builder/22_e15_vista.md](docs/builder/22_e15_vista.md) (BUILDER219–226, pendents d'Albert).
+El detall és a [docs/builder/22_e15_vista.md](docs/builder/22_e15_vista.md) (BUILDER219–226, pendents d'Albert; la 220 aprovada el 21/12).
 
 - passed · A cegues, un cicle `agenda` i un de `llista` amb les mateixes propostes donen la mateixa vista, byte a byte. Cap de les dues diu «agenda», «llista», «peticions», `mirats`, `llegit`, `mirat`, `mode` ni el repo de la fallida (`TestBlindSameForBothModes`). Fora del sorteig, les dues vistes són diferents i diuen el mode i les peticions. Comprovat amb mutació: si la vista no s'atura a cegues, o si diu el repo de la fallida, la prova falla.
 - passed · Troballes (`TestFindings`): títols, prova i enllaços dels detectors `ci_vermell`, `alerta_dependencia` i `issue_fitxer_canviat`. El títol del node (amb `<script>`) no surt enlloc. La URL de l'issue va a `github.com/…/issues/new` i, descodificada amb `net/url`, té el títol, el cos i, com a última línia, `xen-proposta: <marca>`. L'encàrrec no porta URL.
