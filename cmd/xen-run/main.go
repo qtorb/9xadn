@@ -19,11 +19,10 @@
 //	xen-run exporta --xen ID --out FILE   (passphrase on stdin; E17)
 //	xen-run importa --in FILE             (passphrase on stdin; E17)
 //	xen-run show    --xen ID [--experiencia]
-//
-//	xen-run crea  --graph projectes --font github:OWNER/REPO [--font …]   (E14a)
-//	xen-run cycle --xen ID --day N --gravacio FILE                         (E14a)
 //	xen-run experiencia restaura --xen ID --day N --cicle N
 //	xen-run experiencia activa   --xen ID --day N
+//
+// The commands of a Xen over projects (E14a, E14b) are in projectes.go.
 //
 // Every command takes --data DIR (default: a folder in the user's config
 // directory, outside the repository). Errors go to stderr as a short code and,
@@ -79,7 +78,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env env) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: crea | new | anchor | cycle | tick | feedback | pause | resume | verify | show | exporta | importa | experiencia restaura | experiencia activa")
+		fmt.Fprintln(stderr, "xen-run: usage: crea | new | anchor | cycle | tick | feedback | resposta | fet | sorteig | pause | resume | verify | show | exporta | importa | experiencia restaura | experiencia activa")
 		return 2
 	}
 	cmd := args[0]
@@ -145,13 +144,14 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	if v, err := j.VersionOf(*xenID); *xenID != "" && err == nil && v == 2 {
 		switch cmd {
 		case "tick":
-			return tickV2(ctx, stdout, stderr, j, *xenID, env)
+			fmt.Fprintln(stderr, projectesUsage)
+			return 2
 		case "verify":
-			return verifyV2(stdout, stderr, j, *xenID)
+			return verifyV2(stdout, stderr, j, *xenID, "")
 		case "show":
 			return showV2(stdout, stderr, j, *xenID)
 		}
-		return code(stderr, "journal_v2", "this Xen reads projects: crea --graph, cycle --gravacio, tick, verify, show, exporta")
+		return code(stderr, "journal_v2", "this Xen reads projects: cycle, tick, resposta, fet, sorteig, verify, show, exporta")
 	}
 
 	switch cmd {

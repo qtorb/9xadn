@@ -128,43 +128,78 @@ func splitFull(full string) (string, string) {
 	return o, r
 }
 
+type runJSON struct {
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	HeadBranch string `json:"head_branch"`
+	HeadSHA    string `json:"head_sha"`
+	Status     string `json:"status"`
+	Conclusion string `json:"conclusion"`
+	WorkflowID int64  `json:"workflow_id"`
+	CreatedAt  string `json:"created_at"`
+	UpdatedAt  string `json:"updated_at"`
+}
+
+func runNode(repoID, defaultBranch string, day int, x runJSON) Node {
+	n := Node{ID: repoID + "/run/" + strconv.FormatInt(x.ID, 10), Kind: NodeRun, Rev: Title(x.UpdatedAt), Day: day, Title: Title(x.Name),
+		Attrs: map[string]int{"default_branch": bit(defaultBranch != "" && x.HeadBranch == defaultBranch),
+			"created_day": dayOf(x.CreatedAt), "workflow": int(min(max(x.WorkflowID, 0), maxAttr))}}
+	if x.Status == "completed" {
+		switch x.Conclusion {
+		case "success":
+			n.Attrs["conclusion"] = 0
+		case "failure", "timed_out", "startup_failure":
+			n.Attrs["conclusion"] = 1
+		case "cancelled":
+			n.Attrs["conclusion"] = 2
+		default:
+			n.Attrs["conclusion"] = 3
+		}
+	}
+	return n
+}
+
 // Runs translates GET /repos/{o}/{r}/actions/runs.
 func Runs(repoID, defaultBranch string, day int, body []byte) ([]Node, error) {
 	var r struct {
-		Runs []struct {
-			ID         int64  `json:"id"`
-			Name       string `json:"name"`
-			HeadBranch string `json:"head_branch"`
-			Status     string `json:"status"`
-			Conclusion string `json:"conclusion"`
-			WorkflowID int64  `json:"workflow_id"`
-			CreatedAt  string `json:"created_at"`
-			UpdatedAt  string `json:"updated_at"`
-		} `json:"workflow_runs"`
+		Runs []runJSON `json:"workflow_runs"`
 	}
 	if err := decode(body, &r); err != nil {
 		return nil, err
 	}
 	var out []Node
 	for _, x := range r.Runs {
-		n := Node{ID: repoID + "/run/" + strconv.FormatInt(x.ID, 10), Kind: NodeRun, Rev: Title(x.UpdatedAt), Day: day, Title: Title(x.Name),
-			Attrs: map[string]int{"default_branch": bit(defaultBranch != "" && x.HeadBranch == defaultBranch),
-				"created_day": dayOf(x.CreatedAt), "workflow": int(min(max(x.WorkflowID, 0), maxAttr))}}
-		if x.Status == "completed" {
-			switch x.Conclusion {
-			case "success":
-				n.Attrs["conclusion"] = 0
-			case "failure", "timed_out", "startup_failure":
-				n.Attrs["conclusion"] = 1
-			case "cancelled":
-				n.Attrs["conclusion"] = 2
-			default:
-				n.Attrs["conclusion"] = 3
-			}
-		}
-		out = append(out, n)
+		out = append(out, runNode(repoID, defaultBranch, day, x))
 	}
 	return valid(out)
+}
+
+// RunCommit reads GET /repos/{o}/{r}/actions/runs/{n} for the agenda: the
+// SHA of the commit the run checked, if it is run id. Nothing else is kept.
+func RunCommit(runID string, body []byte) (string, error) {
+	var x runJSON
+	if err := decode(body, &x); err != nil || runID != RepoOf(runID)+"/run/"+strconv.FormatInt(x.ID, 10) || !shaRe.MatchString(x.HeadSHA) {
+		return "", ErrResponse
+	}
+	return x.HeadSHA, nil
+}
+
+// PullFiles translates GET /repos/{o}/{r}/pulls/{n}/files for the agenda:
+// the names of the files, never their patch.
+func PullFiles(body []byte) ([]string, error) {
+	var fs []struct {
+		Filename string `json:"filename"`
+	}
+	if err := decode(body, &fs); err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, f := range fs {
+		if ValidPath(f.Filename) {
+			out = append(out, f.Filename)
+		}
+	}
+	return sortedCap(out, maxPaths), nil
 }
 
 type commitJSON struct {
@@ -253,7 +288,7 @@ var (
 	// [A-Za-z0-9_.-] joined by "/", or a file name with an extension.
 	pathToken = regexp.MustCompile(`[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+|[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,10}`)
 	// markerLine is the fixed last line the app writes in a proposed issue (§1.4).
-	markerLine = regexp.MustCompile(`(?m)^xen-proposta: ([0-9a-f]{12})[ \t]*\r?$`)
+	markerLine = regexp.MustCompile(`^xen-proposta: ([0-9a-f]{12})$`)
 )
 
 const maxScan = 64 << 10 // bytes of an issue looked at for paths and the marker
@@ -295,12 +330,22 @@ func Issues(repoID string, day int, known []string, body []byte) ([]Node, error)
 			}
 		}
 		n.Paths = sortedCap(n.Paths, maxIssuePaths)
-		if m := markerLine.FindStringSubmatch(x.Body); m != nil {
-			n.Marker = m[1]
-		}
+		n.Marker = marker(x.Body)
 		out = append(out, n)
 	}
 	return valid(out)
+}
+
+// marker returns the xen-proposta marker of an issue body: only its last
+// non-empty line, exactly as the app writes it (BUILDER170). A marker quoted
+// anywhere else in the body does not count.
+func marker(body string) string {
+	body = strings.TrimRight(body, " \t\r\n")
+	line := body[strings.LastIndexByte(body, '\n')+1:]
+	if m := markerLine.FindStringSubmatch(strings.TrimRight(line, " \t\r")); m != nil {
+		return m[1]
+	}
+	return ""
 }
 
 // Alerts translates GET /repos/{o}/{r}/dependabot/alerts.

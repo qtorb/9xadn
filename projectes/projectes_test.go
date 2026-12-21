@@ -184,7 +184,7 @@ func vector(t testing.TB) (projectes.Trajectory, projectes.Store, []byte) {
 func TestValidate(t *testing.T) {
 	tr, store, raw := vector(t)
 	s, err := projectes.Validate(tr, store)
-	if err != nil || s.Cycle != 2 || len(s.Proposals) != 4 || len(s.Answers) != 1 {
+	if err != nil || s.Cycle != 2 || len(s.Proposals) != 4 || len(s.Answers) != 2 || len(s.Actions) != 1 {
 		t.Fatalf("state %+v %v", s, err)
 	}
 	if bad := bytes.Replace(raw, []byte(`"Graph":"projectes"`), []byte(`"Graph":"projectes","Host":"vps"`), 1); bytes.Equal(bad, raw) {
@@ -201,10 +201,49 @@ func TestValidate(t *testing.T) {
 		t.Fatalf("no %s", kind)
 		return 0
 	}
+	last := func(tr projectes.Trajectory, kind string) int {
+		for i := len(tr.Events) - 1; i >= 0; i-- {
+			if tr.Events[i].Kind == kind {
+				return i
+			}
+		}
+		t.Fatalf("no %s", kind)
+		return 0
+	}
+	step := func(tr *projectes.Trajectory) *projectes.Event { return &tr.Events[find(*tr, projectes.KindStep)] }
 	for name, change := range map[string]func(*projectes.Trajectory){
-		"agenda before E14b": func(tr *projectes.Trajectory) { tr.Events[0].Mode = projectes.ModeAgenda },
-		"marker":             func(tr *projectes.Trajectory) { tr.Events[find(*tr, projectes.KindProposal)].Marker = "000000000000" },
-		"model in a field":   func(tr *projectes.Trajectory) { tr.Events[find(*tr, projectes.KindProposal)].Fields["model"] = "x" },
+		"unknown mode":       func(tr *projectes.Trajectory) { tr.Events[0].Mode = "atzar" },
+		"walk in llista":     func(tr *projectes.Trajectory) { tr.Events[last(*tr, projectes.KindMode)].Mode = projectes.ModeList },
+		"step to itself":     func(tr *projectes.Trajectory) { step(tr).To = step(tr).From },
+		"step to no node":    func(tr *projectes.Trajectory) { step(tr).To = "gh:sintetic/alfa/issue/999" },
+		"step via unknown":   func(tr *projectes.Trajectory) { step(tr).Via = "segueix" },
+		"step without dir":   func(tr *projectes.Trajectory) { step(tr).Dir = 0 },
+		"step without score": func(tr *projectes.Trajectory) { step(tr).Score = nil },
+		"more ties than cands": func(tr *projectes.Trajectory) {
+			step(tr).Ties = step(tr).Cands + 1
+		},
+		"step with no request": func(tr *projectes.Trajectory) {
+			if e := step(tr); len(e.Req) > 0 {
+				e.Req[0] = 0
+			} else {
+				e.Req = []int{0}
+			}
+		},
+		"step reason": func(tr *projectes.Trajectory) { step(tr).Reason = "cansat" },
+		"accio in other repo": func(tr *projectes.Trajectory) {
+			tr.Events[find(*tr, projectes.KindAction)].Node = "gh:sintetic/beta/issue/60"
+		},
+		"accio of an encarrec in cycle": func(tr *projectes.Trajectory) {
+			tr.Events[find(*tr, projectes.KindAction)].Ref = tr.Events[find(*tr, projectes.KindAnswer)+1].Ref
+		},
+		"fet of an issue proposal": func(tr *projectes.Trajectory) {
+			i := find(*tr, projectes.KindAnswer)
+			tr.Events[i].Kind, tr.Events[i].Answer, tr.Events[i].By = projectes.KindAction, "", "person"
+			tr.Events[i+1].Ref = tr.Events[i].Ref
+			tr.Events[i+1].Answer = projectes.AnswerYes
+		},
+		"marker":           func(tr *projectes.Trajectory) { tr.Events[find(*tr, projectes.KindProposal)].Marker = "000000000000" },
+		"model in a field": func(tr *projectes.Trajectory) { tr.Events[find(*tr, projectes.KindProposal)].Fields["model"] = "x" },
 		"free text field": func(tr *projectes.Trajectory) {
 			tr.Events[find(*tr, projectes.KindProposal)].Fields["alert"] = "hola món"
 		},

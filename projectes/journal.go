@@ -169,12 +169,15 @@ func Validate(t Trajectory, store Store) (State, error) {
 		budget   int
 		stopped  bool // a lectura with pressupost was the last read
 		props    int
+		mode     string
+		seen     map[string]bool // IDs of the nodes the open cycle observed
 	)
 	closeCycle := func() error {
 		if open && !closing {
 			return invalid("cycle " + strconv.Itoa(s.Cycle) + " not closed")
 		}
-		open, closing, closedBy, used, budget, stopped, props = false, false, "", 0, 0, false, 0
+		open, closing, closedBy, used, budget, stopped, props, mode = false, false, "", 0, 0, false, 0, ""
+		seen = map[string]bool{}
 		return nil
 	}
 	nodes := func(e Event) error {
@@ -191,6 +194,9 @@ func Validate(t Trajectory, store Store) (State, error) {
 			n, ok := store[h]
 			if !ok || NodeHash(n) != h || ValidateNode(n) != nil || !slices.Contains(repos(s.Sources), RepoOf(n.ID)) {
 				return invalid("node " + h + " missing, damaged or outside the sources")
+			}
+			if seen != nil {
+				seen[n.ID] = true
 			}
 		}
 		return nil
@@ -218,32 +224,63 @@ func Validate(t Trajectory, store Store) (State, error) {
 			if s.Paused || e.Cycle != s.Cycle+1 || (s.Cycle > 0 && e.Day <= s.CycleDay) {
 				return State{}, invalid("cycle " + strconv.Itoa(e.Cycle))
 			}
-			if e.Mode != ModeList {
-				return State{}, invalid("mode " + e.Mode + " (agenda comes with E14b)")
+			if e.Mode != ModeList && e.Mode != ModeAgenda {
+				return State{}, invalid("mode " + e.Mode)
 			}
+			mode = e.Mode
 			if e.Budget < 1 || e.Budget > MaxBudget {
 				return State{}, invalid("budget")
 			}
 			open, budget = true, e.Budget
 			s.Cycle, s.CycleDay = e.Cycle, e.Day
-		case KindRead, KindFailure:
-			if !open || closing || stopped || len(e.Req) != 1 || e.Req[0] < 1 {
-				return State{}, invalid("lectura at seq " + strconv.Itoa(e.Seq))
+		case KindRead, KindFailure, KindStep, KindBack:
+			if !open || closing || stopped {
+				return State{}, invalid(e.Kind + " at seq " + strconv.Itoa(e.Seq))
 			}
-			used += e.Req[0]
+			// llista: one request per lectura or font_fallida. agenda: a
+			// font_fallida is one request; pas, torna and the last lectura carry
+			// the requests made to decide them, which may be none (CTO33).
+			walk := e.Kind == KindStep || e.Kind == KindBack || (mode == ModeAgenda && e.Kind == KindRead)
+			if (walk && mode != ModeAgenda) || (!walk && (len(e.Req) != 1 || e.Req[0] != 1)) || len(e.Req) > MaxBudget {
+				return State{}, invalid(e.Kind + " requests at seq " + strconv.Itoa(e.Seq))
+			}
+			for _, r := range e.Req {
+				if r < 1 {
+					return State{}, invalid("requests at seq " + strconv.Itoa(e.Seq))
+				}
+				used += r
+			}
 			if used > budget {
 				return State{}, invalid("over budget at seq " + strconv.Itoa(e.Seq))
 			}
 			if e.Reason != "" && e.Reason != ReasonBudget {
 				return State{}, invalid("reason of " + e.Kind)
 			}
-			stopped = e.Reason == ReasonBudget
-			if e.Kind == KindRead {
+			stopped = e.Reason == ReasonBudget || (mode == ModeAgenda && e.Kind == KindRead)
+			switch e.Kind {
+			case KindFailure:
+				if !slices.Contains(repos(s.Sources), RepoOf(e.Node)) || !errCodeRe.MatchString(e.Err) {
+					return State{}, invalid("font_fallida")
+				}
+			case KindStep, KindBack:
+				in := func(id string) bool { return KindOf(id) != "" && slices.Contains(repos(s.Sources), RepoOf(id)) }
+				_, rel := RulesV1().relation(e.Via)
+				if !in(e.From) || !in(e.To) || e.From == e.To ||
+					(e.Kind == KindStep && (!rel || (e.Dir != 1 && e.Dir != -1) || e.Score == nil || e.Cands < 1 || e.Ties < 1 || e.Ties > e.Cands)) {
+					return State{}, invalid(e.Kind + " at seq " + strconv.Itoa(e.Seq))
+				}
 				if err := nodes(e); err != nil {
 					return State{}, err
 				}
-			} else if !slices.Contains(repos(s.Sources), RepoOf(e.Node)) || !errCodeRe.MatchString(e.Err) {
-				return State{}, invalid("font_fallida")
+				// A walk goes between nodes the cycle observed: before, or
+				// in this step (without a store there is nothing to look in).
+				if store != nil && (!seen[e.From] || !seen[e.To]) {
+					return State{}, invalid(e.Kind + " to a node not observed at seq " + strconv.Itoa(e.Seq))
+				}
+			default:
+				if err := nodes(e); err != nil {
+					return State{}, err
+				}
 			}
 		case KindProposal:
 			if !open || closedBy == KindNothing || props >= MaxProposals {
@@ -279,10 +316,13 @@ func Validate(t Trajectory, store Store) (State, error) {
 		case KindAction:
 			a, ok := s.Answers[e.Ref]
 			_, done := s.Actions[e.Ref]
+			tpl := s.Proposals[e.Ref].Template
 			inCycle := e.Cycle != 0
+			// A cycle finds the marker of an issue proposal (§1.4); the person
+			// marks an encarrec done.
 			if !ok || a.Answer != AnswerYes || done ||
-				(inCycle && (e.By != "" || KindOf(e.Node) != NodeIssue || closing)) ||
-				(!inCycle && (e.By != "person" || e.Node != "")) {
+				(inCycle && (e.By != "" || KindOf(e.Node) != NodeIssue || RepoOf(e.Node) != RepoOf(s.Proposals[e.Ref].Node) || closing || tpl != TemplateIssue)) ||
+				(!inCycle && (e.By != "person" || e.Node != "" || tpl != TemplateTask)) {
 				return State{}, invalid("accio at seq " + strconv.Itoa(e.Seq))
 			}
 			s.Actions[e.Ref] = e
@@ -320,6 +360,8 @@ func exactFields(e Event) error {
 	use := map[string][]string{
 		KindMode:     {"Mode", "Budget"},
 		KindRead:     {"Obs", "Req", "Reason"},
+		KindStep:     {"From", "To", "Via", "Dir", "Score", "Cands", "Ties", "Obs", "Req", "Reason"},
+		KindBack:     {"From", "To", "Obs", "Req", "Reason"},
 		KindFailure:  {"Req", "Node", "Err", "Reason"},
 		KindProposal: {"Detector", "Node", "Template", "Fields", "Marker", "Obs"},
 		KindNothing:  {"Reason"},

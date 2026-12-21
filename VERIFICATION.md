@@ -354,3 +354,50 @@ El detall és a [docs/builder/13_e11_seguretat.md](docs/builder/13_e11_seguretat
 - not_run · Els workflows mateixos: corren per primer cop a la PR.
 - passed · `TestRevisio` (BUILDER162): en un `synchronize` l'etiqueta no compta; entrada separada per NUL amb un nom no ASCII i un amb salt de línia; un canvi de nom fora d'un camí sensible demana l'etiqueta pel nom antic; un camí entre cometes de git surt amb el codi 2 (revisió del CTO a la PR 80, punts 2–4).
 - not_run · `revisio-seguretat` amb `pull_request_target`, el `git fetch` de `refs/pull/N/head` amb el token per `GIT_CONFIG_*` i la treta de l'etiqueta en un `synchronize`: només es poden veure en una PR posterior, un cop el workflow sigui a `main`. Aquesta PR 80 no té el check: la revisa el CTO a mà.
+
+## v0.1 · E14b · mode agenda, resposta, accio, sorteig i segona tanca · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
+
+El detall és a [docs/builder/17_e14b_agenda.md](docs/builder/17_e14b_agenda.md) (BUILDER179–191, pendents d'Albert).
+
+- passed · Cicle `agenda` amb la font sintètica:
+  - El primer cicle té l'àncora a `beta`: 6 peticions, la `font_fallida` i `sense_troballa`.
+  - El segon gira a `alfa`: 7 passos, 10 peticions, el camí `run/30 → commit → fitxer → issue/3`, una `torna` i 3 propostes.
+  - `verify` refà el camí. Una puntuació canviada en un `pas` dona `verify_mismatch` (`TestCicleAgenda`).
+- passed · `ReplayAgenda` amb el vector:
+  - Refusa un camí truncat quan encara podia continuar. Accepta el mateix tall si porta `pressupost`.
+  - Refusa un `pas` amb un altre destí, un altre nombre d'empats o de candidats, o un altre tipus (`TestReplayAgenda`).
+- passed · Contracte del diari amb agenda. Es refusen:
+  - un mode desconegut;
+  - un `pas` dins d'un cicle `llista`;
+  - un `pas` cap a si mateix o cap a un node no observat;
+  - una aresta desconeguda, sense sentit o sense puntuació;
+  - més empats que candidats;
+  - una petició 0;
+  - una `Reason` desconeguda;
+  - una `accio` a un altre repo, una `accio` d'un `encarrec` dins d'un cicle i un `fet` d'una proposta `issue` (`TestValidate`).
+- passed · `resposta` i `fet`, tant a l'app com al CLI en un procés:
+  - Una resposta per proposta. Es refusen una resposta dolenta, una resposta a un esdeveniment que no és una proposta, un `fet` d'una proposta `issue`, d'un `soroll` o de res, i un segon `fet`.
+  - `verify` compta les accions i `show` les mostra (`TestRespostaAccioTraps`, `TestProjectesAnswer`).
+- passed · Issues trampa (§3 del doc 17). De 14 issues, només la #40 dona `accio`:
+  - Cap marca en una altra línia, en majúscules, citada, al títol, d'una altra proposta, d'un `soroll`, d'un `encarrec`, anterior a la proposta, d'una PR o d'un altre repo dona `accio`.
+  - Cap text d'instruccions, cap camí ni cap caràcter de control arriba al diari.
+  - L'endemà no hi ha una segona `accio`. Una `accio` moguda a una altra issue no verifica (`TestRespostaAccioTraps`).
+  - També en mode agenda (`TestAgendaAccio`).
+- passed · La marca només compta a la darrera línia (BUILDER190). **Correcció de l'E14a:** el seu codi acceptava la marca a qualsevol línia, tot i que la seva entrada en aquest fitxer deia «la darrera línia exacta».
+- passed · Sorteig:
+  - 7 dies `agenda` i 7 `llista`, deterministes per llavor.
+  - Lector estricte i canònic: un mode canviat, un camp desconegut, una altra llavor o un altre format es refusen.
+  - Fora dels 14 dies no hi ha mode. `CheckDraw` troba el primer cicle fora del sorteig (`TestDraw`).
+- passed · CLI amb sorteig:
+  - `sorteig` no sobreescriu i no diu els modes.
+  - `cycle --sorteig` pren el mode sortejat i no el mostra.
+  - Errors: `mode_against_draw`, `outside_draw` i `bad_draw` (amb una gravació en lloc del sorteig).
+  - `verify --sorteig` passa amb el sorteig bo i dona `verify_mismatch` amb un altre (`TestProjectesDraw`).
+- passed · Segona tanca: `tick` sense `--permet` o sense mode dona un error d'ús, i amb una font fora de `--permet` dona `font_no_permesa` abans de llegir res (`TestProjectesCommands`, `TestProjectesTick`).
+- passed · Vector `app/testdata/trajectory-v2/` refet:
+  - Dues gravacions `Synthetic: true`; un cicle `llista`, dues respostes, un cicle `agenda` de 5 passos i 1 `torna` que troba l'issue #60 amb la marca de la proposta acceptada (una `accio`).
+  - 30 esdeveniments i 31 nodes. Es refà byte a byte i `verify` el reprodueix sense font (`TestVectorV2`).
+- passed · Fuzz dels lectors de `projectes`, ara també amb `ParseDraw`, `PullFiles` i `RunCommit`: 60 s en local (428.452 execucions), sense pànics.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`, amb `TestArchitecture` (cap porta nova a la xarxa).
+- not_run · Cap lectura real d'`api.github.com` ni cap `tick` real: el primer, amb Albert i la guia.
+- not_run · Pausa i represa d'un Xen v2: no eren a l'encàrrec (doc 26 §3); vegeu el §8 del doc 17.
