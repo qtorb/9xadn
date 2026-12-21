@@ -18,6 +18,7 @@ import (
 	"github.com/qtorb/9xadn/adapter/wikidata"
 	"github.com/qtorb/9xadn/app"
 	"github.com/qtorb/9xadn/explore"
+	"github.com/qtorb/9xadn/font"
 )
 
 // env is what tick and feedback take from the world: the time and the graph.
@@ -26,13 +27,19 @@ type env struct {
 	now   func() time.Time
 	graph func(day int) explore.Graph
 	stdin io.Reader // the passphrase of exporta and importa
+	// github is the source of a Xen over projects (E14a).
+	github func(repos []string) (font.Font, error)
+	// anonymous reports that tick has no token and reads public repos only.
+	anonymous func() bool
 }
 
 func live() env {
 	return env{
-		now:   time.Now,
-		graph: func(day int) explore.Graph { return wikidata.New(wikidata.Options{Day: day}) },
-		stdin: os.Stdin,
+		now:       time.Now,
+		graph:     func(day int) explore.Graph { return wikidata.New(wikidata.Options{Day: day}) },
+		stdin:     os.Stdin,
+		github:    liveGitHub,
+		anonymous: func() bool { return os.Getenv("CREDENTIALS_DIRECTORY") == "" },
 	}
 }
 

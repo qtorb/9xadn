@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/qtorb/9xadn/explore"
+	"github.com/qtorb/9xadn/projectes"
 )
 
 // Names of the blocks of a Xen in a portable copy (doc 20 §3.2, CTO16):
@@ -49,11 +50,21 @@ func (j *Journal) Export(xenID string) (map[string][]byte, error) {
 		return nil, err
 	}
 	blocks := map[string][]byte{BlockTrajectory: raw}
-	t, err := parseCanonical(raw, xenID)
-	if err != nil {
-		return nil, err
+	var refs []string
+	if projectes.PeekVersion(raw) == projectes.VersionV2 {
+		t, _, err := projectes.Parse(raw, nil)
+		if err != nil || t.XenID != xenID {
+			return nil, ErrDamaged
+		}
+		refs = referencedV2(t)
+	} else {
+		t, err := parseCanonical(raw, xenID)
+		if err != nil {
+			return nil, err
+		}
+		refs = referenced(t)
 	}
-	for _, h := range referenced(t) {
+	for _, h := range refs {
 		b, err := j.read(path.Join(dir, obsDir, h+".json"), explore.MaxObservationBytes)
 		if err != nil {
 			return nil, errors.Join(ErrDamaged, errors.New("observation "+h), err)
@@ -143,19 +154,60 @@ func (j *Journal) Import(blocks map[string][]byte) (xenID, version string, err e
 	if err := j.syncDir("."); err != nil {
 		return "", "", err
 	}
-	v, err := explore.Version(t)
-	return t.XenID, v, err
+	return t.XenID, t.Version, nil
 }
 
-// check validates the blocks of one Xen and returns its trajectory.
-func check(blocks map[string][]byte) (explore.Trajectory, error) {
+// copied is what check found: the XenID and the version of the journal.
+type copied struct {
+	XenID, Version string
+}
+
+// check validates the blocks of one Xen, v1 or v2.
+func check(blocks map[string][]byte) (copied, error) {
 	raw, ok := blocks[BlockTrajectory]
 	if !ok {
-		return explore.Trajectory{}, ErrBlock
+		return copied{}, ErrBlock
 	}
 	if len(raw) > explore.MaxTrajectoryBytes {
-		return explore.Trajectory{}, ErrUnsafe
+		return copied{}, ErrUnsafe
 	}
+	if projectes.PeekVersion(raw) == projectes.VersionV2 {
+		return checkV2(blocks, raw)
+	}
+	t, err := checkV1(blocks, raw)
+	if err != nil {
+		return copied{}, err
+	}
+	v, err := explore.Version(t)
+	return copied{t.XenID, v}, err
+}
+
+// checkV2: a journal v2 travels with its nodes only (no life, no other block).
+func checkV2(blocks map[string][]byte, raw []byte) (copied, error) {
+	t, store, err := parseV2(raw, "", func(h string) ([]byte, error) {
+		b, ok := blocks[BlockObsPrefix+h]
+		if !ok {
+			return nil, ErrBlock
+		}
+		if len(b) > projectes.MaxNodeBytes {
+			return nil, ErrUnsafe
+		}
+		return b, nil
+	})
+	if err != nil {
+		if errors.Is(err, ErrBlock) {
+			return copied{}, ErrBlock
+		}
+		return copied{}, err
+	}
+	if len(blocks) != 1+len(store) {
+		return copied{}, ErrBlock // a life, an unreferenced node or any other block
+	}
+	v, err := projectes.Version(t)
+	return copied{t.XenID, v}, err
+}
+
+func checkV1(blocks map[string][]byte, raw []byte) (explore.Trajectory, error) {
 	t, err := parseCanonical(raw, "")
 	if err != nil {
 		return explore.Trajectory{}, err
