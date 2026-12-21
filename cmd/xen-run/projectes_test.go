@@ -72,8 +72,8 @@ func TestProjectesCommands(t *testing.T) {
 		}
 	}
 	// Commands of v1 refuse a journal v2 by name.
-	if r := sh(t, e, "pause", "--data", data, "--xen", id, "--day", "20809"); r.code != 1 || !strings.Contains(r.errs, "journal_v2") {
-		t.Errorf("pause: %+v", r)
+	if r := sh(t, e, "feedback", "--data", data, "--xen", id, "--troballa", "2", "--resposta", "segueix"); r.code != 1 || !strings.Contains(r.errs, "journal_v2") {
+		t.Errorf("feedback: %+v", r)
 	}
 	// tick reads the source of env: here it fails before any cycle.
 	if r := sh(t, e, "tick", "--data", data, "--xen", id, "--permet", "github:sintetic/alfa", "--mode", "llista"); r.code != 1 || !strings.Contains(r.errs, "font_no_permesa") {

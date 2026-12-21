@@ -91,6 +91,19 @@ func TestDrawEmpremta(t *testing.T) {
 			t.Errorf("%v: %+v", args[0], r)
 		}
 	}
+	// Even paused, tick refuses a changed draw: it must not wait for the represa.
+	if r := sh(t, e, "pause", "--data", data, "--xen", id, "--day", "20808"); r.code != 0 {
+		t.Fatalf("pause: %+v", r)
+	}
+	if r := sh(t, e, "tick", "--data", data, "--xen", id, "--permet", "github:sintetic/alfa", "--permet", "github:sintetic/beta", "--sorteig", changed, "--empremta", stale); r.code != 1 || !strings.Contains(r.errs, "sorteig_no_coincideix") {
+		t.Fatalf("paused tick with a changed draw: %+v", r)
+	}
+	if r := sh(t, e, "tick", "--data", data, "--xen", id, "--permet", "github:sintetic/alfa", "--permet", "github:sintetic/beta", "--sorteig", file); r.code != 0 || !strings.Contains(r.out, "pausa") {
+		t.Fatalf("paused tick: %+v", r)
+	}
+	if r := sh(t, e, "resume", "--data", data, "--xen", id, "--day", "20808"); r.code != 0 {
+		t.Fatalf("resume: %+v", r)
+	}
 	// A damaged empremta, and --empremta without --sorteig.
 	bad := filepath.Join(t.TempDir(), "x.sha256")
 	if err := os.WriteFile(bad, []byte(strings.ToUpper(string(sum))), 0o644); err != nil {

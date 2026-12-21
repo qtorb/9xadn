@@ -403,6 +403,25 @@ El detall és a [docs/builder/17_e14b_agenda.md](docs/builder/17_e14b_agenda.md)
 - not_run · Cap lectura real d'`api.github.com` ni cap `tick` real: el primer, amb Albert i la guia.
 - not_run · Pausa i represa d'un Xen v2: no eren a l'encàrrec (doc 26 §3); vegeu el §8 del doc 17.
 
+## v0.1 · Pausa i represa d'un Xen v2 · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
+
+El detall és a [docs/builder/18_pausa_v2.md](docs/builder/18_pausa_v2.md) (BUILDER192–195, pendents d'Albert).
+
+- passed · App (`TestPausaV2`):
+  - Es refusen una `represa` sense pausa i una segona `pausa`.
+  - En pausa, un cicle dona `ErrPaused` sense llegir la font, i una `resposta` s'escriu.
+  - Després de la `represa`, el cicle 2 corre.
+  - `verify` passa, i `pausa` i `represa` són fora de cicle.
+- passed · CLI en un procés (`TestProjectesPausa`):
+  - `pause` i `resume` amb `--day` funcionen. Sense `--day` donen un error d'ús. Repetides, donen `paused` o `not_paused`.
+  - `cycle` en pausa dona `paused`.
+  - `tick` en pausa surt amb 0 sense crear cap font, i la tanca `--permet` continua donant `font_no_permesa`.
+  - Després de `resume`, el cicle corre i `verify` passa.
+  - `show` mostra la pausa i la represa.
+  - `anchor` i `feedback` donen `journal_v2`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Pausa en un `tick` real del servei: amb Albert i la guia.
+
 ## v0.1 · E14c · sorteig amagat fins al 13/1 (CTO62 bis) · Linux x86_64, Go 1.26.12 · Xens sintètics
 
 El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_sorteig_amagat.md) (BUILDER196–200, pendents d'Albert).
@@ -416,7 +435,7 @@ El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_so
   - a `cycle`, a `cycle` sense cap empremta al costat, a `tick` (abans de crear la font) i a `verify`;
   - també amb una empremta mal formada.
   
-  `--empremta` sense `--sorteig` dona un error d'ús, i `verify` amb l'empremta copiada a `validacio/sorteig.sha256` passa (`TestDrawEmpremta`).
+  Amb el Xen en pausa, `tick` també refusa el sorteig canviat. `--empremta` sense `--sorteig` dona un error d'ús, i `verify` amb l'empremta copiada a `validacio/sorteig.sha256` passa (`TestDrawEmpremta`).
 - passed · (b) Dins dels 14 dies, en tots dos modes (un dia per `cycle` i l'altre per `tick`), cap sortida ni cap error diu «agenda», «llista», «peticions» o un nombre de peticions. `show` tampoc (`TestDrawBlind`).
 - passed · (c) Fora dels 14 dies, amb `--mode`, el cicle torna a dir les peticions. `verify --sorteig` passa amb els 3 cicles (`TestDrawBlind`). Les proves de l'E14b continuen passant (`TestProjectesDraw` ara escriu també l'empremta del sorteig «equivocat»).
 - passed · Guions del runbook §12.3 (`xen-export`, `xen-copia-envia`): `sh -n`.

@@ -10,7 +10,7 @@ Aquesta PR no toca el format del diari v2 ni els vectors. Totes les proves fan s
 |---|---|---|
 | Empremta | `projectes/sorteig.go` | `EncodeDigest` i `CheckDigest`: el SHA-256 dels bytes exactes de `sorteig.json`, en una línia en el format de `sha256sum` |
 | `sorteig` | `cmd/xen-run/projectes.go` | Escriu `sorteig.json` amb permisos 0600 i `sorteig.json.sha256` amb 0644. No sobreescriu mai cap dels dos. Diu on és l'empremta, però no diu els modes |
-| `cycle`, `tick`, `verify --sorteig` | `cmd/xen-run/projectes.go` | Abans de fer res, comproven el sorteig contra l'empremta. Si no coincideix, donen `sorteig_no_coincideix`. `tick` ho comprova abans de crear la font: no fa cap petició |
+| `cycle`, `tick`, `verify --sorteig` | `cmd/xen-run/projectes.go` | Abans de fer res, comproven el sorteig contra l'empremta. Si no coincideix, donen `sorteig_no_coincideix`. `tick` ho comprova abans de crear la font i abans de mirar si el Xen està en pausa: no fa cap petició, i un sorteig canviat no espera a la represa |
 | Sortida a cegues | `printCycle` | Dins dels 14 dies, «cicle N: Y fallides, Z propostes», les accions i les propostes: cap mode ni cap nombre de peticions. Fora dels 14 dies, com abans. `show` ja no deia ni el mode ni les peticions |
 | Runbook | `docs/ops/01_vps_dia0.md` §12 | El sorteig i l'empremta abans del dia 1; `tick` amb `--sorteig`; durant els 14 dies, còpia diària `.9x` xifrada en lloc del `.tar.gz` en clar; la revelació del 13/1 |
 

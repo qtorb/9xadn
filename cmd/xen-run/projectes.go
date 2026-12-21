@@ -270,11 +270,20 @@ func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xen
 		}
 		repos = append(repos, strings.TrimPrefix(s, "github:"))
 	}
-	// A draw that does not match its empremta stops tick before any request.
+	// A draw that does not match its empremta stops tick before any request,
+	// even while paused: a changed draw must not wait for the represa.
 	if draw.draw != "" {
 		if _, err := readDraw(draw, xenID); err != nil {
 			return failV2(stderr, err)
 		}
+	}
+	// The fence is checked first, so a wrong service shows even while paused.
+	// A paused Xen reads nothing, and the daily timer does not fail for it.
+	if paused, err := app.PausadaV2(j, xenID); err != nil {
+		return failV2(stderr, err)
+	} else if paused {
+		fmt.Fprintln(stdout, "Xen en pausa: cap lectura, cap cicle")
+		return 0
 	}
 	f, err := e.github(repos)
 	if err != nil {
@@ -286,6 +295,26 @@ func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xen
 		fmt.Fprintln(stderr, "xen-run: avís sense_token: lectura anònima, només repos públics (credencial "+tokenCredential+")")
 	}
 	return runCycle(ctx, stdout, stderr, j, f, e.clock(), xenID, mode, draw)
+}
+
+// markV2 writes a pausa or a represa of a Xen over projects, dated --day
+// (or the last day of the journal, if that is later).
+func markV2(stdout, stderr io.Writer, j *files.Journal, c explore.Clock, xenID, cmd string) int {
+	var err error
+	if cmd == "pause" {
+		err = app.PausarV2(j, c, xenID)
+	} else {
+		err = app.ReprendreV2(j, c, xenID)
+	}
+	if err != nil {
+		return failV2(stderr, err)
+	}
+	if cmd == "pause" {
+		fmt.Fprintln(stdout, "Xen en pausa: cap cicle fins a resume")
+	} else {
+		fmt.Fprintln(stdout, "Xen represa: el pròxim cicle torna a llegir")
+	}
+	return 0
 }
 
 // liveGitHub is the source of tick: api.github.com with the token of the

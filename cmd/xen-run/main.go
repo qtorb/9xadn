@@ -150,8 +150,10 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 			return verifyV2(stdout, stderr, j, *xenID, drawFiles{})
 		case "show":
 			return showV2(stdout, stderr, j, *xenID)
+		case "pause", "resume":
+			return markV2(stdout, stderr, j, clock, *xenID, cmd)
 		}
-		return code(stderr, "journal_v2", "this Xen reads projects: cycle, tick, resposta, fet, sorteig, verify, show, exporta")
+		return code(stderr, "journal_v2", "this Xen reads projects: cycle, tick, resposta, fet, sorteig, pause, resume, verify, show, exporta")
 	}
 
 	switch cmd {
