@@ -1,3 +1,6 @@
+//go:build !js
+
+// xen-id is a server; it is not built for the browser (BUILDER218).
 // Command xen-id is the account server of v0.1 (E18, docs 20 and 21,
 // CTO54): one account, password, mandatory TOTP, ten recovery codes,
 // reset with a second factor, the 7-day delayed recovery and a

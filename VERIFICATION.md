@@ -447,7 +447,7 @@ El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_so
 
 ## v0.1 · E18 · comptes (`identitat/` i `xen-id`) · Linux x86_64, Go 1.26.12 · compte i dades sintètics
 
-El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md) (BUILDER205–217, pendents d'Albert).
+El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md) (BUILDER205–218, pendents d'Albert).
 
 - passed · TOTP: els vectors SHA-1 de l'RFC 6238 (8 xifres i les 6 darreres); s'accepta ±1 pas; es refusen ±2 passos, un codi ja fet servir, un d'anterior al darrer, lletres, longitud equivocada i xifres no ASCII (`TestRFC6238`, `TestComprovaTOTP`).
 - passed · Alta: un sol compte; es refusen una contrasenya curta, una de comuna, una de massa llarga i una adreça mal formada; 10 codis de 16 caràcters en grups de quatre (`TestAlta`, `TestAltaVerifica` amb SQLite i l'Argon2id real; la contrasenya no és a la base de dades).
@@ -495,6 +495,6 @@ El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md)
   - Es refusa escoltar fora de loopback i un origen sense `https`.
 - passed · Fuzz de les peticions a totes les rutes POST: 60 s en local, sense pànics ni respostes 500.
 - passed · `arch_test`: `identitat` és domini pur; la xarxa només la importen `cmd/xen-id` i `adapter/correu/smtp`.
-- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm, `GOOS=js GOARCH=wasm go vet ./...` (el servidor i SQLite no es compilen per a wasm, BUILDER218) i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · `govulncheck` en local (la xarxa d'aquesta màquina no arriba a vuln.go.dev). El passa el gate `seguretat` del CI.
 - not_run · Enviament real per SMTP, `xen-id serveix` darrere de Caddy al VPS, la unitat de `systemd` i la prova de càrrega curta del doc 21 (C4). Són de l'E21b.

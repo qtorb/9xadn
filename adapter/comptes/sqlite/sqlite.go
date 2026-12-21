@@ -1,3 +1,5 @@
+//go:build !js
+
 // Package sqlite is the Comptes port of identitat on SQLite (doc 20 §4.2):
 // one file, WAL mode, 0600, through modernc.org/sqlite (no cgo). Each
 // account is one row holding its JSON, with a version column for the

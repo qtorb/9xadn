@@ -115,6 +115,7 @@ Els enllaços dels correus porten el testimoni al fragment: `https://<app>/#rest
 | BUILDER215 | **Detalls de la recuperació** que el doc 20 no fixa: dies d'avís per a 14 dies (0, 1, 3, 5, 7, 9, 11, 13 i 14); l'enllaç final, vàlid 7 dies; el pas d'alliberament, 30 minuts i 5 intents; cal provar el TOTP nou amb un codi; el fre compta les sol·licituds en espera de les darreres 24 hores i el llindar és `--fre` (per defecte 3) | El doc 21 §4.5 deixa el llindar per a quan hi hagi volum real. Demanar un codi del TOTP nou evita quedar fora per un QR mal llegit |
 | BUILDER216 | **Generar codis o canviar el TOTP tanca totes les sessions**, també la que ho fa. La resposta porta els codis o el TOTP nou abans de tancar-la | El doc 20 §1.1.6 ho diu per al 2FA, i els codis en formen part |
 | BUILDER217 | **El registre de seguretat desa la IP i una referència aleatòria del compte, no l'adreça.** La retenció de 90 dies (doc 21 §4.7) encara no està feta | La IP la demana el doc 20 §10.1.7. L'adreça no fa falta per comparar registres |
+| BUILDER218 | **`cmd/xen-id` i `adapter/comptes/sqlite` porten `//go:build !js`**: no es compilen per al navegador | `modernc.org/sqlite` no existeix per a `js/wasm`, i el gate `seguretat` passa `govulncheck` també amb `GOOS=js GOARCH=wasm ./...`. Un servidor no té res a fer a la PWA; així el gate no s'ha de tocar |
 
 ## 3. Què no hi és (i on va)
 

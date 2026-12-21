@@ -1,3 +1,5 @@
+//go:build !js
+
 package main
 
 // The HTTP API of the account server (doc 20 §4, doc 21 §4.2–4.3). JSON
