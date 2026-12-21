@@ -72,7 +72,7 @@ var domain = map[string][]string{
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista", "cmd/xen-motor"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista", "cmd/xen-motor", "cmd/xen-api"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -171,6 +171,14 @@ func TestArchitecture(t *testing.T) {
 			}
 		}
 	}
+	// cmd/xen-api (E19) is the door between Caddy and the two local servers:
+	// it imports no project package, so it reads no journal, no account and
+	// no source; it only passes orders along (BUILDER233).
+	for _, p := range pkgs["cmd/xen-api"] {
+		if _, internal := project(p); internal {
+			t.Errorf("cmd/xen-api imports %s: it must not import any project package", p)
+		}
+	}
 	// The network is imported only by adapter/wikidata, by cmd/xen-record, the
 	// one command that records (encàrrec 09, CTO2), and by adapter/github, read
 	// only (E13, CTO51), and by the account server (E18): cmd/xen-id, which
@@ -179,7 +187,7 @@ func TestArchitecture(t *testing.T) {
 	for dir, list := range pkgs {
 		for _, p := range list {
 			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" &&
-				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" {
+				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" && dir != "cmd/xen-api" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
