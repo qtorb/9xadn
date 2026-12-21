@@ -537,6 +537,8 @@ Dins dels 14 dies, la sortida del servei només diu «cicle N: Y fallides, Z pro
 
 Si durant els 14 dies vols comprovar el registre, fes servir sempre `verify` **amb** `--sorteig /var/lib/xen-sorteig/sorteig.json`. Així només diu cicles, propostes i accions. Sense `--sorteig`, `verify` diu també quants esdeveniments i nodes té el registre, i això pot delatar el mode.
 
+El mateix val per a `show`: amb `--sorteig`, dins dels 14 dies, una font fallida surt només amb el codi (`font_fallida no_gravat`), sense el node. I dins dels 14 dies no passis mai `--mode` amb `--sorteig`: `cycle` i `tick` el refusen amb `bad_flags`, sigui quin sigui el mode.
+
 ### 12.3 Còpia diària xifrada durant els 14 dies
 
 **Frase de pas de la còpia.** Ha de tenir 12 caràcters o més. Desa-la al gestor de contrasenyes: sense ella, la còpia no s'obre.
@@ -568,7 +570,7 @@ umask 077
 rm -f "$STAGE" "$OUT/xen-latest.tar.gz"
 runuser -u xen -- /usr/local/bin/xen-run exporta --data "$XEN_DATA" --xen "$XEN_ID" --out "$STAGE" < /etc/xen-run/frase-copia
 tmp=$(mktemp "$OUT/.xen.XXXXXX")
-cat "$STAGE" > "$tmp"
+runuser -u xen -- cat "$STAGE" > "$tmp"
 chgrp copia "$tmp"
 chmod 0640 "$tmp"
 mv -f "$tmp" "$OUT/xen-latest.9x"
@@ -587,6 +589,7 @@ ls -l /var/lib/xen-export
 
 - `/var/lib/xen` és `XEN_DATA`. Si la teva és una altra carpeta, canvia-la a `validacio.conf`: `exporta` hi escriu el bloqueig mentre llegeix.
 - Ha de sortir `xen-latest.9x` (grup `copia`, `-rw-r-----`) i **cap** `xen-latest.tar.gz`.
+- `xen-export` corre com a `root`, però llegeix la `.9x` de `xen` **amb els permisos de `xen`** (`runuser -u xen -- cat`). Així, si el procés del Xen fos compromès, un enllaç a un fitxer de `root` no el faria copiar a `xen-latest.9x`.
 
 **Al portàtil, el guió de còpia en versió `.9x`.** Comprova que el fitxer comença per `9X02` en lloc de fer-ne `tar -t`.
 
