@@ -382,6 +382,7 @@ El detall és a [docs/builder/17_e14b_agenda.md](docs/builder/17_e14b_agenda.md)
   - Cap marca en una altra línia, en majúscules, citada, al títol, d'una altra proposta, d'un `soroll`, d'un `encarrec`, anterior a la proposta, d'una PR o d'un altre repo dona `accio`.
   - Cap text d'instruccions, cap camí ni cap caràcter de control arriba al diari.
   - L'endemà no hi ha una segona `accio`. Una `accio` moguda a una altra issue no verifica (`TestRespostaAccioTraps`).
+  - El títol de la #51 (instruccions, ESC, U+202E i la marca) arriba al diari només com a text net: cada caràcter de control o de format passa a ser un espai, i no hi ha cap marca, cap camí ni cap esdeveniment que hi apunti (revisió del CTO a la PR 94).
   - També en mode agenda (`TestAgendaAccio`).
 - passed · La marca només compta a la darrera línia (BUILDER190). **Correcció de l'E14a:** el seu codi acceptava la marca a qualsevol línia, tot i que la seva entrada en aquest fitxer deia «la darrera línia exacta».
 - passed · Sorteig:
