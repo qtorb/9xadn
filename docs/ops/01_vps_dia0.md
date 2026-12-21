@@ -489,3 +489,160 @@ Per respondre a una troballa: `sudo -u xen xen-run feedback --data /var/lib/xen 
 - **Hores fixades**: reinici automàtic 02:30 UTC, cicle proposat 04:00 UTC, paquet 06:00 UTC, descàrrega 08:30 hora local.
 - **Carpeta configurable (CTO4)**: `/etc/xen-run/xen-run.env` amb `XEN_DATA`. El servei de B5 l'ha de fer servir.
 - Si el CTO ja havia lliurat els guions `1-preparar.sh` i `2-tancar-ssh.sh` (PR 25), aquest runbook en fa la mateixa feina. **Fes servir un dels dos, no tots dos.** A B5 el Builder pot convertir aquest document en guió dins de `deploy/`.
+
+---
+
+## 12. Validació a cegues: sorteig amagat fins al 13/1 (CTO62 bis, E14c)
+
+Durant els 14 dies de la validació, cap sortida ha de dir el mode del dia (`agenda` o `llista`), ni el nombre de peticions, que el podria delatar. El sorteig es fa abans del dia 1. Al repo només s'hi publica la seva **empremta** (SHA-256). El fitxer es queda al VPS fins al **13/1**, i aquell dia es publica perquè qualsevol pugui comprovar que és el mateix.
+
+> El diari del VPS **porta el mode de cada cicle** (el necessita `verify`). Per això, durant els 14 dies, la còpia diària al portàtil és la `.9x` xifrada, no el `.tar.gz` en clar (12.3). No obris el diari ni `sorteig.json` al VPS. La còpia automatitzada d'OVHcloud també els porta en clar: no en restauris cap fins al 13/1, tret que sigui una emergència.
+
+Les ordres d'aquesta secció es fan al VPS, com a `albert`, i suposen que `/etc/xen-run/xen-run.env` porta `XEN_DATA` i `XEN_ID` (secció 10).
+
+### 12.1 Abans del dia 1: el sorteig i la seva empremta
+
+```bash
+sudo install -d -m 0700 -o xen -g xen /var/lib/xen-sorteig
+. /etc/xen-run/xen-run.env
+sudo -u xen xen-run sorteig --data "$XEN_DATA" --xen "$XEN_ID" --inici 2026-12-30 --out /var/lib/xen-sorteig/sorteig.json
+```
+
+Escriu dos fitxers i **cap mode per pantalla**:
+
+- `sorteig.json`, amb `-rw-------` i propietari `xen`. **No l'obris.**
+- `sorteig.json.sha256`, l'empremta. Té una sola línia: `<64 hex>  sorteig.json`.
+
+L'ordre no sobreescriu mai res. Si ja existeixen, respon `exists`: el sorteig es fa una sola vegada.
+
+L'empremta sí que es pot mirar:
+
+```bash
+sudo cat /var/lib/xen-sorteig/sorteig.json.sha256
+```
+
+Desa aquesta línia, exactament igual, al repo com a `validacio/sorteig.sha256` (amb una PR, abans del dia 1). **Mai `sorteig.json`.**
+
+### 12.2 El servei: `tick` amb el sorteig
+
+A la línia `tick` del servei v2, afegeix:
+
+```text
+--sorteig /var/lib/xen-sorteig/sorteig.json
+```
+
+Sense `--empremta`, `xen-run` fa servir l'empremta que hi ha al costat (`sorteig.json.sha256`). Cada dia, abans de fer cap petició, comprova que el sorteig coincideix amb l'empremta. Si no coincideix, `tick` acaba amb `sorteig_no_coincideix` i no llegeix res.
+
+Dins dels 14 dies, la sortida del servei només diu «cicle N: Y fallides, Z propostes», les accions i les propostes. `show` no diu mai el mode.
+
+### 12.3 Còpia diària xifrada durant els 14 dies
+
+**Frase de pas de la còpia.** Ha de tenir 12 caràcters o més. Desa-la al gestor de contrasenyes: sense ella, la còpia no s'obre.
+
+```bash
+sudo install -m 0600 -o root -g root /dev/null /etc/xen-run/frase-copia
+sudo nano /etc/xen-run/frase-copia
+```
+
+**Carpeta on `xen` escriu la `.9x`.** La carpeta de la còpia és de `root` i `copia`, i `xen` no hi pot entrar.
+
+```bash
+sudo install -d -m 0700 -o xen -g xen /var/lib/xen-export-xen
+```
+
+**Substitueix el paquet en clar per la `.9x`.**
+
+```bash
+sudo tee /usr/local/sbin/xen-export >/dev/null <<'FI'
+#!/bin/sh
+# Copia diaria durant la validacio: la .9x xifrada (xen-run exporta), mai la carpeta en clar.
+set -eu
+. /etc/xen-run/xen-run.env
+OUT=/var/lib/xen-export
+STAGE=/var/lib/xen-export-xen/xen.9x
+tmp=""
+trap 'rm -f "$tmp" "$STAGE"' EXIT
+umask 077
+rm -f "$STAGE" "$OUT/xen-latest.tar.gz"
+runuser -u xen -- /usr/local/bin/xen-run exporta --data "$XEN_DATA" --xen "$XEN_ID" --out "$STAGE" < /etc/xen-run/frase-copia
+tmp=$(mktemp "$OUT/.xen.XXXXXX")
+cat "$STAGE" > "$tmp"
+chgrp copia "$tmp"
+chmod 0640 "$tmp"
+mv -f "$tmp" "$OUT/xen-latest.9x"
+tmp=""
+FI
+sudo tee /usr/local/sbin/xen-copia-envia >/dev/null <<'FI'
+#!/bin/sh
+exec cat /var/lib/xen-export/xen-latest.9x
+FI
+sudo mkdir -p /etc/systemd/system/xen-export.service.d
+printf '[Service]\nReadWritePaths=/var/lib/xen-export-xen /var/lib/xen\n' | sudo tee /etc/systemd/system/xen-export.service.d/validacio.conf
+sudo systemctl daemon-reload
+sudo systemctl start xen-export.service
+ls -l /var/lib/xen-export
+```
+
+- `/var/lib/xen` és `XEN_DATA`. Si la teva és una altra carpeta, canvia-la a `validacio.conf`: `exporta` hi escriu el bloqueig mentre llegeix.
+- Ha de sortir `xen-latest.9x` (grup `copia`, `-rw-r-----`) i **cap** `xen-latest.tar.gz`.
+
+**Al portàtil, el guió de còpia en versió `.9x`.** Comprova que el fitxer comença per `9X02` en lloc de fer-ne `tar -t`.
+
+```powershell
+@'
+@echo off
+setlocal
+set "DEST=%USERPROFILE%\9xadn-copies"
+for /f %%d in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd"') do set "D=%%d"
+set "F=%DEST%\xen-%D%.9x"
+ssh xen-copia > "%F%.part" 2>> "%DEST%\copia.log"
+if errorlevel 1 goto error
+powershell -NoProfile -Command "$b=[IO.File]::ReadAllBytes('%F%.part'); if ($b.Length -lt 4 -or [Text.Encoding]::ASCII.GetString($b,0,4) -ne '9X02') { exit 1 }"
+if errorlevel 1 goto error
+move /y "%F%.part" "%F%" > nul
+forfiles /p "%DEST%" /m "xen-*.9x" /d -60 /c "cmd /c del @path" > nul 2>&1
+echo %D% %TIME% OK 9x >> "%DEST%\copia.log"
+exit /b 0
+:error
+del "%F%.part" > nul 2>&1
+echo %D% %TIME% ERROR >> "%DEST%\copia.log"
+exit /b 1
+'@ | Set-Content -Encoding ascii "$env:USERPROFILE\9xadn-copies\copia-xen.cmd"
+
+& "$env:USERPROFILE\9xadn-copies\copia-xen.cmd"
+Get-Content "$env:USERPROFILE\9xadn-copies\copia.log" -Tail 1
+```
+
+- L'última línia ha d'acabar en `OK 9x`. La tasca diària (7.4) no canvia.
+- **Restaurar** una `.9x`: `xen-run importa --data <carpeta buida> --in xen-AAAA-MM-DD.9x`, amb la frase a la primera línia de l'entrada.
+
+### 12.4 Revelació: el 13/1
+
+1. Treu el sorteig del VPS.
+
+   ```bash
+   sudo cat /var/lib/xen-sorteig/sorteig.json
+   ```
+
+   Desa'l al repo com a `validacio/sorteig.json`, al costat de `validacio/sorteig.sha256`, amb una PR.
+2. Comprova l'empremta. Es fa des de la carpeta `validacio/` del repo, en Linux o en Git Bash:
+
+   ```bash
+   sha256sum -c sorteig.sha256
+   ```
+
+   Ha de dir `sorteig.json: OK`.
+3. Verifica tot el diari contra el sorteig publicat.
+
+   ```bash
+   . /etc/xen-run/xen-run.env
+   sudo -u xen xen-run verify --data "$XEN_DATA" --xen "$XEN_ID" --sorteig /var/lib/xen-sorteig/sorteig.json --empremta /ruta/al/repo/validacio/sorteig.sha256
+   ```
+
+   Ha d'acabar en «verificat sense cap font». Si respon `sorteig_no_coincideix`, el sorteig del VPS no és el de l'empremta publicada. Si respon `verify_mismatch`, algun cicle no té el mode sortejat. En els dos casos, **no s'ajusta res**: es reporta.
+4. Torna a la còpia en clar: torna a escriure `xen-export` i `xen-copia-envia` de la secció 7.1 i el guió de 7.3. Després, esborra els fitxers que ja no calen:
+
+   ```bash
+   sudo rm /etc/systemd/system/xen-export.service.d/validacio.conf /etc/xen-run/frase-copia /var/lib/xen-export/xen-latest.9x
+   sudo systemctl daemon-reload
+   ```

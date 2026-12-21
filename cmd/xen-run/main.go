@@ -147,7 +147,7 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 			fmt.Fprintln(stderr, projectesUsage)
 			return 2
 		case "verify":
-			return verifyV2(stdout, stderr, j, *xenID, "")
+			return verifyV2(stdout, stderr, j, *xenID, drawFiles{})
 		case "show":
 			return showV2(stdout, stderr, j, *xenID)
 		}

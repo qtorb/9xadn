@@ -31,6 +31,9 @@ func FuzzParse(f *testing.F) {
 			}
 		}
 		_, _ = projectes.RunCommit("gh:a/b/run/1", b)
+		if projectes.CheckDigest(b, b) == nil {
+			t.Fatal("a draw was its own empremta")
+		}
 		for _, fn := range []func(string, int, []byte) ([]projectes.Node, error){
 			projectes.Pulls, projectes.Alerts,
 			func(r string, d int, b []byte) ([]projectes.Node, error) {
