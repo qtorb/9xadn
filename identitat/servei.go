@@ -194,6 +194,23 @@ func (s *Servei) fallada(c *Compte, ara int64) string {
 	return "bloqueig"
 }
 
+// falladaSegon counts a wrong second factor on the account, not on the
+// challenge: a right password does not clear it, so «password, then five
+// codes» cannot be repeated without end (CTO review of PR 106). The tenth in
+// an hour locks the account for 15 minutes, drops the challenge and the reset
+// link, and warns by mail. Only a complete sign-in clears it.
+func (s *Servei) falladaSegon(c *Compte, ara int64) string {
+	c.FalladesSegon = append(recents(c.FalladesSegon, ara-hora), ara)
+	if len(c.FalladesSegon) < falladesMax {
+		return "fallat"
+	}
+	c.BloquejatFins, c.FalladesSegon, c.Repte, c.Restabliment = ara+bloqueig, nil, nil, nil
+	if err := s.envia("avis_segon_factor", c.Correu, nil); err != nil {
+		return "bloqueig, correu fallat"
+	}
+	return "bloqueig"
+}
+
 // segon checks a TOTP code or a recovery code. A code accepted is spent.
 func (s *Servei) segon(c *Compte, codi string, ara int64) (usat, ok bool, err error) {
 	if esXifres(codi, totpXifres) {
@@ -322,17 +339,23 @@ func (s *Servei) SegonFactor(repte, codi, ip string) (string, error) {
 		c.Repte = nil
 		return "", errors.Join(ErrTestimoni, s.desa(&c, "segon_factor", ip, "caducat"))
 	}
+	if ara < c.BloquejatFins {
+		return "", errors.Join(ErrEspera{c.BloquejatFins}, s.anota("segon_factor", &c, ip, "espera"))
+	}
 	usat, ok, err := s.segon(&c, codi, ara)
 	if err != nil {
 		return "", err
 	}
 	if !ok {
-		if c.Repte.Intents++; c.Repte.Intents >= intentsSegon {
-			c.Repte = nil
+		res := s.falladaSegon(&c, ara)
+		if c.Repte != nil {
+			if c.Repte.Intents++; c.Repte.Intents >= intentsSegon {
+				c.Repte = nil
+			}
 		}
-		return "", errors.Join(ErrCredencial, s.desa(&c, "segon_factor", ip, "fallat"))
+		return "", errors.Join(ErrCredencial, s.desa(&c, "segon_factor", ip, res))
 	}
-	c.Repte = nil
+	c.Repte, c.FalladesSegon = nil, nil
 	t := s.obreSessio(&c, ara)
 	res := "totp"
 	if usat {
@@ -619,18 +642,24 @@ func (s *Servei) Restableix(testimoni, codi, nova, ip string) error {
 	if err := ComprovaContrasenya(nova, s.p.Comunes); err != nil {
 		return err
 	}
+	if ara < c.BloquejatFins {
+		return errors.Join(ErrEspera{c.BloquejatFins}, s.anota("restabliment", &c, ip, "espera"))
+	}
 	usat, ok, err := s.segon(&c, codi, ara)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		if c.Restabliment.Intents++; c.Restabliment.Intents >= intentsSegon {
-			c.Restabliment = nil
+		res := s.falladaSegon(&c, ara)
+		if c.Restabliment != nil {
+			if c.Restabliment.Intents++; c.Restabliment.Intents >= intentsSegon {
+				c.Restabliment = nil
+			}
 		}
-		return errors.Join(ErrCredencial, s.desa(&c, "restabliment", ip, "fallat"))
+		return errors.Join(ErrCredencial, s.desa(&c, "restabliment", ip, res))
 	}
 	s.posaContrasenya(&c, nova)
-	c.Restabliment, c.Sessions, c.Fallades, c.BloquejatFins, c.Repte = nil, nil, nil, 0, nil
+	c.Restabliment, c.Sessions, c.Fallades, c.FalladesSegon, c.BloquejatFins, c.Repte = nil, nil, nil, nil, 0, nil
 	if err := s.desa(&c, "restabliment", ip, "ok"); err != nil {
 		return err
 	}

@@ -692,3 +692,73 @@ func TestRegistre(t *testing.T) {
 		t.Fatal("esborrat no detectat")
 	}
 }
+
+// TestSegonFactorEnBucle: with the password, «password, then five codes» does
+// not start the count again. The tenth wrong code in an hour locks the
+// account for 15 minutes, with its mail, and the reset link counts too
+// (CTO review of PR 106). Only a complete sign-in clears the count.
+func TestSegonFactorEnBucle(t *testing.T) {
+	b := nouBanc(t, identitat.Config{})
+	b.correus()
+	fallat := 0
+	for range 2 {
+		repte, err := b.s.Entra(adreca, pw, ip)
+		if err != nil {
+			t.Fatalf("contrasenya després de %d codis: %v", fallat, err)
+		}
+		for range 4 {
+			if _, err := b.s.SegonFactor(repte, "000000", ip); !errors.Is(err, identitat.ErrCredencial) {
+				t.Fatal(err)
+			}
+			fallat++
+			b.r.t++
+		}
+	}
+	// The link of a reset adds to the same count.
+	b.s.DemanaRestabliment(adreca, ip)
+	testimoni := b.correus()[0].Vars["testimoni"]
+	if err := b.s.Restableix(testimoni, "000000", pw2, ip); !errors.Is(err, identitat.ErrCredencial) {
+		t.Fatal(err)
+	}
+	repte, err := b.s.Entra(adreca, pw, ip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.s.SegonFactor(repte, "000000", ip); !errors.Is(err, identitat.ErrCredencial) {
+		t.Fatalf("desè codi: %v", err)
+	}
+	if p := plantilles(b.correus()); p != "avis_segon_factor" {
+		t.Fatalf("correus: %s", p)
+	}
+	// Locked: not the password, not the challenge, not the reset link, even
+	// with the right code.
+	var e identitat.ErrEspera
+	if _, err := b.s.Entra(adreca, pw, ip); !errors.As(err, &e) || e.Fins != b.r.t+900 {
+		t.Fatalf("contrasenya durant el bloqueig: %v", err)
+	}
+	if _, err := b.s.SegonFactor(repte, b.totp(), ip); err == nil {
+		t.Fatal("el repte d'abans del bloqueig obre una sessió")
+	}
+	if err := b.s.Restableix(testimoni, b.totp(), pw2, ip); err == nil {
+		t.Fatal("l'enllaç d'abans del bloqueig canvia la contrasenya")
+	}
+	// After the lock, a complete sign-in clears the count: nine more wrong
+	// codes do not lock again.
+	b.r.t += 900
+	b.sessio()
+	for range 9 {
+		repte, err := b.s.Entra(adreca, pw, ip)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := b.s.SegonFactor(repte, "000000", ip); !errors.Is(err, identitat.ErrCredencial) {
+			t.Fatal(err)
+		}
+	}
+	if _, err := b.entra(pw, b.totp()); err != nil {
+		t.Fatalf("nou codis després d'una entrada completa: %v", err)
+	}
+	if p := plantilles(b.correus()); p != "" {
+		t.Fatalf("correus: %s", p)
+	}
+}

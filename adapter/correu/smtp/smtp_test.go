@@ -9,7 +9,7 @@ import (
 
 func TestRedacta(t *testing.T) {
 	tok := "AbC-dEf_123"
-	for _, p := range []string{"avis_contrasenya", "avis_2fa", "avis_codi", "avis_bloqueig", "restabliment", "recuperacio_avis", "recuperacio_final", "recuperacio_aturada", "recuperacio_limit", "recuperacio_alliberada", "fre_global"} {
+	for _, p := range []string{"avis_contrasenya", "avis_2fa", "avis_codi", "avis_bloqueig", "avis_segon_factor", "restabliment", "recuperacio_avis", "recuperacio_final", "recuperacio_aturada", "recuperacio_limit", "recuperacio_alliberada", "fre_global"} {
 		a, c, err := Redacta(identitat.Missatge{Plantilla: p, Vars: map[string]string{"testimoni": tok, "atura": tok, "confirma": tok, "dia": "1", "dies": "7", "fi": "1799366400"}}, "https://app.example.org")
 		if err != nil || a == "" || c == "" || strings.Contains(a, tok) {
 			t.Errorf("%s: %q %v", p, a, err)

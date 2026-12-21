@@ -23,6 +23,7 @@ type Compte struct {
 	Sessions []Sessio
 
 	Fallades      []int64 // wrong passwords in the last hour
+	FalladesSegon []int64 // wrong second factors in the last hour: a right password keeps them
 	BloquejatFins int64
 	Repte         *Testimoni // between the password and the second factor
 

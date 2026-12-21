@@ -53,6 +53,8 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 		return "S'ha fet servir un codi de recuperació", "S'ha fet servir un dels teus codis de recuperació per entrar al compte de 9xadn.\n\nSi no has estat tu, canvia la contrasenya i genera codis nous.\n", nil
 	case "avis_bloqueig":
 		return "Compte bloquejat 15 minuts", "Hi ha hagut 10 intents de contrasenya errònia en una hora. El compte queda bloquejat 15 minuts; després es pot tornar a entrar.\n", nil
+	case "avis_segon_factor":
+		return "Compte bloquejat 15 minuts", "Hi ha hagut 10 codis de segon factor erronis en una hora, després d'una contrasenya correcta. El compte queda bloquejat 15 minuts.\n\nSi no has estat tu, algú té la teva contrasenya: canvia-la tan aviat com puguis.\n", nil
 	case "restabliment":
 		return "Restabliment de la contrasenya", "Per posar una contrasenya nova, obre aquest enllaç en els propers 30 minuts. Et demanarà també el codi de l'app d'autenticació o un codi de recuperació:\n\n" + enllac("restabliment", v["testimoni"]) + "\n\nSi no ho has demanat tu, no cal que facis res.\n", nil
 	case "recuperacio_avis":

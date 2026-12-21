@@ -447,7 +447,7 @@ El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_so
 
 ## v0.1 · E18 · comptes (`identitat/` i `xen-id`) · Linux x86_64, Go 1.26.12 · compte i dades sintètics
 
-El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md) (BUILDER205–218, pendents d'Albert).
+El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md) (BUILDER205–218 i 227, pendents d'Albert).
 
 - passed · TOTP: els vectors SHA-1 de l'RFC 6238 (8 xifres i les 6 darreres); s'accepta ±1 pas; es refusen ±2 passos, un codi ja fet servir, un d'anterior al darrer, lletres, longitud equivocada i xifres no ASCII (`TestRFC6238`, `TestComprovaTOTP`).
 - passed · Alta: un sol compte; es refusen una contrasenya curta, una de comuna, una de massa llarga i una adreça mal formada; 10 codis de 16 caràcters en grups de quatre (`TestAlta`, `TestAltaVerifica` amb SQLite i l'Argon2id real; la contrasenya no és a la base de dades).
@@ -457,6 +457,13 @@ El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md)
   - Amb 5 codis erronis, cal tornar a la contrasenya; el pas intermedi caduca als 5 minuts.
   - En sortir, la sessió es tanca.
 - passed · Espera d'1, 2, 4, 8, 16, 32 i 60 s; a la desena errada en una hora, bloqueig de 15 minuts i `avis_bloqueig`; després es pot tornar a entrar; les errades de fa més d'una hora no compten (`TestEspera`).
+- passed · Segon factor en bucle amb la contrasenya (BUILDER227, revisió del CTO a la PR 106; `TestSegonFactorEnBucle`):
+  - «contrasenya → codis» repetit i l'enllaç de restabliment sumen al mateix comptador del compte;
+  - al desè codi erroni en una hora: bloqueig de 15 minuts i `avis_segon_factor`;
+  - durant el bloqueig no serveixen ni la contrasenya, ni el repte d'abans, ni l'enllaç d'abans, ni tan sols amb el codi bo;
+  - després, una entrada completa esborra el comptador.
+  
+  Comprovat amb mutació: si les fallades no es compten per compte, la prova falla.
 - passed · Sessió: caduca als 14 dies sense ús i als 30 dies encara que s'usi (`TestSessioCaduca`).
 - passed · Canvis (`TestCanvis`):
   - La contrasenya nova tanca totes les sessions i envia un avís; la vella ja no serveix.
