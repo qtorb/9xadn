@@ -1,9 +1,13 @@
 #!/bin/sh
 # 9xADN · l'única cosa que pot fer la clau xen_copia (runbook 01 §7; E21):
-# sense ordre, envia el paquet del Xen; amb «comptes», la còpia dels comptes
-# de xen-id, xifrada amb age (el VPS no la pot desxifrar).
+# sense ordre, envia la còpia del Xen: la .9x xifrada si n'hi ha (des de la
+# 12.3 del runbook 01) i, si no, el paquet. Amb «comptes», la còpia dels
+# comptes de xen-id, xifrada amb age (el VPS no la pot desxifrar).
 case "${SSH_ORIGINAL_COMMAND:-}" in
-"") exec cat /var/lib/xen-export/xen-latest.tar.gz ;;
+"")
+	[ ! -e /var/lib/xen-export/xen-latest.9x ] || exec cat /var/lib/xen-export/xen-latest.9x
+	exec cat /var/lib/xen-export/xen-latest.tar.gz
+	;;
 comptes) exec cat /var/lib/xen-export/comptes-latest.db.age ;;
 *) echo "xen-copia-envia: ordre no admesa" >&2; exit 1 ;;
 esac
