@@ -78,7 +78,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env env) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: crea | new | anchor | cycle | tick | feedback | resposta | fet | sorteig | pause | resume | verify | show | exporta | importa | experiencia restaura | experiencia activa")
+		fmt.Fprintln(stderr, "xen-run: usage: crea | new | anchor | cycle | tick | feedback | resposta | fet | sorteig | pause | resume | verify | show | identitat | exporta | importa | experiencia restaura | experiencia activa")
 		return 2
 	}
 	cmd := args[0]
@@ -87,6 +87,9 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	}
 	if cmd == "exporta" || cmd == "importa" {
 		return portable(cmd, args[1:], stdout, stderr, env)
+	}
+	if cmd == "identitat" {
+		return identitat(args[1:], stdout, stderr, env)
 	}
 	if isProjectes(cmd, args[1:]) {
 		return projectesCmd(ctx, cmd, args[1:], stdout, stderr, env)
@@ -123,8 +126,15 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 		return 2
 	}
 	switch cmd {
-	case "new", "cycle", "pause", "resume", "restaura", "activa":
+	case "new", "cycle", "restaura", "activa":
 		if *day < 1 {
+			fmt.Fprintln(stderr, "xen-run: usage (--day N, N ≥ 1)")
+			return 2
+		}
+	case "pause", "resume":
+		// Without --day, a Xen over projects takes the day of the clock (M1);
+		// a v1 Xen still needs it, checked below.
+		if *day < 0 {
 			fmt.Fprintln(stderr, "xen-run: usage (--day N, N ≥ 1)")
 			return 2
 		}
@@ -151,11 +161,18 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 		case "show":
 			return showV2(stdout, stderr, j, *xenID, drawFiles{}, env.clock().Today())
 		case "pause", "resume":
+			if *day == 0 {
+				return markV2(stdout, stderr, j, env.clock(), *xenID, cmd)
+			}
 			return markV2(stdout, stderr, j, clock, *xenID, cmd)
 		}
 		return code(stderr, "journal_v2", "this Xen reads projects: cycle, tick, resposta, fet, sorteig, pause, resume, verify, show, exporta")
 	}
 
+	if (cmd == "pause" || cmd == "resume") && *day < 1 {
+		fmt.Fprintln(stderr, "xen-run: usage (--day N, N ≥ 1)")
+		return 2
+	}
 	switch cmd {
 	case "crea":
 		l, err := app.Neixer(j, env.clock(), rand.Reader, *name, rulesHash)

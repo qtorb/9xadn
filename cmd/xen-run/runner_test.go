@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -166,6 +167,9 @@ func TestNetworkCut(t *testing.T) {
 // G7: a xen-run that died holding the lock does not stop the next tick, and
 // the report says the lock was broken.
 func TestTickOrphanLock(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("an orphan lock is never broken on Windows: there is no /proc to tell a dead owner (BUILDER261)")
+	}
 	data := newRealXen(t)
 	dead := exec.Command("true")
 	if err := dead.Run(); err != nil {
