@@ -102,7 +102,9 @@ El Xen de veritat no hi participa: no s'hi perd res en cap cas. Es guarden els m
 
 El sorteig de la validació ja està fet i publicat amb inici el **30/12** (`validacio/sorteig.sha256`), i es fa una sola vegada (BUILDER198). Si una de les dues proves no ha passat el 29/12, la validació no pot començar (CTO62) i cal un sorteig nou amb una altra empremta. L'empremta vella s'ha de conservar, amb el motiu del canvi. Hi ha **un sol dia de marge**, el dimarts 29, que és també el de l'E21b.
 
-**A més, la validació necessita `root` abans del 30/12.** Avui el servei porta `--mode agenda` fix a la seva configuració. Passar-lo a `--sorteig` (runbook 01 §12.2) és un canvi de `root`. Sense aquest canvi, el Xen faria tots els dies en mode agenda i la comparació a cegues no seria possible.
+**El canvi a `--sorteig` ja està programat.** Segons la [PR 115](https://github.com/qtorb/9xadn/pull/115), un temporitzador d'un sol ús del VPS (`xen-canvi-sorteig.timer`) passa el servei a `--sorteig` el 29/12 a les 12:00 UTC. Per començar la validació no cal `root`. Dues conseqüències:
+- Si una prova no ha passat el 29/12, el canvi es fa igualment. En aquest cas, `xen-run pause` (permès sense `root`) atura els cicles abans del 30/12.
+- **A partir del 13/1 sí que cal `root`:** fora dels 14 dies, `tick` amb només `--sorteig` dona `outside_draw`, i el Xen deixa de fer cicles fins que es torni a posar un `--mode`.
 
 ## 7. Decisió
 
