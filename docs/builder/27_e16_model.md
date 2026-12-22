@@ -90,7 +90,9 @@ Codi de sortida: **0** passa, **1** falla, **2** invàlida (la prova no ha prova
 
 No porta mai claus, text de cap explicació, títols, el nom de la màquina, adreces ni l'usuari. Ho comprova `TestProva`.
 
-## 5. Decisions del Builder (per aprovar)
+## 5. Decisions del Builder
+
+**Aprovades per Albert el 22/12/2026** (BUILDER263–273), amb una condició a la BUILDER272: `max_tokens` s'ajusta al model triat abans del dijous 24/12, i no durant la prova.
 
 | Núm. | Decisió | Per què |
 |---|---|---|
