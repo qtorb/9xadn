@@ -42,7 +42,7 @@ func TestDrawEmpremta(t *testing.T) {
 	e.github = noGitHub
 	id, file, d := newDraw(t, e, data)
 	for name, want := range map[string]os.FileMode{file: 0o600, file + ".sha256": 0o644} {
-		if fi, err := os.Stat(name); err != nil || fi.Mode().Perm() != want {
+		if fi, err := os.Stat(name); err != nil || !perm(fi, want) {
 			t.Fatalf("%s: %v %v", name, fi.Mode(), err)
 		}
 	}
