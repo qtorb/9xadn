@@ -2,6 +2,8 @@
 
 19/12/2026 · CTO (Claude) · Estat: **CTO14, CTO15 i CTO16 aprovades per Albert** el 19/12/2026, tal com estan en aquest document (vegeu el [registre](../brand/03_Registre_decisions.md)). Literal: «CTO14, CTO15 i CTO16 aprovades tal com estan a la PR 23.» El format `.9x` v2 continua pendent (CTO4). És disseny per **després** de l'sprint de 7 dies i no en canvia el calendari.
 
+> **Terminologia (CTO67, 21/12/2026):** on aquest document diu «diari», ara es diu **registre** (en: log). A més (CTO67.2): el «registre del Xen» dels packs passa a dir-se **índex de packs** (`xen-run show --packs`, bloc `index` al `.9x`), i el «diari per pack», **registre per pack** (bloc `pack/<id>/registre`).
+
 ## 0. En poques paraules
 
 Avui el Xen només sap fer una cosa: explorar a partir d'una curiositat. Albert vol que en el futur pugui tenir més «superpoders», i que la curiositat sigui el primer.

@@ -1,6 +1,6 @@
 # 27 · El diari passa a dir-se «registre» (CTO67)
 
-21/12/2026 · CTO (Claude) · Estat: **Proposada**. La demana Albert («el diari i el log d'activitat són el mateix; a partir d'ara es diu registre, en: log, a docs, CLI, codi nou i textos; sense canvis de format»), però queda proposada fins que ell la decideixi, com totes. Les tres col·lisions de nom de la §2 són el que cal mirar.
+21/12/2026 · CTO (Claude) · Estat: **CTO67 aprovada per Albert el 21/12/2026, opció A, amb CTO67.1–CTO67.5 tal com són aquí** ([registre de decisions](../brand/03_Registre_decisions.md), PR 99). Literal: «ok a totes les decisions», a la llista de pendents amb recomanació. Fet pel CTO: glossari a [docs/tech/README](README.md), notes als docs 12 i 26, i encàrrec R1 passat al Builder.
 
 ## Resum
 

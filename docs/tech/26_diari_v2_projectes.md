@@ -2,6 +2,8 @@
 
 20/12/2026 · CTO (Claude) · Estat: **CTO65 i CTO66 aprovades (20/12/2026)**. Literal d'Albert: «CTO65 i CTO66 aprovades tal com estan al doc 26». Desbloqueja l'E14 ([PR 82](https://github.com/qtorb/9xadn/pull/82), proposta del Builder). Base: doc 25 v2 (CTO50–CTO54, CTO62), doc 22 (contracte `Graph`, CTO33–CTO35) i CTO13.
 
+> **Terminologia (CTO67, 21/12/2026):** on aquest document diu «diari», ara es diu **registre** (en: log). El nom del fitxer es manté perquè els enllaços no es trenquin.
+
 ## 0. En poques paraules
 
 - **Trio l'opció B del Builder:** un diari nou (v2) amb nodes propis dels projectes, el mateix motor per decidir on mirar (l'agenda) i uns detectors fixos que decideixen què és una troballa. No disfressem GitHub de Wikidata (opció A) ni renunciem a l'agenda (opció C), que és la hipòtesi principal de la validació (CTO62).
