@@ -5,3 +5,4 @@ Guies per executar a mà a les màquines de 9xADN. Apliquen el que decideixen el
 | Document | Què és | Estat |
 |---|---|---|
 | [01 · VPS del Xen: runbook del dia 0](01_vps_dia0.md) | Primera entrada, usuari propi, SSH només amb clau, tallafoc, fail2ban, actualitzacions, hora, usuari `xen` i carpeta configurable (CTO4), còpia diària al portàtil Windows i el que Albert fa fora del servidor. Instal·lació del Xen pendent de B5 | Per executar quan arribi el VPS |
+| [02 · VPS del Xen: desplegament de l'E21](02_e21.md) | E21a (Dj 24/12): motor com a servei a part, avisos per correu, tallafoc de sortida per usuari, registres a 90 dies. E21b (Dt 29/12): `xen-id`, `xen-api`, Caddy al 443, còpia dels comptes amb `age`, avís del certificat i `security.txt`. Decisions al doc 26 del Builder | Per executar: E21a el 24/12, E21b el 29/12 |

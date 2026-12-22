@@ -1,0 +1,22 @@
+#!/usr/sbin/nft -f
+# 9xADN · tallafoc de sortida per usuari (E21a, doc 21 §4.4, CTO51.4). Les
+# respostes a connexions entrants i el loopback (DNS de systemd-resolved a
+# 127.0.0.53, sockets locals) passen; la resta de sortides de cada usuari del
+# Xen, només als ports que necessita. Els hosts els limita cada programa
+# (xen-run només api.github.com i, al banc, Wikidata i Wikipedia).
+table inet xen_sortida
+delete table inet xen_sortida
+table inet xen_sortida {
+	chain sortida {
+		type filter hook output priority filter; policy accept;
+		oifname "lo" accept
+		ct state established,related accept
+		meta skuid "xen" tcp dport 443 accept
+		meta skuid "xen" counter drop
+		meta skuid "xenapi" counter drop
+		meta skuid "xenid" tcp dport 587 accept
+		meta skuid "xenid" counter drop
+		meta skuid "copia" counter drop
+	}
+	include "/etc/xen-run/xen-sortida.d/*.nft"
+}

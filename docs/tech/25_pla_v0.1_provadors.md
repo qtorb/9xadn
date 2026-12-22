@@ -8,6 +8,8 @@
 
 **Calendari agressiu (Albert, 20/12, 22:09):** «comencem aquesta nit, no el 5/1». El fitxer portable i el Xen #1 llegint 1–2 projectes, com més aviat millor; les dues proves, just després; i la validació (CTO62, **aprovada**), tan bon punt passin. Les dates d'aquest document ja són les noves, comptades a partir del 20/12.
 
+**Actualització (21/12/2026, proposada).** El Xen #1 viu al VPS des del 21/12, no a l'ordinador. Els encàrrecs vigents de les dues proves són el [doc 28](28_encarrec_prova_model.md) (F4, model) i el [doc 29](29_encarrec_prova_migracio.md) (F5, migració VPS → portàtil → VPS). Si aquest pla i aquests dos documents no coincideixen, valen els documents 28 i 29.
+
 ---
 
 ## 0. En poques paraules

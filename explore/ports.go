@@ -30,8 +30,8 @@ type ObserveError struct {
 func (e *ObserveError) Error() string { return e.QID + ": " + e.Err.Error() }
 func (e *ObserveError) Unwrap() error { return e.Err }
 
-// Journal keeps trajectories and the observations they reference, addressed
-// by ObsHash (BUILDER21). The version of a journal is Version(t): the SHA-256
+// Journal is the log (registre) of the Xens: it keeps trajectories and the
+// observations they reference, addressed by ObsHash (BUILDER21). The version of a journal is Version(t): the SHA-256
 // of its canonical JSON. Every write is checked against the expected version
 // and validated with Extend before anything is stored, so an adapter never
 // keeps an invalid journal.

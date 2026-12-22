@@ -1,5 +1,7 @@
 # 9xADN · Lliurament 05 · Wireframes del recorregut i del naixement
 
+> **Terminologia (CTO67, 21/12/2026):** el que aquí es diu «diari» (el que escriu el Xen) ara es diu **registre** (es: registro, en: log). El text no es reescriu perquè recolza decisions ja aprovades (CTO67.5). L’adjectiu «diari» (cada dia) no canvia.
+
 19/12/2026 · Versió 0.1 · Preparat per Claude (marca, servei i UX) per a l’Albert Garcia Pujadas · Estat: exploratori, pendent de decisió
 
 Fet a petició de l’Albert: «necessito que pensis amb els wireframes del journey dels visitants + el seu onboarding», amb la web «amb SEO, GEO, Mobile first… per disseny». Segueix l’ordre acordat marca → wireframes → UI. **No és UI final (D13).** No decideix nom comercial (D07) ni promesa (D08).

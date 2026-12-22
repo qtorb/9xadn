@@ -1,0 +1,340 @@
+//go:build !js
+
+// xen-id is a server; it is not built for the browser (BUILDER218).
+// Command xen-id is the account server of v0.1 (E18, docs 20 and 21,
+// CTO54): one account, password, mandatory TOTP, ten recovery codes,
+// reset with a second factor, the 7-day delayed recovery and a
+// hash-chained security log. It listens on a Unix socket behind Caddy
+// (or on 127.0.0.1, in development); its only way out is SMTP.
+//
+//	xen-id alta     --db F --clau F --correu A          password on stdin; prints the TOTP address and the codes once
+//	xen-id serveix  --db F --clau F --origen URL [--escolta unix:PATH|127.0.0.1:PORT] [mail flags]
+//	xen-id verifica --db F                              checks the chain of the security log
+//	xen-id compte   --db F                              prints the reference of the account, for xen-api --compte
+//	xen-id copia    --db F --out F                      a consistent copy while the server runs (E21)
+//	xen-id avisa    --servei UNIT --alerta A [mail flags]  mails that a unit failed (E21)
+//
+// There is no command, and no route, that releases a recovery or shortens
+// its wait (doc 20 §10.1.6).
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/rand"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/qtorb/9xadn/adapter/argon2id"
+	"github.com/qtorb/9xadn/adapter/caixa"
+	"github.com/qtorb/9xadn/adapter/comptes/sqlite"
+	"github.com/qtorb/9xadn/adapter/contrasenyes"
+	"github.com/qtorb/9xadn/adapter/correu/fitxer"
+	"github.com/qtorb/9xadn/adapter/correu/smtp"
+	"github.com/qtorb/9xadn/identitat"
+)
+
+type rellotge struct{}
+
+func (rellotge) Ara() int64 { return time.Now().Unix() }
+
+type atzar struct{}
+
+func (atzar) Llegeix(n int) []byte {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic(err) // crypto/rand does not fail on Linux; if it did, nothing safe could go on
+	}
+	return b
+}
+
+func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
+
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | compte --db F | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, us)
+		return 2
+	}
+	cmd := args[0]
+	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	fl.SetOutput(io.Discard)
+	db := fl.String("db", "", "SQLite file")
+	clau := fl.String("clau", "", "server key file (64 hex), 0400")
+	correu := fl.String("correu", "", "address of the account")
+	origen := fl.String("origen", "", "the app's exact origin")
+	escolta := fl.String("escolta", "127.0.0.1:8081", "unix:PATH (deployment, behind Caddy) or a loopback address (development)")
+	dir := fl.String("correu-dir", "", "write mails as files here (tests and development)")
+	host := fl.String("smtp-host", "", "SMTP host")
+	port := fl.Int("smtp-port", 587, "SMTP port (STARTTLS)")
+	usuari := fl.String("smtp-usuari", "", "SMTP user")
+	pwFile := fl.String("smtp-contrasenya", "", "file with the SMTP password")
+	de := fl.String("de", "", "sender address")
+	alerta := fl.String("alerta", "", "address for the brake alert")
+	fre := fl.Int("fre", 3, "recovery requests in 24 h that turn the brake on")
+	out := fl.String("out", "", "copia: file to write (must not exist)")
+	nom := fl.String("servei", "", "avisa: the unit that failed")
+	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa") {
+		fmt.Fprintln(stderr, us)
+		return 2
+	}
+	// correuDe builds the mail of serveix and avisa from the flags.
+	correuDe := func(origen string) (identitat.Correu, int) {
+		if *dir != "" {
+			return fitxer.Nou(*dir), 0
+		}
+		if *usuari == "" || *pwFile == "" || *de == "" {
+			return nil, 2
+		}
+		pw, err := os.ReadFile(*pwFile)
+		if err != nil {
+			return nil, falla(stderr, "smtp_contrasenya", err)
+		}
+		return smtp.Nou(smtp.Config{Host: *host, Port: *port, Usuari: *usuari, Contrasenya: strings.TrimSpace(string(pw)), De: *de, Origen: origen}), 0
+	}
+	switch cmd {
+	case "copia":
+		if *out == "" {
+			break
+		}
+		return copia(*db, *out, stdout, stderr)
+	case "avisa":
+		if *alerta == "" || !nomServei(*nom) || (*dir == "") == (*host == "") {
+			break
+		}
+		m, codi := correuDe("")
+		if m == nil {
+			if codi == 2 {
+				break
+			}
+			return codi
+		}
+		if err := m.Envia(identitat.Missatge{Plantilla: "avis_servei", A: *alerta, Vars: map[string]string{"servei": *nom}}); err != nil {
+			return falla(stderr, "avisa", err)
+		}
+		return 0
+	case "verifica":
+		return verifica(*db, stdout, stderr)
+	case "compte":
+		return compte(*db, stdout, stderr)
+	case "alta":
+		if *clau == "" || *correu == "" {
+			break
+		}
+		return alta(*db, *clau, *correu, stdin, stdout, stderr)
+	case "serveix":
+		if *clau == "" || *origen == "" || (*dir == "") == (*host == "") {
+			break
+		}
+		m, codi := correuDe(*origen)
+		if m == nil {
+			if codi == 2 {
+				break
+			}
+			return codi
+		}
+		return serveix(*db, *clau, *origen, *escolta, m, identitat.Config{UnSolCompte: true, FreLlindar: *fre, Alerta: *alerta}, stderr)
+	}
+	fmt.Fprintln(stderr, us)
+	return 2
+}
+
+// nomServei is a unit name as systemd gives it with %n: no spaces, no
+// newlines, nothing that could change the mail.
+func nomServei(n string) bool {
+	if n == "" || len(n) > 64 {
+		return false
+	}
+	for _, r := range n {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || strings.ContainsRune("@._-", r)) {
+			return false
+		}
+	}
+	return true
+}
+
+// copia writes a consistent copy of the database while xen-id keeps
+// serving (E21b). The daily copy encrypts it with age at once.
+func copia(db, out string, stdout, stderr io.Writer) int {
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	if err := c.Copia(out); err != nil {
+		return falla(stderr, "copia", err)
+	}
+	fmt.Fprintln(stdout, "còpia feta")
+	return 0
+}
+
+func falla(stderr io.Writer, codi string, err error) int {
+	fmt.Fprintf(stderr, "xen-id: %s: %v\n", codi, err)
+	return 1
+}
+
+func servei(db, clau string, m identitat.Correu, cfg identitat.Config) (*identitat.Servei, *sqlite.Comptes, error) {
+	k, err := caixa.DelFitxer(clau)
+	if err != nil {
+		return nil, nil, err
+	}
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return nil, nil, err
+	}
+	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Caixa: k, Rellotge: rellotge{}, Atzar: atzar{}, Hash: argon2id.Nou(), Comunes: contrasenyes.Nova()}, cfg), c, nil
+}
+
+// alta creates the one account. The password comes on stdin, never as an
+// argument (it would show in the process list and the shell history).
+func alta(db, clau, correu string, stdin io.Reader, stdout, stderr io.Writer) int {
+	s, c, err := servei(db, clau, nil, identitat.Config{UnSolCompte: true})
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	line, err := bufio.NewReader(io.LimitReader(stdin, 1024)).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return falla(stderr, "contrasenya", err)
+	}
+	uri, codis, err := s.Alta(correu, strings.TrimRight(line, "\r\n"))
+	var pw identitat.ErrContrasenya
+	switch {
+	case errors.As(err, &pw):
+		fmt.Fprintf(stderr, "xen-id: contrasenya: %s\n", pw.Motiu)
+		return 1
+	case errors.Is(err, identitat.ErrJaHiHa):
+		fmt.Fprintln(stderr, "xen-id: ja_hi_ha: aquest servidor ja té el seu compte")
+		return 1
+	case err != nil:
+		return falla(stderr, "alta", err)
+	}
+	refs, err := refs(c)
+	if err != nil || len(refs) != 1 {
+		return falla(stderr, "compte", fmt.Errorf("%d comptes: %v", len(refs), err))
+	}
+	fmt.Fprintf(stdout, "Referència del compte (XEN_COMPTE de xen-api): %s\n\n", refs[0])
+	fmt.Fprintf(stdout, "Compte creat. Es mostra una sola vegada:\n\nTOTP (afegeix-lo a l'app d'autenticació, p. ex. amb `qrencode -t ansiutf8`):\n%s\n\nCodis de recuperació:\n", uri)
+	for _, k := range codis {
+		fmt.Fprintln(stdout, "  "+k)
+	}
+	return 0
+}
+
+// refs are the references (Compte.Ref) of the accounts, in order of id.
+func refs(c *sqlite.Comptes) ([]string, error) {
+	ids, err := c.Ids()
+	if err != nil {
+		return nil, err
+	}
+	var r []string
+	for _, id := range ids {
+		k, err := c.Llegeix(id)
+		if err != nil {
+			return nil, err
+		}
+		r = append(r, k.Ref)
+	}
+	return r, nil
+}
+
+// compte prints the reference of each account, one per line, and not its
+// address: it is what xen-api needs (--compte) and nothing more (BUILDER259).
+func compte(db string, stdout, stderr io.Writer) int {
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	r, err := refs(c)
+	if err != nil {
+		return falla(stderr, "compte", err)
+	}
+	for _, k := range r {
+		fmt.Fprintln(stdout, k)
+	}
+	return 0
+}
+
+func verifica(db string, stdout, stderr io.Writer) int {
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	r, err := c.Registre()
+	if err == nil {
+		err = identitat.VerificaRegistre(r)
+	}
+	if err != nil {
+		return falla(stderr, "registre", err)
+	}
+	fmt.Fprintf(stdout, "registre de seguretat sencer: %d entrades\n", len(r))
+	return 0
+}
+
+func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat.Config, stderr io.Writer) int {
+	l, proxy, err := escoltaA(escolta)
+	if err != nil {
+		fmt.Fprintf(stderr, "xen-id: escolta: %v\n", err)
+		return 2
+	}
+	defer l.Close()
+	if !strings.HasPrefix(origen, "https://") || strings.Count(origen, "/") != 2 {
+		fmt.Fprintln(stderr, "xen-id: origen: ha de ser https://host, sense camí")
+		return 2
+	}
+	s, c, err := servei(db, clau, m, cfg)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	lg := log.New(stderr, "xen-id ", log.LstdFlags|log.LUTC)
+	a := &api{s: s, origen: origen, ara: time.Now, ips: map[string]*comptador{}, log: lg, proxy: proxy}
+	srv := &http.Server{
+		Handler:           a.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 << 10,
+		ErrorLog:          lg,
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for {
+			if err := s.Avisos(); err != nil {
+				lg.Printf("avisos: %v", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+	go func() {
+		<-ctx.Done()
+		sc, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(sc)
+	}()
+	lg.Printf("escolta a %s per a %s", escolta, origen)
+	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
+		return falla(stderr, "escolta", err)
+	}
+	return 0
+}

@@ -64,7 +64,7 @@ Graf sintètic `explore/testdata/graph/synthetic-v1.json`, QID ficticis, sense x
 - passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
 - passed · `go test -race ./...`:
   - C2 · 5 processos = 1 procés: 69 fitxers idèntics.
-  - C3 · 12 execucions interrompudes: el diari no canvia i no apareix cap `font_fallida`.
+  - C3 · 12 execucions interrompudes: el registre no canvia i no apareix cap `font_fallida`.
   - C4 · un cicle per dia; amb dos processos alhora, un surt amb `busy`; un bloqueig orfe no es trenca.
   - C5 · `ErrStale` sense escriure res.
   - C6 · pausa.
@@ -87,7 +87,7 @@ Graf sintètic `explore/testdata/graph/synthetic-v1.json` (SHA-256 `0c25e76e…a
   - L2 · dues execucions de `xen-lab-graph` donen el mateix `results.json` i el mateix `report.html`, byte a byte.
   - L3 · les 450 trajectòries del motor passen `Replay` i `Verificar`. El `tracker` del Lab coincideix amb el `Score` del motor en 3.386 moviments.
   - L4 · 12.794 passos aleatoris en 2.520 cicles: cap supera la porta, el pressupost ni `StepsMax`.
-  - L7 · un `Spec` de dues fases dona un diari vàlid. Si un món posterior canvia o treu una entitat ja llegida, el Lab s'atura amb `ErrPhaseChanged` (BUILDER40). Comprovat també a la inversa: amb la guarda desactivada, la prova falla.
+  - L7 · un `Spec` de dues fases dona un registre vàlid. Si un món posterior canvia o treu una entitat ja llegida, el Lab s'atura amb `ErrPhaseChanged` (BUILDER40). Comprovat també a la inversa: amb la guarda desactivada, la prova falla.
   - L8 · una etiqueta amb `<script>` surt escapada, i l'informe no conté cap script ni cap URL.
 - **failed** · L5 · T (motor contra atzar): el motor guanya les tres mètriques en 9 de 30 llavors, i en calen 25. Per mètrica: troballes 15, relació 30 i diversitat 22. No s'ha ajustat res: decideix el CTO (CTO11).
 - **failed** · L6 · R5 (divergència per predisposició): 19 de 30 parells, i en calen 25. Mitjanes de Jaccard: A–B 0,257, A–A 0,448 i B–B 0,277. No s'ha ajustat res: decideix el CTO (CTO11).
@@ -100,10 +100,10 @@ Graf sintètic `explore/testdata/graph/synthetic-v1.json` (SHA-256 `0c25e76e…a
 Regles v1, revisió 1 (`RulesHash` `8f789a8b…4aae5`): cada cicle comença a l'àncora (CTO18) i la novetat es mesura contra les àncores i les troballes (CTO19). Hi ha un món de validació sintètic nou, `explore/testdata/graph/synthetic-v2.json` (SHA-256 `6122627e…`, `gen-v2.go`, llavor 20261219), amb les àncores Q930001, Q940001 i Q950001. Paràmetres: 30 llavors, 7 cicles virtuals, pressupost 60 i cap xarxa. El detall, els criteris K1–K9, el registre d'intents del v2 i les decisions BUILDER43–BUILDER50 són a [docs/builder/05_correccio_lab.md](docs/builder/05_correccio_lab.md).
 
 - passed · `go vet ./...`, `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app` i `go test -race ./...`.
-- passed · K2 · 210 cicles comencen amb un `pas` des de l'àncora. `Replay` rebutja 10 diaris en què un cicle continua des del final de l'anterior.
+- passed · K2 · 210 cicles comencen amb un `pas` des de l'àncora. `Replay` rebutja 10 registres en què un cicle continua des del final de l'anterior.
 - passed · K3 · s'han recalculat 1.447 `Nov` contra àncores i troballes. En 533 d'aquests, la regla antiga hauria donat un altre valor.
 - passed · K4 · el `tracker` coincideix amb el motor en 3.240 moviments. Les 450 trajectòries de cada experiment passen `Replay` i `Verificar`.
-- passed · K5 · un diari amb el hash `ad16ba7c…` (revisió 0) falla amb `RulesRevision0Error`.
+- passed · K5 · un registre amb el hash `ad16ba7c…` (revisió 0) falla amb `RulesRevision0Error`.
 - passed · K6 · capacitat del v2, mesurada sense el motor i en un commit (`e2de35a`) anterior a la primera execució del motor sobre el v2:
   - C-a: 11 conjunts per àncora (cal ≥ 10).
   - C-b: l'atzar, amb les llavors 501–530, troba en 271, 238 i 247 ‰ dels cicles (cal ≤ 400).
@@ -127,7 +127,7 @@ Regles v1, revisió 2 (`RulesHash` `72146f94…2cce`): la relació compta a la p
 - passed · M2 · el sostre de la relació: `Rel` 40 i 100 donen la mateixa contribució. Per sota de `RelSat`, és proporcional.
 - passed · M3 · `RelSat` és al desglossament de cada `Score`. `Replay` rebutja un `RelSat` canviat i un total calculat amb el `Rel` cru.
 - passed · M4 · el `tracker` coincideix amb el motor. Les 450 trajectòries de cada món passen `Replay` i `Verificar`.
-- passed · M5 · un diari de la revisió 0 o de la 1 falla amb `RulesRevisionError`, que diu quina revisió és.
+- passed · M5 · un registre de la revisió 0 o de la 1 falla amb `RulesRevisionError`, que diu quina revisió és.
 - passed · M6 · capacitat del v3, mesurada en un commit (`acc6831`) anterior a la primera execució del motor sobre el v3, al primer intent:
   - C-a: 11 conjunts per àncora (cal ≥ 10).
   - C-b: l'atzar troba en 271, 214 i 238 ‰ dels cicles (cal ≤ 400).
@@ -152,7 +152,7 @@ Regles v2 (`7ea276c7…`) i v2-control (`fbd678aa…`) sobre la v1 revisió 2 (`
 
 - passed · `go vet ./...` i `GOOS=js GOARCH=wasm go vet ./cmd/web ./explore ./app`.
 - passed · `go test -race ./...`. Al CI, `TestTwins` (el protocol llarg) va sense `-race` en un job `lab` a part, amb un límit de 15 minuts: amb `-race` triga 201 s fins i tot reduït, i el job `verify` (12 minuts) es cancel·lava (proposta del CTO a la PR 35).
-- passed · F1 · el diari de referència v1 es reprodueix byte a byte, sense cap `ajust`. **El diari s'ha regenerat amb el codi de main `3065255` (revisió 2), per decisió d'Albert.**
+- passed · F1 · el registre de referència v1 es reprodueix byte a byte, sense cap `ajust`. **El registre s'ha regenerat amb el codi de main `3065255` (revisió 2), per decisió d'Albert.**
 - passed · capacitat dels mons dels bessons (`TestCapacityTwins`, només atzar):
   - normal, R: C-a 11, C-b 257 ‰, C-c 45 ‰;
   - normal, S: C-a 11, C-b 209 ‰, C-c 21 ‰;
@@ -213,7 +213,7 @@ Regles v2, revisió 1 (CTO26): v2 `194a39e3…f489` i v2-control `11f05707…f10
   - R: C-a 11, C-b 304 ‰, C-c 45 ‰;
   - S: C-a 11, C-b 290 ‰, C-c 21 ‰;
   - C-d: 111 ‰.
-- passed · G6 · F1 · el diari de referència v1 es reprodueix byte a byte, sense cap `ajust`.
+- passed · G6 · F1 · el registre de referència v1 es reprodueix byte a byte, sense cap `ajust`.
 - passed · G6 · F2 · 30 de 30 parells idèntics.
 - **passed** · G6 · F3 · Jaccard A–B a la fase 2: 0,348 amb evolució i 0,638 amb control (cal ≤ 0,488), i és menor en 30 de 30. **Obertura de B > A: 30 de 30.**
 - passed · G6 · F4 · 5.498 de 5.498 passos retocats tenen una cadena d'`ajust` vàlida.
@@ -237,7 +237,7 @@ Regles noves (una sola revisió): v1 revisió 3 `32132853…bf3ba`, v2 `d80382a8
 - passed · G1 · job `lab` al CI: en una execució de la PR 54, `TestTwins` va passar dels 10 minuts que `go test` dona per defecte, i el job va fallar per temps (`panic: test timed out after 10m0s`). El job té un límit de 25 minuts, però la línia `go test` no tenia `-timeout`. Ara porta `-timeout 22m`. No s'ha tocat cap prova.
 - passed · G2 · v4 (validació), T i R5 amb v1, v2 i v2-control: T 30 de 30 (troballes 30, relació 30, diversitat no inferior 30, guanya les tres 3) i R5 30 de 30. Igual que la PR 42.
 - passed · G2 · `twins-v3`: E1 30 de 30 idèntics; E2 0,348 contra 0,638, menor en 30 i obertura B > A en 30; E3 5.498 de 5.498; E4 34 finestres, 0 violacions, 27 de 30; E6 en verd. F2, F3, F4, F5 i F7 passed. Xifra per xifra igual que la PR 42.
-- passed · G2 · el diari de referència v1 (`v1-b2`), regenerat amb la revisió 3 (BUILDER100), es reprodueix byte a byte (`TestV1Unchanged`).
+- passed · G2 · el registre de referència v1 (`v1-b2`), regenerat amb la revisió 3 (BUILDER100), es reprodueix byte a byte (`TestV1Unchanged`).
 - passed · G3 · `TestCallMax`: el client refusa la petició número `CallMax + 1` d'una crida. `app.Cicle` no passa mai de 60 peticions per cicle. En una gravació amb un Wikidata fals, el màxim per cicle és 32.
 - blocked · G3 · màxim de peticions per cicle en la gravació real: el dona `xen-record` al VPS.
 - passed · G4 · `TestPreferenceInShow`: `Pref` surt al desglossament de `show` (-15 dos dies després d'un `per_aqui_no`), i `verify` passa.
@@ -268,12 +268,12 @@ Es construeix sobre B4 (PR 53). Cap petició real ni cap instal·lació en un VP
 
 El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7 (BUILDER117–128, aprovades per Albert el 19/12/2026).
 
-- passed · `Birth` és obligatori: `Replay` rebutja el valor buit i qualsevol valor que no sigui `laboratori` o `life`, i un diari sense el camp no es llegeix (`TestBirthRequired`).
+- passed · `Birth` és obligatori: `Replay` rebutja el valor buit i qualsevol valor que no sigui `laboratori` o `life`, i un registre sense el camp no es llegeix (`TestBirthRequired`).
 - passed · `neix`: l'ADN i els interessos són entre 0 i 100, l'`ID` és un UUID v4 i `Born` és el dia del rellotge (`TestNeixer`, `TestNeix` a `adapter/journal/files`). Dues execucions en carpetes diferents donen `ID` i ADN diferents (`TestNeix` a `cmd/xen-run`, cada execució en un procés).
 - passed · Cada valor entre 0 i 100 surt exactament de 2 dels 202 bytes acceptats, i els bytes de 202 a 255 es tornen a sortejar (`TestUniform101`).
 - passed · Una segona execució a la mateixa carpeta, o en una que ja té un Xen fet amb `new`, surt amb `exists` i no canvia res (`TestNeix`, `TestNeixAfterNew`).
 - passed · Si es talla a mitges, ja sigui en escriure `life.json`, en escriure `trajectory.json`, en reanomenar la carpeta o perquè falla la font aleatòria, no queda res escrit, i el `neix` següent funciona (`TestNeixCut`, `TestNeixerRandomFails`). Si el tall deixa `.neix`, el programa no l'esborra mai i es nega a continuar (`TestNeixLeftByCrash`).
-- passed · `core.Parse` llegeix el `life.json` escrit, que té el mateix `ID` i el mateix ADN que el diari, amb `Birth = laboratori`. El fitxer és 0600 i la carpeta, 0700 (`TestNeix`, `TestNeixer`).
+- passed · `core.Parse` llegeix el `life.json` escrit, que té el mateix `ID` i el mateix ADN que el registre, amb `Birth = laboratori`. El fitxer és 0600 i la carpeta, 0700 (`TestNeix`, `TestNeixer`).
 - passed · Cap opció deixa donar l'ADN, la llavor, el dia ni el Life: `--dna`, `--seed`, `--day`, `--life`, `--xen` i les altres opcions surten amb el codi 2 i no escriuen res. Sense `--name` o sense `--rules` també surt amb el codi 2 (`TestNeixOptions`).
 - passed · `new` posa `Birth = life`. `show` i `show --experiencia` mostren el naixement (`TestNewBirthLife`, `TestNeix`).
 - passed · Vectors CTO13 regenerats en el mateix commit: l'única diferència és `"Birth":"life"`. A `v1-b2.json` només s'hi ha afegit el camp, i `TestV1Unchanged` el reprodueix byte a byte.
@@ -289,7 +289,7 @@ El detall és a [docs/builder/11_runner_b5.md](docs/builder/11_runner_b5.md) §7
 El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs.md) (BUILDER130–133).
 
 - passed · `xen-run crea` fa el que feia `neix`, i `neix` continua funcionant com a àlies ocult (`TestCrea`, `TestCreaOptions`).
-- passed · Ni la sortida de `crea`, ni `show`, ni `show --experiencia`, ni l'ajuda parlen de néixer, de rituals, de mascotes ni de «laboratori» (`TestCrea`). El diari no canvia: els vectors CTO13 i `TestBirthRequired` continuen passant.
+- passed · Ni la sortida de `crea`, ni `show`, ni `show --experiencia`, ni l'ajuda parlen de néixer, de rituals, de mascotes ni de «laboratori» (`TestCrea`). El registre no canvia: els vectors CTO13 i `TestBirthRequired` continuen passant.
 
 ## v0.1 · E13 · port `Font` i adaptador `github` (CTO51) · Linux x86_64, Go 1.26.12 · transport FALS, dades SINTÈTIQUES
 
@@ -304,14 +304,14 @@ El detall és a [docs/builder/12_v01_encarrecs.md](docs/builder/12_v01_encarrecs
 - passed · `TestArchitecture`: `font` és pur, i només `adapter/github`, `adapter/wikidata` i `cmd/xen-record` importen `net`.
 - not_run · Una lectura real d'`api.github.com` amb el token d'Albert: es fa al F2, amb la guia.
 
-## v0.1 · E14a · diari v2, detectors i mode llista · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
+## v0.1 · E14a · registre v2, detectors i mode llista · Linux x86_64, Go 1.26.12 · fonts i Xens sintètics
 
 El detall és a [docs/builder/16_e14a_diari_v2.md](docs/builder/16_e14a_diari_v2.md) (BUILDER163–178, pendents d'Albert).
 
 - passed · Contracte v2 estricte: un camp desconegut a la capçalera o a un node, un node no canònic, `agenda` abans de l'E14b, marca equivocada, camps amb text lliure o amb `model`, camps de `pas` en un cicle `llista`, `Reason` desconeguda, text en `font_fallida`, pressupost superat, doble `resposta`, `resposta` dins d'un cicle, `accio` sense `si`, fonts, àncores i ADN tocats, i un node canviat o que falta es refusen (`TestNodeStrict`, `TestValidate`, `TestVectorV2`).
 - passed · Traducció amb retall: cap `patch` ni cos d'issue arriba als nodes; d'una issue només en surten els camins vistos als commits (no `/etc/passwd`) i la marca si és la darrera línia exacta; les PR del llistat d'issues se salten; caràcters de control fora dels títols; una resposta d'un altre repo es refusa (`TestTranslation`). Dates impossibles es refusen (`TestDayDate`).
 - passed · Els 4 detectors de `detectors-v1`, amb casos que salten i que no; màxim 3 per cicle, prioritat, ordre per llavor i cicle independent de l'ordre de lectura; silencis de 7 dies, `soroll` 30, `no_ara` 7 i `si` fins que el node canvia; hash de la taula (`TestDetectors`, `TestLimitsAndOrder`, `TestSilence`, `TestHash`).
-- passed · Cicle `llista` amb una font sintètica de 2 repos: 14 peticions, 1 `font_fallida` (`no_gravat`), 3 propostes amb marca; el diari no conté cap cos, títol de fitxer de fora ni `patch`; un segon cicle el mateix dia no escriu res; l'endemà no es repeteixen les propostes i surt la quarta; amb 8 repos, 40 peticions i una sola lectura amb `pressupost`; una interrupció no escriu res; `verify` torna a fer les propostes i detecta una proposta canviada (`TestCicleLlista*`, `TestVerificarV2Tampered`).
+- passed · Cicle `llista` amb una font sintètica de 2 repos: 14 peticions, 1 `font_fallida` (`no_gravat`), 3 propostes amb marca; el registre no conté cap cos, títol de fitxer de fora ni `patch`; un segon cicle el mateix dia no escriu res; l'endemà no es repeteixen les propostes i surt la quarta; amb 8 repos, 40 peticions i una sola lectura amb `pressupost`; una interrupció no escriu res; `verify` torna a fer les propostes i detecta una proposta canviada (`TestCicleLlista*`, `TestVerificarV2Tampered`).
 - passed · Vector `app/testdata/trajectory-v2/`: dues gravacions marcades `Synthetic: true`, 2 cicles i una `resposta`; es refà byte a byte i `verify` el reprodueix sense font (`TestVectorV2`).
 - passed · CLI, cada ordre en un procés: `crea --graph projectes` (una sola Xen per carpeta, fonts en minúscules, `gitlab:` refusat), `cycle --gravacio`, `verify`, `show` sense títols, ordres v1 → `journal_v2`, `tick` amb la font de prova, i sense token avisa `sense_token` (`TestProjectesCommands`, `TestProjectesTick`).
 - passed · Migració d'un Xen v2: `exporta` (`9X02`, sense cap font en clar), `importa`, carpetes idèntiques byte a byte, un cicle més a totes dues i continuen idèntiques, `verify` (`TestProjectesMigrate`).
@@ -328,13 +328,13 @@ El detall és a [docs/builder/15_e17_9x_v2.md](docs/builder/15_e17_9x_v2.md) (BU
 - passed · Una frase equivocada dona `locked`; un bit canviat a la capçalera, a la ranura, al nonce o al cos, o un fitxer tallat, no s'obre (`TestWrongPassAndTamper`). Capçalera no compacta, camp desconegut, menys de 600.000 o més de 10.000.000 iteracions, tipus de ranura invàlid i noms de bloc hostils (`../x`, `.x`, buits, massa llargs) es refusen (`TestStrictHeaderAndBlocks`).
 - passed · Una ranura de tipus desconegut es conserva byte a byte en tornar a segellar; un fitxer amb només ranures desconegudes dona `no_slot` (`TestUnknownSlotKept`). Una segona ranura `frase` obre la mateixa clau (`TestAddFrase`).
 - passed · Fuzz de `Open` 20 s en local (643.257 execucions), sense pànics; al CI, 5 s.
-- passed · `Export` → `Import` en una altra carpeta: mateixos fitxers, permisos i bytes, mateixa versió; només blocs `trajectoria`, `life` i `obs/…` (`TestExportImport`). Bloc desconegut, «token», observació que falta, que sobra, que no és canònica, diari que falta o no canònic i `life` massa gran es refusen sense deixar res (`TestImportRefuses`). Un tall abans de reanomenar no deixa cap Xen a mitges (`TestImportCrash`).
+- passed · `Export` → `Import` en una altra carpeta: mateixos fitxers, permisos i bytes, mateixa versió; només blocs `trajectoria`, `life` i `obs/…` (`TestExportImport`). Bloc desconegut, «token», observació que falta, que sobra, que no és canònica, registre que falta o no canònic i `life` massa gran es refusen sense deixar res (`TestImportRefuses`). Un tall abans de reanomenar no deixa cap Xen a mitges (`TestImportCrash`).
 - passed · Migració pel CLI, cada ordre en un procés, amb un Xen de **regles v1** i un de **regles v2**: `exporta` (0600, `9X02`, sense el text de l'àncora), `importa` a una altra carpeta, carpetes idèntiques byte a byte, `verify`, un cicle més a totes dues i continuen idèntiques, i tornada a una tercera carpeta (`TestMigrate`).
 - passed · `exporta` no sobreescriu cap fitxer; `importa` no sobreescriu cap Xen; frase curta o buida, frase equivocada, `--frase` com a opció i el `9X01` (`only_life`) es refusen, i la frase no surt mai a la sortida (`TestPortableRefusals`).
 - passed · `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...` (amb `TestArchitecture`).
 - not_run · La F5 amb dues màquines reals (ordinador i VPS): és del 26 i 27/12, amb la guia del §4.
 - not_run · `ninex.mjs` en un navegador real (només Node 22, que fa servir la mateixa WebCrypto). Cap pantalla l'utilitza encara.
-- not_run · Temps i mida amb un diari de 14 dies.
+- not_run · Temps i mida amb un registre de 14 dies.
 
 ## v0.1 · E11 · gate de seguretat al CI (CTO32.3, CTO32.5) · Linux x86_64, Go 1.26.12
 
@@ -366,7 +366,7 @@ El detall és a [docs/builder/17_e14b_agenda.md](docs/builder/17_e14b_agenda.md)
 - passed · `ReplayAgenda` amb el vector:
   - Refusa un camí truncat quan encara podia continuar. Accepta el mateix tall si porta `pressupost`.
   - Refusa un `pas` amb un altre destí, un altre nombre d'empats o de candidats, o un altre tipus (`TestReplayAgenda`).
-- passed · Contracte del diari amb agenda. Es refusen:
+- passed · Contracte del registre amb agenda. Es refusen:
   - un mode desconegut;
   - un `pas` dins d'un cicle `llista`;
   - un `pas` cap a si mateix o cap a un node no observat;
@@ -380,9 +380,9 @@ El detall és a [docs/builder/17_e14b_agenda.md](docs/builder/17_e14b_agenda.md)
   - `verify` compta les accions i `show` les mostra (`TestRespostaAccioTraps`, `TestProjectesAnswer`).
 - passed · Issues trampa (§3 del doc 17). De 14 issues, només la #40 dona `accio`:
   - Cap marca en una altra línia, en majúscules, citada, al títol, d'una altra proposta, d'un `soroll`, d'un `encarrec`, anterior a la proposta, d'una PR o d'un altre repo dona `accio`.
-  - Cap text d'instruccions, cap camí ni cap caràcter de control arriba al diari.
+  - Cap text d'instruccions, cap camí ni cap caràcter de control arriba al registre.
   - L'endemà no hi ha una segona `accio`. Una `accio` moguda a una altra issue no verifica (`TestRespostaAccioTraps`).
-  - El títol de la #51 (instruccions, ESC, U+202E i la marca) arriba al diari només com a text net: cada caràcter de control o de format passa a ser un espai, i no hi ha cap marca, cap camí ni cap esdeveniment que hi apunti (revisió del CTO a la PR 94).
+  - El títol de la #51 (instruccions, ESC, U+202E i la marca) arriba al registre només com a text net: cada caràcter de control o de format passa a ser un espai, i no hi ha cap marca, cap camí ni cap esdeveniment que hi apunti (revisió del CTO a la PR 94).
   - També en mode agenda (`TestAgendaAccio`).
 - passed · La marca només compta a la darrera línia (BUILDER190). **Correcció de l'E14a:** el seu codi acceptava la marca a qualsevol línia, tot i que la seva entrada en aquest fitxer deia «la darrera línia exacta».
 - passed · Sorteig:
@@ -444,3 +444,213 @@ El detall és a [docs/builder/19_e14c_sorteig_amagat.md](docs/builder/19_e14c_so
 - passed · Guions del runbook §12.3 (`xen-export`, `xen-copia-envia`): `sh -n`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Runbook §12 en un VPS real: el sorteig, `tick` amb `--sorteig`, la còpia `.9x` amb `runuser` i la revelació. Es farà amb Albert abans del 30/12.
+
+## v0.1 · R1 · «diari» passa a «registre» (CTO67) · Linux x86_64, Go 1.26.12 · Xens sintètics
+
+Encàrrec R1 del CTO (doc 27 §5). Canvien les paraules, no el format. Decisió BUILDER204 (pendent d'Albert): l'encapçalament «Diari persistent i represa · encàrrec 02» d'aquest fitxer es queda tal com és, perquè és el nom d'un encàrrec tancat; la resta del fitxer diu «registre».
+
+- passed · Les sortides `còpia 9X02 desada · registre …` i `importat · registre …` (`TestMigrate`, que ara busca «registre»), i el motiu de `verify` «crida que el registre no recull».
+- passed · Cap literal de text de `cmd/xen-run` ni d'`app` diu «diari» com a nom (`TestNoDiariLiterals`; comprovat a la inversa: amb el text antic, la prova falla). Cap sortida ni cap error de les ordres d'un Xen v1 i d'un Xen v2, amb els camins d'ús i de refús, diu «diari» (`TestNoDiariOutputs`).
+- passed · Format intacte: cap fitxer de `testdata` canvia; els vectors CTO13 i v2 i els hashos de regles passen igual. `importa` d'una `.9x` feta abans del canvi (`adapter/ninex/testdata/v1.9x`) funciona, i `verify` del Xen importat passa (`TestMigrate`, `TestPortableRefusals`).
+- passed · Els textos del Lab (`lab/graph`) no entren en cap hash, vector ni fitxer de referència (els hashos del Lab són dels fitxers d'entrada), i per això canvien.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+
+## v0.1 · E18 · comptes (`identitat/` i `xen-id`) · Linux x86_64, Go 1.26.12 · compte i dades sintètics
+
+El detall és a [docs/builder/21_e18_comptes.md](docs/builder/21_e18_comptes.md) (BUILDER205–218 i 227, pendents d'Albert).
+
+- passed · TOTP: els vectors SHA-1 de l'RFC 6238 (8 xifres i les 6 darreres); s'accepta ±1 pas; es refusen ±2 passos, un codi ja fet servir, un d'anterior al darrer, lletres, longitud equivocada i xifres no ASCII (`TestRFC6238`, `TestComprovaTOTP`).
+- passed · Alta: un sol compte; es refusen una contrasenya curta, una de comuna, una de massa llarga i una adreça mal formada; 10 codis de 16 caràcters en grups de quatre (`TestAlta`, `TestAltaVerifica` amb SQLite i l'Argon2id real; la contrasenya no és a la base de dades).
+- passed · Entrada (`TestEntrada`):
+  - Una adreça sense compte i una contrasenya errònia donen el mateix error.
+  - Un TOTP no serveix dues vegades; un codi de recuperació serveix una vegada i envia `avis_codi`.
+  - Amb 5 codis erronis, cal tornar a la contrasenya; el pas intermedi caduca als 5 minuts.
+  - En sortir, la sessió es tanca.
+- passed · Espera d'1, 2, 4, 8, 16, 32 i 60 s; a la desena errada en una hora, bloqueig de 15 minuts i `avis_bloqueig`; després es pot tornar a entrar; les errades de fa més d'una hora no compten (`TestEspera`).
+- passed · Segon factor en bucle amb la contrasenya (BUILDER227, revisió del CTO a la PR 106; `TestSegonFactorEnBucle`):
+  - «contrasenya → codis» repetit i l'enllaç de restabliment sumen al mateix comptador del compte;
+  - al desè codi erroni en una hora: bloqueig de 15 minuts i `avis_segon_factor`;
+  - durant el bloqueig no serveixen ni la contrasenya, ni el repte d'abans, ni l'enllaç d'abans, ni tan sols amb el codi bo;
+  - després, una entrada completa esborra el comptador.
+  
+  Comprovat amb mutació: si les fallades no es compten per compte, la prova falla.
+- passed · Sessió: caduca als 14 dies sense ús i als 30 dies encara que s'usi (`TestSessioCaduca`).
+- passed · Canvis (`TestCanvis`):
+  - La contrasenya nova tanca totes les sessions i envia un avís; la vella ja no serveix.
+  - Els codis nous anul·len els vells.
+  - El TOTP nou només val després d'un codi seu.
+- passed · Restabliment (`TestRestabliment`):
+  - Una adreça sense compte no rep cap correu i la resposta és la mateixa.
+  - Com a màxim 3 per hora; un enllaç anterior no serveix.
+  - L'enllaç sol no basta; serveix una vegada i caduca als 30 minuts; 5 intents erronis l'anul·len.
+  - Un codi de recuperació serveix de segon factor.
+  - Tanca les sessions.
+- passed · Recuperació diferida (`TestRecuperacio*`, `TestFreGlobal`):
+  - Avisos els dies 0, 1, 3, 5, 6 i 7.
+  - Camí sencer: l'enllaç final serveix una sola vegada i el TOTP vell no completa la recuperació; al final hi ha contrasenya, TOTP i codis nous, i les sessions velles es tanquen.
+  - Cap enllaç enviat abans del dia 7 no la confirma.
+  - S'atura per correu, en entrar i des d'una sessió.
+  - Com a màxim 3 en 30 dies, i després 30 dies de bloqueig.
+  - Una adreça sense compte, o una recuperació ja en curs, no envia res; desactivada, no fa res.
+  - Amb el fre: 14 dies i alerta.
+  - Caduca 7 dies després de l'espera.
+- passed · Registre de seguretat: la cadena és sencera; es detecten una entrada canviada i una d'esborrada; no conté l'adreça, cap contrasenya, cap codi ni cap testimoni (`TestRegistre`); `xen-id verifica` (`TestAltaVerifica`).
+- passed · Adaptadors:
+  - SQLite: 0600, WAL, versió, alta repetida, registre, tornar a obrir.
+  - Caixa: nonce aleatori; refusa un AD, un segell, una clau o una mida equivocats, i un fitxer de clau que puguin llegir altres.
+  - Argon2id: paràmetres; com a màxim 4 alhora amb 40 peticions simultànies.
+  - Llista de 10.000 contrasenyes comunes.
+  - SMTP: totes les plantilles; testimonis només al fragment; refusa adreces amb salts de línia o comes.
+- passed · HTTP (`cmd/xen-id`):
+  - Les cinc capçaleres a totes les respostes, també a 404, a 405 i als errors.
+  - `Origin` absent, d'un altre lloc o amb barra: 403. Un formulari: 415. Un camp desconegut, dos objectes o un cos que no és JSON: 400. Més de 64 KB: 413.
+  - CORS només per a l'origen exacte.
+  - Galeta `__Host-` amb `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` i 30 dies.
+  - El restabliment respon igual amb compte o sense.
+  - Límit de 30 per IP i minut, que es reinicia; `X-Forwarded-For` només des de loopback.
+  - Rutes enumerades: cap no allibera ni escurça una recuperació.
+  - Es refusa escoltar fora de loopback i un origen sense `https`.
+- passed · Fuzz de les peticions a totes les rutes POST: 60 s en local, sense pànics ni respostes 500.
+- passed · `arch_test`: `identitat` és domini pur; la xarxa només la importen `cmd/xen-id` i `adapter/correu/smtp`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm, `GOOS=js GOARCH=wasm go vet ./...` (el servidor i SQLite no es compilen per a wasm, BUILDER218) i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · `govulncheck` en local (la xarxa d'aquesta màquina no arriba a vuln.go.dev). El passa el gate `seguretat` del CI.
+- not_run · Enviament real per SMTP, `xen-id serveix` darrere de Caddy al VPS, la unitat de `systemd` i la prova de càrrega curta del doc 21 (C4). Són de l'E21b.
+
+## v0.1 · E15 · vista per a l'app · Linux x86_64, Go 1.26.12 · registres i Xens sintètics
+
+El detall és a [docs/builder/22_e15_vista.md](docs/builder/22_e15_vista.md) (BUILDER219–226, pendents d'Albert; la 220 aprovada el 21/12).
+
+- passed · A cegues, un cicle `agenda` i un de `llista` amb les mateixes propostes donen la mateixa vista, byte a byte. Cap de les dues diu «agenda», «llista», «peticions», `mirats`, `llegit`, `mirat`, `mode` ni el repo de la fallida (`TestBlindSameForBothModes`). Fora del sorteig, les dues vistes són diferents i diuen el mode i les peticions. Comprovat amb mutació: si la vista no s'atura a cegues, o si diu el repo de la fallida, la prova falla.
+- passed · Troballes (`TestFindings`): títols, prova i enllaços dels detectors `ci_vermell`, `alerta_dependencia` i `issue_fitxer_canviat`. El títol del node (amb `<script>`) no surt enlloc. La URL de l'issue va a `github.com/…/issues/new` i, descodificada amb `net/url`, té el títol, el cos i, com a última línia, `xen-proposta: <marca>`. L'encàrrec no porta URL.
+- passed · Respostes i accions: el dia 1 només mostra el que s'havia respost al final d'aquell dia. Un dia sense cicle dona `sense_cicle`; un cicle sense propostes dona `res` (`TestFindings`).
+- passed · Pausa i represa (`TestPause`).
+- passed · `Build` no canvia el registre ni el magatzem (`TestReadOnly`).
+- passed · `xen-run vista` sobre el vector v2 (`TestVista`):
+  - amb `--sorteig`, dins dels 14 dies: troballes, sense mode, peticions, lectures ni agenda, i amb `amagada.fins`; el JSON no té claus desconegudes;
+  - l'últim dia del sorteig continua a cegues; l'endemà, o sense `--sorteig`, ho diu tot;
+  - una resposta es veu a la vista;
+  - `vista` no canvia cap fitxer del registre;
+  - un sorteig canviat dona `sorteig_no_coincideix`, i `--day -1` és un error d'ús.
+- passed · `arch_test.go`: `vista` és domini i només importa `projectes` i `detect`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Revisió de Marca dels textos de les troballes i de l'agenda (BUILDER225).
+- not_run · La vista a les pantalles reals: és l'E19.
+
+## v0.1 · Seguiment de l'E14c (revisió del CTO a la PR 98) · Linux x86_64, Go 1.26.12 · Xens sintètics
+
+El detall és a [docs/builder/20_e14c_seguiment.md](docs/builder/20_e14c_seguiment.md) (BUILDER202–203, pendents d'Albert).
+
+- passed · Dins dels 14 dies, `cycle` i `tick` amb `--mode agenda` o `--mode llista` i `--sorteig` donen `bad_flags`, sortida 1, el mateix error per als dos modes i res a la sortida estàndard (`TestDrawBlind`). Fora dels 14 dies, `--mode` funciona com abans (`TestDrawBlind`, cas c). L'antic `mode_against_draw` ja no existeix (`TestProjectesDraw`).
+- passed · `show --sorteig` dins dels 14 dies dona `font_fallida no_gravat` sense el node; l'endemà de l'últim dia torna a donar el node (`TestDrawBlind`).
+- passed · `xen-export` llegeix la `.9x` amb `runuser -u xen -- cat` (runbook §12.3): `sh -n`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · `xen-export` amb `runuser` en un VPS real: ha de sortir `xen-latest.9x` amb grup `copia` i cap `.tar.gz`. La prova la fa Albert abans del 30/12.
+
+## v0.1 · E15 · `xen-motor` (servei del Xen per a l'app) · Linux x86_64, Go 1.26.12 · Xens sintètics
+
+El detall és a [docs/builder/23_e15_motor.md](docs/builder/23_e15_motor.md) (BUILDER228–232, aprovades per Albert el 21/12).
+
+- passed · Ordres (`TestOrders`, amb el vector v2):
+  - el socket és 0660;
+  - `vista` dona les 3 troballes;
+  - `resposta si` s'escriu, i una segona resposta a la mateixa proposta dona `no_proposal`;
+  - una resposta desconeguda dona `bad_answer`;
+  - `fet` d'un encàrrec s'escriu, i la vista ho mostra;
+  - `represa` sense pausa dona `not_paused`.
+- passed · Ordres refusades amb `bad_request`, sense escriure res: buida, `{}`, llista, `cicle`, `pausa`, `exporta`, el camp `xen`, un dia negatiu o no enter, camps que no toquen, dos objectes i més de 4 KB (`TestOrders`).
+- passed · Sorteig (`TestDraw`):
+  - dins dels 14 dies, la vista és cega, sense agenda, mode ni peticions;
+  - l'endemà de l'últim dia del sorteig, ho diu tot;
+  - amb un sorteig canviat, el motor no arrenca (`sorteig_no_coincideix`) i no obre el socket.
+- passed · Ús (`TestUsage`):
+  - els errors d'ús donen el codi 2;
+  - un Xen que no existeix dona `no_xen`;
+  - un fitxer que no és un socket no s'esborra.
+- passed · `arch_test.go`: `cmd/xen-motor` no arriba a la xarxa per cap paquet i no importa `net/…`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · El motor desplegat al VPS amb el seu usuari i el grup del socket: és l'E21.
+
+## v0.1 · E19 · App del Xen (Entrada, Avui i Agenda del lliurament 10) · Chromium (Playwright) i Go 1.26.12 · vista i comptes sintètics
+
+El detall és a [docs/builder/25_e19_app.md](docs/builder/25_e19_app.md) (BUILDER240–247, per aprovar).
+
+- passed · `TestAppXen` (CI):
+  - els textos fixos del lliurament 10 hi són;
+  - `xen.js` no fa servir `innerHTML`, `eval`, emmagatzematge local ni `document.cookie`;
+  - no hi ha cap URL absoluta;
+  - els enllaços es limiten a github.com;
+  - les rutes `/api` són exactament les nou de `xen-id` i `xen-api`;
+  - no hi ha script, estil ni gestors en línia, i hi ha CSP estricta;
+  - hi són els tokens, el focus de 3 px, els 44 px, els 16 px, el mode fosc i el moviment reduït.
+  - Mutació comprovada: canviar una ruta fa fallar la prova.
+- passed · Prova en Chromium a mà, amb un servidor fals al mateix origen (30 de 31 punts; vegeu el `failed` de sota):
+  - Entrada: enganxar «12 34 56» omple les sis caselles; un error no diu quin camp ha fallat; en entrar, el formulari es buida.
+  - Avui:
+    - «2 coses per fer», la data «Dc 23/12 · 2 projectes mirats», la fallida en ambre i «Per què ho he mirat:»;
+    - només surt l'enllaç de github.com;
+    - el títol amb `<img onerror>` surt com a text.
+  - «Sí, obre l’issue» obre la URL de GitHub sense `opener` i desa `{"proposta":5,"resposta":"si"}`. «No» desa `no_ara`. Tots els POST porten JSON i l'origen.
+  - Agenda: «Avui he mirat», amb el que ha mirat i el que no.
+  - A cegues: sense xifres, la data sense «mirats», la fallida sense repo i l'Agenda amagada fins al 06/01.
+  - Pausa: «El teu Xen està en pausa» i «Torna’l a posar en marxa», que desa la represa.
+  - En mode fosc, el focus és de 3 px, cap objectiu fa menys de 44 px, els camps tenen 16 px o més, i «Surt» buida la vista.
+- failed · «Cap error a la consola»: Chromium anota els dos 401 de `/api/estat` abans d'entrar. És la resposta esperada quan no hi ha sessió, i l'app no hi escriu res. No s'ha ajustat res.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · L'app servida per Caddy al VPS amb `xen-id`, `xen-api` i `xen-motor`: és l'E21.
+- not_run · La revisió dels textos de la BUILDER245 per Marca, i una persona fent servir l'app.
+
+## v0.1 · E19 · `xen-api` (porta de l'app al Xen) · Linux x86_64, Go 1.26.12 · sessions i motor sintètics
+
+El detall és a [docs/builder/24_e19_api.md](docs/builder/24_e19_api.md) (BUILDER233–239, per aprovar).
+
+- passed · La vista passa tal com la dona el motor; `?dia=N` envia el dia, i una consulta mal feta (`0`, `01`, `x`, dos dies, un altre paràmetre) dona 400 sense arribar al motor (`TestAvuiPassesTheViewThrough`, `TestAvuiRejectsBadQueries`).
+- passed · `resposta` (`si`, `no_ara`, `soroll`), `fet` i `represa` envien exactament l'ordre del motor (`TestOrders`); un cos incorrecte, amb camps de més, amb dos objectes o de més de 4 KB dona 400 sense arribar al motor (`TestBadBodies`).
+- passed · Sessió (`TestSession`, `TestClientIPGoesToXenID`):
+  - sense galeta o amb una sessió que `xen-id` no reconeix, 401 i cap ordre;
+  - si `xen-id` falla o redirigeix, 502 i cap ordre;
+  - a `xen-id` hi arriba la galeta i la IP del client (l'última de l'`X-Forwarded-For` només si ve de loopback);
+  - la galeta no surt mai al registre (log).
+- passed · Origen i tipus: un POST sense l'origen exacte dona 403; un POST que no és JSON, 415; un GET d'un altre origen, 403. Mètodes i rutes que no toquen donen 405 o 404, i la llista de rutes és tancada (`TestOriginAndType`, `TestMethodsAndRoutes`, `TestRutes`).
+- passed · Capçaleres de seguretat a totes les respostes, sense CORS (`TestHeaders`).
+- passed · Codis del motor: `busy` → 503 amb `Retry-After`; `no_proposal` i `not_paused` → 409; `bad_answer` i `bad_request` → 400; la resta, una resposta il·legible o de més d'1 MB, o un motor absent → 502 (`TestMotorCodes`, `TestMotorAbsent`).
+- passed · Límit de 120 peticions per minut i IP; la petició limitada no arriba a `xen-id`, i el minut següent es torna a comptar (`TestRateLimit`).
+- passed · Arguments: l'escolta i `xen-id` només en loopback, l'origen només `https://host` (`TestFlags`).
+- passed · `arch_test.go`: `cmd/xen-api` no importa cap paquet del projecte. Mutació comprovada: si s'hi afegeix la importació de `vista`, la prova falla.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · `xen-api` desplegat al VPS darrere de Caddy amb `xen-id` i `xen-motor`: és l'E21.
+
+## v0.1 · E21 · Desplegament (sockets, tallafoc, còpies i avisos) · Linux x86_64, Go 1.26.12 · comptes, sessions i motor sintètics
+
+El detall és a [docs/builder/26_e21_desplegament.md](docs/builder/26_e21_desplegament.md) (BUILDER248–258, per aprovar) i el pas a pas a [docs/ops/02_e21.md](docs/ops/02_e21.md).
+
+- passed · `X-Forwarded-For` (BUILDER248): en un socket Unix, `xen-id` i `xen-api` en prenen l'última entrada; en loopback no se'l creuen mai (`TestIPDe`, `TestClientIPGoesToXenID`, `TestRateLimit`). Mutació comprovada: si se'l creuen també en loopback, les proves fallen a tots dos.
+- passed · IPv6 per /64 (BUILDER249): dues adreces del mateix /64 comparteixen el límit, i una d'un altre /64 no (`TestLimitIPv6`, `TestRateLimitIPv6`). Mutació comprovada: amb /128, les proves fallen a tots dos.
+- passed · Escolta: només `unix:` amb camí absolut i net, o loopback; el socket és 0660 i no se n'esborra mai un fitxer que no sigui un socket (`TestEscolta` a tots dos). `xen-api` i `xen-id` parlen per sockets Unix de veritat (`TestUnixSockets`).
+- passed · `xen-id copia`: còpia coherent amb el compte, 0600, que `verifica` accepta, i que mai no escriu sobre un fitxer que ja hi és (`TestCopia`, `TestCopiaAvisa`). `xen-id avisa`: plantilla fixa i nom de servei limitat (`TestCopiaAvisa`, prova de plantilles de l'SMTP).
+- passed · Caddy 2.11.9, compilat al contenidor: `caddy validate` i `caddy fmt` del Caddyfile. Amb dos sockets de prova:
+  - un `X-Forwarded-For` inventat pel client arriba als serveis reescrit amb la IP de la connexió;
+  - 200, 404 i 413 porten HSTS, i 200 i 404 també `nosniff`, `no-referrer` i la CSP, sense `Server`;
+  - un cos de 70 KB es refusa amb 413.
+- passed · `nft -c` i càrrega real de la taula `xen_sortida` al contenidor, dues vegades seguides (sense regles duplicades), amb i sense el fitxer de Caddy.
+- passed · `systemd-analyze verify` (systemd 255) de totes les unitats, amb binaris de prova.
+- passed · `shellcheck` dels scripts. `install-e21.sh` fases a i b al contenidor, amb `systemctl` simulat:
+  - crea `e21.env` i s'atura;
+  - refusa una configuració incompleta i una credencial que falta;
+  - amb un SHA-256 que no coincideix, no instal·la cap binari;
+  - refusa un fitxer de `deploy/` canviat o que no és a `SHA256SUMS`, i instal·la l'app des de `web-xen/` amb les empremtes comprovades;
+  - genera `security.txt` amb `Expires` d'aquí a 365 dies i el Caddyfile amb el domini.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Res de l'E21 s'ha executat al VPS. Hi falten: `systemd-analyze security`, els sockets amb els grups de veritat, el tallafoc amb el banc funcionant, l'avís per correu amb l'SMTP real, `runuser` dins de `xen-id-copia.service`, Caddy d'Ubuntu i el certificat ACME. És el runbook 02 (Dj 24/12 i Dt 29/12).
+- not_run · `xen-explica`: és de l'E16, que encara no existeix.
+- not_run · Avís per «pic d'entrades fallides» (doc 21 §4.7): no s'ha fet (doc 26 §4).
+
+## v0.1 · `xen-api` lliga cada Xen al seu compte (condició del CTO) · Linux x86_64, Go 1.26.12 · sessions i motor sintètics
+
+El detall és a la BUILDER259 ([docs/builder/26_e21_desplegament.md](docs/builder/26_e21_desplegament.md), per aprovar).
+
+- passed · Una sessió viva d'un altre compte rep 403 `compte` en un GET i en dos POST, i cap ordre arriba al motor. Una resposta de `xen-id` sense compte dona 502. El compte propi passa. Cap referència de compte surt al registre (log) (`TestCompte`). Mutacions comprovades: si es treu la comparació, o la comprovació de la forma de la referència, `TestCompte` falla.
+- passed · `--compte` és obligatori i ha de tenir la forma d'una referència (16 xifres hex en minúscula). Els casos que ja hi eren porten ara un `--compte` vàlid, perquè fallin pel seu motiu (`TestFlags`).
+- passed · `GET /api/estat` de `xen-id` porta `Compte`. `xen-id alta` mostra la referència, i `xen-id compte` la torna a mostrar, sense l'adreça (`TestFlux`, `TestAltaVerifica`). Mutació comprovada: si la vista no porta `Compte`, `TestFlux` falla.
+- passed · `systemd-analyze verify` de `xen-api.service` amb `--compte ${XEN_COMPTE}`.
+- passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
+- not_run · Al VPS: és l'E21b (Dt 29/12), runbook 02 §4, pas 6.

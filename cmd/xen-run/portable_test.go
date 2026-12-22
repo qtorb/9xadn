@@ -37,7 +37,7 @@ func procIn(t testing.TB, stdin string, args ...string) result {
 	return result{code, out.String(), errb.String()}
 }
 
-var journalVersion = regexp.MustCompile(`diari ([0-9a-f]{64})`)
+var journalVersion = regexp.MustCompile(`registre ([0-9a-f]{64})`)
 
 func TestMigrate(t *testing.T) {
 	for _, rules := range []string{"v1", "v2"} {
