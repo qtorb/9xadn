@@ -1,8 +1,36 @@
 # 20 · Comptes d'usuari amb 2FA: identitat i custòdia (CTO30)
 
-19/12/2026 · CTO (Claude) · Estat: **proposta**. El marc ja el va decidir Albert; els set punts de la CTO30 (CTO30.1–CTO30.7) els ha de decidir ell. **Res de codi fins que els decideixi.**
+19/12/2026, actualitzat el 22/12/2026 · CTO (Claude) · Estat: **CTO30.2, CTO31 i el lligam Xen–compte, aprovats per Albert el 22/12/2026** (vegeu el [§0 bis](#0-bis-què-ha-decidit-albert-el-22122026)). La CTO30.1 i les CTO30.3–CTO30.7 continuen **proposades**.
+
+**On el §0 bis i la resta del document no coincideixen, val el §0 bis.** El text de sota és la proposta del 19/12, d'abans de l'ordre «cap màquina nova» (CTO32-tel) i de la CTO54.
 
 **Ajust d'Albert (19/12/2026, després de fusionar la PR 39):** «perdre tota la memòria no és acceptable, encara que la persona hagi perdut la contrasenya, els codis de recuperació i tots els dispositius. Cal un darrer mecanisme de recuperació en diferit.» La proposta és la **CTO31**, al [§10](#10-cto31--recuperació-en-diferit). Allà on aquest document diu que, si es perd tot, la memòria es perd, ara cal llegir-ho amb la CTO31.
+
+## 0 bis. Què ha decidit Albert el 22/12/2026
+
+### CTO30.2 · Durant el pilot, 9xadn pot llegir el registre
+
+El motor necessita el registre obert per fer el cicle diari al servidor. Per això, durant el pilot, el registre de cada provador viu al servidor de 9xadn, que tècnicament el pot llegir, i se li diu clarament abans d'entrar. La custòdia «9xadn no la pot obrir» (Z, §2.3) torna quan el Xen pugui viure al dispositiu.
+
+Albert hi posa dues condicions. Totes dues s'han de complir **abans de convidar ningú**:
+
+| Condició | Què vol dir | Estat |
+|---|---|---|
+| **Data de final: la fi del pilot** | L'excepció s'acaba amb el pilot. Continuar-la vol una decisió nova d'Albert. El provador coneix la data abans d'entrar | **Falta la data.** El pilot encara no en té: es fixa en replanificar els provadors, després del veredicte del 13/1 |
+| **Exportar el Xen en qualsevol moment** | El provador es pot baixar el seu `.9x` des de l'app, sense demanar-ho a ningú, també amb el Xen en pausa | **Falta construir-ho.** Avui només exporta `xen-run`, des del servidor: `xen-motor` no té l'ordre (BUILDER228) ni `xen-api` la ruta (BUILDER234) |
+
+Marca ajusta la promesa de privacitat. La MARCA11 diu que el registre no surt mai del dispositiu, i durant el pilot això no serà cert per als provadors.
+
+**Proposta tècnica per a l'exportació (per decidir amb l'encàrrec):** el navegador xifra el `.9x` amb una frase que el servidor no rep. El navegador ja sap crear un `9X02` (BUILDER160).
+
+### CTO31 · Recuperació en diferit de 7 dies
+
+Aprovada tal com és construïda (E18, [doc 21 del Builder §1.2](../builder/21_e18_comptes.md)). Queden fora la clau partida, el guardià, la còpia xifrada a part i el contacte de confiança (§10.2, §10.3 i §10.5). La frase pública del §10.7 parla de la clau partida i **no es pot fer servir**.
+
+### Lligam entre Xen i compte: un motor per Xen
+
+- **Fet (BUILDER259, PR 118):** `xen-api` només serveix el Xen al compte `XEN_COMPTE`. Una sessió d'un altre compte rep un 403 i no arriba cap ordre al motor.
+- **Falta, abans del primer provador:** passar d'un Xen a diversos. Avui `xen-api` té un sol `--compte` i un sol `--motor`. Caldrà una unitat de `xen-motor` per Xen, cadascuna amb el seu socket, i que `xen-api` porti una llista tancada «compte → socket». Un compte que no hi sigui rep un 403.
 
 ## 0. En poques paraules
 
