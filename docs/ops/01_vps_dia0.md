@@ -683,3 +683,14 @@ Fet per Claude des del portàtil d'Albert. Encara **no** s'ha fet el sorteig ni 
 - **KVM d'OVH, per a la propera vegada:** la consola perd la tecla Maj en els símbols (`"`→`'`, `(`→`9`, `>`→`.`, `:`→`;`), però les majúscules funcionen. Per escriure un fitxer sense símbols amb Maj: `sed -n 's,xen-vps,TEXT,w FITXER' /etc/hostname`, amb `\d040` = `(`, `\d041` = `)`, `\d058` = `:`. Per entrar al GRUB: «Send CtrlAltDel» i, de seguida, Esc moltes vegades; arrencar l'entrada editada amb F10.
 
 **21/12, 14:08 UTC · còpia .9x (12.3) i PR 104.** Binari de `main` 327a337 instal·lat (SHA-256 `acc123e34e511d9a928eac27542c9afa047df15d4e9f8df88868626cb4ec550b`). `frase-copia` creada (la frase és a Proton Pass, «xen-vps frase copia»; ha arribat al VPS pel porta-retalls i `scp`, sense mostrar-se). `xen-export`, `xen-copia-envia` i `validacio.conf` com a la 12.3, amb `runuser -u xen -- cat`. Prova: `xen-latest.9x` comença per `9X02`; `importa` en una carpeta buida amb la frase i `verify` donen el mateix registre (1 cicle, 110 nodes). El portàtil ja baixa la `.9x` (`copia.log`: `OK 9x`; el guió vell, a `copia-xen.cmd.targz-abans`). Per fer-ho sense la contrasenya de `sudo`: consola KVM, regla temporal de `sudoers` només per a un guió, i la regla es treu sola en acabar. Encara falta el sorteig (12.1) i passar el servei a `--sorteig` (12.2).
+
+**22/12, 05:33 UTC · `sudo` complet sense contrasenya per a `albert`** (decisió d'Albert, 22/12, després que la contrasenya de `sudo` es perdés). `/etc/sudoers.d/zz-albert`, 0440 `root:root`:
+
+```text
+albert ALL=(ALL:ALL) NOPASSWD: ALL
+```
+
+- **Què vol dir:** la clau SSH d'administració, protegida amb frase, és l'única barrera fins a `root`. Qui controli el portàtil amb la clau carregada controla el VPS. La contrasenya de `sudo` ja no fa falta per a res. L'SSH continua només amb clau i sense `root`.
+- **Com s'ha fet:** consola KVM, GRUB amb `console=tty1 init=/bin/bash` només per a aquella arrencada, `visudo -cf` abans d'instal·lar la regla i `visudo -c` després. Tres reinicis entre les 05:30 i les 05:33 UTC, perquè al primer no es va arribar a temps al GRUB.
+- **Comprovat després:** `sudo -n true` per SSH, cap unitat fallida, temporitzadors actius i `xen-run verify` amb codi 0.
+- **Per tornar enrere:** `sudo rm /etc/sudoers.d/zz-albert`. La regla limitada `xen-ordres` continua al seu lloc.
