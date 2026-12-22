@@ -49,6 +49,11 @@ A la finestra de `xen-local` hi surt quin dels dos casos és:
 
 És la condició d'Albert a la CTO71: «la clau nova es crea i s'instal·la sense que jo hagi de fer res». Cal la clau d'administració carregada **només per a aquests passos**.
 
+0. **Comprovar que el disc del portàtil és xifrat** (condició d'Albert a la BUILDER282). Sense permisos d'administrador, en PowerShell:
+   ```
+   (New-Object -ComObject Shell.Application).NameSpace('C:').Self.ExtendedProperty('System.Volume.BitLockerProtection')
+   ```
+   Ha de dir `1`. **Amb qualsevol altre valor, o cap, no es crea ni s'instal·la la clau:** s'atura aquí i es diu a Albert. Es pot contrastar com al runbook 01 §9: `manage-bde -status C:` (com a administrador) amb `Protection On` o, si el Windows és Home, Configuració → Privadesa i seguretat → Xifratge del dispositiu.
 1. **Al portàtil, la clau i l'entrada de l'SSH** (PowerShell):
    ```
    ssh-keygen -t ed25519 -N '""' -C "app local xen" -f "$env:USERPROFILE\.ssh\xen_app"
@@ -81,7 +86,7 @@ A la finestra de `xen-local` hi surt quin dels dos casos és:
 
 - **Què pot fer qui tingui la clau de l'app:** veure la vista del Xen, respondre una proposta, marcar-la com a feta i reprendre un Xen en pausa. Res més: ni `root`, ni un intèrpret, ni llegir cap fitxer, ni túnels (`restrict`), ni triar un altre Xen.
 - **La clau d'administració** dona `root` des del 22/12 (PR 129). Ja no cal per fer servir l'app, i només s'ha de carregar per administrar.
-- **La clau de l'app no té frase.** És al disc xifrat del portàtil, com la de la còpia diària. Si es perd el portàtil, es treu la seva línia d'`authorized_keys` al VPS.
+- **La clau de l'app no té frase.** És al disc del portàtil, que ha de ser xifrat: es comprova abans d'instal·lar-la (pas 0). Si es perd el portàtil, es treu la seva línia d'`authorized_keys` al VPS.
 - **La regla de `sudo` de `xenapp`** deixa executar `xen-run` com a `xen`. `xenapp` només hi pot arribar a través de `xen-ordres`, perquè la clau no li deixa executar res més.
 - **Al portàtil**, `xen-local` només escolta en loopback, i refusa qualsevol `Host` o `Origin` que no sigui el seu. Un altre web obert al mateix navegador no hi pot entrar.
 - **Sense entrada amb contrasenya:** qui faci servir la sessió de Windows d'Albert mentre l'app és oberta veu el Xen i pot respondre. Amb la clau de l'app, això és tot el que hi pot fer.
@@ -89,7 +94,7 @@ A la finestra de `xen-local` hi surt quin dels dos casos és:
 - `arch_test.go`: `cmd/xen-local` només importa `web` del projecte, i `cmd/xen-ordres` no importa cap paquet del projecte ni `net`.
 - `cmd/xen-local/`, `cmd/xen-ordres/` i `web/app.go` són a `security/camins-sensibles.txt`.
 
-## Decisions del Builder (per aprovar)
+## Decisions del Builder (aprovades per Albert el 22/12/2026)
 
 | Núm. | Decisió | Per què |
 |---|---|---|
@@ -98,7 +103,7 @@ A la finestra de `xen-local` hi surt quin dels dos casos és:
 | BUILDER279 | El cec el decideix el VPS: la data (29/12/2026 UTC) i el camí del sorteig són constants de `xen-ordres`, i `xen-local` perd `--xen`, `--data`, `--sorteig` i `--cec-des-de` | El que no es pot demanar des del portàtil no es pot demanar malament. El Xen i la carpeta queden fixats a la línia de la clau |
 | BUILDER280 | Una resposta no es reenvia si la connexió falla després d'enviar-la. Si la connexió ja era morta abans d'enviar res, s'envia en una de nova | El primer cas és ambigu; el segon no és cap repetició |
 | BUILDER281 | Com a molt 3 connexions noves en 30 s, i el VPS tanca la sessió després de 30 minuts sense ordres | La meitat del límit del VPS, perquè la còpia diària i l'administració tinguin les seves |
-| BUILDER282 | La clau de l'app no té frase | Només pot fer quatre ordres, i així no cal l'agent. És el mateix tracte que la clau de la còpia |
+| BUILDER282 | La clau de l'app no té frase | Només pot fer quatre ordres, i així no cal l'agent. És el mateix tracte que la clau de la còpia. **Condició d'Albert:** comprovar que el disc del portàtil és xifrat abans d'instal·lar-la (pas 0) |
 
 ## Límits
 
