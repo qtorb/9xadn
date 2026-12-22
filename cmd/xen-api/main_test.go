@@ -23,6 +23,10 @@ import (
 const (
 	testOrigen = "https://xen.example.test"
 	bona       = "sessio-sintetica-bona"
+	altra      = "sessio-sintetica-d-un-altre-compte"
+	trencada   = "sessio-sintetica-estat-sense-compte"
+	testCompte = "0123456789abcdef" // synthetic Compte.Ref of this Xen's account
+	altreRef   = "fedcba9876543210"
 )
 
 // fakeID is xen-id: 200 for the good session, 401 for any other.
@@ -50,7 +54,11 @@ func (f *fakeID) server(t *testing.T) *httptest.Server {
 		case f.status != 0:
 			w.WriteHeader(f.status)
 		case err == nil && c.Value == bona:
-			io.WriteString(w, `{"compte":"sintetic"}`)
+			io.WriteString(w, `{"Compte":"`+testCompte+`","Correu":"sintetic@example.test"}`)
+		case err == nil && c.Value == altra:
+			io.WriteString(w, `{"Compte":"`+altreRef+`"}`)
+		case err == nil && c.Value == trencada:
+			io.WriteString(w, `{"Correu":"sintetic@example.test"}`)
 		default:
 			w.WriteHeader(http.StatusUnauthorized)
 		}
@@ -133,7 +141,7 @@ func newRig(t *testing.T) *rig {
 	ids := id.server(t)
 	path := m.listen(t)
 	lg := &bytes.Buffer{}
-	a := newAPI(testOrigen, newIDClient(ids.URL), motorClient{path: path}, log.New(lg, "", 0))
+	a := newAPI(testOrigen, testCompte, newIDClient(ids.URL), motorClient{path: path}, log.New(lg, "", 0))
 	return &rig{a: a, h: a.Handler(), id: id, m: m, lg: lg}
 }
 
@@ -393,7 +401,7 @@ func TestUnixSockets(t *testing.T) {
 	if err != nil || fi.Mode().Perm() != 0o660 {
 		t.Fatalf("socket mode: %v %v", fi.Mode(), err)
 	}
-	a := newAPI(testOrigen, newIDClient("unix:"+filepath.Join(dir, "id.sock")), motorClient{path: mpath}, log.New(io.Discard, "", 0))
+	a := newAPI(testOrigen, testCompte, newIDClient("unix:"+filepath.Join(dir, "id.sock")), motorClient{path: mpath}, log.New(io.Discard, "", 0))
 	a.proxy = proxy
 	srv := &http.Server{Handler: a.Handler()}
 	go srv.Serve(l)
@@ -573,7 +581,7 @@ func TestMotorCodes(t *testing.T) {
 func TestMotorAbsent(t *testing.T) {
 	ids := (&fakeID{}).server(t)
 	lg := &bytes.Buffer{}
-	a := newAPI(testOrigen, newIDClient(ids.URL), motorClient{path: filepath.Join(t.TempDir(), "cap.sock")}, log.New(lg, "", 0))
+	a := newAPI(testOrigen, testCompte, newIDClient(ids.URL), motorClient{path: filepath.Join(t.TempDir(), "cap.sock")}, log.New(lg, "", 0))
 	w := httptest.NewRecorder()
 	hr := httptest.NewRequest("GET", "/api/xen/avui", nil)
 	hr.AddCookie(&http.Cookie{Name: galeta, Value: bona})
@@ -619,21 +627,54 @@ func TestFlags(t *testing.T) {
 		nil,
 		{"altre"},
 		{"serveix"},
-		{"serveix", "--escolta", "0.0.0.0:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "localhost:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", "http://xen.example.test", "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen + "/app", "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://192.0.2.1:8081", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "https://127.0.0.1:8081", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081/x", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://u:p@127.0.0.1:8081", "--motor", "/run/m.sock"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081"},
-		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "extra"},
+		{"serveix", "--escolta", "0.0.0.0:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "localhost:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", "http://xen.example.test", "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen + "/app", "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://192.0.2.1:8081", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "https://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081/x", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://u:p@127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", testCompte},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--compte", testCompte},
+		// --compte missing, or not the form of a reference (BUILDER259).
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock"},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", "0123456789ABCDEF"},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", "albert@example.test"},
+		{"serveix", "--escolta", "127.0.0.1:8080", "--origen", testOrigen, "--id", "http://127.0.0.1:8081", "--motor", "/run/m.sock", "--compte", testCompte, "extra"},
 	}
 	for _, a := range bad {
 		var e bytes.Buffer
 		if c := run(a, &e); c != 2 {
 			t.Errorf("%v: exit %d", a, c)
 		}
+	}
+}
+
+// TestCompte: each Xen is served only to its own account (BUILDER259, the
+// CTO's condition before the first tester). A live session of another
+// account gets 403 and sends no order; an answer of xen-id with no account
+// is an error (502), never a pass.
+func TestCompte(t *testing.T) {
+	r := newRig(t)
+	for _, q := range []req{
+		{method: "GET", path: "/api/xen/avui", cookie: altra},
+		{method: "POST", path: "/api/xen/represa", body: `{}`, origin: testOrigen, ct: "application/json", cookie: altra},
+		{method: "POST", path: "/api/xen/resposta", body: `{"proposta":1,"resposta":"si"}`, origin: testOrigen, ct: "application/json", cookie: altra},
+	} {
+		if w := r.do(q); w.Code != 403 || code(t, w) != "compte" {
+			t.Errorf("%s %s of another account: status %d", q.method, q.path, w.Code)
+		}
+	}
+	if w := r.do(req{method: "GET", path: "/api/xen/avui", cookie: trencada}); w.Code != 502 || code(t, w) != "comptes" {
+		t.Errorf("estat with no account: status %d", w.Code)
+	}
+	if r.m.count() != 0 {
+		t.Fatalf("an order of another account reached the motor")
+	}
+	if strings.Contains(r.lg.String(), altreRef) || strings.Contains(r.lg.String(), testCompte) {
+		t.Fatalf("an account reference reached the log: %q", r.lg.String())
+	}
+	if w := r.do(req{method: "GET", path: "/api/xen/avui", cookie: bona}); w.Code != 200 {
+		t.Fatalf("own account: status %d", w.Code)
 	}
 }

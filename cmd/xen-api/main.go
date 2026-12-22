@@ -6,9 +6,10 @@
 // list of orders to xen-motor on its local socket. It imports no package of
 // the project, so it cannot open a journal (BUILDER233). It trusts
 // X-Forwarded-For only on a Unix socket, where only Caddy can connect
-// (BUILDER248), and counts IPv6 clients by /64 (BUILDER249).
+// (BUILDER248), and counts IPv6 clients by /64 (BUILDER249). It serves the
+// Xen only to its own account, --compte (BUILDER259).
 //
-//	xen-api serveix --escolta unix:SOCKET|127.0.0.1:PORT --origen https://HOST --id unix:SOCKET|http://127.0.0.1:PORT --motor SOCKET
+//	xen-api serveix --escolta unix:SOCKET|127.0.0.1:PORT --origen https://HOST --id unix:SOCKET|http://127.0.0.1:PORT --motor SOCKET --compte REF
 package main
 
 import (
@@ -28,7 +29,7 @@ import (
 	"time"
 )
 
-const usage = "xen-api: usage: serveix --escolta unix:SOCKET|127.0.0.1:PORT --origen https://HOST --id unix:SOCKET|http://127.0.0.1:PORT --motor SOCKET"
+const usage = "xen-api: usage: serveix --escolta unix:SOCKET|127.0.0.1:PORT --origen https://HOST --id unix:SOCKET|http://127.0.0.1:PORT --motor SOCKET --compte REF"
 
 func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
 
@@ -43,12 +44,17 @@ func run(args []string, stderr io.Writer) int {
 	origen := fl.String("origen", "", "exact origin of the app")
 	id := fl.String("id", "", "address of xen-id, on loopback")
 	motor := fl.String("motor", "", "socket of xen-motor")
+	compte := fl.String("compte", "", "the account this Xen serves (its reference, from xen-id compte)")
 	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *motor == "" {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
 	if !strings.HasPrefix(*origen, "https://") || strings.Count(*origen, "/") != 2 {
 		fmt.Fprintln(stderr, "xen-api: origen: ha de ser https://host, sense camí")
+		return 2
+	}
+	if !refCompte(*compte) {
+		fmt.Fprintln(stderr, "xen-api: compte: ha de ser la referència del compte (16 xifres hex, xen-id compte)")
 		return 2
 	}
 	idAddr, ok := idAdreca(*id)
@@ -63,7 +69,7 @@ func run(args []string, stderr io.Writer) int {
 	}
 	defer l.Close()
 	lg := log.New(stderr, "xen-api ", log.LstdFlags|log.LUTC)
-	a := newAPI(*origen, newIDClient(idAddr), motorClient{path: *motor}, lg)
+	a := newAPI(*origen, *compte, newIDClient(idAddr), motorClient{path: *motor}, lg)
 	a.proxy = proxy
 	srv := &http.Server{
 		Handler:           a.Handler(),

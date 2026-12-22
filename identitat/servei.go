@@ -417,7 +417,7 @@ func (s *Servei) Sessio(t string) (Vista, error) {
 }
 
 func vista(c *Compte) Vista {
-	v := Vista{Correu: c.Correu, Diferida: c.Diferida}
+	v := Vista{Compte: c.Ref, Correu: c.Correu, Diferida: c.Diferida}
 	for _, k := range c.Codis {
 		if k.Usat == 0 {
 			v.CodisRestants++

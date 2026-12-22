@@ -74,6 +74,7 @@ func (r *Recuperacio) Fi() int64 { return r.Inici + r.Espera }
 
 // Vista is what the owner sees of the account.
 type Vista struct {
+	Compte        string // Compte.Ref: xen-api serves a Xen only to its own account
 	Correu        string
 	CodisRestants int
 	Diferida      bool

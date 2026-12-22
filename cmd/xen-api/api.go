@@ -29,7 +29,9 @@ const (
 
 // sessions checks a session cookie with xen-id.
 type sessions interface {
-	Valid(ctx context.Context, cookie, ip string) (bool, error)
+	// Compte is the account of the session: its reference (Compte.Ref of
+	// identitat), or "" when the session is not alive.
+	Compte(ctx context.Context, cookie, ip string) (string, error)
 }
 
 // motor sends one order to xen-motor and returns its raw answer.
@@ -46,6 +48,7 @@ type motorAnswer struct {
 type api struct {
 	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
 	origen string
+	compte string // the one account this Xen serves (BUILDER259)
 	id     sessions
 	m      motor
 	log    *log.Logger
@@ -59,8 +62,8 @@ type comptador struct {
 	n     int
 }
 
-func newAPI(origen string, id sessions, m motor, lg *log.Logger) *api {
-	return &api{origen: origen, id: id, m: m, log: lg, ara: time.Now, ips: map[string]*comptador{}}
+func newAPI(origen, compte string, id sessions, m motor, lg *log.Logger) *api {
+	return &api{origen: origen, compte: compte, id: id, m: m, log: lg, ara: time.Now, ips: map[string]*comptador{}}
 }
 
 // ruta is one route. The list is closed (TestRutes): one per order of the
@@ -173,14 +176,21 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	if ip != nil {
 		fwd = ip.String()
 	}
-	ok, err := a.id.Valid(r.Context(), c.Value, fwd)
+	compte, err := a.id.Compte(r.Context(), c.Value, fwd)
 	if err != nil {
 		a.log.Printf("xen-id: %v", err)
 		escriu(w, http.StatusBadGateway, map[string]string{"error": "comptes"})
 		return
 	}
-	if !ok {
+	if compte == "" {
 		escriu(w, http.StatusUnauthorized, map[string]string{"error": "sessio"})
+		return
+	}
+	// A live session of another account gets nothing of this Xen and sends
+	// no order (BUILDER259).
+	if compte != a.compte {
+		a.log.Printf("compte: sessió d'un altre compte")
+		escriu(w, http.StatusForbidden, map[string]string{"error": "compte"})
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
@@ -371,10 +381,10 @@ func newIDClient(addr string) idClient {
 	}}
 }
 
-func (c idClient) Valid(ctx context.Context, cookie, ip string) (bool, error) {
+func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/estat", nil)
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	req.AddCookie(&http.Cookie{Name: galeta, Value: cookie})
 	// xen-id counts its limits by the client's IP, as Caddy gave it. With
@@ -384,15 +394,37 @@ func (c idClient) Valid(ctx context.Context, cookie, ip string) (bool, error) {
 	}
 	resp, err := c.c.Do(req)
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	body := io.LimitReader(resp.Body, 64<<10)
 	switch resp.StatusCode {
 	case http.StatusOK:
-		return true, nil
+		var v struct{ Compte string }
+		if err := json.NewDecoder(body).Decode(&v); err != nil {
+			return "", errors.New("xen-id: estat il·legible")
+		}
+		if !refCompte(v.Compte) {
+			return "", errors.New("xen-id: estat sense compte")
+		}
+		return v.Compte, nil
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
-		return false, nil
+		_, _ = io.Copy(io.Discard, body)
+		return "", nil
 	}
-	return false, errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+	_, _ = io.Copy(io.Discard, body)
+	return "", errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+}
+
+// refCompte is the form of Compte.Ref in identitat: 16 lowercase hex digits.
+func refCompte(s string) bool {
+	if len(s) != 16 {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f') {
+			return false
+		}
+	}
+	return true
 }

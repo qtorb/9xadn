@@ -44,7 +44,9 @@ xen-api (usuari xenapi) ──▶ /run/xen-id/id.sock
 | `caddy` | `caddy` | `xenapi-sock`, `xenid-sock` | TCP 80 i 443 (ACME i OCSP) |
 | `copia` | `copia` | cap | Cap |
 
-## 2. Decisions (per aprovar)
+## 2. Decisions
+
+**Aprovades per Albert el 21/12/2026** (BUILDER248–258), tal com són en aquest document. La BUILDER252 inclou el tallafoc que falla tancat que va demanar el CTO a la PR 114.
 
 | # | Decisió | Per què |
 |---|---|---|
@@ -59,16 +61,17 @@ xen-api (usuari xenapi) ──▶ /run/xen-id/id.sock
 | BUILDER256 | **`security.txt` es genera en instal·lar,** amb `Expires` d'aquí a 365 dies. L'adreça de contacte surt d'`e21.env` (la tria Albert, doc 21 §5.3), i `Preferred-Languages` és `ca, es, en` | El fitxer no pot caducar més enllà d'un any. Per renovar-lo, es torna a executar la fase b |
 | BUILDER257 | **`install-e21.sh` comprova el SHA-256 de tots els binaris de la fase, de tots els fitxers de `deploy/` (unitats i scripts que corren com a `root`) i de l'app abans d'instal·lar-ne cap.** Refusa un fitxer que no sigui a `SHA256SUMS`. Albert, abans d'executar-lo, compara una sola empremta, la de `SHA256SUMS`, i fa `sha256sum -c` amb les eines del sistema (revisió del CTO a la PR 114). No activa ni engega res, es pot tornar a executar i valida `e21.env`. El fitxer es llegeix amb `sed`, no s'executa com a shell. Valida el Caddyfile amb `caddy validate` abans de posar-lo, i desa el que hi havia abans | Com `deploy/install.sh` (B5): Albert engega cada servei a mà, i comprova cada pas al runbook |
 | BUILDER258 | **Registres del sistema: 90 dies** (`MaxRetentionSec=90day` a `journald`) | Doc 21 §4.7. Afecta tot el `journald` del VPS |
+| BUILDER259 | **Cada Xen només es serveix al seu compte** (condició del CTO abans del primer provador). `GET /api/estat` de `xen-id` diu de quin compte és la sessió: la referència aleatòria `Compte.Ref` (16 xifres hex), no l'adreça. `xen-api` arrenca amb `--compte REF` (`XEN_COMPTE` a `e21.env`) i no arrenca sense. Una sessió viva d'un altre compte rep 403 `compte` i no envia cap ordre. Una resposta de `xen-id` sense compte és un error (502), mai un pas. `xen-id alta` mostra la referència, i `xen-id compte` la torna a mostrar, sense l'adreça. L'app, amb un 403, mostra l'error de xarxa que ja té: un text propi és de Marca | Amb un sol compte (BUILDER205) avui no canvia res. Quan n'hi hagi més, un compte no pot veure ni tocar un Xen que no és seu. La referència no és cap dada personal, i no surt mai al registre (log) de `xen-api` |
 
 ## 3. El que no és a l'E21
 
 - **`xen-explica`:** és de l'E16, que encara no existeix. L'E21a l'instal·larà quan hi sigui.
-- **Lligar cada Xen al seu compte:** és la nota del CTO a la PR 110. Avui hi ha un sol compte (BUILDER205), i s'ha de fer abans del primer provador.
+- **Lligar cada Xen al seu compte:** fet a la BUILDER259 (PR a part, abans del primer provador).
 
 ## 4. Punts oberts (per a Albert)
 
 - **Contrasenya de `sudo`:** cal restablir-la abans del Dj 24/12 (runbook 02 §0).
-- **Adreça de `security.txt`:** la tria Albert (per exemple `seguretat@9xadn.com`).
+- **Adreça de `security.txt`:** triada per Albert el 21/12/2026: `albert@9xadn.com` (`SEGURETAT_CONTACTE`).
 - **Avís per «pic d'entrades fallides»** (doc 21 §4.7): no s'ha fet. `xen-id` ja limita, bloqueja i registra els intents, però no envia cap correu per un pic. Proposta: un llindar al domini, com el fre. És un canvi a `identitat/`, i per tant cal aprovar-lo.
 - **Còpia del Xen amb `age`:** la còpia del registre continua com al runbook 01 §7, en clar cap al disc xifrat del portàtil. Xifrar-la amb `age` canviaria la prova 2 (F5), que fa servir la `.9x` entre les dues màquines. Proposta: decidir-ho després de la validació.
 - **`runuser` dins d'una unitat endurida:** `xen-id-copia`, com `xen-export`, fa servir `runuser`. S'ha de provar al VPS abans del 30/12.
