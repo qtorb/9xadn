@@ -1,6 +1,6 @@
 # 20 · Comptes d'usuari amb 2FA: identitat i custòdia (CTO30)
 
-19/12/2026, actualitzat el 22/12/2026 · CTO (Claude) · Estat: **CTO30.2, CTO31 i el lligam Xen–compte, aprovats per Albert el 22/12/2026** (vegeu el [§0 bis](#0-bis-què-ha-decidit-albert-el-22122026)). La CTO30.1 i les CTO30.3–CTO30.7 continuen **proposades**.
+19/12/2026, actualitzat el 22/12/2026 · CTO (Claude) · Estat: **CTO30.1–CTO30.7, CTO31 i el lligam Xen–compte, aprovats per Albert el 22/12/2026**, tal com diu el [§0 bis](#0-bis-què-ha-decidit-albert-el-22122026).
 
 **On el §0 bis i la resta del document no coincideixen, val el §0 bis.** El text de sota és la proposta del 19/12, d'abans de l'ordre «cap màquina nova» (CTO32-tel) i de la CTO54.
 
@@ -31,6 +31,17 @@ Aprovada tal com és construïda (E18, [doc 21 del Builder §1.2](../builder/21_
 
 - **Fet (BUILDER259, PR 118):** `xen-api` només serveix el Xen al compte `XEN_COMPTE`. Una sessió d'un altre compte rep un 403 i no arriba cap ordre al motor.
 - **Falta, abans del primer provador:** passar d'un Xen a diversos. Avui `xen-api` té un sol `--compte` i un sol `--motor`. Caldrà una unitat de `xen-motor` per Xen, cadascuna amb el seu socket, i que `xen-api` porti una llista tancada «compte → socket». Un compte que no hi sigui rep un 403.
+
+### CTO30.1 i CTO30.3–CTO30.7
+
+| Punt | Què queda aprovat |
+|---|---|
+| CTO30.1 | TOTP obligatori, 10 codis i restabliment amb segon factor, com a l'E18 |
+| CTO30.3 | `.9x` v2 amb ranures de clau, com a l'E17 |
+| CTO30.4 | Comptes al VPS actual, aïllats, amb SQLite i SMTP. **No** en un segon VPS (§4.1) |
+| CTO30.5 | Els terminis del §5. Abans del primer provador: advocat, avaluació d'impacte, exportar i esborrar el compte, i esborrar els registres de seguretat als 90 dies. Falta dir qui és el responsable del tractament |
+| CTO30.6 | El calendari C1–C4 (§6) queda tancat: l'han substituït l'E18 i l'E21 |
+| CTO30.7 | Port `Identitat` ara. `Custòdia`, quan el Xen pugui viure al dispositiu |
 
 ## 0. En poques paraules
 
