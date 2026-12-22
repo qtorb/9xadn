@@ -10,6 +10,7 @@ package main
 //	xen-run sorteig  --xen ID --inici AAAA-MM-DD --out FILE
 //	xen-run verify   --xen ID [--sorteig FILE]
 //	xen-run show     --xen ID
+//	xen-run explica  --xen ID --socket PATH [--day N]   (explica.go, E16)
 //
 // cycle reads a recording (no network); tick reads api.github.com (GET only,
 // CTO51), and only if every source of the Xen is in its --permet list. Nothing
@@ -28,10 +29,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/qtorb/9xadn/adapter/clock/fixed"
 	"github.com/qtorb/9xadn/adapter/github"
 	"github.com/qtorb/9xadn/adapter/journal/files"
+	"github.com/qtorb/9xadn/adapter/model/socket"
 	"github.com/qtorb/9xadn/app"
 	"github.com/qtorb/9xadn/explore"
 	"github.com/qtorb/9xadn/font"
@@ -52,7 +55,7 @@ func (f *many) Set(v string) error { *f = append(*f, v); return nil }
 // that v1 does not know.
 func isProjectes(cmd string, args []string) bool {
 	switch cmd {
-	case "resposta", "fet", "sorteig", "vista":
+	case "resposta", "fet", "sorteig", "vista", "explica":
 		return true
 	}
 	for _, a := range args {
@@ -73,7 +76,7 @@ func isProjectes(cmd string, args []string) bool {
 
 const projectesUsage = "xen-run: usage (crea --graph projectes --font github:OWNER/REPO … | " +
 	"cycle --xen ID --day N --gravacio FILE --mode M|--sorteig FILE [--empremta FILE] | tick --xen ID --permet github:OWNER/REPO … --mode M|--sorteig FILE [--empremta FILE] | " +
-	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE] | vista --xen ID [--day N] [--sorteig FILE [--empremta FILE]])"
+	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE] | vista --xen ID [--day N] [--sorteig FILE [--empremta FILE]] | explica --xen ID --socket PATH [--day N] [--espera D])"
 
 func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr io.Writer, e env) int {
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
@@ -82,11 +85,13 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	var src, allow many
 	var graph, xenID, rec, mode, draw, digest, answer, start, out string
 	var day, ref int
+	var sock string
+	var wait time.Duration
 	switch cmd {
 	case "crea":
 		fl.StringVar(&graph, "graph", "", "projectes")
 		fl.Var(&src, "font", "github:OWNER/REPO, repeated")
-	case "cycle", "tick", "verify", "show", "resposta", "fet", "sorteig", "vista":
+	case "cycle", "tick", "verify", "show", "resposta", "fet", "sorteig", "vista", "explica":
 		fl.StringVar(&xenID, "xen", "", "XenID")
 	}
 	switch cmd {
@@ -95,6 +100,10 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		fl.StringVar(&rec, "gravacio", "", "recording of the source")
 	case "vista":
 		fl.IntVar(&day, "day", 0, "UTC day (default: today)")
+	case "explica":
+		fl.IntVar(&day, "day", 0, "UTC day (default: today)")
+		fl.StringVar(&sock, "socket", "", "Unix socket of xen-explica")
+		fl.DurationVar(&wait, "espera", socket.MaxWait, "the most one explanation may take")
 	case "tick":
 		fl.Var(&allow, "permet", "github:OWNER/REPO the service may read, repeated")
 	case "resposta":
@@ -125,6 +134,8 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		bad = bad || ref < 1
 	case "vista":
 		bad = bad || day < 0
+	case "explica":
+		bad = bad || day < 0 || sock == "" || wait <= 0 || wait > socket.MaxWait
 	case "sorteig":
 		bad = bad || projectes.Day(start+"T00:00:00Z") < 1 || out == ""
 	}
@@ -178,6 +189,11 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		return verifyV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
 	case "show":
 		return showV2(stdout, stderr, j, xenID, drawFiles{draw, digest}, e.clock().Today())
+	case "explica":
+		if day == 0 {
+			day = e.clock().Today()
+		}
+		return explicaV2(ctx, stdout, stderr, j, *dataDir, xenID, day, socketModel(sock, wait))
 	case "vista":
 		return vistaV2(stdout, stderr, j, xenID, day, drawFiles{draw, digest}, e.clock().Today())
 	}
