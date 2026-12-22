@@ -674,3 +674,18 @@ El detall és a [docs/builder/27_e16_model.md](docs/builder/27_e16_model.md) (BU
 - not_run · La forma de la crida de Mistral no s'ha comprovat amb la seva documentació (host no accessible des del contenidor de treball): està provada només contra el servidor fals.
 - not_run · P9 (el Xen de veritat intacte) i res al VPS.
 - not_run · `sudo -n unshare -n` als executors del CI: es veurà a la primera execució d'aquesta PR.
+
+## v0.1 · M1: `xen-run` a Windows i les peces de la prova 2 · Linux x86_64 i `windows-latest` (CI), Go 1.26.12 · Xens SINTÈTICS
+
+El detall és a [docs/builder/28_m1_migracio.md](docs/builder/28_m1_migracio.md) (BUILDER260–262 i 274–276, per aprovar). Encàrrec: [docs/tech/29_encarrec_prova_migracio.md](docs/tech/29_encarrec_prova_migracio.md), punts 2 a 7.
+
+- failed → passed · Primera execució del CI a `windows-latest`: `adapter/ninex` passa; fallen cinc proves de `adapter/journal/files` i `cmd/xen-run` perquè miren modes Unix, i `TestTickOrphanLock` perquè el bloqueig orfe no es pot trencar sense `/proc`. No era `syncDir`. Corregit només a les proves (BUILDER261–262); la segona execució passa.
+- passed · Els vectors `v1.9x` i `v2.9x` passen sense canviar-los a Linux i a Windows (CTO13).
+- passed · Recorregut VPS → portàtil → VPS amb el programa de veritat en processos amb l'entorn nu (`TestMigracio`): M1–M11 (sense M0) com a la taula del doc 28 §4, amb els números del doc 29 §3 de `main`. Mutacions comprovades: un fitxer temporal d'`exporta` fa fallar M10; un `--conte` que accepta un registre més llarg, o que no compara els esdeveniments, fa fallar M4 i M9.
+- passed · `identitat` no escriu res, no crea la carpeta de dades i no diu mode, ni nombre d'esdeveniments, ni peticions (`TestMigracio`).
+- passed · `pause` i `resume` sense `--day` en un Xen sobre projectes prenen el dia del rellotge; un `--day` negatiu es refusa (`TestProjectesPausa`).
+- passed · `gofmt`, `go vet` (també amb `GOOS=windows`) i `go test` de `cmd/xen-run`, `adapter/journal/files`, `adapter/ninex` i l'arrel, en local.
+- passed · `TestMigracio` a `windows-latest`: la feina `windows` del CI passa al commit 2e0e37d.
+- not_run · Res en un Windows de veritat fora del CI, ni al VPS. `tick` amb token a Windows no s'ha provat (el CI no fa xarxa).
+- not_run · El tercer dia del recorregut (cicle del 28 al VPS): el vector només porta dues gravacions.
+- not_run · `importa --substitueix` (punt 1): no s'ha fet; va després de la prova.

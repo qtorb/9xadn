@@ -51,7 +51,7 @@ func TestMigrate(t *testing.T) {
 			file := filepath.Join(t.TempDir(), "xen.9x")
 			out := must(t, procIn(t, frase+"\n", "exporta", "--data", a, "--xen", xen, "--out", file))
 			exported := journalVersion.FindStringSubmatch(out)
-			if fi, err := os.Stat(file); err != nil || fi.Mode().Perm() != 0o600 {
+			if fi, err := os.Stat(file); err != nil || !perm(fi, 0o600) {
 				t.Fatalf("the .9x is not 0600: %v", err)
 			}
 			raw, _ := os.ReadFile(file)
