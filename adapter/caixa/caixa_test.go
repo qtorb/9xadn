@@ -53,3 +53,33 @@ func TestCaixa(t *testing.T) {
 		t.Fatal("clau no hexadecimal")
 	}
 }
+
+// systemd shows a credential as 0440 when the unit has User= (the group bit is
+// the mask of the ACL): found in the rehearsal of the E21b on Ubuntu 26.04.
+func TestDelFitxerCredencial(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "clau")
+	if err := os.WriteFile(f, []byte(strings.Repeat("ab", 32)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		dir  string
+		mode os.FileMode
+		ok   bool
+	}{
+		{dir, 0o440, true},
+		{dir + "/", 0o440, true},
+		{dir, 0o460, false},
+		{dir, 0o444, false},
+		{"", 0o440, false},
+		{filepath.Dir(dir), 0o440, false},
+	} {
+		if err := os.Chmod(f, c.mode); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("CREDENTIALS_DIRECTORY", c.dir)
+		if _, err := DelFitxer(f); (err == nil) != c.ok {
+			t.Errorf("CREDENTIALS_DIRECTORY=%q %o: %v", c.dir, c.mode, err)
+		}
+	}
+}
