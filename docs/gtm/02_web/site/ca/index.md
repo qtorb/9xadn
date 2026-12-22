@@ -1,5 +1,5 @@
 Canonical: https://9xadn.com/ca/
-Updated: 2026-12-20
+Updated: 2026-12-22
 
 # Construïm l’organisme que sobreviu als models.
 
@@ -37,7 +37,7 @@ Exemple del registre d’un Xen:
 
 - 06:05 — Issues: avui no hi ha res.
 
-Exemple. El primer registre real sortirà quan el Xen #1 faci el primer cicle.
+Exemple. El Xen #1 treballa cada dia des del 21/12; el seu registre real encara no l’hem publicat.
 
 Quatre pilars, cadascun amb la seva prova
 
@@ -71,7 +71,7 @@ La prova de desembre
 
 ## Amb data, no amb adjectius
 
-- 23/12 — El Xen #1 comença a llegir qtorb/9xadn i qtorb/rosmarops-web, només en lectura.
+- 21/12 — Fet: el Xen #1 comença a treballar cada dia sobre qtorb/9xadn i qtorb/rosmarops-web, només en lectura.
 
 - 24/12 — Prova del model: el canviem i l’apaguem a mig camí. El criteri no s’ha de perdre.
 
@@ -79,7 +79,7 @@ La prova de desembre
 
 - 28/12 — Publiquem les dues proves a Signals, tant si surten bé com si no.
 
-Previst. Si una data es mou, ho direm aquí.
+La resta és previst. Si una data es mou, ho direm aquí.
 
 El producte
 
@@ -97,7 +97,7 @@ El que aprenem de tots els Xens és de tots, a Signals.
 
 L’últim que hem après de la recerca o del nostre laboratori sobre vida artificial, i què canvia a 9xADN.
 
-- 20/12/2026 — L’experiència pròpia funciona, però depèn del món — Laboratori 9xADN · feble · Xen Lab · prova de bessons · mons v4 i twins-v2, 2026 · Builder · encàrrec 08 (document intern) Què hem vistDos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).Què aprenemL’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».Què canvia a 9xADN — Ho posa en dubte — CTO12 Evolució pròpia: el Xen ajusta com explora segons el que viu.
+- 21/12/2026 — Canviar de model: ARTEX, Letta i el Xen — Comparativa de la setmana · feble · ARTEX: anàlisis de seguretat · Letta: documentació oficial, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta Agent File](https://github.com/letta-ai/agent-file) Què hem vistARTEX, un marc d’agents d’IA de codi obert reutilitzat en atacs el 2026, no porta model propi: segons les anàlisis publicades, quan un model es nega a fer una cosa, en fa servir un altre. Letta fa agents que conserven la memòria quan es canvia de model, amb un format de fitxer obert per moure’ls. El teu Xen, avui, decideix sense cap model d’IA. La prova d’apagar-li o canviar-li el model és el 24/12, i encara no hem provat que el canvi no li mogui cap permís.Què aprenemCanviar de model no és cap mèrit per si sol. El que compta és què es conserva i què no es pot moure: permisos, fonts i pressupost. Proposem al CTO afegir-ho a la prova del 24/12: si un model es nega, el Xen calla i ho registra, i mai en busca un altre per fer el mateix.Què canvia a 9xADN — Ho posa a prova — D04 Identitat portable, IA voluntària i substituïble. — La decisió ja estava presa abans.
 
 [Tots els senyals ](https://9xadn.com/ca/signals/)
 

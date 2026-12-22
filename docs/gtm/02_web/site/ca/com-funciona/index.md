@@ -3,7 +3,7 @@ Updated: 2026-12-22
 
 # Com funciona un Xen per dins
 
-Al centre hi ha un nucli petit i previsible que decideix. A fora, tot el que toca el món: les fonts, la memòria, la còpia i, si algun dia hi és, la IA. Cada peça de fora es pot canviar o apagar sense que el Xen perdi qui és. Avui el motor es prova sobre Wikidata, que és el banc de proves. Des del 23/12, el primer Xen llegirà també projectes reals de GitHub, només en lectura.
+Al centre hi ha un nucli petit i previsible que decideix. A fora, tot el que toca el món: les fonts, la memòria, la còpia i, si algun dia hi és, la IA. Cada peça de fora es pot canviar o apagar sense que el Xen perdi qui és. Avui el motor es prova sobre Wikidata, que és el banc de proves. Des del 21/12, el primer Xen llegeix projectes reals de GitHub, només en lectura.
 
 Arquitectura hexagonal (ports i adaptadors). El nucli no sap d’on venen les dades ni on es guarden: només rep observacions i torna decisions.
 
@@ -57,7 +57,7 @@ El port de redacció és substituïble i per defecte és una plantilla sense IA.
 
 Durant el pilot, el Xen viurà al servidor de 9xADN, i en podrem llegir el registre. Te’l podràs endur en un fitxer quan vulguis: encara ho hem de construir, i serà a punt abans de convidar ningú.
 
-En disseny: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia.
+Programat, encara sense desplegar: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia.
 
 ### Fonts públiques, tractades amb respecte
 
@@ -105,7 +105,7 @@ Per al primer Xen real, durant la prova de desembre
 
 VPS a la UE (Estrasburg)Ubuntu 26.04 LTSsystemd aïllatnomés SSH amb clautallafoc tancat d’entrada
 
-Les peces amb vora discontínua són en construcció o previstes. El servidor no publica res a internet: no té web ni API. Avui només fa sortides cap a Wikidata i Wikipedia; des del 23/12, també cap a GitHub, en només lectura.
+Les peces amb vora discontínua són en construcció o previstes. El servidor no publica res a internet: no té web ni API. Des del 21/12, el primer Xen hi llegeix GitHub, només en lectura.
 
 Basat en el codi i els documents tècnics del repositori de 9xADN (motor d’exploració, arquitectura hexagonal, desplegament al servidor i disseny de l’app), a desembre de 2026. Les xifres del Lab són de dades sintètiques i mostren capacitat tècnica, no valor per a les persones.
 
