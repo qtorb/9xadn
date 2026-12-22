@@ -26,7 +26,7 @@ func TestExplica(t *testing.T) {
 			Messages  []struct{ Role, Content string }
 		}
 		if r.Header.Get("Authorization") != "Bearer "+porta.FakeKey || r.URL.Path != "/v1/chat/completions" || json.Unmarshal(body, &q) != nil ||
-			q.Model != "model-de-prova" || q.MaxTokens != MaxTokens || len(q.Messages) != 2 || q.Messages[0].Role != "system" || q.Messages[0].Content != model.System ||
+			q.Model != "model-de-prova" || q.MaxTokens != 4096 || MaxTokens != 4096 || len(q.Messages) != 2 || q.Messages[0].Role != "system" || q.Messages[0].Content != model.System ||
 			q.Messages[1].Role != "user" || !strings.Contains(q.Messages[1].Content, `"detector":"pr_aturada/1"`) {
 			w.WriteHeader(400)
 			return

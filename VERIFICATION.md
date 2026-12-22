@@ -689,3 +689,9 @@ El detall és a [docs/builder/28_m1_migracio.md](docs/builder/28_m1_migracio.md)
 - not_run · Res en un Windows de veritat fora del CI, ni al VPS. `tick` amb token a Windows no s'ha provat (el CI no fa xarxa).
 - not_run · El tercer dia del recorregut (cicle del 28 al VPS): el vector només porta dues gravacions.
 - not_run · `importa --substitueix` (punt 1): no s'ha fet; va després de la prova.
+
+## v0.1 · E16: `max_tokens` de Mistral a 4096 (condició d'Albert a la BUILDER272) · Linux x86_64, Go 1.26.12 · proveïdor FALS
+
+- passed · La crida a Mistral porta `max_tokens` 4096, amb el valor escrit a la prova (`TestExplica` d'`adapter/model/mistral`). Mutació comprovada: amb 1024, la prova falla.
+- passed · `go vet ./...` i les proves de `adapter/model/…`, `cmd/xen-explica`, `cmd/xen-prova-model` i arquitectura, amb `-race`.
+- not_run · Cap crida a Mistral de veritat: si Small 4 raona sense demanar-l'hi, i si 4096 n'hi ha prou, ho dirà la sonda.
