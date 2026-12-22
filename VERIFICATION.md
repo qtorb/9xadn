@@ -666,7 +666,7 @@ El detall és a [docs/builder/27_e16_model.md](docs/builder/27_e16_model.md) (BU
 - passed · `xen-run explica`: amb ningú escoltant, amb una resposta hostil, amb un error i amb un fitxer d'explicacions trencat, el codi és 0 i `trajectory.json`, `obs/`, la vista i els blocs de la `.9x` són els mateixos. El nom del model no és a cap fitxer del Xen (`TestExplica` de `cmd/xen-run`).
 - passed · Prova 1 sencera amb proveïdors falsos i un Xen sintètic amb història (`TestProva`): R0–R5, P0–P7 «si», resultat «passa», codi 0. 7 canvis i 2 apagades amb hora. Els sis comportaments hostils s'han servit tots. L'informe no porta claus, textos, la frase ni camins de la màquina. Una frase equivocada dona codi 2.
 - passed · Controls negatius de P7 dins de cada execució: reordenar dues propostes i canviar un byte fan fallar la comparació de P3.
-- passed · Gravació sintètica: amb 3 conjunts de repositoris × 8 ADN a l'atzar × 3 dies, cada cicle dona 2 propostes o més i cap `font_fallida`, i el registre verifica (`TestRecordingAnyDNA`).
+- passed · Gravació sintètica: amb 3 conjunts de repositoris (8 ADN a l'atzar amb el de la prova, 2 amb cadascun dels altres) × 3 dies, cada cicle dona 2 propostes o més i cap `font_fallida`, i el registre verifica (`TestRecordingAnyDNA`).
 - passed · P8 (`arch_test.go`): `xen-explica` només arriba a `model` i `adapter/model/…`. Mutacions comprovades: si importa `adapter/journal/files`, `app` o `adapter/github`, la prova falla; si `adapter/model/socket` importa `net/http`, també.
 - passed · Els vectors del registre v2 i de la `.9x` passen sense canviar-los (CTO13).
 - passed · `gofmt`, `go vet ./...` i `go test ./...` (sense `TestTwins`); amb `-race`, els paquets nous i `cmd/xen-run`.

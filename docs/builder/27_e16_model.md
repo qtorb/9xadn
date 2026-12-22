@@ -80,7 +80,7 @@ Codi de sortida: **0** passa, **1** falla, **2** invàlida (la prova no ha prova
 
 ### 4.1 Els tres paranys del doc 28 §1
 
-- **Sense propostes, el model no es crida.** La gravació sintètica dona, cada dia i amb qualsevol ADN, almenys dues propostes. P0 ho exigeix i ho comprova `TestRecordingAnyDNA` (tres conjunts de repositoris, vuit ADN a l'atzar cadascun, tres dies).
+- **Sense propostes, el model no es crida.** La gravació sintètica dona, cada dia i amb qualsevol ADN, almenys dues propostes. P0 ho exigeix i ho comprova `TestRecordingAnyDNA` (tres conjunts de repositoris; vuit ADN a l'atzar amb el de la prova i dos amb cadascun dels altres; tres dies).
 - **Un cicle ja fet dona hashos iguals sense provar res.** Els dies de la prova comencen l'endemà de l'últim dia de la còpia, i P0 exigeix exactament tres cicles nous a cada passada.
 - **Totes les passades han de llegir la mateixa gravació.** Es genera una sola vegada, es desa a `--treball` i l'informe en porta el SHA-256 de cada dia.
 

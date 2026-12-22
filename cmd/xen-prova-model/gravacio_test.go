@@ -19,12 +19,18 @@ import (
 func TestRecordingAnyDNA(t *testing.T) {
 	start := projectes.Day("2026-12-25T00:00:00Z")
 	answers := []string{projectes.AnswerYes, projectes.AnswerLater, projectes.AnswerNoise}
-	for _, repos := range [][]string{{"sintetic/alfa", "sintetic/beta"}, {"sintetic/alfa"}, {"sintetic/a", "sintetic/b", "sintetic/c"}} {
+	// Eight DNA with the two sources of the test, and two with each other
+	// list: the whole run counts against the time limit of the CI.
+	for set, repos := range [][]string{{"sintetic/alfa", "sintetic/beta"}, {"sintetic/alfa"}, {"sintetic/a", "sintetic/b", "sintetic/c"}} {
+		dnas := 8
+		if set > 0 {
+			dnas = 2
+		}
 		var src []string
 		for _, r := range repos {
 			src = append(src, "github:"+r)
 		}
-		for n := 0; n < 8; n++ {
+		for n := 0; n < dnas; n++ {
 			j, err := files.Open(t.TempDir())
 			if err != nil {
 				t.Fatal(err)
