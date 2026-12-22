@@ -2,7 +2,10 @@
 # 9xADN · E21b guiada al VPS (runbook docs/ops/02_e21.md §4). CTO, 22/12/2026.
 #
 #        bash e21b-vps.sh abans            només mira si es pot fer (no cal sudo)
-#   sudo bash e21b-vps.sh installa [age1…] comptes, app, Caddy i ports 80 i 443
+#   sudo bash e21b-vps.sh estat            diu si ja hi ha la clau de la còpia i el compte
+#   sudo bash e21b-vps.sh posa [age1…]     programes i configuració (no engega res)
+#   sudo bash e21b-vps.sh alta             crea el compte (dades per l'entrada)
+#   sudo bash e21b-vps.sh acaba            engega l'app i obre els ports 80 i 443
 #        bash e21b-vps.sh comprova         només mira (no cal sudo)
 #   sudo bash e21b-vps.sh desfes           tanca els ports i atura l'app
 #
@@ -37,14 +40,6 @@ posa() {
 		{ print }
 		END { if (!f) print n "=" v }' "$ENV" >"$tmp"
 	chown root:root "$tmp" && chmod 0644 "$tmp" && mv -f "$tmp" "$ENV"
-}
-
-demana() { # demana TEXT → resposta sense espais als extrems
-	local r
-	read -r -p "   $1: " r </dev/tty
-	r=${r//$'\r'/}
-	r=${r#"${r%%[![:space:]]*}"}
-	printf '%s' "${r%"${r##*[![:space:]]}"}"
 }
 
 es_correu() { [[ "$1" =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; }
@@ -144,53 +139,40 @@ comptes_ref() {
 	runuser -u xenid -- /usr/local/bin/xen-id compte --db "$DB"
 }
 
-compte() {
-	local ref adreca pw pw2 out uri
+# alta: llegeix de l'entrada, en base64, el correu i la contrasenya (una línia
+# cadascun) i crea el compte. No escriu la contrasenya enlloc. Respon amb línies
+# FET / REFUSAT motiu / ERROR motiu; el portàtil n'ensenya el resultat.
+alta() {
+	local dades adreca pw out uri
+	dades=$(head -c 4096 | tr -cd 'A-Za-z0-9+/=' | base64 -d) || { echo "ERROR dades il·legibles"; return 0; }
+	adreca=${dades%%$'\n'*}
+	pw=${dades#*$'\n'}
+	unset dades
+	es_correu "$adreca" || { echo "REFUSAT el correu no sembla una adreça"; return 0; }
+	[ -z "$(comptes_ref)" ] || { echo "ERROR el compte ja existeix"; return 0; }
+	if ! out=$(printf '%s\n' "$pw" | systemd-run --collect --wait --pipe --quiet -p User=xenid -p Group=xenid-sock \
+		-p StateDirectory=xen-id -p StateDirectoryMode=0700 -p UMask=0077 -p LoadCredentialEncrypted=clau:"$CLAU" \
+		/bin/sh -c 'exec /usr/local/bin/xen-id alta --db "$1" --clau "$CREDENTIALS_DIRECTORY/clau" --correu "$2" 2>&1' _ "$DB" "$adreca"); then
+		case "$out" in
+		*"xen-id: contrasenya: "*) echo "REFUSAT la contrasenya és ${out##*xen-id: contrasenya: }" ;;
+		*) echo "ERROR ${out##*xen-id: }" | tr '\n' ' ' ;;
+		esac
+		return 0
+	fi
+	uri=$(grep -m1 '^otpauth://' <<<"$out") || { echo "ERROR l'alta no ha donat el codi"; return 0; }
+	echo FET
+	echo "CLAU $(sed -n 's/.*[?&]secret=\([A-Z2-7]*\).*/\1/p' <<<"$uri")"
+	sed -n '/^Codis de recuperació:/,$p' <<<"$out" | sed -n 's/^  *\([A-Z0-9-]\{19\}\)$/CODI \1/p'
+	echo "QR $(printf '%s' "$uri" | qrencode -t PNG -s 6 -m 4 -o - | base64 -w0)"
+}
+
+lliga() {
+	local ref
 	pas "4/8 · El teu compte de l'app"
 	ref=$(comptes_ref) || falla "no s'han pogut llegir els comptes"
-	if [ -n "$ref" ]; then
-		be "el compte ja existeix: entra amb el correu, la contrasenya i el codi que ja tens"
-	else
-		echo "   Serà el correu i la contrasenya per entrar a l'app. Crea la contrasenya a Proton Pass."
-		while :; do
-			adreca=$(demana "El teu correu per entrar a l'app")
-			es_correu "$adreca" || { nota "«$adreca» no sembla una adreça"; continue; }
-			read -rs -p "   Contrasenya nova de l'app (no es veurà): " pw </dev/tty; echo
-			read -rs -p "   Un altre cop: " pw2 </dev/tty; echo
-			pw=${pw//$'\r'/} pw2=${pw2//$'\r'/}
-			[ "$pw" = "$pw2" ] || { nota "no coincideixen; torna-hi"; continue; }
-			if out=$(printf '%s\n' "$pw" | systemd-run --collect --wait --pipe --quiet -p User=xenid -p Group=xenid-sock \
-				-p StateDirectory=xen-id -p StateDirectoryMode=0700 -p UMask=0077 -p LoadCredentialEncrypted=clau:"$CLAU" \
-				/bin/sh -c 'exec /usr/local/bin/xen-id alta --db "$1" --clau "$CREDENTIALS_DIRECTORY/clau" --correu "$2" 2>&1' _ "$DB" "$adreca"); then
-				break
-			fi
-			[ -z "$(comptes_ref)" ] || falla "l'alta ha quedat a mig fer"
-			case "$out" in
-			*"xen-id: contrasenya: "* | *"adreça"*) nota "no ha acceptat les dades: ${out##*xen-id: }" ;;
-			*) falla "no s'ha pogut crear el compte: ${out##*xen-id: }" ;;
-			esac
-		done
-		unset pw pw2
-		uri=$(grep -m1 '^otpauth://' <<<"$out") || falla "l'alta no ha donat el codi d'autenticació"
-		echo
-		echo "   A. Escaneja aquest codi amb l'app d'autenticació del mòbil:"
-		echo
-		printf '%s' "$uri" | qrencode -t ansiutf8 -m 2
-		echo "   Si no es pot escanejar, escriu-hi aquesta clau: $(sed -n 's/.*[?&]secret=\([A-Z2-7]*\).*/\1/p' <<<"$uri")"
-		echo
-		echo "   B. Copia aquests codis de recuperació a Proton Pass. Només surten ara:"
-		echo
-		sed -n '/^Codis de recuperació:/,$p' <<<"$out" | tail -n +2
-		echo
-		echo "   No enganxis res d'això al fil."
-		while [ "$(demana "Quan tinguis A i B, escriu FET i prem Intro" | tr '[:upper:]' '[:lower:]')" != fet ]; do :; done
-		unset out uri
-		printf '\033[2J\033[3J\033[H'
-		be "compte creat"
-		ref=$(comptes_ref) || falla "no s'han pogut llegir els comptes"
-	fi
-	[[ "$ref" =~ ^[0-9a-f]{16}$ ]] || falla "la referència del compte no és bona"
+	[[ "$ref" =~ ^[0-9a-f]{16}$ ]] || falla "encara no hi ha el compte de l'app"
 	posa XEN_COMPTE "$ref"
+	be "el compte existeix i l'app només servirà el Xen a aquest compte"
 }
 
 serveis() {
@@ -308,30 +290,39 @@ desfes() {
 case "${1:-}" in
 abans) abans ;;
 comprova) comprova ;;
-installa | desfes)
+estat | posa | alta | acaba | desfes)
 	[ "$(id -u)" -eq 0 ] || falla "cal sudo"
-	if [ "$1" = desfes ]; then
-		desfes
-		exit 0
-	fi
-	OBERT="" c=0
-	trap 'c=$?; if [ "$c" -ne 0 ] && [ -n "$OBERT" ]; then OBERT=; desfes; fi' EXIT
-	abans
-	paquets
-	configura "${2:-}"
-	programes
-	compte
-	OBERT=1
-	serveis
-	obre
-	proves
-	copies
-	comprova
-	OBERT=
-	printf '\n   APP INSTAL·LADA. Ara es reinicia el VPS per comprovar que tot torna sol.\n'
+	case "$1" in
+	estat)
+		if [[ "$(valor AGE_DESTINATARI)" =~ ^age1[a-z0-9]{58}$ ]]; then echo AGE_SI; else echo AGE_NO; fi
+		if [ -n "$(comptes_ref)" ]; then echo COMPTE_SI; else echo COMPTE_NO; fi
+		;;
+	posa)
+		# Una finestra tancada de la primera versió pot haver deixat el seu script viu.
+		pkill -f 'bash e21b-vps.sh installa' || true
+		abans
+		paquets
+		configura "${2:-}"
+		programes
+		;;
+	alta) alta ;;
+	acaba)
+		OBERT=1 c=0
+		trap 'c=$?; if [ "$c" -ne 0 ] && [ -n "$OBERT" ]; then OBERT=; desfes; fi' EXIT
+		lliga
+		serveis
+		obre
+		proves
+		copies
+		comprova
+		OBERT=
+		printf '\n   APP INSTAL·LADA. Ara es reinicia el VPS per comprovar que tot torna sol.\n'
+		;;
+	desfes) desfes ;;
+	esac
 	;;
 *)
-	echo "ús: e21b-vps.sh abans | installa [age1…] | comprova | desfes" >&2
+	echo "ús: e21b-vps.sh abans | estat | posa [age1…] | alta | acaba | comprova | desfes" >&2
 	exit 2
 	;;
 esac

@@ -1,11 +1,11 @@
 ﻿# 9xADN · E21b guiada, part de l'ordinador (Windows). CTO, 22/12/2026.
 # L'engeguen els fitxers .cmd de la carpeta del costat; no cal escriure cap ordre.
-param([Parameter(Mandatory = $true)][ValidateSet('tot', 'comprova', 'desfes')][string]$Pas)
+param([Parameter(Mandatory = $true)][ValidateSet('tot', 'comprova', 'desfes', 'quadres')][string]$Pas)
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 
 $Commit = '700d46724738d89925e20e7ca6be2f7eb0c0c6c7'      # versió revisada i assajada pel CTO (PR 133)
-$Empremta = '4a2a435d95a69587a00aea0c153ccfc326798fd6def7ad83620d5445e7140df4'  # SHA-256 de SHA256SUMS, calculat pel CTO en una altra màquina
+$Empremta = '5b33d984c60330faf313d31c3e2c8eb08b3eaa60efe44ff6973d93f63ea77962'  # SHA-256 de SHA256SUMS, calculat pel CTO en una altra màquina
 $Repo = 'https://github.com/qtorb/9xadn'
 $Aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Feina = Join-Path ([Environment]::GetFolderPath('UserProfile')) '9xadn-e21b'
@@ -39,9 +39,20 @@ function BootId {
     "$b".Trim()
 }
 
+# El tallafoc del VPS (ufw limit) bloqueja 6 connexions en 30 s: mai més de 4 en 35 s.
+$script:Connexions = @()
+function Torn {
+    if ($script:Connexions.Count -ge 4) {
+        $falten = 35 - ((Get-Date) - $script:Connexions[-4]).TotalSeconds
+        if ($falten -gt 0) { Write-Host '   Un moment...'; Start-Sleep -Seconds ([int][Math]::Ceiling($falten)) }
+    }
+    $script:Connexions += Get-Date
+}
+
 function Prepara {
     Titol 'Preparar el paquet i pujar-lo al VPS'
     Cal git 'Git'; Cal go 'Go'; Cal ssh 'OpenSSH'; Cal scp 'OpenSSH'
+    Torn
     & ssh -o ConnectTimeout=15 xen 'sudo -n true && rm -rf ~/e21b.nou'
     if ($LASTEXITCODE -ne 0) { Atura 'no puc entrar al VPS amb «ssh xen», o sudo encara demana contrasenya' }
     Be 'el VPS respon i sudo no demana contrasenya'
@@ -88,12 +99,15 @@ function Prepara {
 
     Write-Host '   Pujo el paquet al VPS...'
     Push-Location $Feina
+    Torn
     try { Executa 'pujar' { scp -q -r e21b.nou xen: } } finally { Pop-Location }
+    Torn
     Executa 'comprovar el paquet al VPS' { ssh xen "cd ~/e21b.nou && echo '$Empremta  SHA256SUMS' | sha256sum --quiet -c && sha256sum --quiet -c SHA256SUMS && rm -rf ~/e21b && mv ~/e21b.nou ~/e21b" }
     Be 'paquet pujat i comprovat'
 }
 
 function AlVps([string]$ordre) {
+    Torn
     & ssh -t xen "cd ~/e21b && echo '$Empremta  SHA256SUMS' | sha256sum --quiet -c && sha256sum --quiet -c SHA256SUMS && $ordre"
     if ($LASTEXITCODE -ne 0) { Atura 'no ha acabat bé (mira la línia «ATURAT» o «MAL» de més amunt)' }
 }
@@ -101,19 +115,130 @@ function AlVps([string]$ordre) {
 function Reinicia {
     Titol 'Reiniciar el VPS i comprovar que tot torna sol'
     Start-Sleep -Seconds 30 # el tallafoc del VPS (ufw limit) bloqueja 6 connexions en 30 s
+    Torn
     $boot = BootId
+    Torn
     & ssh xen 'sudo -n systemctl reboot'
     EsperaVps $boot
     Start-Sleep -Seconds 15
     AlVps 'bash e21b-vps.sh comprova'
 }
 
+# ---- Quadres de Windows: aquí enganxar funciona. Res del que s'hi escriu es desa.
+function Finestra($titol, $alt) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    [Windows.Forms.Application]::EnableVisualStyles()
+    $f = New-Object Windows.Forms.Form
+    $f.Text = "9xADN - $titol"
+    $f.ClientSize = New-Object Drawing.Size(560, $alt)
+    $f.StartPosition = 'CenterScreen'
+    $f.FormBorderStyle = 'FixedDialog'
+    $f.MaximizeBox = $false; $f.MinimizeBox = $false; $f.TopMost = $true
+    $f.Font = New-Object Drawing.Font('Segoe UI', 10)
+    $f.AutoScaleMode = 'Font'
+    $f
+}
+function Posa($f, $tipus, $x, $y, $ample, $alt, $text) {
+    $c = New-Object "Windows.Forms.$tipus"
+    $c.Location = New-Object Drawing.Point($x, $y)
+    $c.Size = New-Object Drawing.Size($ample, $alt)
+    if ($text) { $c.Text = $text }
+    $f.Controls.Add($c)
+    $c
+}
+function Ensenya($f) {
+    if ($Pas -ne 'quadres') { return $f.ShowDialog() }
+    # Prova sense ningú davant: es pinta, es desa la imatge (dades inventades) i es tanca.
+    $f.Show(); [Windows.Forms.Application]::DoEvents()
+    $b = New-Object Drawing.Bitmap($f.Width, $f.Height)
+    $f.DrawToBitmap($b, (New-Object Drawing.Rectangle(0, 0, $f.Width, $f.Height)))
+    $script:Num++
+    $b.Save((Join-Path $env:TEMP "9xadn-quadre-$($script:Num).png")); $f.Hide()
+    return 'OK'
+}
+
+function QuadreCompte([string]$correu, [string]$avis) {
+    $f = Finestra 'El teu compte de l''app' 330
+    $null = Posa $f Label 20 15 520 42 "Amb aquest correu i aquesta contrasenya entraràs a l'app. Pots enganxar amb Ctrl+V."
+    $null = Posa $f Label 20 65 180 24 'Correu'
+    $tc = Posa $f TextBox 200 62 340 26 $correu
+    $null = Posa $f Label 20 103 180 24 'Contrasenya nova'
+    $t1 = Posa $f TextBox 200 100 340 26 ''
+    $null = Posa $f Label 20 141 180 24 'Un altre cop'
+    $t2 = Posa $f TextBox 200 138 340 26 ''
+    $t1.UseSystemPasswordChar = $true; $t2.UseSystemPasswordChar = $true
+    $veu = Posa $f CheckBox 200 172 340 26 'Ensenya la contrasenya'
+    $veu.Add_CheckedChanged({ $t1.UseSystemPasswordChar = -not $veu.Checked; $t2.UseSystemPasswordChar = -not $veu.Checked }.GetNewClosure())
+    $e = Posa $f Label 20 205 520 62 $avis
+    $e.ForeColor = [Drawing.Color]::Firebrick
+    $ok = Posa $f Button 300 280 115 34 'Continua'
+    $no = Posa $f Button 425 280 115 34 'Cancel·la'
+    $no.DialogResult = 'Cancel'
+    $f.AcceptButton = $ok; $f.CancelButton = $no
+    $ok.Add_Click({
+            $tc.Text = $tc.Text.Trim()
+            if ($tc.Text -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { $e.Text = 'El correu no sembla una adreça.' }
+            elseif ($t1.Text.Length -lt 12) { $e.Text = "La contrasenya ha de tenir 12 caràcters o més. Ara en té $($t1.Text.Length)." }
+            elseif ($t1.Text -cne $t2.Text) { $e.Text = 'Les dues contrasenyes no són iguals.' }
+            else { $f.DialogResult = 'OK' }
+        }.GetNewClosure())
+    if ($correu) { $f.ActiveControl = $t1 } else { $f.ActiveControl = $tc }
+    $r = Ensenya $f
+    $d = @($tc.Text, $t1.Text)
+    $f.Dispose()
+    if ("$r" -ne 'OK') { Atura 'has cancel·lat. Encara no hi ha cap compte; pots tornar a fer doble clic a 1-APP' }
+    return $d
+}
+
+function Tancable($f, $desat, $ok) {
+    # Només es pot continuar quan es marca que ja és desat, i no es tanca per error.
+    $ok.Enabled = $false; $ok.DialogResult = 'OK'
+    $desat.Add_CheckedChanged({ $ok.Enabled = $desat.Checked }.GetNewClosure())
+    $f.Add_FormClosing({ param($s, $a) if ($s.Visible -and -not $desat.Checked) { $a.Cancel = $true } }.GetNewClosure())
+}
+function BotoCopia($f, $x, $y, $caixa) {
+    $b = Posa $f Button $x $y 90 30 'Copia'
+    $b.Add_Click({ [Windows.Forms.Clipboard]::SetText($caixa.Text); $b.Text = 'Copiat' }.GetNewClosure())
+}
+
+function QuadreClau([string]$clau) {
+    $f = Finestra 'Clau de la còpia dels comptes' 220
+    $null = Posa $f Label 20 15 520 48 "Desa aquesta clau a Proton Pass amb el nom «9xadn clau copia comptes». Sense ella no es pot obrir la còpia dels comptes. No l'enviïs a ningú."
+    $t = Posa $f TextBox 20 72 420 50 $clau
+    $t.Multiline = $true; $t.ReadOnly = $true
+    BotoCopia $f 450 72 $t
+    $desat = Posa $f CheckBox 20 135 520 26 'Ja l''he desada a Proton Pass'
+    $ok = Posa $f Button 425 172 115 34 'Continua'
+    Tancable $f $desat $ok
+    $null = Ensenya $f
+    $f.Dispose()
+}
+
+function QuadreCodis([string]$clau, [string[]]$codis, [string]$png) {
+    $f = Finestra 'Codi del mòbil i codis de recuperació' 560
+    $null = Posa $f Label 20 12 520 24 '1. Escaneja aquest codi amb l''app d''autenticació del mòbil:'
+    $im = Posa $f PictureBox 20 40 250 250 ''
+    $im.SizeMode = 'Zoom'; $im.BackColor = [Drawing.Color]::White
+    $im.Image = [Drawing.Image]::FromStream((New-Object IO.MemoryStream(, [Convert]::FromBase64String($png))))
+    $null = Posa $f Label 285 40 255 44 'Si no el pots escanejar, copia-hi aquesta clau:'
+    $t = Posa $f TextBox 285 88 255 50 $clau
+    $t.Multiline = $true; $t.ReadOnly = $true
+    BotoCopia $f 285 145 $t
+    $null = Posa $f Label 20 302 520 24 '2. Desa aquests 10 codis de recuperació a Proton Pass:'
+    $t2 = Posa $f TextBox 20 330 420 130 ''
+    $t2.Multiline = $true; $t2.ReadOnly = $true; $t2.ScrollBars = 'Vertical'
+    $t2.Text = $codis -join "`r`n"
+    BotoCopia $f 450 330 $t2
+    $desat = Posa $f CheckBox 20 472 520 26 'Ja he fet els dos passos. Això només surt una vegada'
+    $ok = Posa $f Button 425 510 115 34 'Continua'
+    Tancable $f $desat $ok
+    $null = Ensenya $f
+    $f.Dispose()
+}
+
 function ClauCopia {
     # La còpia diària dels comptes surt xifrada amb aquesta clau. La privada no va mai al VPS.
-    $ja = & ssh xen 'grep -c ^AGE_DESTINATARI=age1 /etc/xen-run/e21.env'
-    if ("$ja".Trim() -eq '1') { return '' }
-    Write-Host ''
-    Write-Host '== Clau de la còpia dels comptes' -ForegroundColor Cyan
+    Titol 'Clau de la còpia dels comptes'
     Write-Host '   La preparo (fins a un minut)...'
     foreach ($v in 'GOOS', 'GOARCH', 'GOAMD64') { Remove-Item "Env:$v" -ErrorAction SilentlyContinue }
     $exe = Join-Path $Feina 'age-keygen.exe'
@@ -131,14 +256,37 @@ function ClauCopia {
     if ($k -notmatch 'public key: (age1[a-z0-9]{58})') { Atura 'age-keygen no ha donat cap clau' }
     $publica = $Matches[1]
     if ($k -notmatch '(AGE-SECRET-KEY-1[A-Z0-9]{58})') { Atura 'age-keygen no ha donat cap clau' }
-    Write-Host '   Desa aquesta clau a Proton Pass amb el nom «9xadn clau copia comptes».'
-    Write-Host '   Sense ella no es pot obrir la còpia dels comptes. No l''enganxis al fil.'
-    Write-Host ''
-    Write-Host "   $($Matches[1])"
-    Write-Host ''
-    while ((Read-Host '   Quan la tinguis desada, escriu FET i prem Intro').Trim() -ne 'fet') { }
-    try { Clear-Host } catch { }
+    QuadreClau $Matches[1]
     return $publica
+}
+
+function Sudo([string]$que) {
+    Torn
+    $r = @(& ssh xen "cd ~/e21b && sudo -n bash e21b-vps.sh $que")
+    if ($LASTEXITCODE -ne 0) { Atura "el VPS no ha respost bé ($que)" }
+    return $r
+}
+
+function CreaCompte($d) {
+    while ($true) {
+        # Va xifrat per l'SSH i per l'entrada del programa: ni a la línia d'ordres ni a cap fitxer.
+        $b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("$($d[0])`n$($d[1])"))
+        Torn
+        $r = @($b | & ssh xen 'cd ~/e21b && sudo -n bash e21b-vps.sh alta')
+        $b = $null
+        if ($LASTEXITCODE -ne 0 -or $r.Count -eq 0) { Atura 'el VPS no ha respost en crear el compte' }
+        if ($r[0] -eq 'FET') { break }
+        if ($r[0] -notmatch '^REFUSAT (.*)') { Atura "no s'ha pogut crear el compte: $($r[0])" }
+        $d = QuadreCompte $d[0] "No s'ha acceptat: $($Matches[1])."
+    }
+    $clau = ''; $png = ''; $codis = @()
+    foreach ($l in $r) {
+        if ($l -match '^CLAU (.+)') { $clau = $Matches[1] }
+        elseif ($l -match '^CODI (.+)') { $codis += $Matches[1] }
+        elseif ($l -match '^QR (.+)') { $png = $Matches[1] }
+    }
+    QuadreCodis $clau $codis $png
+    Be 'compte creat'
 }
 
 function DesDeFora {
@@ -153,12 +301,32 @@ switch ($Pas) {
     'tot' {
         Prepara
         AlVps 'bash e21b-vps.sh abans'
-        $clau = ClauCopia
+        $estat = Sudo 'estat'
+        $clau = ''
+        if ($estat -contains 'AGE_NO') { $clau = ClauCopia }
+        $dades = $null
+        if ($estat -contains 'COMPTE_NO') {
+            Titol 'El teu compte de l''app'
+            Write-Host '   Omple el quadre que s''ha obert (potser és darrere d''una altra finestra).'
+            $dades = QuadreCompte '' ''
+        }
         Titol 'Instal·lar l''app al VPS'
-        AlVps "sudo -n bash e21b-vps.sh installa $clau"
+        AlVps "sudo -n bash e21b-vps.sh posa $clau"
+        if ($dades) { CreaCompte $dades; $dades = $null }
+        AlVps 'sudo -n bash e21b-vps.sh acaba'
         Reinicia
         DesDeFora
         Be 'APP FETA. Obre https://app.9xadn.com al mòbil'
+    }
+    'quadres' {
+        # Prova dels quadres amb dades inventades: no es connecta enlloc.
+        $script:Num = 0
+        $null = QuadreCompte 'prova@prova.test' 'No s''ha acceptat: la contrasenya és massa curta (mínim 12 caràcters).'
+        QuadreClau ('AGE-SECRET-KEY-1' + ('Q' * 58))
+        $b = New-Object Drawing.Bitmap(200, 200); $m = New-Object IO.MemoryStream
+        $b.Save($m, [Drawing.Imaging.ImageFormat]::Png)
+        QuadreCodis ('A' * 32) @(1..10 | ForEach-Object { 'AAAA-BBBB-CCCC-DDDD' }) ([Convert]::ToBase64String($m.ToArray()))
+        Be "3 quadres pintats a $env:TEMP\9xadn-quadre-1..3.png"
     }
     'comprova' { AlVps 'bash e21b-vps.sh comprova'; DesDeFora }
     'desfes' {
