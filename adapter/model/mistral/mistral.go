@@ -17,7 +17,10 @@ import (
 const (
 	Host       = "api.mistral.ai"
 	Credential = "mistral-key" // the systemd credential with the key
-	MaxTokens  = 1024
+	// MaxTokens bounds one answer. If the model reasons without being asked
+	// to, the reasoning is paid from here too: with less, the answer could
+	// come cut (BUILDER272, as approved). The text is still 600 characters.
+	MaxTokens = 4096
 )
 
 // Options configure a Client. With Fake, Key must be porta.FakeKey.

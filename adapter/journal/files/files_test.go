@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -393,6 +394,9 @@ func TestPermissions(t *testing.T) {
 	for rel, v := range snapshot(t, dir) {
 		mode := strings.Fields(v)[0]
 		switch {
+		case runtime.GOOS == "windows":
+			// No Unix modes there (BUILDER262): the folder's ACL decides.
+			files++
 		case strings.HasPrefix(mode, "d"):
 			if mode != "drwx------" {
 				t.Errorf("%s: %s", rel, mode)

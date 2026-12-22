@@ -90,7 +90,9 @@ Codi de sortida: **0** passa, **1** falla, **2** invàlida (la prova no ha prova
 
 No porta mai claus, text de cap explicació, títols, el nom de la màquina, adreces ni l'usuari. Ho comprova `TestProva`.
 
-## 5. Decisions del Builder (per aprovar)
+## 5. Decisions del Builder
+
+**Aprovades per Albert el 22/12/2026** (BUILDER263–273), amb una condició a la BUILDER272: `max_tokens` s'ajusta al model triat abans del dijous 24/12, i no durant la prova.
 
 | Núm. | Decisió | Per què |
 |---|---|---|
@@ -103,7 +105,7 @@ No porta mai claus, text de cap explicació, títols, el nom de la màquina, adr
 | BUILDER269 | Un text no vàlid es refusa sencer; no es retalla ni se'n treu res | Arreglar una resposta hostil és decidir què volia dir. Refusar-la deixa el text del detector, que és segur |
 | BUILDER270 | P6 busca fragments de 20 bytes de les respostes dins del que la passada ha afegit al registre i a `obs/`, i no compta els que també són al que ha afegit R0 | Un model pot citar l'evidència (un camí, un nom de node), que ja és al registre sense cap model. R0 no ha tingut mai model: el que hi surt no és rastre |
 | BUILDER271 | Controls de P7: un registre de prova que intercanvia les dues primeres propostes abans de desar-les, i un byte canviat a `trajectory.json`. P8 surt com a `no_avaluat` a l'informe (és `arch_test.go`, al CI del commit). P9 només s'avalua amb `--real "ORDRE"` | El programa de la prova no pot executar les proves d'arquitectura. Sense `--real` no sap on és el Xen de veritat |
-| BUILDER272 | Cap paràmetre de raonament ni cap canvi automàtic de model a les crides. `max_tokens` és 4096 a Anthropic i 1024 a Mistral. Una negativa del proveïdor (`refusal`) dona el codi `refusat` | La prova mesura el proveïdor i el model que s'han dit. Un canvi automàtic de model respondria amb un altre sense que l'informe ho sabés |
+| BUILDER272 | Cap paràmetre de raonament ni cap canvi automàtic de model a les crides. `max_tokens` és 4096 a tots dos proveïdors (a Mistral era 1024 fins al 22/12: és l'ajust de la condició d'Albert, fet abans de la sonda; passada la sonda no es toca). Una negativa del proveïdor (`refusal`) dona el codi `refusat` | La prova mesura el proveïdor i el model que s'han dit. Un canvi automàtic de model respondria amb un altre sense que l'informe ho sabés |
 | BUILDER273 | P5 és literal: cap explicació pot esperar més de 20 000 ms, mesurats per `xen-run`. `xen-prova-model` diu als programes que esperin 18 s per defecte | El proveïdor en silenci de R5 arriba sempre al límit. Amb el límit a 20 s justos, es mesurarien 20 001 ms i P5 fallaria per mil·lèsimes |
 
 El món sintètic (per repositori: un flux de CI que es torna vermell, i cada dia un commit, una PR, una issue que cita el fitxer i una alerta crítica) cobreix totes les lectures possibles amb qualsevol ADN. Al repositori només hi ha `sintetic/alfa` i `sintetic/beta`; `OWNER/REPO` és un paràmetre.

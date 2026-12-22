@@ -40,10 +40,10 @@ func TestNeix(t *testing.T) {
 	}
 	name := filepath.Join(dir, l.ID, lifeFile)
 	fi, err := os.Stat(name)
-	if err != nil || fi.Mode().Perm() != filePerm {
+	if err != nil || !perm(fi, filePerm) {
 		t.Fatalf("life.json: %v %v", fi, err)
 	}
-	if fi, err := os.Stat(filepath.Join(dir, l.ID)); err != nil || fi.Mode().Perm() != dirPerm {
+	if fi, err := os.Stat(filepath.Join(dir, l.ID)); err != nil || !perm(fi, dirPerm) {
 		t.Fatalf("Xen folder: %v %v", fi, err)
 	}
 	raw, _ := os.ReadFile(name)

@@ -21,8 +21,18 @@ func TestProjectesPausa(t *testing.T) {
 	if r := sh(t, e, "resume", "--data", data, "--xen", id, "--day", "20808"); r.code != 1 || !strings.Contains(r.errs, "not_paused") {
 		t.Fatalf("resume without pause: %+v", r)
 	}
-	if r := sh(t, e, "pause", "--data", data, "--xen", id); r.code != 2 {
+	// M1: without --day, a Xen over projects takes the day of the clock.
+	if r := sh(t, e, "pause", "--data", data, "--xen", id, "--day", "-1"); r.code != 2 {
+		t.Fatalf("pause --day -1: %+v", r)
+	}
+	if r := sh(t, e, "pause", "--data", data, "--xen", id); r.code != 0 || !strings.Contains(r.out, "pausa") {
 		t.Fatalf("pause without --day: %+v", r)
+	}
+	if r := sh(t, e, "show", "--data", data, "--xen", id); !strings.Contains(r.out, "pausa · dia 20808") {
+		t.Fatalf("the pause is not dated today: %+v", r)
+	}
+	if r := sh(t, e, "resume", "--data", data, "--xen", id); r.code != 0 {
+		t.Fatalf("resume without --day: %+v", r)
 	}
 	if r := sh(t, e, "pause", "--data", data, "--xen", id, "--day", "20808"); r.code != 0 || !strings.Contains(r.out, "pausa") {
 		t.Fatalf("pause: %+v", r)
