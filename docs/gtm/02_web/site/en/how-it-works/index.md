@@ -3,7 +3,7 @@ Updated: 2026-12-22
 
 # How a Xen works inside
 
-At the centre is a small, predictable core that makes the decisions. Around it, everything that touches the world: the sources, the memory, the backup and, if it ever arrives, AI. Every outer piece can be swapped or switched off without the Xen losing who it is. Today the engine is tested on Wikidata, its test bench. From 23 Dec, the first Xen will also read real GitHub projects, read-only.
+At the centre is a small, predictable core that makes the decisions. Around it, everything that touches the world: the sources, the memory, the backup and, if it ever arrives, AI. Every outer piece can be swapped or switched off without the Xen losing who it is. Today the engine is tested on Wikidata, its test bench. Since 21 Dec, the first Xen has been reading real GitHub projects, read-only.
 
 Hexagonal architecture (ports and adapters). The core doesn’t know where data comes from or where it’s stored: it only receives observations and returns decisions.
 
@@ -57,7 +57,7 @@ The drafting port is swappable and defaults to a template with no AI.
 
 During the pilot, the Xen will live on 9xADN’s server, and we will be able to read its log. You will be able to take it with you in a file whenever you want: we still have to build this, and it will be ready before we invite anyone.
 
-In design: accounts with two-step verification (2FA) and password recovery from day one.
+Built, not deployed yet: accounts with two-step verification (2FA) and password recovery from day one.
 
 ### Public sources, treated with respect
 
@@ -105,7 +105,7 @@ For the first real Xen, during the December trial
 
 VPS in the EU (Strasbourg)Ubuntu 26.04 LTSsandboxed systemdkey-only SSHinbound firewall closed
 
-Pieces with a dashed border are in progress or planned. The server publishes nothing to the internet: no website, no API. Today its only outbound traffic is to Wikidata and Wikipedia; from 23 Dec, also to GitHub, read-only.
+Pieces with a dashed border are in progress or planned. The server publishes nothing to the internet: no website, no API. Since 21 Dec, the first Xen has been reading GitHub from it, read-only.
 
 Based on the code and technical documents in the 9xADN repository (exploration engine, hexagonal architecture, server deployment and app design), as of December 2026. Lab figures come from synthetic data and show technical capability, not value for people.
 

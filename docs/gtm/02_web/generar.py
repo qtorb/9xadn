@@ -28,6 +28,9 @@ if not all(ML.values()):
 G_AVIS, G_NOVETATS = "207375708761097556", "207382516270630396"
 BASE = "https://9xadn.com"
 DATE = "2026-12-20"
+# Data de la darrera revisió de cada pàgina; les que no hi són (privacitat, gràcies) porten DATE.
+PAGE_DATE = {"home": "2026-12-22", "how": "2026-12-22", "status": "2026-12-22"}
+def pdate(p): return OB.UPDATED if p == "obs" else PAGE_DATE.get(p, DATE)
 LANGS = ["ca", "es", "en"]
 SLUG = {"home": {"ca": "", "es": "", "en": ""},
         "how": {"ca": "com-funciona/", "es": "como-funciona/", "en": "how-it-works/"},
@@ -472,7 +475,7 @@ def shell(p, l, title, desc, body, ld):
 
 def ld_page(p, l, title, desc, extra=None):
     pg = {"@type": "WebPage", "@id": url(p, l), "url": url(p, l), "name": title, "description": desc, "inLanguage": l,
-          "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": DATE, "author": {"@id": BASE + "/#albert"}}
+          "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": pdate(p), "author": {"@id": BASE + "/#albert"}}
     g = [FOUNDER, ORG, SITE, pg] + (extra or [])
     return {"@context": "https://schema.org", "@graph": g}
 
@@ -590,7 +593,7 @@ def status(l):
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("status", l, c["badge"])}
 <div id="c"><h1>{E(c["status_h1"])}</h1><p class="lead" style="margin-top:24px">{E(c["status_lead"])}</p>
-<p class="gnote">{E(c["status_updated"])} <time datetime="{DATE}">{DATE}</time></p></div>
+<p class="gnote">{E(c["status_updated"])} <time datetime="{pdate("status")}">{fdate(pdate("status"), l)}</time></p></div>
 </div></header>
 <main>
 <section class="band"><div class="wrap">
@@ -783,7 +786,7 @@ def to_md(page_html, p, l):
         ln = re.sub(r"^(## .+?) (\d+)$", r"\1 (\2)", ln)
         if lines and lines[-1] == ln: continue
         lines.append(ln)
-    head = f"Canonical: {url(p, l)}\nUpdated: {DATE}\n\n"
+    head = f"Canonical: {url(p, l)}\nUpdated: {pdate(p)}\n\n"
     tail = f"\n\n---\n{C[l]['cta_h']} {BASE}{path(p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
     return head + "\n\n".join(lines) + tail
 
@@ -814,7 +817,7 @@ for l in LANGS:
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
 for p, l in sitemap:
     alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url(p, x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{xdef(p)}"/>'
-    sm.append(f"<url><loc>{url(p, l)}</loc><lastmod>{DATE}</lastmod>{alts}</url>")
+    sm.append(f"<url><loc>{url(p, l)}</loc><lastmod>{pdate(p)}</lastmod>{alts}</url>")
 r_alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url("home", x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}/"/>'
 sm.insert(2, f"<url><loc>{BASE}/</loc><lastmod>{DATE}</lastmod>{r_alts}</url>")
 sm.append("</urlset>")
@@ -877,7 +880,7 @@ Definition: {C["en"]["defn"]}
 
 Thesis, not a claim yet: today's agents live inside the model or the platform and start from zero when either changes; a Xen keeps its life outside the model. Two layers: the Xen is the product and it is yours; 9xADN is the open lab, and what we learn from all Xens belongs to everyone (published on Signals).
 
-What is real today (see the status page, the source of truth, dated): a core that decides with explainable, versioned rules and no AI model, a replayable activity log, and Wikidata as the engine's test bench. Dated plan for December 2026 (planned, not done): from 23 Dec the first Xen reads two real repositories read-only (qtorb/9xadn and qtorb/rosmarops-web); 24 Dec, model proof (swap the model and switch it off midway without losing judgement); 26–27 Dec, migration proof (move the Xen to another machine, verified byte for byte); 28 Dec, both proofs published on Signals, pass or fail. The portable file you take with you does not exist yet. Planned: a 14-day validation (30 Dec to 12 Jan), an optional swappable model that only explains and ranks, accounts with 2FA.
+What is real today, 22 Dec 2026 (see the status page, the source of truth, dated): a core that decides with explainable, versioned rules and no AI model, a replayable activity log, and the first Xen running every day since 21 Dec on our EU server, choosing what to look at in two real repositories, read-only (qtorb/9xadn and qtorb/rosmarops-web); it hasn't found anything to propose yet. Built but not deployed or proven yet: accounts with 2FA, the mobile app, and the program for the model proof. Dated plan (planned, not done): 24 Dec, model proof (swap the model and switch it off midway without losing judgement); 26–27 Dec, migration proof (move the Xen from the server to a laptop and back, verified byte for byte); 28 Dec, both proofs published on Signals, pass or fail; 29 Dec, accounts and mobile app on the server; 30 Dec to 12 Jan, a 14-day blind validation. The portable file you take with you does not exist yet. Planned: a pilot with 10 people, where the Xen lives on our server and we can read it, and an optional swappable model that only explains.
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 

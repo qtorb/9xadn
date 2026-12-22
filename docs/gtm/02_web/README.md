@@ -24,6 +24,7 @@ Regles SEO/GEO (revisió del 20/12/2026):
 - L'arrel `/` és el selector d'idioma i l'`x-default` de la portada. Amb JS va a l'idioma del navegador; té canonical propi, no apunta a `/ca/`.
 - La categoria és «vida artificial» i el lema, «de camí a la vida artificial amb autonomia» (GTM15). La definició (`defn` a `textos_web.py`) surt a la portada, a l'arrel, al `llms.txt` i com a `DefinedTerm`. Ha de dir sempre que no és biologia sintètica ni un xat d'IA, i que encara no és del tot autònom.
 - El `llms.txt` i les descripcions no poden donar com a fet el que la pàgina d'estat posa «en construcció» o «previst». Si canvia l'estat, canvia'ls alhora.
+- Quan canvies una pàgina, posa la data del dia a `PAGE_DATE` (`generar.py`). La privacitat manté la seva.
 - Els `index.md` es fan de l'HTML: cada element de llista o xifra surt en una línia.
 
 ```sh

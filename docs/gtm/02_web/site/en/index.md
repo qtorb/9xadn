@@ -1,5 +1,5 @@
 Canonical: https://9xadn.com/en/
-Updated: 2026-12-20
+Updated: 2026-12-22
 
 # We’re building the organism that outlives the models.
 
@@ -37,7 +37,7 @@ Example of a Xen’s log:
 
 - 06:05 — Issues: nothing today.
 
-Example. The first real log will appear when Xen #1 runs its first cycle.
+Example. Xen #1 has been working every day since 21 Dec; we haven’t published its real log yet.
 
 Four pillars, each with its proof
 
@@ -71,7 +71,7 @@ The December proof
 
 ## With dates, not adjectives
 
-- 23 Dec — Xen #1 starts reading qtorb/9xadn and qtorb/rosmarops-web, read-only.
+- 21 Dec — Done: Xen #1 starts working every day on qtorb/9xadn and qtorb/rosmarops-web, read-only.
 
 - 24 Dec — Model proof: we swap the model and switch it off midway. The judgement must not be lost.
 
@@ -79,7 +79,7 @@ The December proof
 
 - 28 Dec — We publish both proofs on Signals, whether they pass or not.
 
-Planned. If a date moves, we’ll say so here.
+The rest is planned. If a date moves, we’ll say so here.
 
 The product
 
@@ -97,7 +97,7 @@ What we learn from all Xens belongs to everyone, on Signals.
 
 The latest thing we learned from research or our own lab about artificial life, and what changes at 9xADN.
 
-- 2026-12-20 — Own experience works, but it depends on the world — 9xADN lab · weak · Xen Lab · twin test · worlds v4 and twins-v2, 2026 · Builder · brief 08 (internal document) What we sawTwo twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30).What we learnOwn evolution stays, but it must hold on real data before we say the Xen “evolves”.What changes at 9xADN — Puts in doubt — CTO12 Own evolution: the Xen adjusts how it explores from what it lives.
+- 2026-12-21 — Swapping the model: ARTEX, Letta and the Xen — Weekly comparison · weak · ARTEX: security analyses · Letta: official docs, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta Agent File](https://github.com/letta-ai/agent-file) What we sawARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped, with an open file format to move them. Your Xen, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was.What we learnSwapping the model is no merit in itself. What counts is what is kept and what cannot move: permissions, sources and budget. We propose to the CTO adding this to the 24 December test: if a model refuses, the Xen stays silent and logs it, and never looks for another to do the same thing.What changes at 9xADN — Puts to the test — D04 Portable identity, optional and replaceable AI. — The decision had already been made.
 
 [All signals ](https://9xadn.com/en/signals/)
 
