@@ -179,15 +179,23 @@ func TestArchitecture(t *testing.T) {
 			t.Errorf("cmd/xen-api imports %s: it must not import any project package", p)
 		}
 	}
+	// cmd/xen-local (the app on the person's own computer, over SSH) carries
+	// the files of the app and no other project package: it reads no journal.
+	for _, p := range pkgs["cmd/xen-local"] {
+		if own, internal := project(p); internal && own != "web" {
+			t.Errorf("cmd/xen-local imports %s: only the files of the app", p)
+		}
+	}
 	// The network is imported only by adapter/wikidata, by cmd/xen-record, the
 	// one command that records (encàrrec 09, CTO2), and by adapter/github, read
 	// only (E13, CTO51), and by the account server (E18): cmd/xen-id, which
 	// listens on loopback, and adapter/correu/smtp, its one way out. No other
-	// project package imports net or net/…, cmd/xen-run included.
+	// project package imports net or net/…, cmd/xen-run included. cmd/xen-local
+	// listens on loopback only.
 	for dir, list := range pkgs {
 		for _, p := range list {
 			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" &&
-				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" && dir != "cmd/xen-api" {
+				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" && dir != "cmd/xen-api" && dir != "cmd/xen-local" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
