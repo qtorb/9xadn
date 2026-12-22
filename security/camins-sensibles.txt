@@ -9,7 +9,10 @@ cmd/xen-api/
 cmd/xen-motor/
 cmd/xen-explica/
 cmd/xen-gate/
+cmd/xen-local/
+cmd/xen-ordres/
 web/xen/
+web/app.go
 adapter/ninex/
 adapter/wikidata/
 adapter/github/

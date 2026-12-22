@@ -229,6 +229,17 @@ func TestArchitecture(t *testing.T) {
 			t.Errorf("cmd/xen-local imports %s: only the files of the app", p)
 		}
 	}
+	// cmd/xen-ordres is what the key of the app can run on the server (CTO71):
+	// it imports no project package, so it reads no register itself, and no
+	// net (the rule below): it only runs xen-run with one of four orders.
+	if pkgs["cmd/xen-ordres"] == nil || pkgs["cmd/xen-local"] == nil {
+		t.Error("cmd/xen-ordres or cmd/xen-local is not there: their rules are not looking at anything")
+	}
+	for _, p := range pkgs["cmd/xen-ordres"] {
+		if _, internal := project(p); internal {
+			t.Errorf("cmd/xen-ordres imports %s: it must not import any project package", p)
+		}
+	}
 	// The network is imported only by adapter/wikidata, by cmd/xen-record, the
 	// one command that records (encàrrec 09, CTO2), and by adapter/github, read
 	// only (E13, CTO51), and by the account server (E18): cmd/xen-id, which

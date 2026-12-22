@@ -2,12 +2,15 @@
 
 // Command xen-local opens the app of the Xen on the person's own computer,
 // with the Xen that lives on the server. It serves web/xen on loopback and
-// turns the closed list of orders of the app into `xen-run` on the server,
-// over the person's own SSH key. It needs no root, no account and no open
-// port on the server: only the sudoers rule for xen-run (runbook 01 §13).
+// sends the closed list of orders of the app to xen-ordres on the server,
+// over one SSH connection opened with the key of the app (CTO71), which can
+// do nothing else there. It needs no root, no account and no open port.
 //
-//	xen-local --xen ID [--ssh xen] [--data /var/lib/xen] [--escolta 127.0.0.1:8129]
-//	          [--sorteig FILE --cec-des-de AAAA-MM-DD] [--obre]
+//	xen-local [--ssh xen-app] [--escolta 127.0.0.1:8129] [--obre]
+//
+// Which Xen it is, and whether its view is blind, is the server's to say:
+// no option here can open the view without the draw during the validation
+// (CTO62 bis).
 //
 // It is a bridge until xen-api is deployed (E21), not a replacement for it.
 package main
@@ -26,36 +29,21 @@ import (
 	"time"
 )
 
-const usage = "xen-local: usage: --xen ID [--ssh HOST] [--data DIR] [--escolta 127.0.0.1:PORT] [--sorteig FILE --cec-des-de AAAA-MM-DD] [--obre]"
+const usage = "xen-local: usage: [--ssh HOST] [--escolta 127.0.0.1:PORT] [--obre]"
 
-// Every value that reaches the server's shell matches one of these: letters,
-// digits and a few signs with no meaning for a shell, and no leading dash.
-var (
-	reXen  = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
-	reHost = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$`)
-	rePath = regexp.MustCompile(`^/[A-Za-z0-9/._-]{1,200}$`)
-)
+// reHost is the one value that reaches ssh: a host of the SSH config, with
+// no leading dash and nothing ssh could take for an option.
+var reHost = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$`)
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 func run(args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("xen-local", flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
-	xen := fl.String("xen", "", "XenID")
-	host := fl.String("ssh", "xen", "host of the server in the SSH config")
-	data := fl.String("data", "/var/lib/xen", "data folder on the server")
+	host := fl.String("ssh", "xen-app", "host of the SSH config that uses the key of the app")
 	listen := fl.String("escolta", "127.0.0.1:8129", "loopback address")
-	draw := fl.String("sorteig", "", "sorteig.json on the server")
-	since := fl.String("cec-des-de", "", "first UTC day on which the view uses --sorteig")
 	open := fl.Bool("obre", false, "open the browser")
-	bad := fl.Parse(args) != nil || fl.NArg() != 0 || !reXen.MatchString(*xen) || !reHost.MatchString(*host) ||
-		!rePath.MatchString(*data) || (*draw != "" && !rePath.MatchString(*draw)) || (*draw == "") != (*since == "")
-	var blind time.Time
-	if !bad && *since != "" {
-		var err error
-		blind, err = time.Parse("2006-01-02", *since)
-		bad = err != nil
-	}
+	bad := fl.Parse(args) != nil || fl.NArg() != 0 || !reHost.MatchString(*host)
 	h, _, err := net.SplitHostPort(*listen)
 	if ip := net.ParseIP(h); bad || err != nil || ip == nil || !ip.IsLoopback() {
 		fmt.Fprintln(stderr, usage)
@@ -68,10 +56,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	defer l.Close()
 	addr := l.Addr().String()
-	a := &app{
-		host: addr, xen: *xen, data: *data, draw: *draw, blindSince: blind,
-		now: time.Now, exec: sshExec(*host), log: stderr,
-	}
+	s := &session{dial: sshDial(*host), now: time.Now, log: stderr}
+	defer func() { s.mu.Lock(); s.drop(); s.mu.Unlock() }()
+	a := &app{host: addr, send: s.do, log: stderr}
 	srv := &http.Server{
 		Handler:           a.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
