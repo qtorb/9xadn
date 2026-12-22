@@ -571,11 +571,6 @@ func (j *Journal) write(dir, name string, data []byte) (err error) {
 	return j.syncDir(dir)
 }
 
-func (j *Journal) syncDir(dir string) error {
-	d, err := j.root.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return d.Sync()
-}
+// syncDir makes a rename or a new name in dir durable (sync_unix.go). On
+// Windows it does nothing (sync_windows.go, BUILDER260).
+func (j *Journal) syncDir(dir string) error { return syncDir(j.root, dir) }
