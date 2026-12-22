@@ -192,6 +192,7 @@ function QuadreCompte([string]$correu, [string]$avis) {
 
 function Tancable($f, $desat, $ok) {
     # Només es pot continuar quan es marca que ja és desat, i no es tanca per error.
+    $f.ActiveControl = $desat
     $ok.Enabled = $false; $ok.DialogResult = 'OK'
     $desat.Add_CheckedChanged({ $ok.Enabled = $desat.Checked }.GetNewClosure())
     $f.Add_FormClosing({ param($s, $a) if ($s.Visible -and -not $desat.Checked) { $a.Cancel = $true } }.GetNewClosure())
@@ -202,35 +203,35 @@ function BotoCopia($f, $x, $y, $caixa) {
 }
 
 function QuadreClau([string]$clau) {
-    $f = Finestra 'Clau de la còpia dels comptes' 220
+    $f = Finestra 'Clau de la còpia dels comptes' 250
     $null = Posa $f Label 20 15 520 48 "Desa aquesta clau a Proton Pass amb el nom «9xadn clau copia comptes». Sense ella no es pot obrir la còpia dels comptes. No l'enviïs a ningú."
-    $t = Posa $f TextBox 20 72 420 50 $clau
+    $t = Posa $f TextBox 20 72 420 78 $clau
     $t.Multiline = $true; $t.ReadOnly = $true
     BotoCopia $f 450 72 $t
-    $desat = Posa $f CheckBox 20 135 520 26 'Ja l''he desada a Proton Pass'
-    $ok = Posa $f Button 425 172 115 34 'Continua'
+    $desat = Posa $f CheckBox 20 165 520 26 'Ja l''he desada a Proton Pass'
+    $ok = Posa $f Button 425 202 115 34 'Continua'
     Tancable $f $desat $ok
     $null = Ensenya $f
     $f.Dispose()
 }
 
 function QuadreCodis([string]$clau, [string[]]$codis, [string]$png) {
-    $f = Finestra 'Codi del mòbil i codis de recuperació' 560
+    $f = Finestra 'Codi del mòbil i codis de recuperació' 565
     $null = Posa $f Label 20 12 520 24 '1. Escaneja aquest codi amb l''app d''autenticació del mòbil:'
-    $im = Posa $f PictureBox 20 40 250 250 ''
+    $im = Posa $f PictureBox 20 38 210 210 ''
     $im.SizeMode = 'Zoom'; $im.BackColor = [Drawing.Color]::White
     $im.Image = [Drawing.Image]::FromStream((New-Object IO.MemoryStream(, [Convert]::FromBase64String($png))))
     $null = Posa $f Label 285 40 255 44 'Si no el pots escanejar, copia-hi aquesta clau:'
     $t = Posa $f TextBox 285 88 255 50 $clau
     $t.Multiline = $true; $t.ReadOnly = $true
     BotoCopia $f 285 145 $t
-    $null = Posa $f Label 20 302 520 24 '2. Desa aquests 10 codis de recuperació a Proton Pass:'
-    $t2 = Posa $f TextBox 20 330 420 130 ''
+    $null = Posa $f Label 20 256 520 24 '2. Desa aquests 10 codis de recuperació a Proton Pass:'
+    $t2 = Posa $f TextBox 20 282 420 200 ''
     $t2.Multiline = $true; $t2.ReadOnly = $true; $t2.ScrollBars = 'Vertical'
     $t2.Text = $codis -join "`r`n"
-    BotoCopia $f 450 330 $t2
-    $desat = Posa $f CheckBox 20 472 520 26 'Ja he fet els dos passos. Això només surt una vegada'
-    $ok = Posa $f Button 425 510 115 34 'Continua'
+    BotoCopia $f 450 282 $t2
+    $desat = Posa $f CheckBox 20 490 520 26 'Ja he fet els dos passos. Això només surt una vegada'
+    $ok = Posa $f Button 425 522 115 34 'Continua'
     Tancable $f $desat $ok
     $null = Ensenya $f
     $f.Dispose()
@@ -323,9 +324,9 @@ switch ($Pas) {
         $script:Num = 0
         $null = QuadreCompte 'prova@prova.test' 'No s''ha acceptat: la contrasenya és massa curta (mínim 12 caràcters).'
         QuadreClau ('AGE-SECRET-KEY-1' + ('Q' * 58))
-        $b = New-Object Drawing.Bitmap(200, 200); $m = New-Object IO.MemoryStream
-        $b.Save($m, [Drawing.Imaging.ImageFormat]::Png)
-        QuadreCodis ('A' * 32) @(1..10 | ForEach-Object { 'AAAA-BBBB-CCCC-DDDD' }) ([Convert]::ToBase64String($m.ToArray()))
+        # QR d'un compte inventat.
+        $png = 'iVBORw0KGgoAAAANSUhEUgAAANQAAADUAQAAAADMpTC1AAAB+ElEQVR42u2YMY4kMQwDy4vJyz+Y/z+rf0C/gBd4NjlgQwF3wDpqtANCMilKWuWnc774+fze/TN3a63NXovDYrFhr7X2DB6trYFGgraprc0E3gtY8g6H573LWgSW07kWOWHFsMff9ryXR/YG3nuQLy+gbOiiZrm7yy5DfFllgX+XFjBnKL5eypyys/B5319zegBjTEGjFuyMHmiVEJTENAlNHMMjUqhWTDEmc/FRamhNL2gCc/EZkDQfqNIwmU9pk+bzaWkG44uQUEGDVegoP9umCDEhps7FV2qCxBgSIx3Ek4JqYzSVDOo9YKg2ImlTB/N52YGxLYGmMsiXgvSaRL1eMfV+XwD2eHyu4EktmzH/29mQRTccghs4nemv79PdLH4KtlicrS+XnKC92IP1hdBYINC2tZmsL1Fjeo3hY4Bz8bVNE1QouZqY08PZawMNj1ml+4kZ7Jds06itNcZ20v9u/cxtlW6n1tH6aayhaduYkkE91HpFAE2oGeWnEtomRcMV4qD+qqSkIRCbOJXPF5ztg7ssuwKc7ej8kDsxIJjbbM/ms+XWtF5k6xTeZ/7LMiw5FIb9z1YTEnvdz47OY3ibwDv29U4rHexf4EBCfA7njWYP7ntQuCYP9FuAmdwvFdNvdycO4t1lTz62lFwz6pgefvet//HdH2TsJ2FtzRzxAAAAAElFTkSuQmCC'
+        QuadreCodis ('A' * 32) @(1..10 | ForEach-Object { 'AAAA-BBBB-CCCC-DDDD' }) $png
         Be "3 quadres pintats a $env:TEMP\9xadn-quadre-1..3.png"
     }
     'comprova' { AlVps 'bash e21b-vps.sh comprova'; DesDeFora }
