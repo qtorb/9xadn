@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/qtorb/9xadn/identitat"
@@ -37,12 +38,20 @@ func Nova(clau []byte) (*Caixa, error) {
 
 // DelFitxer reads the key as 64 hex characters from path. It refuses a file
 // that others can read.
+//
+// A systemd credential is the exception for the group bit: with User=, systemd
+// leaves it to root:root and gives the service its access with an ACL, so its
+// mode reads 0440 (the mask), and only root and the service can read it.
 func DelFitxer(path string) (*Caixa, error) {
 	st, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
-	if st.Mode().Perm()&0o077 != 0 {
+	vetat := os.FileMode(0o077)
+	if d := os.Getenv("CREDENTIALS_DIRECTORY"); d != "" && filepath.Dir(path) == filepath.Clean(d) {
+		vetat = 0o037
+	}
+	if st.Mode().Perm()&vetat != 0 {
 		return nil, fmt.Errorf("caixa: %s es pot llegir per altres (permisos %o)", path, st.Mode().Perm())
 	}
 	b, err := os.ReadFile(path)

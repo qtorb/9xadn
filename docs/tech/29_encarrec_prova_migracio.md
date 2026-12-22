@@ -1,30 +1,34 @@
 # 29 · Encàrrec M1 i prova 2: migrar el Xen #1 (Ds 26 – Dg 27/12)
 
-21/12/2026 · CTO (Claude) · Estat: **proposta d'encàrrec**. Ho demana Albert (21/12/2026). Base: CTO51, CTO65 (doc 26 §1.7), l'E17 ([doc 15 del Builder](../builder/15_e17_9x_v2.md)) i la fita F5 del doc 25. Decisió nova: CTO70, **proposada** (§7). Substitueix la guia del §4 del doc 15 i el recorregut de la F5 del doc 25.
+21/12/2026 · CTO (Claude) · Estat: **aprovat** (22/12/2026). Ho demana Albert (21/12/2026). Base: CTO51, CTO65 (doc 26 §1.7), l'E17 ([doc 15 del Builder](../builder/15_e17_9x_v2.md)) i la fita F5 del doc 25. Decisió nova: CTO70, **aprovada amb una condició** (§7). Substitueix la guia del §4 del doc 15 i el recorregut de la F5 del doc 25.
 
 ## 0. En poques paraules
 
-- **El recorregut canvia.** El pla deia ordinador → VPS → ordinador, però el Xen #1 viu al VPS des del 21/12. Ara és **VPS → portàtil → VPS**, com ja diu el doc de GTM. No cal cap màquina nova (CTO32-tel).
-- **Un dia de vida a cada lloc.** El cicle del 26 es fa al VPS, el del 27 al portàtil i el del 28 un altre cop al VPS. No se'n perd ni se'n repeteix cap.
-- **Mai dos Xens alhora.** Abans de marxar, el Xen es posa en pausa. La còpia que queda al VPS continua en pausa i no llegeix res. Tot queda escrit al registre (`pausa` i `represa`).
-- **Falten dues peces petites de codi:** tornar a una màquina on ja hi ha una versió anterior del Xen (`importa --substitueix`) i que `xen-run` funcioni al Windows del portàtil.
+- **El recorregut** és **VPS → portàtil → VPS**, perquè el Xen #1 viu al VPS des del 21/12. No cal cap màquina nova (CTO32-tel).
+- **Es mou el Xen de veritat, com diu la CTO70 aprovada (canvi del 22/12).** Durant unes hores vam proposar fer-ho amb una còpia (CTO70 bis), perquè no hi havia `root` al VPS. Ara `albert` té `sudo` complet ([PR 129](https://github.com/qtorb/9xadn/pull/129)) i ja no cal.
+- **Un dia de vida a cada lloc.** El cicle del 26 es fa al VPS, el del 27 al portàtil i el del 28 un altre cop al VPS.
+- **Mai dos Xens alhora.** Abans de marxar, el Xen es posa en pausa, i la versió del VPS no llegeix res fins que torna. **Ningú no fa servir l'app del Xen mentre és fora** (§1).
+- **Al portàtil, un cicle curt i res més.** Hi és menys d'una hora, i després s'hi esborra tot (condició d'Albert).
+- **Què demostra.** Que la identitat, la memòria i el criteri viatgen sencers, i que el Xen en servei continua vivint en una altra màquina i un altre sistema, i torna.
+- **Falta una peça de codi per a la prova:** que `xen-run` funcioni al Windows del portàtil. `importa --substitueix` no hi cal: amb `root`, la versió vella s'aparta a mà.
 - **Què necessita d'Albert:** un token temporal de GitHub per al portàtil (§7).
 
-He assajat el recorregut avui a Linux, amb el codi de `main` (dc3c523) i un Xen sintètic: el hash coincideix a l'anada, el registre vell és prefix exacte del nou, un byte canviat dona `locked`, i la tornada falla amb `exists`. Aquest últim punt és el que arregla l'M1.
+He assajat el recorregut a Linux amb un Xen sintètic (21/12 i 22/12): els hashos coincideixen, el registre vell és prefix exacte del nou, un byte canviat dona `locked`, l'intercanvi de carpetes de la tornada deixa el mateix registre, i la marxa enrere torna al d'abans.
 
 ## 1. Paranys que l'encàrrec evita
 
 | Parany | Què passaria | Com s'evita |
 |---|---|---|
-| **El temporitzador del VPS segueix viu** | El VPS faria el cicle del 27 a les 04:00 UTC mentre el portàtil fa el seu: dos registres diferents amb la mateixa identitat | Pausa **abans** d'exportar. `tick` en pausa surt amb codi 0 i no llegeix res |
+| **El temporitzador del VPS segueix viu** | El VPS faria el cicle del 27 a les 04:00 UTC i el portàtil el seu: dos registres diferents amb la mateixa identitat | Pausa **abans** d'exportar. `tick` en pausa surt amb codi 0 i no llegeix res |
+| **Algú fa servir l'app mentre el Xen és fora** | Respondre una troballa escriu al registre del VPS encara que estigui en pausa (comprovat el 22/12), i «Reprèn» treu la pausa. Els camins se separen i aquella resposta es perdria | Del pas 2 al 10, `xen-motor` aturat si ja hi és, i `xen-local` tancat. Al pas 8, si el hash del VPS no és el de la sortida, **s'atura la prova** i no es mou res |
 | **Cicle ja fet** | Si el portàtil prova de fer el cicle el mateix dia 26, respon «ja fet» i semblaria que ha funcionat | El cicle del portàtil és el del dia 27 UTC, i M0 exigeix un cicle nou amb lectures |
 | **Lectura anònima** | Sense token, els repos privats fallen i el cicle surt buit | M0 refusa l'avís `sense_token` i qualsevol `font_fallida` |
 | **Windows** | `xen-run` es compila per a Windows, però no s'hi ha provat mai. `syncDir` fa `fsync` d'una carpeta, i això a Windows probablement falla | Feina de CI a `windows-latest` (§2.2) |
-| **La contrasenya de `sudo`** | Avui no es coneix, i moure la versió vella al VPS demanaria `root` | `importa --substitueix` corre com a `xen`, amb la regla de `sudoers` que ja hi ha |
+| **Carpeta vella esborrada massa aviat** | Si la tornada falla, no hi hauria on tornar | La versió vella s'aparta a `/var/lib/xen-abans-prova2`, i no s'esborra fins que el cicle del 28 ha anat bé |
 
 ## 2. Què ha de fer el Builder (M1)
 
-1. **`xen-run importa --substitueix`.** Sense l'opció, tot continua igual (`exists`). Amb l'opció, substitueix el Xen que ja hi ha només si:
+1. **`xen-run importa --substitueix`** (**després de la prova**, no l'endarrereix; servirà perquè altres persones moguin el seu Xen sense `root`). Sense l'opció, tot continua igual (`exists`). Amb l'opció, substitueix el Xen que ja hi ha només si:
    - la capçalera és idèntica i els `Events` que hi ha són un **prefix exacte** dels que arriben; si no, `diverged` i no escriu res;
    - el Xen que hi ha és **en pausa**; si no, `not_paused` i no escriu res;
    - té el bloqueig del Xen; si no, `busy`.
@@ -36,12 +40,13 @@ He assajat el recorregut avui a Linux, amb el codi de `main` (dc3c523) i un Xen 
    - amb `--conte`, si el registre d'aquell altre fitxer (`.9x` o `trajectory.json`) és un prefix exacte del d'aquí;
    - cap mode ni nombre d'esdeveniments, per no trencar el cec (CTO62 bis).
 4. **`xen-run pause` i `resume` sense `--day`** en un Xen v2: el dia del rellotge.
-5. **Una prova d'extrem a extrem** al CI amb el recorregut del §4 sobre un Xen sintètic, inclosos M5, M6 i M7.
+5. **Una prova d'extrem a extrem** al CI amb el recorregut del §4 sobre un Xen sintètic, inclosos M6, M7 i M9.
 6. **Posar al dia** el §4 del doc 15, amb un enllaç a aquest document.
+7. **Res fora de lloc.** Amb `--data` i `--out`, `xen-run` no escriu res enlloc més. Una prova ho comprova, perquè esborrar la carpeta de la prova ho esborri tot (M10).
 
 El format del registre i el de la `.9x` **no es toquen** (CTO13): els vectors han de passar sense canviar-los.
 
-**Data:** a `main` el **Dc 23/12**, perquè el binari nou s'instal·li al VPS amb l'E21a del dijous, l'única ocasió prevista amb `root` abans del 26.
+**Data:** els punts 2 a 7, a `main` el **Dj 24/12**, per poder assajar al portàtil abans del 27. El punt 1, després.
 
 ## 3. Criteris de superació
 
@@ -49,77 +54,94 @@ Tots han de donar **sí**. «Hash» és el SHA-256 de `trajectory.json`, el que 
 
 | # | Criteri | Com es comprova (sí/no) |
 |---|---|---|
-| **M0 · Vàlida** | El Xen ha viscut de veritat al portàtil | El cicle del 27 al portàtil és un cicle **nou**, amb ≥ 1 petició, 0 `font_fallida` i sense l'avís `sense_token`. Si no, **invàlida, no superada** |
+| **M0 · Vàlida** | El Xen ha viscut de veritat al portàtil | El cicle del 27 al portàtil és **un sol** cicle nou, amb entre 1 i 40 peticions, 0 `font_fallida` i sense l'avís `sense_token`. Si no, **invàlida, no superada** |
 | **M1 · Anada byte a byte** | Al portàtil arriba el mateix Xen | Hash al VPS després de la pausa = hash de la importació al portàtil |
 | **M2 · Tornada byte a byte** | Al VPS torna el mateix Xen | Hash al portàtil després de la pausa = hash de la importació al VPS |
 | **M3 · Es reprodueix de zero** | Cada màquina ho pot refer sola | `xen-run verify` acaba amb codi 0 al portàtil i al VPS, a l'anada i a la tornada. Cada `.9x`, importada en una carpeta buida a **totes dues** màquines, dona el mateix hash |
-| **M4 · Identitat i memòria** | És el mateix, i no ha perdut res | `identitat --conte` amb la `.9x` del 26 diu que el registre del 28 la conté com a prefix exacte, i el SHA-256 de la capçalera és el mateix a tots els passos |
-| **M5 · Un sol Xen viu** | No s'ha bifurcat | El registre del servei al VPS del 27/12 a les 04:00 UTC diu «Xen en pausa: cap lectura, cap cicle». Al CI, un registre bifurcat dona `diverged` i un de no pausat, `not_paused`, sense escriure res |
+| **M4 · Identitat i memòria** | És el mateix, i no ha perdut res | `identitat --conte` amb la `.9x` del 26 diu que el registre final la conté com a prefix exacte, i el SHA-256 de la capçalera és el mateix a tots els passos |
+| **M5 · Un sol Xen viu** | No s'ha bifurcat | El registre del servei al VPS del 27/12 a les 04:00 UTC diu «Xen en pausa: cap lectura, cap cicle», i just abans de la tornada el hash del VPS és encara el de la sortida |
 | **M6 · Cap secret viatja** | La `.9x` no porta res de la màquina | Al CI: amb un token, un nom de màquina, un usuari i un camí sentinella a l'entorn, cap no surt als blocs oberts de la `.9x`. Els blocs són només `trajectoria` i `obs/…` |
 | **M7 · Fitxer malmès** | No s'importa res trencat | Un byte canviat o una frase equivocada donen `locked`, i la carpeta de dades queda igual |
 | **M8 · Cap dia perdut** | La vida continua | `show` ensenya un cicle, i només un, els dies 26, 27 i 28 |
-| **M9 · La validació no es toca** | El sorteig encara val | Després de la tornada, `verify --sorteig /var/lib/xen-sorteig/sorteig.json` acaba amb codi 0, i l'empremta és la de `validacio/sorteig.sha256` |
+| **M9 · No es barreja** | Un camí diferent es detecta | `identitat --conte` diu «no» quan compara el Xen amb un registre bifurcat |
+| **M10 · Portàtil net** | No hi queda res de la prova | Després de la tornada verificada, la carpeta `9xadn-prova2` no existeix, i una cerca de l'`XenID` i de `github_pat_` a les carpetes de l'usuari no troba cap registre obert ni cap token |
+| **M11 · La validació no es toca** | El sorteig encara val | Després de la tornada, `verify --sorteig /var/lib/xen-sorteig/sorteig.json` acaba amb codi 0, i l'empremta és la de `validacio/sorteig.sha256` |
 
-**La prova passa** el Dl 28/12, quan el cicle de les 04:00 UTC al VPS ha anat bé (M8). El senyal es pot publicar aquell matí.
+**La prova passa** el Dl 28/12, quan el cicle de les 04:00 UTC al VPS ha anat bé (M8) i tots els altres són «sí». El senyal es pot publicar aquell matí.
 
 ## 4. El recorregut
 
-Ho executa Claude des del portàtil d'Albert. `sudo -u xen xen-run …` ja no demana contrasenya. La frase de la còpia surt del gestor de contrasenyes i entra sempre per l'entrada estàndard.
+Ho executa Claude des del portàtil d'Albert, per SSH, amb el `sudo` sense contrasenya. Tot el que toca el registre corre com a `xen` (`sudo -u xen`); `root` només aparta i posa carpetes. La frase de la còpia surt del gestor de contrasenyes i entra sempre per l'entrada estàndard.
 
-**Dj 24/12, amb l'E21a:** instal·lar al VPS el `xen-run` nou, comprovant-ne el SHA-256. Compilar el mateix commit per a Windows, i fer al portàtil l'assaig amb els vectors.
+**Dv 25/12 o abans:** assaig amb els vectors al portàtil, amb el binari de Windows. Posar al VPS el `xen-run` del mateix commit a `/usr/local/lib/xen-prova2/`, comprovant-ne el SHA-256. **El binari del servei no es canvia.**
 
-**Ds 26/12, qualsevol hora després de les 04:15 UTC (05:15 a Barcelona)**
+**Ds 26/12, després de les 04:15 UTC (05:15 a Barcelona).** Res al portàtil: el Xen només es posa en pausa.
 
 | Pas | On | Què | Passa si |
 |---|---|---|---|
 | 1 | VPS | `identitat`: el cicle del 26 està fet | Últim cicle, dia 26 |
-| 2 | VPS | `pause` | «Xen en pausa» |
+| 2 | VPS | Aturar `xen-motor` si hi és, i `pause` | «Xen en pausa» |
 | 3 | VPS | `systemctl start xen-export.service`; apuntar el hash d'`identitat` | Codi 0 |
-| 4 | Portàtil | Baixar la `.9x` amb `copia-xen.cmd` i importar-la en una carpeta nova | M1 |
-| 5 | Portàtil | `verify` | M3 |
 
-**Dg 27/12, entre les 04:15 i les 23:00 UTC**
+**Dg 27/12, entre les 04:15 i les 23:00 UTC, tot seguit i en menys d'una hora**
 
 | Pas | On | Què | Passa si |
 |---|---|---|---|
-| 6 | VPS | Mirar el registre del servei de les 04:00 UTC | M5 |
-| 7 | Portàtil | `resume` i `tick --permet … --mode agenda`, amb el token temporal | M0 |
-| 8 | Portàtil | `verify`, `pause` i `exporta` | Codi 0; apuntar el hash |
-| 9 | VPS | Copiar la `.9x` a `/tmp` i `importa --substitueix` com a `xen` | M2 |
-| 10 | VPS | `verify`, `identitat --conte` i `verify --sorteig` | M3, M4 i M9 |
-| 11 | VPS | `resume` i esborrar la `.9x` de `/tmp` | «Xen represa» |
+| 4 | VPS | Mirar el registre del servei de les 04:00 UTC | M5 |
+| 5 | Portàtil | Crear `9xadn-prova2` amb el binari, el token i les dades. Baixar-hi la `.9x`, importar-la i `verify` | M1 i M3 |
+| 6 | Portàtil | `resume` i **un sol** `tick --permet … --mode agenda` | M0 |
+| 7 | Portàtil | `verify`, `pause` i `exporta` | Codi 0; apuntar el hash |
+| 8 | VPS | El hash del Xen del VPS és encara el del pas 3. Si no, aturar-se (§5) | M5 |
+| 9 | VPS | `importa` a una carpeta nova, `/var/lib/xen-torna` (0700, `xen`), `verify` i `identitat --conte` | M2, M3, M4 i M9 |
+| 10 | VPS | Amb `xen.timer` aturat: moure la carpeta `<XenID>` vella a `/var/lib/xen-abans-prova2` (0700, `xen`) i posar-hi la nova. `verify --sorteig`, `resume`, i tornar a engegar `xen.timer` i `xen-motor` | M11 i «Xen represa» |
+| 11 | Portàtil | **Només si el 10 ha passat:** esborrar `9xadn-prova2` sencera, sense paperera, i buscar que no en quedi res | M10 |
+| 12 | GitHub | Albert revoca el token temporal | — |
 
 **Dl 28/12, després de les 04:15 UTC**
 
 | Pas | On | Què | Passa si |
 |---|---|---|---|
-| 12 | VPS | `show` i `identitat --conte` | M8 i M4 |
-| 13 | Portàtil | Esborrar el token temporal del disc. El Xen del portàtil queda en pausa, com a còpia | — |
-| 14 | Repo | Desar `validacio/prova-2-migracio.json` | — |
+| 13 | VPS | `show` i `identitat --conte` amb el registre de `/var/lib/xen-abans-prova2` | M8 i M4 |
+| 14 | VPS | Esborrar `/var/lib/xen-abans-prova2`, `/var/lib/xen-torna`, la `.9x` de la tornada i `/usr/local/lib/xen-prova2` | — |
+| 15 | Repo | Desar `validacio/prova-2-migracio.json` | — |
+
+**«Cicle curt» i «s'esborra tot» (condició d'Albert a la CTO70).** Ho llegeixo així:
+- **Curt:** un sol cicle, amb el sostre normal de 40 peticions. No es baixa el sostre: és a les regles del motor (`RulesHash`), i canviar-lo canviaria el criteri del Xen.
+- **Tot:** el Xen, el token, el binari i les `.9x` de la prova. **Es queda la còpia de seguretat diària xifrada** de `9xadn-copies`, que ja hi era abans i és la de la CTO4 v2.
 
 **L'informe** porta commit, SHA-256 dels binaris, els dos sistemes (sense nom, IP ni usuari), hora UTC de cada pas, hashos i sí o no de cada criteri. Res dels repos.
 
 ## 5. Si alguna cosa falla
 
-- **Fins al pas 6:** `resume` al VPS i el Xen continua allà. No s'ha perdut res.
-- **Del 7 al 9:** el Xen del portàtil queda en pausa i es desa. El del VPS fa `resume` i continua. El cicle del 27 al portàtil no s'hi afegeix mai a mà: dos camins no es barregen. La prova **falla**, i ho diem.
-- **Després del 9:** la versió anterior és a `.arxiu/`, i la `.9x` del 26, al portàtil.
-- **Si l'M1 no és a `main` el 23/12, o no s'instal·la el 24,** es prova dilluns 28 i dimarts 29. L'alternativa és moure la carpeta vella amb `root`, si ja es coneix la contrasenya de `sudo`. M2–M4 es comproven igual, comparant els dos `trajectory.json`.
+- **Fins al pas 9:** `resume` al VPS i el Xen continua allà, igual que era. El 27 encara es pot fer el cicle del dia amb `systemctl start xen.service`, i no es perd cap dia.
+- **Al pas 10 o el 28:** es torna la carpeta de `/var/lib/xen-abans-prova2` al seu lloc, i `resume`. El cicle del 27 fet al portàtil no s'hi afegeix mai a mà: dos camins no es barregen.
+- **Si el hash del pas 8 no quadra,** algú ha escrit al Xen del VPS mentre era fora. Guanya el del VPS, i la prova es repeteix.
+- **En tots els casos** es guarden els missatges i els hashos, i el portàtil s'esborra el mateix dia. Es pot repetir el 28 i el 29. Si falla per una causa real, i no per una prova invàlida, ho diem i la validació no comença.
 
 ## 6. Avís: el sorteig té la data fixada
 
 El sorteig de la validació ja està fet i publicat amb inici el **30/12** (`validacio/sorteig.sha256`), i es fa una sola vegada (BUILDER198). Si una de les dues proves no ha passat el 29/12, la validació no pot començar (CTO62) i cal un sorteig nou amb una altra empremta. L'empremta vella s'ha de conservar, amb el motiu del canvi. Hi ha **un sol dia de marge**, el dimarts 29, que és també el de l'E21b.
 
-## 7. Decisió per a Albert
+**El canvi a `--sorteig` ja està programat.** Segons la [PR 115](https://github.com/qtorb/9xadn/pull/115), un temporitzador d'un sol ús del VPS (`xen-canvi-sorteig.timer`) passa el servei a `--sorteig` el 29/12 a les 12:00 UTC. Dues conseqüències:
+- Si una prova no ha passat el 29/12, el canvi es fa igualment. En aquest cas, `xen-run pause` atura els cicles abans del 30/12.
+- **El 13/1 cal tornar a posar un `--mode`** (amb `sudo`): fora dels 14 dies, `tick` amb només `--sorteig` dona `outside_draw`, i el Xen deixa de fer cicles fins que es canvia.
 
-### CTO70 · Recorregut i token temporal (proposada)
+## 7. Decisió
+
+Albert, 22/12/2026: «Aprovo CTO70 amb una condició: al portàtil només s'hi fa un cicle curt i després s'esborra tot.» Aprovada l'opció A amb aquesta condició, aplicada al §4 i a l'M10.
+
+### CTO70 · Recorregut i token temporal (**aprovada amb una condició**, 22/12/2026)
 
 La CTO51 diu que els tokens van com a credencials de `systemd`. Al portàtil no n'hi ha, i cal una excepció.
 
 | Opció | Pros | Contres |
 |---|---|---|
-| **A · VPS → portàtil → VPS, amb un cicle real al portàtil** i un segon token de només lectura per als mateixos dos repos, amb caducitat de 7 dies | Prova el que diu la tesi: el Xen continua vivint en una altra màquina, i amb un altre sistema operatiu | Has de crear un token (3 minuts al navegador). Viu 2 dies al disc xifrat del portàtil |
+| **A · VPS → portàtil → VPS, amb un cicle real al portàtil** i un segon token de només lectura per als mateixos dos repos, amb caducitat de 7 dies | Prova el que diu la tesi: el Xen continua vivint en una altra màquina, i amb un altre sistema operatiu | Has de crear un token (3 minuts al navegador). Viu menys d'una hora al disc xifrat del portàtil |
 | B · El mateix recorregut, sense cicle al portàtil | Cap token | Només demostra que un fitxer es copia bé. No es podria dir «continua» |
 | C · Fer servir el token del VPS | Cap token nou | Cal `root` i treure un secret de la màquina on està xifrat |
 
-**Recomanació: A.** Si el token es filtra, només permet llegir, i es revoca el 28/12.
+**Recomanació: A.** Si el token es filtra, només permet llegir, i es revoca el 27/12, quan s'acaba la prova.
+
+### CTO70 bis · Fer la prova amb una còpia (**retirada**, 22/12/2026)
+
+La vaig proposar el 22/12 al matí perquè no hi havia `root` al VPS. Albert no la va arribar a aprovar. Aquell mateix dia hi va posar `sudo` complet, i la raó va desaparèixer. Val la CTO70 tal com la va aprovar.

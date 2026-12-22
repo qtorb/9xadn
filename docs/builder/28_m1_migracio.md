@@ -1,6 +1,6 @@
 # 28 · M1 · `xen-run` a Windows i les peces de la prova 2
 
-22/12/2026 · Builder (Claude). Encàrrec M1 del [doc 29 del CTO](../tech/29_encarrec_prova_migracio.md), amb el canvi del 22/12: la prova es fa amb una còpia a la carpeta d'`albert`, i el que corre pressa és Windows. Aquesta PR fa els punts 2 a 7. El punt 1 (`importa --substitueix`) queda per després de la prova.
+22/12/2026 · Builder (Claude). Encàrrec M1 del [doc 29 del CTO](../tech/29_encarrec_prova_migracio.md), tal com queda després de la [PR 130](https://github.com/qtorb/9xadn/pull/130): la prova mou el Xen de veritat (CTO70), i el que corre pressa és Windows. Aquesta PR fa els punts 2 a 7. El punt 1 (`importa --substitueix`) queda per després de la prova.
 
 El format del registre i el de la `.9x` no es toquen (CTO13): els vectors passen sense canviar-los, a Linux i a Windows.
 

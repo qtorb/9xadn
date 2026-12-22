@@ -655,6 +655,26 @@ El detall és a la BUILDER259 ([docs/builder/26_e21_desplegament.md](docs/builde
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Al VPS: és l'E21b (Dt 29/12), runbook 02 §4, pas 6.
 
+## v0.1 · E16: el model darrere d'un port, i la prova 1 · Linux x86_64, Go 1.26.12 · proveïdors FALSOS i Xens SINTÈTICS
+
+El detall és a [docs/builder/27_e16_model.md](docs/builder/27_e16_model.md) (BUILDER263–273, per aprovar). Encàrrec: [docs/tech/28_encarrec_prova_model.md](docs/tech/28_encarrec_prova_model.md).
+
+- passed · Port `model`: el text es valida sense arreglar-lo (HTML, enllaços, marca `xen-proposta`, caràcters de control i invisibles, més de 600 caràcters), l'evidència es retalla i res del que porta pot tancar el bloc de dades (`TestValida`, `TestTrimPrompt`).
+- passed · Porta de xarxa: només `POST` als dos camins dels dos hosts; es refusen 20 variants (altres mètodes, ports, camins, hosts semblants, `http`, loopback sense `--fals`). Cap redirecció se segueix, cap crida es repeteix, i cap error porta la clau ni l'adreça. Una clau de veritat no es dona mai a un proveïdor fals, ni la falsa a un de veritat (`TestAllowed`, `TestNewKeys`, `TestPost`).
+- passed · Adaptadors `anthropic` i `mistral` contra un servidor fals: la forma de la petició, i resposta bona, tallada, negativa, amb HTML o enllaç, buida i que no és JSON (`TestExplica` a tots dos).
+- passed · `xen-explica`: el que no és una sola petició estricta no arriba al proveïdor; el sostre de crides; el tall per temps; el registre (log) només porta codis i temps. No pren el socket d'un altre `xen-explica` viu i sí el d'un de mort (`TestHandle`, `TestSocket`, `TestRun`).
+- passed · `xen-run explica`: amb ningú escoltant, amb una resposta hostil, amb un error i amb un fitxer d'explicacions trencat, el codi és 0 i `trajectory.json`, `obs/`, la vista i els blocs de la `.9x` són els mateixos. El nom del model no és a cap fitxer del Xen (`TestExplica` de `cmd/xen-run`).
+- passed · Prova 1 sencera amb proveïdors falsos i un Xen sintètic amb història (`TestProva`): R0–R5, P0–P7 «si», resultat «passa», codi 0. 7 canvis i 2 apagades amb hora. Els sis comportaments hostils s'han servit tots. L'informe no porta claus, textos, la frase ni camins de la màquina. Una frase equivocada dona codi 2.
+- passed · Controls negatius de P7 dins de cada execució: reordenar dues propostes i canviar un byte fan fallar la comparació de P3.
+- passed · Gravació sintètica: amb 3 conjunts de repositoris (8 ADN a l'atzar amb el de la prova, 2 amb cadascun dels altres) × 3 dies, cada cicle dona 2 propostes o més i cap `font_fallida`, i el registre verifica (`TestRecordingAnyDNA`).
+- passed · P8 (`arch_test.go`): `xen-explica` només arriba a `model` i `adapter/model/…`. Mutacions comprovades: si importa `adapter/journal/files`, `app` o `adapter/github`, la prova falla; si `adapter/model/socket` importa `net/http`, també.
+- passed · Els vectors del registre v2 i de la `.9x` passen sense canviar-los (CTO13).
+- passed · `gofmt`, `go vet ./...` i `go test ./...` (sense `TestTwins`); amb `-race`, els paquets nous i `cmd/xen-run`.
+- not_run · Cap crida a Anthropic ni a Mistral de veritat. És la prova del 24/12 (doc 27 §6).
+- not_run · La forma de la crida de Mistral no s'ha comprovat amb la seva documentació (host no accessible des del contenidor de treball): està provada només contra el servidor fals.
+- not_run · P9 (el Xen de veritat intacte) i res al VPS.
+- not_run · `sudo -n unshare -n` als executors del CI: es veurà a la primera execució d'aquesta PR.
+
 ## v0.1 · M1: `xen-run` a Windows i les peces de la prova 2 · Linux x86_64 i `windows-latest` (CI), Go 1.26.12 · Xens SINTÈTICS
 
 El detall és a [docs/builder/28_m1_migracio.md](docs/builder/28_m1_migracio.md) (BUILDER260–262 i 274–276, per aprovar). Encàrrec: [docs/tech/29_encarrec_prova_migracio.md](docs/tech/29_encarrec_prova_migracio.md), punts 2 a 7.
