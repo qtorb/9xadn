@@ -28,6 +28,8 @@ L'AEPD és més estricta que la CNIL amb l'analítica. Per això la capa 1 no de
 
 ## Què no surt mai del dispositiu
 
+> **Pilot (22/12/2026):** per la CTO30.2, el registre dels provadors viurà al servidor de 9xADN. Aquesta llista continua sent el límit de la telemetria. L'ajust és la MARCA37, proposada al [lliurament 12](../12_privacitat_pilot/README.md).
+
 Contingut del diari, àncores, punts de partida en text, camins, QID, títols i textos de troballes; respostes de la IA opcional i claus; els nou trets de l'ADN i el perfil d'experiència; cap identificador persistent del Xen, la persona o el dispositiu; IP (només país); hores exactes (el servidor arrodoneix al dia); res de la còpia `.9x`. Cap eina de tercers dins la pàgina (ni GA4, ni píxels, ni SDK de xarxes). Search Console i Bing miren el lloc des de fora.
 
 ## Catàleg d'esdeveniments v1
