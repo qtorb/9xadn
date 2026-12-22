@@ -1,11 +1,12 @@
 # 9xADN · Lliurament 12 · Privacitat durant el pilot
 
-22/12/2026 · Versió 0.2 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA39 aprovades per l'Albert el 22/12/2026**, amb dos canvis seus: el final del pilot i cap revisió d'advocat
+22/12/2026 · Versió 0.3 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA39 aprovades per l'Albert el 22/12/2026**, amb dos canvis seus: el final del pilot i cap revisió d'advocat
 
 Respon a la [CTO30.2](../../../tech/20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-albert-el-22122026), aprovada per l'Albert el 22/12/2026 amb dues condicions: data de final i exportació en qualsevol moment.
 
 - [Avís per al provador](avis_provador.md), el text sencer
 - [Pantalla de l'avís](avis.html), en mòbil
+- [Política de privacitat del pilot](politica_pilot.md), esborrany complet
 
 ## 1. MARCA37 · Com queda la MARCA11 durant el pilot
 
@@ -55,17 +56,22 @@ El text nou, també a `docs/gtm/02_web/`:
 | Exportació des de l'app, provada | CTO i Builder | Per construir |
 | Responsable del tractament decidit | Albert | **Fet:** Albert Garcia Pujadas, com a persona |
 | Avís previ, descàrrega i esborrat del servidor en 30 dies com a màxim | CTO i Builder | Decidit, per construir |
-| Política de privacitat completa del pilot | Marca | Per escriure |
+| Cada obertura d'un registre s'anota i s'avisa (MARCA40) | CTO i Builder | Per construir |
+| Política de privacitat completa del pilot | Marca | [Esborrany 0.1](politica_pilot.md), amb camps pendents |
 | Cap camp [PENDENT] a l'avís | Marca | Pendent |
 
 **Sense revisió d'advocat.** Ho decideix l'Albert (22/12/2026), com ja va fer amb la llista d'espera (GTM10): «No hi haurà revisió d'advocat: traieu-la de les condicions de l'avís d'entrada.» L'avaluació d'impacte de la CTO30.5 no s'ha tret i continua pendent abans del primer provador.
+
+### MARCA40 · Quan es pot obrir el registre d'un provador
+
+Aprovada per l'Albert el 22/12/2026. Una persona només l'obre **quan el provador ho demana** o **per arreglar una avaria**. Cada obertura queda anotada (qui, quan i per què) i el provador en rep avís. Per aprendre de l'ús, telemetria agregada o permís; mai la lectura per iniciativa nostra.
 
 ## 4. El que encara no sabem
 
 Cada punt pot canviar el text de l'avís:
 
-- **Esborrat (CTO).** Cal confirmar que les còpies de seguretat del servidor també desapareixen en 30 dies com a màxim.
-- **Accés (Albert).** No està decidit quan i per què podem obrir el registre d'un provador. La política completa ho ha de dir.
+- **Esborrat (CTO).** Cal confirmar que les còpies de seguretat del servidor també desapareixen en 30 dies com a màxim. La còpia diària al portàtil de l'Albert es guarda 60 dies ([doc 23](../../../tech/23_naixement_laboratori.md)), més del que prometem.
+- **Compte (Albert).** No està decidit si el compte s'esborra alhora que el Xen. Proposo que sí, amb el mateix termini de 30 dies com a màxim.
 - **Còpies (CTO).** Avui el portàtil de l'Albert rep una còpia diària del seu Xen (CTO4 v2), i la CTO30.2 n'estén l'excepció als provadors. Si la còpia també inclou els seus Xens, «viu al servidor» no és tota la veritat i l'avís ho ha de dir.
 - **Model extern (CTO).** Si el Xen d'un provador fa servir Anthropic o Mistral (CTO52), una part del que llegeix surt cap a aquest proveïdor. L'avís ho hauria de dir.
 - **Recuperació (CTO).** «En 7 dies» té dues excepcions a l'E18: si el provador l'ha desactivada, no n'hi ha; i si en 24 hores hi ha 3 sol·licituds o més entre tots els comptes, les noves esperen 14 dies.
@@ -75,4 +81,4 @@ Cada punt pot canviar el text de l'avís:
 - **Recomanació:** fixar la data de fi després del veredicte del 13/1 i construir l'exportació i l'esborrat abans de cap invitació.
 - **Risc principal:** cap persona externa haurà comprovat que l'avís compleix el RGPD. El responsable és l'Albert.
 - **Evidència que falta:** cap persona ha llegit l'avís. Abans d'obrir el pilot, proposo que cinc persones el llegeixin i responguin sense ajuda on viu el Xen, qui el pot llegir i com se l'emporten.
-- **Decisió:** presa el 22/12/2026. Queda la data de fi.
+- **Decisió:** MARCA37–MARCA40 preses el 22/12/2026. Queden la data de fi i què es fa amb el compte.
