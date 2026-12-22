@@ -654,3 +654,18 @@ El detall és a la BUILDER259 ([docs/builder/26_e21_desplegament.md](docs/builde
 - passed · `systemd-analyze verify` de `xen-api.service` amb `--compte ${XEN_COMPTE}`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Al VPS: és l'E21b (Dt 29/12), runbook 02 §4, pas 6.
+
+## v0.1 · M1: `xen-run` a Windows i les peces de la prova 2 · Linux x86_64 i `windows-latest` (CI), Go 1.26.12 · Xens SINTÈTICS
+
+El detall és a [docs/builder/28_m1_migracio.md](docs/builder/28_m1_migracio.md) (BUILDER260–262 i 274–276, per aprovar). Encàrrec: [docs/tech/29_encarrec_prova_migracio.md](docs/tech/29_encarrec_prova_migracio.md), punts 2 a 7.
+
+- failed → passed · Primera execució del CI a `windows-latest`: `adapter/ninex` passa; fallen cinc proves de `adapter/journal/files` i `cmd/xen-run` perquè miren modes Unix, i `TestTickOrphanLock` perquè el bloqueig orfe no es pot trencar sense `/proc`. No era `syncDir`. Corregit només a les proves (BUILDER261–262); la segona execució passa.
+- passed · Els vectors `v1.9x` i `v2.9x` passen sense canviar-los a Linux i a Windows (CTO13).
+- passed · Recorregut VPS → portàtil → VPS amb el programa de veritat en processos amb l'entorn nu (`TestMigracio`): M1–M10 com a la taula del doc 28 §4. Mutacions comprovades: un fitxer temporal d'`exporta` fa fallar M10; un `--conte` que accepta un registre més llarg, o que no compara els esdeveniments, fa fallar M4 i M5.
+- passed · `identitat` no escriu res, no crea la carpeta de dades i no diu mode, ni nombre d'esdeveniments, ni peticions (`TestMigracio`).
+- passed · `pause` i `resume` sense `--day` en un Xen sobre projectes prenen el dia del rellotge; un `--day` negatiu es refusa (`TestProjectesPausa`).
+- passed · `gofmt`, `go vet` (també amb `GOOS=windows`) i `go test` de `cmd/xen-run`, `adapter/journal/files`, `adapter/ninex` i l'arrel, en local.
+- not_run · `TestMigracio` a `windows-latest`: es veurà a l'execució del CI d'aquest commit.
+- not_run · Res en un Windows de veritat fora del CI, ni al VPS. `tick` amb token a Windows no s'ha provat (el CI no fa xarxa).
+- not_run · El tercer dia del recorregut (cicle del 28 al VPS): el vector només porta dues gravacions.
+- not_run · `importa --substitueix` (punt 1): no s'ha fet; va després de la prova.
