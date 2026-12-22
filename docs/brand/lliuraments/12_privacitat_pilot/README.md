@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 12 · Privacitat durant el pilot
 
-22/12/2026 · Versió 0.1 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA39 proposades**
+22/12/2026 · Versió 0.2 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA39 aprovades per l'Albert el 22/12/2026**, amb dos canvis seus: el final del pilot i cap revisió d'advocat
 
 Respon a la [CTO30.2](../../../tech/20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-albert-el-22122026), aprovada per l'Albert el 22/12/2026 amb dues condicions: data de final i exportació en qualsevol moment.
 
@@ -9,7 +9,7 @@ Respon a la [CTO30.2](../../../tech/20_comptes_identitat_custodia.md#0-bis-què-
 
 ## 1. MARCA37 · Com queda la MARCA11 durant el pilot
 
-La MARCA11 es va aprovar dins de la telemetria, però la frase «no surt mai del dispositiu» promet més que això. Proposo separar-ne les dues parts:
+La MARCA11 es va aprovar dins de la telemetria, però la frase «no surt mai del dispositiu» promet més que això. La MARCA37 en separa les dues parts:
 
 | Part de la MARCA11 | Durant el pilot |
 |---|---|
@@ -34,11 +34,11 @@ La segona frase no es publica en present fins que l'exportació funcioni. Fins a
 
 «El teu Xen és teu» (MARCA21) es manté, perquè parla de propietat. No s'ha de fer servir com a resposta a «qui el pot llegir?».
 
-### La web pública ja diu el contrari
+### La web pública deia el contrari
 
-Comprovat el 22/12/2026 a 9xadn.com: la pàgina «Com funciona» diu, en els tres idiomes, que la memòria «viu al teu dispositiu», «mai en un núvol compartit», i que la còpia va xifrada «amb una contrasenya que només tu saps». Qui s'apunti avui a la llista ho pot llegir i arribar al pilot amb aquesta idea.
+**Corregit el 22/12/2026** a 9xadn.com, a petició de l'Albert. La pàgina «Com funciona» deia, en els tres idiomes, que la memòria «viu al teu dispositiu», «mai en un núvol compartit», i que la còpia va xifrada «amb una contrasenya que només tu saps».
 
-Recomano canviar-ho ara, sense esperar els provadors. Els textos són a `docs/gtm/02_web/textos_web.py`, que porta GTM. Aquesta PR no toca la web.
+El text nou, també a `docs/gtm/02_web/`:
 
 | Lloc | Català | Castellà | Anglès |
 |---|---|---|---|
@@ -51,34 +51,28 @@ Recomano canviar-ho ara, sense esperar els provadors. Els textos són a `docs/gt
 
 | Condició | Qui | Estat (22/12/2026) |
 |---|---|---|
-| **L'advocat ha revisat l'avís i la política completa** | Albert | **Pendent.** No consta cap revisió ni cap advocat assignat |
 | Data de fi del pilot fixada i escrita a l'avís | Albert | Pendent. Es fixa després del veredicte del 13/1 |
 | Exportació des de l'app, provada | CTO i Builder | Per construir |
-| Responsable del tractament decidit | Albert | Pendent (CTO30.5) |
+| Responsable del tractament decidit | Albert | **Fet:** Albert Garcia Pujadas, com a persona |
+| Avís previ, descàrrega i esborrat del servidor en 30 dies com a màxim | CTO i Builder | Decidit, per construir |
+| Política de privacitat completa del pilot | Marca | Per escriure |
 | Cap camp [PENDENT] a l'avís | Marca | Pendent |
 
-La revisió queda registrada amb el nom, la data i la versió del text revisat. Si després canvia una frase de l'avís, l'advocat l'ha de tornar a veure.
-
-### Preguntes per a l'advocat
-
-1. El botó «Ho he llegit, continua» és suficient, o cal un consentiment a part?
-2. Quan i per què podem obrir el registre d'un provador, i com s'ha de dir?
-3. El registre pot revelar interessos sensibles. Què hi afegeix l'avaluació d'impacte?
-4. Què fem amb el registre quan s'acaba el pilot, i en quin termini?
-5. Què ha de dir l'avís i què pot anar només a la política completa: OVHcloud, correu, terminis i drets?
+**Sense revisió d'advocat.** Ho decideix l'Albert (22/12/2026), com ja va fer amb la llista d'espera (GTM10): «No hi haurà revisió d'advocat: traieu-la de les condicions de l'avís d'entrada.» L'avaluació d'impacte de la CTO30.5 no s'ha tret i continua pendent abans del primer provador.
 
 ## 4. El que encara no sabem
 
 Cada punt pot canviar el text de l'avís:
 
-- **Fi del pilot (Albert).** No està decidit què passa amb el Xen i amb la còpia del servidor. Proposo avisar abans, deixar-lo baixar i esborrar-lo del servidor en 30 dies com a màxim, el mateix termini que l'esborrat del compte (CTO30.5).
+- **Esborrat (CTO).** Cal confirmar que les còpies de seguretat del servidor també desapareixen en 30 dies com a màxim.
+- **Accés (Albert).** No està decidit quan i per què podem obrir el registre d'un provador. La política completa ho ha de dir.
 - **Còpies (CTO).** Avui el portàtil de l'Albert rep una còpia diària del seu Xen (CTO4 v2), i la CTO30.2 n'estén l'excepció als provadors. Si la còpia també inclou els seus Xens, «viu al servidor» no és tota la veritat i l'avís ho ha de dir.
 - **Model extern (CTO).** Si el Xen d'un provador fa servir Anthropic o Mistral (CTO52), una part del que llegeix surt cap a aquest proveïdor. L'avís ho hauria de dir.
 - **Recuperació (CTO).** «En 7 dies» té dues excepcions a l'E18: si el provador l'ha desactivada, no n'hi ha; i si en 24 hores hi ha 3 sol·licituds o més entre tots els comptes, les noves esperen 14 dies.
 
 ## Tancament
 
-- **Recomanació:** aprovar MARCA37–MARCA39 i corregir la web ara.
-- **Risc principal:** que algú entri al pilot pensant que no el podem llegir, perquè ho ha llegit a la web.
+- **Recomanació:** fixar la data de fi després del veredicte del 13/1 i construir l'exportació i l'esborrat abans de cap invitació.
+- **Risc principal:** cap persona externa haurà comprovat que l'avís compleix el RGPD. El responsable és l'Albert.
 - **Evidència que falta:** cap persona ha llegit l'avís. Abans d'obrir el pilot, proposo que cinc persones el llegeixin i responguin sense ajuda on viu el Xen, qui el pot llegir i com se l'emporten.
-- **Decisió:** «Aprovo MARCA37–MARCA39.» Aprovar-les no substitueix la revisió de l'advocat.
+- **Decisió:** presa el 22/12/2026. Queda la data de fi.
