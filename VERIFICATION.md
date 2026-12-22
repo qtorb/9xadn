@@ -654,3 +654,18 @@ El detall és a la BUILDER259 ([docs/builder/26_e21_desplegament.md](docs/builde
 - passed · `systemd-analyze verify` de `xen-api.service` amb `--compte ${XEN_COMPTE}`.
 - passed · `gofmt`, `go vet ./...`, el vet de wasm i `go test -race -skip '^TestTwins$' ./...`.
 - not_run · Al VPS: és l'E21b (Dt 29/12), runbook 02 §4, pas 6.
+
+## v0.1 · `xen-local`: correccions de la revisió del CTO de la PR 125 (CTO71) · Linux x86_64, Go 1.26.12 · `ssh` SIMULAT
+
+El detall és a [docs/ops/03_app_al_portatil.md](docs/ops/03_app_al_portatil.md) (BUILDER277–282, per aprovar).
+
+- passed · Cec per defecte: sense cap opció, el 29/12, el 30/12 i més endavant, l'ordre `vista` porta `--sorteig /var/lib/xen-sorteig/sorteig.json`; el 28/12, no. `xen-ordres` refusa `--sorteig` i `--cec-des-de`, i `xen-local` refusa `--sorteig`, `--cec-des-de`, `--xen` i `--data` (`TestOrdres` i `TestUs` de `cmd/xen-ordres`; `TestUs` de `cmd/xen-local`).
+- passed · Una sola connexió: obrir l'app i respondre tres troballes són 7 ordres i 1 connexió (`TestUnaConnexio`).
+- passed · Si es talla, una lectura es repeteix en una connexió nova i una resposta s'envia una sola vegada; una connexió morta abans d'enviar res es torna a obrir; el silenci s'acaba amb el temps de la petició (`TestTall`). Com a molt 3 connexions noves en 30 s (`TestPoquesConnexions`).
+- passed · Si a l'altra banda no hi ha `xen-ordres` (un intèrpret, un bàner), no s'hi envia res (`TestNoEsXenOrdres`).
+- passed · `xen-ordres`: només les quatre ordres; 21 línies mal formades o amb valors de més es refusen sense executar res; una línia massa llarga acaba la sessió; una sessió sense ordres s'acaba sola; no s'executa com a `root` (`TestOrdres`, `TestAnswers`, `TestSessio`, `TestUs`).
+- passed · Els dos programes de veritat junts, amb un `ssh` simulat que executa `xen-ordres`: salutació, tres ordres en una connexió i final del procés en tancar. Una clau refusada dona el missatge de la clau, i no el de la xarxa (`TestSSHAmbXenOrdres`, `TestDiagnosi`).
+- passed · `arch_test.go`: `cmd/xen-ordres` no importa cap paquet del projecte ni `net`. Mutacions comprovades: totes dues importacions fan fallar la prova.
+- passed · `shellcheck` i `sh -n` de `deploy/app-local/install-clau-app.sh`. `go vet` i compilació de `cmd/xen-local` per a Windows.
+- not_run · Res contra el VPS: ni la clau, ni `sudo`, ni `AllowUsers`, ni `ufw limit`. L'script d'instal·lació no s'ha executat.
+- not_run · `xen-local` amb l'`ssh` de Windows.

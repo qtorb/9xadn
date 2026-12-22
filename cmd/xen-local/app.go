@@ -10,8 +10,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os/exec"
-	"strconv"
 	"strings"
 	"time"
 
@@ -20,23 +18,16 @@ import (
 
 const (
 	maxBody   = 4 << 10
-	maxOut    = 1 << 20
-	orderTime = 30 * time.Second
-	xenRun    = "/usr/local/bin/xen-run"
+	orderTime = 40 * time.Second // above the 30 s xen-ordres gives one xen-run
 )
 
-// runner runs one xen-run on the server and returns its output, or the short
-// code it gave on stderr.
-type runner func(ctx context.Context, args []string) (out []byte, code string, err error)
+// sender sends one order to xen-ordres on the server and returns its line.
+type sender func(ctx context.Context, o order) (reply, error)
 
 type app struct {
-	host       string // the exact Host of every request
-	xen, data  string
-	draw       string
-	blindSince time.Time
-	now        func() time.Time
-	exec       runner
-	log        io.Writer
+	host string // the exact Host of every request
+	send sender
+	log  io.Writer
 }
 
 // Handler serves the three files of the app and a closed list of orders.
@@ -107,45 +98,47 @@ func write(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func (a *app) order(w http.ResponseWriter, r *http.Request, cmd string, args ...string) ([]byte, bool) {
+// order sends one of the four orders. Which Xen, which data folder and
+// whether the view is blind are the server's to say (xen-ordres), not the
+// app's: there is nothing here that could open the view without the draw.
+func (a *app) order(w http.ResponseWriter, r *http.Request, o order) (reply, bool) {
 	ctx, cancel := context.WithTimeout(r.Context(), orderTime)
 	defer cancel()
-	out, code, err := a.exec(ctx, append([]string{cmd, "--data", a.data, "--xen", a.xen}, args...))
+	rep, err := a.send(ctx, o)
+	code := rep.Error
 	switch {
+	case errors.Is(err, errSoon):
+		w.Header().Set("Retry-After", "10")
+		write(w, http.StatusServiceUnavailable, map[string]string{"error": "ocupat"})
 	case err != nil:
-		fmt.Fprintf(a.log, "xen-local: no hi ha connexió amb el servidor (%v)\n", err)
+		fmt.Fprintf(a.log, "xen-local: %s: %v\n", o.Name, err)
 		write(w, http.StatusBadGateway, map[string]string{"error": "servidor"})
 	case code == "":
-		return out, true
+		return rep, true
 	case code == "busy" || code == "stale":
 		w.Header().Set("Retry-After", "5")
 		write(w, http.StatusServiceUnavailable, map[string]string{"error": "ocupat"})
 	case code == "no_proposal" || code == "not_paused":
 		write(w, http.StatusConflict, map[string]string{"error": code})
 	default:
-		fmt.Fprintf(a.log, "xen-local: %s: %s\n", cmd, code)
+		fmt.Fprintf(a.log, "xen-local: %s: %s\n", o.Name, code)
 		write(w, http.StatusBadGateway, map[string]string{"error": "xen"})
 	}
-	return nil, false
+	return reply{}, false
 }
 
-// view is today's view. From blindSince on it goes with the draw, so that it
-// is blind during the validation (CTO62 bis, BUILDER222).
+// view is today's view, as the server gives it.
 func (a *app) view(w http.ResponseWriter, r *http.Request) {
-	var args []string
-	if a.draw != "" && !a.now().UTC().Before(a.blindSince) {
-		args = []string{"--sorteig", a.draw}
-	}
-	out, ok := a.order(w, r, "vista", args...)
+	rep, ok := a.order(w, r, order{Name: "vista"})
 	if !ok {
 		return
 	}
-	if !json.Valid(out) {
+	if len(rep.View) == 0 || !json.Valid(rep.View) {
 		write(w, http.StatusBadGateway, map[string]string{"error": "xen"})
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	_, _ = w.Write(out)
+	_, _ = w.Write(rep.View)
 }
 
 func read(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -170,7 +163,7 @@ func (a *app) answer(w http.ResponseWriter, r *http.Request) {
 		write(w, http.StatusBadRequest, map[string]string{"error": "format"})
 		return
 	}
-	a.send(w, r, "resposta", "--proposta", strconv.Itoa(in.Proposal), "--resposta", in.Answer)
+	a.act(w, r, order{Name: "resposta", Proposal: in.Proposal, Answer: in.Answer})
 }
 
 func (a *app) done(w http.ResponseWriter, r *http.Request) {
@@ -184,70 +177,18 @@ func (a *app) done(w http.ResponseWriter, r *http.Request) {
 		write(w, http.StatusBadRequest, map[string]string{"error": "format"})
 		return
 	}
-	a.send(w, r, "fet", "--proposta", strconv.Itoa(in.Proposal))
+	a.act(w, r, order{Name: "fet", Proposal: in.Proposal})
 }
 
 func (a *app) resume(w http.ResponseWriter, r *http.Request) {
 	var in struct{}
 	if read(w, r, &in) {
-		a.send(w, r, "resume", "--day", strconv.FormatInt(a.now().Unix()/86400, 10))
+		a.act(w, r, order{Name: "represa"})
 	}
 }
 
-func (a *app) send(w http.ResponseWriter, r *http.Request, cmd string, args ...string) {
-	if _, ok := a.order(w, r, cmd, args...); ok {
+func (a *app) act(w http.ResponseWriter, r *http.Request, o order) {
+	if _, ok := a.order(w, r, o); ok {
 		write(w, http.StatusOK, map[string]bool{"ok": true})
 	}
-}
-
-// sshExec runs xen-run as the user xen on host, with the person's SSH config.
-// BatchMode and sudo -n: it never asks for a password. Every argument is one
-// that run or a handler has checked, so the server's shell has nothing to expand.
-func sshExec(host string) runner {
-	return func(ctx context.Context, args []string) ([]byte, string, error) {
-		cmd := exec.CommandContext(ctx, "ssh", sshArgs(host, args)...)
-		out, errs := &limited{max: maxOut}, &limited{max: 4 << 10}
-		cmd.Stdout, cmd.Stderr = out, errs
-		err := cmd.Run()
-		if err == nil {
-			return out.b.Bytes(), "", nil
-		}
-		if code := shortCode(errs.b.String()); code != "" {
-			return nil, code, nil
-		}
-		var ee *exec.ExitError
-		if errors.As(err, &ee) {
-			return nil, "", fmt.Errorf("ssh: codi %d", ee.ExitCode())
-		}
-		return nil, "", errors.New("ssh no s'ha pogut executar")
-	}
-}
-
-func sshArgs(host string, args []string) []string {
-	return append([]string{"-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, "sudo", "-n", "-u", "xen", xenRun}, args...)
-}
-
-// shortCode is the code of the line "xen-run: CODE (detail)", or "".
-func shortCode(errs string) string {
-	for line := range strings.Lines(errs) {
-		if s, ok := strings.CutPrefix(line, "xen-run: "); ok {
-			if f := strings.Fields(s); len(f) > 0 {
-				return f[0]
-			}
-		}
-	}
-	return ""
-}
-
-// limited is a buffer that refuses more than max bytes.
-type limited struct {
-	b   bytes.Buffer
-	max int
-}
-
-func (l *limited) Write(p []byte) (int, error) {
-	if l.b.Len()+len(p) > l.max {
-		return 0, errors.New("massa sortida")
-	}
-	return l.b.Write(p)
 }
