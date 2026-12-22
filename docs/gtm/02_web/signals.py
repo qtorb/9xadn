@@ -12,7 +12,7 @@ Només les relacions «ha canviat» d'una fitxa del laboratori poden ser
 anteriors a la decisió; les altres són lectures posteriors i ho diuen.
 """
 
-UPDATED = "2026-12-21"
+UPDATED = "2026-12-22"
 
 # Preguntes obertes (agrupen les fitxes)
 Q = [
@@ -89,19 +89,23 @@ KIND = {
     "compare": {"ca": "Comparativa de la setmana", "es": "Comparativa de la semana", "en": "Weekly comparison"},
 }
 
+# Correcció (SIG8): "fix": (data, motiu per idioma). Surt a la fitxa i a les dades.
 # Les fitxes. "after": True vol dir que la decisió és anterior a la lectura.
 EV = [
     # ---- Pot sobreviure al model? (comparativa de la setmana, docs/gtm/08_signals_comparativa.md) ----
     dict(id="comparativa-canviar-de-model", q="recanvi", kind="compare", solid="feble", state="aprovada", added="2026-12-21",
          src=dict(who={"ca": "ARTEX: anàlisis de seguretat · Letta: documentació oficial", "es": "ARTEX: análisis de seguridad · Letta: documentación oficial", "en": "ARTEX: security analyses · Letta: official docs"}, year=2026,
                   label="Akin Gump, 1/12/2026", url="https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization",
-                  also=[("Sophos", "https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex"), ("Letta Agent File", "https://github.com/letta-ai/agent-file")]),
+                  also=[("Sophos", "https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex"), ("Letta FAQ", "https://docs.letta.com/reference/faq")]),
+         fix=("2026-12-22", {"ca": "Dèiem que Letta té un format de fitxer obert per moure agents. El va retirar dels seus productes el 2026.",
+                             "es": "Decíamos que Letta tiene un formato de archivo abierto para mover agentes. Lo retiró de sus productos en 2026.",
+                             "en": "We said Letta has an open file format to move agents. It removed it from its products in 2026."}),
          t={"ca": "Canviar de model: ARTEX, Letta i el Xen",
             "es": "Cambiar de modelo: ARTEX, Letta y el Xen",
             "en": "Swapping the model: ARTEX, Letta and the Xen"},
-         says={"ca": "ARTEX, un marc d’agents d’IA de codi obert reutilitzat en atacs el 2026, no porta model propi: segons les anàlisis publicades, quan un model es nega a fer una cosa, en fa servir un altre. Letta fa agents que conserven la memòria quan es canvia de model, amb un format de fitxer obert per moure’ls. El teu Xen, avui, decideix sense cap model d’IA. La prova d’apagar-li o canviar-li el model és el 24/12, i encara no hem provat que el canvi no li mogui cap permís.",
-               "es": "ARTEX, un marco de agentes de IA de código abierto reutilizado en ataques en 2026, no trae modelo propio: según los análisis publicados, cuando un modelo se niega a hacer algo, usa otro. Letta hace agentes que conservan la memoria cuando se cambia de modelo, con un formato de archivo abierto para moverlos. Tu Xen, hoy, decide sin ningún modelo de IA. La prueba de apagarle o cambiarle el modelo es el 24/12, y aún no hemos probado que el cambio no le mueva ningún permiso.",
-               "en": "ARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped, with an open file format to move them. Your Xen, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was."},
+         says={"ca": "ARTEX, un marc d’agents d’IA de codi obert reutilitzat en atacs el 2026, no porta model propi: segons les anàlisis publicades, quan un model es nega a fer una cosa, en fa servir un altre. Letta fa agents que conserven la memòria quan es canvia de model. Havia creat un format de fitxer obert per moure’ls (.af), però el 2026 el va retirar dels seus productes. El teu Xen, avui, decideix sense cap model d’IA. La prova d’apagar-li o canviar-li el model és el 24/12, i encara no hem provat que el canvi no li mogui cap permís.",
+               "es": "ARTEX, un marco de agentes de IA de código abierto reutilizado en ataques en 2026, no trae modelo propio: según los análisis publicados, cuando un modelo se niega a hacer algo, usa otro. Letta hace agentes que conservan la memoria cuando se cambia de modelo. Había creado un formato de archivo abierto para moverlos (.af), pero en 2026 lo retiró de sus productos. Tu Xen, hoy, decide sin ningún modelo de IA. La prueba de apagarle o cambiarle el modelo es el 24/12, y aún no hemos probado que el cambio no le mueva ningún permiso.",
+               "en": "ARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped. It had created an open file format to move them (.af), but removed it from its products in 2026. Your Xen, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was."},
          why={"ca": "És una comparació, no un experiment. D’ARTEX citem anàlisis de seguretat, no fonts primàries; de Letta, la seva documentació; del Xen, el codi i proves que encara s’han de fer.",
               "es": "Es una comparación, no un experimento. De ARTEX citamos análisis de seguridad, no fuentes primarias; de Letta, su documentación; del Xen, el código y pruebas que aún hay que hacer.",
               "en": "It is a comparison, not an experiment. For ARTEX we cite security analyses, not primary sources; for Letta, its documentation; for the Xen, the code and tests still to be run."},
@@ -312,6 +316,9 @@ EV = [
 
 # Registre de canvis, el més nou primer. Una línia per canvi, amb data.
 LOG = [
+    ("2026-12-22", {"ca": "Correcció a «Canviar de model»: Letta va retirar el format de fitxer .af dels seus productes el 2026.",
+                    "es": "Corrección en «Cambiar de modelo»: Letta retiró el formato de archivo .af de sus productos en 2026.",
+                    "en": "Correction to “Swapping the model”: Letta removed the .af file format from its products in 2026."}),
     ("2026-12-21", {"ca": "Primera comparativa de la setmana: canviar de model, amb ARTEX i Letta.",
                     "es": "Primera comparativa de la semana: cambiar de modelo, con ARTEX y Letta.",
                     "en": "First weekly comparison: swapping the model, with ARTEX and Letta."}),

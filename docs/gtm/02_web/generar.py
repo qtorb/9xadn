@@ -654,6 +654,8 @@ def fdate(d, l):
 
 def loc(v, l): return v[l] if isinstance(v, dict) else v
 
+FIX = {"ca": "Corregit el", "es": "Corregido el", "en": "Corrected on"}
+
 def sig_item(e, l):
     t = OB.T[l]; s = {k: loc(v, l) for k, v in e["src"].items()}
     src = f'<a href="{E(s["url"])}" rel="noopener">{E(s["label"])}</a>' if s["url"] else f'{E(s["label"])} ({E(t["internal"])})'
@@ -661,9 +663,11 @@ def sig_item(e, l):
     meta += "".join(f' · <a href="{E(u)}" rel="noopener">{E(n)}</a>' for n, u in e["src"].get("also", []))
     take = " ".join(E(n[l]) for _, _, _, n in e["links"])
     ch = "".join(f'<li><b>{E(OB.CHANGE[r][l])}</b> <code>{E(c)}</code> {E(OB.DEC[c][l])}.{" <small>" + E(t["after"]) + "</small>" if a else ""}</li>' for c, r, a, _ in e["links"])
+    fix = e.get("fix")  # SIG8: una correcció es veu a la fitxa, amb la data i el motiu
+    fx = f'<p class="meta"><b>{E(FIX[l])} {fdate(fix[0], l)}.</b> {E(fix[1][l])}</p>' if fix else ""
     return f'''<li class="sig{" lab" if e["kind"] == "lab" else ""}" id="{e["id"]}"><time datetime="{e["added"]}">{fdate(e["added"], l)}</time><div>
 <h3>{E(e["t"][l])}</h3><p class="meta">{meta}</p>
-<dl><dt>{E(t["saw"])}</dt><dd>{E(e["says"][l])}</dd><dt>{E(t["take"])}</dt><dd>{take}</dd><dt>{E(t["change"])}</dt><dd><ul>{ch}</ul></dd></dl>
+<dl><dt>{E(t["saw"])}</dt><dd>{E(e["says"][l])}</dd><dt>{E(t["take"])}</dt><dd>{take}</dd><dt>{E(t["change"])}</dt><dd><ul>{ch}</ul></dd></dl>{fx}
 </div></li>'''
 
 for _e in OB.EV:  # SIG0: un senyal sense implicació per a 9xADN no existeix
@@ -715,7 +719,8 @@ def obs_json():
             "decisions": OB.DEC, "relations": OB.REL, "change_wording": OB.CHANGE, "solidity": {k: {l: {"label": v[l][0], "means": v[l][1]} for l in LANGS} for k, v in OB.SOLID.items()},
             "evidence": [{"id": e["id"], "question": e["q"], "kind": e["kind"], "solidity": e["solid"], "state": e["state"], "added": e["added"],
                           "source": e["src"], "title": e["t"], "says": e["says"], "why_solidity": e["why"],
-                          "decisions": [{"decision": c, "relation": r, "read_after_decision": a, "note": n} for c, r, a, n in e["links"]]} for e in OB.EV],
+                          "decisions": [{"decision": c, "relation": r, "read_after_decision": a, "note": n} for c, r, a, n in e["links"]],
+                          **({"correction": {"date": e["fix"][0], "text": e["fix"][1]}} if "fix" in e else {})} for e in OB.EV],
             "log": [{"date": d, "text": x} for d, x in OB.LOG]}
 
 # ---- Markdown bessó (per a cercadors d'IA) ----
