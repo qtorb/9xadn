@@ -665,7 +665,7 @@ El detall és a [docs/builder/28_m1_migracio.md](docs/builder/28_m1_migracio.md)
 - passed · `identitat` no escriu res, no crea la carpeta de dades i no diu mode, ni nombre d'esdeveniments, ni peticions (`TestMigracio`).
 - passed · `pause` i `resume` sense `--day` en un Xen sobre projectes prenen el dia del rellotge; un `--day` negatiu es refusa (`TestProjectesPausa`).
 - passed · `gofmt`, `go vet` (també amb `GOOS=windows`) i `go test` de `cmd/xen-run`, `adapter/journal/files`, `adapter/ninex` i l'arrel, en local.
-- not_run · `TestMigracio` a `windows-latest`: es veurà a l'execució del CI d'aquest commit.
+- passed · `TestMigracio` a `windows-latest`: la feina `windows` del CI passa al commit 2e0e37d.
 - not_run · Res en un Windows de veritat fora del CI, ni al VPS. `tick` amb token a Windows no s'ha provat (el CI no fa xarxa).
 - not_run · El tercer dia del recorregut (cicle del 28 al VPS): el vector només porta dues gravacions.
 - not_run · `importa --substitueix` (punt 1): no s'ha fet; va després de la prova.
