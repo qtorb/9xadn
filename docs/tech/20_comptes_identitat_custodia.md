@@ -39,7 +39,7 @@ Aprovada tal com és construïda (E18, [doc 21 del Builder §1.2](../builder/21_
 | CTO30.1 | TOTP obligatori, 10 codis i restabliment amb segon factor, com a l'E18 |
 | CTO30.3 | `.9x` v2 amb ranures de clau, com a l'E17 |
 | CTO30.4 | Comptes al VPS actual, aïllats, amb SQLite i SMTP. **No** en un segon VPS (§4.1) |
-| CTO30.5 | Els terminis del §5. Abans del primer provador: advocat, avaluació d'impacte, exportar i esborrar el compte, i esborrar els registres de seguretat als 90 dies. El responsable del tractament és Albert Garcia Pujadas, com ja diu la [privacitat de la llista d'espera](../gtm/04_privacitat_llista_espera.md) |
+| CTO30.5 | Els terminis del §5. Abans del primer provador: avaluació d'impacte (l'advocat, que hi constava, surt per la MARCA39), exportar i esborrar el compte, i esborrar els registres de seguretat als 90 dies. El responsable del tractament és Albert Garcia Pujadas, com ja diu la [privacitat de la llista d'espera](../gtm/04_privacitat_llista_espera.md) |
 | CTO30.6 | El calendari C1–C4 (§6) queda tancat: l'han substituït l'E18 i l'E21 |
 | CTO30.7 | Port `Identitat` ara. `Custòdia`, quan el Xen pugui viure al dispositiu |
 
