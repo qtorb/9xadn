@@ -11,7 +11,7 @@ Una entrada fixa de Signals, **cada dilluns**: compara el Xen amb dos referents 
 | Columna | Què hi va | Font |
 |---|---|---|
 | **ARTEX (2026)** | Marc d'agents d'IA reutilitzat en atacs. Només conceptes, mai tècnica | Avisos públics i fonts de seguretat |
-| **Letta** | Agents persistents amb memòria, format `.af` | Documentació oficial |
+| **Letta** | Agents persistents amb memòria (el format `.af` el va retirar el 2026) | Documentació oficial |
 | **El teu Xen** | **Només el que està provat**, amb l'estat: *provat*, *prova prevista (data)* o *encara no* | El codi, el registre i les proves del laboratori |
 
 Sota la taula, les tres línies de sempre de Signals: **Què hem vist / Què aprenem / Què canvia a 9xADN**. Si no canvia res, la setmana no té comparativa (SIG0).
