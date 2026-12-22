@@ -13,7 +13,7 @@ El format del registre i el de la `.9x` no es toquen (CTO13): els vectors passen
 | 2 | Cap conversió de finals de línia | `.gitattributes` |
 | 3 | `xen-run identitat --data DIR --xen ID [--conte FITXER]` | `cmd/xen-run/identitat.go` |
 | 4 | `pause` i `resume` sense `--day` en un Xen sobre projectes: el dia del rellotge | `cmd/xen-run/main.go` |
-| 5, 7 | Prova del recorregut VPS → portàtil → VPS, amb M6, M7, M9 i M10 | `cmd/xen-run/migracio_test.go` |
+| 5, 7 | Prova del recorregut VPS → portàtil → VPS, amb M6, M7 i M9, i res fora de `--data` i `--out` (M10) | `cmd/xen-run/migracio_test.go` |
 | 6 | §4 del doc 15 posat al dia | `docs/builder/15_e17_9x_v2.md` |
 
 ## 2. Windows: què s'ha trobat
@@ -52,21 +52,22 @@ No diu mai el mode d'un cicle ni quants esdeveniments o peticions hi ha (CTO62 b
 
 ## 4. La prova del recorregut (`TestMigracio`)
 
-Fa servir el programa de veritat, en processos amb un entorn nu, a Linux i a Windows. Dues «màquines», cadascuna amb les seves carpetes d'usuari, de configuració i temporals buides, i amb un token, un nom de màquina, un usuari i un camí sentinella a l'entorn.
+Els números són els del doc 29 §3 tal com és a `main` des del 22/12. Fa servir el programa de veritat, en processos amb un entorn nu, a Linux i a Windows. Dues «màquines», cadascuna amb les seves carpetes d'usuari, de configuració i temporals buides, i amb un token, un nom de màquina, un usuari i un camí sentinella a l'entorn.
 
 | Criteri | Què comprova |
 |---|---|
 | M1, M2 | El hash d'`identitat` després de la pausa és el d'`importa` a l'altra banda, i les carpetes són iguals fitxer a fitxer |
 | M3 | `verify` acaba amb codi 0 a cada pas |
 | M4 | `identitat --conte` amb la `.9x` de l'anada i amb el `trajectory.json` vell diu «sí», amb la mateixa capçalera |
-| M5 | Un Xen en pausa refusa el cicle. Un registre bifurcat dona «no» i codi 1 |
+| M5 | Un Xen en pausa refusa el cicle, i just abans de la tornada el del VPS té encara el hash de la sortida |
 | M6 | Els blocs de la `.9x` són només `trajectoria` i `obs/…`, i cap sentinella hi surt, ni en clar al fitxer |
 | M7 | Un byte canviat i una frase equivocada donen `locked`, i la carpeta de dades no es crea |
 | M8 | `show` ensenya un cicle, i només un, cada dia |
-| M9 | `verify --sorteig` acaba amb codi 0 després de la tornada, i l'empremta no ha canviat |
-| M10 | Les carpetes d'usuari, de configuració i temporals, i la carpeta de treball, queden buides |
+| M9 | `identitat --conte` diu «no», amb codi 1, davant d'un registre bifurcat |
+| M10 | Les carpetes d'usuari, de configuració i temporals, i la carpeta de treball, queden buides: tot és a `--data` i a `--out` |
+| M11 | `verify --sorteig` acaba amb codi 0 després de la tornada, i l'empremta no ha canviat |
 
-Tres mutacions comprovades: si `exporta` escriu un fitxer temporal, M10 falla; si `identitat` accepta un registre més llarg com a prefix, o si no compara els esdeveniments, les proves de M4 i M5 fallen.
+Tres mutacions comprovades: si `exporta` escriu un fitxer temporal, M10 falla; si `identitat` accepta un registre més llarg com a prefix, o si no compara els esdeveniments, les proves de M4 i M9 fallen.
 
 ## 5. Decisions del Builder (per aprovar)
 
@@ -77,7 +78,7 @@ Tres mutacions comprovades: si `exporta` escriu un fitxer temporal, M10 falla; s
 | BUILDER262 | A Windows no es comproven modes Unix; les proves que els miren hi passen de llarg | No existeixen. La protecció és la de la carpeta |
 | BUILDER274 | El hash de la capçalera és el SHA-256 del JSON canònic del registre sense esdeveniments | És «qui és» el Xen, a part del que ha viscut. No canvia mai al llarg de la vida |
 | BUILDER275 | `identitat --conte` acaba amb codi 1 si la resposta és «no». `identitat` és només per a Xens sobre projectes (v2) | Un guió pot comprovar M4 pel codi. El Xen #1 és v2 |
-| BUILDER276 | A la prova del CI, la tornada s'importa en una carpeta nova, i el sorteig comença després del recorregut | `importa --substitueix` és el punt 1, que va després. El sorteig de veritat comença el 30/12, després de la migració |
+| BUILDER276 | A la prova del CI, la tornada s'importa en una carpeta nova, i el sorteig comença després del recorregut | És el pas 9 del recorregut (`/var/lib/xen-torna`). El sorteig de veritat comença el 30/12, després de la migració |
 
 ## 6. Límits
 
@@ -85,3 +86,4 @@ Tres mutacions comprovades: si `exporta` escriu un fitxer temporal, M10 falla; s
 - La prova del CI té dos dies de vida, no tres: el vector només porta dues gravacions. El tercer dia (el cicle del 28 al VPS) no hi és.
 - A Windows, `tick` amb el token temporal no s'ha provat: el CI no fa xarxa. La lectura del token d'una credencial és el mateix codi que a Linux.
 - `importa --substitueix` no existeix encara.
+- M0 (un cicle nou amb lectures de veritat) i el M10 del portàtil (esborrar la carpeta i buscar-hi restes) són de la prova real, no del CI.

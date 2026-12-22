@@ -3,8 +3,9 @@ package main
 // M1 (doc 29): the route of the migration test, VPS → laptop → VPS, with the
 // real program in bare processes. It runs on Linux and on Windows.
 //
-// The return goes to a new folder: importa --substitueix is point 1 of the
-// assignment, which comes after the test (CTO, 22/12).
+// The criteria are those of doc 29 §3 as it is on main since 22/12 (PR 130).
+// The return goes to a new folder, as step 9 of the route does: importa
+// --substitueix is point 1 of the assignment, which comes after the test.
 
 import (
 	"bytes"
@@ -158,7 +159,7 @@ func TestMigracio(t *testing.T) {
 	if r := ok(vps.run(frase+"\n", "exporta", "--data", a, "--xen", id, "--out", out1)); !strings.Contains(r, before[2]) {
 		t.Fatalf("exporta does not print the hash of identitat: %s", r)
 	}
-	// A paused Xen reads nothing (M5): the cycle of the next day is refused.
+	// A paused Xen reads nothing: the cycle of the next day is refused.
 	if r := vps.run("", "cycle", "--data", a, "--xen", id, "--day", "20809", "--gravacio", rec2, "--mode", "llista"); r.code != 1 || !strings.Contains(r.errs, "paused") {
 		t.Fatalf("cycle while paused: %+v", r)
 	}
@@ -235,8 +236,12 @@ func TestMigracio(t *testing.T) {
 		t.Errorf("M10: the folder of --out holds %v", es)
 	}
 
-	// Steps 9 and 10: back on the VPS (M2), verify (M3), identity and memory
-	// (M4) and the draw (M9).
+	// Step 8 (M5): the Xen left on the VPS is still the one that went out.
+	if still, _ := ident(vps, a, id); strings.Join(still, " ") != strings.Join(before, " ") {
+		t.Fatalf("M5: the Xen of the VPS moved while it was away: %v, was %v", still, before)
+	}
+	// Steps 9 and 10: back on the VPS in a new folder (M2), verify (M3),
+	// identity and memory (M4) and the draw (M11).
 	r = ok(vps.run(frase+"\n", "importa", "--data", c, "--in", out2))
 	back, _ := ident(vps, c, id)
 	if !strings.Contains(r, left[2]) || strings.Join(back, " ") != strings.Join(left, " ") || !equalTrees(tree(t, b), tree(t, c)) {
@@ -260,7 +265,7 @@ func TestMigracio(t *testing.T) {
 	}
 	ok(vps.run("", "verify", "--data", c, "--xen", id, "--sorteig", draw))
 	if fileHash(t, draw+".sha256") != empremta {
-		t.Error("M9: the fingerprint of the draw changed")
+		t.Error("M11: the fingerprint of the draw changed")
 	}
 	// Step 11: resume. One cycle each day, and only one (M8, the two days
 	// the vector has).
@@ -292,12 +297,12 @@ func TestMigracio(t *testing.T) {
 	if !equalTrees(treeC, tree(t, c)) {
 		t.Error("identitat wrote in the data folder")
 	}
-	// A fork (M5): the copy left on the VPS lives on its own. Same header,
+	// A fork (M9): the copy left on the VPS lives on its own. Same header,
 	// fewer events, and they are not the first events of the one that came back.
 	ok(vps.run("", "resume", "--data", a, "--xen", id, "--day", "20809"))
 	ok(vps.run("", "pause", "--data", a, "--xen", id, "--day", "20809"))
 	if r := vps.run("", "identitat", "--data", c, "--xen", id, "--conte", filepath.Join(a, id, "trajectory.json")); r.code != 1 || !strings.HasSuffix(r.out, no) {
-		t.Errorf("--conte of a forked register: %+v", r)
+		t.Errorf("M9: --conte of a forked register: %+v", r)
 	}
 	vps.untouched("vps")
 }

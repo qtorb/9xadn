@@ -661,7 +661,7 @@ El detall és a [docs/builder/28_m1_migracio.md](docs/builder/28_m1_migracio.md)
 
 - failed → passed · Primera execució del CI a `windows-latest`: `adapter/ninex` passa; fallen cinc proves de `adapter/journal/files` i `cmd/xen-run` perquè miren modes Unix, i `TestTickOrphanLock` perquè el bloqueig orfe no es pot trencar sense `/proc`. No era `syncDir`. Corregit només a les proves (BUILDER261–262); la segona execució passa.
 - passed · Els vectors `v1.9x` i `v2.9x` passen sense canviar-los a Linux i a Windows (CTO13).
-- passed · Recorregut VPS → portàtil → VPS amb el programa de veritat en processos amb l'entorn nu (`TestMigracio`): M1–M10 com a la taula del doc 28 §4. Mutacions comprovades: un fitxer temporal d'`exporta` fa fallar M10; un `--conte` que accepta un registre més llarg, o que no compara els esdeveniments, fa fallar M4 i M5.
+- passed · Recorregut VPS → portàtil → VPS amb el programa de veritat en processos amb l'entorn nu (`TestMigracio`): M1–M11 (sense M0) com a la taula del doc 28 §4, amb els números del doc 29 §3 de `main`. Mutacions comprovades: un fitxer temporal d'`exporta` fa fallar M10; un `--conte` que accepta un registre més llarg, o que no compara els esdeveniments, fa fallar M4 i M9.
 - passed · `identitat` no escriu res, no crea la carpeta de dades i no diu mode, ni nombre d'esdeveniments, ni peticions (`TestMigracio`).
 - passed · `pause` i `resume` sense `--day` en un Xen sobre projectes prenen el dia del rellotge; un `--day` negatiu es refusa (`TestProjectesPausa`).
 - passed · `gofmt`, `go vet` (també amb `GOOS=windows`) i `go test` de `cmd/xen-run`, `adapter/journal/files`, `adapter/ninex` i l'arrel, en local.
