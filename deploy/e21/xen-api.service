@@ -3,6 +3,7 @@
 # xenapi-sock, on només entra Caddy); parla amb xen-id i xen-motor pels seus
 # sockets, amb els grups que li dona SupplementaryGroups. No pot fer servir
 # PrivateUsers=yes: amb usuaris privats, els grups addicionals no hi són.
+# Només serveix el Xen al compte XEN_COMPTE (BUILDER259); sense, no arrenca.
 [Unit]
 Description=9xADN: xen-api (porta de l'app al Xen)
 Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/02_e21.md
@@ -16,7 +17,7 @@ User=xenapi
 Group=xenapi-sock
 SupplementaryGroups=xen-motor xenid-sock
 EnvironmentFile=/etc/xen-run/e21.env
-ExecStart=/usr/local/bin/xen-api serveix --escolta unix:/run/xen-api/api.sock --origen ${XEN_ORIGEN} --id unix:/run/xen-id/id.sock --motor /run/xen-motor/motor.sock
+ExecStart=/usr/local/bin/xen-api serveix --escolta unix:/run/xen-api/api.sock --origen ${XEN_ORIGEN} --id unix:/run/xen-id/id.sock --motor /run/xen-motor/motor.sock --compte ${XEN_COMPTE}
 Restart=on-failure
 RestartSec=5s
 UMask=0077
