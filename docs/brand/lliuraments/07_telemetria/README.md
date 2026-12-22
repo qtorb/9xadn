@@ -1,5 +1,7 @@
 # 9xADN · Lliurament 07 · Telemetria d'usuaris
 
+> **Terminologia (CTO67, 21/12/2026):** el que aquí es diu «diari» (el que escriu el Xen) ara es diu **registre** (es: registro, en: log). El text no es reescriu perquè recolza decisions ja aprovades (CTO67.5). L’adjectiu «diari» (cada dia) no canvia.
+
 19/12/2026 · Versió 0.1 · Preparat per Claude (Advisor: servei i UX) per a l'Albert · Estat: **MARCA9–MARCA13 aprovades per Albert (20/12/2026)**
 
 Pàgina visual: https://claude.ai/artifact/P7d3gwu8UNbDL1SchnwSmD
