@@ -154,7 +154,7 @@ alta() {
 		-p StateDirectory=xen-id -p StateDirectoryMode=0700 -p UMask=0077 -p LoadCredentialEncrypted=clau:"$CLAU" \
 		/bin/sh -c 'exec /usr/local/bin/xen-id alta --db "$1" --clau "$CREDENTIALS_DIRECTORY/clau" --correu "$2" 2>&1' _ "$DB" "$adreca"); then
 		case "$out" in
-		*"xen-id: contrasenya: "*) echo "REFUSAT la contrasenya és ${out##*xen-id: contrasenya: }" ;;
+		*"xen-id: contrasenya: "*) echo "REFUSAT la contrasenya: ${out##*xen-id: contrasenya: }" ;;
 		*) echo "ERROR ${out##*xen-id: }" | tr '\n' ' ' ;;
 		esac
 		return 0

@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 
 $Commit = '700d46724738d89925e20e7ca6be2f7eb0c0c6c7'      # versió revisada i assajada pel CTO (PR 133)
-$Empremta = '5b33d984c60330faf313d31c3e2c8eb08b3eaa60efe44ff6973d93f63ea77962'  # SHA-256 de SHA256SUMS, calculat pel CTO en una altra màquina
+$Empremta = '790de7bfa0239a5e35d34ab4a94bb974d8493ba1d3d6f9868da41771e0a9fd6d'  # SHA-256 de SHA256SUMS, calculat pel CTO en una altra màquina
 $Repo = 'https://github.com/qtorb/9xadn'
 $Aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Feina = Join-Path ([Environment]::GetFolderPath('UserProfile')) '9xadn-e21b'
