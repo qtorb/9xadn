@@ -674,3 +674,9 @@ El detall és a [docs/builder/27_e16_model.md](docs/builder/27_e16_model.md) (BU
 - not_run · La forma de la crida de Mistral no s'ha comprovat amb la seva documentació (host no accessible des del contenidor de treball): està provada només contra el servidor fals.
 - not_run · P9 (el Xen de veritat intacte) i res al VPS.
 - not_run · `sudo -n unshare -n` als executors del CI: es veurà a la primera execució d'aquesta PR.
+
+## v0.1 · E16: `max_tokens` de Mistral a 4096 (condició d'Albert a la BUILDER272) · Linux x86_64, Go 1.26.12 · proveïdor FALS
+
+- passed · La crida a Mistral porta `max_tokens` 4096, amb el valor escrit a la prova (`TestExplica` d'`adapter/model/mistral`). Mutació comprovada: amb 1024, la prova falla.
+- passed · `go vet ./...` i les proves de `adapter/model/…`, `cmd/xen-explica`, `cmd/xen-prova-model` i arquitectura, amb `-race`.
+- not_run · Cap crida a Mistral de veritat: si Small 4 raona sense demanar-l'hi, i si 4096 n'hi ha prou, ho dirà la sonda.
