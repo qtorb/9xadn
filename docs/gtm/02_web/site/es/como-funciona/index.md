@@ -1,5 +1,5 @@
 Canonical: https://9xadn.com/es/como-funciona/
-Updated: 2026-12-20
+Updated: 2026-12-22
 
 # Cómo funciona un Xen por dentro
 
@@ -55,7 +55,7 @@ El puerto de redacción es sustituible y por defecto es una plantilla sin IA.
 
 ### La memoria es tuya
 
-En la app, la memoria del Xen vive en tu dispositivo. La copia .9x va cifrada con una contraseña que solo tú sabes: AES-256-GCM, con la clave derivada por PBKDF2-SHA-256 en 600.000 iteraciones.
+Durante el piloto, el Xen vivirá en el servidor de 9xADN y podremos leer su registro. Podrás llevártelo en un archivo cuando quieras: aún tenemos que construirlo y estará listo antes de invitar a nadie.
 
 En diseño: cuentas con verificación en dos pasos (2FA) y recuperación de la contraseña desde el primer día.
 
@@ -89,7 +89,7 @@ GoGo → WebAssemblyreglas versionadasdesempate con semilla (PCG)reproducción d
 
 ### Memoria y copia
 
-En el dispositivo o en el disco, nunca en una nube compartida
+Durante el piloto, en el servidor de 9xADN
 
 IndexedDB (navegador)ficheros locales (servidor)WebCrypto AES-256-GCMcopia .9x.9x v2 por bloques
 

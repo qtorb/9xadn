@@ -1,5 +1,5 @@
 Canonical: https://9xadn.com/en/how-it-works/
-Updated: 2026-12-20
+Updated: 2026-12-22
 
 # How a Xen works inside
 
@@ -55,7 +55,7 @@ The drafting port is swappable and defaults to a template with no AI.
 
 ### The memory is yours
 
-In the app, the Xen’s memory lives on your device. The .9x backup is encrypted with a password only you know: AES-256-GCM, with the key derived by PBKDF2-SHA-256 over 600,000 iterations.
+During the pilot, the Xen will live on 9xADN’s server, and we will be able to read its log. You will be able to take it with you in a file whenever you want: we still have to build this, and it will be ready before we invite anyone.
 
 In design: accounts with two-step verification (2FA) and password recovery from day one.
 
@@ -89,7 +89,7 @@ GoGo → WebAssemblyversioned rulesseeded tie-break (PCG)log replay
 
 ### Memory and backup
 
-On your device or disk, never in a shared cloud
+During the pilot, on 9xADN’s server
 
 IndexedDB (browser)local files (server)WebCrypto AES-256-GCM.9x backup.9x v2 in blocks
 

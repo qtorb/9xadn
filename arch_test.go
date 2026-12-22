@@ -67,12 +67,14 @@ var domain = map[string][]string{
 	"projectes": {"explore"},
 	"detect":    {"projectes"},
 	"identitat": {},
-	"vista":     {"projectes", "detect"},
+	"model":     {},
+	"vista":     {"projectes", "detect", "model"},
 }
 
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
-	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista", "cmd/xen-motor", "cmd/xen-api"} {
+	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista", "cmd/xen-motor", "cmd/xen-api",
+		"model", "adapter/model/porta", "adapter/model/cap", "adapter/model/anthropic", "adapter/model/mistral", "adapter/model/socket", "cmd/xen-explica", "cmd/xen-prova-model"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -92,8 +94,10 @@ func TestArchitecture(t *testing.T) {
 				t.Errorf("app imports %s", p)
 			// 3. An adapter imports the ports and the journal types (explore, font,
 			// projectes) or the account domain (identitat, E18), never app, detect
-			// or another adapter.
-			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore" && own != "font" && own != "projectes" && own != "identitat":
+			// or another adapter. The adapters of the model (E16) import the port
+			// model, and anthropic and mistral their one door, porta.
+			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore" && own != "font" && own != "projectes" && own != "identitat" && own != "model" &&
+				!(own == "adapter/model/porta" && (dir == "adapter/model/anthropic" || dir == "adapter/model/mistral")):
 				t.Errorf("%s imports %s", dir, p)
 			// 5. core (Life v1) knows nothing of the project.
 			case dir == "core" && internal:
@@ -111,7 +115,7 @@ func TestArchitecture(t *testing.T) {
 		cmd  string
 		need []string
 	}{
-		{"cmd/xen-run", []string{"app", "adapter/fixture", "adapter/journal/files", "adapter/wikidata", "adapter/github"}},
+		{"cmd/xen-run", []string{"app", "adapter/fixture", "adapter/journal/files", "adapter/wikidata", "adapter/github", "adapter/model/socket"}},
 		{"cmd/xen-lab-graph", []string{"lab/graph", "app", "adapter/fixture", "adapter/journal/memory", "adapter/record"}},
 		{"adapter/record", []string{"explore"}},
 	} {
@@ -122,8 +126,8 @@ func TestArchitecture(t *testing.T) {
 				return
 			}
 			seen[dir] = true
-			if (dir == "adapter/wikidata" || dir == "adapter/github") && root.cmd == "cmd/xen-run" {
-				return // its two doors to the network, checked below
+			if (dir == "adapter/wikidata" || dir == "adapter/github" || dir == "adapter/model/socket") && root.cmd == "cmd/xen-run" {
+				return // its two doors to the network and its Unix socket to xen-explica, checked below
 			}
 			for _, p := range pkgs[dir] {
 				if own, internal := project(p); internal {
@@ -171,6 +175,45 @@ func TestArchitecture(t *testing.T) {
 			}
 		}
 	}
+	// E16, P8 of doc 28. cmd/xen-explica cannot reach the Xen: it imports the
+	// port model and its adapters and nothing else of the project, so no
+	// register (adapter/journal), no source (adapter/github) and no use case
+	// (app); and it imports net only, for its Unix socket. adapter/model/socket,
+	// the side of xen-run, imports net only too: xen-run gets no HTTP from
+	// it. The providers are reached through adapter/model/porta alone.
+	{
+		seen := map[string]bool{}
+		var walk func(dir string)
+		walk = func(dir string) {
+			if seen[dir] {
+				return
+			}
+			seen[dir] = true
+			if dir != "model" && !strings.HasPrefix(dir, "adapter/model/") && dir != "cmd/xen-explica" {
+				t.Errorf("cmd/xen-explica reaches %s: only model and adapter/model/…", dir)
+			}
+			for _, p := range pkgs[dir] {
+				if own, internal := project(p); internal {
+					walk(own)
+				} else if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "cmd/xen-explica" && dir != "adapter/model/porta" {
+					t.Errorf("cmd/xen-explica reaches %s through %s", p, dir)
+				}
+			}
+		}
+		walk("cmd/xen-explica")
+		for _, need := range []string{"model", "adapter/model/porta", "adapter/model/cap", "adapter/model/anthropic", "adapter/model/mistral"} {
+			if !seen[need] {
+				t.Errorf("cmd/xen-explica does not compose %s: the closure check is not looking at it", need)
+			}
+		}
+		for _, dir := range []string{"cmd/xen-explica", "adapter/model/socket"} {
+			for _, p := range pkgs[dir] {
+				if strings.HasPrefix(p, "net/") {
+					t.Errorf("%s imports %s: only net, for its Unix socket", dir, p)
+				}
+			}
+		}
+	}
 	// cmd/xen-api (E19) is the door between Caddy and the two local servers:
 	// it imports no project package, so it reads no journal, no account and
 	// no source; it only passes orders along (BUILDER233).
@@ -206,7 +249,10 @@ func TestArchitecture(t *testing.T) {
 	for dir, list := range pkgs {
 		for _, p := range list {
 			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" &&
-				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" && dir != "cmd/xen-api" && dir != "cmd/xen-local" {
+				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" && dir != "cmd/xen-api" && dir != "cmd/xen-local" &&
+				// E16: the door to the providers, the two ends of the socket of
+				// xen-explica, and the test program with its fake providers on loopback.
+				dir != "adapter/model/porta" && dir != "adapter/model/socket" && dir != "cmd/xen-explica" && dir != "cmd/xen-prova-model" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
