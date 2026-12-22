@@ -1,6 +1,6 @@
 # 28 · Encàrrec E16 i prova 1: canviar i apagar el model (Dj 24/12)
 
-21/12/2026 · CTO (Claude) · Estat: **proposta d'encàrrec**. Ho demana Albert (21/12/2026): «Prepara l'encàrrec de la prova de canviar de model del 24/12 (canviar i apagar el model sense que el Xen perdi identitat, memòria ni criteri)». Base: D11, CTO52, CTO65 (doc 26 §1.7) i fita F4 del doc 25. Decisions noves: CTO68 i CTO69, **proposades** (§7).
+21/12/2026 · CTO (Claude) · Estat: **aprovat** (22/12/2026). Ho demana Albert (21/12/2026): «Prepara l'encàrrec de la prova de canviar de model del 24/12 (canviar i apagar el model sense que el Xen perdi identitat, memòria ni criteri)». Base: D11, CTO52, CTO65 (doc 26 §1.7) i fita F4 del doc 25. Decisions noves: CTO68 i CTO69, **aprovades** (§7).
 
 ## 0. En poques paraules
 
@@ -100,9 +100,11 @@ Durada prevista: menys de 15 minuts de màquina. El cicle de les 04:00 UTC no hi
 
 **Si falla,** la validació del 30/12 no comença fins que es trobi la causa (CTO62). **Si és invàlida,** es corregeix la gravació o la clau i es repeteix el mateix dia. **Si l'E16 no és a `main` el 24/12 al migdia,** la prova passa al Ds 26/12. La migració no en depèn.
 
-## 7. Decisions per a Albert
+## 7. Decisions
 
-### CTO68 · El model, apagat al VPS durant la validació (proposada)
+Albert, 22/12/2026: «Aprovo CTO31, CTO68, CTO69 i el lligam d'un motor per Xen tal com els recomana el CTO.» Totes dues queden aprovades amb l'opció A.
+
+### CTO68 · El model, apagat al VPS durant la validació (**aprovada**, 22/12/2026)
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -111,7 +113,7 @@ Durada prevista: menys de 15 minuts de màquina. El cicle de les 04:00 UTC no hi
 
 **Recomanació: A.** L'app ja funciona sense model.
 
-### CTO69 · La prova 1 fa servir dies sintètics sobre el Xen real (proposada)
+### CTO69 · La prova 1 fa servir dies sintètics sobre el Xen real (**aprovada**, 22/12/2026)
 
 | Opció | Pros | Contres |
 |---|---|---|
