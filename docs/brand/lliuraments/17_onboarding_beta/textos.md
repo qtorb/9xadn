@@ -1,6 +1,6 @@
 # Textos de l'onboarding de la beta al navegador
 
-23/12/2026 · Versió 0.2 · Marca (Claude) · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció de Claude, **sense revisar** per cap altra persona.
+23/12/2026 · Versió 0.3 (revisió de la PR 212) · Marca (Claude) · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció de Claude, **sense revisar** per cap altra persona.
 
 Els textos van a `web/beta/textos.js`. `{…}` és una dada que hi posa la pàgina.
 
@@ -33,6 +33,8 @@ Una línia per tema i sempre en aquest ordre. Dins de cada tema val la primera c
 | P = 1 | ✓ | L'única oberta s'ha mogut fa menys de 7 dies. | La única abierta se ha movido hace menos de 7 días. | The only open one moved less than 7 days ago. |
 | P = 2 o més | ✓ | Cap de les {P} obertes fa 7 dies que no es mou. | Ninguna de las {P} abiertas lleva 7 días sin moverse. | None of the {P} open ones has gone 7 days without moving. |
 
+Amb algun esborrany, les tres frases amb ✓ acaben amb: Els esborranys no els compta. / Los borradores no los cuenta. / It does not count drafts.
+
 ### CI
 
 Compta l'última execució acabada de cada workflow a la branca principal, com fa el detector.
@@ -41,7 +43,8 @@ Compta l'última execució acabada de cada workflow a la branca principal, com f
 |---|---|---|---|---|
 | Ha fallat la lectura | ! | GitHub no ha deixat llegir-lo. | GitHub no ha dejado leerlo. | GitHub did not allow reading it. |
 | No n'ha vist cap d'acabada | – | No ha vist cap execució acabada a la branca principal. | No ha visto ninguna ejecución terminada en la rama principal. | It saw no finished run on the main branch. |
-| Falla, i la primera fallada seguida és d'avui | ! | L'última execució ha fallat avui. Si demà continua igual, t'ho dirà quan tornis. | La última ejecución ha fallado hoy. Si mañana sigue igual, te lo dirá cuando vuelvas. | The last run failed today. If it is still failing tomorrow, it will tell you when you come back. |
+| Falla, la primera fallada seguida és d'avui i encara és el mateix dia | ! | L'última execució d'un workflow ha fallat avui. Si demà continua igual, t'ho dirà quan tornis. | La última ejecución de un workflow ha fallado hoy. Si mañana sigue igual, te lo dirá cuando vuelvas. | The last run of one workflow failed today. If it is still failing tomorrow, it will tell you when you come back. |
+| El mateix, vist un altre dia | ! | L'última execució que va veure d'un workflow va fallar el {data}. | La última ejecución que vio de un workflow falló el {fecha}. | The last run it saw of one workflow failed on {date}. |
 | Falla des d'abans | ! | Continua fallant. Ja te'n va parlar. | Sigue fallando. Ya te habló de ello. | It is still failing. It already told you. |
 | 1 workflow, sense fallada | ✓ | L'última execució no ha fallat. | La última ejecución no ha fallado. | The last run did not fail. |
 | 2 o més, sense fallada | ✓ | Cap dels {n} workflows que ha vist ha fallat l'última vegada. | Ninguno de los {n} workflows que ha visto ha fallado la última vez. | None of the {n} workflows it saw failed last time. |
@@ -55,8 +58,8 @@ El motor només llegeix els oberts que s'han mogut en 7 dies, i només mira els 
 | Ha fallat la lectura d'issues o de commits | ! | GitHub no ha deixat llegir tot el que calia. | GitHub no ha dejado leer todo lo necesario. | GitHub did not allow reading everything needed. |
 | No n'ha llegit cap | – | No n'ha vist cap d'obert que s'hagi mogut en 7 dies. | No ha visto ninguna abierta que se haya movido en 7 días. | It saw no open one that moved in the last 7 days. |
 | Cicle 2 o posterior | – | N'ha llegit {n} d'aquesta setmana. Res de nou per dir-te. | Ha leído {n} de esta semana. Nada nuevo que decirte. | It read {n} from this week. Nothing new to tell you. |
-| Cicle 1, n'ha llegit 1 | ✓ | L'únic que ha llegit no cita cap fitxer dels últims canvis. | La única que ha leído no cita ningún archivo de los últimos cambios. | The only one it read mentions no recently changed file. |
-| Cicle 1, n'ha llegit 2 o més | ✓ | Cap dels {n} que ha llegit cita un fitxer dels últims canvis. | Ninguna de las {n} que ha leído cita un archivo de los últimos cambios. | None of the {n} it read mentions a recently changed file. |
+| Cicle 1, n'ha llegit 1 | ✓ | N'ha llegit 1. No ha vist que citi cap fitxer canviat dies després de l'última actualització. | Ha leído 1. No ha visto que cite ningún archivo cambiado días después de su última actualización. | It read 1. It did not see it mention a file changed days after its last update. |
+| Cicle 1, n'ha llegit 2 o més | ✓ | N'ha llegit {n}. No ha vist que cap citi un fitxer canviat dies després de l'última actualització. | Ha leído {n}. No ha visto que ninguna cite un archivo cambiado días después de su última actualización. | It read {n}. It saw none that mentions a file changed days after its last update. |
 
 ### Dependències
 
@@ -69,7 +72,7 @@ Substitueix l'avís llarg que ara surt just sota el títol.
 | On | Català | Castellà | Anglès |
 |---|---|---|---|
 | Botó principal | Mira un altre projecte | Mira otro proyecto | Look at another project |
-| Segon botó | Mira un exemple amb troballes | Mira un ejemplo con hallazgos | See an example with findings |
+| Segon botó | Mira un exemple real | Mira un ejemplo real | See a real example |
 | Nota | Aquest registre es queda al teu navegador. Demà en podràs fer una altra lectura. | Este registro se queda en tu navegador. Mañana podrás hacer otra lectura. | This record stays in your browser. Tomorrow you can run another reading. |
 | Enllaç a la llista d'espera | Avisa'm quan ho faci sol cada dia | Avísame cuando lo haga solo cada día | Tell me when it does this on its own every day |
 
