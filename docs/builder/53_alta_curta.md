@@ -18,7 +18,7 @@ Les condicions del revisor manen: [les vuit](https://github.com/qtorb/9xadn/issu
 
 | Ruta | Canvi |
 |---|---|
-| `POST /api/alta` | Cap |
+| `POST /api/alta` | Mateixos camps. `major` és cert quan es prem el botó, que té la línia dels 18 anys al costat. `avis` val ara `politica-0.5`, la versió de la política vigent (PR 233): el compte desa quan es van declarar els 18 anys i quina política hi havia, no cap avís llegit |
 | `POST /api/alta/codi` `{codi, contrasenya}` | Amb el codi bo **neix el compte**, en mode correu: posa la galeta de sessió, treu la de l'alta i respon `{"ok":true}`. Ja no torna `totp`. Mateixos errors, i `espera` amb 3 comptes nous per xarxa i dia (S19) |
 | `POST /api/alta/totp` | **Desapareix** |
 | `POST /api/entrada` | Respon `{"repte":…, "segon":"totp"\|"correu"}`. Amb `correu`, el codi ja ha sortit. Un altre codi: es repeteix la crida, amb un repte nou. Sense més codis: `espera`, i l'últim enviat continua valent |
@@ -39,7 +39,7 @@ Les condicions del revisor manen: [les vuit](https://github.com/qtorb/9xadn/issu
 
 ## Pantalles
 
-1. **Alta, tres passos:** 1 correu i contrasenya (18 anys i enllaç a la política), 2 codi del correu, 3 repositoris. Fora l'app, el QR i els 10 codis. «Pas N de 3». **L'avís no surt a l'alta** (Albert, 23/12, 16:27): ni pantalla, ni frase, ni text desplegable. Hi queda l'enllaç a la política de privacitat, que ho explica. No s'ha de tornar a posar. `avis` porta la versió de la política vigent, i `major` és cert quan es prem el botó, si la casella dels 18 anys passa a ser una línia al costat.
+1. **Alta, tres passos:** 1 correu i contrasenya (18 anys i enllaç a la política), 2 codi del correu, 3 repositoris. Fora l'app, el QR i els 10 codis. «Pas N de 3». **L'avís no surt a l'alta** (Albert, 23/12, 16:27): ni pantalla, ni frase, ni text desplegable. Hi queda l'enllaç a la política de privacitat, que ho explica. No s'ha de tornar a posar. Els 18 anys són una línia al costat del botó, sense casella.
 2. **Entrada en dues pantalles:** primer correu i contrasenya; després un sol camp, que diu quin codi és: «Hem enviat un codi a nom@…» o «Codi de l'app d'autenticació». «Envia'n un altre» només amb `correu`. El codi de recuperació, només amb `totp`.
 3. **Esborrar el compte (D2):** en mode correu, sense el camp del codi.
 4. **Contrasenya nova des de `#contrasenya=`:** només el camp de la contrasenya.
