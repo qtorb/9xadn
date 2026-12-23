@@ -23,31 +23,36 @@
   <label class="fld">Contrasenya
    <input id="contrasenya" class="inp" type="password" autocomplete="current-password" required>
   </label>
-  <fieldset id="e-otp" class="fld otp-grup">
-   <legend>Codi de l’app d’autenticació</legend>
-   <div class="otp" id="otp">
-    <input class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Xifra 1 del codi">
-    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 2 del codi">
-    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 3 del codi">
-    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 4 del codi">
-    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 5 del codi">
-    <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 6 del codi">
-   </div>
-  </fieldset>
-  <label id="e-rec" class="fld" hidden>Codi de recuperació
-   <input id="e-codi" class="inp" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
-  </label>
-  <button id="b-e-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
+  <button class="b1" type="submit">Continua</button>
   <p id="e-error" class="warn" role="alert" hidden></p>
-  <div class="creix"></div>
-  <button class="b1" type="submit">Entra</button>
   <button id="b-oblidada" class="enllac note" type="button">Has oblidat la contrasenya?</button>
-  <button id="b-recupera" class="enllac note" type="button">Has perdut el codi? Recuperació en 7 dies</button>
+  <div class="creix"></div>
+  <p class="note centre">Encara no tens compte?</p>
+  <a class="b2" href="beta?l=ca">Crea el teu compte</a>
+ </form>
+
+ <!-- El segon pas: el servidor diu quin codi toca, i només després d'una
+      contrasenya bona. -->
+ <form id="f-segon" class="cos entrada" novalidate hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="segon-ttl" tabindex="-1"></h1>
+  <p id="segon-text" role="status"></p>
+  <label class="fld"><span id="segon-nom"></span>
+   <input id="e-codi" class="inp codi6" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required>
+  </label>
+  <p id="segon-error" class="warn" role="alert" hidden></p>
+  <button class="b1" type="submit">Entra</button>
+  <p id="segon-brossa" class="note">No arriba? Mira el correu brossa.</p>
+  <button id="b-altre" class="b2" type="button">Envia’n un altre</button>
+  <button id="b-e-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
+  <button id="b-recupera" class="enllac note" type="button">Has perdut el mòbil? Recupera el compte en 7 dies</button>
+  <button id="b-segon-torna" class="enllac note" type="button">Torna enrere</button>
  </form>
 </main>
 
 <!-- Els enllaços dels correus del compte: R1 a R5 del lliurament 13 de Marca, i
-     P5 per als deu codis nous. Cap enllaç fa res fins que es toca un botó. -->
+     P5 per als deu codis nous. #contrasenya= porta a la mateixa R2, sense
+     codi (doc 53). Cap enllaç fa res fins que es toca un botó. -->
 <main id="enllac" class="pantalla" hidden>
  <section id="r1" class="cos entrada" aria-labelledby="r1-ttl" hidden>
   <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
@@ -64,8 +69,7 @@
    <p>Si aquesta adreça té un compte, hi arribarà un enllaç. Val 30 minuts.</p>
   </div>
   <div class="creix"></div>
-  <p class="note">També has perdut el mòbil i els codis?</p>
-  <button id="b-r1-recupera" class="enllac note" type="button">Recupera el compte en 7 dies</button>
+  <button id="b-r1-recupera" class="enllac note" type="button">Has perdut el mòbil amb l’app de codis?</button>
   <button class="b2 b-entra" type="button">Entra</button>
  </section>
 
@@ -77,7 +81,7 @@
     <input id="r2-nova" class="inp" type="password" autocomplete="new-password" aria-describedby="r2-ajuda" required>
    </label>
    <p id="r2-ajuda" class="note">12 caràcters o més. Una frase llarga va bé.</p>
-   <label class="fld"><span id="r2-codi-nom">Codi de l’app d’autenticació</span>
+   <label id="r2-codi-camp" class="fld"><span id="r2-codi-nom">Codi de l’app d’autenticació</span>
     <input id="r2-codi" class="inp" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" required>
    </label>
    <button id="b-r2-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
@@ -273,7 +277,7 @@
    <label class="fld">Contrasenya
     <input id="d2-contrasenya" class="inp" type="password" autocomplete="current-password" required>
    </label>
-   <label class="fld"><span id="d2-codi-nom">Codi de l’app d’autenticació</span>
+   <label id="d2-codi-camp" class="fld"><span id="d2-codi-nom">Codi de l’app d’autenticació</span>
     <input id="d2-codi" class="inp" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" required>
    </label>
    <button id="b-d2-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
