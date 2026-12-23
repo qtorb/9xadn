@@ -105,3 +105,11 @@ A part, un pas que no bloqueja: la mateixa pàgina contra el GitHub de veritat, 
 S'ajorna en aquest ordre: castellà, dies anteriors plegats, llista detallada del que ha mirat (els recomptes es queden). No s'ajorna res dels §2, §5 i §6, ni l'esborrat.
 
 Les decisions del Builder van a `docs/builder/` i la verificació a `docs/verificacio/2026-12-23_beta-navegador.md`.
+
+## 9. Sonda del CTO (23/12, 08:20 UTC)
+
+`cmd/probe`, a la branca `claude/beta-sonda` (per mirar, no per fusionar): `adapter/github` + `app.CicleProjectes` + `VerificarV2` + `vista.Build` a Chromium 159, amb la CSP del §5 i GitHub simulat. Resultat: cicle sencer en 76 ms, una proposta, verificació correcta i cap `OPTIONS`. El WASM pesa 13,2 MB, 3,4 MB amb gzip.
+
+- El transport del §2 (només `Accept`, `redirect: manual`, `credentials: omit`) funciona amb `http.DefaultTransport.RoundTrip`.
+- La CSP avisa un cop, «This document requires 'TrustedScript' assignment»: era l'eina de prova, que avaluava una cadena. El programa no en necessita cap.
+- No s'ha provat contra el GitHub de veritat, ni amb IndexedDB, ni a Safari o Firefox.
