@@ -59,7 +59,22 @@
     noMirat: "No l’he mirat.",
     amagada: (d) => `L’agenda es veurà a partir del ${d}.`,
     senseAgenda: "Avui no hi ha agenda.",
-    errEntrada: "No has pogut entrar. Revisa el correu, la contrasenya i el codi.",
+    errEntrada: "No has pogut entrar. Revisa el correu i la contrasenya.",
+    errTard: "Ha passat massa estona. Torna a entrar.",
+    // Alta curta (doc 53, propostes per a Marca):
+    miraCorreu: "Mira el correu",
+    codiEnviat: (a) => `Hem enviat un codi de 6 xifres a ${a}. Val 10 minuts.`,
+    codiEnviatAltre: "N’hem enviat un altre. Només val l’últim.",
+    codiCorreu: "Codi del correu",
+    codiCorreuDolent: "El codi no coincideix o ja no val. Revisa’l o demana’n un altre.",
+    codiCorreuFalta: "Escriu les 6 xifres del correu.",
+    unAltre: "Envia’n un altre",
+    escriuCodi: "Escriu el codi",
+    ambAppText: "Obre l’app d’autenticació i copia el codi de 9xADN.",
+    ambRecText: "És un dels 10 codis que vas desar. Cada un val una sola vegada.",
+    codiRecDolent: "Aquest codi no val, o ja s’ha fet servir. Prova’n un altre.",
+    altreEspera: (s) => `Fes servir l’últim codi que t’hem enviat. ${T.errEspera(s)}`,
+    d4Pw: "Revisa la contrasenya.",
     errEspera: (s) => {
       const n = Math.max(1, Math.ceil(s / 60));
       const h = Math.ceil(n / 60);
@@ -191,37 +206,30 @@
 
   // ---- Entrada ----
 
-  const otp = () => Array.from($("otp").querySelectorAll("input"));
-
-  function posaCodi(from, text) {
-    const xs = (text.match(/\d/g) || []).slice(0, 6 - from);
-    const cs = otp();
-    xs.forEach((x, i) => (cs[from + i].value = x));
-    cs[Math.min(5, from + xs.length)].focus();
+  // El codi es pot escriure, enganxar amb espais o text, o el posa el mòbil.
+  // Amb les 6 xifres, entra tot sol.
+  function xifres(camp, ple) {
+    let ultim = "";
+    camp.addEventListener("input", () => {
+      if (camp.inputMode !== "numeric") return;
+      const v = camp.value.replace(/\D/g, "").slice(0, 6);
+      if (v !== camp.value) camp.value = v;
+      if (ple && v.length === 6 && v !== ultim) ple();
+      ultim = v;
+    });
   }
 
-  function preparaOtp() {
-    otp().forEach((c, i, cs) => {
-      c.addEventListener("input", () => {
-        const v = c.value.replace(/\D/g, "");
-        if (v.length > 1) {
-          c.value = "";
-          posaCodi(i, v);
-          return;
-        }
-        c.value = v;
-        if (v && i < 5) cs[i + 1].focus();
-      });
-      c.addEventListener("keydown", (e) => {
-        if (e.key === "Backspace" && !c.value && i > 0) cs[i - 1].focus();
-        if (e.key === "ArrowLeft" && i > 0) cs[i - 1].focus();
-        if (e.key === "ArrowRight" && i < 5) cs[i + 1].focus();
-      });
-      c.addEventListener("paste", (e) => {
-        e.preventDefault();
-        posaCodi(i, (e.clipboardData || window.clipboardData).getData("text"));
-      });
-    });
+  // espera deixa el botó apagat uns segons, i ho diu: qui toca de seguida
+  // gastaria els pocs codis que es poden enviar.
+  function espera(b) {
+    clearTimeout(b.t);
+    let n = 20;
+    const pinta = () => {
+      b.disabled = n > 0;
+      b.textContent = n > 0 ? `${T.unAltre} (${n})` : T.unAltre;
+      if (n-- > 0) b.t = setTimeout(pinta, 1000);
+    };
+    pinta();
   }
 
   function errorEntrada(text) {
@@ -230,49 +238,112 @@
     e.hidden = false;
   }
 
-  // Qui ha perdut el mòbil entra amb un dels deu codis de recuperació.
+  // El que cal entre les dues pantalles de l'entrada. La contrasenya es guarda
+  // en memòria per poder demanar un altre codi, i s'oblida en entrar, en
+  // tornar enrere i en sortir de la pàgina.
+  let segon = null; // {correu, contrasenya, repte, que, quan}
   let entraRec = false;
-  function tipusEntrada(rec) {
-    entraRec = rec;
-    otp().forEach((c) => (c.value = ""));
+
+  function oblidaSegon() {
+    segon = null;
+    clearTimeout($("b-altre").t);
     $("e-codi").value = "";
-    $("e-otp").hidden = rec;
-    $("e-rec").hidden = !rec;
-    $("b-e-canvia").textContent = rec ? T.ambApp : T.ambRec;
+    $("f-segon").hidden = true;
+    $("f-entrada").hidden = false;
+    text("segon-error", "");
   }
 
-  async function entra(ev) {
-    ev.preventDefault();
+  // pintaSegon diu quin codi toca. Amb l'app, no s'ofereix cap codi al correu.
+  function pintaSegon(rec) {
+    entraRec = rec;
+    const mail = segon.que === "correu";
+    const c = $("e-codi");
+    c.value = "";
+    c.inputMode = rec ? "text" : "numeric";
+    c.autocomplete = rec ? "off" : "one-time-code";
+    c.classList.toggle("rec", rec);
+    $("segon-ttl").textContent = mail ? T.miraCorreu : T.escriuCodi;
+    $("segon-text").textContent = mail ? T.codiEnviat(segon.correu) : rec ? T.ambRecText : T.ambAppText;
+    $("segon-nom").textContent = mail ? T.codiCorreu : rec ? T.codiRec : T.codiApp;
+    $("segon-brossa").hidden = $("b-altre").hidden = !mail;
+    $("b-e-canvia").hidden = $("b-recupera").hidden = mail;
+    $("b-e-canvia").textContent = rec ? T.ambApp : T.ambRec;
+    text("segon-error", "");
+    c.focus();
+  }
+
+  // primer envia la contrasenya. Torna el text de l'error, o "" si toca el codi.
+  async function primer(correu, contrasenya) {
+    const r = await api("POST", "/api/entrada", { correu, contrasenya });
+    const que = r.body.segon;
+    if (r.status === 200 && typeof r.body.repte === "string" && (que === "correu" || que === "totp")) {
+      segon = { correu, contrasenya, repte: r.body.repte, que, quan: Date.now() };
+      return "";
+    }
+    if (segon && r.body.error === "espera") return T.altreEspera(r.body.segons || 60);
+    return r.status === 200 ? T.noDesat : errorDe(r, T.errEntrada);
+  }
+
+  async function entra() {
     const correu = $("correu").value.trim();
     const contrasenya = $("contrasenya").value;
-    const codi = entraRec ? net($("e-codi").value) : otp().map((c) => c.value).join("");
-    const b = ev.submitter || $("f-entrada").querySelector("[type=submit]");
     $("e-error").hidden = true;
-    if (!correu || !contrasenya || (entraRec ? !codi : !/^\d{6}$/.test(codi))) {
-      errorEntrada(T.errEntrada);
+    if (!correu || !contrasenya) return errorEntrada(T.errEntrada);
+    const e = await primer(correu, contrasenya);
+    if (e) return errorEntrada(e);
+    $("contrasenya").value = "";
+    $("f-entrada").hidden = true;
+    $("f-segon").hidden = false;
+    pintaSegon(false);
+    if (segon.que === "correu") espera($("b-altre"));
+  }
+
+  async function altreCodi() {
+    const b = $("b-altre");
+    b.disabled = true;
+    text("segon-error", "");
+    const e = await primer(segon.correu, segon.contrasenya);
+    if (e) {
+      b.disabled = false;
+      return text("segon-error", e);
+    }
+    pintaSegon(false);
+    if (segon.que !== "correu") return;
+    $("segon-text").textContent = T.codiEnviatAltre;
+    espera(b);
+  }
+
+  async function entraSegon() {
+    const codi = net($("e-codi").value);
+    const mail = segon.que === "correu";
+    if (entraRec ? !codi : !/^\d{6}$/.test(codi)) return text("segon-error", mail ? T.codiCorreuFalta : entraRec ? T.codiRecDolent : T.codiDolent);
+    text("segon-error", "");
+    const r = await api("POST", "/api/entrada/segon", { repte: segon.repte, codi });
+    if (r.status === 200) {
+      // Res de la contrasenya ni del codi es queda a la pàgina.
+      oblidaSegon();
+      $("f-entrada").reset();
+      await inici();
+      // Qui encara no ha triat cap repositori hi va de seguida.
+      if (senseRepos) triaRepos();
       return;
     }
-    b.disabled = true;
-    try {
-      let r = await api("POST", "/api/entrada", { correu, contrasenya });
-      if (r.status === 200 && typeof r.body.repte === "string") {
-        r = await api("POST", "/api/entrada/segon", { repte: r.body.repte, codi });
-      }
-      if (r.status === 200) {
-        // Res de la contrasenya ni del codi es queda a la pàgina.
-        $("f-entrada").reset();
-        tipusEntrada(false);
-        await inici();
-        // Qui encara no ha triat cap repositori hi va de seguida.
-        if (senseRepos) triaRepos();
-        return;
-      }
-      if (r.status === 0) errorEntrada(T.errXarxa);
-      else if (r.body.error === "espera") errorEntrada(T.errEspera(r.body.segons || 60));
-      else errorEntrada(T.errEntrada); // sense dir quin camp ha fallat
-    } finally {
-      b.disabled = false;
+    // El repte ha caducat, o s'han acabat els intents. Amb el correu, demanar
+    // un altre codi ho arregla aquí mateix; amb l'app, cal tornar a començar.
+    if (r.body.error === "enllac" && !mail) {
+      oblidaSegon();
+      return errorEntrada(T.errTard);
     }
+    $("e-codi").select();
+    if (r.body.error === "enllac" || r.body.error === "credencials") {
+      return text("segon-error", mail ? T.codiCorreuDolent : entraRec ? T.codiRecDolent : T.codiDolent);
+    }
+    text("segon-error", errorDe(r, T.noDesat));
+  }
+
+  async function recuperaSegon() {
+    const r = await api("POST", "/api/recuperacio", { correu: segon.correu });
+    avis(r.status === 202 ? T.recuperaEnviat : errorDe(r, T.noDesat));
   }
 
   async function recupera(camp) {
@@ -288,8 +359,8 @@
 
   // ---- Enllaços dels correus (B7; R1 a R5 i P5) ----
   //
-  // El testimoni ve al fragment de l'adreça (#restabliment=, #atura=,
-  // #confirma=). Es treu de la barra abans de cap petició, viu només en
+  // El testimoni ve al fragment de l'adreça (#restabliment=,
+  // #contrasenya=, #atura=, #confirma=). Es treu de la barra abans de cap petició, viu només en
   // aquesta variable i surt només al cos d'un POST, quan la persona toca el
   // botó: alguns antivirus obren els enllaços dels correus tots sols.
 
@@ -298,7 +369,7 @@
   let codisNous = [];
 
   const SECCIONS = ["r1", "r2", "r2-fet", "r3", "r3-fet", "r4", "p5", "d3", "d6", "d6-fet", "d6-no", "r5"];
-  const ENLLACOS = { restabliment: "r2", atura: "r3", confirma: "r4", esborrat: "d6" };
+  const ENLLACOS = { restabliment: "r2", contrasenya: "r2", atura: "r3", confirma: "r4", esborrat: "d6" };
 
   function text(id, t) {
     $(id).textContent = t || "";
@@ -333,7 +404,7 @@
   // agafaEnllac llegeix l'enllaç, el treu de la barra i ensenya la seva
   // pantalla. Diu si n'hi havia cap.
   function agafaEnllac() {
-    const m = /^#(restabliment|atura|confirma|esborrat)=(.*)$/.exec(location.hash);
+    const m = /^#(restabliment|contrasenya|atura|confirma|esborrat)=(.*)$/.exec(location.hash);
     if (!m) return false;
     history.replaceState(null, "", location.pathname + location.search);
     surtDeBaixa();
@@ -343,6 +414,7 @@
       return true;
     }
     testimoni = m[2];
+    ambCodi(m[1] !== "contrasenya");
     seccio(ENLLACOS[m[1]]);
     return true;
   }
@@ -392,6 +464,14 @@
     else text("r1-error", errorDe(r, T.noDesat));
   }
 
+  // ambCodi diu si la contrasenya nova demana també un codi: no, si el compte
+  // no té l'app. Ho diu l'enllaç del correu.
+  let calCodi = true;
+  function ambCodi(cal) {
+    calCodi = cal;
+    $("r2-codi-camp").hidden = $("b-r2-canvia").hidden = !cal;
+  }
+
   let ambRecuperacio = false;
   function tipusCodi(rec) {
     ambRecuperacio = rec;
@@ -407,9 +487,9 @@
 
   async function restableix() {
     const nova = $("r2-nova").value;
-    const codi = net($("r2-codi").value);
+    const codi = calCodi ? net($("r2-codi").value) : "";
     if (curta(nova)) return text("r2-error", T.novaCurta);
-    if (ambRecuperacio ? !codi : !/^\d{6}$/.test(codi)) return text("r2-error", T.noCanviada);
+    if (calCodi && (ambRecuperacio ? !codi : !/^\d{6}$/.test(codi))) return text("r2-error", T.noCanviada);
     text("r2-error", "");
     const r = await api("POST", "/api/restabliment/fi", { testimoni, codi, nova });
     if (r.status !== 200) return text("r2-error", errorDe(r, T.noCanviada));
@@ -555,6 +635,10 @@
     for (const id of ["b-baixa", "b-esborra-baixa", "esborra-fitxers", "b-d5-baixa"]) $(id).hidden = !!i;
   }
 
+  // Amb l'app de codis, esborrar el compte demana la contrasenya i un codi.
+  // Sense, n'hi ha prou amb la contrasenya (doc 53).
+  let quinSegon = "totp";
+
   let esborraRec = false;
   function tipusEsborra(rec) {
     esborraRec = rec;
@@ -563,6 +647,7 @@
     $("d2-codi").autocomplete = rec ? "off" : "one-time-code";
     $("d2-codi-nom").textContent = rec ? T.codiRec : T.codiApp;
     $("b-d2-canvia").textContent = rec ? T.ambApp : T.ambRec;
+    $("d2-codi-camp").hidden = $("b-d2-canvia").hidden = quinSegon === "correu";
   }
 
   // errorEsborra diu sempre si s'ha esborrat alguna cosa o no (D4).
@@ -573,8 +658,10 @@
 
   async function esborra() {
     const contrasenya = $("d2-contrasenya").value;
-    const codi = net($("d2-codi").value);
-    if (!contrasenya || (esborraRec ? !codi : !/^\d{6}$/.test(codi))) return errorEsborra(T.noEsborrat, T.d4Codi);
+    const cal = quinSegon === "totp";
+    const revisa = cal ? T.d4Codi : T.d4Pw;
+    const codi = cal ? net($("d2-codi").value) : "";
+    if (!contrasenya || (cal && (esborraRec ? !codi : !/^\d{6}$/.test(codi)))) return errorEsborra(T.noEsborrat, revisa);
     errorEsborra("");
     const r = await api("POST", "/api/esborrat", { contrasenya, codi });
     const e = r.body.error;
@@ -600,7 +687,7 @@
       oblida();
       return inici();
     }
-    if (e === "credencials") return errorEsborra(T.noEsborrat, T.d4Codi);
+    if (e === "credencials") return errorEsborra(T.noEsborrat, revisa);
     if (r.status === 429) return errorEsborra(T.noEsborrat, errorDe(r));
     if (e === "ocupat") return errorEsborra(T.noEsborrat, T.ocupat);
     if (e === "no_disponible") return errorEsborra(T.noEsborrat, T.noDisponible);
@@ -913,7 +1000,8 @@
     $("entrada").hidden = pantalla !== "entrada";
     $("app").hidden = pantalla !== "app";
     $("enllac").hidden = pantalla !== "enllac";
-    if (pantalla === "entrada") $("correu").focus();
+    if (pantalla !== "entrada") oblidaSegon();
+    else if (!segon) $("correu").focus();
   }
 
   // ---- Una plaça sense organisme (B4 del doc 33) ----
@@ -1008,6 +1096,8 @@
       return;
     }
     pintaR6(r.body.Recuperacio);
+    quinSegon = r.body.Segon === "correu" ? "correu" : "totp";
+    tipusEsborra(false);
     if (r.body.Esborrat) {
       await pintaD5(r.body.Esborrat);
       return;
@@ -1038,10 +1128,18 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    preparaOtp();
+    xifres($("e-codi"), () => $("f-segon").requestSubmit());
+    xifres($("d2-codi"));
+    xifres($("r2-codi"));
     pintaEsborra();
-    $("f-entrada").addEventListener("submit", entra);
-    $("b-recupera").addEventListener("click", () => recupera($("correu")));
+    $("f-entrada").addEventListener("submit", enviar(entra));
+    $("f-segon").addEventListener("submit", enviar(entraSegon));
+    $("b-altre").addEventListener("click", altreCodi);
+    $("b-segon-torna").addEventListener("click", () => {
+      oblidaSegon();
+      mostra("entrada");
+    });
+    $("b-recupera").addEventListener("click", () => unCop($("b-recupera"), recuperaSegon));
     $("b-surt").addEventListener("click", surt);
     $("b-compte").addEventListener("click", () => pestanya("compte"));
     $("b-baixa").addEventListener("click", () => pestanya("baixa"));
@@ -1060,10 +1158,10 @@
     $("b-d6-fet").addEventListener("click", () => seccio("r1"));
     $("b-baixat-torna").addEventListener("click", () => fitxer && desa(fitxer));
     window.addEventListener("pagehide", surtDeBaixa);
-    window.addEventListener("pagehide", () => $("f-esborra").reset());
+    window.addEventListener("pagehide", () => ($("f-esborra").reset(), $("f-entrada").reset(), oblidaSegon()));
     $("t-avui").addEventListener("click", () => pestanya("avui"));
     $("t-agenda").addEventListener("click", () => pestanya("agenda"));
-    $("b-e-canvia").addEventListener("click", () => tipusEntrada(!entraRec));
+    $("b-e-canvia").addEventListener("click", () => pintaSegon(!entraRec));
     $("b-oblidada").addEventListener("click", () => {
       const correu = $("correu").value;
       oblida();
