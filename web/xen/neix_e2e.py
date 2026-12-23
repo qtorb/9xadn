@@ -179,17 +179,37 @@ with sync_playwright() as p:
     # projecte hi és. El text de la font és text, i cap enllaç surt de GitHub.
     prova("sap")
     g.reload()
-    g.locator("#avui .fitxa", has_text="sintetic/alfa").wait_for()
-    text = g.inner_text("#avui")
-    for frase in ("1 cosa per fer", "trobada el 01/01", "Llegit ahir", "2 commits en 7 dies, l’últim ahir", "CI: <b>tests</b> passa", "3 issues oberts",
-                  "Des de la lectura del 31/12", "1 commit nou", "Fa 13 dies que no es mou", "Demà el torno a mirar."):
-        assert frase in text, (frase, text)
-    assert text.count("<img src=x onerror=alert(1)>") == 2 and g.locator("#avui img, #avui .fitxa b b").count() == 0
-    assert all(h.startswith("https://github.com/") for h in g.locator("#avui a").evaluate_all("as => as.map(a => a.href)"))
-    for ample in (320, 412):
-        g.set_viewport_size({"width": ample, "height": 839})
-        assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Avui scrolls sideways at {ample}"
+    empremta = g.get_by_role("button", name="alfa: per decidir")
+    empremta.wait_for()
+
+    def avui_net(frases, imatges):
+        text = g.inner_text("#avui")
+        for frase in frases:
+            assert frase in text, (frase, text)
+        assert text.count("<img src=x onerror=alert(1)>") == imatges and g.locator("#avui img, #avui b b").count() == 0
+        assert all(h.startswith("https://github.com/") for h in g.locator("#avui a").evaluate_all("as => as.map(a => a.href)"))
+        for ample in (320, 412):
+            g.set_viewport_size({"width": ample, "height": 839})
+            assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Avui scrolls sideways at {ample}"
+
+    avui_net(("El teu organisme mira alfa.", "La PR 4 no es mou des del 20/12", "trobada el 01/01"), 1)
     captura(g, "avui_sap")
+    # Tocar el projecte l'acosta, amb adreça pròpia, i enrere torna a Avui.
+    empremta.press("Enter")
+    g.get_by_role("heading", name="alfa", exact=True).wait_for()
+    assert g.url.endswith("#projecte-alfa"), g.url
+    g.locator("summary", has_text="Tot el que en sé").click()
+    avui_net(("<b>tests</b>", "funciona", "Llegit ahir", "2 commits en 7 dies, l’últim ahir", "3 issues oberts",
+              "Des de la lectura del 31/12", "1 commit nou", "Fa 13 dies que no es mou"), 1)
+    captura(g, "avui_projecte")
+    g.go_back()
+    empremta.wait_for()
+    assert "#" not in g.url and g.evaluate("document.activeElement.getAttribute('aria-label')") == "alfa: per decidir"
+    empremta.press("Enter")
+    g.get_by_role("heading", name="alfa", exact=True).wait_for()
+    g.keyboard.press("Escape")
+    empremta.wait_for()
+    g.locator("summary", has_text="Per què?").click()
     # Una resposta diu què passarà.
     g.route("**/api/xen/resposta", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))
     g.get_by_role("button", name="No m’ho tornis a dir en 30 dies").click()

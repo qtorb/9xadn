@@ -7,6 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <title>9xADN</title>
 <link rel="stylesheet" href="xen.css">
+<link rel="stylesheet" href="organisme.css">
+<script src="organisme.js" defer></script>
 <script src="xen.js" defer></script>
 </head>
 <body>
@@ -215,7 +217,13 @@
 <div id="app" class="pantalla" hidden>
  <header class="ah">
   <span class="m" aria-hidden="true">9<i>x</i></span>
-  <span class="ah-dreta"><small>El teu organisme</small><button id="b-compte" class="enllac note" type="button">Compte</button></span>
+  <span class="ah-dreta">
+   <nav id="pestanyes" class="tabs" aria-label="Pantalles">
+    <button type="button" id="t-avui" aria-current="page">Avui</button>
+    <button type="button" id="t-agenda">Agenda</button>
+   </nav>
+   <button id="b-compte" class="enllac note" type="button">Compte</button>
+  </span>
  </header>
 
  <!-- R6 (S7): mentre hi ha una recuperació en marxa, a dalt de tot i sense
@@ -227,9 +235,16 @@
  </section>
 
  <main id="avui" class="cos" tabindex="-1" aria-labelledby="avui-ttl">
+  <!-- La pregunta va primer, també per a qui escolta la pantalla. El dibuix
+       (organisme.js) surt del que ha llegit; cada empremta és un botó. -->
+  <button id="b-prop" class="enllac" type="button" hidden>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>Avui</button>
+  <div id="avui-peu">
+   <h1 class="ttl" id="avui-ttl" tabindex="-1"></h1>
+   <div id="avui-cos" class="llista"></div>
+  </div>
   <p class="dt" id="avui-dt"></p>
-  <h1 class="ttl" id="avui-ttl"></h1>
-  <div id="avui-cos" class="llista"></div>
+  <div id="org-lloc" hidden><svg id="org"></svg></div>
  </main>
 
  <main id="agenda" class="cos" tabindex="-1" aria-labelledby="agenda-ttl" hidden>
@@ -344,13 +359,6 @@
   <button id="b-baixat-fet" class="b1" type="button">Ja el tinc</button>
   <button id="b-baixat-torna" class="b2" type="button">Torna’l a baixar</button>
  </main>
-
- <nav id="pestanyes" class="tabs" aria-label="Pantalles">
-  <button type="button" id="t-avui" aria-current="page">
-   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Avui</button>
-  <button type="button" id="t-agenda">
-   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Agenda</button>
- </nav>
 </div>
 
 <p id="avis" class="avis" role="status" aria-live="polite" hidden></p>

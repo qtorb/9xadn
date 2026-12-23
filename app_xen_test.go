@@ -28,7 +28,7 @@ func TestAppXen(t *testing.T) {
 		"coses per fer",
 		"Avui no hi ha res.",
 		"Per què ho he mirat:",
-		"Sí, obre l’issue",
+		"Sí, obre GitHub",
 		"No he pogut llegir ${x}. Ho torno a provar demà.",
 		"El teu organisme està en pausa",
 		"Torna’l a posar en marxa",
