@@ -66,7 +66,7 @@ Els textos són esborranys: l'Albert els reescriu i els publica. Cap serveix per
 > Hoy abro la beta de 9xADN. Le das un repo público de GitHub, lo mira en tu navegador y te avisa si hay una PR parada o un CI que falla, con el enlace. Solo lee, sin modelo de IA y sin cuenta. Todavía no trabaja solo cada día. Dime en qué falla: https://9xadn.com/es/
 
 **Català**
-> Avui obro la beta de 9xADN. Li dones un repo públic de GitHub, el mira al teu navegador i t'avisa si hi ha una PR encallada o un CI que falla, amb l'enllaç. Només llegeix, sense model d'IA i sense compte. Encara no treballa sol cada dia. Digue'm en què falla: https://9xadn.com/ca/
+> Avui obro la beta de 9xADN. Li dones un repo públic de GitHub, el mira al teu navegador i t'avisa d'una PR encallada o un CI que falla, amb l'enllaç. Només llegeix, sense model d'IA i sense compte. Encara no treballa sol cada dia. Digue'm en què falla: https://9xadn.com/ca/
 
 **English**
 > Today I'm opening the 9xADN beta. Give it a public GitHub repo: it checks it in your browser and flags a stuck PR or failing CI, with the link. Read-only, no AI model, no account. It doesn't work on its own every day yet. Tell me where it breaks: https://9xadn.com/en/
