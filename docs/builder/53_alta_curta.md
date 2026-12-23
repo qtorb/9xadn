@@ -39,7 +39,7 @@ Les condicions del revisor manen: [les vuit](https://github.com/qtorb/9xadn/issu
 
 ## Pantalles
 
-1. **Alta, tres passos:** 1 correu i contrasenya (18 anys i política), 2 codi del correu, 3 repositoris. Fora l'app, el QR i els 10 codis. «Pas N de 3». L'avís deixa de ser una pantalla: la frase clau («viu al nostre servidor, i el podem llegir») i la data final es veuen al pas 1, sobre el botó, i el text sencer s'hi desplega sense canvis.
+1. **Alta, tres passos:** 1 correu i contrasenya (18 anys i enllaç a la política), 2 codi del correu, 3 repositoris. Fora l'app, el QR i els 10 codis. «Pas N de 3». **L'avís no surt a l'alta** (Albert, 23/12, 16:27): ni pantalla, ni frase, ni text desplegable. Hi queda l'enllaç a la política de privacitat, que ho explica. No s'ha de tornar a posar. `avis` porta la versió de la política vigent, i `major` és cert quan es prem el botó, si la casella dels 18 anys passa a ser una línia al costat.
 2. **Entrada en dues pantalles:** primer correu i contrasenya; després un sol camp, que diu quin codi és: «Hem enviat un codi a nom@…» o «Codi de l'app d'autenticació». «Envia'n un altre» només amb `correu`. El codi de recuperació, només amb `totp`.
 3. **Esborrar el compte (D2):** en mode correu, sense el camp del codi.
 4. **Contrasenya nova des de `#contrasenya=`:** només el camp de la contrasenya.
