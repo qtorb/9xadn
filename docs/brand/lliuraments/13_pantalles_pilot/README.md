@@ -74,7 +74,7 @@ Els noms del codi no canvien. El fitxer baixat es diu `9xadn-AAAA-MM-DD.9x`, no 
 
 | Pregunta | Què recomana Marca |
 |---|---|
-| Baixar demana contrasenya? | No, n'hi ha prou amb la sessió: la condició és «sense demanar-ho a ningú». Però s'anota al registre de seguretat i s'envia un correu, perquè una sessió robada es noti |
+| Baixar demana contrasenya? | No, n'hi ha prou amb la sessió: la condició és «sense demanar-ho a ningú». Però cada baixada s'anota al registre de seguretat i s'envia un correu, perquè una sessió robada es noti. Com a màxim un correu al dia, encara que es baixi més vegades (CTO, 23/12/2026) |
 | Què compta com a obertura? | Tot el que deixa que una persona llegeixi el contingut: `show`, `vista`, `exporta` feta per nosaltres, obrir el fitxer o restaurar-ne una còpia. No compten el cicle, `verify` ni copiar un fitxer xifrat |
 | Quan surt l'avís? | En anotar l'obertura, a l'app i per correu. Mai s'espera que l'avaria estigui arreglada |
 | I si algú amb `root` se salta l'ordre? | L'app diu «cap obertura anotada», no «ningú l'ha obert». No prometem més del que podem demostrar |

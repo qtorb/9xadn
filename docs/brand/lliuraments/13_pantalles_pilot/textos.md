@@ -69,7 +69,9 @@ Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[
 | E3 | Frases diferents | Les dues frases no coincideixen. |
 | E3 | Ocupat | L'organisme està fent el cicle. Torna-ho a provar d'aquí a un moment. |
 | E3 | Falla | El fitxer no s'ha pogut crear. Al servidor no ha canviat res. Torna-ho a provar. |
-| E3 | Massa vegades | L'has baixat 6 vegades en una hora. Torna-ho a provar més tard. |
+| E3 | Massa vegades | Has demanat el fitxer 6 vegades en una hora, que és el màxim. Torna-ho a provar d'aquí a 20 minuts. (Si en queda un: «d'aquí a 1 minut».) |
+| E3 | Sorteig en marxa (només l'organisme núm. 1) | El podràs baixar quan s'acabi el sorteig. |
+| E3 | Encara sense organisme | Encara no hi ha res per baixar. Tria un repositori i començarà. |
 | E3 | Massa gran | El registre és massa gran per baixar-lo des de l'app. Escriu a hola@9xadn.com i t'ajudarem. |
 
 ## Obrir el fitxer (hipòtesi: MARCA44, sense aprovar)
@@ -217,9 +219,9 @@ Remitent: avisos@9xadn.com [PENDENT: la bústia s'ha de crear i provar]. Les res
 >
 > Ho trobaràs a l'app, a Compte. Si tens dubtes, respon aquest correu.
 
-**Còpia demanada.** Assumpte: «S'ha demanat una còpia del teu organisme»
+**Còpia demanada.** Assumpte: «S'ha demanat una còpia del teu organisme». Un al dia com a màxim: surt amb la primera baixada del dia.
 
-> El 20/01/2027 a les 10:42 s'ha demanat des del teu compte un fitxer amb el teu organisme.
+> El 20/01/2027 a les 10:42 s'ha demanat des del teu compte un fitxer amb el teu organisme. Si avui se'n demanen més, no t'enviarem cap altre correu.
 >
 > Si has estat tu, no cal que facis res. Si no, canvia la contrasenya ara: es tancaran totes les sessions.
 
