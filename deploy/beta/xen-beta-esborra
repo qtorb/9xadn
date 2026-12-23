@@ -43,7 +43,16 @@ hora=3600
 dia=$((24 * hora))
 mal=0
 avisa() { echo "xen-beta-esborra: $*" >&2; mal=1; }
-com_id() { runuser -u xenid -- "$@"; }
+# com USUARI ORDRE…: amb l'usuari i els seus grups, com feia runuser. Ja no és runuser: PAM
+# escriu una línia per crida i journald hi desa l'ordre sencera, amb el XenID, i
+# el diari dura 90 dies.
+com() {
+	usuari=$1
+	grup=$(id -g "$usuari") || return 1
+	shift
+	setpriv --reuid "$usuari" --regid "$grup" --init-groups -- "$@"
+}
+com_id() { com xenid "$@"; }
 
 case "$#:${1:-}" in
 0: | 1:confirma) ;;
@@ -110,7 +119,7 @@ bona() {
 
 # organismes PLAÇA: el nom de cada organisme de la carpeta.
 organismes() {
-	noms=$(runuser -u "xen-$1" -- ls -A "$volum/$1") || return 1
+	noms=$(com "xen-$1" ls -A "$volum/$1") || return 1
 	for x in $noms; do
 		[ ${#x} -eq 36 ] || continue
 		case "$x" in
@@ -137,12 +146,12 @@ vista() {
 pausa() { # pausa PLAÇA REFERÈNCIA
 	d=$volum/$1
 	# Una sol·licitud de néixer que encara espera ja no s'ha de fer.
-	runuser -u "xen-$1" -- rm -f "${d:?}/neix.json" || return 1
+	com "xen-$1" rm -f "${d:?}/neix.json" || return 1
 	tots=$(organismes "$1") || return 1
 	for x in $tots; do
 		n=0
 		while :; do
-			if que=$(runuser -u "xen-$1" -- "$run" pause --data "$d" --xen "$x" 2>&1); then
+			if que=$(com "xen-$1" "$run" pause --data "$d" --xen "$x" 2>&1); then
 				rm -f "${notes:?}/${1:?}" # no hi estava: es torna a comptar
 				break
 			fi
@@ -198,7 +207,7 @@ buida() {
 	bona "$1" || r=1
 	# Amb l'usuari de la plaça: encara que hi hagués un enllaç, no pot esborrar
 	# res de fora. find no els segueix ni surt del volum.
-	if [ "$r" -eq 0 ]; then runuser -u "xen-$1" -- find "${d:?}" -xdev -mindepth 1 -delete || r=1; fi
+	if [ "$r" -eq 0 ]; then com "xen-$1" find "${d:?}" -xdev -mindepth 1 -delete || r=1; fi
 	if [ "$r" -eq 0 ]; then res_dins "$d" || r=1; fi
 	# El que s'ha esborrat tampoc no ha de quedar als blocs lliures del volum.
 	if [ "$r" -eq 0 ]; then fstrim "$volum" 2>/dev/null || echo "xen-beta-esborra: el volum no admet fstrim" >&2; fi

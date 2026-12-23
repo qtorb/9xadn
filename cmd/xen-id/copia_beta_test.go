@@ -132,11 +132,26 @@ func TestCopiaQueSurt(t *testing.T) {
 	if !bytes.Contains(surt, []byte("u@example.org")) {
 		t.Error("the laptop does not get the account of the administrator")
 	}
-	for _, no := range []string{"anna", anna, "ORGANISME", "b01"} {
+	// Not «b01» alone: the hashes of the log are random and hold it now and then.
+	for _, no := range []string{"anna", anna, "ORGANISME", `"b01"`} {
 		if bytes.Contains(surt, []byte(no)) {
 			t.Errorf("%q, of another account, can leave the server", no)
 		}
 	}
+	un, err := os.ReadFile(filepath.Join(arrel, "var/lib/xen-export/comptes-latest.db.age"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	obert := filepath.Join(arrel, "un.db")
+	escriu(obert, string(un))
+	cu, err := sqlite.Obre(obert)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ps, err := cu.Places(); err != nil || len(ps) != 1 || ps["x1"] == "" {
+		t.Errorf("places in the copy for the laptop: %v %v", ps, err)
+	}
+	cu.Tanca()
 	// If reading the database fails halfway, the good copy stays (review of
 	// PR 197), and nothing half written is left.
 	bona := filepath.Join(arrel, "var/lib/xen-export/comptes-latest.db.age")

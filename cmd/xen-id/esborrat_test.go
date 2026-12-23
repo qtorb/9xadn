@@ -168,7 +168,7 @@ func TestEsborratHTTP(t *testing.T) {
 }
 
 // tasca runs the real script with the real xen-id and xen-run. Only what
-// needs root or systemd is played: runuser runs the order as we are.
+// needs root or systemd is played: setpriv runs the order as we are.
 type tasca struct {
 	t                    *testing.T
 	b                    *bancB6
@@ -192,7 +192,9 @@ func novaTasca(t *testing.T, b *bancB6) *tasca {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	for nom, cos := range map[string]string{
-		"runuser":    `[ "$1 $3" = "-u --" ] || exit 9; echo "$2 $4 $5" >>"$REGISTRE"; shift 3; exec "$@"`,
+		"setpriv":    `[ "$1 $3 $4 $5 $6" = "--reuid --regid g-$2 --init-groups --" ] || exit 9; echo "$2 $7 $8" >>"$REGISTRE"; shift 6; exec "$@"`,
+		"runuser":    `echo "runuser: the journal keeps the whole order" >&2; exit 9`,
+		"id":         `[ "$1" = -g ] && echo "g-$2"`,
 		"systemctl":  `echo "systemctl $*" >>"$REGISTRE"; [ "$1" != is-active ]`,
 		"mountpoint": `[ -z "$SENSE_VOLUM" ]`,
 		"fstrim":     `echo "fstrim $*" >>"$REGISTRE"`,
@@ -579,7 +581,7 @@ func TestEsborraTallada(t *testing.T) {
 	x.passades(int64(r.cos["fi"].(float64)))
 	for _, tall := range []struct{ eina, cos string }{
 		// It empties a part and the task dies.
-		{"runuser", `[ "$4" != find ] || { rm -rf "$5"/*/obs; kill -9 $PPID; exit 1; }; shift 3; exec "$@"`},
+		{"setpriv", `[ "$7" != find ] || { rm -rf "$8"/*/obs; kill -9 $PPID; exit 1; }; shift 6; exec "$@"`},
 		// All is empty, the units are stopped, and the task dies.
 		{"systemctl", `[ "$1" != start ] || { kill -9 $PPID; exit 1; }; [ "$1" != is-active ]`},
 	} {
@@ -680,8 +682,8 @@ func TestEsborraNoBuida(t *testing.T) {
 	}
 	x.passades(int64(r.cos["fi"].(float64)))
 	// The user of the place «empties» it and something stays.
-	x.escriu(filepath.Join(x.bin, "runuser"), "#!/bin/sh\nshift 3\n[ \"$1\" != find ] || exit 0\nexec \"$@\"\n")
-	os.Chmod(filepath.Join(x.bin, "runuser"), 0o700)
+	x.escriu(filepath.Join(x.bin, "setpriv"), "#!/bin/sh\nshift 6\n[ \"$1\" != find ] || exit 0\nexec \"$@\"\n")
+	os.Chmod(filepath.Join(x.bin, "setpriv"), 0o700)
 	out, reg, err := x.corre()
 	if err == nil || !strings.Contains(out, "la plaça b01 no s'ha buidat") {
 		t.Fatalf("%v\n%s", err, out)
