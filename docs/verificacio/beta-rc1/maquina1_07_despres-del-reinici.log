@@ -1,0 +1,30 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina1_07_despres-del-reinici.log
+######## després del reinici
+cicles des que ha arrencat (up 3 minutes; 14:05 UTC): 0 línies al registre
+horaris actius: 50; el proper: Thu 2026-12-24 05:00:00 UTC 14h - - xen@b01.timer xen@b01.service
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 15.7 GiB (16832651264 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   avís de prova a la cua: t'ha d'arribar un correu
+   BÉ   les altes són tancades
+   BÉ   cap servei fallat
+sortida 0
+running
+  entra 1: bé; plaça b01
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 1: 200, 3 blocs, {'e23820eb-57b5-43be-9579-d0111fe28195'}
+  entra 2: bé; plaça b02
+  avui 2: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 2: 200, 3 blocs, {'505bebb6-5f44-4ed5-b0e4-3d5ad35d729e'}
+  entra 3: bé; plaça b03
+  avui 3: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 3: 200, 3 blocs, {'0060ebfb-4528-4a75-b809-b463be699adf'}
+  entra 9: bé; plaça b04
+  avui 9: 409 {'error': 'sense_organisme'}
+  exporta 9: 409 {'error': 'sense_organisme'}
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  alta amb les altes tancades: (503, {'error': 'altes_tancades'})
