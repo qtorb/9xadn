@@ -1,37 +1,32 @@
 # Textos de l'alta de la beta
 
-23/12/2026 · Versió 0.4 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
+23/12/2026 · Versió 0.5 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
 
 Glossari: la beta · la beta · the beta. Plaça · plaza · place. Repositori públic · repositorio público · public repository. La resta, al [lliurament 13](../13_pantalles_pilot/textos_es_en.md).
 
-**B1.** El text és el del lliurament 14 i aquí no es copia. Botons: Ho he llegit, continua · Ara no / He leído esto, continuar · Ahora no / I've read this, continue · Not now. «Ara no» torna a la portada.
+**L'alta és curta** (decisió de l'Albert del 23/12/2026, 15:16 UTC, segons el CTO; [contracte, doc 53](https://github.com/qtorb/9xadn/blob/claude/alta-curta/docs/builder/53_alta_curta.md)): correu, contrasenya i un codi enviat al correu. L'app d'autenticació és opcional i arriba després d'obrir. Els 10 codis només es donen en activar-la.
+
+**B1** ja no és una pantalla. L'avís del lliurament 14 es veu dins de B2: la frase clau i la data a la vista, i el text sencer desplegable, sense canvis.
 
 ## Alta
 
 | Pantalla | Català | Castellà | Anglès |
 |---|---|---|---|
-| B2 | Pas 1 de 4 · Crea el teu compte | Paso 1 de 4 · Crea tu cuenta | Step 1 of 4 · Create your account |
+| B2 | Pas 1 de 3 · Crea el teu compte | Paso 1 de 3 · Crea tu cuenta | Step 1 of 3 · Create your account |
 | B2 | Correu · Contrasenya | Correo · Contraseña | Email · Password |
 | B2 | 12 caràcters o més. Una frase llarga va bé. | 12 caracteres o más. Una frase larga va bien. | 12 characters or more. A long phrase works well. |
 | B2 | Tinc 18 anys o més. | Tengo 18 años o más. | I'm 18 or older. |
+| B2, avís, sobre el botó | El teu organisme de 9xADN viu al nostre servidor, i el podem llegir. | Tu organismo de 9xADN vive en nuestro servidor, y podemos leerlo. | Your 9xADN organism lives on our server, and we can read it. |
+| B2, avís | La beta s'acaba el 28 de febrer de 2027. | La beta termina el 28 de febrero de 2027. | The beta ends on 28 February 2027. |
+| B2, desplega l'avís | Llegeix l'avís sencer | Leer el aviso completo | Read the full notice |
 | B2 | Política de privacitat de la beta · Continua | Política de privacidad de la beta · Continuar | Beta privacy policy · Continue |
 | B2, B10 | Ja tens compte? Entra | ¿Ya tienes cuenta? Entra | Already have an account? Sign in |
-| B3 | Pas 2 de 4 · Mira el correu | Paso 2 de 4 · Mira el correo | Step 2 of 4 · Check your email |
+| B3 | Pas 2 de 3 · Mira el correu | Paso 2 de 3 · Mira el correo | Step 2 of 3 · Check your email |
 | B3 | Hem enviat un codi de 6 xifres a nom@example.org. Val 15 minuts. | Hemos enviado un código de 6 cifras a nom@example.org. Vale 15 minutos. | We've sent a 6-digit code to nom@example.org. It's valid for 15 minutes. |
 | B3 | Codi del correu · Comprova el codi | Código del correo · Comprobar el código | Code from the email · Check the code |
 | B3 | No arriba? Mira el correu brossa. | ¿No llega? Mira el correo no deseado. | Nothing there? Check your spam folder. |
 | B3 | Envia'n un altre · Canvia l'adreça | Enviar otro · Cambiar la dirección | Send another · Change the address |
-| B4, B5 | Pas 3 de 4 · Protegeix el compte | Paso 3 de 4 · Protege la cuenta | Step 3 of 4 · Protect your account |
-| B4 | Per entrar et caldrà també un codi d'una app d'autenticació. | Para entrar necesitarás también un código de una app de autenticación. | To sign in, you'll also need a code from an authenticator app. |
-| B4 | Afegeix 9xADN a l'app · Copia la clau | Añadir 9xADN a la app · Copiar la clave | Add 9xADN to the app · Copy the key |
-| B4, B5 | Codi de l'app d'autenticació · Comprova el codi | Código de la app de autenticación · Comprobar el código | Code from your authenticator app · Check the code |
-| B4 | No tens cap app d'aquestes? A l'iPhone, Contrasenyes ja en fa. A l'Android, pots instal·lar Google Authenticator. | ¿No tienes ninguna? En el iPhone, Contraseñas ya los crea. En Android, puedes instalar Google Authenticator. | Don't have one? On iPhone, the Passwords app can do it. On Android, you can install Google Authenticator. |
-| B5 | Escaneja el QR amb una app d'autenticació. | Escanea el QR con una app de autenticación. | Scan the QR code with an authenticator app. |
-| B4, B5 | Tens 30 minuts. Si tanques, hauràs de tornar a començar. | Tienes 30 minutos. Si cierras, tendrás que volver a empezar. | You have 30 minutes. If you close this, you'll need to start again. |
-| B6 | Desa els 10 codis | Guarda los 10 códigos | Save your 10 codes |
-| B6 | Si perds el mòbil, cada codi et deixa entrar una vegada. Només els ensenyem ara. | Si pierdes el móvil, cada código te deja entrar una vez. Solo los enseñamos ahora. | If you lose your phone, each code lets you in once. We only show them now. |
-| B6 | Baixa'ls i continua · Copia'ls i continua | Descargarlos y continuar · Copiarlos y continuar | Download and continue · Copy and continue |
-| B7 | Pas 4 de 4 · Tria què mirarà | Paso 4 de 4 · Elige qué mirará | Step 4 of 4 · Choose what it looks at |
+| B7 | Pas 3 de 3 · Tria què mirarà | Paso 3 de 3 · Elige qué mirará | Step 3 of 3 · Choose what it looks at |
 | B7 | Fins a 3 repositoris públics de GitHub. Només els llegeix: no hi escriu res. | Hasta 3 repositorios públicos de GitHub. Solo los lee: no escribe nada en ellos. | Up to 3 public GitHub repositories. It only reads them: it never writes to them. |
 | B7 | Repositori · propietari/nom · També pots enganxar-ne l'enllaç. | Repositorio · propietario/nombre · También puedes pegar el enlace. | Repository · owner/name · You can also paste the link. |
 | B7 | Afegeix-lo · Treu · 2 de 3 | Añadirlo · Quitar · 2 de 3 | Add it · Remove · 2 of 3 |
@@ -45,6 +40,26 @@ Glossari: la beta · la beta · the beta. Plaça · plaza · place. Repositori p
 
 B9 sense cap repositori: «El compte ja està creat. Quan triïs un repositori, començarà.» / «La cuenta ya está creada. Cuando elijas un repositorio, empezará.» / «Your account is ready. It will start once you choose a repository.» Botó: Tria'n un · Elegir uno · Choose one.
 
+## Entrar
+
+Dues pantalles. La segona depèn del compte, i només se sap després d'una contrasenya bona.
+
+| Pantalla | Català | Castellà | Anglès |
+|---|---|---|---|
+| N1 | Entra a 9xADN · Correu · Contrasenya · Continua | Entra en 9xADN · Correo · Contraseña · Continuar | Sign in to 9xADN · Email · Password · Continue |
+| N1 | Has oblidat la contrasenya? | ¿Has olvidado la contraseña? | Forgot your password? |
+| N1, error | No has pogut entrar. Revisa el correu i la contrasenya. | No has podido entrar. Revisa el correo y la contraseña. | You couldn't sign in. Check your email and password. |
+| N2, codi del correu | Mira el correu | Mira el correo | Check your email |
+| N2 | Hem enviat un codi de 6 xifres a nom@example.org. Val 10 minuts. | Hemos enviado un código de 6 cifras a nom@example.org. Vale 10 minutos. | We've sent a 6-digit code to nom@example.org. It's valid for 10 minutes. |
+| N2 | Codi del correu · Entra · Envia'n un altre | Código del correo · Entrar · Enviar otro | Code from the email · Sign in · Send another |
+| N2 | No arriba? Mira el correu brossa. | ¿No llega? Mira el correo no deseado. | Nothing there? Check your spam folder. |
+| N2, error | Aquest codi no val. Revisa'l o demana'n un altre. | Este código no vale. Revísalo o pide otro. | That code doesn't work. Check it or ask for another. |
+| N2, sense més codis | Ara no en podem enviar cap més. Fes servir l'últim, si fa menys de 10 minuts que l'has rebut. O torna-ho a provar d'aquí a N minuts. | Ahora no podemos enviar más. Usa el último, si hace menos de 10 minutos que lo has recibido. O vuelve a probar dentro de N minutos. | We can't send any more right now. Use the last one if you got it less than 10 minutes ago. Or try again in N minutes. |
+| N3, amb app d'autenticació | Escriu el codi de l'app | Escribe el código de la app | Enter the code from your app |
+| N3 | Codi de l'app d'autenticació · Entra | Código de la app de autenticación · Entrar | Code from your authenticator app · Sign in |
+| N3 | Fes servir un codi de recuperació | Usar un código de recuperación | Use a recovery code |
+| N3 | Has perdut el mòbil i els codis? · Recupera el compte en 7 dies | ¿Has perdido el móvil y los códigos? · Recupera la cuenta en 7 días | Lost your phone and your codes? · Recover your account in 7 days |
+
 ## Places i errors
 
 | Pantalla | Català | Castellà | Anglès |
@@ -55,7 +70,7 @@ B9 sense cap repositori: «El compte ja està creat. Quan triïs un repositori, 
 | B10 | Ves a la llista d'espera | Ir a la lista de espera | Go to the waiting list |
 | B10, B12 | Prova-la al navegador | Probarla en el navegador | Try it in your browser |
 | B10 | S'han acabat mentre t'apuntaves. No hem creat cap compte i hem esborrat el teu correu. | Se han acabado mientras te apuntabas. No hemos creado ninguna cuenta y hemos borrado tu correo. | They ran out while you were signing up. We haven't created an account, and we've deleted your email address. |
-| B12 | Hem aturat les altes una estona | Hemos parado las altas un rato | We've paused sign-ups for a while |
+| B12 | L'alta està tancada ara mateix | El alta está cerrada ahora mismo | Sign-ups are closed right now |
 | B12 | Torna-ho a provar més tard. No hem desat cap dada teva. | Vuelve a probar más tarde. No hemos guardado ningún dato tuyo. | Try again later. We haven't kept any of your data. |
 | B8, en afegir-lo | Escriu-lo com propietari/nom. O enganxa l'enllaç de GitHub. | Escríbelo como propietario/nombre. O pega el enlace de GitHub. | Write it as owner/name. Or paste the GitHub link. |
 | B8, en començar | No trobem exemple/web. Revisa el nom. Si és privat, no el podem llegir. | No encontramos exemple/web. Revisa el nombre. Si es privado, no podemos leerlo. | We can't find exemple/web. Check the name. If it's private, we can't read it. |
@@ -67,12 +82,11 @@ B9 sense cap repositori: «El compte ja està creat. Quan triïs un repositori, 
 | B11 | La beta és només per a majors d'edat. | La beta es solo para mayores de edad. | The beta is for adults only. |
 | B11, correu | El codi no coincideix. Revisa'l o demana'n un altre. | El código no coincide. Revísalo o pide otro. | That code doesn't match. Check it or ask for another. |
 | B11, correu (caducat o 5 intents) | Aquest codi ja no val. Demana'n un altre. | Este código ya no vale. Pide otro. | That code no longer works. Ask for another. |
-| B11, app | El codi no coincideix. Espera el següent i torna-ho a provar. | El código no coincide. Espera al siguiente y vuelve a probar. | That code doesn't match. Wait for the next one and try again. |
 | B11 | No hi ha connexió. Torna-ho a provar quan en tinguis. | No hay conexión. Vuelve a probar cuando la tengas. | You're offline. Try again when you're connected. |
 
 ## Cada resposta del servidor i el seu text
 
-Els codis són els de la PR 194 (alta) i de `xen-id` a `main`. N surt de `segons`, arrodonit cap amunt. Amb N = 1: «1 minut», «1 minuto», «1 minute». Fins a 59 minuts es diu en minuts. Des de 60, en hores, també arrodonides cap amunt. Amb N = 1: «1 hora», «1 hora», «1 hour».
+Els codis són els de la PR 194 (alta), de `xen-id` a `main` i del doc 53. N surt de `segons`, arrodonit cap amunt. Amb N = 1: «1 minut», «1 minuto», «1 minute». Fins a 59 minuts es diu en minuts. Des de 60, en hores, també arrodonides cap amunt. Amb N = 1: «1 hora», «1 hora», «1 hour».
 
 | Resposta | On | Català | Castellà | Anglès |
 |---|---|---|---|---|
@@ -83,14 +97,13 @@ Els codis són els de la PR 194 (alta) i de `xen-id` a `main`. N surt de `segons
 | `espera` | Passos 1 i 2, entrada, R1 | Massa intents. Torna-ho a provar d'aquí a N minuts. | Demasiados intentos. Vuelve a probar dentro de N minutos. | Too many attempts. Try again in N minutes. |
 | `espera`, des de 60 minuts | Els mateixos llocs | Massa intents. Torna-ho a provar d'aquí a N hores. | Demasiados intentos. Vuelve a probar dentro de N horas. | Too many attempts. Try again in N hours. |
 | `ocupat` | Qualsevol pas | Ara mateix hi ha molta gent. Torna-ho a provar d'aquí a un minut. | Ahora mismo hay mucha gente. Vuelve a probar dentro de un minuto. | It's busy right now. Try again in a minute. |
-| `codi` | Pas 2 i pas 3 | Textos de B11 | | |
+| `codi` | Pas 2 | Textos de B11 | | |
 | `alta_caducada` | Pas 2 | Aquest codi ja no val. Demana'n un altre. | Este código ya no vale. Pide otro. | That code no longer works. Ask for another. |
-| `alta_caducada` | Pas 3 | Aquesta alta ja no val. No hem creat cap compte. Torna a començar. | Esta alta ya no vale. No hemos creado ninguna cuenta. Vuelve a empezar. | This sign-up is no longer valid. We haven't created an account. Start again. |
 | `contrasenya`, comuna | Pas 2, amb el camp «Tria una altra contrasenya» a la mateixa pantalla | Aquesta contrasenya és massa coneguda. Tria'n una altra. El codi encara val. | Esta contraseña es demasiado conocida. Elige otra. El código todavía vale. | This password is too common. Choose another one. Your code still works. |
 | `contrasenya`, llarga | Passos 1 i 2, R2, R4 | Fes-la de 128 caràcters o menys. | Que tenga 128 caracteres o menos. | Make it 128 characters or fewer. |
 | `enllac` | R2, R3, R4 | Pantalla R5 | | |
 | `intern` | Qualsevol | Alguna cosa ha fallat al servidor. Torna-ho a provar. | Algo ha fallado en el servidor. Vuelve a probar. | Something went wrong on our server. Try again. |
-| Sense resposta | Pas 3 | No sabem si el compte s'ha creat. Prova d'entrar. Si no pots, torna a començar. | No sabemos si la cuenta se ha creado. Prueba a entrar. Si no puedes, vuelve a empezar. | We don't know if your account was created. Try signing in. If you can't, start again. |
+| Sense resposta | Pas 2 | No sabem si el compte s'ha creat. Prova d'entrar. Si no pots, torna a començar. | No sabemos si la cuenta se ha creado. Prueba a entrar. Si no puedes, vuelve a empezar. | We don't know if your account was created. Try signing in. If you can't, start again. |
 
 `motiu` avui és una frase en català. Perquè l'app triï el text en tres idiomes, cal un codi fix: `curta`, `llarga`, `comuna` o `invalida`.
 
@@ -161,14 +174,43 @@ La resta de textos (C1, D, E, O, R) són els del [lliurament 13](../13_pantalles
 | C2 | Els repositoris que mira | Los repositorios que mira | The repositories it looks at |
 | C2 | Encara no es poden canviar des de l'app. Escriu a hola@9xadn.com des del correu del teu compte. | Todavía no se pueden cambiar desde la app. Escribe a hola@9xadn.com desde el correo de tu cuenta. | You can't change them in the app yet. Write to hola@9xadn.com from your account's email address. |
 | C2 | Escriu-nos | Escríbenos | Write to us |
-| R4, a l'ordinador, sobre el QR | Escaneja el QR amb una app d'autenticació i escriu el codi de 6 xifres. | Escanea el QR con una app de autenticación y escribe el código de 6 cifras. | Scan the QR code with an authenticator app and enter the 6-digit code. |
-| R4, a l'ordinador, sobre la clau | No el pots escanejar? Afegeix aquesta clau a l'app. | ¿No puedes escanearlo? Añade esta clave a la app. | Can't scan it? Add this key to the app. |
-| R4, al mòbil o si no surt el QR | Afegeix aquesta clau a una app d'autenticació i escriu el codi de 6 xifres. | Añade esta clave a una app de autenticación y escribe el código de 6 cifras. | Add this key to an authenticator app and enter the 6-digit code. |
+| D2, sense app d'autenticació | Només el camp Contrasenya. Fora el codi i «Fes servir un codi de recuperació» | Igual | Igual |
+| D4, sense app d'autenticació | No s'ha esborrat res. Revisa la contrasenya. | No se ha borrado nada. Revisa la contraseña. | Nothing has been deleted. Check your password. |
+| D6, un cop aturat | Qui ho ha demanat era dins del teu compte i sabia la contrasenya. Hem tancat totes les sessions. | Quien lo pidió estaba dentro de tu cuenta y sabía la contraseña. Hemos cerrado todas las sesiones. | Whoever asked for it was signed in to your account and knew your password. We've closed every session. |
+| R1, peu | Tens l'app d'autenticació activada i has perdut el mòbil i els codis? · Recupera el compte en 7 dies | ¿Tienes activada la app de autenticación y has perdido el móvil y los códigos? · Recupera la cuenta en 7 días | Is your authenticator app turned on, and have you lost your phone and your codes? · Recover your account in 7 days |
+| R7, des de `#contrasenya=` | Tria la contrasenya nova · Contrasenya nova · Desa-la | Elige la contraseña nueva · Contraseña nueva · Guardarla | Choose your new password · New password · Save it |
+| R7, un cop desada | Contrasenya canviada · Hem tancat totes les sessions. Torna a entrar. | Contraseña cambiada · Hemos cerrado todas las sesiones. Vuelve a entrar. | Password changed · We've closed every session. Sign in again. |
+| R2, R3, R4 i R6 | Només per a comptes amb l'app d'autenticació activada | | |
 | R6 | Algú vol recuperar el teu compte | Alguien quiere recuperar tu cuenta | Someone wants to recover your account |
 | R6 | Si no has estat tu, atura-ho abans del 27 de gener. I canvia la contrasenya del teu correu. | Si no has sido tú, páralo antes del 27 de enero. Y cambia la contraseña de tu correo. | If it wasn't you, stop it before 27 January. And change your email password. |
 | R6 | Atura la recuperació | Parar la recuperación | Stop the recovery |
 
 O5 i el correu «Lectura sense anotar» del lliurament 13 no es fan servir: la comprovació que els engega queda per després d'obrir.
+
+## Després d'obrir: l'app d'autenticació
+
+No s'ensenya res d'això fins que la pantalla hi sigui.
+
+| Pantalla | Català | Castellà | Anglès |
+|---|---|---|---|
+| C1, fila | App d'autenticació · Desactivada / Activada | App de autenticación · Desactivada / Activada | Authenticator app · Off / On |
+| A1 | Fes servir una app d'autenticació | Usar una app de autenticación | Use an authenticator app |
+| A1 | En entrar, et demanarem el codi de l'app en lloc del codi del correu. Així, qui et llegeixi el correu no pot entrar al teu compte. | Al entrar, te pediremos el código de la app en lugar del código del correo. Así, quien lea tu correo no puede entrar en tu cuenta. | When you sign in, we'll ask for the app's code instead of the one we email. That way, someone who can read your email can't get into your account. |
+| A1 | Contrasenya · Envia'm un codi · Codi del correu · Continua | Contraseña · Enviadme un código · Código del correo · Continuar | Password · Send me a code · Code from the email · Continue |
+| A2, al mòbil | Afegeix 9xADN a l'app · Copia la clau | Añadir 9xADN a la app · Copiar la clave | Add 9xADN to the app · Copy the key |
+| A2, a l'ordinador, sobre el QR | Escaneja el QR amb una app d'autenticació i escriu el codi de 6 xifres. | Escanea el QR con una app de autenticación y escribe el código de 6 cifras. | Scan the QR code with an authenticator app and enter the 6-digit code. |
+| A2, a l'ordinador, sobre la clau | No el pots escanejar? Afegeix aquesta clau a l'app. | ¿No puedes escanearlo? Añade esta clave a la app. | Can't scan it? Add this key to the app. |
+| A2, sense QR | Afegeix aquesta clau a una app d'autenticació i escriu el codi de 6 xifres. | Añade esta clave a una app de autenticación y escribe el código de 6 cifras. | Add this key to an authenticator app and enter the 6-digit code. |
+| A2 | No tens cap app d'aquestes? A l'iPhone, Contrasenyes ja en fa. A l'Android, pots instal·lar Google Authenticator. | ¿No tienes ninguna? En el iPhone, Contraseñas ya los crea. En Android, puedes instalar Google Authenticator. | Don't have one? On iPhone, the Passwords app can do it. On Android, you can install Google Authenticator. |
+| A2 | Codi de l'app d'autenticació · Activa-la | Código de la app de autenticación · Activarla | Code from your authenticator app · Turn it on |
+| A2, error | El codi no coincideix. Espera el següent i torna-ho a provar. | El código no coincide. Espera al siguiente y vuelve a probar. | That code doesn't match. Wait for the next one and try again. |
+| A3 | Desa els 10 codis | Guarda los 10 códigos | Save your 10 codes |
+| A3 | Si perds el mòbil, cada codi et deixa entrar una vegada. Només els ensenyem ara. Sense cap codi, recuperar el compte triga 7 dies. | Si pierdes el móvil, cada código te deja entrar una vez. Solo los enseñamos ahora. Sin ningún código, recuperar la cuenta tarda 7 días. | If you lose your phone, each code lets you in once. We only show them now. Without a code, recovering your account takes 7 days. |
+| A3 | Baixa'ls · Copia'ls · Continua sense desar-los | Descargarlos · Copiarlos · Continuar sin guardarlos | Download them · Copy them · Continue without saving them |
+| A3, en acabar | App d'autenticació activada · Hem tancat totes les sessions. Torna a entrar amb el codi de l'app. | App de autenticación activada · Hemos cerrado todas las sesiones. Vuelve a entrar con el código de la app. | Authenticator app is on · We've closed every session. Sign in again with the app's code. |
+| A4 | Deixa de fer servir l'app d'autenticació | Dejar de usar la app de autenticación | Stop using the authenticator app |
+| A4 | En entrar, et tornarem a enviar un codi al correu. | Al entrar, te volveremos a enviar un código al correo. | When you sign in, we'll go back to emailing you a code. |
+| A4 | Contrasenya · Codi de l'app o de recuperació · Desactiva-la | Contraseña · Código de la app o de recuperación · Desactivarla | Password · App or recovery code · Turn it off |
 
 ## Correus nous
 
@@ -180,3 +222,6 @@ Assumptes: «El teu codi de 9xADN» / «Tu código de 9xADN» / «Your 9xADN cod
 |---|---|---|---|
 | Codi de l'alta | **482915 és el teu codi.** Escriu-lo a la pantalla de 9xADN on t'estàs apuntant. Val 15 minuts. Si no ho has demanat tu, no cal que facis res. | **482915 es tu código.** Escríbelo en la pantalla de 9xADN donde te estás apuntando. Vale 15 minutos. Si no lo has pedido tú, no tienes que hacer nada. | **482915 is your code.** Enter it on the 9xADN screen where you're signing up. It's valid for 15 minutes. If you didn't ask for this, there's nothing to do. |
 | Si ja té compte | **Ja tens un compte a 9xADN.** Algú ha provat de crear un compte amb aquesta adreça. Si has estat tu, entra com sempre. Si no recordes la contrasenya, posa'n una de nova des de l'entrada. Si no has estat tu, no cal que facis res. | **Ya tienes una cuenta en 9xADN.** Alguien ha intentado crear una cuenta con esta dirección. Si has sido tú, entra como siempre. Si no recuerdas la contraseña, pon una nueva desde la entrada. Si no has sido tú, no tienes que hacer nada. | **You already have a 9xADN account.** Someone tried to create an account with this address. If it was you, sign in as usual. If you don't remember your password, set a new one from the sign-in screen. If it wasn't you, there's nothing to do. |
+| `codi_entrada`. Assumpte: «El teu codi per entrar a 9xADN» / «Tu código para entrar en 9xADN» / «Your 9xADN sign-in code» | **482915 és el teu codi per entrar.** Escriu-lo a la pantalla on has posat la contrasenya. Val 10 minuts. No te'l demanarem mai per correu, per telèfon ni per xat. Si no has estat tu, algú sap la teva contrasenya: canvia-la ara a app.9xadn.com, a «Has oblidat la contrasenya?». | **482915 es tu código para entrar.** Escríbelo en la pantalla donde has puesto la contraseña. Vale 10 minutos. Nunca te lo pediremos por correo, por teléfono ni por chat. Si no has sido tú, alguien sabe tu contraseña: cámbiala ahora en app.9xadn.com, en «¿Has olvidado la contraseña?». | **482915 is your sign-in code.** Enter it on the screen where you typed your password. It's valid for 10 minutes. We'll never ask you for it by email, phone or chat. If this wasn't you, someone knows your password: change it now at app.9xadn.com, under "Forgot your password?". |
+| `restabliment_correu`. Assumpte: «Posa una contrasenya nova» / «Pon una contraseña nueva» / «Set a new password» | **Posa una contrasenya nova.** Obre aquest enllaç abans de 30 minuts: [enllaç a R7]. Només val una vegada. No el passis a ningú: qui el té pot canviar la contrasenya. Si no ho has demanat tu, no cal que facis res: la contrasenya continua sent la mateixa. | **Pon una contraseña nueva.** Abre este enlace antes de 30 minutos: [enlace]. Solo vale una vez. No lo pases a nadie: quien lo tiene puede cambiar la contraseña. Si no lo has pedido tú, no tienes que hacer nada: la contraseña sigue siendo la misma. | **Set a new password.** Open this link within 30 minutes: [link]. It works only once. Don't pass it on: whoever has it can change the password. If you didn't ask for this, there's nothing to do: your password is still the same. |
+| `codi_totp`, després d'obrir. Assumpte: «El teu codi per activar l'app d'autenticació» / «Tu código para activar la app de autenticación» / «Your code to turn on the authenticator app» | **482915 és el teu codi per activar l'app d'autenticació.** Escriu-lo a la pantalla de 9xADN on l'has demanat. Val 10 minuts. No te'l demanarem mai per correu, per telèfon ni per xat. Si no has estat tu, algú ha entrat al teu compte: canvia la contrasenya ara. | **482915 es tu código para activar la app de autenticación.** Escríbelo en la pantalla de 9xADN donde lo has pedido. Vale 10 minutos. Nunca te lo pediremos por correo, por teléfono ni por chat. Si no has sido tú, alguien ha entrado en tu cuenta: cambia la contraseña ahora. | **482915 is your code to turn on the authenticator app.** Enter it on the 9xADN screen where you asked for it. It's valid for 10 minutes. We'll never ask you for it by email, phone or chat. If this wasn't you, someone is in your account: change your password now. |
