@@ -5,7 +5,7 @@
 ## Què canvia
 
 - **Alta, tres passos:** correu i contrasenya; codi del correu; repositoris. Fora l'app de codis, el QR i els 10 codis.
-- **Sense avís ni casella dels 18 anys** (ordre d'Albert, 23/12 15:27 UTC). Al costat del botó hi ha la línia mínima del revisor, en lletra petita, amb l'enllaç a la política. Es treu amb una sola línia de codi (`legal()`).
+- **Sense avís ni casella dels 18 anys** (ordre d'Albert, 23/12 15:27 UTC). Just abans del botó hi ha la línia mínima del revisor, en lletra petita, amb l'enllaç a la política. Es treu amb una sola línia de codi (`legal()`).
 - **Entrada en dues pantalles.** La segona només surt després d'una contrasenya bona i diu quin codi toca. Amb l'app no s'ofereix cap codi al correu. El missatge d'una contrasenya dolenta és el mateix hi hagi compte o no.
 - **Els codis s'envien sols** amb les 6 xifres, escrites, enganxades o posades pel mòbil. «Envia'n un altre» s'encén al cap de 20 segons.
 - **Si el mòbil torna a carregar la pàgina** mentre la persona mira el correu, l'adreça diu `#codi` i es demana la contrasenya un altre cop. No es desa res al navegador.

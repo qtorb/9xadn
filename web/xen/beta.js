@@ -240,7 +240,7 @@ function ocupa(botons, fn) {
 const fragment = (h) => history.replaceState(null, '', location.pathname + location.search + h);
 
 // legal és el mínim de privacitat del pas 1 (text del revisor, doc 53), en
-// lletra petita al costat del botó. Per treure'l, n'hi ha prou amb no cridar-la.
+// lletra petita i abans del botó: s'ha de poder llegir abans de tocar-lo. Per treure'l, n'hi ha prou amb no cridar-la.
 const legal = () => el('p', { class: 'legal' }, `${t.legal[0]} `, el('a', { href: FORA.politica[l], text: t.legal[1] }), `. ${t.legal[2]}`);
 
 // Pas 1: correu i contrasenya.
@@ -251,7 +251,7 @@ function compte(missatge) {
   pw.i.value = alta.contrasenya;
   const envia = el('button', { type: 'submit', class: 'b1', text: t.continua });
   const f = el('form', { class: 'pas', novalidate: '' }, c.caixa, pw.caixa, el('p', { class: 'note', text: t.dotze }),
-    envia, legal());
+    legal(), envia);
   const p = pantalla('compte-b', t.crea, t.p1, el('p', { text: t.que }), f, enllac(t.jaTens, './', 'enllac mig'));
   if (typeof missatge === 'string') p.error(missatge);
   f.addEventListener('submit', (e) => {
