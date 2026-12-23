@@ -45,6 +45,8 @@ A més, **B8** és l'ordre que anota i avisa quan s'obre un registre: Albert la 
 
 ## 2. Les peces
 
+Les pantalles de B5 a B8 són al [lliurament 13 de Marca](https://github.com/qtorb/9xadn/pull/158) (C1, D, E, O i R). «Compte» només ensenya files que funcionen.
+
 ### B1 · Places i motors
 
 [Doc 31, P1](31_encarrec_pilot.md#p1--un-motor-per-xen-a), punts 4, 5 i 7, i la [PR 156](https://github.com/qtorb/9xadn/pull/156) amb dos canvis:
@@ -72,21 +74,22 @@ La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a
 
 ### B3 · Alta pública
 
-**El camí:** avís → correu → enllaç del correu → contrasenya → TOTP → 10 codis → repos (B4).
+**Pantalles i textos:** [lliurament 15 de Marca](https://github.com/qtorb/9xadn/pull/158), en català, castellà i anglès, a `app.9xadn.com/beta?l=ca|es|en`. Se'n segueix el camí (avís → correu i contrasenya → codi → TOTP → 10 codis → repos), amb els canvis d'aquí sota.
 
-1. **Primer el correu.** La persona escriu l'adreça i rep un enllaç d'un sol ús que val 24 hores. Fins aquí no hi ha compte ni plaça ocupada.
+1. **El correu es confirma amb un codi de 6 xifres,** no amb un enllaç: 15 minuts, 5 intents i lligat al navegador que l'ha demanat. Fins que no és bo no hi ha compte ni plaça ocupada. La contrasenya es queda al navegador i només viatja amb el codi: així el servidor no calcula cap Argon2id ni desa res per a una adreça sense confirmar.
 2. **La resposta és sempre la mateixa,** tingui compte o no. Si ja en té, el correu li ho diu. Mateix codi i temps semblant (BUILDER214).
-3. **En obrir l'enllaç** es demanen la declaració de tenir 18 anys o més, la contrasenya i el primer codi TOTP. Es desa la versió de l'avís acceptada i la data. El testimoni surt de la barra d'adreces abans de cap petició.
-4. **El compte neix sencer o no neix.** Compte, TOTP confirmat, 10 codis i plaça, en una sola transacció, després de comprovar el primer codi TOTP. En obrir l'enllaç es reserva una plaça 30 minuts, perquè ningú faci els passos i es trobi que és ple. Dues persones alhora per l'última plaça: una entra i l'altra veu «ple».
+3. **Es demana la declaració de tenir 18 anys o més.** Es desa la versió de l'avís acceptada i la data.
+4. **El compte neix sencer o no neix.** Compte, TOTP confirmat, 10 codis i plaça, en una sola transacció, després de comprovar el primer codi TOTP. En confirmar el correu es reserva una plaça 30 minuts. Si la persona tanca abans d'acabar, torna a començar. Dues persones alhora per l'última plaça: una entra i l'altra veu «ple».
 5. **Només la persona veu el TOTP i els codis.** Ni logs, ni correus, ni la consola del servidor.
 6. **Límits:** 5 sol·licituds per hora i IP (l'IPv6, per /64), 3 correus al dia per adreça, i **60 correus d'alta per hora entre tots**, reenviaments inclosos. OVHcloud n'admet uns 200 per hora i la mateixa bústia porta els avisos de seguretat, que no compten ni s'aturen per aquest topall. Un correu que falla no deixa res a mitges.
 7. **L'interruptor.** `xen-id altes obre|tanca|estat`, amb efecte a la petició següent i sense reiniciar res. **Per defecte, tancades**, també després d'instal·lar i si el fitxer falta o no es pot llegir. Tancades vol dir que tampoc no s'acaba cap alta a mitges; els comptes que ja hi són no ho noten. En arribar als 60 correus es tanquen soles fins a l'hora següent, amb un avís a Albert.
 8. **Una plaça per bústia.** Per a aquest recompte, `nom+etiqueta@` és la mateixa adreça que `nom@`. Com a màxim dues reserves de plaça alhora per IP. Si el topall de correus tanca les altes, l'avís a Albert diu quantes IP i quants /48 hi ha darrere.
-9. **Obrir l'enllaç amb un `GET` no el gasta:** alguns antivirus els obren sols. Només el gasta acabar l'alta.
-10. **Ple:** la pantalla porta a la llista d'espera que ja hi ha a 9xadn.com. No se'n fa cap de nova. Una sol·licitud amb la beta plena no envia cap correu.
+9. **Cap enllaç d'un correu fa res amb un `GET`** (val per a B7): alguns antivirus els obren sols.
+10. **Ple:** es diu abans de demanar cap dada (B10), i la pantalla porta a la llista d'espera que ja hi ha a 9xadn.com. No se'n fa cap de nova. Una sol·licitud amb la beta plena no envia cap correu.
 
 ### B4 · Triar repos i néixer
 
+0. **Es pot deixar per després:** sense cap repo, l'app torna a ensenyar aquesta pantalla. La primera lectura es fa de seguida, no l'endemà.
 1. **D'1 a 3 repos,** `propietari/nom` o l'adreça de GitHub, validats amb una expressió tancada. No cal que siguin de la persona, perquè són públics.
 2. **El motor no té xarxa i ha de continuar així.** Rep l'ordre `neix`, comprova que la plaça és buida i deixa una sol·licitud a la seva carpeta. Una unitat `.path` de `systemd` engega el procés de la plaça, que sí que pot sortir a GitHub.
 3. **Aquell procés comprova cada repo** (existeix i `private` és fals), crea l'organisme i fa el primer cicle de seguida. Si un repo no hi és o és privat, no crea res i l'app diu quin és i per què. GitHub respon 404 en tots dos casos: el text no pot afirmar quin dels dos és.
@@ -147,7 +150,7 @@ Són objectius. **Si falta un punt imprescindible o hi ha una troballa alta ober
 - Un commit nou treu l'etiqueta i obliga a tornar a revisar.
 - Un fitxer de verificació per PR, a `docs/verificacio/`. Els `cmd/` nous entren a `security/camins-sensibles.txt` abans de res.
 - Els vectors, `RulesHash`, `DetectorsHash` i els formats del registre i de la `9X02` no canvien.
-- Els textos de les pantalles, en una sola taula per idioma. S'obre en català; el castellà i l'anglès hi entren si Marca els té i hi caben.
+- Els textos de les pantalles, en una sola taula per idioma. L'alta surt en català, castellà i anglès, perquè Marca ja els té. La resta de l'app, en català segur; els altres dos, si hi caben.
 
 ## 5. Final de la beta
 
