@@ -1,0 +1,17 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina2_05_despres-del-reinici.log
+######## després del reinici
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 16 GiB (17141747712 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   avís de prova a la cua: t'ha d'arribar un correu
+   BÉ   les altes són tancades
+   BÉ   cap servei fallat
+sortida 0
+altes: tancades
+running
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  alta amb les altes tancades: (503, {'error': 'altes_tancades'})

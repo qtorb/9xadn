@@ -18,3 +18,4 @@ Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa
 | `maquina1_07_despres-del-reinici.log` | `9be38f1ce8ab…` | Cap fallada; «comprova» surt amb 0 | Sencer. Reinici amb places ocupades. El compte 9 no té organisme, i per això contesta 409. El registre `maquina1_06` és només un títol i no es publica |
 | `maquina1_08_tanques-sh-despres-del-reinici.log` | `57cd6cf170f5…` | Codi de sortida 0, cap fallada | Sencer. Les mateixes comprovacions que `maquina1_03`, després de reiniciar |
 | `maquina2_04_reinici-durant-la-prova.log` | `4d354e63e47c…` | «prova» surt amb 0 | Sencer. Les altes són obertes en reiniciar |
+| `maquina2_05_despres-del-reinici.log` | `1d0c44df9258…` | «comprova» surt amb 0 | Sencer. Les altes tornen tancades, i una alta rep 503 |
