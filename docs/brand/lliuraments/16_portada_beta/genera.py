@@ -28,7 +28,7 @@ def page(l):
 <section class="band how"><div class="w g2"><div><h2>{E(t["how_h"])}</h2><ol class="steps">{li(t["steps"])}</ol></div>
 <figure class="card" style="margin:0"><div class="k"><span>{E(t["ex_who"])}</span><span class="tag">{E(t["ex_k"])}</span></div>
 <h3>{E(t["ex_t"])}</h3><p>{E(t["ex_why"])}</p><p class="s">{E(t["ex_src"])}</p><p class="n">{E(t["ex_no"])}</p></figure></div></section>
-<section class="band th"><div class="w g2"><div><h2>{E(t["th_h"])}</h2><p class="proof">{E(t["proof"])}</p><a href="{u[1]}">{E(t["proof_a"])}</a></div>
+<section class="band th"><div class="w g2"><div><h2>{E(t["th_h"])}</h2><p class="cat">{E(t["cat"])}</p><p class="proof">{E(t["proof"])}</p><a href="{u[1]}">{E(t["proof_a"])}</a></div>
 <div><div class="org"><b>{E(t["org"])}</b><ul>{"".join(f"<li>{E(p)}</li>" for p in t["parts"])}</ul></div>
 <div class="slot"><b>{E(t["model"])}</b><span>{E(t["model_s"])}</span></div></div></div></section>
 <section class="band fog"><div class="w"><h2>{E(t["bf_h"])}</h2><ul class="bf">{li(t["bf"])}</ul><a href="{u[3]}">{E(t["priv"])}</a></div></section>
@@ -43,7 +43,7 @@ def flat(v):
     return [y for x in v for y in flat(x)]
 
 NOM = dict(title="Títol de la pestanya", desc="Descripció (cercadors)", h1="Títol", lead="A sota", go="Botó", under="Sota el botó", full="Sota el botó, quan s'omple (es canvia a mà)", enter="Qui ja té compte", how_h="Com va", steps="Passos",
-  ex_k="Targeta: etiqueta", ex_who="Targeta: capçalera", ex_t="Targeta: títol", ex_why="Targeta: per què", ex_src="Targeta: font", ex_no="Targeta: res nou", th_h="Tesi", org="Dibuix", parts="Dibuix: peces",
+  ex_k="Targeta: etiqueta", ex_who="Targeta: capçalera", ex_t="Targeta: títol", ex_why="Targeta: per què", ex_src="Targeta: font", ex_no="Targeta: res nou", th_h="Tesi", cat="Tesi: a sota", org="Dibuix", parts="Dibuix: peces",
   model="Dibuix: model", model_s="Dibuix: estat del model", proof="Prova [C4]", proof_a="Enllaç de la prova", bf_h="Avís", bf="Avís: punts", priv="Enllaç a la política", foot="Peu", nav="Peu: enllaços")
 def md():
     r = ["# Textos de la portada de la beta", "", "Generat amb `genera.py` des de [textos.py](textos.py): no l'editis a mà. El castellà i l'anglès els ha escrit Claude i no els ha revisat cap altra persona.", "", "| On | Català | Castellà | Anglès |", "|---|---|---|---|"]

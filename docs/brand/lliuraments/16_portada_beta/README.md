@@ -1,8 +1,17 @@
 # 9xADN · Lliurament 16 · Portada de la beta
 
-23/12/2026 · Versió 0.2 (dates i respostes del CTO) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat** (MARCA52), pendent de l'OK de l'Albert · No és publicada
+23/12/2026 · Versió 0.3 (títol i lema de la MARCA53) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat** (MARCA52), pendent de l'OK de l'Albert · No és publicada
 
-**Quan surt: el dia que obri l'alta oberta amb compte**, amb objectiu el dl 28/12 i no el 4/1 ([doc 33](https://github.com/qtorb/9xadn/pull/157) i fila BETA-AVUI, [PR 160](https://github.com/qtorb/9xadn/pull/160)). La beta al navegador, `9xadn.com/beta`, és una altra cosa: no té compte, el registre no ens arriba i no treballa sola cada dia. Aquesta portada no la descriu.
+**Quan surt: el dia que obri l'alta amb compte**, i no abans. El calendari vigent a `main` diu objectiu dl 28/12 (BETA-AVUI); la [PR 192](https://github.com/qtorb/9xadn/pull/192) (GTM21) recull que l'Albert vol obrir-la avui. No hi poso cap data. La beta al navegador, `9xadn.com/beta`, és una altra cosa: no té compte, el registre no ens arriba i no treballa sola cada dia. Aquesta portada no la descriu.
+
+**Títol nou.** «Posa en marxa el teu propi organisme digital.» · «Autònom, amb el teu permís.» Ja és en línia a 9xadn.com, i la PR 192 el registra com a MARCA53, aprovada. Fins que no sigui a `main` o l'Albert ho digui aquí, en aquest lliurament consta com a pendent.
+
+| Regla | Hi encaixa? |
+|---|---|
+| MARCA25 v2: el títol no comença amb una negació | Sí. Però en substitueix el títol i el lema. La tesi es queda a la seva banda |
+| MARCA27: evitar «vida autònoma» com a nom | Sí. «Autònom» hi va com a adjectiu i amb el límit al costat, que és el que demana la regla. «Posar en marxa» n'és el verb |
+| MARCA16: categoria «vida artificial personal» | Es perdia en treure «Vida artificial que és teva». L'he posada sota la tesi |
+| MARCA16: lema «No espera ordres» | Surt de la portada. La idea queda a «Tu tries on mira. Ell decideix què.» |
 
 L'Albert (23/12/2026): «Abans del 2/1: portada de 9xadn.com amb un sol botó, «Prova la beta», en ca, es i en.» «50 places i només repos públics de GitHub.»
 
@@ -15,9 +24,9 @@ L'Albert (23/12/2026): «Abans del 2/1: portada de 9xadn.com amb un sol botó, �
 
 | Banda | Què diu |
 |---|---|
-| Primera pantalla | Títol i lema de la MARCA25 v2, el botó i «50 places. Només repositoris públics de GitHub.» |
+| Primera pantalla | Títol i lema de la MARCA53, el botó i «50 places. Només repositoris públics de GitHub.» |
 | Com va | Tries fins a 3 repositoris, cada dia decideix què hi mira, t'ensenya què ha vist. Amb una targeta marcada «Exemple» |
-| Tesi | La frase sencera, el dibuix de l'organisme amb el model a fora, i la prova del 23/12 |
+| Tesi | La frase sencera, la categoria, el dibuix de l'organisme amb el model a fora, i la prova del 23/12 |
 | Abans d'entrar | Viu al nostre servidor i el podem llegir, cap auditoria externa, dies sense res, cap model extern |
 
 **Un sol botó de debò.** És un únic element: en baixar, es queda a dalt i no cal repetir-lo. «Entra» és un enllaç de text per a qui ja té compte.
@@ -28,7 +37,8 @@ L'Albert (23/12/2026): «Abans del 2/1: portada de 9xadn.com amb un sol botó, �
 
 | Frase | Estat | Font |
 |---|---|---|
-| Títol, lema i tesi | Aprovat | MARCA25 v2 |
+| Títol i lema | Aprovats segons la PR 192; falta que sigui a `main` | MARCA53 |
+| Tesi | Aprovada | MARCA25 v2 |
 | Només llegeix | Comprovat al codi per al primer organisme | CTO53, CTO65 |
 | Una PR sense moviment 7 dies és una troballa | Comprovat al codi | Detectors `detectors-v1`, [doc 26 §2](../../../tech/26_diari_v2_projectes.md) |
 | Canviar i apagar el model no toca el registre | Comprovat, amb tres dies de laboratori | [Doc 28 §8, PR 159](https://github.com/qtorb/9xadn/pull/159) |
@@ -59,15 +69,11 @@ No diu que el fitxer es pugui baixar, ni que el compte es pugui esborrar, ni que
 ## 4. Com es publica
 
 1. **Només amb l'ordre de l'Albert, i quan l'alta respongui.** Abans, el botó no portaria enlloc.
-2. Passar els textos i la plantilla a `docs/gtm/02_web/generar.py`. **No ho he tocat expressament:** si algú regenera el web per als senyals o per a la beta al navegador, sortiria la portada de la beta abans d'hora.
-3. En fer-ho, treure el `noindex`, i mantenir canònica, `hreflang`, dades estructurades i l'`index.md`.
+2. Es genera amb `FASE=oberta` de `docs/gtm/02_web/generar.py` (PR 192), que hi posa canònica, `hreflang` i dades estructurades, i en treu el `noindex`. He provat aquesta versió amb el generador, en local: surt bé amb la prova i sense, i amb les places plenes.
+3. Les imatges `og_*.png` han de ser les vigents del web.
 4. Publicar a `qtorb/9xadn-web` alhora que la font.
 
-**Mentrestant.** Quan `9xadn.com/beta` sigui oberta, el botó de la portada d'avui («Avisa'm quan el pugui provar») quedarà antic. N'hi ha prou de canviar-ne el text per «Prova la beta» i que porti a `/beta/`, sense tocar res més.
-
-**La [PR 161](https://github.com/qtorb/9xadn/pull/161) de GTM** proposa retocar la portada antiga, amb el botó «Entra a la beta». Xoca amb aquesta: l'Albert ha demanat un sol botó, «Prova la beta». Els seus textos per a la pàgina d'estat i la llista d'espera sí que hi encaixen.
-
-**La resta del web** encara diu «Xen» i ofereix la llista d'espera: Com funciona, Què és real, Signals, 404 i `llms.txt`. Des de la portada s'hi arriba amb un clic. Ho ha de canviar GTM abans d'obrir (MARCA45).
+**El generador ja la fa servir.** A la PR 192, `FASE=oberta` llegeix `ca.html`, `es.html`, `en.html` i `portada.css` d'aquesta carpeta, hi posa el títol i el lema vigents i, segons `PROVA1` i `PLENES`, treu la prova o hi diu que és ple. Per això el paràgraf `proof` i el seu enllaç han d'anar seguits.
 
 **Qui ja és a la llista d'espera** té promès un avís quan ho pugui provar (GTM10). Recomano que surti en obrir, abans de l'HN del 4/1. Ho decideix l'Albert amb GTM.
 

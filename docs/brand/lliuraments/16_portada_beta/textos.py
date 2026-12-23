@@ -1,6 +1,6 @@
 """Textos de la portada de la beta (ca/es/en). Font única: genera.py en fa les pàgines i textos.md.
 
-Regles: MARCA25 v2 (títol i lema), MARCA27 (paraules), MARCA45 («organisme», mai «Xen»), MARCA46 (9xADN).
+Regles: MARCA53 (títol i lema; aprovada segons la PR 192, encara no a main), MARCA25 v2 (tesi), MARCA27 (paraules), MARCA45 («organisme», mai «Xen»), MARCA46 (9xADN).
 [C4]…[C6] són les condicions que falten abans de publicar (README, §3).
 """
 APP = "https://app.9xadn.com/"  # «Entra»
@@ -9,10 +9,10 @@ ALTA = APP + "beta"  # adreça de l'alta, confirmada pel CTO el 23/12/2026 (doc 
 T = {
 "ca": dict(
   name="Català", skip="Vés al contingut", enter="Entra", langs="Idioma",
-  title="9xADN · Construïm l’organisme que sobreviu als models",
-  desc="Vida artificial que és teva. No espera ordres. Beta oberta amb 50 places, només per a repositoris públics de GitHub.",
-  h1="Construïm l’organisme que sobreviu als models.",
-  lead="Vida artificial que és teva. No espera ordres.",
+  title="9xADN · Posa en marxa el teu propi organisme digital",
+  desc="Autònom, amb el teu permís. Mira cada dia els teus repositoris, només en lectura i sense cap model d’IA extern. Beta oberta amb 50 places, només per a repositoris públics de GitHub.",
+  h1="Posa en marxa el teu propi organisme digital.",
+  lead="Autònom, amb el teu permís.",
   go="Prova la beta",
   under="50 places. Només repositoris públics de GitHub.", full="Ara mateix no queden places.",
   how_h="Tu tries on mira. Ell decideix què.",
@@ -23,6 +23,7 @@ T = {
   ex_why="Per què ho he mirat: dilluns hi va haver canvis en aquest repositori.",
   ex_src="Font: exemple/botiga, PR 42", ex_no="exemple/blog: avui no hi ha res.",
   th_h="No donem vida als agents: construïm l’organisme que sobreviu als models.",
+  cat="Vida artificial personal: tot el que és el teu organisme viu fora del model.",
   org="L’organisme", parts=["Identitat", "Memòria", "Criteri", "Agenda"],
   model="Model d’IA", model_s="Un recanvi. A la beta, cap.",
   proof="El 23 de desembre vam canviar el model i el vam apagar a mig camí. El registre va sortir idèntic. Era una prova de laboratori, de tres dies.",
@@ -36,10 +37,10 @@ T = {
   foot="Un projecte d’", nav=["Com funciona", "Signals", "Què és real", "Privacitat"]),
 "es": dict(
   name="Español", skip="Ir al contenido", enter="Entrar", langs="Idioma",
-  title="9xADN · Construimos el organismo que sobrevive a los modelos",
-  desc="Vida artificial que es tuya. No espera órdenes. Beta abierta con 50 plazas, solo para repositorios públicos de GitHub.",
-  h1="Construimos el organismo que sobrevive a los modelos.",
-  lead="Vida artificial que es tuya. No espera órdenes.",
+  title="9xADN · Pon en marcha tu propio organismo digital",
+  desc="Autónomo, con tu permiso. Mira cada día tus repositorios, solo en lectura y sin ningún modelo de IA externo. Beta abierta con 50 plazas, solo para repositorios públicos de GitHub.",
+  h1="Pon en marcha tu propio organismo digital.",
+  lead="Autónomo, con tu permiso.",
   go="Prueba la beta",
   under="50 plazas. Solo repositorios públicos de GitHub.", full="Ahora mismo no quedan plazas.",
   how_h="Tú eliges dónde mira. Él decide qué.",
@@ -50,6 +51,7 @@ T = {
   ex_why="Por qué lo he mirado: el lunes hubo cambios en este repositorio.",
   ex_src="Fuente: ejemplo/tienda, PR 42", ex_no="ejemplo/blog: hoy no hay nada.",
   th_h="No damos vida a los agentes: construimos el organismo que sobrevive a los modelos.",
+  cat="Vida artificial personal: todo lo que es tu organismo vive fuera del modelo.",
   org="El organismo", parts=["Identidad", "Memoria", "Criterio", "Agenda"],
   model="Modelo de IA", model_s="Un recambio. En la beta, ninguno.",
   proof="El 23 de diciembre cambiamos el modelo y lo apagamos a medio camino. El registro salió idéntico. Era una prueba de laboratorio, de tres días.",
@@ -63,10 +65,10 @@ T = {
   foot="Un proyecto de ", nav=["Cómo funciona", "Signals", "Qué es real", "Privacidad"]),
 "en": dict(
   name="English", skip="Skip to content", enter="Sign in", langs="Language",
-  title="9xADN · We’re building the organism that outlives the models",
-  desc="Artificial life that’s yours. It doesn’t wait for orders. Open beta with 50 places, for public GitHub repositories only.",
-  h1="We’re building the organism that outlives the models.",
-  lead="Artificial life that’s yours. It doesn’t wait for orders.",
+  title="9xADN · Start your own digital organism",
+  desc="Autonomous, with your permission. It looks at your repositories every day, read-only and with no external AI model. Open beta with 50 places, for public GitHub repositories only.",
+  h1="Start your own digital organism.",
+  lead="Autonomous, with your permission.",
   go="Try the beta",
   under="50 places. Public GitHub repositories only.", full="There are no places left right now.",
   how_h="You choose where. It decides what to look at.",
@@ -77,6 +79,7 @@ T = {
   ex_why="Why I looked: there were changes in this repository on Monday.",
   ex_src="Source: example/shop, PR 42", ex_no="example/blog: nothing today.",
   th_h="We don’t bring agents to life: we build the organism that outlives the models.",
+  cat="Personal artificial life: everything your organism is lives outside the model.",
   org="The organism", parts=["Identity", "Memory", "Judgement", "Agenda"],
   model="AI model", model_s="A spare part. In the beta, none.",
   proof="On 23 December we swapped the model and switched it off midway. The log came out identical. It was a three-day lab test.",

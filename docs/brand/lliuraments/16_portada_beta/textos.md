@@ -4,10 +4,10 @@ Generat amb `genera.py` des de [textos.py](textos.py): no l'editis a mà. El cas
 
 | On | Català | Castellà | Anglès |
 |---|---|---|---|
-| Títol de la pestanya | 9xADN · Construïm l’organisme que sobreviu als models | 9xADN · Construimos el organismo que sobrevive a los modelos | 9xADN · We’re building the organism that outlives the models |
-| Descripció (cercadors) | Vida artificial que és teva. No espera ordres. Beta oberta amb 50 places, només per a repositoris públics de GitHub. | Vida artificial que es tuya. No espera órdenes. Beta abierta con 50 plazas, solo para repositorios públicos de GitHub. | Artificial life that’s yours. It doesn’t wait for orders. Open beta with 50 places, for public GitHub repositories only. |
-| Títol | Construïm l’organisme que sobreviu als models. | Construimos el organismo que sobrevive a los modelos. | We’re building the organism that outlives the models. |
-| A sota | Vida artificial que és teva. No espera ordres. | Vida artificial que es tuya. No espera órdenes. | Artificial life that’s yours. It doesn’t wait for orders. |
+| Títol de la pestanya | 9xADN · Posa en marxa el teu propi organisme digital | 9xADN · Pon en marcha tu propio organismo digital | 9xADN · Start your own digital organism |
+| Descripció (cercadors) | Autònom, amb el teu permís. Mira cada dia els teus repositoris, només en lectura i sense cap model d’IA extern. Beta oberta amb 50 places, només per a repositoris públics de GitHub. | Autónomo, con tu permiso. Mira cada día tus repositorios, solo en lectura y sin ningún modelo de IA externo. Beta abierta con 50 plazas, solo para repositorios públicos de GitHub. | Autonomous, with your permission. It looks at your repositories every day, read-only and with no external AI model. Open beta with 50 places, for public GitHub repositories only. |
+| Títol | Posa en marxa el teu propi organisme digital. | Pon en marcha tu propio organismo digital. | Start your own digital organism. |
+| A sota | Autònom, amb el teu permís. | Autónomo, con tu permiso. | Autonomous, with your permission. |
 | Botó | Prova la beta | Prueba la beta | Try the beta |
 | Sota el botó | 50 places. Només repositoris públics de GitHub. | 50 plazas. Solo repositorios públicos de GitHub. | 50 places. Public GitHub repositories only. |
 | Sota el botó, quan s'omple (es canvia a mà) | Ara mateix no queden places. | Ahora mismo no quedan plazas. | There are no places left right now. |
@@ -26,6 +26,7 @@ Generat amb `genera.py` des de [textos.py](textos.py): no l'editis a mà. El cas
 | Targeta: font | Font: exemple/botiga, PR 42 | Fuente: ejemplo/tienda, PR 42 | Source: example/shop, PR 42 |
 | Targeta: res nou | exemple/blog: avui no hi ha res. | ejemplo/blog: hoy no hay nada. | example/blog: nothing today. |
 | Tesi | No donem vida als agents: construïm l’organisme que sobreviu als models. | No damos vida a los agentes: construimos el organismo que sobrevive a los modelos. | We don’t bring agents to life: we build the organism that outlives the models. |
+| Tesi: a sota | Vida artificial personal: tot el que és el teu organisme viu fora del model. | Vida artificial personal: todo lo que es tu organismo vive fuera del modelo. | Personal artificial life: everything your organism is lives outside the model. |
 | Dibuix | L’organisme | El organismo | The organism |
 | Dibuix: peces | Identitat | Identidad | Identity |
 |  | Memòria | Memoria | Memory |
