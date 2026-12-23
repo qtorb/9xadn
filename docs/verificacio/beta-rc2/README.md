@@ -1,6 +1,6 @@
 # Registres de l'assaig de `beta-rc2`
 
-**El paquet que compta ara és `22d33de`, i és el de la secció següent. Queda en curs instal·lar des de zero.** 23/12/2026, màquines virtuals sense internet i amb dades sintètiques. Els registres són sencers: el que falla no es treu. L'assaig comença a cada màquina des de `beta-rc1` amb tres comptes que ja hi eren, tots amb l'app de codis.
+**El paquet que compta ara és `22d33de`, i és el de la secció següent. L'assaig és acabat.** 23/12/2026, màquines virtuals sense internet i amb dades sintètiques. Els registres són sencers: el que falla no es treu. L'assaig comença a cada màquina des de `beta-rc1` amb tres comptes que ja hi eren, tots amb l'app de codis.
 
 - Codi de les màquines 1 a 3: `e031e9b`. Fins a `cf05cdb` només canvia una línia d'una prova, i els quatre programes surten iguals byte per byte.
 - **Paquet `e9ea693`** (als registres i més avall, «el paquet definitiu»; signat, i substituït per `22d33de`): `e9ea6933b921f5b4cb0e4acf7ea5247c2d73fa21`. `beta.tar.gz` `e8fb8bbf1543b3b864a5462185e0263635854251b322429bee2701848fb53f97`, `beta-vps.sh` `43fe2c4e5f725ccdb4f09cec906da0bd65f74d5d45974aafe5d3da241ffdde3d`. Refet aquí, amb el mateix resultat. Contra `cf05cdb` només hi canvien `web/` (PR 240) i tres fitxers de `deploy/beta` (PR 245). Els quatre programes, sense el segell del commit, són iguals byte per byte.
@@ -32,6 +32,7 @@ La màquina de rc1 havia engegat amb Caddy, `chrony`, `udisks2` i `networkd-disp
 | `maquina1_servidor.log` | Actualitzar amb un doble clic; actualitzacions que fallen amb gent; tanques; reinici; desfer; tornar a rc1 i a rc2 |
 | `maquina2_persones.log` | Alta, entrada, contrasenya nova i esborrat amb un navegador; el primer dia; les comprovacions de fora (`curta.py`); bretxa; esborrat sencer |
 | `maquina3_falla_i_reinici.log` | De rc1 a un rc2 que no s'engega, i torna a rc1; després el bo, i un reinici durant els 45 minuts, dues vegades |
+| `maquina5_de_zero.log` | `e9ea693` en un servidor sense la beta: vuit instal·lacions seguides, les sis que han de ser refusades i les bones; obrir 45 minuts, obrir, tancar i desfer. Els `MAL` amb `sortida 1` són els refusos esperats (token absent, mal escrit o que no toca; política que no respon). Amb `22d33de` no s'ha repetit: només hi canvien dos fitxers de `web/` |
 | `maquina3_caddy_torna_sol.log` | La correcció de la PR 245: Caddy i l'avís tornen sols |
 | `previ_disseny_d4dde59.log` | Prova prèvia de la passada curta amb `d4dde59`. No compta per a la signatura |
 | `passada_curta_paquet_definitiu.log` | El paquet definitiu sobre rc1: actualització, alta, entrada, Avui en Gràfic i Fitxes, CSV i impressió amb títols hostils, bretxa, tanques i reinici durant els 45 minuts |

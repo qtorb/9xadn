@@ -121,3 +121,39 @@ xen-beta-obre: les altes NO s'han obert
    sortida 1
 -- (es posa una política sintètica a l'app)
 -- prova
+altes: obertes
+   BÉ   altes obertes fins a les 19:49. Es tanquen soles
+   sortida 0
+   es tanca sol: Wed 2026-12-23 18:49:34
+altes: obertes
+-- passen els 45 minuts (s'engega ara la seva unitat)
+altes: tancades
+-- obre
+altes: obertes
+   BÉ   ALTES OBERTES
+   sortida 0
+-- comprova
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 149.3 MiB (156594176 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   avís de prova a la cua: t'ha d'arribar un correu
+   NOTA les altes són OBERTES
+   BÉ   cap servei fallat
+   sortida 0
+-- tanca
+   BÉ   altes tancades. Qui ja té compte hi continua entrant
+   sortida 0
+altes: tancades
+vps obertura: 0
+######## vps.sh desfes
+-- desfes
+xen-beta-desfes: fet. Les altes són tancades.
+   BÉ   fet
+   sortida 0
+vps desfes: 0
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+TOT-C
