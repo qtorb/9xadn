@@ -1,6 +1,6 @@
 # Textos de l'alta de la beta
 
-23/12/2026 · Versió 0.3 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
+23/12/2026 · Versió 0.4 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
 
 Glossari: la beta · la beta · the beta. Plaça · plaza · place. Repositori públic · repositorio público · public repository. La resta, al [lliurament 13](../13_pantalles_pilot/textos_es_en.md).
 
@@ -72,7 +72,7 @@ B9 sense cap repositori: «El compte ja està creat. Quan triïs un repositori, 
 
 ## Cada resposta del servidor i el seu text
 
-Els codis són els de la PR 194 (alta) i de `xen-id` a `main`. N surt de `segons`, arrodonit cap amunt. Amb N = 1: «1 minut», «1 minuto», «1 minute».
+Els codis són els de la PR 194 (alta) i de `xen-id` a `main`. N surt de `segons`, arrodonit cap amunt. Amb N = 1: «1 minut», «1 minuto», «1 minute». Fins a 59 minuts es diu en minuts. Des de 60, en hores, també arrodonides cap amunt. Amb N = 1: «1 hora», «1 hora», «1 hour».
 
 | Resposta | On | Català | Castellà | Anglès |
 |---|---|---|---|---|
@@ -81,6 +81,7 @@ Els codis són els de la PR 194 (alta) i de `xen-id` a `main`. N surt de `segons
 | `ple` | Passos 1 i 2 | B10, amb «S'han acabat mentre t'apuntaves…» | | |
 | `correu`, `menor` | Pas 1 | Textos de B11 | | |
 | `espera` | Passos 1 i 2, entrada, R1 | Massa intents. Torna-ho a provar d'aquí a N minuts. | Demasiados intentos. Vuelve a probar dentro de N minutos. | Too many attempts. Try again in N minutes. |
+| `espera`, des de 60 minuts | Els mateixos llocs | Massa intents. Torna-ho a provar d'aquí a N hores. | Demasiados intentos. Vuelve a probar dentro de N horas. | Too many attempts. Try again in N hours. |
 | `ocupat` | Qualsevol pas | Ara mateix hi ha molta gent. Torna-ho a provar d'aquí a un minut. | Ahora mismo hay mucha gente. Vuelve a probar dentro de un minuto. | It's busy right now. Try again in a minute. |
 | `codi` | Pas 2 i pas 3 | Textos de B11 | | |
 | `alta_caducada` | Pas 2 | Aquest codi ja no val. Demana'n un altre. | Este código ya no vale. Pide otro. | That code no longer works. Ask for another. |
@@ -97,7 +98,8 @@ Els codis són els de la PR 194 (alta) i de `xen-id` a `main`. N surt de `segons
 
 | Pantalla | Català | Castellà | Anglès |
 |---|---|---|---|
-| B3, nota | Com a màxim enviem 3 correus al dia a cada adreça. | Como máximo enviamos 3 correos al día a cada dirección. | We send at most 3 emails a day to each address. |
+| B3, nota | Com a màxim enviem 3 correus al dia a cada adreça. Si no arriba en uns minuts, torna-ho a provar demà. | Como máximo enviamos 3 correos al día a cada dirección. Si no llega en unos minutos, vuelve a probar mañana. | We send at most 3 emails a day to each address. If it doesn't arrive in a few minutes, try again tomorrow. |
+| B3, camp quan la contrasenya és massa coneguda | Tria una altra contrasenya | Elige otra contraseña | Choose another password |
 | B8, sense cap | Afegeix un repositori per començar. | Añade un repositorio para empezar. | Add a repository to start. |
 | B8, amb tres | Ja en tens 3, que és el màxim. | Ya tienes 3, que es el máximo. | You have 3, which is the limit. |
 | B8, comprovant | Comprovant els repositoris… | Comprobando los repositorios… | Checking the repositories… |
@@ -166,6 +168,8 @@ La resta de textos (C1, D, E, O, R) són els del [lliurament 13](../13_pantalles
 O5 i el correu «Lectura sense anotar» del lliurament 13 no es fan servir: la comprovació que els engega queda per després d'obrir.
 
 ## Correus nous
+
+Remitent: notify@9xadn.com, decisió de l'Albert segons el CTO (23/12/2026).
 
 Assumptes: «El teu codi de 9xADN» / «Tu código de 9xADN» / «Your 9xADN code» i «Ja tens un compte a 9xADN» / «Ya tienes una cuenta en 9xADN» / «You already have a 9xADN account» (BUILDER377, d'acord). El codi no va a l'assumpte: es veuria amb la pantalla bloquejada.
 

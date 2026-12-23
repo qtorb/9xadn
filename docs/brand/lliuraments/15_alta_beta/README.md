@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 15 · Alta i pantalles de la beta
 
-23/12/2026 · Versió 0.3 (encaixada amb el doc 33 i amb la PR 194) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
+23/12/2026 · Versió 0.4 (encaixada amb el doc 33 i amb la PR 194) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
 
 L'Albert (23/12/2026): «beta oberta el Dl 4/1, en lloc del pilot amb provadors. 50 places i només repos públics de GitHub.» I per abans del 28/12: «pantalles i textos de l'alta oberta: avís, correu, contrasenya, TOTP, triar fins a 3 repos públics, i «no queden places». Mòbil primer, el mínim de passos.»
 
