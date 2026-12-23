@@ -23,3 +23,6 @@ button.secundari { background: #fff; color: #1a1a1a; }
 button.perill { background: #b00020; border-color: #b00020; font-weight: 600; }
 .accions { margin-top: 8px; }
 .meta { color: var(--suau); font-size: 13px; }
+h3 { font-size: 15px; margin: 12px 0 6px; }
+.rutes { margin: 4px 0 6px; padding-left: 18px; font-size: 13px; }
+.rutes li { border-top: 0; padding: 1px 0; }

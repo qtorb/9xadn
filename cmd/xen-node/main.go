@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const us = "xen-node: ús: inicialitza | aparella | germina | pols | delta | completa | aprova | repren | estat | panell (amb --casa D)"
+const us = "xen-node: ús: inicialitza | aparella | germina | pols | delta | completa | aprova | repren | estat | panell | vigila (amb --casa D)"
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
@@ -232,6 +232,29 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return falla(err)
 		}
 		escriuJSON(stdout, map[string]any{"completat": *id})
+		return 0
+
+	case "vigila":
+		c := afegeixComuns(fl, false)
+		origen := fl.String("origen", "", "carpeta personal que es mira")
+		desti := fl.String("desti", "", "carpeta on es copien els fitxers aprovats")
+		treu := fl.Bool("treu", false, "oblida la carpeta vigilada")
+		if fl.Parse(rest) != nil || fl.NArg() != 0 || *c.casa == "" || (!*treu && (*origen == "" || *desti == "")) {
+			return usErr()
+		}
+		n, ok := c.obre(stderr)
+		if !ok {
+			return 1
+		}
+		t, err := n.configuraFitxers(*origen, *desti, *treu)
+		if err != nil {
+			return falla(err)
+		}
+		if t == nil {
+			escriuJSON(stdout, map[string]any{"vigila": false})
+			return 0
+		}
+		escriuJSON(stdout, map[string]any{"vigila": true, "origen": t.Origen, "desti": t.Desti})
 		return 0
 
 	case "aprova":
