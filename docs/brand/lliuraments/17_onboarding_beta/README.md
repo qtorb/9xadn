@@ -50,7 +50,7 @@ Les tres són **proposades** i no estan construïdes.
 
 ## 4. Qui ho fa
 
-- **Builder:** construeix el punt 2 sobre la PR 178, que ja té els registres separats i la migració del registre actual. Cal treure'n `web/colonia` i els canvis de `cmd/` i `deploy/`, que no són d'aquesta feina.
+- **Fil «Mejorar el onboarding de la beta»** (projecte de l'Advisor), perquè el Builder és a l'alta amb compte, segons l'Advisor: construeix el punt 2. Recomano partir de la PR 178, que ja té els registres separats i la migració del registre actual. Cal treure'n `web/colonia` i els canvis de `cmd/` i `deploy/`, que no són d'aquesta feina.
 - **CTO:** revisa el registre per projecte i la CSP, i respon les idees 1 i 3.
 - **Marca:** revisa les pantalles construïdes abans que l'Albert provi la beta.
 - **GTM:** la portada, més endavant.
