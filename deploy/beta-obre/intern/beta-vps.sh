@@ -124,6 +124,19 @@ comprova() {
 	else
 		nota "la pantalla de l'alta no respon"; mal=1
 	fi
+	if systemctl is-active --quiet xen-beta-esborra.timer && systemctl is-active --quiet xen-beta-esborra.path; then
+		be "la tasca que esborra comptes està programada"
+	else
+		nota "la tasca que esborra comptes no està programada"; mal=1
+	fi
+	# El que s'esborra també ha de marxar dels blocs lliures del disc. Si el disc
+	# no ho admet, no és cap error: cal una altra manera abans del 29/12.
+	systemctl enable --quiet --now fstrim.timer 2>/dev/null || true
+	if n=$(fstrim -v / 2>&1) && systemctl is-active --quiet fstrim.timer; then
+		be "disc: admet trim ($n)"
+	else
+		nota "disc: NO admet trim ($n). No has de fer res: ho arreglem nosaltres"
+	fi
 	if /usr/local/sbin/xen-beta-token >/dev/null 2>&1; then be "el token no veu cap repositori privat"; else nota "el token no passa la comprovació"; mal=1; fi
 	if systemctl start xen-avis@prova.service; then be "avís de prova a la cua: t'ha d'arribar un correu"; else nota "l'avís de prova no ha sortit"; mal=1; fi
 	if [ -e "$ALTES" ]; then nota "les altes són OBERTES"; else be "les altes són tancades"; fi
