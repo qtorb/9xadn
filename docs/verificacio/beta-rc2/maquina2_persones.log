@@ -1,0 +1,100 @@
+running
+######## actualització
+TOKEN-SI
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 10 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+installa: 0
+######## pantalles.js, tancades
+  bé: altes tancades: 9x Ara mateix no s'hi pot apuntar ningú Obrirem l'alta aviat. Prova la beta sense compte Ja tens compte? Entra
+  bé: cap error de la pàgina
+pantalles, tancades: 0
+curl: (7) Failed to connect to api.github.com port 443 after 128 ms: Could not connect to server
+xen-beta-obre: la política de privacitat (ca) no respon 200: https://api.github.com/politica-de-prova/ca
+curl: (7) Failed to connect to api.github.com port 443 after 74 ms: Could not connect to server
+xen-beta-obre: la política de privacitat (es) no respon 200: https://api.github.com/politica-de-prova/es
+xen-beta-obre: les altes NO s'han obert
+######## pantalles.js, alta
+  MAL: locator.waitFor: Timeout 90000ms exceeded. | Call log: | [2m  - waiting for locator('[data-pantalla="compte-b"]') to be visible[22m | 
+pantalles, alta: 1
+######## (el guió ha obert abans que el GitHub fals respongués: s'obre un altre cop i es repeteix des d'aquí)
+######## pantalles.js, alta
+  bé: un codi que no és: El codi no coincideix. Revisa'l o demana'n un altre.
+  bé: el compte ha nascut amb el codi del correu, sense app ni codis de recuperació
+  bé: primera lectura feta, 47 s des de la primera pantalla
+  bé: Avui, el primer dia: Dc 23/12 · 3 projectes mirats 2 coses per fer exemple/un · CI «proves» falla a la branca principal des del 21/12 Per què ho he mirat: La darrera execució acabada del workflow «proves» a la branca principal ha fallat, i la primera fallada seguida té 1 dia o més. Prova: Execucions 27000, 27001 i 27002
+  bé: contrasenya dolenta: No has pogut entrar. Revisa el correu i la contrasenya.
+  bé: segon pas: 9x Mira el correu Hem enviat un codi de 6 xifres a prova80@assaig.test. Codi del correu Entra No arriba? Mira el correu brossa. Envia’n un altre (4) Torna enrer
+  bé: després d'«Envia'n un altre», el d'abans ja no val
+  bé: entra amb el nou i veu el seu organisme
+  bé: cap error de la pàgina
+pantalles, alta: 0
+######## dia1.py, primer
+== el primer dia, amb tres repositoris
+  estat: obertes
+  compte 60: segon factor correu; plaça b05
+  bé: demana el naixement (200)
+  bé: naixement (a_punt)
+  bé: un organisme amb 3 fonts (True)
+  bé: com a molt 30 peticions: cicle 1: 24 peticions, 0 fallides, 2 propostes, 0 accions (True)
+  bé: mode (llista)
+  bé: mirats (3)
+  bé: fitxes amb data (3)
+  bé: trets (9)
+  Avui: {"versio": 1, "xen": "1b786848-16e8-4317-8c18-a5a39ca20e5c", "data": "2026-12-23", "estat": "troballes", "cec": false, "projectes": 3, "mirats": 3, "troballes": [{"seq": 26, "repo": "exemple/un", "tipus": "CI", "detector": "ci_vermell/1", "titol": "«proves» falla a la branca principal des del 21/12", "perque": "La darrera execució acabada del workflow «proves» a la branca principal ha fallat, i la primera fallada seguida té 1 dia o més.", "prova": "Execucions 27000, 27001 i 27002", "enllacos": ["https://github.com/exemple/un/actions/runs/27000", "https://github.com/exemple/un/actions/runs/27001", "https://github.com/exemple/un/actions/runs/27002"], "plantilla": "issue", "accio": {"url": "https://github.com/exemple/un/issues/new?title=%C2%ABproves%C2%BB%20falla%20a%20la%20branca%20principal%20des%20del%2021%2F12&body=La%20darrera%20execuci%C3%B3%20acabada%20del%20workflow%20%C2%ABproves%C2%BB%20a%20la%20branca%20principal%20ha%20fallat%2C%20i%20la%20primera%20fallada%20seguida%20t%C3%A9%201%20dia%20o%20m%C3%A9s.%0A%0AProva%3A%20Execucions%2027000%2C%2027001%20i%2027002%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fun%2Factions%2Fruns%2F27000%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fun%2Factions%2Fruns%2F27001%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fun%2Factions%2Fruns%2F27002%0A%0APreparat%20per%20un%20organisme%20de%209xADN%3B%20l%27has%20obert%20tu.%0A%0Axen-proposta%3A%200c308d804c25", "titol": "«proves» falla a la branca principal des del 21/12", "text": "La darrera execució acabada
+dia1: 0
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: el Xen #1 no porta fitxes ((200, False))
+xen1: 0
+######## pantalles.js, contrasenya
+  bé: contrasenya nova amb l’enllaç sol
+  bé: el mateix enllaç, un altre cop, no val
+  bé: la contrasenya vella ja no val
+  bé: entra amb la nova
+  bé: cap error de la pàgina
+pantalles, contrasenya: 0
+######## pantalles.js, app (compte d abans)
+  bé: segon pas: 9x Escriu el codi Obre l’app d’autenticació i copia el codi de 9xADN. Codi de l’app d’autenticació Entra Fes servir un codi de recuperació Has perdut el mòbil? 
+  bé: entra amb l'app, sense cap correu
+  bé: cap error de la pàgina
+pantalles, app: 0
+######## pantalles.js, demana
+  bé: demanat: 9x L’organisme està aturat L’esborrarem el 30 de desembre, amb el compte. Fins al 30/12 Si entres al compte, pots baixar l’organisme o aturar l’esborrat. El 30/
+  bé: en tornar a entrar només pot baixar-lo, aturar-ho o sortir
+  bé: baixa *.9x, 13584 octets
+  bé: aturat des de l’app: Esborrat aturat El compte torna a funcionar. L’organisme continua en pausa fins que el tornis a posar en marxa. Continua
+  bé: demanat un altre cop
+  bé: cap error de la pàgina
+pantalles, demana: 0
+######## pantalles.js, enllac
+  bé: aturat amb l'enllaç del correu
+  bé: el mateix enllaç, un altre cop: ja no val
+  bé: entra, i el torna a demanar
+  bé: cap error de la pàgina
+pantalles, enllac: 0
+######## curta.py
+== 21: entrar amb el codi del correu
+  bé: alta amb un codi que no és (401 codi)
+  bé: alta 21: amb el codi bo neix el compte ((200, {'ok': True}))
+  bé: i ja té la sessió oberta, amb el correu com a segon factor ((200, 'correu'))
+  bé: el mateix codi d'alta, un altre cop (410 alta_caducada)
+  bé: /api/alta/totp ja no hi és (404)
+  bé: contrasenya dolenta i compte que no hi és, la mateixa resposta ((401, {'error': 'credencials'}))
+  bé: 401 (401)

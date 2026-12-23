@@ -1,0 +1,12 @@
+running
+######## falla-rc1.sh
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 10 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
