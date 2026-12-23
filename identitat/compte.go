@@ -11,7 +11,8 @@ type Compte struct {
 
 	// Placa is the place a public sign-up took (B3 of doc 33); "" for an
 	// account made by the administrator. Major is when the person declared
-	// to be 18 or older, and Avis the version of the notice they had read.
+	// to be 18 or older, and Avis the version of the
+	// privacy policy in place then (of the notice they read, before rc2).
 	Placa string `json:",omitempty"`
 	Major int64  `json:",omitempty"`
 	Avis  string `json:",omitempty"`
