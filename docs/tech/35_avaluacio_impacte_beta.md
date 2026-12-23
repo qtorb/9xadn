@@ -58,9 +58,9 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 - [ ] Revisió de seguretat independent, sense cap troballa alta o crítica oberta, i R2 confirmat
 - [ ] Dos comptes de prova: cap veu res de l'altre
 - [ ] Baixar-se l'organisme i esborrar-ho tot, comprovat al servidor
-- [ ] Correu real de verificació i de recuperació rebut
+- [ ] Correu real de verificació i d'esborrat rebuts en una adreça de fora. El de recuperació surt per la mateixa cua i s'ha provat a l'assaig, no amb un correu real
 - [x] Avís i política de la beta publicats, sense camps pendents ni promeses que encara no hi siguin (pàgina per obrir el fitxer, xifres d'ús): [9xadn.com](https://9xadn.com), PR 216, en tres idiomes
-- [ ] Acord d'encarregat d'OVHcloud desat per l'Albert
+- [x] Acord d'encarregat d'OVHcloud desat (23/12). El fitxer és la versió 7.0 de la filial irlandesa, perquè l'enllaç que va donar el CTO era el d'aquella pàgina. L'acord forma part del contracte d'OVHcloud. El CTO substituirà el fitxer pel de la filial del contracte de l'Albert
 - [x] La còpia automàtica del servidor és la setmanal, n'hi ha una de sola i cap instantània manual (panell d'OVHcloud, 23/12)
 - [ ] Interruptor de les altes i [procediment de bretxes](../ops/04_bretxes.md) provats un cop
 
