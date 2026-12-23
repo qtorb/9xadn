@@ -167,7 +167,7 @@ func TestAltaAlNavegador(t *testing.T) {
 		t.Fatalf("%d accounts", len(ids))
 	}
 	for _, id := range ids {
-		if c, _ := comptes.Llegeix(id); !identitat.PlacaAlta(c.Placa) || c.Avis != "0.2" {
+		if c, _ := comptes.Llegeix(id); !identitat.PlacaAlta(c.Placa) || c.Avis != "0.3" {
 			t.Fatalf("account with place %q and notice %q", c.Placa, c.Avis)
 		}
 	}

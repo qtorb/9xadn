@@ -1,0 +1,215 @@
+"""Triar els repositoris i néixer, en un mòbil i en un ordinador (doc 33, B4).
+
+Dades SINTÈTIQUES. El crida la prova TestNeixAlNavegador, de cmd/xen-api, que
+serveix la pàgina i les rutes de xen-api de veritat, i fa de procés de la plaça.
+Ús: neix_e2e.py URL
+"""
+import time
+import os
+import sys
+import urllib.parse
+import urllib.request
+from playwright.sync_api import sync_playwright
+
+url = sys.argv[1]
+CAPTURES = os.getenv("XEN_CAPTURES")
+
+
+def prova(que, **q):
+    with urllib.request.urlopen(f"{url}/prova/{que}?{urllib.parse.urlencode(q)}") as r:
+        return r.read().decode()
+
+
+def captura(g, nom):
+    if CAPTURES:
+        g.screenshot(path=f"{CAPTURES}/neix_{nom}.png", full_page=True)
+
+
+def pantalla(g, nom):
+    try:
+        g.wait_for_selector(f'[data-pantalla="{nom}"]', timeout=12000)
+    except Exception:
+        raise AssertionError(f"waiting for {nom} at {g.url}: " + g.inner_text("body"))
+    text = g.inner_text("body")
+    assert "Xen" not in text, text
+    assert g.locator("h1").evaluate("e => e === document.activeElement"), f"{nom}: the focus is not on the title"
+    for ample in (320, 412):
+        g.set_viewport_size({"width": ample, "height": 839})
+        assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{nom} scrolls sideways at {ample}"
+    return text
+
+
+def error(g, vol):
+    g.wait_for_function("t => { const e = document.querySelector('.err'); return e && !e.hidden && e.textContent === t }", arg=vol)
+
+
+def triats(g):
+    return g.locator(".triat b").all_inner_texts()
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
+    fora, trencat = [], []
+
+    def nova(ctx, cami):
+        g = ctx.new_page()
+        g.set_default_timeout(12000)
+        g.on("pageerror", lambda e: trencat.append(str(e)))
+        g.on("request", lambda r: fora.append(r.url) if not r.url.startswith((url, "blob:")) else None)
+        g.goto(url + cami)
+        return g
+
+    def entra(g):
+        g.fill("#correu", "nom@example.org")
+        g.fill("#contrasenya", "frase sintètica llarga")
+        for i in range(6):
+            g.locator("#otp input").nth(i).fill("1")
+        g.locator("#f-entrada [type=submit]").click()
+
+    mobil = browser.new_context(**p.devices["Pixel 7"], locale="ca-ES")
+    # Sense sessió, triar els repositoris porta a l'entrada. En entrar, qui
+    # no en té cap va directe a triar-los.
+    g = nova(mobil, "/beta?l=ca#repos")
+    g.locator("#entrada").wait_for()
+    entra(g)
+    text = pantalla(g, "repos-b")
+    assert "Pas 4 de 4" in text and "Tria què mirarà" in text and "0 de 3" in text, text
+    assert "Fins a 3 repositoris públics de GitHub. Només els llegeix: no hi escriu res." in text, text
+
+    camp, afegeix, comenca = g.get_by_label("Repositori"), g.get_by_role("button", name="Afegeix-lo"), g.get_by_role("button", name="Comença")
+    comenca.click()
+    error(g, "Afegeix un repositori per començar.")
+    for dolent in ("sintetic", "sintetic/alfa/beta", "https://example.org/sintetic/alfa", "github.com/sintetic", "sintetic/..", "-a/b", "<b>/x"):
+        camp.fill(dolent)
+        afegeix.click()
+        error(g, "Escriu-lo com propietari/nom. O enganxa l'enllaç de GitHub.")
+        assert triats(g) == [], dolent
+    # El que la gent enganxa.
+    for escrit in ("Sintetic/Alfa", "github.com/sintetic/alfa", "https://www.github.com/sintetic/alfa/", "https://github.com/sintetic/alfa.git",
+                   " https://github.com/sintetic/alfa/tree/main/docs ", "https://github.com/sintetic/alfa?tab=readme-ov-file", "https://github.com/sintetic/alfa#readme"):
+        camp.fill(escrit)
+        camp.press("Enter")
+        g.wait_for_function("() => document.querySelectorAll('.triat').length === 1")
+        assert triats(g) == ["sintetic/alfa"], (escrit, triats(g))
+        assert camp.input_value() == ""
+        g.get_by_role("button", name="Treu sintetic/alfa").click()
+        assert triats(g) == []
+    for r in ("sintetic/web", "sintetic/alfa"):
+        camp.fill(r)
+        afegeix.click()
+    camp.fill("sintetic/WEB")
+    afegeix.click()
+    error(g, "Aquest ja el tens.")
+    camp.fill("sintetic/tres")
+    afegeix.click()
+    assert "3 de 3" in g.inner_text("body")
+    camp.fill("sintetic/quatre")
+    afegeix.click()
+    error(g, "Ja en tens 3, que és el màxim.")
+    g.get_by_role("button", name="Treu sintetic/tres").click()
+    camp.fill("")
+    assert "2 de 3" in g.inner_text("body")
+    captura(g, "b7_repos")
+    assert prova("demanats") == "[]"
+
+    # Un que GitHub no ensenya: es veu quin és, i no es perd el que hi havia.
+    comenca.click()
+    text = pantalla(g, "prepara-b")
+    assert "Comprovant els repositoris…" in text and "Pots tancar. Continuarà sol." in text, text
+    assert prova("demanats") == "[[sintetic/alfa sintetic/web]]", prova("demanats")
+    captura(g, "b8_comprovant")
+    prova("acaba", repo="sintetic/web", motiu="no_disponible")
+    pantalla(g, "repos-b")
+    error(g, "No trobem sintetic/web. Revisa el nom. Si és privat, no el podem llegir.")
+    assert triats(g) == ["sintetic/web", "sintetic/alfa"]
+    captura(g, "b8_no_trobat")
+    for motiu, vol in (("github", "GitHub no respon. El teu compte ja està creat. Torna-ho a provar més tard."),
+                       ("intern", "La primera lectura no ha començat. El que has escrit continua aquí. Torna-ho a provar.")):
+        g.get_by_role("button", name="Comença").click()
+        pantalla(g, "prepara-b")
+        prova("acaba", motiu=motiu)
+        pantalla(g, "repos-b")
+        error(g, vol)
+        assert len(triats(g)) == 2
+
+    # Després: l'app diu que el compte hi és i torna a portar aquí.
+    g.get_by_role("button", name="Ho faré després").click()
+    g.locator("#avui", has_text="El compte ja està creat.").wait_for()
+    assert "Quan triïs un repositori, començarà." in g.inner_text("#avui")
+    captura(g, "b9_sense")
+    g.get_by_role("button", name="Tria’n un").click()
+    pantalla(g, "repos-b")
+    error(g, "Alguna cosa ha fallat al servidor. Torna-ho a provar.")
+
+    # Escrit i sense afegir: «Comença» el compta. Es pot tancar a mig fer.
+    g.get_by_label("Repositori").fill("sintetic/alfa")
+    g.get_by_role("button", name="Comença").click()
+    pantalla(g, "prepara-b")
+    altra = nova(mobil, "/")
+    altra.locator("#avui", has_text="Comprovant els repositoris…").wait_for()
+    g.goto(url + "/beta?l=ca#repos")
+    g.reload()
+    pantalla(g, "prepara-b")
+    # Nascut, però encara llegint: no diu que ha acabat.
+    prova("neix")
+    text = pantalla(g, "llegint-b")
+    # Avui, a l'altra pestanya, tampoc no es queda aturat a mig camí: ni quan
+    # l'organisme encara no ha llegit res, ni quan una petició falla.
+    altra.locator("#avui", has_text="Avui encara no ha mirat res.").wait_for()
+    cau = []
+    altra.route("**/api/xen/avui", lambda r: (cau.append(1), r.abort() if len(cau) == 1 else r.continue_()))
+    assert "Fent la primera lectura…" in text and "Primera lectura feta" not in text, text
+    g.wait_for_timeout(2500)
+    assert g.locator('[data-pantalla="llegint-b"]').count() == 1
+    prova("llegeix")
+    text = pantalla(g, "feta-b")
+    for frase in ("Primera lectura feta", "Demà. Fa una lectura cada dia.", "És una beta. Escriu a hola@9xadn.com."):
+        assert frase in text, text
+    captura(g, "b9_feta")
+    altra.locator("#avui", has_text="Avui no hi ha res.").wait_for()
+    assert len(cau) > 1, "the failed request was not made"
+    g.get_by_role("button", name="Ves a Avui").click()
+    g.locator("#avui", has_text="Avui no hi ha res.").wait_for()
+    assert "Ja no trobem" not in g.inner_text("#avui")
+
+    # Més endavant, un que desapareix.
+    prova("perd", repo="sintetic/alfa")
+    g.reload()
+    g.locator("#avui .warn", has_text="Ja no trobem sintetic/alfa.").wait_for()
+    assert "Potser ha canviat de nom o ja no és públic." in g.inner_text("#avui")
+    captura(g, "b8_ja_no")
+    # Amb l'organisme fet, aquesta pantalla ja no surt.
+    g.goto(url + "/beta?l=ca#repos")
+    g.locator("#avui .warn").wait_for()
+
+    # En castellà i en anglès; i massa intents, amb l'espera en hores.
+    prova("buida")
+    for l, escriu, comenca, titol, espera in (("es", "Repositorio", "Empezar", "Elige qué mirará", "Demasiados intentos. Vuelve a probar dentro de "),
+                                              ("en", "Repository", "Start", "Choose what it looks at", "Too many attempts. Try again in ")):
+        g = nova(mobil, f"/beta?l={l}#repos")
+        assert titol in pantalla(g, "repos-b")
+        while True:
+            g.get_by_label(escriu).fill("sintetic/alfa")
+            g.get_by_role("button", name=comenca).click()
+            g.wait_for_function("() => document.querySelector('[data-pantalla=prepara-b]') || (document.querySelector('.err') && !document.querySelector('.err').hidden)")
+            if not g.locator('[data-pantalla="prepara-b"]').count():
+                break
+            prova("acaba", motiu="github")
+            pantalla(g, "repos-b")
+            g.get_by_role("button", name="sintetic/alfa").click()
+        text = g.locator(".err").inner_text()
+        assert text.startswith(espera) and ("hora" in text or "hour" in text or "minut" in text), text
+        # El límit s'acaba amb el dia UTC: des de 60 minuts, en hores.
+        resten = 1440 - (time.time() % 86400) / 60
+        if resten > 61:
+            assert "minut" not in text, text
+
+    # Sense connexió, el que s'ha escrit es queda.
+    g.route("**/api/xen/neix", lambda r: r.abort())
+    g.get_by_role("button", name="Start").click()
+    error(g, "You're offline. Try again when you're connected.")
+    assert triats(g) == ["sintetic/alfa"]
+    assert g.evaluate("localStorage.length + sessionStorage.length") == 0
+    assert not fora and not trencat, (fora, trencat)
+    browser.close()
+print("ok")
