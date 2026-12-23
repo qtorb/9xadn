@@ -50,6 +50,7 @@ Un sol programa, sense compte i sense servidor de 9xADN:
 **L'única acció que hi ha és fer una còpia** d'un projecte a una altra carpeta que la persona ha triat, que pot ser la del seu núvol.
 
 - **Un sí, una còpia.** Abans ensenya quants fitxers, quant ocupen, cap a on van i què en queda fora. El sí caduca al cap de 24 hores i es gasta abans de començar. Si el projecte ha canviat des que es va ensenyar, no copia res.
+- **Sencera o cap.** El que no es pot llegir (sense permís, o obert per un altre programa) es diu amb el nom, i aquell projecte no es copia. La segona versió del programa podia deixar fora una carpeta il·legible sense avisar: els projectes que va copiar es tornen a proposar.
 - **Només crea.** Cada còpia va a una carpeta nova. No sobreescriu, no mou i no esborra res de la persona. Cada fitxer es torna a llegir per comprovar-lo.
 - **No copia el que sembla una clau** (`.env`, claus SSH, una configuració de git amb contrasenya) ni `node_modules`, i ho diu. **Límit:** un secret dins d'un altre fitxer, o dins de l'historial de git, sí que hi aniria.
 - **«Atura-ho tot»** talla la còpia, n'esborra el tros a mitges i deixa l'organisme aturat.

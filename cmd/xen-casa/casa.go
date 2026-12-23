@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -75,6 +76,8 @@ type casa struct {
 	kmu    sync.Mutex // one look or one copy of the folder at a time
 	stopMu sync.Mutex
 	stop   context.CancelFunc // of the copy being made
+	// fsys, in the tests, stands between the program and the chosen folder.
+	fsys func(fs.FS) fs.FS
 }
 
 func (c *casa) path(p ...string) string { return filepath.Join(append([]string{c.dir}, p...)...) }
@@ -544,7 +547,7 @@ func (c *casa) viu(ctx context.Context, pas time.Duration, log io.Writer) {
 // could carry a path or data of the register.
 func codi(err error) string {
 	for _, e := range []error{errBuit, errHiEs, errRepos, errTrobat, errLimit, errXarxa, errDespert, errAltre, errCamins, errAquiViu, errFitxer, errTancat, errCurta, errJaAturat,
-		errRuta, errMassaGran, errDins, errSenseDest, errCaducada, errCanviat, errAturada, errGran, errCopia, errRegistre, errCopiant, errProjecte} {
+		errRuta, errMassaGran, errDins, errSenseDest, errCaducada, errCanviat, errAturada, errGran, errCopia, errRegistre, errCopiant, errProjecte, errNoLlegit} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}

@@ -31,6 +31,7 @@
     projecte_gran: "Passa de 2 GB o de 50.000 fitxers. No el puc copiar.",
     copia_falla: "No he pogut fer la còpia. L’original no s’ha tocat.",
     registre_tocat: "El registre del que he fet no quadra. No faré res més fins que es revisi.",
+    no_llegit: "No ho he pogut llegir tot: potser no hi tinc permís, o un altre programa ho té obert. No n’he deixat cap còpia a mitges.",
     copiant: "Ara mateix l’estic mirant o copiant.",
   };
   const falla = (e) => ERR[e] || "Alguna cosa ha fallat, i no he canviat res. Torna-ho a provar.";
@@ -159,14 +160,17 @@
     }, `Copiant ${t.projecte}…`);
   }
 
+  const noms = (l, n) => l.join(", ") + (n > l.length ? "…" : "");
   function cosa(t, desti) {
+    const pot = desti && !t.gran && !t.n_no_llegit;
     const fora = t.n_fora ? `En quedaran fora ${t.n_fora === 1 ? "1 element" : t.n_fora + " elements"}: ${t.fora.join(", ")}${t.n_fora > t.fora.length ? "…" : ""}` : "";
     return el("article", {}, el("p", { class: "note" }, `Tocat el ${t.tocat}`), el("h2", {}, `${t.projecte}: potser només és aquí`),
       el("p", {}, PER[t.tipus](t)),
-      desti && !t.gran ? el("p", { class: "note" }, `Si dius que sí, en copiaré ${t.fitxers === 1 ? "1 fitxer" : t.fitxers + " fitxers"} (${mida(t.bytes)}) a ${t.a}. ${fora}`) : null,
+      pot ? el("p", { class: "note" }, `Si dius que sí, en copiaré ${t.fitxers === 1 ? "1 fitxer" : t.fitxers + " fitxers"} (${mida(t.bytes)}) a ${t.a}. ${fora}`) : null,
       t.gran ? el("p", { class: "note" }, ERR.projecte_gran) : null,
+      t.n_no_llegit ? el("p", { class: "note" }, `No puc llegir ${noms(t.no_llegit, t.n_no_llegit)}. La còpia no seria sencera, i per això no la faré.`) : null,
       el("div", { class: "dos" },
-        desti && !t.gran ? el("button", { class: "b1", type: "button", click: () => copia(t) }, "Sí, fes-ne una còpia") : el("span", {}),
+        pot ? el("button", { class: "b1", type: "button", click: () => copia(t) }, "Sí, fes-ne una còpia") : el("span", {}),
         el("button", { class: "b2", type: "button", click: () => fes(async () => { await crida("/api/deixa", { id: t.id }); await carrega(); }) }, "No cal")));
   }
 
@@ -182,13 +186,14 @@
     const l = k.troballes || [];
     $("k-cap").textContent = !k.mira ? "Encara no en mira cap. Pot dir-te quins projectes només tens en aquesta màquina."
       : `${k.mira} · ${k.projectes === 1 ? "1 projecte mirat" : `${k.projectes} projectes mirats`}${k.tallada ? " · n’hi ha massa, no l’he pogut mirar sencera" : ""}`;
-    if (k.mira && !l.length && !k.tallada) cos.append(el("p", {}, "No hi veig res que calgui copiar."));
+    if (k.n_no_llegit) cos.append(el("p", { class: "note" }, `No he pogut llegir ${noms(k.no_llegit, k.n_no_llegit)}. No sé si hi ha res que calgui copiar.`));
+    if (k.mira && !l.length && !k.tallada && !k.n_no_llegit) cos.append(el("p", {}, "No hi veig res que calgui copiar."));
     if (!aturat) l.forEach((t) => cos.append(cosa(t, k.desti)));
     if (k.mira && l.length && !k.desti) cos.append(el("p", { class: "note" }, "Per poder-ho copiar, digues-me on: «Canvia les carpetes»."));
     const COM = { "comença": "començada", feta: "feta", aturada: "aturada", falla: "ha fallat" };
     $("k-fets").hidden = !k.accions.length;
     $("k-llista").replaceChildren(...k.accions.map((a) => el("div", { class: "fila" }, el("b", {}, `${a.projecte}: ${COM[a.com] || a.com}`),
-      el("p", { class: "note" }, `${new Date(a.hora).toLocaleString("ca")} · ${a.a}`))));
+      el("p", { class: "note" }, `${new Date(a.hora).toLocaleString("ca")} · ${a.a}${a.fitxer ? ` · s’ha aturat a ${a.fitxer}` : ""}`))));
   }
 
   async function carrega() {

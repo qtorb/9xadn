@@ -64,6 +64,7 @@ var (
 	errRegistre  = errors.New("registre_tocat") // accions.jsonl does not chain
 	errProjecte  = errors.New("es_projecte")    // the folder is one project, not the one that holds them
 	errCopiant   = errors.New("copiant")        // a copy is being made
+	errNoLlegit  = errors.New("no_llegit")      // something of the project cannot be read: no copy, rather than one with a hole
 )
 
 // Kinds of finding.
@@ -75,33 +76,43 @@ const (
 
 // Troballa is a project of the folder that may exist only on this machine.
 type Troballa struct {
-	ID       string    `json:"id"` // of this state of the project and this destination
-	Tipus    string    `json:"tipus"`
-	Projecte string    `json:"projecte"` // path within the folder
-	Branca   string    `json:"branca,omitempty"`
-	Tocat    string    `json:"tocat"` // AAAA-MM-DD of its newest file
-	Fitxers  int       `json:"fitxers"`
-	Bytes    int64     `json:"bytes"`
-	Fora     []string  `json:"fora"` // what a copy leaves out, at most 5 names
-	NFora    int       `json:"n_fora"`
-	Gran     bool      `json:"gran"` // over the limits: it cannot be copied
-	A        string    `json:"a,omitempty"`
-	Vista    time.Time `json:"vista"`
+	ID       string   `json:"id"` // of this state of the project and this destination
+	Tipus    string   `json:"tipus"`
+	Projecte string   `json:"projecte"` // path within the folder
+	Branca   string   `json:"branca,omitempty"`
+	Tocat    string   `json:"tocat"` // AAAA-MM-DD of its newest file
+	Fitxers  int      `json:"fitxers"`
+	Bytes    int64    `json:"bytes"`
+	Fora     []string `json:"fora"` // what a copy leaves out, at most 5 names
+	NFora    int      `json:"n_fora"`
+	Gran     bool     `json:"gran"` // over the limits: it cannot be copied
+	// NoLlegit is what could not be read, at most 5 names: with any, the
+	// project cannot be copied, since the copy would not be whole.
+	NoLlegit  []string  `json:"no_llegit,omitempty"`
+	NNoLlegit int       `json:"n_no_llegit,omitempty"`
+	A         string    `json:"a,omitempty"`
+	Vista     time.Time `json:"vista"`
 }
 
 type resposta struct {
-	Que string    `json:"que"` // no | copia
+	// Que is no or copiada. A "copia" was written by the second version of
+	// the program, which could leave out a folder it could not read and say
+	// nothing: it is no answer, and the project is proposed again.
+	Que string    `json:"que"`
 	Dia time.Time `json:"dia"`
 }
 
 // Carpeta is carpeta.json.
 type Carpeta struct {
-	Mira      string              `json:"mira"`
-	Desti     string              `json:"desti,omitempty"`
-	Mirada    time.Time           `json:"mirada"`
-	Projectes int                 `json:"projectes"` // looked at
-	Tallada   bool                `json:"tallada"`   // the limits were reached
-	Troballes []Troballa          `json:"troballes"`
+	Mira      string     `json:"mira"`
+	Desti     string     `json:"desti,omitempty"`
+	Mirada    time.Time  `json:"mirada"`
+	Projectes int        `json:"projectes"` // looked at
+	Tallada   bool       `json:"tallada"`   // the limits were reached
+	Troballes []Troballa `json:"troballes"`
+	// NoLlegit is what could not be read of the whole folder, at most 5 names.
+	NoLlegit  []string            `json:"no_llegit,omitempty"`
+	NNoLlegit int                 `json:"n_no_llegit,omitempty"`
 	Respostes map[string]resposta `json:"respostes"` // by project
 }
 
@@ -227,23 +238,41 @@ type mapa struct {
 	fora        []string
 	hash        string
 	gran        bool
+	mal         []string // could not be read
 }
 
 type mirador struct {
 	ctx  context.Context
-	root *os.Root
+	fsys fs.FS
 	left int
 	cut  bool
+	mal  []string // what could not be read, in order, maybe twice
 }
 
-// dir lists a folder. With no entries left, or no time, it lists nothing.
+func (c *casa) mirador(ctx context.Context, root *os.Root) *mirador {
+	m := &mirador{ctx: ctx, fsys: root.FS(), left: maxEntrades}
+	if c.fsys != nil {
+		m.fsys = c.fsys(m.fsys)
+	}
+	return m
+}
+
+func conjunt(l []string) []string {
+	l = slices.Clone(l)
+	slices.Sort(l)
+	return slices.Compact(l)
+}
+
+// dir lists a folder. With no entries left, or no time, it lists nothing. One
+// that cannot be read, whole, is noted in mal: it is not an empty one.
 func (m *mirador) dir(p string) []fs.DirEntry {
 	if m.left <= 0 || m.ctx.Err() != nil {
 		m.cut = true
 		return nil
 	}
-	l, err := fs.ReadDir(m.root.FS(), p)
+	l, err := fs.ReadDir(m.fsys, p)
 	if err != nil {
+		m.mal = append(m.mal, p)
 		return nil
 	}
 	m.left -= len(l) + 1
@@ -255,6 +284,7 @@ func (m *mirador) dir(p string) []fs.DirEntry {
 func (m *mirador) mapa(project string) mapa {
 	x := mapa{sizes: map[string]int64{}}
 	h := sha256.New()
+	before := len(m.mal)
 	var walk func(rel string)
 	walk = func(rel string) {
 		for _, e := range m.dir(path.Join(project, rel)) {
@@ -287,13 +317,23 @@ func (m *mirador) mapa(project string) mapa {
 	for _, p := range x.fora {
 		fmt.Fprintf(h, "fora %q\n", p)
 	}
+	for _, p := range conjunt(m.mal[before:]) {
+		if p != project {
+			p = strings.TrimPrefix(p, project+"/")
+		}
+		x.mal = append(x.mal, p)
+		fmt.Fprintf(h, "mal %q\n", p)
+	}
 	x.hash = hex.EncodeToString(h.Sum(nil))
 	return x
 }
 
 func (m *mirador) text(p string) string {
-	f, err := m.root.Open(filepath.FromSlash(p))
+	f, err := m.fsys.Open(p)
 	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) && fs.ValidPath(p) {
+			m.mal = append(m.mal, p)
+		}
 		return ""
 	}
 	defer f.Close()
@@ -302,6 +342,7 @@ func (m *mirador) text(p string) string {
 	}
 	raw, err := io.ReadAll(io.LimitReader(f, maxGit))
 	if err != nil {
+		m.mal = append(m.mal, p)
 		return ""
 	}
 	return string(raw)
@@ -405,7 +446,7 @@ func (c *casa) mira(ctx context.Context) error {
 	defer root.Close()
 	ctx, cancel := context.WithTimeout(ctx, tempsMirada)
 	defer cancel()
-	m := &mirador{ctx: ctx, root: root, left: maxEntrades}
+	m := c.mirador(ctx, root)
 	type found struct {
 		project, kind, branch string
 	}
@@ -414,6 +455,7 @@ func (c *casa) mira(ctx context.Context) error {
 	// look returns whether there is a project at or under p.
 	var look func(p string, depth int) bool
 	look = func(p string, depth int) bool {
+		before := len(m.mal)
 		l := m.dir(p)
 		for _, e := range l {
 			if e.Name() == ".git" && p != "." {
@@ -434,8 +476,9 @@ func (c *casa) mira(ctx context.Context) error {
 				}
 			}
 		}
-		// A folder of the first level with no git at all inside.
-		if depth == 1 && !any && len(l) > 0 {
+		// A folder of the first level with no git at all inside. If a part of
+		// it could not be read, that is not known.
+		if depth == 1 && !any && len(l) > 0 && len(m.mal) == before {
 			n++
 			all = append(all, found{p, senseGit, ""})
 			return true
@@ -443,18 +486,21 @@ func (c *casa) mira(ctx context.Context) error {
 		return any
 	}
 	look(".", 0)
+	if slices.Contains(m.mal, ".") {
+		return errRuta
+	}
 	now := c.ara()
 	var out []Troballa
 	for _, f := range all {
 		r, answered := k.Respostes[f.project]
-		if answered && (r.Que == "no" && now.Sub(r.Dia) < silenciNo || r.Que == "copia" && now.Sub(r.Dia) < silenciCopia) {
+		if answered && (r.Que == "no" && now.Sub(r.Dia) < silenciNo || r.Que == "copiada" && now.Sub(r.Dia) < silenciCopia) {
 			continue
 		}
 		x := m.mapa(f.project)
 		if m.cut {
 			break // seen in part: it is not shown as if it were whole
 		}
-		if len(x.files) == 0 || (answered && r.Que == "copia" && !x.newest.After(r.Dia)) {
+		if len(x.files) == 0 || (answered && r.Que == "copiada" && !x.newest.After(r.Dia)) {
 			continue
 		}
 		out = append(out, k.troballa(f.project, f.kind, f.branch, x, now))
@@ -464,13 +510,16 @@ func (c *casa) mira(ctx context.Context) error {
 		return cmp.Or(cmp.Compare(order[a.Tipus], order[b.Tipus]), cmp.Compare(b.Tocat, a.Tocat), cmp.Compare(a.Projecte, b.Projecte))
 	})
 	k.Mirada, k.Projectes, k.Tallada, k.Troballes = now, n, m.cut, out[:min(len(out), maxTroballes)]
+	mal := conjunt(m.mal)
+	k.NoLlegit, k.NNoLlegit = mal[:min(len(mal), 5)], len(mal)
 	return c.desaCarpeta(k)
 }
 
 func (k Carpeta) troballa(project, kind, branch string, x mapa, now time.Time) Troballa {
 	sum := sha256.Sum256([]byte(strings.Join([]string{project, kind, branch, x.hash, k.Mira, k.Desti}, "\x00")))
 	t := Troballa{ID: hex.EncodeToString(sum[:16]), Tipus: kind, Projecte: project, Branca: branch, Tocat: x.newest.UTC().Format(time.DateOnly),
-		Fitxers: len(x.files), Bytes: x.bytes, NFora: len(x.fora), Fora: append([]string{}, x.fora[:min(len(x.fora), 5)]...), Gran: x.gran, Vista: now}
+		Fitxers: len(x.files), Bytes: x.bytes, NFora: len(x.fora), Fora: append([]string{}, x.fora[:min(len(x.fora), 5)]...), Gran: x.gran,
+		NoLlegit: x.mal[:min(len(x.mal), 5)], NNoLlegit: len(x.mal), Vista: now}
 	if k.Desti != "" {
 		t.A = filepath.Join(k.Desti, dirCopies)
 	}
@@ -554,19 +603,24 @@ func (c *casa) copia(ctx context.Context, id string) (err error) {
 		return errSenseDest
 	case t.Gran:
 		return errGran
+	case t.NNoLlegit > 0:
+		return errNoLlegit
 	}
 	if err := c.desaCarpeta(k); err != nil {
 		return err
 	}
 	src, err := os.OpenRoot(filepath.Join(k.Mira, filepath.FromSlash(t.Projecte)))
 	if err != nil {
-		return errCanviat
+		return noObert(err)
 	}
 	defer src.Close()
-	m := &mirador{ctx: ctx, root: src, left: maxEntrades}
+	m := c.mirador(ctx, src)
 	x := m.mapa(".")
 	if ctx.Err() != nil {
 		return errAturada
+	}
+	if len(x.mal) > 0 {
+		return errNoLlegit
 	}
 	if m.cut || k.troballa(t.Projecte, t.Tipus, t.Branca, x, now).ID != t.ID {
 		return errCanviat
@@ -581,9 +635,13 @@ func (c *casa) copia(ctx context.Context, id string) (err error) {
 		if errors.Is(err, errAturada) {
 			how = "aturada"
 		}
+		var f *errFitxerA
+		if errors.As(err, &f) {
+			a.Fitxer = f.p
+		}
 		return errors.Join(err, c.apunta(a, how))
 	}
-	k.Respostes[t.Projecte] = resposta{"copia", now}
+	k.Respostes[t.Projecte] = resposta{"copiada", now}
 	return errors.Join(c.apunta(a, "feta"), c.desaCarpeta(k))
 }
 
@@ -626,7 +684,7 @@ func fesCopia(ctx context.Context, src *os.Root, dest, name string, x mapa) (err
 			if ctx.Err() != nil {
 				return errAturada
 			}
-			return err
+			return &errFitxerA{p, err}
 		}
 	}
 	if err := d.Rename(part, filepath.Join(dirCopies, name)); err != nil {
@@ -635,22 +693,44 @@ func fesCopia(ctx context.Context, src *os.Root, dest, name string, x mapa) (err
 	return nil
 }
 
+// errFitxerA is the file a copy failed at.
+type errFitxerA struct {
+	p   string
+	err error
+}
+
+func (e *errFitxerA) Error() string { return e.err.Error() }
+func (e *errFitxerA) Unwrap() error { return e.err }
+
+// noObert is why something of the project could not be opened: it went away
+// since it was shown, or it is there and cannot be read (no permission, or
+// another program holds it).
+func noObert(err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return errCanviat
+	}
+	return errNoLlegit
+}
+
 type lector struct {
 	ctx context.Context
 	r   io.Reader
+	mal bool // the read failed, not the write
 }
 
-func (l lector) Read(p []byte) (int, error) {
+func (l *lector) Read(p []byte) (int, error) {
 	if err := l.ctx.Err(); err != nil {
 		return 0, err
 	}
-	return l.r.Read(p)
+	n, err := l.r.Read(p)
+	l.mal = l.mal || err != nil && err != io.EOF
+	return n, err
 }
 
 func unFitxer(ctx context.Context, src, d *os.Root, from, to string, size int64) error {
 	in, err := src.Open(from)
 	if err != nil {
-		return errCanviat
+		return noObert(err)
 	}
 	defer in.Close()
 	fi, err := in.Stat()
@@ -663,8 +743,12 @@ func unFitxer(ctx context.Context, src, d *os.Root, from, to string, size int64)
 	}
 	defer out.Close()
 	h, back := sha256.New(), sha256.New()
-	n, err := io.Copy(io.MultiWriter(out, h), lector{ctx, io.LimitReader(in, size+1)})
+	l := &lector{ctx: ctx, r: io.LimitReader(in, size+1)}
+	n, err := io.Copy(io.MultiWriter(out, h), l)
 	if err != nil {
+		if l.mal {
+			return errNoLlegit
+		}
 		return errCopia
 	}
 	if n != size {
@@ -676,7 +760,7 @@ func unFitxer(ctx context.Context, src, d *os.Root, from, to string, size int64)
 	if _, err := out.Seek(0, io.SeekStart); err != nil {
 		return errCopia
 	}
-	if _, err := io.Copy(back, lector{ctx, out}); err != nil || !bytes.Equal(h.Sum(nil), back.Sum(nil)) {
+	if _, err := io.Copy(back, &lector{ctx: ctx, r: out}); err != nil || !bytes.Equal(h.Sum(nil), back.Sum(nil)) {
 		return errCopia
 	}
 	return nil
@@ -692,7 +776,8 @@ type accio struct {
 	A        string    `json:"a"`
 	Fitxers  int       `json:"fitxers"`
 	Bytes    int64     `json:"bytes"`
-	Com      string    `json:"com"` // comença, feta, aturada or falla
+	Com      string    `json:"com"`              // comença, feta, aturada or falla
+	Fitxer   string    `json:"fitxer,omitempty"` // the one it failed at
 	Anterior string    `json:"anterior"`
 }
 

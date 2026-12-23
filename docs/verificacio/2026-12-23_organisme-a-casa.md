@@ -19,6 +19,9 @@
 | passed | Còpia: un sol ús, sense claus ni enllaços simbòlics, original intacte, apuntada | `TestCopia` |
 | passed | Projecte canviat, sí caducat, organisme aturat, còpia tallada i registre tocat: cap còpia ni cap tros | `TestCopiaRefusa` |
 | passed | Al navegador: triar carpetes, copiar un projecte i aturar una còpia d'1,5 GB a mitges | Guió manual amb Chromium a Linux |
+| passed | Una subcarpeta o un fitxer que no es pot llegir: es diu, i el projecte no es copia. Abans quedava com a buida i la còpia constava com a feta. Amb els permisos de Linux, com a usuari sense privilegis | `TestCarpetaIllegible`, `TestSensePermis` |
+| passed | Un projecte copiat amb la segona versió es torna a proposar | `TestCopiaAntiga` |
+| not_run | Un fitxer obert per un altre programa a Windows | `TestFitxerBlocat`, a la feina `windows` del CI |
 | not_run | Una carpeta de OneDrive o Google Drive de veritat | Cal un ordinador que en tingui |
 | not_run | La mateixa prova anònima contra un repo públic | El contenidor només arriba als repos del projecte, i el seu proxy hi posa credencials |
 | passed | Proves del pas 1 a Windows | Feina `windows` del CI, al commit `8a21757` |

@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -215,7 +216,7 @@ func TestCopiaRefusa(t *testing.T) {
 	be(t, err)
 	defer root.Close()
 	cx, cancel := context.WithCancel(ctx)
-	x := (&mirador{ctx: cx, root: root, left: 100}).mapa(".")
+	x := (&mirador{ctx: cx, fsys: root.FS(), left: 100}).mapa(".")
 	cancel()
 	if err := fesCopia(cx, root, desti, "tallada", x); !errors.Is(err, errAturada) {
 		t.Fatal(err)
@@ -245,5 +246,138 @@ func TestAturaTallaLaCopia(t *testing.T) {
 	be(t, m.atura())
 	if !stopped {
 		t.Fatal("the pause does not stop the copy")
+	}
+}
+
+// tancat is a folder where some paths are there and cannot be read.
+type tancat struct {
+	fs.FS
+	no map[string]bool
+}
+
+func (f tancat) Open(p string) (fs.File, error) {
+	if f.no[p] {
+		return nil, &fs.PathError{Op: "open", Path: p, Err: fs.ErrPermission}
+	}
+	return f.FS.Open(p)
+}
+
+func (f tancat) ReadDir(p string) ([]fs.DirEntry, error) {
+	if f.no[p] {
+		return nil, &fs.PathError{Op: "open", Path: p, Err: fs.ErrPermission}
+	}
+	return fs.ReadDir(f.FS, p)
+}
+
+func (m *maquina) tanca(l ...string) {
+	no := map[string]bool{}
+	for _, p := range l {
+		no[p] = true
+	}
+	m.fsys = func(f fs.FS) fs.FS { return tancat{f, no} }
+}
+
+func senseCopies(t *testing.T, desti string) {
+	t.Helper()
+	if l, _ := os.ReadDir(filepath.Join(desti, dirCopies)); len(l) != 0 {
+		t.Fatalf("a copy was left: %v", l)
+	}
+}
+
+// A folder that cannot be read is not an empty one: it is said, and the
+// project is not copied as if it were whole.
+func TestCarpetaIllegible(t *testing.T) {
+	m, mira, desti := mon(t)
+	escriuA(t, mira, repo("sol", map[string]string{"src/a.go": "package a"}))
+	escriuA(t, mira, map[string]string{"solta/a.txt": "x", "solta/dins/b.txt": "x"})
+	be(t, m.tria(mira, desti))
+	m.tanca("sol/src", "solta/dins")
+	got := veu(t, m)
+	x := got["sol"]
+	if x.NNoLlegit != 1 || len(x.NoLlegit) != 1 || x.NoLlegit[0] != "src" {
+		t.Fatalf("%+v", x)
+	}
+	if _, ok := got["solta"]; ok {
+		t.Fatal("no git is said of a folder that was not read whole")
+	}
+	k, err := m.carpeta()
+	if err != nil || strings.Join(k.NoLlegit, " ") != "sol/src solta/dins" || k.NNoLlegit != 2 {
+		t.Fatalf("%v %d %v", k.NoLlegit, k.NNoLlegit, err)
+	}
+	if err := m.copia(ctx, x.ID); !errors.Is(err, errNoLlegit) {
+		t.Fatal(err)
+	}
+	senseCopies(t, desti)
+	// Closed only after it was shown.
+	m.fsys = nil
+	x = veu(t, m)["sol"]
+	if k, _ := m.carpeta(); x.NNoLlegit != 0 || k.NNoLlegit != 0 {
+		t.Fatalf("%+v %+v", x, k.NoLlegit)
+	}
+	m.tanca("src")
+	if err := m.copia(ctx, x.ID); !errors.Is(err, errNoLlegit) {
+		t.Fatal(err)
+	}
+	senseCopies(t, desti)
+	// The state of git that cannot be read is said too; the chosen folder is refused.
+	m.tanca("sol/.git/HEAD")
+	if _, ok := veu(t, m)["sol"]; ok {
+		t.Fatal("a finding with no proof")
+	}
+	if k, _ := m.carpeta(); strings.Join(k.NoLlegit, " ") != "sol/.git/HEAD" {
+		t.Fatalf("%v", k.NoLlegit)
+	}
+	m.tanca(".")
+	if err := m.casa.mira(ctx); !errors.Is(err, errRuta) {
+		t.Fatal(err)
+	}
+}
+
+// The same with the permissions of the system, for the folder and for a file.
+func TestSensePermis(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("permissions do not close anything here; see TestFitxerBlocat for Windows")
+	}
+	m, mira, desti := mon(t)
+	escriuA(t, mira, repo("sol", map[string]string{"src/a.go": "package a"}))
+	be(t, m.tria(mira, desti))
+	src := filepath.Join(mira, "sol", "src")
+	be(t, os.Chmod(src, 0))
+	x := veu(t, m)["sol"]
+	err := m.copia(ctx, x.ID)
+	be(t, os.Chmod(src, 0o700))
+	if x.NNoLlegit != 1 || !errors.Is(err, errNoLlegit) {
+		t.Fatalf("%+v %v", x, err)
+	}
+	x = veu(t, m)["sol"]
+	be(t, os.Chmod(filepath.Join(src, "a.go"), 0))
+	noLlegit(t, m, x, desti)
+}
+
+// noLlegit: the copy fails at src/a.go, says so and leaves nothing.
+func noLlegit(t *testing.T, m maquina, x Troballa, desti string) {
+	t.Helper()
+	if err := m.copia(ctx, x.ID); !errors.Is(err, errNoLlegit) || codi(err) != "no_llegit" {
+		t.Fatal(err)
+	}
+	senseCopies(t, desti)
+	if k, err := m.carpeta(); err != nil || k.Accions[0].Com != "falla" || k.Accions[0].Fitxer != "src/a.go" {
+		t.Fatalf("%+v %v", k.Accions, err)
+	}
+}
+
+// A copy of the second version may have a hole: its project is shown again.
+func TestCopiaAntiga(t *testing.T) {
+	m, mira, desti := mon(t)
+	escriuA(t, mira, repo("sol", nil))
+	be(t, m.tria(mira, desti))
+	for que, want := range map[string]bool{"copia": true, "copiada": false, "no": false} {
+		k, err := m.llegeixCarpeta()
+		be(t, err)
+		k.Respostes = map[string]resposta{"sol": {que, m.ara()}}
+		be(t, m.desaCarpeta(k))
+		if _, ok := veu(t, m)["sol"]; ok != want {
+			t.Errorf("%s: shown %v, want %v", que, ok, want)
+		}
 	}
 }
