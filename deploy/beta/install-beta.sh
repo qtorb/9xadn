@@ -298,6 +298,8 @@ systemctl stop xen-api.service xen-id.service
 rm -f /var/lib/xen-id/copia-beta.db
 runuser -u xenid -- /usr/local/bin/xen-id copia --db /var/lib/xen-id/comptes.db --out /var/lib/xen-id/copia-beta.db >/dev/null
 mv /var/lib/xen-id/copia-beta.db "$copia/comptes.db"
+# Amb aquesta llista, desfer-ho sap si algun compte ha canviat mentrestant.
+echo "$ocupades" | sort >"$copia/ocupades"
 for b in xen-id xen-api; do install -m 0755 -o root -g root "$bindir/$b" "/usr/local/bin/$b"; done
 runuser -u xenid -- /usr/local/bin/xen-id verifica --db /var/lib/xen-id/comptes.db
 runuser -u xenid -- /usr/local/bin/xen-id placa --db /var/lib/xen-id/comptes.db --compte "$compte" --placa x1

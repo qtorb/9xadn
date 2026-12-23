@@ -38,6 +38,20 @@ sumes /root/dolent
 sh /root/dolent/deploy/install-beta.sh /root/dolent 2>&1 | tail -n 5; estat
 p entra 1
 p avui 1
+echo "== una actualització que falla mentre algú obre les altes: xen-id no es toca"
+(while [ ! -f /etc/xen-run/altes ]; do
+	[ "$(sha256sum </root/dolent/xen-id)" = "$(sha256sum </usr/local/bin/xen-id)" ] && [ -f /var/lib/xen-beta/marca ] || { sleep 1; continue; }
+	xen-id altes obre --fitxer /etc/xen-run/altes >/dev/null
+done) &
+obridor=$!
+touch /var/lib/xen-beta/marca
+echo >>/root/dolent/xen-id   # un xen-id que es distingeix del d'abans, i funciona
+sumes /root/dolent
+sh /root/dolent/deploy/install-beta.sh /root/dolent 2>&1 | tail -n 5
+kill $obridor 2>/dev/null; rm -f /var/lib/xen-beta/marca
+[ "$(sha256sum </root/dolent/xen-id)" = "$(sha256sum </usr/local/bin/xen-id)" ] && echo "  xen-id és el nou: no s'ha tornat enrere" || echo "  MAL: xen-id ha tornat enrere"
+estat
+sh "$bindir/deploy/install-beta.sh" "$bindir" 2>&1 | tail -n 1
 echo "== una plaça amb dades i sense compte"
 runuser -u xen-b45 -- touch $v/b45/orfe
 sh "$bindir/deploy/install-beta.sh" "$bindir" 2>&1 | tail -n 4

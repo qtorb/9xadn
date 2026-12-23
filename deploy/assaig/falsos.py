@@ -38,6 +38,8 @@ class GitHub(BaseHTTPRequestHandler):
         codi, cos = 404, {"message": "Not Found"}
         if path == "/rate_limit":
             codi, cos = 200, {"resources": {}}
+        elif seg[0] == "politica-de-prova":
+            codi, cos = 200, {"politica": seg[-1]}
         elif path == "/user/repos":
             codi, cos = 200, ([{"full_name": "albert/privat", "private": True}] if priv else [])
         elif path == "/repos/albert/privat" and priv:

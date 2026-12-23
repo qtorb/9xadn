@@ -18,6 +18,8 @@ avisa() { echo "xen-beta-desfes: $*" >&2; mal=1; }
 
 [ "$(id -u)" -eq 0 ] || { echo "xen-beta-desfes: cal sudo" >&2; exit 1; }
 places=$(seq -f 'b%02g' 1 50)
+obertes=
+if [ -e /etc/xen-run/altes ]; then obertes=1; fi
 rm -f /etc/xen-run/altes
 llista=$(for p in $places; do echo "xen@$p.timer xen@$p.service xen-motor@$p.service"; done)
 
@@ -25,8 +27,23 @@ algu() { # hi ha algú més que Albert, o no se sap?
 	l=$(runuser -u xenid -- /usr/local/bin/xen-id places --db /var/lib/xen-id/comptes.db) || return 0
 	[ "$(echo "$l" | wc -l)" -gt 1 ] || echo "$l" | grep -q '^b'
 }
-# Amb CÒPIA, install-beta.sh ja ha comprovat que el xen-id d'abans val.
-if [ $# -eq 0 ] && algu; then
+# Amb CÒPIA (una actualització que ha fallat), install-beta.sh ja ha comprovat que
+# el xen-id d'abans coneix la taula de places. Només s'hi torna si, a més, les
+# altes han estat tancades tota l'estona i els comptes són els mateixos.
+canviat() {
+	[ -z "$obertes" ] || return 0
+	[ -f "$copia/ocupades" ] || return 1
+	l=$(runuser -u xenid -- /usr/local/bin/xen-id places --db /var/lib/xen-id/comptes.db 2>/dev/null) || return 1
+	[ "$(echo "$l" | sort)" != "$(cat "$copia/ocupades")" ]
+}
+quiet=
+if [ $# -eq 0 ]; then
+	if algu; then quiet=1; fi
+elif canviat; then
+	quiet=1
+	avisa "les altes s'han obert durant l'actualització: no es torna a cap versió anterior de xen-id"
+fi
+if [ -n "$quiet" ]; then
 	systemctl stop $llista 2>/dev/null
 	systemctl disable --quiet $(for p in $places; do echo "xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
 	systemctl reset-failed $llista 2>/dev/null

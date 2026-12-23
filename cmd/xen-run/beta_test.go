@@ -203,8 +203,8 @@ func TestBetaCaddy(t *testing.T) {
 	}
 }
 
-// The sign-ups do not open while a language has no address of the privacy
-// policy, whatever else is right.
+// The sign-ups do not open while the privacy policy of a language has no
+// address, does not answer or has something left to resolve, whatever else is right.
 func TestBetaObre(t *testing.T) {
 	sh, err := exec.LookPath("sh")
 	if err != nil || runtime.GOOS == "windows" {
@@ -224,17 +224,25 @@ func TestBetaObre(t *testing.T) {
 		t.Fatal("beta.js no longer has the line that xen-beta-obre reads")
 	}
 	const be = "https://9xadn.com/p"
+	bin := t.TempDir()
+	// This curl answers without a network: /p well, /marca with a mark that
+	// is not resolved, and any other address, 404.
+	curl := "#!/bin/sh\nfor u; do :; done\ncase \"$u\" in */p) printf 'Politica\\n200' ;; */marca) printf 'fins al PENDENT\\n200' ;; *) printf 'no\\n404' ;; esac\n"
+	if err := os.WriteFile(filepath.Join(bin, "curl"), []byte(curl), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	for _, x := range []struct {
 		ca, es, en string
 		obre       bool
-	}{{be, be, be, true}, {"", "", "", false}, {be, "", be, false}, {be, be, "#", false}, {"http://9xadn.com/p", be, be, false}} {
+	}{{be, be, be, true}, {"", "", "", false}, {be, "", be, false}, {be, be, "#", false}, {"http://9xadn.com/p", be, be, false},
+		{be, be, "https://9xadn.com/no", false}, {be, "https://9xadn.com/marca", be, false}} {
 		dir := t.TempDir()
 		nova := "  politica: { ca: '" + x.ca + "', es: '" + x.es + "', en: '" + x.en + "' },"
 		if err := os.WriteFile(filepath.Join(dir, "beta.js"), []byte(strings.Replace(string(b), linia, nova, 1)), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		cmd := exec.Command(sh, filepath.Join("..", "..", "deploy", "beta", "xen-beta-obre"), "--nomes-politica")
-		cmd.Env = append(os.Environ(), "XEN_BETA_APP="+dir)
+		cmd.Env = append(os.Environ(), "XEN_BETA_APP="+dir, "PATH="+bin+":"+os.Getenv("PATH"))
 		if out, err := cmd.CombinedOutput(); (err == nil) != x.obre {
 			t.Errorf("%+v: %v\n%s", x, err, out)
 		}

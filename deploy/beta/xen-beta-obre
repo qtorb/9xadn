@@ -9,11 +9,24 @@ mal=0
 no() { echo "xen-beta-obre: $*" >&2; mal=1; }
 
 # La política de privacitat, en els tres idiomes: sense, ningú no la pot llegir
-# abans de donar el seu correu. És a la constant FORA de beta.js.
+# abans de donar el seu correu. L'adreça és a la constant FORA de beta.js; la
+# pàgina ha de respondre 200 i no pot tenir marques per resoldre.
+marques='\[B[0-9]\]|PENDENT|PENDIENTE|PENDING'
 linia=$(grep -E "^[[:space:]]*politica: \{ ca: '" "$app/beta.js" 2>/dev/null)
 for l in ca es en; do
-	echo "$linia" | grep -qE "[{ ]$l: 'https://[^' ]+'" || no "beta.js no té l'adreça de la política de privacitat ($l)"
+	url=$(echo "$linia" | sed -nE "s/.*[{ ]$l: '(https:\/\/[^' ]+)'.*/\1/p")
+	if [ -z "$url" ]; then
+		no "beta.js no té l'adreça de la política de privacitat ($l)"
+		continue
+	fi
+	pagina=$(curl -sS --max-time 20 -w '\n%{http_code}' -- "$url") || pagina=
+	if [ "$(echo "$pagina" | tail -n 1)" != 200 ]; then
+		no "la política de privacitat ($l) no respon 200: $url"
+	elif echo "$pagina" | grep -qE "$marques"; then
+		no "la política de privacitat ($l) té marques per resoldre: $url"
+	fi
 done
+if grep -v '^[[:space:]]*//' "$app/beta.js" 2>/dev/null | grep -qE "$marques"; then no "beta.js té marques per resoldre"; fi
 if [ "${1:-}" != --nomes-politica ]; then
 	[ "$(id -u)" -eq 0 ] || no "cal sudo"
 	for u in xen-id xen-api xen-correu xen-motor xen-sortida caddy; do

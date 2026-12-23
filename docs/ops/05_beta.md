@@ -72,7 +72,7 @@ sudo sh ~/beta-paquet/deploy/install-beta.sh ~/beta-paquet
 sudo /usr/local/sbin/xen-beta-obre
 ```
 
-No obre si a `beta.js` hi falta l'adreça de la política de privacitat en algun idioma, si algun servei o motor no funciona o si hi ha cap unitat fallida. No facis servir `xen-id altes obre` directament.
+No obre si la política de privacitat no respon 200 en algun dels tres idiomes o hi queda alguna marca per resoldre, si algun servei o motor no funciona o si hi ha cap unitat fallida. No facis servir `xen-id altes obre` directament.
 
 ```bash
 sudo xen-id altes tanca --fitxer /etc/xen-run/altes
@@ -96,6 +96,8 @@ Tanca les altes sempre. Què més fa depèn de si hi ha algú més que Albert (S
 - **Hi ha algú més, o no es pot saber:** atura les 50 places i els seus cicles, i **deixa `xen-id`, `xen-api` i l'app**. Un `xen-id` d'abans de la beta no coneix les places i les esborraria dels comptes: la plaça d'una persona, amb el seu organisme, aniria a una altra. La gent hi entra, però no veu l'organisme.
 
 **No esborra cap organisme ni cap compte.** Per tornar a engegar les places, repeteix el §3.
+
+**Si és una actualització la que falla,** l'instal·lador torna sol a la versió anterior de la beta, i només si aquell `xen-id` coneix la taula de places i les altes han estat tancades tota l'estona. Si no, s'atura i avisa.
 
 **No posis mai a mà un `xen-id` d'abans de la beta** si hi ha comptes de provadors. Per veure quina plaça té cada compte, sense cap adreça:
 

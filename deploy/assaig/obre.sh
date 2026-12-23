@@ -3,5 +3,5 @@
 # obre les altes amb xen-beta-obre. Com a root, a la màquina virtual.
 set -eu
 [ "$(hostname)" = assaig ] || exit 1
-sed -i -E "s#^([[:space:]]*politica: \{ ca: )'[^']*', es: '[^']*', en: '[^']*'#\1'https://assaig.test/ca', es: 'https://assaig.test/es', en: 'https://assaig.test/en'#" /srv/xen-web/app/beta.js
+sed -i -E "s#^([[:space:]]*politica: \{ ca: )'[^']*', es: '[^']*', en: '[^']*'#\1'https://api.github.com/politica-de-prova/ca', es: 'https://api.github.com/politica-de-prova/es', en: 'https://api.github.com/politica-de-prova/en'#" /srv/xen-web/app/beta.js
 xen-beta-obre | sed 's/^/  /'
