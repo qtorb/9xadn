@@ -1,6 +1,6 @@
 # Textos de l'alta de la beta
 
-23/12/2026 · Versió 0.1 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
+23/12/2026 · Versió 0.2 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
 
 Glossari: la beta · la beta · the beta. Plaça · plaza · place. Repositori públic · repositorio público · public repository. La resta, al [lliurament 13](../13_pantalles_pilot/textos_es_en.md).
 
@@ -27,6 +27,7 @@ Glossari: la beta · la beta · the beta. Plaça · plaza · place. Repositori p
 | B4, B5 | Codi de l'app d'autenticació · Comprova el codi | Código de la app de autenticación · Comprobar el código | Code from your authenticator app · Check the code |
 | B4 | No tens cap app d'aquestes? A l'iPhone, Contrasenyes ja en fa. A l'Android, pots instal·lar Google Authenticator. | ¿No tienes ninguna? En el iPhone, Contraseñas ya los crea. En Android, puedes instalar Google Authenticator. | Don't have one? On iPhone, the Passwords app can do it. On Android, you can install Google Authenticator. |
 | B5 | Escaneja el QR amb una app d'autenticació. | Escanea el QR con una app de autenticación. | Scan the QR code with an authenticator app. |
+| B4, B5 | Tens 30 minuts. Si tanques, hauràs de tornar a començar. | Tienes 30 minutos. Si cierras, tendrás que volver a empezar. | You have 30 minutes. If you close this, you'll need to start again. |
 | B6 | Desa els 10 codis | Guarda los 10 códigos | Save your 10 codes |
 | B6 | Si perds el mòbil, cada codi et deixa entrar una vegada. Només els ensenyem ara. | Si pierdes el móvil, cada código te deja entrar una vez. Solo los enseñamos ahora. | If you lose your phone, each code lets you in once. We only show them now. |
 | B6 | Baixa'ls i continua · Copia'ls i continua | Descargarlos y continuar · Copiarlos y continuar | Download and continue · Copy and continue |
@@ -35,8 +36,9 @@ Glossari: la beta · la beta · the beta. Plaça · plaza · place. Repositori p
 | B7 | Repositori · propietari/nom · També pots enganxar-ne l'enllaç. | Repositorio · propietario/nombre · También puedes pegar el enlace. | Repository · owner/name · You can also paste the link. |
 | B7 | Afegeix-lo · Treu · 2 de 3 | Añadirlo · Quitar · 2 de 3 | Add it · Remove · 2 of 3 |
 | B7 | Comença · Ho faré després | Empezar · Lo haré después | Start · I'll do it later |
-| B9 | Tot a punt · El teu organisme ja sap què ha de mirar. | Todo listo · Tu organismo ya sabe qué tiene que mirar. | All set · Your organism knows what to look at. |
-| B9 | Quan torno? · Demà. Fa una lectura cada dia. [PENDENT] | ¿Cuándo vuelvo? · Mañana. Hace una lectura cada día. [PENDENT] | When do I come back? · Tomorrow. It reads once a day. [PENDENT] |
+| B9 | Fent la primera lectura… Pots tancar. Continuarà sol. | Haciendo la primera lectura… Puedes cerrar. Seguirá solo. | Doing its first reading… You can close this. It will carry on by itself. |
+| B9 | Primera lectura feta | Primera lectura hecha | First reading done |
+| B9 | Quan torno? · Demà. Fa una lectura cada dia. | ¿Cuándo vuelvo? · Mañana. Hace una lectura cada día. | When do I come back? · Tomorrow. It reads once a day. |
 | B9 | M'avisareu? · No. Entra quan vulguis. Hi haurà dies sense res nou, i t'ho dirà. | ¿Me avisaréis? · No. Entra cuando quieras. Habrá días sin nada nuevo, y te lo dirá. | Will you notify me? · No. Come in whenever you like. Some days there'll be nothing new, and it will say so. |
 | B9 | I si falla alguna cosa? · És una beta. Escriu a hola@9xadn.com. | ¿Y si falla algo? · Es una beta. Escribe a hola@9xadn.com. | What if something breaks? · It's a beta. Write to hola@9xadn.com. |
 | B9 | Ves a Avui | Ir a Hoy | Go to Today |
@@ -48,24 +50,29 @@ B9 sense cap repositori: «El compte ja està creat. Quan triïs un repositori, 
 | Pantalla | Català | Castellà | Anglès |
 |---|---|---|---|
 | B10 | Les 50 places són ocupades | Las 50 plazas están ocupadas | All 50 places are taken |
-| B10 | De moment no obrim cap compte nou. | De momento no abrimos ninguna cuenta nueva. | We're not opening any new accounts for now. |
+| B10, B12 | Mentrestant, pots provar la beta al navegador, sense compte. | Mientras tanto, puedes probar la beta en el navegador, sin cuenta. | Meanwhile, you can try the beta in your browser, with no account. |
 | B10 | Deixa el correu a la llista d'espera i t'escriurem si n'obrim més. | Deja el correo en la lista de espera y te escribiremos si abrimos más. | Leave your email on the waiting list and we'll write if we open more. |
 | B10 | Ves a la llista d'espera | Ir a la lista de espera | Go to the waiting list |
+| B10, B12 | Prova-la al navegador | Probarla en el navegador | Try it in your browser |
 | B10 | S'han acabat mentre t'apuntaves. No hem creat cap compte i hem esborrat el teu correu. | Se han acabado mientras te apuntabas. No hemos creado ninguna cuenta y hemos borrado tu correo. | They ran out while you were signing up. We haven't created an account, and we've deleted your email address. |
-| B8 | No trobem aquest repositori. Revisa el nom. Si és privat, no el podem llegir. | No encontramos este repositorio. Revisa el nombre. Si es privado, no podemos leerlo. | We can't find this repository. Check the name. If it's private, we can't read it. |
+| B12 | Hem aturat les altes una estona | Hemos parado las altas un rato | We've paused sign-ups for a while |
+| B12 | Torna-ho a provar més tard. No hem desat cap dada teva. | Vuelve a probar más tarde. No hemos guardado ningún dato tuyo. | Try again later. We haven't kept any of your data. |
+| B8, en afegir-lo | Escriu-lo com propietari/nom. O enganxa l'enllaç de GitHub. | Escríbelo como propietario/nombre. O pega el enlace de GitHub. | Write it as owner/name. Or paste the GitHub link. |
+| B8, en començar | No trobem exemple/web. Revisa el nom. Si és privat, no el podem llegir. | No encontramos exemple/web. Revisa el nombre. Si es privado, no podemos leerlo. | We can't find exemple/web. Check the name. If it's private, we can't read it. |
 | B8 | Aquest ja el tens. | Este ya lo tienes. | You already have this one. |
-| B8 | Fa més de 30 dies que no s'hi mou res. El pots afegir, però segurament no hi trobarà gaire cosa. | Hace más de 30 días que no se mueve nada. Puedes añadirlo, pero seguramente no encontrará gran cosa. | Nothing has moved here for over 30 days. You can add it, but it probably won't find much. |
-| B8 | GitHub no respon. El teu compte ja està creat. Pots afegir-los més tard. | GitHub no responde. Tu cuenta ya está creada. Puedes añadirlos más tarde. | GitHub isn't responding. Your account is ready. You can add them later. |
+| B8, a Avui | Ja no trobem exemple/web. Potser ha canviat de nom o ja no és públic. | Ya no encontramos exemple/web. Quizá ha cambiado de nombre o ya no es público. | We can't find exemple/web any more. It may have been renamed or be no longer public. |
+| B8, en començar | GitHub no respon. El teu compte ja està creat. Torna-ho a provar més tard. | GitHub no responde. Tu cuenta ya está creada. Vuelve a probar más tarde. | GitHub isn't responding. Your account is ready. Try again later. |
 | B11 | Aquest correu no sembla complet. | Este correo no parece completo. | This email address doesn't look complete. |
 | B11 | En calen 12 caràcters o més. | Tiene que tener 12 caracteres o más. | It needs 12 characters or more. |
 | B11 | Aquesta contrasenya és massa coneguda. Prova'n una altra. | Esta contraseña es demasiado conocida. Prueba otra. | This password is too common. Try another one. |
 | B11 | La beta és només per a majors d'edat. | La beta es solo para mayores de edad. | The beta is for adults only. |
 | B11, correu | El codi no coincideix. Revisa'l o demana'n un altre. | El código no coincide. Revísalo o pide otro. | That code doesn't match. Check it or ask for another. |
-| B11, correu | El codi ha caducat. Te n'enviem un altre. | El código ha caducado. Te enviamos otro. | That code has expired. We're sending you another. |
+| B11, correu (caducat o 5 intents) | Aquest codi ja no val. Demana'n un altre. | Este código ya no vale. Pide otro. | That code no longer works. Ask for another. |
 | B11, app | El codi no coincideix. Espera el següent i torna-ho a provar. | El código no coincide. Espera al siguiente y vuelve a probar. | That code doesn't match. Wait for the next one and try again. |
-| B11 | No hi ha connexió. El que has fet fins ara està desat. (només després del pas 2) | No hay conexión. Lo que has hecho hasta ahora está guardado. | You're offline. What you've done so far is saved. |
+| B11 | No hi ha connexió. Torna-ho a provar quan en tinguis. | No hay conexión. Vuelve a probar cuando la tengas. | You're offline. Try again when you're connected. |
+| B11 | S'ha acabat el temps. No hem creat cap compte. Torna a començar. | Se ha acabado el tiempo. No hemos creado ninguna cuenta. Vuelve a empezar. | Time's up. We haven't created an account. Start again. |
 
-## Compte: què canvia respecte al lliurament 13
+## Compte i enllaços: què canvia respecte al lliurament 13
 
 La resta de textos (C1, D, E, O, R) són els del [lliurament 13](../13_pantalles_pilot/textos.md), tal com estan.
 
@@ -79,11 +86,14 @@ La resta de textos (C1, D, E, O, R) són els del [lliurament 13](../13_pantalles
 | E2, per obrir-lo | Encara no hi ha cap pàgina que l'obri. Guarda el fitxer i la frase. | Todavía no hay ninguna página que lo abra. Guarda el archivo y la frase. | There's no page that opens it yet. Keep the file and the passphrase. |
 | D1, d'aquí a 7 dies | Esborrem del servidor l'organisme, el registre, el compte i la llista de repositoris. Ja no es pot desfer. | Borramos del servidor el organismo, el registro, la cuenta y la lista de repositorios. Ya no se puede deshacer. | We delete your organism, its log, your account and the list of repositories from the server. This can't be undone. |
 | D3 | *Es treu la nota de retirar l'accés a les fonts: no n'hi ha cap* | | |
-| C2, si falta una peça | Demana-ho per correu · Això encara no es fa des de l'app: | Pídelo por correo · Esto todavía no se hace desde la app: | Ask us by email · You can't do this in the app yet: |
-| C2, llista (només el que falti) | Baixar el teu organisme · Esborrar l'organisme i el compte · Canviar de repositoris · Saber qui ha obert el teu registre | Descargar tu organismo · Borrar el organismo y la cuenta · Cambiar de repositorios · Saber quién ha abierto tu registro | Download your organism · Delete your organism and account · Change repositories · See who has opened your log |
-| C2 | Escriu a hola@9xadn.com des del correu del teu compte. · Escriu-nos | Escribe a hola@9xadn.com desde el correo de tu cuenta. · Escríbenos | Write to hola@9xadn.com from your account's email address. · Write to us |
+| C2 | Els repositoris que mira | Los repositorios que mira | The repositories it looks at |
+| C2 | Encara no es poden canviar des de l'app. Escriu a hola@9xadn.com des del correu del teu compte. | Todavía no se pueden cambiar desde la app. Escribe a hola@9xadn.com desde el correo de tu cuenta. | You can't change them in the app yet. Write to hola@9xadn.com from your account's email address. |
+| C2 | Escriu-nos | Escríbenos | Write to us |
+| R6 | Algú vol recuperar el teu compte | Alguien quiere recuperar tu cuenta | Someone wants to recover your account |
+| R6 | Si no has estat tu, atura-ho abans del 27 de gener. I canvia la contrasenya del teu correu. | Si no has sido tú, páralo antes del 27 de enero. Y cambia la contraseña de tu correo. | If it wasn't you, stop it before 27 January. And change your email password. |
+| R6 | Atura la recuperació | Parar la recuperación | Stop the recovery |
 
-La fila de C1 que porta a C2 diu: «Altres peticions · Per correu» / «Otras peticiones · Por correo» / «Other requests · By email».
+O5 i el correu «Lectura sense anotar» del lliurament 13 no es fan servir: la comprovació que els engega queda per després d'obrir.
 
 ## Correus nous
 

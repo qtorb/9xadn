@@ -1,10 +1,12 @@
 # 9xADN · Lliurament 15 · Alta i pantalles de la beta
 
-23/12/2026 · Versió 0.1 · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
+23/12/2026 · Versió 0.2 (encaixada amb l'encàrrec del CTO) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
 
 L'Albert (23/12/2026): «beta oberta el Dl 4/1, en lloc del pilot amb provadors. 50 places i només repos públics de GitHub.» I per abans del 28/12: «pantalles i textos de l'alta oberta: avís, correu, contrasenya, TOTP, triar fins a 3 repos públics, i «no queden places». Mòbil primer, el mínim de passos.»
 
-- [Pantalles](pantalles.html), en mòbil: les onze de l'alta i les del compte adaptades a la beta
+**Canvi de calendari.** El [doc 33 del CTO](https://github.com/qtorb/9xadn/pull/157) (PR 157) cita l'Albert, el mateix dia: «TAN AVIAT COM HI SIGUI, objectiu Dl 28/12: alta oberta amb compte». També hi ha una beta al navegador, a 9xadn.com/beta, sense compte ni servidor, que té un encàrrec a part i no és aquí. Per construir l'alta mana el doc 33. Aquest lliurament en dona les pantalles i els textos.
+
+- [Pantalles](pantalles.html), en mòbil: les dotze de l'alta i les del compte adaptades a la beta
 - [Textos](textos.md) en català, castellà i anglès
 
 Substitueix l'entrada per invitació del [lliurament 13](../13_pantalles_pilot/README.md). L'avís i la política són al lliurament 14, i la portada al 16.
@@ -13,7 +15,7 @@ Substitueix l'entrada per invitació del [lliurament 13](../13_pantalles_pilot/R
 
 | Pas | Pantalla | Què demana |
 |---|---|---|
-| Abans | B1 | Llegir l'avís. Si no queden places, surt B10 i no es demana res |
+| Abans | B1 | Llegir l'avís. Si no queden places surt B10, i si les altes estan aturades, B12. No es demana res |
 | 1 | B2 | Correu, contrasenya i 18 anys |
 | 2 | B3 | El codi de 6 xifres que arriba al correu |
 | 3 | B4 o B5, i B6 | App d'autenticació i desar els 10 codis |
@@ -24,47 +26,40 @@ Substitueix l'entrada per invitació del [lliurament 13](../13_pantalles_pilot/R
 
 **El que no es pot treure:** confirmar el correu. L'alta és oberta, i sense això qualsevol podria crear un compte amb l'adreça d'un altre i ocupar les 50 places.
 
-## 2. Què hi ha d'haver el dia 4
+## 2. Què s'ensenya el dia que s'obri
 
-Les dates són les del [doc 31](../../../tech/31_encarrec_pilot.md), escrit abans del canvi a beta. Cap d'aquestes peces era a `main` quan ho he mirat (e267efc).
-
-| Peça | Data al doc 31 | Si no hi és el dia 4 |
-|---|---|---|
-| Alta oberta, confirmar el correu i comptar places | Sense encàrrec | **No es pot obrir** |
-| Enviar correus de debò | Per provar | **No es pot obrir** |
-| Un motor per organisme (P1) | 29/12 | **No es pot obrir** |
-| Enllaços dels correus, R1–R5 (P3.8) | 3/1 | **Recomano no obrir:** qui perdi la contrasenya no podria tornar a entrar |
-| Baixar (P2) | 31/12 | La fila no surt. Es demana per correu (C2) |
-| Esborrar (P3) | 3/1 | La fila no surt. Es demana per correu (C2) |
-| Obertures (P4) | **5/1** | La fila no surt. Cada obertura s'apunta i s'avisa per correu, a mà |
-| Canviar de repositoris | Sense encàrrec | Es demana per correu (C2) |
-| Obrir el fitxer (MARCA44) | Després d'obrir | E1 i E2 ho diuen |
-| Xifres d'ús (T1, T2) | 10/1 | No surten enlloc i no es compta res |
-
-Tampoc no surten les pantalles de final del pilot (X1, X2): la beta encara no té data de fi.
-
-## 3. Tres coses que cal resoldre abans d'obrir
-
-**Les lectures no caben sense un token de GitHub.** Sense token, GitHub dona [60 peticions per hora i IP](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). Amb tres repositoris, una lectura en gasta fins a 33 ([doc 30](../../../tech/30_encarrec_fonts.md)). Només n'hi cap una per hora, 24 al dia, i són 50 organismes. **Recomano un token propi del servidor que només pugui llegir repositoris públics.** Comprovar un repositori a B7 gasta del mateix límit.
-
-**La regla de no tocar el VPS arriba fins al 12/1.** El doc 31 (§1) no hi deixa desplegar res durant la validació, i la beta obre el dia 4. El CTO ha de dir com conviuen, o on viu la beta.
-
-**La llista d'espera ha de continuar oberta.** B10 hi envia qui es queda sense plaça i promet: «t'escriurem si n'obrim més». La llista es va fer per avisar del llançament. Cal comprovar que el seu text de privacitat també cobreix aquest avís. B10 porta a `9xadn.com/ca/estat/#llista`, `/es/estado/#llista` o `/en/status/#llista`. El text d'aquestes pàgines encara diu «Xen» i parla de 10 persones: s'ha de canviar abans d'obrir (GTM).
-
-## 4. Què demano al CTO
-
-| Pregunta | Què recomana Marca |
+| Peça del doc 33 | A les pantalles |
 |---|---|
-| Quan s'ocupa una plaça? | En confirmar el correu. Si l'alta no s'acaba en 24 hores, s'allibera i s'esborra tot. En esborrar un compte, també queda lliure |
-| Codi o enllaç per confirmar el correu? | Codi de 6 xifres, 15 minuts i 5 intents. Al mòbil, un enllaç obre sovint un altre navegador i la persona perd el que havia fet |
-| Què veu qui ja té compte? | El mateix que tothom (B3). El correu que rep li diu que ja en té |
-| Com es comprova un repositori? | Una lectura a `/repos/{o}/{r}`, que el client ja permet. Privat i inexistent surten igual, i B8 ho diu així. Si la resposta diu que és privat, no s'afegeix, encara que el token el pugui llegir |
-| Es pot començar amb zero repositoris? | Sí, amb «Ho faré després». L'app ensenya B7 cada cop que entra, fins que n'hi ha un |
-| Quan és la primera lectura? | L'endemà. B9 ho diu amb traç discontinu fins que es confirmi |
-| Cal un captcha? | No d'entrada: seria un tercer que veu la IP. Límit per IP i per adreça, i les places només s'ocupen amb el correu confirmat |
-| On viu l'alta? | `app.9xadn.com/beta`. El botó de la portada (PR 166) hi va directe, amb l'idioma: `?l=ca`, `es` o `en`. La portada és estàtica i no sap quantes places queden: ho diu l'app |
+| Alta, places i repositoris (B1–B4) | B1–B12. Imprescindible |
+| Baixar (B5) | E1–E3. Imprescindible |
+| Esborrar (B6) | D1–D6. Imprescindible |
+| Enllaços dels correus (B7) | R1–R5, i R6 dins de l'app. Imprescindible |
+| Obertures (B8) | O1–O4. Si no hi és, la fila de Compte no surt i ningú no obre cap registre |
+| Canviar de repositoris | Després d'obrir. C2 diu que es demani per correu |
+| Obrir el fitxer (MARCA44), xifres d'ús, lectures sense anotar (O5) | Després d'obrir. E1 i E2 diuen que el fitxer encara no es pot obrir |
+| Final de la beta (X1, X2) | Cal abans del 14/2, quan sortiria el primer avís. Les dates (28/2, 14/3 i 30/3) són **pendents**: l'Albert va triar el 28/2 per al pilot i no l'ha confirmat per a la beta |
 
-Les respostes del lliurament 13 (§4) sobre baixar, esborrar i obertures continuen valent.
+## 3. Què queda pendent
+
+- **Que l'Albert signi l'avaluació d'impacte** (doc 35, PR 145). Sense la signatura no s'obren les altes.
+- **El proveïdor de correu:** OVHcloud si passa la prova, i si no, Brevo.
+- **La còpia d'OVHcloud:** quina té el servidor i on es desa. D'això depenen els «30 dies» de D1 i la data de D3, que van amb traç discontinu.
+- **La llista d'espera.** B10 promet «t'escriurem si n'obrim més», i la llista es va fer per avisar del llançament. Cal comprovar que el seu text de privacitat també ho cobreix. B10 porta a `9xadn.com/ca/estat/#llista`, `/es/estado/#llista` o `/en/status/#llista`. Aquestes pàgines encara diuen «Xen» i parlen de 10 persones: s'han de canviar abans d'obrir (GTM).
+- **La beta al navegador.** B10 i B12 hi porten. Si encara no és oberta, aquest botó no surt.
+
+## 4. Què ha respost el CTO
+
+| Pregunta | Resposta (doc 33) | On es veu |
+|---|---|---|
+| Quan s'ocupa una plaça? | Es reserva 30 minuts en confirmar el correu. Jo havia proposat 24 hores | B4, B5, B11 |
+| I si es tanca a mig fer? | Es torna a començar. El compte neix sencer o no neix | B4, B5, B11 |
+| Codi o enllaç al correu? | Codi de 6 xifres, 15 minuts i 5 intents | B3, B11 |
+| Es pot començar sense cap repositori? | Sí. L'app torna a ensenyar B7 | B7 |
+| Quan és la primera lectura? | De seguida, i després una cada dia | B9 |
+| Hi caben 50 lectures al dia? | Sí, amb un token de només repositoris públics | — |
+| On viu l'alta? | `app.9xadn.com/beta?l=ca`, `es` o `en` | — |
+
+He tret l'avís de «fa 30 dies que no s'hi mou res»: demanava una comprovació que el doc 33 no té.
 
 ## 5. Criteris d'acceptació
 
@@ -74,13 +69,15 @@ Les respostes del lliurament 13 (§4) sobre baixar, esborrar i obertures continu
 - El mòbil veu B4 i l'ordinador B5. «Afegeix 9xADN a l'app» obre l'enllaç `otpauth://`. Si no passa res, «Copia la clau» sempre funciona.
 - Els camps de codi accepten enganxar les 6 xifres i porten `autocomplete="one-time-code"`. El de contrasenya, `new-password`.
 - B7 accepta `propietari/nom` i l'enllaç sencer de GitHub. No en deixa afegir un quart.
-- Si es tanca la pantalla després del pas 2, en entrar es continua on s'era.
+- Si es tanca abans d'acabar el pas 3, no queda cap compte. A partir del pas 4, en entrar es torna a B7.
+- Si falla un repositori en tocar «Comença», els altres continuen escrits i es veu quin ha fallat.
+- R6 surt a dalt de tot mentre hi ha una recuperació en marxa, i no té «Entesos».
 - Compte només ensenya files que funcionen. Cap text no diu «Xen» ni «pilot».
 - Accessibilitat: la del lliurament 13 (§5).
 
 ## Tancament
 
 - **Recomanació (MARCA49):** alta en quatre passos, amb el correu confirmat per codi i els repositoris escrits a mà, sense entrar a GitHub. Continua pendent la MARCA43, la pantalla «Compte»: aquí es dona per bona.
-- **Risc principal:** obrir el dia 4 amb persones que no poden recuperar el compte, o amb lectures que s'aturen pel límit de GitHub.
-- **Evidència que falta:** ningú no ha fet aquesta alta. El pas del segon codi és on espero més abandonaments. Recomano que dues persones que no coneguin el projecte la facin al mòbil abans del 4/1.
+- **Risc principal:** perdre la persona al pas del segon codi. Si surt a buscar una app i triga més de 30 minuts, ha de tornar a començar.
+- **Evidència que falta:** ningú no ha fet aquesta alta. Recomano que dues persones que no coneguin el projecte la facin al mòbil a l'assaig, abans d'obrir.
 - **Decisió concreta:** MARCA49 i MARCA43, per a l'Albert.
