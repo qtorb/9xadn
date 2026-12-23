@@ -1,0 +1,25 @@
+<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../../../web/xen/organisme.css"><style>
+@font-face{font-family:IT;src:url(../16_portada_beta/inter-tight.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+body{--amb:#ffb21e;font:500 17px/1.35 IT,Inter,sans-serif;color:var(--ink);background:var(--b);-webkit-font-smoothing:antialiased}
+.tq{--b:#00a39a;--ink:#0b0b0b;--viu:#0b0b0b;--punta:#0b0b0b;--x:#fff;--b1:#0b0b0b;--t1:#fff}
+.nit{--b:#0a1514;--ink:#f3f7f6;--viu:#1fc7bb;--punta:#d3f1ee;--x:#1fc7bb;--b1:#ffb21e;--t1:#0b0b0b}
+.app{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:20px 22px 26px;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center}
+.m{font-weight:700;font-size:28px;letter-spacing:-.06em;line-height:1}.m i{font-style:normal;color:var(--x)}
+nav{display:flex;gap:20px;font-size:16px;font-weight:600}nav span+span{opacity:.75}
+.org{align-self:center;justify-self:center;width:min(calc(100% + 30px),58dvh);margin-inline:-15px;aspect-ratio:1}
+h1{font-weight:700;font-size:clamp(38px,11.5vw,46px);letter-spacing:-.045em;line-height:.98;text-wrap:balance}
+.peu p{margin-top:10px;font-size:18px}
+.yn{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;margin-top:18px}
+.yn button{height:56px;border:0;border-radius:99px;font:700 18px IT;background:var(--b1);color:var(--t1)}
+.yn button+button{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+@media(min-width:900px){.app{grid-template:auto 1fr/minmax(420px,5fr) 7fr;padding:32px 56px 40px;height:100dvh}header{grid-column:1/-1}.m{font-size:36px}.peu{grid-area:2/1;align-self:center}.org{grid-area:2/2;width:auto;height:calc(100dvh - 90px)}h1{font-size:clamp(56px,5.6vw,88px)}.peu p{font-size:21px;margin-top:18px}.yn{max-width:400px;margin-top:32px}}
+</style><body><div class="app"><header><span class="m">9<i>x</i></span><nav><span>Avui</span><span>Agenda</span><span>Compte</span></nav></header><svg class="org"></svg><main class="peu"></main></div>
+<script src="../../../../web/xen/organisme.js"></script><script src="dades.js"></script><script>
+const q=new URLSearchParams(location.search),res=q.get('v')==='res';document.body.className=q.get('t')||'tq';
+const V=res?V1:V3;
+Organisme.pinta(document.querySelector('.org'),Organisme.deVista(V),innerWidth>=900?Math.PI:Math.PI/2);
+document.querySelector('.peu').innerHTML=res?'<h1>Avui, res per fer.</h1><p>26 commits llegits.</p>':'<h1>«release» falla des del 22/12.</h1><p>A rosmarops. Obro l’issue?</p><div class="yn"><button>Sí, obre’l</button><button>No</button></div>';
+</script></body></html>
