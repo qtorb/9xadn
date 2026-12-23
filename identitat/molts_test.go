@@ -73,7 +73,9 @@ func Test200Comptes(t *testing.T) {
 			t.Fatalf("session of %s: %+v %v", cs[i].adreca, v, err)
 		}
 	}
-	if m.ids != 0 || m.llegeix != 0 || m.perTestimoni != 3 {
+	// (Two looks at the index per session: one to know which account to
+	// lock, and one more once it is locked.)
+	if m.ids != 0 || m.llegeix != 0 || m.perTestimoni != 6 {
 		t.Fatalf("three sessions asked the store: Ids %d, Llegeix %d, PerTestimoni %d", m.ids, m.llegeix, m.perTestimoni)
 	}
 	// A sign-up reads one account, not the 200.

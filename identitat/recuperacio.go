@@ -58,8 +58,7 @@ func (s *Servei) fre(ara int64) (bool, error) {
 // DemanaRecuperacio starts a delayed recovery. It answers the same whether
 // the account exists or not, and whatever happens next.
 func (s *Servei) DemanaRecuperacio(correu, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyAdreca(correu)()
 	ara := s.p.Rellotge.Ara()
 	id, err := NormalitzaCorreu(correu)
 	if err != nil {
@@ -158,8 +157,6 @@ func caducada(r *Recuperacio, ara int64) bool {
 // Avisos is the round the server runs every minute: it sends the warnings
 // due and closes the recoveries that ran out.
 func (s *Servei) Avisos() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	ara := s.p.Rellotge.Ara()
 	ids, err := s.p.Comptes.Ids()
 	if err != nil {
@@ -167,29 +164,33 @@ func (s *Servei) Avisos() error {
 	}
 	var errs []error
 	for _, id := range ids {
-		c, err := s.p.Comptes.Llegeix(id)
-		if err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		if c.Recuperacio == nil {
-			continue
-		}
-		if caducada(c.Recuperacio, ara) {
-			c.Recuperacio = nil
-			errs = append(errs, s.desa(&c, "recuperacio_caducada", "", "ok"))
-			continue
-		}
-		enviat, err := s.avisa(&c, ara)
-		if err != nil {
-			errs = append(errs, err, s.anota("recuperacio_avis", &c, "", "correu fallat"))
-			continue
-		}
-		if enviat {
-			errs = append(errs, s.desa(&c, "recuperacio_avis", "", "dia "+strconv.Itoa(c.Recuperacio.Avisos[len(c.Recuperacio.Avisos)-1])))
-		}
+		errs = append(errs, s.avisosDe(id, ara)...)
 	}
 	return errors.Join(errs...)
+}
+
+// avisosDe is the round of one account, with its lock and no other.
+func (s *Servei) avisosDe(id string, ara int64) (errs []error) {
+	defer s.panys.agafa(id)()
+	c, err := s.p.Comptes.Llegeix(id)
+	if err != nil {
+		return []error{err}
+	}
+	if c.Recuperacio == nil {
+		return nil
+	}
+	if caducada(c.Recuperacio, ara) {
+		c.Recuperacio = nil
+		return []error{s.desa(&c, "recuperacio_caducada", "", "ok")}
+	}
+	enviat, err := s.avisa(&c, ara)
+	if err != nil {
+		return []error{err, s.anota("recuperacio_avis", &c, "", "correu fallat")}
+	}
+	if enviat {
+		return []error{s.desa(&c, "recuperacio_avis", "", "dia "+strconv.Itoa(c.Recuperacio.Avisos[len(c.Recuperacio.Avisos)-1]))}
+	}
+	return nil
 }
 
 func (s *Servei) aturaRecuperacio(c *Compte) {
@@ -200,8 +201,7 @@ func (s *Servei) aturaRecuperacio(c *Compte) {
 // AturaRecuperacio stops a recovery from the «No he estat jo» link of any
 // of its mails.
 func (s *Servei) AturaRecuperacio(testimoni, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(testimoni)()
 	c, err := s.perTestimoni(testimoni, func(c *Compte) []byte {
 		if c.Recuperacio == nil {
 			return nil
@@ -223,8 +223,7 @@ func (s *Servei) AturaRecuperacio(testimoni, ip string) error {
 
 // AturaRecuperacioSessio stops it from an open session.
 func (s *Servei) AturaRecuperacioSessio(t, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	c, err := s.perSessio(t, s.p.Rellotge.Ara())
 	if err != nil {
 		return err
@@ -239,8 +238,7 @@ func (s *Servei) AturaRecuperacioSessio(t, ip string) error {
 // ConfirmaRecuperacio takes the final link, after the wait. It answers with
 // a token for the last step, valid 30 minutes, and the new TOTP address.
 func (s *Servei) ConfirmaRecuperacio(testimoni, ip string) (string, string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(testimoni)()
 	ara := s.p.Rellotge.Ara()
 	c, err := s.perTestimoni(testimoni, func(c *Compte) []byte {
 		if c.Recuperacio == nil {
@@ -270,8 +268,7 @@ func (s *Servei) ConfirmaRecuperacio(testimoni, ip string) (string, string, erro
 // CompletaRecuperacio sets the new password and, with a code from the new
 // TOTP, switches to it, makes ten new codes and closes every session.
 func (s *Servei) CompletaRecuperacio(allibera, nova, codiNou, ip string) ([]string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(allibera)()
 	ara := s.p.Rellotge.Ara()
 	c, err := s.perTestimoni(allibera, func(c *Compte) []byte {
 		if c.Recuperacio == nil {

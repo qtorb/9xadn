@@ -194,6 +194,11 @@ func (a *api) error(w http.ResponseWriter, r *http.Request, err error) {
 		s := max(espera.Fins-a.ara().Unix(), 1)
 		w.Header().Set("Retry-After", strconv.FormatInt(s, 10))
 		escriu(w, http.StatusTooManyRequests, map[string]any{"error": "espera", "segons": s})
+	case errors.Is(err, identitat.ErrSaturat):
+		// Before ErrCredencial: too many sign-ins at once says nothing of
+		// the password, and is the same for an address with no account.
+		w.Header().Set("Retry-After", "5")
+		escriu(w, http.StatusServiceUnavailable, map[string]string{"error": "ocupat"})
 	case errors.Is(err, identitat.ErrCredencial):
 		escriu(w, http.StatusUnauthorized, map[string]string{"error": "credencials"})
 	case errors.Is(err, identitat.ErrSessio):
