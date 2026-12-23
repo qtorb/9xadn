@@ -153,9 +153,9 @@ func TestNeixCodis(t *testing.T) {
 
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
-// The sign-up cannot open without the address of the privacy policy, nor
-// with a notice that still has dates marked as pending, in any language
-// (CTO, review of PR 204).
+// The sign-up cannot open without the address of the privacy policy, in any
+// language (CTO, review of PR 204), and it sends which version of it was in
+// force. The sign-up shows no notice (doc 53).
 func TestBetaPolitica(t *testing.T) {
 	raw, err := web.App.ReadFile("xen/beta.js")
 	if err != nil {
@@ -167,10 +167,7 @@ func TestBetaPolitica(t *testing.T) {
 	if m == nil || !slices.Equal(m[1:], want) {
 		t.Errorf("the addresses of the policy: %q", m)
 	}
-	if strings.Contains(js, `"m":`) {
-		t.Error("the notice has dates marked as pending")
-	}
-	if !strings.Contains(js, "const AVIS_VERSIO = '0.3';") {
-		t.Error("the version of the notice is not 0.3")
+	if !strings.Contains(js, "const POLITICA_VERSIO = 'politica-0.5';") || !strings.Contains(js, "avis: POLITICA_VERSIO") {
+		t.Error("the sign-up does not send the version of the policy in force")
 	}
 }
