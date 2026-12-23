@@ -112,3 +112,13 @@ neix-estat.json; motors actius: 50; altes: altes: tancades
   entra 1: bé; plaça b01; segon factor totp
   avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
 == una actualització que falla mentre algú obre les altes: xen-id no es toca
+install-beta.sh: xen-id respon i les altes són tancades
+install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: les altes s'han obert durant l'actualització: no es torna a cap versió anterior de xen-id
+install-beta.sh: NO S'HA POGUT DESFER DEL TOT: mira el missatge de dalt
+install-beta.sh: el Xen #1 és com abans
+  xen-id és el nou: no s'ha tornat enrere
+  comptes: b01 b02 b03 b04 x1 
+  organisme de b01: 51134342-39fd-4429-a50f-a0b54cb9a52c
+neix-estat.json; motors actius: 0; altes: altes: tancades
+  fallides: xen-avis@xen-api.service.service 

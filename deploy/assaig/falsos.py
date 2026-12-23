@@ -49,7 +49,7 @@ def viu(repo, seg):
     k = sorted(VIUS).index(repo) + 1
     sha = lambda i: "%040x" % (0xA0000 * k + i)
     commit = lambda i: {"sha": sha(i), "commit": {"message": f"Canvi {i}", "committer": {"name": "algu", "date": dia(i)}, "author": {"name": "algu", "date": dia(i)}}}
-    exec_ = lambda i: {"id": 9000 * k + i, "name": "proves", "head_branch": "main", "head_sha": sha(min(i, 2)), "status": "completed", "workflow_id": 70 + k,
+    exec_ = lambda i: {"id": 9000 * k + i, "name": (HOSTIL if os.path.exists(base + "/hostil") else "") + "proves", "head_branch": "main", "head_sha": sha(min(i, 2)), "status": "completed", "workflow_id": 70 + k,
                        "conclusion": "success" if execs[i] else "failure", "created_at": dia(i), "updated_at": dia(i), "event": "push", "run_number": 50 - i}
     if os.path.exists(base + "/hostil"):  # títols fets per trencar un CSV, un PDF o una pantalla
         issues, prs = ([(n, HOSTIL + t, d) for n, t, d in x] for x in (issues, prs))

@@ -189,7 +189,7 @@ async function main() {
     be('gràfic: ' + (await g.locator('#avui').innerText()).replace(/\s+/g, ' ').slice(0, 300))
     await g.getByRole('button', { name: /^un: / }).press('Enter')
     await g.getByRole('heading', { name: 'un', exact: true }).waitFor()
-    if (!g.url().endsWith('#projecte-un')) throw new Error('adreça: ' + g.url())
+    if (!/#projecte-\d+$/.test(g.url())) throw new Error('adreça: ' + g.url())
     await foto('avui_projecte')
     be('un projecte: ' + (await g.locator('#avui').innerText()).replace(/\s+/g, ' ').slice(0, 300))
     await g.goBack()
@@ -201,6 +201,12 @@ async function main() {
     const t = await g.locator('#avui').innerText()
     for (const x of noms) if (!t.includes(x)) throw new Error(`a Fitxes no hi ha ${x}: ${t.slice(0, 200)}`)
     await foto('avui_fitxes')
+    // Un títol que ja comença com una fórmula: el motor escriu els seus, i es posa pel mig, a la resposta.
+    const dolent = '=HYPERLINK("https://exemple.test";"x"), \'y\'\r\n+1 (a) ) \\ <img src=x onerror=alert(1)>'
+    await g.route('**/api/xen/avui', async r => { const x = await r.fetch(), v = await x.json(); v.troballes[0].titol = dolent; await r.fulfill({ response: x, json: v }) })
+    await g.reload()
+    await g.getByRole('button', { name: 'Fitxes', exact: true }).waitFor()
+    if (await g.locator('#avui img').count()) throw new Error('el títol hostil ha fet una etiqueta')
     if (!g.url().includes('#fitxes')) throw new Error("el mode no és a l'adreça: " + g.url())
     const boto = nom => g.getByRole('button', { name: new RegExp(nom) }).or(g.getByRole('link', { name: new RegExp(nom) })).first()
     let abans = errors.length
@@ -222,6 +228,7 @@ async function main() {
     const desat = await g.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, (await caches.keys()).length, document.cookie.length])
     if (desat.some(x => x)) throw new Error('desa coses al dispositiu: ' + desat)
     be('res desat al dispositiu')
+    await g.unroute('**/api/xen/avui')
     await g.reload()
     await boto('CSV').waitFor()
     be("recarregat, continua a Fitxes, per l'adreça")

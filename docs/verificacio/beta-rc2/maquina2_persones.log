@@ -225,3 +225,71 @@ pantalles, tancat: 0
 ######## esborra.sh
 == tres comptes amb organisme i còpia
   altes: obertes
+  estat: obertes
+  compte 71: segon factor correu; plaça b04
+  b04 demana exemple/un: {"ok": true}
+  b04: {"estat": "a_punt", "repos": ["exemple/un"]}
+  estat: obertes
+  compte 72: segon factor correu; plaça b22
+  b22 demana exemple/un: {"ok": true}
+  b22: {"estat": "a_punt", "repos": ["exemple/un"]}
+  estat: obertes
+  compte 73: segon factor correu; plaça b23
+  b23 demana exemple/un: {"ok": true}
+  b23: {"estat": "a_punt", "repos": ["exemple/un"]}
+  bé: còpies de la plaça de 71 (sí)
+== dia 0: es demana
+  esborra 71: (200, {'copies': 1801330472, 'fi': 1799343272})
+  la sessió d'abans: 401
+  esborra 72: (200, {'copies': 1801330489, 'fi': 1799343289})
+  la sessió d'abans: 401
+  esborra 73: (200, {'copies': 1801330504, 'fi': 1799343304})
+  la sessió d'abans: 401
+  bé: feines (pausa b04 pausa b22 pausa b23)
+  bé: la tasca, cridada per xen-id (success)
+  Starting xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren...
+  b04: en pausa
+  Finished xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren.
+  Starting xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren...
+  b04: en pausa
+  b22: en pausa
+  Finished xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren.
+  Starting xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren...
+  b04: en pausa
+  b22: en pausa
+  b23: en pausa
+  Finished xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren.
+  bé: un cicle amb l'organisme en pausa no el canvia (c81c956064f7bd6f016bf79f15e68d9257a61a09f11c461d324de6d1dc2213e2  /var/lib/xens/b04/9e369c48-f803-4788-ba2d-179992c88e77/trajectory.json)
+  entra 71: bé; plaça b04; segon factor correu
+  exporta 71: 200, 12 blocs, {'9e369c48-f803-4788-ba2d-179992c88e77'}
+== 72 l'atura amb l'enllaç del correu
+  atura 72: (200, {'ok': True}); un altre cop: (400, {'error': 'enllac'})
+  entra 72: bé; plaça b22; segon factor correu
+== dia 7: han passat més de 3 hores de l'última passada, com després de restaurar una còpia
+  bé: la tasca avisa (exit-code)
+  els esborrats estan aturats fins que un administrador els confirmi
+  xen-beta-esborra: fa més de 3 hores de l'última passada, o no n'hi ha cap, i hi ha esborrats pendents. No se n'acaba cap. Mira docs/ops/07_esborrats_aturats.md
+  bé: i no tanca cap compte (pausa b04 pausa b23)
+  bé: ni buida cap plaça (9e369c48-f803-4788-ba2d-179992c88e77)
+  entra 73: bé; plaça b23; segon factor correu
+  Confirmat. Els esborrats pendents continuen a la passada següent.
+== confirmat: 71 es talla a mig fer, i a 73 hi ha un fitxer que no es pot esborrar
+  bé: s'ha arribat al tall (sí)
+  bé: tallada: la carpeta de 71 ()
+  bé: tallada: el compte de 71 encara hi és (sí)
+== la passada següent ho acaba
+Job for xen-beta-esborra.service failed because the control process exited with error code.
+See "systemctl status xen-beta-esborra.service" and "journalctl -xeu xen-beta-esborra.service" for details.
+  bé: amb un fitxer clavat, la tasca falla (exit-code)
+  b04: buida
+  xen-beta-esborra: la plaça b23 no s'ha buidat
+  bé: la plaça de 71 és lliure (no)
+  bé: la de 73, encara no (sí)
+  bé: sense el fitxer clavat (success)
+  bé: la plaça de 73 és lliure (no)
+  bé: 72, que l'ha aturat, hi és (sí)
+  bé: l'organisme de 72 (0282b1cc-894b-4439-8f48-27dc502c33c3)
+  còpies xifrades de les places buides, que caduquen soles: 5
+  bé: el motor de b04 (active)
+  bé: el motor de b22 (active)
+  bé: el motor de b23 (active)
