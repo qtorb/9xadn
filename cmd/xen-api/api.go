@@ -11,6 +11,8 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -43,8 +45,9 @@ const (
 type sessions interface {
 	// Compte is the account of the session: its reference (Compte.Ref of
 	// identitat), or "" when the session is not alive, and the place the
-	// account holds, or "" when it holds none.
-	Compte(ctx context.Context, cookie, ip string) (compte, placa string, err error)
+	// account holds, or "" when it holds none. esborrant: the account and
+	// its organism are being erased.
+	Compte(ctx context.Context, cookie, ip string) (compte, placa string, esborrant bool, err error)
 	// Exportacio asks xen-id to count one download of the organism against
 	// the account of the session and to write it in its log. segons > 0
 	// means the account is over its limit and how long it has to wait.
@@ -69,6 +72,7 @@ type motorAnswer struct {
 	OK    bool            `json:"ok"`
 	Error string          `json:"error,omitempty"`
 	View  json.RawMessage `json:"vista,omitempty"`
+	Birth json.RawMessage `json:"naixement,omitempty"`
 }
 
 type api struct {
@@ -119,12 +123,21 @@ type ruta struct {
 	f            func(a *api, m motor, r *http.Request) (any, error)
 }
 
+// obertesEsborrant are the only routes open while an account is being erased
+// (B6). Both only read the place of the account.
+var obertesEsborrant = map[string]bool{
+	"/api/xen/exporta":   true,
+	"/api/xen/naixement": true, // whether there ever was an organism to download (B4)
+}
+
 var rutes = []ruta{
 	{"GET", "/api/xen/avui", (*api).avui},
 	{"POST", "/api/xen/resposta", (*api).resposta},
 	{"POST", "/api/xen/fet", (*api).fet},
 	{"POST", "/api/xen/represa", (*api).represa},
 	{"GET", "/api/xen/exporta", (*api).exporta},
+	{"GET", "/api/xen/naixement", (*api).naixement},
+	{"POST", "/api/xen/neix", (*api).neix},
 }
 
 func (a *api) Handler() http.Handler {
@@ -226,7 +239,7 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	if ip != nil {
 		fwd = ip.String()
 	}
-	compte, placa, err := a.id.Compte(r.Context(), c.Value, fwd)
+	compte, placa, esborrant, err := a.id.Compte(r.Context(), c.Value, fwd)
 	if err != nil {
 		a.log.Printf("xen-id: %v", err)
 		escriu(w, http.StatusBadGateway, map[string]string{"error": "comptes"})
@@ -249,6 +262,13 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	if !ok || key == "" {
 		a.log.Printf("compte: sessió d'un compte sense plaça a la llista")
 		escriu(w, http.StatusForbidden, map[string]string{"error": "compte"})
+		return
+	}
+	// While it is being erased (B6, doc 33) the organism is paused and can
+	// only be downloaded. No route out of obertesEsborrant reaches its
+	// motor: nothing starts it again nor writes in its place.
+	if esborrant && !obertesEsborrant[rt.cami] {
+		escriu(w, http.StatusConflict, map[string]string{"error": "esborrat"})
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
@@ -304,13 +324,19 @@ func llegeix(r *http.Request, v any) error {
 	return nil
 }
 
-// ordre sends an order and maps the motor's code to an answer.
-func (a *api) ordre(m motor, r *http.Request, order any) (motorAnswer, error) {
+// ordre sends an order and maps the motor's code to an answer. propis are
+// the codes that only this order may get, with their answers.
+func (a *api) ordre(m motor, r *http.Request, order any, propis ...errHTTP) (motorAnswer, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), motorTemps)
 	defer cancel()
 	ans, err := m.Send(ctx, order)
 	if err != nil {
 		return motorAnswer{}, err
+	}
+	for _, e := range propis {
+		if ans.Error == e.code {
+			return motorAnswer{}, e
+		}
 	}
 	switch ans.Error {
 	case "":
@@ -406,6 +432,86 @@ func (a *api) represa(m motor, r *http.Request) (any, error) {
 	if _, err := a.ordre(m, r, struct {
 		Order string `json:"ordre"`
 	}{"represa"}); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+// errRefusada is the no of a motor that does not take the orders of a place
+// of the beta: the one of Xen #1, or a folder that it cannot trust.
+var errRefusada = errHTTP{status: http.StatusForbidden, code: "refused"}
+
+// naixement says where the place of the session is on its way to an
+// organism (B4, doc 33): sense_repos, preparant, a_punt or error, as the
+// motor wrote it.
+func (a *api) naixement(m motor, r *http.Request) (any, error) {
+	if len(r.URL.Query()) != 0 {
+		return nil, errFormat
+	}
+	ans, err := a.ordre(m, r, struct {
+		Order string `json:"ordre"`
+	}{"naixement"}, errRefusada)
+	if err != nil {
+		return nil, err
+	}
+	if len(ans.Birth) == 0 {
+		return nil, errors.New("motor: no naixement")
+	}
+	return ans.Birth, nil
+}
+
+// repoRe is the closed form of a repository, owner/name in lowercase: the
+// one of adapter/naixement, which this command cannot import (BUILDER233).
+// TestReposNets passes the same table through both.
+var repoRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9]|-[a-z0-9]){0,38}/[a-z0-9._-]{1,100}$`)
+
+// reposNets returns the canonical list, in lowercase, sorted and none twice,
+// or nil if it is not 1 to 3 names owner/name. It takes no address: the
+// screen turns what a person pastes into a name.
+func reposNets(list []string) []string {
+	var out []string
+	for _, s := range list {
+		s = strings.ToLower(s)
+		_, nom, _ := strings.Cut(s, "/")
+		if !repoRe.MatchString(s) || nom == "." || nom == ".." {
+			return nil
+		}
+		out = append(out, s)
+	}
+	slices.Sort(out)
+	out = slices.Compact(out)
+	if len(out) > 3 {
+		return nil
+	}
+	return out
+}
+
+// neix asks for the organism of the place of the session, with 1 to 3
+// public repositories. The list goes to the motor in its canonical form,
+// and the motor checks it again. An ok means that the request is left, not
+// that the organism is there: naixement says how it goes.
+func (a *api) neix(m motor, r *http.Request) (any, error) {
+	var in struct {
+		Repos []string `json:"repos"`
+	}
+	if err := llegeix(r, &in); err != nil {
+		return nil, err
+	}
+	repos := reposNets(in.Repos)
+	if repos == nil {
+		return nil, errFormat
+	}
+	// The motor counts the requests of a place by UTC day.
+	ara := a.ara().UTC()
+	dema := time.Date(ara.Year(), ara.Month(), ara.Day()+1, 0, 0, 0, 0, time.UTC)
+	if _, err := a.ordre(m, r, struct {
+		Order string   `json:"ordre"`
+		Repos []string `json:"repos"`
+	}{"neix", repos}, errRefusada,
+		errHTTP{status: http.StatusConflict, code: "ja_nascut"},
+		errHTTP{status: http.StatusConflict, code: "preparant"},
+		errHTTP{status: http.StatusTooManyRequests, code: "massa_intents", espera: int(dema.Sub(ara)/time.Second) + 1},
+	); err != nil {
 		return nil, err
 	}
 	return map[string]bool{"ok": true}, nil
@@ -581,10 +687,10 @@ func newIDClient(addr string) idClient {
 	}}
 }
 
-func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, string, error) {
+func (c idClient) Compte(ctx context.Context, cookie, ip string) (compte, placa string, esborrant bool, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/estat", nil)
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	req.AddCookie(&http.Cookie{Name: galeta, Value: cookie})
 	// xen-id counts its limits by the client's IP, as Caddy gave it. With
@@ -594,29 +700,32 @@ func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, string
 	}
 	resp, err := c.c.Do(req)
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	defer resp.Body.Close()
 	body := io.LimitReader(resp.Body, 64<<10)
 	switch resp.StatusCode {
 	case http.StatusOK:
-		var v struct{ Compte, Placa string }
+		var v struct {
+			Compte, Placa string
+			Esborrat      int64 // when it will be erased; 0 or absent: it will not
+		}
 		if err := json.NewDecoder(body).Decode(&v); err != nil {
-			return "", "", errors.New("xen-id: estat il·legible")
+			return "", "", false, errors.New("xen-id: estat il·legible")
 		}
 		if !refCompte(v.Compte) {
-			return "", "", errors.New("xen-id: estat sense compte")
+			return "", "", false, errors.New("xen-id: estat sense compte")
 		}
 		if v.Placa != "" && !nomPlaca(v.Placa) {
-			return "", "", errors.New("xen-id: estat amb una plaça que no ho és")
+			return "", "", false, errors.New("xen-id: estat amb una plaça que no ho és")
 		}
-		return v.Compte, v.Placa, nil
+		return v.Compte, v.Placa, v.Esborrat != 0, nil
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
 		_, _ = io.Copy(io.Discard, body)
-		return "", "", nil
+		return "", "", false, nil
 	}
 	_, _ = io.Copy(io.Discard, body)
-	return "", "", errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+	return "", "", false, errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
 }
 
 func (c idClient) Exportacio(ctx context.Context, cookie, ip, origen string) (int, error) {

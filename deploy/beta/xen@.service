@@ -1,7 +1,7 @@
 # 9xADN · xen@bNN: el cicle diari d'una plaça de la beta (doc 33, B4 i B9),
 # amb l'usuari i la carpeta de la plaça. L'engega xen@bNN.timer.
 #
-# xen-cicle troba l'organisme de la carpeta i les seves fonts; amb la plaça
+# «tick --beta» troba l'organisme de la carpeta i les seves fonts; amb la plaça
 # buida acaba bé sense fer res. El token és el de la beta, de només repos
 # públics, i només el rep aquesta unitat: ni el motor ni xen-api. Mai el del
 # Xen #1. Sense model extern.
@@ -25,7 +25,7 @@ Slice=xen-beta.slice
 LoadCredentialEncrypted=github-beta:/etc/credstore.encrypted/xen-beta-github
 Environment=GOMEMLIMIT=640MiB
 ExecStartPre=/bin/sh -c 'u=$(id -u) && [ "$u" -ge 60101 ] && [ "$u" -le 60150 ]'
-ExecStart=/usr/local/lib/xen-beta/xen-cicle /var/lib/xens/%i
+ExecStart=/usr/local/lib/xen-beta/xen-run tick --data /var/lib/xens/%i --beta
 TimeoutStartSec=15min
 UMask=0077
 ReadWritePaths=/var/lib/xens/%i

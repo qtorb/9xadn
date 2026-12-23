@@ -68,7 +68,7 @@ func TestCopiaQueSurt(t *testing.T) {
 	escriu(filepath.Join(arrel, "var/lib/xens/b01/80f2a7c8-299c-47eb-aa91-6460fb0c5ccb/trajectory.json"), "ORGANISME-DE-L-ANNA")
 	vella := filepath.Join(arrel, "var/lib/xen-beta-copies/comptes-20200101T000000Z.db.age")
 	escriu(vella, "vella")
-	if err := exec.Command("touch", "-d", "15 days ago", vella).Run(); err != nil {
+	if err := exec.Command("touch", "-d", "11 days ago", vella).Run(); err != nil {
 		t.Fatal(err)
 	}
 
@@ -132,9 +132,42 @@ func TestCopiaQueSurt(t *testing.T) {
 	if !bytes.Contains(surt, []byte("u@example.org")) {
 		t.Error("the laptop does not get the account of the administrator")
 	}
-	for _, no := range []string{"anna", anna, "ORGANISME", "b01"} {
+	// Not «b01» alone: the hashes of the log are random and hold it now and then.
+	for _, no := range []string{"anna", anna, "ORGANISME", `"b01"`} {
 		if bytes.Contains(surt, []byte(no)) {
 			t.Errorf("%q, of another account, can leave the server", no)
+		}
+	}
+	un, err := os.ReadFile(filepath.Join(arrel, "var/lib/xen-export/comptes-latest.db.age"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	obert := filepath.Join(arrel, "un.db")
+	escriu(obert, string(un))
+	cu, err := sqlite.Obre(obert)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ps, err := cu.Places(); err != nil || len(ps) != 1 || ps["x1"] == "" {
+		t.Errorf("places in the copy for the laptop: %v %v", ps, err)
+	}
+	cu.Tanca()
+	// If reading the database fails halfway, the good copy stays (review of
+	// PR 197), and nothing half written is left.
+	bona := filepath.Join(arrel, "var/lib/xen-export/comptes-latest.db.age")
+	abans, _ := os.ReadFile(bona)
+	for _, falla := range []string{"copia.db", "un.db"} {
+		escriu(filepath.Join(bin, "runuser"), "#!/bin/sh\nshift 3\ncase \"$1 $2\" in \"cat \"*/"+falla+") exit 1 ;; esac\nexec \"$@\"\n")
+		cmd := exec.Command("sh", filepath.Join(arrel, "xen-beta-copia"))
+		cmd.Env = env
+		if err := cmd.Run(); err == nil {
+			t.Errorf("a copy that could not read %s ended well", falla)
+		}
+		if ara, _ := os.ReadFile(bona); !bytes.Equal(ara, abans) || len(ara) == 0 {
+			t.Errorf("a copy that could not read %s replaced the good one", falla)
+		}
+		if n, _ := filepath.Glob(filepath.Join(arrel, "var/lib/xen-export/.*")); len(n) != 0 {
+			t.Errorf("left behind: %v", n)
 		}
 	}
 	// No copy in clear is left behind.

@@ -94,13 +94,17 @@ func (s *Servei) DemanaRecuperacio(correu, ip string) error {
 	if err != nil {
 		return nil
 	}
-	c, err := s.p.Comptes.Llegeix(id)
+	c, err := s.llegeixViu(id)
 	if errors.Is(err, ErrNoTrobat) {
 		return s.desconegut("recuperacio_demanada")
 	} else if err != nil {
 		return err
 	}
 	switch {
+	case c.Esborrat != nil:
+		// It would end after the account is gone. The link of the mail
+		// stops the erasure, and then a recovery can be asked for.
+		return s.repetida("recuperacio_demanada", &c, "esborrat_en_curs")
 	case !c.Diferida:
 		return s.repetida("recuperacio_demanada", &c, "desactivada")
 	case c.Recuperacio != nil:
@@ -192,38 +196,47 @@ func (s *Servei) Avisos() error {
 	}
 	errs := []error{errDesc}
 	for _, id := range ids {
-		errs = append(errs, s.avisosDe(id, ara)...)
+		esborrat, es := s.avisosDe(id, ara)
+		errs = append(errs, es...)
+		if esborrat {
+			s.oblidaAlta(id)
+		}
 	}
+	errs = append(errs, s.netejaEsborrats(ara))
 	return errors.Join(errs...)
 }
 
 // avisosDe is the round of one account, with its lock and no other.
-func (s *Servei) avisosDe(id string, ara int64) (errs []error) {
+func (s *Servei) avisosDe(id string, ara int64) (esborrat bool, errs []error) {
 	defer s.panys.agafa(id)()
 	c, err := s.p.Comptes.Llegeix(id)
 	if err != nil {
-		return []error{err}
+		return false, []error{err}
+	}
+	if c.Esborrat != nil {
+		esborrat, err := s.esborratDe(&c, ara)
+		return esborrat, []error{err}
 	}
 	if c.Recuperacio == nil {
 		// A secret prepared for a change of TOTP and never confirmed.
 		if c.TOTPNou != nil && ara >= c.TOTPNouFins {
 			c.TOTPNou, c.TOTPNouFins = nil, 0
-			return []error{s.desa(&c, "totp_preparat", "", "caducat")}
+			return false, []error{s.desa(&c, "totp_preparat", "", "caducat")}
 		}
-		return nil
+		return false, nil
 	}
 	if caducada(c.Recuperacio, ara) {
 		treuRecuperacio(&c)
-		return []error{s.desa(&c, "recuperacio_caducada", "", "ok")}
+		return false, []error{s.desa(&c, "recuperacio_caducada", "", "ok")}
 	}
 	enviat, err := s.avisa(&c, ara)
 	if err != nil {
-		return []error{err, s.anota("recuperacio_avis", &c, "", "correu fallat")}
+		return false, []error{err, s.anota("recuperacio_avis", &c, "", "correu fallat")}
 	}
 	if enviat {
-		return []error{s.desa(&c, "recuperacio_avis", "", "dia "+strconv.Itoa(c.Recuperacio.Avisos[len(c.Recuperacio.Avisos)-1]))}
+		return false, []error{s.desa(&c, "recuperacio_avis", "", "dia "+strconv.Itoa(c.Recuperacio.Avisos[len(c.Recuperacio.Avisos)-1]))}
 	}
-	return nil
+	return false, nil
 }
 
 // treuRecuperacio ends a recovery and, if its final link had been used,

@@ -67,12 +67,20 @@ func TestBetaUnits(t *testing.T) {
 		"User=xen-%i", "Group=xen-motors", "ReadWritePaths=/var/lib/xens/%i", "RuntimeDirectoryMode=0750", "UMask=0077",
 		"RequiresMountsFor=/var/lib/xens/%i", "Slice=xen-beta.slice", "MemoryMax=256M", "MemorySwapMax=0", "CPUQuota=50%", "TasksMax=64",
 		"ExecStart=/usr/local/lib/xen-beta/xen-motor serveix --data /var/lib/xens/%i --socket /run/xen-motors/%i/motor.sock --client ${XEN_API_UID}")
-	cycle := deployFile(t, "beta/xen@.service")
+	// The daily cycle and the birth are the same fence with another order.
+	cycle, birth := deployFile(t, "beta/xen@.service"), deployFile(t, "beta/xen-neix@.service")
+	treu := strings.NewReplacer("tick --data /var/lib/xens/%i --beta", "neix-placa --data /var/lib/xens/%i", "cicle diari de", "naixement a")
+	want := directives(treu.Replace(cycle))
+	i := slices.Index(want, "OnFailure=xen-avis@%n.service")
+	if want = slices.Insert(want, i+1, "StartLimitIntervalSec=1h", "StartLimitBurst=12"); !slices.Equal(want, directives(birth)) {
+		t.Errorf("xen-neix@.service is not xen@.service with another order and a limit of tries:\n%s", strings.Join(directives(birth), "\n"))
+	}
+	wants(t, "xen-neix@.path", deployFile(t, "beta/xen-neix@.path"), "PathExists=/var/lib/xens/%i/neix.json", "Unit=xen-neix@%i.service", "OnFailure=xen-avis@%n.service")
 	wants(t, "xen@.service", cycle, hardening(t, deployFile(t, "xen.service"))...)
 	wants(t, "xen@.service", cycle,
 		"User=xen-%i", "Group=xen-%i", "Requires=xen-sortida.service", "ReadWritePaths=/var/lib/xens/%i", "UMask=0077",
 		"RequiresMountsFor=/var/lib/xens/%i", "Slice=xen-beta.slice", "MemoryMax=768M", "MemorySwapMax=0", "CPUQuota=100%", "TasksMax=64",
-		"ExecStart=/usr/local/lib/xen-beta/xen-cicle /var/lib/xens/%i",
+		"ExecStart=/usr/local/lib/xen-beta/xen-run tick --data /var/lib/xens/%i --beta",
 		"LoadCredentialEncrypted=github-beta:/etc/credstore.encrypted/xen-beta-github")
 	// Neither unit runs a program of the Xen #1, nor sees its folder, the
 	// accounts or the other places; only the cycle has the token.
@@ -117,12 +125,13 @@ func TestBetaComptes(t *testing.T) {
 	const smtp = " --smtp-host ${SMTP_HOST} --smtp-usuari ${SMTP_USUARI} --smtp-contrasenya %d/smtp --de ${SMTP_DE}"
 	conf := deployFile(t, "beta/xen-id-beta.conf")
 	was, is := exec(deployFile(t, "e21/xen-id.service")), exec(conf)
-	if want := strings.Replace(was, smtp, "", 1); want == was || is != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau --altes /etc/xen-run/altes --places /etc/xen-run/places.llista" {
+	if want := strings.Replace(was, smtp, "", 1); want == was || is != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau --altes /etc/xen-run/altes --places /etc/xen-run/places.llista --esborrats /var/lib/xen-id/esborrats" {
 		t.Errorf("xen-id: %q", is)
 	}
 	// S23: only xen-correu has the password of the mailbox, and only it
 	// reaches a network; it has nothing of the accounts.
 	avis := deployFile(t, "beta/xen-avis-beta.conf")
+	wants(t, "xen-avis-beta.conf", avis, "StartLimitIntervalSec=1h", "StartLimitBurst=6")
 	if want := strings.Replace(exec(deployFile(t, "e21/xen-avis@.service")), smtp, "", 1); exec(avis) != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau" {
 		t.Errorf("xen-avis@: %q", exec(avis))
 	}
@@ -262,5 +271,72 @@ func TestBetaNoTornaLaBase(t *testing.T) {
 	}
 	if treu < 0 || engega < 0 || treu > engega {
 		t.Errorf("the copy of the accounts outlives the start of xen-id: %d %d", treu, engega)
+	}
+}
+
+// B6: the task that empties places is installed, enabled only by its path
+// and its timer, and stopped before the places by whoever stops them: when
+// it ends it starts a place again.
+func TestBetaEsborra(t *testing.T) {
+	inst, desfes := deployFile(t, "beta/install-beta.sh"), deployFile(t, "beta/xen-beta-desfes")
+	for _, w := range []string{
+		"/usr/local/sbin/xen-beta-esborra ", `"$unitats/xen-beta-esborra.service"`, `"$unitats/xen-beta-esborra.path"`, `"$unitats/xen-beta-esborra.timer"`,
+		"\nsystemctl enable --quiet --now xen-beta-esborra.path xen-beta-esborra.timer\n",
+	} {
+		if !strings.Contains(inst, w) {
+			t.Errorf("install-beta.sh: no %q", w)
+		}
+	}
+	atura, base := strings.Index(inst, "\nsystemctl stop xen-beta-esborra.path"), strings.Index(inst, "xen-id copia --db /var/lib/xen-id/comptes.db --out /var/lib/xen-id/copia-beta.db")
+	if atura < 0 || base < atura {
+		t.Errorf("the task still runs when the accounts are copied: %d %d", atura, base)
+	}
+	// The lock of the places: the task holds it while it empties one.
+	const pany = "exec 9>/var/lib/xen-beta-esborra/pany"
+	agafa, usuaris := strings.Index(inst, pany), strings.Index(inst, "# --- 3.")
+	if agafa < atura || agafa > usuaris {
+		t.Errorf("install-beta.sh does not hold the lock from the start: %d %d %d", atura, agafa, usuaris)
+	}
+	// Whoever holds it waits for nobody that wants it: the undo and the task.
+	surt, _, _ := strings.Cut(inst[strings.Index(inst, "\nsurt() {"):], "\n}")
+	if deixa := strings.Index(surt, "exec 9>&-"); deixa < 0 || deixa > strings.Index(surt, `sh "$here/xen-beta-desfes"`) {
+		t.Error("install-beta.sh undoes with the lock taken")
+	}
+	if deixa, passada := strings.LastIndex(inst, "\nexec 9>&-\n"), strings.Index(inst, "systemctl start xen-beta-esborra.service"); deixa < agafa || passada < deixa {
+		t.Errorf("the first pass of the task waits for a lock that is taken: %d %d", deixa, passada)
+	}
+	if p := strings.Index(desfes, pany); p < strings.Index(desfes, "systemctl stop xen-beta-esborra.service") || p > strings.Index(desfes, "systemctl stop $llista") {
+		t.Error("xen-beta-desfes does not take the lock between the task and the places")
+	}
+	esborra, places := strings.Index(desfes, "systemctl stop xen-beta-esborra.service"), strings.Index(desfes, "systemctl stop $llista")
+	if esborra < 0 || places < esborra || strings.Count(desfes, "systemctl stop $llista") != 1 {
+		t.Errorf("xen-beta-desfes stops the places before the task: %d %d", esborra, places)
+	}
+}
+
+// No unit writes User=root. Next to PrivateDevices=yes, systemd then drops
+// CAP_SETUID, and a task of root that runs each step as somebody else, like
+// xen-beta-esborra, fails every time: seen in the VM. Without the line the
+// unit runs as root all the same.
+func TestCapUserRoot(t *testing.T) {
+	units := 0
+	err := filepath.WalkDir(filepath.Join("..", "..", "deploy"), func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !slices.Contains([]string{".service", ".conf"}, filepath.Ext(path)) {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		units++
+		for _, l := range directives(string(b)) {
+			if k, v, _ := strings.Cut(l, "="); strings.TrimSpace(k) == "User" && slices.Contains([]string{"root", "0"}, strings.TrimSpace(v)) {
+				t.Errorf("%s: %q", path, l)
+			}
+		}
+		return nil
+	})
+	if err != nil || units < 15 {
+		t.Fatalf("%d units: %v", units, err)
 	}
 }

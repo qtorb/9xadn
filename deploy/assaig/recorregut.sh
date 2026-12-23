@@ -18,16 +18,17 @@ for n in 1 2 3; do p alta $n; done
 xen-id altes tanca --fitxer $altes | sed 's/^/  /'
 echo "== plaça buida"
 p avui 1
-echo "== neixen (a mà: B4 encara no hi és) i fan el primer cicle amb la seva unitat"
-i=1
-for f in un dos tres; do
-	b=b0$i
-	runuser -u xen-$b -- env HOME=/nonexistent /usr/local/lib/xen-beta/xen-run crea --data $v/$b --graph projectes --font github:exemple/$f >/dev/null
-	systemctl start xen@$b.service
-	echo "  $b $(ls $v/$b) cicle: $(systemctl show -P Result xen@$b.service)"
-	i=$((i + 1))
+echo "== neixen, com ho demana xen-api, i fan el primer cicle"
+sh "$here/neix.sh" b01 exemple/un
+sh "$here/neix.sh" b02 exemple/dos exemple/tres
+sh "$here/neix.sh" b03 exemple/no-hi-es
+sh "$here/neix.sh" b03 exemple/tres
+for b in b01 b02 b03 b04; do
+	systemctl start "xen@$b.service"
+	echo "  $b cicle: $(systemctl show -P Result "xen@$b.service")"
 done
-systemctl start xen@b04.service
-echo "  b04 (buida) cicle: $(systemctl show -P Result xen@b04.service)"
+echo "== un naixement que mor sempre"
+sh "$here/limit.sh" b30
 grep -c 'amb token' /opt/assaig/estat/peticions | sed 's/^/  peticions amb token: /'
+grep -c 'sense token' /opt/assaig/estat/peticions | sed 's/^/  peticions sense token: /'
 for n in 1 2 3; do p avui $n; p exporta $n; done

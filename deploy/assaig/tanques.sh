@@ -50,10 +50,40 @@ vol "credencials de xen-correu" "cua-clau smtp " "$(te xen-correu.service)"
 vol "xencorreu llegeix els comptes" no "$(com xencorreu xencorreu cat /var/lib/xen-id/comptes.db >/dev/null 2>&1 && echo sí || echo no)"
 vol "b01 llegeix la cua" no "$(com xen-b01 xen-motors ls /var/lib/xen-cua >/dev/null 2>&1 && echo sí || echo no)"
 vol "interfícies de xarxa de xen-id" "lo " "$(nsenter -t "$(systemctl show -P MainPID xen-id.service)" -n ip -br link | awk '{print $1}' | tr '\n' ' ')"
-abans=$(ls /opt/assaig/bustia | wc -l)
-systemctl start xen-avis@prova.service
+# Amb un nom que només surt aquí: un altre avís pot arribar alhora.
+avis=prova-$(date +%s)
+systemctl restart xen-correu.service # el límit d'avisos per hora, des de zero
+systemctl start "xen-avis@$avis.service"
 sleep 5
-vol "un avís de servei arriba per la cua" 1 "$(($(ls /opt/assaig/bustia | wc -l) - abans))"
+vol "un avís de servei arriba per la cua" 1 "$(grep -l -- "$avis" /opt/assaig/bustia/* | wc -l)"
+# Un servei de veritat, amb OnFailure: engegant xen-avis@ sol, systemd l'oblida
+# entre un cop i l'altre, i amb ell el compte de cops.
+printf '[Unit]\nStartLimitIntervalSec=0\nOnFailure=xen-avis@%%n.service\n[Service]\nType=oneshot\nExecStart=/bin/false\n' >"/run/systemd/system/bucle-$avis.service"
+systemctl daemon-reload
+for _ in 1 2 3 4 5 6 7 8; do
+	systemctl start "bucle-$avis.service" 2>/dev/null
+	sleep 1
+	while [ "$(systemctl show -P ActiveState "xen-avis@bucle-$avis.service.service")" = activating ]; do sleep 1; done
+done
+sleep 5
+vol "un servei que cau vuit cops envia, com a molt, sis avisos" 6 "$(grep -l -- "bucle-$avis" /opt/assaig/bustia/* | wc -l)"
+rm "/run/systemd/system/bucle-$avis.service"
+systemctl reset-failed "xen-avis@bucle-$avis.service.service" "bucle-$avis.service"
+systemctl daemon-reload
+for n in $(seq 20); do systemctl start "xen-avis@tots-$avis-$n.service"; done
+sleep 10
+n=$(grep -l -- "tots-$avis" /opt/assaig/bustia/* | wc -l)
+vol "dels de vint serveis més, amb els 7 d'abans, només en surten 5 (12 per hora)" sí "$([ "$n" -eq 5 ] && echo sí || echo "$n")"
+vol "en total, l'avís de prova, els del que cau i els dels vint" 12 "$(grep -l -- "$avis" /opt/assaig/bustia/* | wc -l)"
+# La causa, a la vista: qui té el compte de cops és systemd, i només mentre la
+# unitat és carregada. La d'un servei amb OnFailure la reté el servei; la que
+# s'engega sola, com el pas de prova del runbook 05, no la reté ningú.
+acabats() { journalctl -u "$1" -o cat --no-pager | grep -c '^Finished'; }
+for _ in 1 2 3 4 5 6 7 8; do systemctl start "xen-avis@sol-$avis.service" 2>/dev/null; done
+echo "  vuit cops amb un servei que cau: xen-avis@ s'engega $(acabats "xen-avis@bucle-$avis.service.service"); vuit cops engegat sol, a mà: $(acabats "xen-avis@sol-$avis.service")"
+sleep 5
+vol "la cua queda buida" 0 "$(ls /var/lib/xen-cua | grep -c correu)"
+systemctl restart xen-correu.service # el compte de l'hora torna a zero
 echo "== còpies (S24)"
 systemctl start xen-id-copia.service
 vol "la còpia diària" success "$(systemctl show -P Result xen-id-copia.service)"
@@ -79,6 +109,8 @@ for x in xen-motor@b01:268435456 xen@b01:805306368 xen-api:402653184 xen-id:8053
 	vol "MemoryMax de ${x%%:*}" "${x#*:}" "$(systemctl show -P MemoryMax "${x%%:*}.service")"
 done
 echo "== memòria dels motors en repòs"
-echo "  la slice de les places: $(($(systemctl show -P MemoryCurrent xen-beta.slice) / 1048576)) MiB"
+# Sense cap motor en marxa la slice no existeix, i això ja surt a dalt.
+m=$(systemctl show -P MemoryCurrent xen-beta.slice)
+case "$m" in *[!0-9]* | "") echo "  MAL: la slice de les places no funciona"; mal=1 ;; *) echo "  la slice de les places: $((m / 1048576)) MiB" ;; esac
 for d in $(pgrep -u "$(seq -s, 60101 60150)" -f 'xen-motor serveix'); do awk '/^Pss:/{print $2}' "/proc/$d/smaps_rollup"; done | awk '{s += $1; n++} END {printf "  PSS de %d motors: %d MiB\n", n, s/1024}'
 exit $mal

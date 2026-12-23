@@ -25,18 +25,20 @@ type idMap map[string]string
 
 func (m idMap) Exportacio(context.Context, string, string, string) (int, error) { return 0, nil }
 
-func (m idMap) Compte(_ context.Context, cookie, _ string) (string, string, error) {
-	return m[cookie], placeOf[m[cookie]], nil
+func (m idMap) Compte(_ context.Context, cookie, _ string) (string, string, bool, error) {
+	return m[cookie], placeOf[m[cookie]], false, nil
 }
 
 // bodies has a well-formed request for every route. A new route without one
 // fails TestThreeXens: no route is left out of the fence by forgetting it.
 var bodies = map[string]string{
-	"/api/xen/avui":     "",
-	"/api/xen/resposta": `{"proposta":7,"resposta":"si"}`,
-	"/api/xen/fet":      `{"proposta":7}`,
-	"/api/xen/represa":  `{}`,
-	"/api/xen/exporta":  "",
+	"/api/xen/avui":      "",
+	"/api/xen/resposta":  `{"proposta":7,"resposta":"si"}`,
+	"/api/xen/fet":       `{"proposta":7}`,
+	"/api/xen/represa":   `{}`,
+	"/api/xen/exporta":   "",
+	"/api/xen/naixement": "",
+	"/api/xen/neix":      `{"repos":["sintetic/alfa"]}`,
 }
 
 type threeXens struct {
@@ -58,7 +60,7 @@ func newThree(t *testing.T) *threeXens {
 	x := &threeXens{motors: map[string]*fakeMotor{}, lg: &bytes.Buffer{}}
 	xens := map[string]motor{}
 	for i, ref := range refs {
-		m := &fakeMotor{reply: fmt.Sprintf(`{"ok":true,"vista":{"versio":1,"xen":%d}}`, i+1)}
+		m := &fakeMotor{reply: fmt.Sprintf(`{"ok":true,"vista":{"versio":1,"xen":%d},"naixement":{"estat":"sense_repos"}}`, i+1)}
 		x.motors[ref] = m
 		xens[places[i]] = motorClient{path: m.listen(t)}
 	}
@@ -330,6 +332,56 @@ func TestNovaAPI(t *testing.T) {
 		want := map[bool]int{true: 200, false: 403}[llista]
 		if w := x.do(rutes[0], "sessio-1", ""); w.Code != want {
 			t.Errorf("llista %v: status %d, want %d", llista, w.Code, want)
+		}
+	}
+}
+
+// While the account and its organism are being erased (B6) the organism can
+// only be downloaded: every other route, whichever they are, gets 409 and
+// sends no order.
+func TestEsborrant(t *testing.T) {
+	const compta = "/api/exportacio"
+	ids := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == compta {
+			fmt.Fprint(w, `{"ok":true}`)
+			return
+		}
+		fmt.Fprint(w, `{"Compte":"`+refs[1]+`","Placa":"b02","Esborrat":1800000000,"EsborratCopies":1801000000}`)
+	}))
+	t.Cleanup(ids.Close)
+	m := &fakeMotor{reply: `{"ok":true,"vista":{"versio":1,"xen":2}}`}
+	a := newAPIPlaces(testOrigen, map[string]motor{"b02": motorClient{path: m.listen(t)}}, newIDClient(ids.URL), log.New(io.Discard, "", 0))
+	x := &threeXens{h: a.Handler()}
+	// The two of the birth (B4), whether or not they are in the list yet.
+	for _, c := range []struct {
+		metode, cami string
+		want         int
+	}{{"POST", "/api/xen/neix", 409}, {"GET", "/api/xen/naixement", 200}} {
+		arriba := false
+		hr := httptest.NewRequest(c.metode, c.cami, strings.NewReader("{}"))
+		hr.AddCookie(&http.Cookie{Name: galeta, Value: "una-sessio"})
+		hr.Header.Set("Origin", testOrigen)
+		hr.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		a.serveix(w, hr, ruta{c.metode, c.cami, func(*api, motor, *http.Request) (any, error) { arriba = true; return "", nil }})
+		if w.Code != c.want || arriba != (c.want == 200) {
+			t.Errorf("%s: status %d, reached %v", c.cami, w.Code, arriba)
+		}
+	}
+	for _, rt := range rutes {
+		if rt.cami == "/api/xen/naixement" {
+			continue
+		}
+		before := m.count()
+		w := x.do(rt, "una-sessio", "")
+		if rt.cami == "/api/xen/exporta" {
+			if w.Code != 200 || m.count() != before+1 {
+				t.Errorf("exporta: status %d", w.Code)
+			}
+			continue
+		}
+		if w.Code != 409 || code(t, w) != "esborrat" || m.count() != before {
+			t.Errorf("%s: status %d, %d orders", rt.cami, w.Code, m.count()-before)
 		}
 	}
 }

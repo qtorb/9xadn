@@ -18,9 +18,8 @@ Fases de la beta amb compte (textos_beta.py, ../13_obertura_28-12.md):
   FASE=oberta  l'alta és oberta. Demana la portada (PR 166) i la política (PR 149) al repo, el grup
                nou de MailerLite (ML_GRUP_PLACES) i, si la prova 1 ja és a Signals, PROVA1=1.
                PLENES=1 quan s'omplin les 50 places. ESBORRANY=1, només per mirar-la en local.
-  POLITICA=1   en qualsevol fase: hi afegeix la política de la beta amb compte (…/privacitat/beta/) i
-               l'enllaç des de la privacitat general. Res no diu que l'alta sigui oberta. Serveix per
-               tenir-la publicada abans de signar l'avaluació d'impacte (doc 35 §4) i d'obrir.
+  POLITICA=0   treu la política de la beta amb compte (…/privacitat/beta/) i el seu enllaç. Per defecte
+               hi surten: és publicada des del 23/12/2026. Res no diu que l'alta sigui oberta.
 """
 import html, json, math, os, re, shutil, sys
 from html.parser import HTMLParser
@@ -38,12 +37,12 @@ if not all(ML.values()):
     sys.exit("Falten ML_ACTION_CA, ML_ACTION_ES o ML_ACTION_EN")
 G_AVIS, G_NOVETATS = "207375708761097556", "207382516270630396"
 FASE = os.environ.get("FASE", "abans")
-PLENES, PROVA1, ESBORRANY, POLITICA = (os.environ.get(k) == "1" for k in ("PLENES", "PROVA1", "ESBORRANY", "POLITICA"))
+PLENES, PROVA1, ESBORRANY = (os.environ.get(k) == "1" for k in ("PLENES", "PROVA1", "ESBORRANY"))
 if FASE not in ("abans", "proves", "oberta"): sys.exit("FASE ha de ser «abans», «proves» o «oberta»")
 if FASE == "oberta":
     G_AVIS = os.environ.get("ML_GRUP_PLACES", "").strip()
     if not G_AVIS and not ESBORRANY: sys.exit("Falta ML_GRUP_PLACES: després d'obrir, la llista vella s'acaba i cal un grup nou")
-POLITICA = POLITICA or FASE == "oberta"  # oberta, sempre
+POLITICA = os.environ.get("POLITICA") != "0" or FASE == "oberta"  # publicada: només surt amb POLITICA=0
 TB.aplica(C, FORM, PRIV, OB, FASE, PLENES)
 BASE = "https://9xadn.com"
 DATE = "2026-12-20"
@@ -720,8 +719,11 @@ def md_html(t):
         else: out.append(f"<p>{inl(' '.join(ls))}</p>")
     return "\n".join(out)
 
+def politica(l):
+    return llegeix("14_privacitat_beta", {"ca": "politica_beta.md", "es": "politica_beta_es.md", "en": "beta_policy_en.md"}[l]).split("\n---\n", 1)[1].strip()
+
 def beta_priv(l):
-    t = llegeix("14_privacitat_beta", {"ca": "politica_beta.md", "es": "politica_beta_es.md", "en": "beta_policy_en.md"}[l]).split("\n---\n", 1)[1].strip()
+    t = politica(l)
     if re.search(r"\[B\d\]|PENDENT|PENDIENTE|PENDING", t) and not ESBORRANY: sys.exit(f"La política de la beta ({l}) encara té marques per resoldre")
     h1, cos = t.split("\n", 1); h1 = h1.lstrip("# ").strip()
     body = f'''<header class="hero band"><div class="wrap">
@@ -868,6 +870,8 @@ class MD(HTMLParser):
         if not self.skip: self.buf += d
 
 def to_md(page_html, p, l):
+    if p == "beta_priv":  # ja és Markdown: es copia, perquè les taules hi surtin senceres
+        return f"Canonical: {url(p, l)}\nUpdated: {pdate(p)}\n\n" + re.sub(r"^#(#+ )", r"\1", politica(l), flags=re.M) + "\n\n---\nhola@9xadn.com\n"
     m = re.search(r"<main>(.*)</main>", page_html, re.S)
     hd = re.search(r'<header class="hero band">(.*?)</header>', page_html, re.S)
     src = (hd.group(1) if hd else "") + (m.group(1) if m else "")

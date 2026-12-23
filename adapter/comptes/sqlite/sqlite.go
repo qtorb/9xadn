@@ -40,7 +40,7 @@ func Obre(path string) (*Comptes, error) {
 	if err := os.Chmod(path, 0o600); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", "file:"+path+"?_txlock=immediate&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(FULL)")
+	db, err := sql.Open("sqlite", "file:"+path+"?_txlock=immediate&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(FULL)&_pragma=secure_delete(1)")
 	if err != nil {
 		return nil, err
 	}
@@ -303,11 +303,63 @@ func (s *Comptes) Desa(c identitat.Compte) (err error) {
 	return tx.Commit()
 }
 
+// Esborra implements identitat.Comptes: the account, its tokens and its row
+// in the table of places go in one transaction. It is the only thing here
+// that frees a place, and the caller has seen its folder empty.
+func (s *Comptes) Esborra(id string, versio int64) (err error) {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		}
+	}()
+	r, err := tx.Exec(`DELETE FROM comptes WHERE id = ? AND versio = ?`, id, versio)
+	if err != nil {
+		return err
+	}
+	n, err := r.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		err = identitat.ErrConflicte
+		return err
+	}
+	if _, err = tx.Exec(`DELETE FROM testimonis WHERE id = ?`, id); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`DELETE FROM places WHERE compte = ?`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Neteja implements identitat.Comptes: the free space of the file and the
+// WAL may hold what was erased. VACUUM writes the file again without it, and
+// the WAL is emptied. A reader in another process can hold the WAL: then it
+// is an error, and the caller tries again.
+func (s *Comptes) Neteja() error {
+	if _, err := s.db.Exec(`VACUUM`); err != nil {
+		return err
+	}
+	var ocupat, n, fetes int
+	if err := s.db.QueryRow(`PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&ocupat, &n, &fetes); err != nil {
+		return err
+	}
+	if ocupat != 0 {
+		return errors.New("sqlite: el WAL està ocupat")
+	}
+	return nil
+}
+
 // ocupa writes the place of c in the table of places, inside tx. The table
 // is apart from the accounts on purpose: a version of the program from
 // before the places rewrites an account without the field, and the place
 // would look free with the organism of that person still in its folder.
-// Nothing here frees a place. With estricte, a place of another account,
+// Nothing here frees a place: only Esborra does. With estricte, a place of another account,
 // or another place for this account, is identitat.ErrPlaca; without it
 // (when the database is opened) the row that is there stays.
 func ocupa(tx *sql.Tx, c *identitat.Compte, estricte bool) error {

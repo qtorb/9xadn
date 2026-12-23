@@ -56,7 +56,7 @@ func (f *many) Set(v string) error { *f = append(*f, v); return nil }
 // that v1 does not know.
 func isProjectes(cmd string, args []string) bool {
 	switch cmd {
-	case "resposta", "fet", "sorteig", "vista", "explica", "fonts":
+	case "resposta", "fet", "sorteig", "vista", "explica", "fonts", "neix-placa":
 		return true
 	}
 	for _, a := range args {
@@ -67,7 +67,7 @@ func isProjectes(cmd string, args []string) bool {
 		switch {
 		case cmd == "crea" && name == "graph",
 			cmd == "cycle" && (name == "gravacio" || name == "mode" || name == "sorteig" || name == "empremta"),
-			cmd == "tick" && (name == "permet" || name == "mode" || name == "sorteig" || name == "empremta"),
+			cmd == "tick" && (name == "permet" || name == "mode" || name == "sorteig" || name == "empremta" || name == "beta"),
 			(cmd == "verify" || cmd == "show") && (name == "sorteig" || name == "empremta"):
 			return true
 		}
@@ -78,7 +78,8 @@ func isProjectes(cmd string, args []string) bool {
 const projectesUsage = "xen-run: usage (crea --graph projectes --font github:OWNER/REPO … | " +
 	"cycle --xen ID --day N --gravacio FILE --mode M|--sorteig FILE [--empremta FILE] | tick --xen ID --permet github:OWNER/REPO … --mode M|--sorteig FILE [--empremta FILE] | " +
 	"fonts --xen ID --font github:OWNER/REPO … (the whole new list; refused from 2026-12-30 to 2027-01-12 UTC) | " +
-	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE] | vista --xen ID [--day N] [--sorteig FILE [--empremta FILE]] | explica --xen ID --socket PATH [--day N] [--espera D])"
+	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE] | vista --xen ID [--day N] [--sorteig FILE [--empremta FILE]] | explica --xen ID --socket PATH [--day N] [--espera D] | " +
+	"neix-placa --data DIR (a place of the beta: the request left by its motor) | tick --data DIR --beta (the organism of a place of the beta))"
 
 func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr io.Writer, e env) int {
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
@@ -89,6 +90,7 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	var day, ref int
 	var sock string
 	var wait time.Duration
+	var beta bool
 	switch cmd {
 	case "crea":
 		fl.StringVar(&graph, "graph", "", "projectes")
@@ -112,6 +114,7 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		fl.DurationVar(&wait, "espera", socket.MaxWait, "the most one explanation may take")
 	case "tick":
 		fl.Var(&allow, "permet", "github:OWNER/REPO the service may read, repeated")
+		fl.BoolVar(&beta, "beta", false, "a place of the beta: its one organism, agenda, no draw, no Dependabot route")
 	case "resposta":
 		fl.StringVar(&answer, "resposta", "", "si, no_ara or soroll")
 		fallthrough
@@ -137,7 +140,14 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	case "cycle":
 		bad = bad || day < 1 || rec == "" || (mode == "" && draw == "")
 	case "tick":
-		bad = bad || len(allow) == 0 || (mode == "" && draw == "")
+		if beta {
+			// Nothing to choose: the organism of the folder, agenda, no draw.
+			bad = bad || len(allow) != 0 || mode != "" || draw != "" || xenID != ""
+		} else {
+			bad = bad || len(allow) == 0 || (mode == "" && draw == "")
+		}
+	case "neix-placa":
+		bad = bad || xenID != ""
 	case "resposta", "fet":
 		bad = bad || ref < 1
 	case "vista":
@@ -180,7 +190,12 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 		}
 		return runCycle(ctx, stdout, stderr, j, r, fixed.Clock(day), xenID, mode, drawFiles{draw, digest})
 	case "tick":
+		if beta {
+			return tickBeta(ctx, stdout, stderr, j, *dataDir, e)
+		}
 		return tickV2(ctx, stdout, stderr, j, xenID, allow, mode, drawFiles{draw, digest}, e)
+	case "neix-placa":
+		return neixBeta(ctx, stdout, stderr, j, *dataDir, e)
 	case "resposta":
 		if err := app.RespondreV2(j, e.clock(), xenID, ref, answer); err != nil {
 			return failV2(stderr, err)

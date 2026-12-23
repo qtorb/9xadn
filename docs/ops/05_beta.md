@@ -13,7 +13,7 @@
 | Límits per plaça (S10) | Motor: 256 MB, mig processador. Cicle: 768 MB, un processador. Disc: 100 MiB i 20.000 fitxers. Totes juntes, com a màxim la meitat de la memòria |
 | Disc de les places | Un volum propi de 6 GiB (`/var/lib/xens.img`). Les places no poden omplir el disc del servidor |
 | Correus (S12, S23) | `xen-id` i `xen-avis@` deixen els correus a la cua (`/var/lib/xen-cua`), segellats amb una clau pròpia. `xen-correu`, amb un altre usuari, és l'únic que té la contrasenya de la bústia i qui els envia |
-| Còpies (S24) | Al portàtil, només el compte d'Albert. La base sencera i cada plaça, xifrades amb `age`, 14 dies a `/var/lib/xen-beta-copies` (només `root`) |
+| Còpies (S24) | Al portàtil, només el compte d'Albert. La base sencera i cada plaça, xifrades amb `age`, 10 dies a `/var/lib/xen-beta-copies` (només `root`) |
 | Tallafoc | Les places surten només pel 443, i `xen-correu` pel 587. De la mateixa màquina, només el DNS. `xen-id` no té cap sortida |
 | Cicles | Un cada 2 min 24 s, de les 05:00 a les 06:58 UTC. El Xen #1 continua a les 04:00 |
 
@@ -95,7 +95,7 @@ Tanca les altes sempre. Què més fa depèn de si hi ha algú més que Albert (S
 - **Només hi ha el compte d'Albert:** torna els binaris, les unitats, el tallafoc, Caddy, l'app i la còpia d'abans de la beta.
 - **Hi ha algú més, o no es pot saber:** atura les 50 places i els seus cicles, i **deixa `xen-id`, `xen-api` i l'app**. Un `xen-id` d'abans de la beta no coneix les places i les esborraria dels comptes: la plaça d'una persona, amb el seu organisme, aniria a una altra. La gent hi entra, però no veu l'organisme.
 
-**No esborra cap organisme ni cap compte.** Per tornar a engegar les places, repeteix el §3.
+**No esborra cap organisme ni cap compte,** i atura els esborrats demanats (a sota). Per tornar a engegar les places, repeteix el §3.
 
 **Si és una actualització la que falla,** l'instal·lador torna sol a la versió anterior de la beta, i només si aquell `xen-id` coneix la taula de places i les altes han estat tancades tota l'estona. Si no, s'atura i avisa.
 
@@ -107,6 +107,42 @@ sudo runuser -u xenid -- xen-id places --db /var/lib/xen-id/comptes.db
 
 Si l'instal·lador diu que una plaça té dades i no és de cap compte, no les esborris: primer mira, amb la còpia de `/var/lib/xen-beta-copies`, de qui eren.
 
+### Els esborrats demanats, mentre la beta és aturada
+
+Si hi ha algú més que Albert, tornar enrere també atura la tasca que esborra (`xen-beta-esborra`). La política promet que un esborrat acaba en 30 dies, còpies incloses, i en el pitjor cas ja en gasta 25 ([runbook 06](06_copies_beta.md)). Per tant, **la tasca no pot estar aturada més de 4 dies.**
+
+- **Qui torna enrere** (Albert, o Claude amb el seu permís) apunta el dia i l'hora, i avisa el CTO.
+- **El CTO** mira el mateix dia si hi ha esborrats demanats. Surt la plaça, i res de qui és:
+
+```bash
+sudo runuser -u xenid -- xen-id feines --db /var/lib/xen-id/comptes.db
+```
+
+- **Abans que passin 4 dies,** Albert torna a instal·lar la beta (§3): la tasca s'engega sola. Si ha estat aturada més de 3 hores i hi ha esborrats pendents, demana una confirmació (runbook 07).
+- **Si no es pot instal·lar** i la llista no és buida, Albert engega la tasca a mà un cop al dia, fins que torni la beta. Primer confirma que res no ve d'una còpia restaurada: després de 3 hores aturada, la tasca no esborra res sense aquesta confirmació ([runbook 07](07_esborrats_aturats.md)). Funciona amb la beta aturada i no engega cap plaça:
+
+```bash
+sudo /usr/local/sbin/xen-beta-esborra confirma && sudo systemctl start xen-beta-esborra.service
+```
+
+- **Si tampoc no va bé,** el CTO ho tracta com una incidència i ho diu a la persona abans que s'acabi el termini.
+
+### Avisos repetits
+
+Un servei que no para de caure envia, com a molt, 6 avisos per hora, i tots els serveis junts, 12. Així no tapen els correus de les altes. Els que no s'envien surten a `journalctl -u xen-correu` i a `systemctl --failed`. Quan un servei arriba als 6, el seu `xen-avis@` surt a `systemctl --failed` fins que es torna a instal·lar la beta o es fa `sudo systemctl reset-failed 'xen-avis@*'`.
+
+### Un naixement encallat
+
+Quan algú tria els seus repositoris, `xen-neix@bNN.path` engega el procés que crea l'organisme. Si aquell procés mor sempre, als 12 intents en una hora s'atura i arriba un avís. Quan estigui arreglat, amb la plaça que diu l'avís:
+
+```bash
+sudo systemctl reset-failed xen-neix@bNN.path xen-neix@bNN.service
+```
+
+```bash
+sudo systemctl start xen-neix@bNN.path
+```
+
 ## 7. Recuperar una còpia
 
 Les còpies del servidor estan xifrades cap a la clau `age` d'Albert, que el servidor no té. Porta el fitxer a l'ordinador, desxifra'l amb `age -d -i CLAU` i torna'l a pujar. La base porta tots els comptes: no la deixis a l'ordinador. Una còpia de plaça és un `.tar.gz` amb la carpeta de l'organisme.
@@ -115,7 +151,20 @@ La còpia que arriba al portàtil (`comptes-latest.db.age`) té un sol compte, i
 
 ## 8. Què no fa
 
-- **Fins que la B4 sigui a `main`, els cicles llegeixen sense el token.** La credencial ja es desa amb el nom que la B4 espera (`github-beta`); el `xen-run` d'ara busca l'altre.
-- **No crea organismes ni n'esborra.** Triar repos (B4) i esborrar (B6) porten les seves pròpies unitats. B6 ha de treure també les còpies de la plaça, que porten el nom (`bNN-…`); la base sencera caduca als 14 dies.
+- **Les còpies d'un compte esborrat no s'esborren a mà:** van xifrades i caduquen als 10 dies.
+- **El 14 de març s'han d'esborrar a mà totes les còpies,** al servidor i al portàtil, per complir el 30 de març: `sudo find /var/lib/xen-beta-copies -name '*.age' -delete`.
 - **Una còpia sencera del VPS** (les automàtiques d'OVHcloud) porta la credencial del correu i la clau de `systemd` que l'obre. S'ha de saber qui les pot baixar.
 - **Si `xen-correu` no funciona**, el seu propi avís també espera a la cua fins que torni.
+
+## 9. Ningú no obre cap registre fins que hi hagi la B8
+
+La B8 és l'ordre que anota i avisa cada obertura. La política promet totes dues coses i l'ordre encara no hi és. Per això, des de la primera alta:
+
+- **Ningú no obre el registre de cap plaça de la beta** (`b01`–`b50`), ni Albert ni cap Claude. Compta com a obrir: `xen-run show`, `vista`, `exporta` i `explica`; llegir qualsevol fitxer de `/var/lib/xens`; i desxifrar una còpia de `/var/lib/xen-beta-copies`.
+- **Què sí que es pot fer:** l'estat de les unitats, els recomptes que escriuen els cicles, `xen-id places` i les comprovacions d'aquest runbook.
+- **Si una avaria hi obliga** i no hi ha cap altra manera d'arreglar-la, ho decideix Albert. El mateix dia s'anota a la taula i s'escriu a mà a la persona, amb qui ho ha obert, quan i per què.
+- **La B8 ha de ser a `main` el dimecres 30/12/2026** (data proposada pel CTO) i desplegada tot seguit. Aleshores aquesta secció se substitueix per l'ordre.
+
+| Data i hora | Plaça | Qui | Per què | Persona avisada |
+|---|---|---|---|---|
+| | | | | |
