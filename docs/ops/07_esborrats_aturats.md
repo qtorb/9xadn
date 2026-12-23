@@ -12,6 +12,8 @@ Passa, amb algun esborrat pendent, en tres casos:
 - **El servidor ha estat parat més de 3 hores**, o la tasca ha estat aturada (`xen-beta-desfes`), sense restaurar res. Es pot confirmar.
 - **No hi ha cap hora desada**, perquè no s'ha fet la passada del final de la instal·lació. Comprova que és això i confirma.
 
+Amb la beta desfeta (`xen-beta-desfes`), la tasca es fa a mà un cop al dia i sempre passen més de 3 hores. Cada dia cal `confirma` i després la passada. Les places es queden aturades.
+
 Mira què hi ha pendent. Surten la plaça i la referència del compte, mai l'adreça:
 
 ```

@@ -344,7 +344,7 @@ func TestEsborraLaPlaca(t *testing.T) {
 	}
 	// Stopped first, emptied by its own user, said when empty, started last.
 	at := -1
-	for _, pas := range []string{"systemctl stop xen@b01.timer xen-neix@b01.path xen@b01.service xen-neix@b01.service xen-motor@b01.service", "xen-b01 find ", "fstrim ", "systemctl start xen-motor@b01.service xen-neix@b01.path xen@b01.timer", "xenid " + x.xenID + " buidada"} {
+	for _, pas := range []string{"systemctl stop xen@b01.timer xen-neix@b01.path xen@b01.service xen-neix@b01.service xen-motor@b01.service", "xen-b01 find ", "fstrim ", "systemctl start xen-motor@b01.service", "systemctl start xen-neix@b01.path", "systemctl start xen@b01.timer", "xenid " + x.xenID + " buidada"} {
 		i := strings.Index(reg, pas)
 		if i <= at {
 			t.Fatalf("%q out of order:\n%s", pas, reg)
@@ -442,8 +442,12 @@ func TestEsborraSensePausaVista(t *testing.T) {
 		t.Fatalf("it works with the lock taken: %s %s", out, reg)
 	}
 	pany.Close()
-	if out, _, err := x.corre(); err != nil || out != "b01: buida\n" {
-		t.Fatalf("%v\n%s", err, out)
+	// With the beta rolled back the units are disabled: none is started.
+	if err := os.WriteFile(filepath.Join(x.bin, "systemctl"), []byte("#!/bin/sh\necho \"systemctl $*\" >>\"$REGISTRE\"\ncase \"$1\" in is-*) exit 1 ;; esac\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if out, reg, err := x.corre(); err != nil || out != "b01: buida\n" || strings.Contains(reg, "systemctl start") {
+		t.Fatalf("%v\n%s\n%s", err, out, reg)
 	}
 }
 
@@ -598,7 +602,7 @@ func TestEsborraTallada(t *testing.T) {
 		}
 	}
 	out, reg, err := x.corre()
-	if err != nil || out != "b01: buida\n" || !strings.Contains(reg, "systemctl start xen-motor@b01.service xen-neix@b01.path xen@b01.timer") {
+	if err != nil || out != "b01: buida\n" || !strings.Contains(reg, "systemctl start xen@b01.timer") {
 		t.Fatalf("%v\n%s\n%s", err, out, reg)
 	}
 	if err := b.a.s.Avisos(); err != nil {
@@ -719,5 +723,36 @@ func TestFeinesOrdres(t *testing.T) {
 	}
 	if _, err := os.Stat(no); err == nil {
 		t.Error("an empty database was made")
+	}
+}
+
+// The copy was made between the closing of the account and the emptying of its
+// place: root has seen it paused long enough, and still waits.
+func TestEsborraRestauratTancat(t *testing.T) {
+	b := nouBancB6(t)
+	x := novaTasca(t, b)
+	b.alta(adreca)
+	x.organisme("b01")
+	x.primera()
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	b.r.t = int64(r.cos["fi"].(float64))
+	if err := b.a.s.TancaVencuts(); err != nil {
+		t.Fatal(err)
+	}
+	abans := arbre(t, x.volum)
+	for i := range 2 {
+		if out, reg, _ := x.corre(); !strings.Contains(out, "els esborrats estan aturats") || strings.Contains(out, "buida") || strings.Contains(reg, " find ") || arbre(t, x.volum) != abans {
+			t.Fatalf("pass %d:\n%s\n%s", i, out, reg)
+		}
+		b.r.t += 3600
+	}
+	if out, _, err := x.ordena([]string{"confirma"}); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	if out, _, err := x.corre(); err != nil || out != "b01: buida\n" {
+		t.Fatalf("%v\n%s", err, out)
 	}
 }
