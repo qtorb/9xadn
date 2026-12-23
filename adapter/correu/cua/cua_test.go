@@ -244,6 +244,11 @@ func TestCuaCaduca(t *testing.T) {
 		{"recuperacio_final", 36 * time.Hour, true},
 		{"recuperacio_avis", 36 * time.Hour, true},
 		{"recuperacio_final", 49 * time.Hour, false},
+		// B6: the mail that stops an erasure is tried for 6 days; the last
+		// one, with the address of an account that is gone, for 48 hours.
+		{"esborrat_demanat", 6*24*time.Hour - time.Minute, true},
+		{"esborrat_demanat", 6*24*time.Hour + time.Minute, false},
+		{"esborrat_fet", 49 * time.Hour, false},
 	} {
 		x := nouBanc(t)
 		c := x.cua()
@@ -389,6 +394,12 @@ func TestCuaCompartida(t *testing.T) {
 	es, _ := os.ReadDir(x.dir)
 	if fi, err := es[0].Info(); err != nil || fi.Mode().Perm() != 0o640 {
 		t.Fatalf("the group cannot read a mail: %v %v", fi.Mode(), err)
+	}
+	if hi, err := posa.Espera(correu(3).Plantilla, correu(3).A); err != nil || !hi {
+		t.Fatalf("a mail that waits: %v %v", hi, err)
+	}
+	if hi, err := posa.Espera("altra", correu(3).A); err != nil || hi {
+		t.Fatalf("a mail that nobody put: %v %v", hi, err)
 	}
 	x.treballa(envia)
 	x.espera(Max - Reserva)
