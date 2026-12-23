@@ -266,7 +266,9 @@ func (a *api) ordre(m motor, r *http.Request, order any) (motorAnswer, error) {
 		return ans, nil
 	case "busy":
 		return motorAnswer{}, errHTTP{http.StatusServiceUnavailable, "ocupat"}
-	case "no_proposal", "not_paused":
+	// sense_organisme: the place of the account is still empty (B1, doc 33).
+	// It is a state of the account, not a failure of the motor.
+	case "no_proposal", "not_paused", "sense_organisme":
 		return motorAnswer{}, errHTTP{http.StatusConflict, ans.Error}
 	case "bad_answer", "bad_request":
 		return motorAnswer{}, errFormat
