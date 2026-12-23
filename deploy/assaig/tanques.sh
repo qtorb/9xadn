@@ -50,10 +50,22 @@ vol "credencials de xen-correu" "cua-clau smtp " "$(te xen-correu.service)"
 vol "xencorreu llegeix els comptes" no "$(com xencorreu xencorreu cat /var/lib/xen-id/comptes.db >/dev/null 2>&1 && echo sí || echo no)"
 vol "b01 llegeix la cua" no "$(com xen-b01 xen-motors ls /var/lib/xen-cua >/dev/null 2>&1 && echo sí || echo no)"
 vol "interfícies de xarxa de xen-id" "lo " "$(nsenter -t "$(systemctl show -P MainPID xen-id.service)" -n ip -br link | awk '{print $1}' | tr '\n' ' ')"
-abans=$(ls /opt/assaig/bustia | wc -l)
-systemctl start xen-avis@prova.service
+# Amb un nom que només surt aquí: un altre avís pot arribar alhora.
+avis=prova-$(date +%s)
+systemctl restart xen-correu.service # el límit d'avisos per hora, des de zero
+systemctl start "xen-avis@$avis.service"
 sleep 5
-vol "un avís de servei arriba per la cua" 1 "$(($(ls /opt/assaig/bustia | wc -l) - abans))"
+vol "un avís de servei arriba per la cua" 1 "$(grep -l -- "$avis" /opt/assaig/bustia/* | wc -l)"
+for _ in 1 2 3 4 5 6 7 8; do systemctl start "xen-avis@bucle-$avis.service" 2>/dev/null; done
+sleep 5
+vol "un servei que cau vuit cops envia, com a molt, sis avisos" 6 "$(grep -l -- "bucle-$avis" /opt/assaig/bustia/* | wc -l)"
+systemctl reset-failed "xen-avis@bucle-$avis.service"
+for n in $(seq 20); do systemctl start "xen-avis@tots-$avis-$n.service"; done
+sleep 10
+n=$(grep -l -- "tots-$avis" /opt/assaig/bustia/* | wc -l)
+vol "dels de vint serveis més, amb els 7 d'abans, només en surten 5 (12 per hora)" sí "$([ "$n" -eq 5 ] && echo sí || echo "$n")"
+vol "la cua queda buida" 0 "$(ls /var/lib/xen-cua | grep -c correu)"
+systemctl restart xen-correu.service # el compte de l'hora torna a zero
 echo "== còpies (S24)"
 systemctl start xen-id-copia.service
 vol "la còpia diària" success "$(systemctl show -P Result xen-id-copia.service)"
@@ -79,6 +91,8 @@ for x in xen-motor@b01:268435456 xen@b01:805306368 xen-api:402653184 xen-id:8053
 	vol "MemoryMax de ${x%%:*}" "${x#*:}" "$(systemctl show -P MemoryMax "${x%%:*}.service")"
 done
 echo "== memòria dels motors en repòs"
-echo "  la slice de les places: $(($(systemctl show -P MemoryCurrent xen-beta.slice) / 1048576)) MiB"
+# Sense cap motor en marxa la slice no existeix, i això ja surt a dalt.
+m=$(systemctl show -P MemoryCurrent xen-beta.slice)
+case "$m" in *[!0-9]* | "") echo "  MAL: la slice de les places no funciona"; mal=1 ;; *) echo "  la slice de les places: $((m / 1048576)) MiB" ;; esac
 for d in $(pgrep -u "$(seq -s, 60101 60150)" -f 'xen-motor serveix'); do awk '/^Pss:/{print $2}' "/proc/$d/smaps_rollup"; done | awk '{s += $1; n++} END {printf "  PSS de %d motors: %d MiB\n", n, s/1024}'
 exit $mal

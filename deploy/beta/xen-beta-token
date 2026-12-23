@@ -3,18 +3,20 @@
 # de veure repos públics. Falla si en veu cap de privat, si és un token clàssic
 # amb permisos, o si no es pot saber. Ho executa install-beta.sh abans de tocar
 # res, i es pot executar a mà:  sudo /usr/local/sbin/xen-beta-token
+# Amb un FITXER, mira aquella credencial: per comprovar un token nou abans que
+# substitueixi el bo.
 #
 # /etc/xen-run/beta-privats té, un per línia, com a mínim un repo privat
 # d'Albert (propietari/nom): GitHub ha de respondre 404. El fitxer no surt del
 # servidor. El token no va mai a cap argument, fitxer ni missatge.
 set -eu
-cred=/etc/credstore.encrypted/xen-beta-github
+cred=${1:-/etc/credstore.encrypted/xen-beta-github}
 privats=/etc/xen-run/beta-privats
 api=https://api.github.com
 falla() { echo "xen-beta-token: $*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || falla "cal sudo"
-[ -f "$cred" ] || falla "falta la credencial xen-beta-github"
+[ -f "$cred" ] || falla "falta la credencial $cred"
 [ -s "$privats" ] || falla "falta $privats, amb un repo privat per línia"
 umask 077
 tmp=$(mktemp -d /run/xen-beta-token.XXXXXX)
@@ -24,6 +26,14 @@ token=$(tr -d '\r\n' <"$tmp/t")
 case "$token" in
 "" | *[!A-Za-z0-9_]*) falla "el token no té la forma d'un token de GitHub" ;;
 esac
+
+# Mai el del Xen #1, que veu repos privats.
+x1=/etc/credstore.encrypted/github-token
+if [ -f "$x1" ]; then
+	systemd-creds decrypt --name=github-token "$x1" "$tmp/x1" 2>/dev/null || falla "no es pot comparar amb el token del Xen #1"
+	[ "$token" != "$(tr -d '\r\n' <"$tmp/x1")" ] || falla "és el token del Xen #1: cal el de la beta"
+	rm -f "$tmp/x1"
+fi
 
 # demana CAMÍ: el codi HTTP; el cos a $tmp/cos i les capçaleres a $tmp/cap.
 demana() {
