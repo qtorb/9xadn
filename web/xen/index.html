@@ -23,7 +23,7 @@
   <label class="fld">Contrasenya
    <input id="contrasenya" class="inp" type="password" autocomplete="current-password" required>
   </label>
-  <fieldset class="fld otp-grup">
+  <fieldset id="e-otp" class="fld otp-grup">
    <legend>Codi de l’app d’autenticació</legend>
    <div class="otp" id="otp">
     <input class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Xifra 1 del codi">
@@ -34,6 +34,10 @@
     <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 6 del codi">
    </div>
   </fieldset>
+  <label id="e-rec" class="fld" hidden>Codi de recuperació
+   <input id="e-codi" class="inp" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
+  </label>
+  <button id="b-e-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
   <p id="e-error" class="warn" role="alert" hidden></p>
   <div class="creix"></div>
   <button class="b1" type="submit">Entra</button>
@@ -48,7 +52,7 @@
  <section id="r1" class="cos entrada" aria-labelledby="r1-ttl" hidden>
   <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
   <h1 class="ttl" id="r1-ttl" tabindex="-1">Posa una contrasenya nova</h1>
-  <form id="f-r1" class="baixa" novalidate>
+  <form id="f-r1" class="pas" novalidate>
    <label class="fld">Correu
     <input id="r1-correu" class="inp" type="email" autocomplete="username" inputmode="email" required>
    </label>
@@ -68,7 +72,7 @@
  <section id="r2" class="cos entrada" aria-labelledby="r2-ttl" hidden>
   <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
   <h1 class="ttl" id="r2-ttl" tabindex="-1">Tria la contrasenya nova</h1>
-  <form id="f-r2" class="baixa" novalidate>
+  <form id="f-r2" class="pas" novalidate>
    <label class="fld">Contrasenya nova
     <input id="r2-nova" class="inp" type="password" autocomplete="new-password" aria-describedby="r2-ajuda" required>
    </label>
@@ -110,12 +114,12 @@
  <section id="r4" class="cos entrada" aria-labelledby="r4-ttl" hidden>
   <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
   <h1 class="ttl" id="r4-ttl" tabindex="-1">Recupera el teu compte</h1>
-  <div id="r4-inici" class="baixa">
+  <div id="r4-inici" class="pas">
    <p>Quan toquis «Continua» tindràs 30 minuts per acabar. No tanquis aquesta pàgina: l’enllaç només val una vegada.</p>
    <p id="r4-inici-error" class="warn" role="alert" hidden></p>
    <button id="b-r4" class="b1" type="button">Continua</button>
   </div>
-  <form id="f-r4" class="baixa" novalidate hidden>
+  <form id="f-r4" class="pas" novalidate hidden>
    <p>Tens 30 minuts per acabar.</p>
    <label class="fld">Contrasenya nova
     <input id="r4-nova" class="inp" type="password" autocomplete="new-password" aria-describedby="r4-ajuda" required>

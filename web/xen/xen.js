@@ -60,7 +60,10 @@
     amagada: (d) => `L’agenda es veurà a partir del ${d}.`,
     senseAgenda: "Avui no hi ha agenda.",
     errEntrada: "No has pogut entrar. Revisa el correu, la contrasenya i el codi.",
-    errEspera: (s) => `Massa intents. Torna-ho a provar d’aquí a ${Math.max(1, Math.ceil(s / 60))} minuts.`,
+    errEspera: (s) => {
+      const n = Math.max(1, Math.ceil(s / 60));
+      return `Massa intents. Torna-ho a provar d’aquí a ${n} ${n === 1 ? "minut" : "minuts"}.`;
+    },
     errXarxa: "No hi ha connexió amb el servidor. Torna-ho a provar.",
     errOcupat: "L’organisme està fent el cicle. Torna-ho a provar d’aquí a un moment.",
     // Lliurament 13 (pantalla E3):
@@ -84,11 +87,13 @@
     codiDolent: "El codi no coincideix. Espera el següent i torna-ho a provar.",
     aturada: "Recuperació aturada. La teva contrasenya i els teus codis són els mateixos.",
     r6: (d) => `Si no has estat tu, atura-ho abans del ${d}. I canvia la contrasenya del teu correu.`,
-    // Propostes per a Marca (B7, no són al lliurament 13):
+    // Lliurament 15, respostes del servidor:
+    novaLlarga: "Fes-la de 128 caràcters o menys.",
+    ocupat: "Ara mateix hi ha molta gent. Torna-ho a provar d’aquí a un minut.",
+    noDesat: "Alguna cosa ha fallat al servidor. Torna-ho a provar.",
+    // Propostes per a Marca (B7, no són a cap lliurament):
     ambApp: "Fes servir el codi de l’app",
-    novaLlarga: "En calen 128 caràcters com a màxim.",
     correuFalta: "Escriu el correu del teu compte.",
-    noDesat: "No s’ha pogut fer. Torna-ho a provar d’aquí a un moment.",
     noCopiat: "No s’ha pogut copiar. Selecciona el text i copia’l.",
     recuperaEnviat: "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.",
   };
@@ -190,14 +195,25 @@
     e.hidden = false;
   }
 
+  // Qui ha perdut el mòbil entra amb un dels deu codis de recuperació.
+  let entraRec = false;
+  function tipusEntrada(rec) {
+    entraRec = rec;
+    otp().forEach((c) => (c.value = ""));
+    $("e-codi").value = "";
+    $("e-otp").hidden = rec;
+    $("e-rec").hidden = !rec;
+    $("b-e-canvia").textContent = rec ? T.ambApp : T.ambRec;
+  }
+
   async function entra(ev) {
     ev.preventDefault();
     const correu = $("correu").value.trim();
     const contrasenya = $("contrasenya").value;
-    const codi = otp().map((c) => c.value).join("");
+    const codi = entraRec ? net($("e-codi").value) : otp().map((c) => c.value).join("");
     const b = ev.submitter || $("f-entrada").querySelector("[type=submit]");
     $("e-error").hidden = true;
-    if (!correu || !contrasenya || !/^\d{6}$/.test(codi)) {
+    if (!correu || !contrasenya || (entraRec ? !codi : !/^\d{6}$/.test(codi))) {
       errorEntrada(T.errEntrada);
       return;
     }
@@ -210,6 +226,7 @@
       if (r.status === 200) {
         // Res de la contrasenya ni del codi es queda a la pàgina.
         $("f-entrada").reset();
+        tipusEntrada(false);
         await inici();
         return;
       }
@@ -307,7 +324,7 @@
       return motiu.startsWith("massa curta") ? T.novaCurta : motiu.startsWith("massa llarga") ? T.novaLlarga : T.novaComuna;
     }
     if (r.status === 429) return T.errEspera(r.body.segons || parseInt(r.retry || "60", 10) || 60);
-    return T.noDesat;
+    return r.status === 503 ? T.ocupat : T.noDesat;
   }
 
   // unCop fa f amb el botó apagat, perquè dos tocs no facin dues peticions.
@@ -743,6 +760,7 @@
     window.addEventListener("pagehide", surtDeBaixa);
     $("t-avui").addEventListener("click", () => pestanya("avui"));
     $("t-agenda").addEventListener("click", () => pestanya("agenda"));
+    $("b-e-canvia").addEventListener("click", () => tipusEntrada(!entraRec));
     $("b-oblidada").addEventListener("click", () => {
       const correu = $("correu").value;
       oblida();

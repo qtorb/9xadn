@@ -82,6 +82,8 @@ button:disabled{opacity:.5;cursor:default}
 .hiva dd{margin:0}
 
 /* Enllaços dels correus i recuperació en marxa (lliurament 13, R1 a R6) */
+.pas{display:flex;flex-direction:column;gap:12px}
+h1[tabindex="-1"]:focus{outline:none}
 .sub{font-size:17px;letter-spacing:-.015em}
 .clau{font:600 16px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--fog);border-radius:12px;padding:10px 12px;user-select:all}
 a.b2{text-decoration:none}
