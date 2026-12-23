@@ -23,7 +23,7 @@ function org({W,H,ps,pal,crit,amp=.21,niv=[46,30,14],k=54}){const f=O.contorn(cr
  return s}
 const mark=(sz,x)=>`<span style="font-weight:700;font-size:${sz}px;letter-spacing:-.06em;line-height:.8">9<span style="color:${x}">x</span></span>`;
 const FONT=`font-family:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif`;
-function page(file,title,w,h,body){body=body.replace(/(font-weight:\d+)px/g,'$1');fs.writeFileSync(out+file+'.html',`<!doctype html>
+function page(file,title,w,h,body){fs.writeFileSync(out+file+'.html',`<!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=${w}"><title>${title}</title>
 <style>@font-face{font-family:'Inter Tight';src:url(../../16_portada_beta/inter-tight.woff2);font-weight:100 900}body{margin:0}a{color:#0b0b0b}</style></head>
 <body>${body.replaceAll('.dc.html','.html')}</body></html>
