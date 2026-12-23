@@ -291,6 +291,7 @@ type motor struct {
 	data, xenID  string
 	draw, digest string
 	clock        explore.Clock
+	placa        bool // found in the folder of a place, not named by --xen
 }
 
 // errBuida means the place holds no organism yet; errMassa, that its folder
@@ -338,7 +339,7 @@ func (m *motor) resolt() (*motor, error) {
 		return nil, err
 	}
 	c := *m
-	c.xenID = id
+	c.xenID, c.placa = id, true
 	return &c, nil
 }
 
@@ -532,7 +533,7 @@ func (m *motor) view(day int) (vista.Day, error) {
 		return vista.Day{}, err
 	}
 	today := m.clock.Today()
-	o := vista.Options{Day: day}
+	o := vista.Options{Day: day, Placa: m.placa}
 	if o.Day == 0 {
 		o.Day = today
 	}

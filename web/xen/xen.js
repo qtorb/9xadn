@@ -44,6 +44,34 @@
     enPausa: "En pausa",
     pausaDes: (d) => `Des del ${d}. No mira res fins que el tornis a posar en marxa.`,
     senseCicle: "Avui encara no ha mirat res.",
+    // El que sap de cada projecte (propostes per a Marca):
+    resPerFer: "Avui no et proposo res.",
+    encaraNo: (d) => `Avui encara no he mirat res. L’última lectura és del ${d}.`,
+    trobadaEl: (d) => `trobada el ${d}`,
+    silenci: "No m’ho tornis a dir en 30 dies",
+    fetSi: "Desa l’issue a GitHub. Quan el vegi, ho donaré per fet.",
+    fetNo: "D’acord. Com a mínim en 7 dies no t’ho torno a dir.",
+    fetSoroll: "D’acord. No t’ho torno a dir en 30 dies.",
+    arreglat: "Ja està",
+    projectesTtl: "El que sé dels teus projectes",
+    llegit: (d) => `Llegit ${d}`,
+    encaraNoLlegit: "Encara no l’he llegit.",
+    incompleta: "Una part no l’he pogut llegir.",
+    commits: (n, mes, d) => n === 0 ? "Cap commit en els 7 dies abans de llegir-lo" : `${n === 1 ? "1 commit" : `${n} commits`}${mes ? " o més" : ""} en 7 dies, l’últim ${d}`,
+    prs: (n, mes) => n === 0 ? "Cap PR oberta" : n === 1 ? "1 PR oberta" : `${n} PR obertes${mes ? " o més" : ""}`,
+    issues: (n) => n === 0 ? "Cap issue obert" : n === 1 ? "1 issue obert" : `${n} issues oberts`,
+    ciBe: (xs) => xs.length > 3 ? `CI: ${xs.length} workflows passen` : `CI: ${xs.join(", ")} ${xs.length === 1 ? "passa" : "passen"}`,
+    ciFalla: (x, d) => `CI: ${x} falla des del ${d}`,
+    ciCap: "No hi he vist cap CI a la branca principal",
+    pr: (n) => `PR ${n}`,
+    quieta: (n, esborrany) => (esborrany ? "Esborrany. " : "") + (n === 0 ? "S’ha mogut avui" : n === 1 ? "S’ha mogut ahir" : `Fa ${n} dies que no es mou`),
+    mesPrs: (n) => n === 1 ? "i 1 PR més" : `i ${n} PR més`,
+    desDe: (d) => `Des de la lectura del ${d}`,
+    capCanvi: "Res de nou.",
+    pendentDe: "Estic pendent de",
+    despresTtl: "I ara?",
+    despres1: "Demà el torno a mirar. Només el llegeixo: no hi escric res.",
+    despresN: "Cada dia trio un dels teus projectes i el miro a fons. Només els llegeixo: no hi escric res.",
     mirat: (n, l) => `He mirat ${n === 1 ? "1 projecte" : n + " projectes"}: ${l.commits} commits, ${l.issues} issues, ${l.execucions} execucions del CI.`,
     projectes: (n, m) => (m === undefined ? `${n} ${n === 1 ? "projecte" : "projectes"}` : `${m} ${m === 1 ? "projecte mirat" : "projectes mirats"}`),
     prova: "Prova:",
@@ -157,6 +185,11 @@
     return `${DIES[d.getUTCDay()]} ${m[3]}/${m[2]}`;
   }
   const curt = (s) => dia(s).slice(3);
+  // quan diu un dia respecte del dia de la vista: avui, ahir o el 21/12.
+  function quan(d, avui) {
+    const n = Math.round((Date.parse(avui) - Date.parse(d)) / 86400000);
+    return n === 0 ? "avui" : n === 1 ? "ahir" : `el ${curt(d)}`;
+  }
 
   // Només enllaços a github.com, i només https.
   function github(u) {
@@ -759,6 +792,12 @@
   async function respon(f, resposta) {
     const r = await api("POST", "/api/xen/resposta", { proposta: f.seq, resposta });
     if (r.status !== 200 && r.status !== 409) avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+    else if (r.status === 200 && vista && vista.fitxes) {
+      // Què passarà ara amb aquesta resposta.
+      if (resposta === "soroll") avis(T.fetSoroll);
+      else if (resposta === "no_ara") avis(T.fetNo);
+      else if (f.accio && f.accio.url) avis(T.fetSi);
+    }
     await carrega();
   }
 
@@ -803,11 +842,70 @@
       accions = el("span", { class: "chip st" }, fet ? T.respostaFet : f.resposta === "si" ? T.respostaSi : T.respostaNo);
     }
     return el("article", { class: primera ? "fd hot" : "fd" },
-      el("p", { class: "src" }, [f.repo, f.tipus].filter(Boolean).join(" · ")),
+      el("p", { class: "src" }, [f.repo, f.tipus, f.data && T.trobadaEl(curt(f.data))].filter(Boolean).join(" · ")),
       el("h2", {}, f.titol),
+      f.assumpte ? el("p", { class: "assumpte" }, f.assumpte) : null,
       f.perque ? el("p", { class: "why" }, el("b", {}, T.perque), " ", f.perque) : null,
       prova,
-      accions);
+      accions,
+      pendent && vista.fitxes ? el("button", { type: "button", class: "enllac note", on: { click: () => respon(f, "soroll") } }, T.silenci) : null);
+  }
+
+  // ---- El que sap de cada projecte ----
+
+  // fet és una frase amb la pàgina de GitHub que la prova.
+  function fet(x) {
+    const u = x.url && github(x.url);
+    return el("li", {}, u ? el("a", { href: u, target: "_blank", rel: "noopener noreferrer" }, x.text) : x.text);
+  }
+
+  function fitxa(f, avui) {
+    const u = github(f.url);
+    const cap = el("div", { class: "fitxa-cap" },
+      el("h3", {}, u ? el("a", { href: u, target: "_blank", rel: "noopener noreferrer" }, f.repo) : f.repo),
+      f.data ? el("span", { class: "note" }, T.llegit(quan(f.data, avui))) : null);
+    if (!f.data) return el("article", { class: "fitxa" }, cap, el("p", { class: "note" }, T.encaraNoLlegit));
+    const ci = f.ci || [];
+    const be = ci.filter((w) => !w.falla).map((w) => w.nom);
+    const fets = [
+      { text: T.commits(f.commits.n, f.commits.mes, f.ultim && quan(f.ultim, avui)), url: `${f.url}/commits` },
+      ...ci.filter((w) => w.falla).map((w) => ({ text: T.ciFalla(w.nom, curt(w.des_de)), url: w.url })),
+      be.length ? { text: T.ciBe(be), url: `${f.url}/actions` } : null,
+      ci.length || f.incompleta ? null : { text: T.ciCap },
+      f.issues === undefined ? null : { text: T.issues(f.issues), url: `${f.url}/issues` },
+      { text: T.prs(f.pr.n, f.pr.mes), url: `${f.url}/pulls` },
+    ].filter(Boolean);
+    const prs = (f.pr_obertes || []).slice(0, 3);
+    return el("article", { class: "fitxa" }, cap,
+      f.incompleta ? el("p", { class: "note" }, T.incompleta) : null,
+      f.canvis_des ? el("div", { class: "canvis" }, el("b", {}, T.desDe(curt(f.canvis_des))),
+        (f.canvis || []).length ? el("ul", {}, f.canvis.map(fet)) : el("p", {}, T.capCanvi)) : null,
+      el("ul", {}, fets.map(fet)),
+      prs.length ? el("ul", { class: "prs" }, prs.map((p) => {
+        const h = github(p.url);
+        const nom = [el("b", {}, T.pr(p.numero)), " ", p.titol];
+        return el("li", {}, h ? el("a", { href: h, target: "_blank", rel: "noopener noreferrer" }, nom) : nom,
+          el("span", { class: "note" }, T.quieta(p.dies, p.esborrany)));
+      }), f.pr.n > prs.length ? el("li", { class: "note" }, T.mesPrs(f.pr.n - prs.length)) : null) : null);
+  }
+
+  // coneix és la part d'Avui que hi és cada dia, hi hagi troballes o no.
+  function coneix(v) {
+    const fs = v.fitxes || [];
+    if (!fs.some((f) => f.data)) return [];
+    const vigila = fs.flatMap((f) => (f.vigila || []).map((x) => [f.repo, x]));
+    return [
+      ...(v.arreglades || []).map((x) => el("div", { class: "nil" }, el("span", { class: "chip tq" }, T.arreglat), el("p", {}, `${x.repo} · ${x.text}`))),
+      el("h2", { class: "sub" }, T.projectesTtl),
+      ...fs.map((f) => fitxa(f, v.data)),
+      ...(vigila.length ? [el("h2", { class: "sub" }, T.pendentDe),
+        el("ul", { class: "vigila" }, vigila.map(([repo, x]) => {
+          const li = fet(x);
+          li.prepend(el("span", { class: "note" }, repo));
+          return li;
+        }))] : []),
+      v.estat === "pausa" ? null : el("div", { class: "despres" }, el("h2", { class: "sub" }, T.despresTtl), el("p", {}, fs.length === 1 ? T.despres1 : T.despresN)),
+    ].filter(Boolean);
   }
 
   function fallida(x) {
@@ -838,13 +936,17 @@
         b);
       // Les troballes del dia, si n'hi ha, es continuen veient (BUILDER223).
       (v.troballes || []).forEach((f) => cos.append(troballa(f, false)));
+      cos.append(...coneix(v));
       return;
     }
     ttl.hidden = false;
+    const sap = coneix(v);
     (v.fallides || []).forEach((x) => cos.append(fallida(x)));
     if (v.estat === "troballes") {
-      ttl.textContent = T.perFer(v.per_fer || 0);
-      (v.troballes || []).slice(0, 3).forEach((f, i) => cos.append(troballa(f, i === 0)));
+      ttl.textContent = v.per_fer || !v.fitxes ? T.perFer(v.per_fer || 0) : T.resPerFer;
+      (v.troballes || []).forEach((f, i) => cos.append(troballa(f, i === 0)));
+    } else if (sap.length) {
+      ttl.textContent = v.estat === "res" ? T.resPerFer : T.encaraNo(curt(v.ultima));
     } else if (v.estat === "res") {
       ttl.textContent = "";
       ttl.hidden = true;
@@ -858,6 +960,7 @@
       ttl.hidden = true;
       cos.append(el("div", { class: "nil" }, el("b", {}, T.senseCicle)));
     }
+    cos.append(...sap);
   }
 
   // ---- Agenda ----

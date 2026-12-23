@@ -48,7 +48,12 @@ func TestEmptyPlace(t *testing.T) {
 	if !r.OK || r.View == nil {
 		t.Fatalf("after the birth: %+v", r)
 	}
-	want := (&motor{data: data, xenID: id, clock: fixed.Clock(day)}).handle(strings.NewReader(`{"ordre":"vista"}`))
+	want := (&motor{data: data, xenID: id, placa: true, clock: fixed.Clock(day)}).handle(strings.NewReader(`{"ordre":"vista"}`))
+	// Only a place has the cards: with --xen the view is the one of always.
+	named := (&motor{data: data, xenID: id, clock: fixed.Clock(day)}).handle(strings.NewReader(`{"ordre":"vista"}`))
+	if len(r.View.Cards) == 0 || strings.Contains(mustJSON(t, named), "fitxes") {
+		t.Fatalf("cards: place %d, named %s", len(r.View.Cards), mustJSON(t, named))
+	}
 	if a, b := mustJSON(t, r), mustJSON(t, want); a != b {
 		t.Fatalf("the view of the place is not the one of its Xen:\n%s\n%s", a, b)
 	}

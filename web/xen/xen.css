@@ -93,3 +93,22 @@ a.b1,a.b2{text-decoration:none}
 .casella{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
 .casella input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
 .r6{margin:4px 16px 8px;display:grid;gap:8px}
+
+/* El que sap de cada projecte */
+.assumpte{font-size:15px;overflow-wrap:anywhere}
+.fd .enllac{align-self:flex-start;padding:0}
+.llista>.sub{margin-top:14px}
+.fitxa{border-radius:18px;box-shadow:inset 0 0 0 1px var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+.fitxa-cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px}
+.fitxa h3{font-size:16px;letter-spacing:-.015em;overflow-wrap:anywhere}
+.fitxa h3 a{text-decoration:none}
+.fitxa ul,.vigila{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.fitxa li,.vigila li{font-size:14px;overflow-wrap:anywhere}
+.fitxa li a,.vigila li a{display:block;padding:5px 0;text-decoration-color:var(--line)}
+.canvis{background:var(--aq);border-radius:12px;padding:10px 12px;font-size:14px}
+.prs{border-top:1px solid var(--line);padding-top:8px!important}
+.prs a{text-decoration:none!important;padding-bottom:0!important}
+.prs .note{display:block;padding-bottom:4px}
+.vigila li{padding:8px 0;border-top:1px solid var(--line)}
+.vigila li:first-child{border-top:0}
+.despres{display:grid;gap:4px;margin-top:14px;font-size:15px}
