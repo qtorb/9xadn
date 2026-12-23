@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9xADN · a casa teva</title>
+<link rel="stylesheet" href="casa.css">
+<script src="casa.js" defer></script>
+</head>
+<body>
+<!-- Tot el text que ve de l'organisme entra amb textContent, mai com a HTML. -->
+<header><span class="m">9<i>x</i></span><span id="lloc" class="note"></span></header>
+
+<main id="buit" hidden>
+ <h1>Posa en marxa el teu organisme, aquí</h1>
+ <p>Viurà en aquesta màquina. No cal cap compte, i cap servidor de 9xADN no en sabrà res.</p>
+ <form id="f-neix" novalidate>
+  <label>Fins a 3 repositoris públics de GitHub
+   <input name="r" class="inp" placeholder="propietari/repositori" autocapitalize="off" spellcheck="false">
+   <input name="r" class="inp" aria-label="Segon repositori, opcional" autocapitalize="off" spellcheck="false">
+   <input name="r" class="inp" aria-label="Tercer repositori, opcional" autocapitalize="off" spellcheck="false">
+  </label>
+  <button class="b1" type="submit">Posa’l en marxa</button>
+ </form>
+ <button id="b-porta" class="b2" type="button">Ja en tinc un, en un fitxer</button>
+</main>
+
+<main id="avui" hidden>
+ <div id="pausa" class="caixa" hidden>
+  <b id="pausa-ttl"></b>
+  <p id="pausa-text"></p>
+  <button id="b-desperta" class="b2" type="button"></button>
+ </div>
+ <p id="cap" class="note"></p>
+ <h1 id="ttl"></h1>
+ <div id="cos"></div>
+ <details id="agenda"><summary>Què ha mirat i per què</summary><div id="mirat"></div></details>
+ <section class="peu">
+  <button id="b-atura" class="b2" type="button">Atura’l</button>
+  <button id="b-marxa" class="b2" type="button">Porta’l a una altra màquina</button>
+  <button id="b-torna" class="b2" type="button">Rep-lo d’un fitxer</button>
+  <p class="note">Mira <span id="repos"></span> un cop al dia, mentre el programa és obert. Tot el que sap és a <code id="carpeta"></code>.</p>
+ </section>
+</main>
+
+<main id="marxa" hidden>
+ <h1>Porta’l a una altra màquina</h1>
+ <p>Aquí quedarà aturat i sortirà en un fitxer xifrat. A l’altra màquina, obre aquest mateix programa i tria «Ja en tinc un, en un fitxer».</p>
+ <form id="f-marxa" novalidate>
+  <label>Frase per protegir el fitxer
+   <input id="m-frase" class="inp" type="password" autocomplete="new-password"></label>
+  <label>Repeteix la frase
+   <input id="m-frase2" class="inp" type="password" autocomplete="new-password"></label>
+  <p class="note">12 caràcters o més. Sense la frase, el fitxer no s’obre, i ningú no te la pot recuperar.</p>
+  <button class="b1" type="submit">Atura’l aquí i baixa el fitxer</button>
+  <button class="b2 enrere" type="button">Enrere</button>
+ </form>
+</main>
+
+<main id="arriba" hidden>
+ <h1>Rep el teu organisme</h1>
+ <form id="f-arriba" novalidate>
+  <label>El fitxer .9x
+   <input id="a-fitxer" class="inp" type="file" accept=".9x"></label>
+  <label>La frase del fitxer
+   <input id="a-frase" class="inp" type="password" autocomplete="off"></label>
+  <button class="b1" type="submit">Que visqui aquí</button>
+  <button class="b2 enrere" type="button">Enrere</button>
+ </form>
+</main>
+
+<p id="avis" role="status" aria-live="polite" hidden></p>
+</body>
+</html>

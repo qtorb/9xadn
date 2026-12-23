@@ -38,6 +38,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [30 · Encàrrec E25: fonts del Xen #1](30_encarrec_fonts.md) | Afegir `masover-lab` i `rosmarops` i treure `rosmarops-web`: ordre `xen-run fonts`, `--permet`, entrada al VPS el 25/12 i soroll previst | **Aprovat** (23/12/2026) |
 | [32 · Beta oberta: CTO54–CTO59, avaluació d'impacte i llicència](32_provadors_impacte_llicencia.md) | L'auditoria externa ja no condiciona l'obertura (CTO54 bis), només repos públics (CTO55 v2, opció C), CTO56–CTO59 v2 substituïdes, avaluació d'impacte per a la beta (CTO30.5 bis) i llicència AGPL-3.0 (CTO72) | CTO54 bis i CTO55 v2 aprovades; CTO30.5 bis i CTO72, proposades |
 | [35 · Avaluació d'impacte de la beta amb compte](35_avaluacio_impacte_beta.md) | Dades, riscos i què s'ha de complir abans que Albert la signi i s'obri l'alta | Sense signar |
+| [36 · L'organisme a casa teva](36_organisme_a_casa.md) | On viu, què mira i què fa fora del servidor de 9xADN; els límits signats que canviarien | Esborrany (23/12/2026) |
 
 ## Resum per a Albert (brief 01)
 

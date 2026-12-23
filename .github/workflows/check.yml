@@ -67,7 +67,7 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - run: go test ./adapter/ninex ./adapter/journal/files ./cmd/xen-run
+      - run: go test ./adapter/ninex ./adapter/journal/files ./cmd/xen-run ./cmd/xen-casa
   lab:
     runs-on: ubuntu-latest
     timeout-minutes: 25

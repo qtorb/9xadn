@@ -10,6 +10,7 @@ cmd/xen-motor/
 cmd/xen-navegador/
 cmd/xen-explica/
 cmd/xen-gate/
+cmd/xen-casa/
 cmd/xen-local/
 cmd/xen-ordres/
 web/xen/

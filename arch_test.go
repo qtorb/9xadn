@@ -257,7 +257,10 @@ func TestArchitecture(t *testing.T) {
 				// E16: the door to the providers, the two ends of the socket of
 				// xen-explica, and the test program with its fake providers on loopback.
 				dir != "adapter/model/porta" && dir != "adapter/model/socket" && dir != "cmd/xen-explica" && dir != "cmd/xen-prova-model" &&
-				dir != "cmd/xen-navegador" && dir != "cmd/xen-navegador/motor" {
+				dir != "cmd/xen-navegador" && dir != "cmd/xen-navegador/motor" &&
+				// The home on a machine of the owner: it listens on loopback only
+				// and connects only through adapter/github, without a token.
+				dir != "cmd/xen-casa" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
