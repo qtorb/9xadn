@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 14 · Privacitat de la beta amb compte
 
-23/12/2026 · Versió 0.3 · Claude (marca, UX i UI) per a l'Albert i **per al CTO** · Estat: **proposat**
+23/12/2026 · Versió 0.4 · Claude (marca, UX i UI) per a l'Albert i **per al CTO** · Estat: **proposat**
 
 Per a l'alta oberta amb compte, amb objectiu el Dl 28/12, 50 places i només repositoris públics de GitHub ([doc 33, PR 157](https://github.com/qtorb/9xadn/pull/157)). La beta al navegador, sense compte, té el seu propi text de privacitat ([PR 170](https://github.com/qtorb/9xadn/pull/170)).
 
@@ -25,10 +25,19 @@ Segons el doc 33, la beta no s'obre sense aquestes peces. Si se n'obrís alguna 
 
 ## 2. Punts oberts
 
-| Marca | Qui | Què falta | Quan se sàpiga |
+**No es pot publicar encara.** El text ja no porta marques i el generador ja no l'atura, però les dates (28/2, 14/2, 14/3 i 30/3) són la MARCA47, que **l'Albert encara ha de confirmar**. També cal la seva ordre per publicar.
+
+**La còpia d'OVHcloud.** No sabem quina té el servidor, i el text és cert amb totes dues. Segons la [guia d'OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) (actualitzada el 16/12/2026):
+
+| Opció | Què guarda | «30 dies, còpies incloses» | «Fins a uns 7 dies» perduts |
 |---|---|---|---|
-| **B1** | Albert | Confirmar per a la beta el 28/2, el 14/2, el 14/3 i el 30/3 (MARCA47) | `python3 tanca.py dates` |
-| **B6** | Albert, al panell | Quina còpia automàtica d'OVHcloud té el servidor. En depenen «30 dies, còpies incloses» i «fins a uns 7 dies» | `python3 tanca.py copia` |
+| Estàndard | Una de setmanal; la nova substitueix l'anterior | Cert: 7 d'espera i 7 de còpia | Cert |
+| Prèmium | Una al dia, les 7 últimes | Cert: 7 d'espera i 7 de còpia | Cert: s'hi perd menys |
+
+Les còpies xifrades del servidor caduquen en 14 dies: 7 i 14 fan 21, i també hi caben. Tot plegat depèn de dues condicions d'operació:
+
+1. **La còpia automàtica està activa.** Si no ho fos, una avaria ho podria perdre tot; el text ja ho diu.
+2. **Cap instantània manual feta després que entri la primera persona passa de 30 dies.** Una d'anterior a la beta no fa res, perquè no porta dades de ningú.
 
 El correu surt per OVHcloud (doc 33 §6). Si la prova real falla i es fa servir Brevo, s'ha d'afegir a «On són i qui hi intervé».
 
@@ -46,11 +55,13 @@ El correu surt per OVHcloud (doc 33 §6). Si la prova real falla i es fa servir 
 | Castellà | `https://9xadn.com/es/privacidad/beta/` |
 | Anglès | `https://9xadn.com/en/privacy/beta/` |
 
-Són les que ja feia servir el GTM. La pàgina surt d'aquests fitxers amb `generar.py`, i falla si hi queda cap marca. Encara no és publicada.
+Són les que ja feia servir el GTM. La pàgina surt d'aquests fitxers amb `generar.py`. Encara no és publicada: les tres adreces donen 404.
 
 **Pot sortir abans que s'obri l'alta**, perquè el doc 35 §4 la vol publicada abans de signar. Amb `POLITICA=1`, el generador només hi afegeix la política i un enllaç a la pàgina de privacitat general: la portada no canvia.
 
-**A l'app** (`web/xen/beta.js`) queden tres coses, per a qui porta B3: posar aquestes adreces a `FORA.politica`, posar les de la beta al navegador a `FORA.navegador`, i treure les marques `m` de les dates de l'avís.
+**A l'app** (`web/xen/beta.js`) queden tres coses, per a qui porta B3: posar aquestes adreces a `FORA.politica`, posar les de la beta al navegador a `FORA.navegador`, i posar-hi l'avís v0.3 (dates sense marca, i «o tot si la còpia també falla»), amb `AVIS_VERSIO` a `0.3`.
+
+**Per publicar-la,** amb l'ordre de l'Albert: generar `site/` amb `POLITICA=1`, copiar-la a `qtorb/9xadn-web` sense tocar-hi `beta/`, fusionar a `main` d'aquell repo i comprovar que les tres adreces donen 200.
 
 ## 4. Termes
 
@@ -58,7 +69,7 @@ Els del [lliurament 12 §4](../12_privacitat_pilot/README.md#4-termes-que-han-de
 
 ## Tancament
 
-- **Recomanació:** publicar aquests textos amb l'alta, quan no quedi cap marca.
+- **Recomanació:** publicar aquests textos amb l'alta, quan l'Albert hagi confirmat les dates.
 - **Risc principal:** que s'obri sense alguna de les peces del §1.
 - **Evidència que falta:** ningú de fora ha llegit l'avís. La prova amb 5 persones és per després d'obrir.
 - **Decisió:** MARCA47.

@@ -1,6 +1,6 @@
 # Política de privacitat de la beta
 
-23/12/2026 · Versió 0.3, text complet · Marca (Claude) · **No publicada.** Traduccions: [castellà](politica_beta_es.md) i [anglès](beta_policy_en.md). Les marques **[B1]** i **[B6]** són els punts oberts del [README](README.md#2-punts-oberts) i es treuen abans de publicar.
+23/12/2026 · Versió 0.4, text complet · Marca (Claude) · **No publicada.** Traduccions: [castellà](politica_beta_es.md) i [anglès](beta_policy_en.md).
 
 ---
 
@@ -50,7 +50,7 @@ No venem les dades ni les fem servir per a publicitat. A l'app no hi ha cap eina
 
 ### On són i qui hi intervé
 
-- **OVHcloud** allotja el servidor, que és a Estrasburg (França). També en fa una còpia de seguretat. **[B6]** I envia els correus del compte: hi passen la teva adreça i el text del correu.
+- **OVHcloud** allotja el servidor, que és a Estrasburg (França). Les còpies de seguretat també són a OVHcloud. I envia els correus del compte: hi passen la teva adreça i el text del correu.
 - **GitHub** rep les peticions del nostre servidor per llegir els repositoris. No li diem qui ets.
 
 El teu organisme no envia res a cap model d'IA.
@@ -59,9 +59,9 @@ El teu organisme no envia res a cap model d'IA.
 
 | Què | Fins quan |
 |---|---|
-| **El teu organisme i el seu registre** | La beta s'acaba el **28 de febrer de 2027**. T'avisarem per correu el 14 de febrer. Després del dia 28 l'organisme ja no farà cap cicle. El podràs baixar fins al 14 de març, i aquell dia l'esborrarem del servidor. **[B1]** |
+| **El teu organisme i el seu registre** | La beta s'acaba el **28 de febrer de 2027**. T'avisarem per correu el 14 de febrer. Després del dia 28 l'organisme ja no farà cap cicle. El podràs baixar fins al 14 de març, i aquell dia l'esborrarem del servidor. |
 | **El teu compte i les anotacions de quan hem obert el registre** | S'esborren alhora que l'organisme. |
-| **Tot això, també a les còpies de seguretat** | Esborrat com a molt tard el **30 de març de 2027**. Fins llavors, encara ho podem llegir. **[B1]** |
+| **Tot això, també a les còpies de seguretat** | Esborrat com a molt tard el **30 de març de 2027**. Fins llavors, encara ho podem llegir. |
 | **Una alta que no acabes** | No creem cap compte ni desem el teu correu. |
 | **Les entrades i els canvis del compte** | 90 dies, i fins a 14 més dins d'una còpia xifrada. Si el compte s'esborra abans, hi queden sense el teu correu, però amb l'adreça IP. |
 
@@ -77,5 +77,5 @@ Si volguéssim allargar la beta, t'ho preguntaríem abans. Si no dius que sí, e
 ### Què pot fallar
 
 - **Pots perdre l'accés.** Desa els 10 codis fora del mòbil. Si perds la contrasenya, el mòbil i els codis, recuperes el compte en 7 dies, o en 14 si hi ha moltes sol·licituds alhora. Mentrestant t'avisem per correu, i ho pots aturar si no ho has demanat tu.
-- **Es pot perdre registre.** Si s'avaria el disc del servidor, es poden perdre fins a uns 7 dies. Baixa'l de tant en tant. **[B6]**
+- **Es pot perdre registre.** Si s'avaria el disc del servidor, es poden perdre fins a uns 7 dies, o tot si la còpia de seguretat també falla. Baixa'l de tant en tant.
 - **Hi pot haver un incident de seguretat.** Si et pot perjudicar, t'ho direm tan aviat com puguem: què ha passat, quines dades afecta i què pots fer.
