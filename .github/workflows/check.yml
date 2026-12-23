@@ -18,10 +18,11 @@ jobs:
         with:
           node-version: 24
       - run: go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/web ./cmd/xen-navegador/...
-      # Every package but lab/graph, which has its own job (lab-race): together
-      # they took 7-12 min and hit this job's limit. A new package lands here.
+      # Every package but lab/graph and cmd/xen-run, which have their own jobs
+      # (lab-race, run-race): together they hit this job's limit. A new package
+      # lands here.
       - run: |
-          pkgs=$(go list ./... | grep -v '/lab/graph$')
+          pkgs=$(go list ./... | grep -v -e '/lab/graph$' -e '/cmd/xen-run$')
           go test -race $pkgs
       - run: go test ./core -fuzz FuzzParse -fuzztime 5s
       - run: go test ./discovery -fuzz FuzzRSS -fuzztime 5s
@@ -39,6 +40,22 @@ jobs:
       - run: go run explore/testdata/graph/gen-v2.go -twins -erm | cmp - explore/testdata/graph/twins-v2-erm.json
       - run: go run explore/testdata/graph/gen-v2.go -twins3 | cmp - explore/testdata/graph/twins-v3.json
       - run: go run explore/testdata/graph/gen-v2.go -twins3 -erm | cmp - explore/testdata/graph/twins-v3-erm.json
+      # govulncheck moved to the seguretat workflow (E11, CTO32.3).
+  # The tests in a browser, beside verify.
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       # Without install scripts (doc 21 §3.2); npm audit runs in the seguretat workflow.
       - run: npm ci --ignore-scripts && npm run build
       - run: |
@@ -53,7 +70,19 @@ jobs:
           XEN_E2E=1 go test -count=1 -run TestAltaAlNavegador ./cmd/xen-id
           go run ./cmd/xen -out "$RUNNER_TEMP/year"
           python3 cmd/xen/browser.py "$RUNNER_TEMP/year.html"
-      # govulncheck moved to the seguretat workflow (E11, CTO32.3).
+  # cmd/xen-run with -race, beside verify.
+  run-race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - run: go test -race ./cmd/xen-run
   # M1 (doc 29 §2.2): xen-run on the laptop's Windows. Only the packages of
   # the journey: the .9x, the journal on files and xen-run itself.
   windows:
