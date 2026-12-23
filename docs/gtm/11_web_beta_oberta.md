@@ -62,12 +62,13 @@ A la pàgina d'estat, columna «Previst», la fila del pilot ja no correspon a l
 
 Amb 50 places, la llista d'espera continua fent falta després del 4/1. Però l'avís de privacitat aprovat a la GTM10 diu: «La subscripció s'acaba quan et dones de baixa, **quan envio l'avís de llançament**…», i el correu «ja pots entrar» és aquest avís. Si no es canvia res, aquell correu tanca la llista per a tothom.
 
-Cal una decisió GTM nova abans de l'obertura. Proposta:
+Cal una decisió GTM nova abans de l'obertura. Proposta, alineada amb el correu del dia d'obertura (PR 163, `docs/gtm/12_correu_ja_pots_entrar.md`):
 
-- El correu del dia d'obertura no és «l'avís de llançament» de l'avís de privacitat, sinó l'«avís de places». Les places es donen per ordre d'alta a la llista, i qui no n'aconsegueix es queda a la llista fins que n'hi hagi.
-- L'avís de la llista d'espera canvia la frase de la fi de la subscripció. ca: «La subscripció s'acaba quan et dones de baixa, quan tens plaça a la beta i hi entres, si cancel·lo el projecte o quan fa 12 mesos que vas confirmar l'alta, el que passi primer.» es: «La suscripción termina cuando te das de baja, cuando tienes plaza en la beta y entras, si cancelo el proyecto o cuando hace 12 meses que confirmaste el alta, lo que ocurra primero.» en: «Your subscription ends when you unsubscribe, when you get a beta place and sign in, if I cancel the project or 12 months after you confirmed, whichever comes first.»
-- Formulari: `f_h` «Quan podré provar un organisme?» passa a «Les places de la beta s'han acabat? Apunta't a la llista» (es: «¿Se han acabado las plazas de la beta? Apúntate a la lista»; en: «Beta full? Join the waiting list»). `f_b` «Avisa'm del llançament» passa a «Avisa'm quan hi hagi plaça» (es: «Avísame cuando haya plaza»; en: «Tell me when there's a place»).
-- Per a les persones que ja hi són apuntades: el canvi d'avís se'ls ha de comunicar al mateix correu del dia d'obertura, amb la baixa a un clic.
+- El correu del dia d'obertura **és** l'avís de llançament. Amb ell s'acaba la llista actual, com diu l'avís de la GTM10, i se n'esborren les dades. Canviar-li el nom o avisar del canvi amb una baixa a un clic no allarga el permís: seria fer valer el silenci com a sí.
+- Les places de la beta es donen per ordre d'alta **a la beta**: qualsevol persona s'hi apunta sola (fila BETA-4-1 de la PR 160), també qui era a la llista.
+- Per a qui no tingui plaça, hi ha una **llista nova** amb un text nou. Cadascú s'hi apunta amb un clic des del correu o des de la web. Calen tres formularis nous de MailerLite (ca, es, en) i els seus enllaços.
+- Avís de la llista nova, frase de la fi de la subscripció. ca: «La subscripció s'acaba quan et dones de baixa, quan t'avisem que hi ha plaça a la beta, si cancel·lo el projecte o quan fa 12 mesos que vas confirmar l'alta, el que passi primer.» es: «La suscripción termina cuando te das de baja, cuando te avisamos de que hay plaza en la beta, si cancelo el proyecto o cuando hace 12 meses que confirmaste el alta, lo que ocurra primero.» en: «Your subscription ends when you unsubscribe, when we tell you a beta place is free, if I cancel the project or 12 months after you confirmed, whichever comes first.»
+- Formulari de la llista nova: `f_h` «Les places de la beta s'han acabat? Apunta't a la llista» (es: «¿Se han acabado las plazas de la beta? Apúntate a la lista»; en: «Beta full? Join the waiting list»). `f_b` «Avisa'm quan hi hagi plaça» (es: «Avísame cuando haya plaza»; en: «Tell me when there's a place»).
 
 Són canvis de textos aprovats a la GTM10, i els ha d'aprovar l'Albert.
 
