@@ -105,6 +105,14 @@ func (x *banc) espera(n int) {
 	}
 }
 
+// buida waits until the queue is empty: the worker takes a mail out of the
+// folder after sending it, not before.
+func (x *banc) buida(c *Cua) {
+	for d := time.Now().Add(2 * time.Second); c.Pendents() != 0 && time.Now().Before(d); {
+		time.Sleep(time.Millisecond)
+	}
+}
+
 func correu(i int) identitat.Missatge {
 	return identitat.Missatge{Plantilla: "restabliment", A: fmt.Sprintf("p%d@example.org", i), Vars: map[string]string{"testimoni": fmt.Sprintf("ENLLAC-SECRET-%d", i)}}
 }
@@ -141,9 +149,7 @@ func TestCua(t *testing.T) {
 	if x.b.rebuts[1].Vars["testimoni"] != "ENLLAC-SECRET-1" || x.b.rebuts[1].Plantilla != "restabliment" {
 		t.Fatalf("the mail changed: %+v", x.b.rebuts[1])
 	}
-	for d := time.Now().Add(2 * time.Second); c.Pendents() != 0 && time.Now().Before(d); {
-		time.Sleep(time.Millisecond)
-	}
+	x.buida(c)
 	if es, _ := os.ReadDir(x.dir); len(es) != 0 || c.Pendents() != 0 {
 		t.Fatalf("%d files left, %d waiting", len(es), c.Pendents())
 	}
@@ -255,6 +261,7 @@ func TestCuaCaduca(t *testing.T) {
 		if l := x.logs(); l != log {
 			t.Fatalf("%s after %v: log %q", cas.plantilla, cas.passat, l)
 		}
+		x.buida(c)
 		if es, _ := os.ReadDir(x.dir); len(es) != 0 {
 			t.Fatalf("%d files left", len(es))
 		}
