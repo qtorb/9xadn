@@ -34,7 +34,7 @@
     si: "Sí, obre l’issue",
     no: "No",
     fallida: (x) => `No he pogut llegir ${x}. Ho torno a provar demà.`,
-    pausa: "El teu Xen està en pausa",
+    pausa: "El teu organisme està en pausa",
     represa: "Torna’l a posar en marxa",
     agenda: "Avui he mirat",
     // Propostes del Builder (no són al lliurament 10):
@@ -60,9 +60,12 @@
     amagada: (d) => `L’agenda es veurà a partir del ${d}.`,
     senseAgenda: "Avui no hi ha agenda.",
     errEntrada: "No has pogut entrar. Revisa el correu, la contrasenya i el codi.",
-    errEspera: (s) => `Massa intents. Torna-ho a provar d’aquí a ${Math.max(1, Math.ceil(s / 60))} minuts.`,
+    errEspera: (s) => {
+      const n = Math.max(1, Math.ceil(s / 60));
+      return `Massa intents. Torna-ho a provar d’aquí a ${n} ${n === 1 ? "minut" : "minuts"}.`;
+    },
     errXarxa: "No hi ha connexió amb el servidor. Torna-ho a provar.",
-    errOcupat: "El Xen està fent el cicle. Torna-ho a provar d’aquí a un moment.",
+    errOcupat: "L’organisme està fent el cicle. Torna-ho a provar d’aquí a un moment.",
     // Lliurament 13 (pantalla E3):
     preparant: "Preparant el fitxer…",
     fraseCurta: "En calen 12 caràcters o més.",
@@ -74,6 +77,24 @@
     baixaSorteig: "Encara no es pot baixar. Es podrà quan s’acabi el sorteig.",
     baixaBuit: "Encara no hi ha cap organisme per baixar.",
     recupera: "Escriu el correu i torna a tocar l’enllaç.",
+    // Lliurament 13, R1 a R6:
+    novaCurta: "En calen 12 caràcters o més.",
+    novaComuna: "Aquesta contrasenya és massa coneguda. Prova’n una altra.",
+    noCanviada: "No s’ha canviat. Revisa el codi.",
+    codiApp: "Codi de l’app d’autenticació",
+    codiRec: "Codi de recuperació",
+    ambRec: "Fes servir un codi de recuperació",
+    codiDolent: "El codi no coincideix. Espera el següent i torna-ho a provar.",
+    aturada: "Recuperació aturada. La teva contrasenya i els teus codis són els mateixos.",
+    r6: (d) => `Si no has estat tu, atura-ho abans del ${d}. I canvia la contrasenya del teu correu.`,
+    // Lliurament 15, respostes del servidor:
+    novaLlarga: "Fes-la de 128 caràcters o menys.",
+    ocupat: "Ara mateix hi ha molta gent. Torna-ho a provar d’aquí a un minut.",
+    noDesat: "Alguna cosa ha fallat al servidor. Torna-ho a provar.",
+    // Propostes per a Marca (B7, no són a cap lliurament):
+    ambApp: "Fes servir el codi de l’app",
+    correuFalta: "Escriu el correu del teu compte.",
+    noCopiat: "No s’ha pogut copiar. Selecciona el text i copia’l.",
     recuperaEnviat: "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.",
   };
 
@@ -174,14 +195,25 @@
     e.hidden = false;
   }
 
+  // Qui ha perdut el mòbil entra amb un dels deu codis de recuperació.
+  let entraRec = false;
+  function tipusEntrada(rec) {
+    entraRec = rec;
+    otp().forEach((c) => (c.value = ""));
+    $("e-codi").value = "";
+    $("e-otp").hidden = rec;
+    $("e-rec").hidden = !rec;
+    $("b-e-canvia").textContent = rec ? T.ambApp : T.ambRec;
+  }
+
   async function entra(ev) {
     ev.preventDefault();
     const correu = $("correu").value.trim();
     const contrasenya = $("contrasenya").value;
-    const codi = otp().map((c) => c.value).join("");
+    const codi = entraRec ? net($("e-codi").value) : otp().map((c) => c.value).join("");
     const b = ev.submitter || $("f-entrada").querySelector("[type=submit]");
     $("e-error").hidden = true;
-    if (!correu || !contrasenya || !/^\d{6}$/.test(codi)) {
+    if (!correu || !contrasenya || (entraRec ? !codi : !/^\d{6}$/.test(codi))) {
       errorEntrada(T.errEntrada);
       return;
     }
@@ -194,6 +226,7 @@
       if (r.status === 200) {
         // Res de la contrasenya ni del codi es queda a la pàgina.
         $("f-entrada").reset();
+        tipusEntrada(false);
         await inici();
         return;
       }
@@ -205,15 +238,223 @@
     }
   }
 
-  async function recupera() {
-    const correu = $("correu").value.trim();
+  async function recupera(camp) {
+    const correu = camp.value.trim();
     if (!correu) {
-      $("correu").focus();
+      camp.focus();
       avis(T.recupera);
       return;
     }
     const r = await api("POST", "/api/recuperacio", { correu });
     avis(r.status === 0 ? T.errXarxa : r.body.error === "espera" ? T.errEspera(r.body.segons || 60) : T.recuperaEnviat);
+  }
+
+  // ---- Enllaços dels correus (B7; R1 a R5 i P5) ----
+  //
+  // El testimoni ve al fragment de l'adreça (#restabliment=, #atura=,
+  // #confirma=). Es treu de la barra abans de cap petició, viu només en
+  // aquesta variable i surt només al cos d'un POST, quan la persona toca el
+  // botó: alguns antivirus obren els enllaços dels correus tots sols.
+
+  let testimoni = "";
+  let allibera = ""; // el de l'últim pas de la recuperació, 30 minuts
+  let codisNous = [];
+
+  const SECCIONS = ["r1", "r2", "r2-fet", "r3", "r3-fet", "r4", "p5", "r5"];
+  const ENLLACOS = { restabliment: "r2", atura: "r3", confirma: "r4" };
+
+  function text(id, t) {
+    $(id).textContent = t || "";
+    $(id).hidden = !t;
+  }
+
+  // oblida treu de la pàgina tot el que és secret d'aquestes pantalles.
+  function oblida() {
+    testimoni = allibera = "";
+    codisNous = [];
+    for (const id of ["f-r1", "f-r2", "f-r4"]) $(id).reset();
+    $("p5-codis").replaceChildren();
+    $("p5-desats").checked = false;
+    $("b-p5").disabled = true;
+    $("r4-clau").textContent = "";
+    $("r4-obre").removeAttribute("href");
+    $("r4-inici").hidden = false;
+    $("f-r4").hidden = true;
+    $("r1-fet").hidden = true;
+    for (const id of ["r1-error", "r2-error", "r3-error", "r4-inici-error", "r4-error"]) text(id, "");
+    tipusCodi(false);
+  }
+
+  function seccio(nom) {
+    mostra("enllac");
+    for (const s of SECCIONS) $(s).hidden = s !== nom;
+    $(nom + "-ttl").focus();
+  }
+
+  // agafaEnllac llegeix l'enllaç, el treu de la barra i ensenya la seva
+  // pantalla. Diu si n'hi havia cap.
+  function agafaEnllac() {
+    const m = /^#(restabliment|atura|confirma)=(.*)$/.exec(location.hash);
+    if (!m) return false;
+    history.replaceState(null, "", location.pathname + location.search);
+    surtDeBaixa();
+    oblida();
+    if (!/^[A-Za-z0-9_-]{43}$/.test(m[2])) {
+      seccio("r5");
+      return true;
+    }
+    testimoni = m[2];
+    seccio(ENLLACOS[m[1]]);
+    return true;
+  }
+
+  // errorDe diu amb paraules per què el servidor ha dit que no. Un enllaç
+  // que ja no val porta a R5, i llavors no hi ha res més a dir.
+  function errorDe(r, credencials) {
+    const e = r.body.error;
+    if (r.status === 0) return T.errXarxa;
+    if (e === "enllac") {
+      oblida();
+      seccio("r5");
+      return "";
+    }
+    if (e === "credencials") return credencials;
+    if (e === "contrasenya") {
+      const motiu = String(r.body.motiu || "");
+      return motiu.startsWith("massa curta") ? T.novaCurta : motiu.startsWith("massa llarga") ? T.novaLlarga : T.novaComuna;
+    }
+    if (r.status === 429) return T.errEspera(r.body.segons || parseInt(r.retry || "60", 10) || 60);
+    return r.status === 503 ? T.ocupat : T.noDesat;
+  }
+
+  // unCop fa f amb el botó apagat, perquè dos tocs no facin dues peticions.
+  async function unCop(boto, f) {
+    if (boto.disabled) return;
+    boto.disabled = true;
+    try {
+      await f();
+    } finally {
+      boto.disabled = false;
+    }
+  }
+
+  const enviar = (f) => (ev) => {
+    ev.preventDefault();
+    return unCop(ev.target.querySelector("[type=submit]"), f);
+  };
+
+  async function demanaEnllac() {
+    const correu = $("r1-correu").value.trim();
+    text("r1-error", correu ? "" : T.correuFalta);
+    $("r1-fet").hidden = true;
+    if (!correu) return;
+    const r = await api("POST", "/api/restabliment", { correu });
+    if (r.status === 202) $("r1-fet").hidden = false;
+    else text("r1-error", errorDe(r, T.noDesat));
+  }
+
+  let ambRecuperacio = false;
+  function tipusCodi(rec) {
+    ambRecuperacio = rec;
+    $("r2-codi").value = "";
+    $("r2-codi").inputMode = rec ? "text" : "numeric";
+    $("r2-codi").autocomplete = rec ? "off" : "one-time-code";
+    $("r2-codi-nom").textContent = rec ? T.codiRec : T.codiApp;
+    $("b-r2-canvia").textContent = rec ? T.ambApp : T.ambRec;
+  }
+
+  const net = (s) => s.replace(/\s/g, "");
+  const curta = (s) => [...s].length < 12;
+
+  async function restableix() {
+    const nova = $("r2-nova").value;
+    const codi = net($("r2-codi").value);
+    if (curta(nova)) return text("r2-error", T.novaCurta);
+    if (ambRecuperacio ? !codi : !/^\d{6}$/.test(codi)) return text("r2-error", T.noCanviada);
+    text("r2-error", "");
+    const r = await api("POST", "/api/restabliment/fi", { testimoni, codi, nova });
+    if (r.status !== 200) return text("r2-error", errorDe(r, T.noCanviada));
+    oblida();
+    seccio("r2-fet");
+  }
+
+  async function aturaEnllac() {
+    text("r3-error", "");
+    const r = await api("POST", "/api/recuperacio/atura", { testimoni });
+    if (r.status !== 200) return text("r3-error", errorDe(r, T.noDesat));
+    oblida();
+    seccio("r3-fet");
+  }
+
+  async function confirma() {
+    text("r4-inici-error", "");
+    const r = await api("POST", "/api/recuperacio/confirma", { testimoni });
+    if (r.status !== 200) return text("r4-inici-error", errorDe(r, T.noDesat));
+    const uri = String(r.body.uri || "");
+    const clau = /[?&]secret=([A-Z2-7]+)(&|$)/.exec(uri);
+    if (!uri.startsWith("otpauth://totp/") || !clau || !r.body.allibera) return text("r4-inici-error", T.noDesat);
+    testimoni = "";
+    allibera = r.body.allibera;
+    $("r4-clau").textContent = clau[1].replace(/(.{4})(?=.)/g, "$1 ");
+    $("r4-obre").href = uri;
+    $("r4-inici").hidden = true;
+    $("f-r4").hidden = false;
+    $("r4-nova").focus();
+  }
+
+  async function completa() {
+    const nova = $("r4-nova").value;
+    const codi = net($("r4-codi").value);
+    if (curta(nova)) return text("r4-error", T.novaCurta);
+    if (!/^\d{6}$/.test(codi)) return text("r4-error", T.codiDolent);
+    text("r4-error", "");
+    const r = await api("POST", "/api/recuperacio/completa", { allibera, nova, codi });
+    if (r.status !== 200) return text("r4-error", errorDe(r, T.codiDolent));
+    oblida();
+    codisNous = r.body.codis || [];
+    $("p5-codis").replaceChildren(...codisNous.map((c) => el("li", {}, c)));
+    seccio("p5");
+  }
+
+  async function copia(t) {
+    try {
+      await navigator.clipboard.writeText(t);
+      avis(T.copiat);
+    } catch {
+      avis(T.noCopiat);
+    }
+  }
+
+  // entraDes surt d'aquestes pantalles cap a l'entrada, o cap a l'app si hi
+  // ha una sessió oberta.
+  function entraDes() {
+    oblida();
+    return inici();
+  }
+
+  // ---- Recuperació en marxa (R6, S7) ----
+
+  // pintaR6 rep el dia, en segons, en què la recuperació es podrà acabar.
+  function pintaR6(fi) {
+    $("r6").hidden = !fi;
+    if (fi) $("r6-text").textContent = T.r6(new Date(fi * 1000).toLocaleDateString("ca", { day: "numeric", month: "long" }));
+  }
+
+  async function aturaSessio() {
+    const r = await api("POST", "/api/recuperacio/atura", {});
+    // 409: ja no n'hi ha cap en marxa.
+    if (r.status === 200 || r.status === 409) {
+      pintaR6(0);
+      avis(T.aturada);
+    } else if (r.status === 401) mostra("entrada");
+    else avis(errorDe(r, T.noDesat));
+  }
+
+  // Una app que es queda oberta dies també ho ha de veure.
+  async function repassa() {
+    if (document.visibilityState !== "visible" || $("app").hidden) return;
+    const r = await api("GET", "/api/estat");
+    if (r.status === 200) pintaR6(r.body.Recuperacio);
   }
 
   // ---- Avui ----
@@ -466,6 +707,7 @@
   function mostra(pantalla) {
     $("entrada").hidden = pantalla !== "entrada";
     $("app").hidden = pantalla !== "app";
+    $("enllac").hidden = pantalla !== "enllac";
     if (pantalla === "entrada") $("correu").focus();
   }
 
@@ -491,6 +733,7 @@
       if (r.status === 0) errorEntrada(T.errXarxa);
       return;
     }
+    pintaR6(r.body.Recuperacio);
     mostra("app");
     await carrega();
   }
@@ -507,7 +750,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     preparaOtp();
     $("f-entrada").addEventListener("submit", entra);
-    $("b-recupera").addEventListener("click", recupera);
+    $("b-recupera").addEventListener("click", () => recupera($("correu")));
     $("b-surt").addEventListener("click", surt);
     $("b-compte").addEventListener("click", () => pestanya("compte"));
     $("b-baixa").addEventListener("click", () => pestanya("baixa"));
@@ -517,6 +760,30 @@
     window.addEventListener("pagehide", surtDeBaixa);
     $("t-avui").addEventListener("click", () => pestanya("avui"));
     $("t-agenda").addEventListener("click", () => pestanya("agenda"));
-    inici();
+    $("b-e-canvia").addEventListener("click", () => tipusEntrada(!entraRec));
+    $("b-oblidada").addEventListener("click", () => {
+      const correu = $("correu").value;
+      oblida();
+      $("r1-correu").value = correu;
+      seccio("r1");
+    });
+    $("f-r1").addEventListener("submit", enviar(demanaEnllac));
+    $("f-r2").addEventListener("submit", enviar(restableix));
+    $("f-r4").addEventListener("submit", enviar(completa));
+    $("b-r2-canvia").addEventListener("click", () => tipusCodi(!ambRecuperacio));
+    $("b-r3").addEventListener("click", () => unCop($("b-r3"), aturaEnllac));
+    $("b-r4").addEventListener("click", () => unCop($("b-r4"), confirma));
+    $("b-r6").addEventListener("click", () => unCop($("b-r6"), aturaSessio));
+    $("b-r4-copia").addEventListener("click", () => copia(net($("r4-clau").textContent)));
+    $("b-p5-copia").addEventListener("click", () => copia(codisNous.join("\n")));
+    $("b-p5-baixa").addEventListener("click", () => desa({ nom: "9xadn-codis.txt", dades: codisNous.join("\n") + "\n" }));
+    $("p5-desats").addEventListener("change", (ev) => ($("b-p5").disabled = !ev.target.checked));
+    $("b-p5").addEventListener("click", entraDes);
+    $("b-r5").addEventListener("click", () => seccio("r1"));
+    $("b-r1-recupera").addEventListener("click", () => recupera($("r1-correu")));
+    document.querySelectorAll(".b-entra").forEach((b) => b.addEventListener("click", entraDes));
+    document.addEventListener("visibilitychange", repassa);
+    window.addEventListener("hashchange", agafaEnllac);
+    if (!agafaEnllac()) inici();
   });
 })();
