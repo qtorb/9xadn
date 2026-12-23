@@ -4,6 +4,9 @@ Dades SINTÈTIQUES. El crida la prova TestNeixAlNavegador, de cmd/xen-api, que
 serveix la pàgina i les rutes de xen-api de veritat, i fa de procés de la plaça.
 Ús: neix_e2e.py URL
 """
+import csv
+import json
+import re
 import time
 import os
 import sys
@@ -197,7 +200,7 @@ with sync_playwright() as p:
     # Tocar el projecte l'acosta, amb adreça pròpia, i enrere torna a Avui.
     empremta.press("Enter")
     g.get_by_role("heading", name="alfa", exact=True).wait_for()
-    assert g.url.endswith("#projecte-alfa"), g.url
+    assert g.url.endswith("#projecte-1"), g.url
     g.locator("summary", has_text="Tot el que en sé").click()
     avui_net(("<b>tests</b>", "funciona", "Llegit ahir", "2 commits en 7 dies, l’últim ahir", "3 issues oberts",
               "Des de la lectura del 31/12", "1 commit nou", "Fa 13 dies que no es mou"), 1)
@@ -209,6 +212,52 @@ with sync_playwright() as p:
     g.get_by_role("heading", name="alfa", exact=True).wait_for()
     g.keyboard.press("Escape")
     empremta.wait_for()
+    # Les fitxes: les mateixes dades, i un CSV on cap text de fora és fórmula.
+    dolents = {}
+    dolent = '=HYPERLINK("https://exemple.test";"x")\r\n(a\\b'
+
+    def avui_dolent(ruta):
+        r = ruta.fetch()
+        v = r.json()
+        f = v["fitxes"][0]
+        dolents["repo"] = f["repo"]
+        altra = json.loads(json.dumps(f))
+        altra["repo"] = "zeta/alfa"
+        v["fitxes"].append(altra)
+        f["ci"] = [{"nom": n, "falla": False} for n in ('=1+1', '+2')]
+        altra["ci"] = [{"nom": '\t@SUM(1)"\r\nx;y', "falla": False}]
+        t = json.loads(json.dumps(v["troballes"][0]))
+        t["repo"], t["seq"] = "zeta/alfa", 999
+        t["titol"] = dolent
+        v["troballes"].append(t)
+        ruta.fulfill(response=r, json=v)
+    g.route("**/api/xen/avui", avui_dolent)
+    g.reload()
+    g.get_by_role("button", name="Fitxes", exact=True).click()
+    assert g.url.endswith("#fitxes"), g.url
+    # Dos projectes amb el mateix nom porten el propietari, cada un la seva fitxa.
+    assert sorted(g.locator(".targeta h2").all_inner_texts()) == sorted([dolents["repo"], "zeta/alfa"])
+    captura(g, "avui_fitxes")
+    for ample in (320, 412):
+        g.set_viewport_size({"width": ample, "height": 839})
+        assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Fitxes scrolls sideways at {ample}"
+    with g.expect_download() as d:
+        g.get_by_role("button", name="Desa en CSV").click()
+    with open(d.value.path(), encoding="utf-8-sig", newline="") as fh:
+        files = list(csv.reader(fh, delimiter=";"))
+    assert len(files) == 3 and len({len(x) for x in files}) == 1, files
+    assert not [c for x in files for c in x if re.match(r"\s*[=+\-@]", c) or re.search(r"[\t\r\n]", c)], files
+    assert any(c == "'=1+1, +2" for c in files[1]) and any(c == "'@SUM(1)\" x;y" for c in files[2]) and "'" + dolent.replace("\r\n", " ") in files[2], files
+    # El PDF és la impressió del navegador: s'obre i no porta res que s'executi.
+    paper = g.pdf(format="A4", print_background=True)
+    assert paper.startswith(b"%PDF") and not re.search(rb"/(JavaScript|JS|Launch|SubmitForm|EmbeddedFile)\b", paper)
+    assert not re.search(rb"/URI \((?!https://github\.com/)", paper), re.findall(rb"/URI \([^)]*", paper)
+    g.unroute("**/api/xen/avui")
+    g.reload()
+    g.locator(".targeta").wait_for()
+    g.get_by_role("button", name="Gràfic", exact=True).click()
+    empremta.wait_for()
+    assert "#" not in g.url, g.url
     g.locator("summary", has_text="Per què?").click()
     # Una resposta diu què passarà.
     g.route("**/api/xen/resposta", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))

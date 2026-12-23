@@ -106,6 +106,37 @@ main:focus-visible,#avui-ttl:focus{outline:0}
 @keyframes creix{from{transform:scale(.12)}}
 @keyframes surt{from{opacity:0}}
 
+/* Gràfic o Fitxes */
+.modes{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.modes button{all:unset;box-sizing:border-box;display:flex;align-items:center;min-height:38px;padding:0 13px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;position:relative}
+.modes button::after{content:"";position:absolute;inset:-4px 0}
+.modes [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.modes button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* Les fitxes: la turquesa és la que té una pregunta */
+.graella .llista{gap:16px}
+.eines{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
+.eines>div{display:flex;gap:8px}.eines .b2{min-height:44px;font-size:15px}
+.targetes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.targeta{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:24px;background:var(--paper)}
+.targeta h2{font-size:24px;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
+.targeta h3{font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+.targeta .fitxa-cap{flex-wrap:nowrap;align-items:center}
+.estat{flex:none;font-size:15px;font-weight:600}
+.targeta .linia{border-top:1px solid var(--line)}
+.targeta .nomes-app{display:grid;gap:8px}
+.decideix{color-scheme:light;background:#00a39a;--bg:#00a39a;--ink:#0b0b0b;--soft:#0b0b0b;--line:#0b0b0b59;--b1t:#fff;color:#0b0b0b}
+.setmana{display:block;width:100%;height:auto;max-width:420px}
+.setmana text{font-size:14px;fill:var(--soft)}.setmana .quants{font-weight:700;fill:var(--ink)}
+.barra{fill:var(--c1)}.zero{fill:var(--line)}
+.decideix .barra{fill:#0b0b0b}.decideix .zero{fill:#0b0b0b}
+.fitxa-peu{display:flex;justify-content:space-between;align-items:center}
+
+/* un mòbil baix: el «Sí» i «L'avís ja és escrit» es veuen sense desplaçar */
+@media(max-width:639px) and (max-height:700px){
+.viu:not(.prop) #org-lloc{min-height:296px;margin-bottom:8px}.viu #avui-dt{max-width:calc(100% - 48px);font-size:18px}
+}
+
 /* a l'ordinador, el dibuix a l'esquerra i la pregunta a la dreta */
 @media(min-width:900px),(min-width:640px) and (max-height:500px){
 #app{max-width:none}
@@ -124,6 +155,8 @@ main:focus-visible,#avui-ttl:focus{outline:0}
 .nom{font-size:19px}.que{font-size:17px}
 .viu #avui-dt{top:0;left:48px;max-width:420px;font-size:26px}#b-prop{top:0;left:48px}
 .frase{font-size:20px}.fallida{stroke-width:4;stroke-dasharray:1 12}
+#app .cos.graella{max-width:none;padding-top:8px}.graella .ttl{font-size:52px}
+.modes{margin-left:auto}.ah-dreta{gap:28px}
 .pantalla:not(#app){justify-content:center}
 .pantalla:not(#app) .cos{flex:0 1 auto}
 }
@@ -134,4 +167,14 @@ main:focus-visible,#avui-ttl:focus{outline:0}
 .viu #org-lloc{min-height:300px;margin-top:-72px}.nom,.que{font-size:15px}.viu #avui-dt,#b-prop{left:24px}.viu #avui-dt{font-size:20px;max-width:176px}
 .viu #avui-peu{gap:8px;padding-block:0}.viu .llista{gap:8px}
 .viu .ttl{font-size:36px}.viu .ttl.llarg{font-size:26px}
+}
+/* el paper, i el PDF: només les fitxes */
+@media print{@page{margin:14mm}
+:root{color-scheme:light;--bg:#fff}
+.graella *,.graella{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.ah-dreta,.avis,.nomes-app,.targeta .surt-a,.mes summary,.r6{display:none!important}
+.pantalla{min-height:0;max-width:none}.ah{padding:0 0 8px}#app .cos.graella{padding:0;max-width:none}.graella .ttl{font-size:30px}
+.targetes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.targeta{padding:14px;gap:10px;border-radius:16px;box-shadow:inset 0 0 0 1px #c3c7cd;font-size:13px}
+.targeta h2{font-size:19px}.targeta h3{font-size:16px}.linia{min-height:30px;break-inside:avoid}.vigila li{padding:2px 0;font-size:12px}.vigila li a{padding:2px 0}.targeta:not(.decideix){break-inside:avoid}.vigila a{text-decoration:none}
 }

@@ -200,7 +200,7 @@ window.Organisme = (() => {
       }
       if (be) return ps;
     }
-    return ps.every((p) => p.x !== undefined) ? ps : null;
+    return null;
   }
 
   // pinta dibuixa dades = {trets, nom, guia, sola, frase: [ample, alt, dalt] del text
@@ -223,7 +223,7 @@ window.Organisme = (() => {
         let l = "";
         for (let c = 1; c < n; c++) l += anell(f, dins + c * p.pas);
         fons.unshift(svg("g", { class: `banda b${b}` }, svg("path", { class: "fons", d: anell(f, r) }),
-          l && svg("path", { class: "linies", d: l, "stroke-width": n1(Math.max(0.6, Math.min(2.2, p.pas * (costat ? 0.24 : 0.3)))) })));
+          l && svg("path", { class: "linies", d: l, "stroke-width": Math.round(Math.min(2.2, p.pas * (costat ? 0.24 : 0.3)) * 100) / 100 })));
       }
       cos.append(...fons, svg("path", { class: "nucli", d: anell(f, p.nucli) }));
       const g = svg("g", { class: "empremta" + (i === dades.guia ? " troballa" : ""), transform: `translate(${n1(p.x)} ${n1(p.y)})` },
@@ -254,5 +254,20 @@ window.Organisme = (() => {
     arrel.replaceChildren(...fora);
     return true;
   }
-  return { pinta };
+
+  // setmana són les barres dels últims dies per a una fitxa: dies = [{n, quants,
+  // nom, avui}], amb quants buit si el dia no s'ha llegit. max és la barra més
+  // alta de totes les fitxes, perquè es puguin comparar.
+  function setmana(dies, max, nom) {
+    const w = 308 / dies.length, g = svg("svg", { viewBox: "0 0 308 104", class: "setmana", role: "img", "aria-label": nom });
+    const lletra = (x, y, classe, t) => svg("text", { x: n1(x + w / 2), y, "text-anchor": "middle", class: classe }, t);
+    dies.forEach((d, i) => {
+      const x = i * w, h = d.n ? Math.max(6, Math.round(d.n / max * 56)) : 2;
+      if (d.quants) g.append(svg("rect", { x: n1(x + 4), y: 80 - h, width: n1(w - 8), height: h, rx: Math.min(6, h / 2), class: d.n ? "barra" : "zero" }));
+      g.append(lletra(x, d.quants ? 74 - h : 78, d.n ? "quants" : "buit", d.quants || "–"), lletra(x, 99, d.avui ? "quants" : "buit", d.nom));
+    });
+    return g;
+  }
+
+  return { pinta, setmana };
 })();
