@@ -178,6 +178,25 @@ with sync_playwright() as p:
     g.locator("#avui .warn", has_text="Ja no trobem sintetic/alfa.").wait_for()
     assert "Potser ha canviat de nom o ja no és públic." in g.inner_text("#avui")
     captura(g, "b8_ja_no")
+    # L'endemà, abans del cicle: la troballa d'ahir s'espera i el que sap del
+    # projecte hi és. El text de la font és text, i cap enllaç surt de GitHub.
+    prova("sap")
+    g.reload()
+    g.locator("#avui .fitxa", has_text="sintetic/alfa").wait_for()
+    text = g.inner_text("#avui")
+    for frase in ("1 cosa per fer", "trobada el 01/01", "Llegit ahir", "2 commits en 7 dies, l’últim ahir", "CI: <b>tests</b> passa", "3 issues oberts",
+                  "Des de la lectura del 31/12", "1 commit nou", "Fa 13 dies que no es mou", "Demà el torno a mirar."):
+        assert frase in text, (frase, text)
+    assert text.count("<img src=x onerror=alert(1)>") == 2 and g.locator("#avui img, #avui .fitxa b b").count() == 0
+    assert all(h.startswith("https://github.com/") for h in g.locator("#avui a").evaluate_all("as => as.map(a => a.href)"))
+    for ample in (320, 412):
+        g.set_viewport_size({"width": ample, "height": 839})
+        assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Avui scrolls sideways at {ample}"
+    captura(g, "avui_sap")
+    # Una resposta diu què passarà.
+    g.route("**/api/xen/resposta", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))
+    g.get_by_role("button", name="No m’ho tornis a dir en 30 dies").click()
+    g.locator("#avis", has_text="D’acord. No t’ho torno a dir en 30 dies.").wait_for()
     # Amb l'organisme fet, aquesta pantalla ja no surt.
     g.goto(url + "/beta?l=ca#repos")
     g.locator("#avui .warn").wait_for()
