@@ -1,0 +1,11 @@
+# 9xADN · la tasca de les places, cada hora (doc 33, B6): acaba el que s'hagi
+# tallat i torna a pausar el que calgui, encara que es perdi una crida.
+[Unit]
+Description=9xADN: la tasca de les places, cada hora
+
+[Timer]
+OnCalendar=*-*-* *:20:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

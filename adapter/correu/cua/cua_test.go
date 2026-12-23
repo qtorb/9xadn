@@ -244,6 +244,11 @@ func TestCuaCaduca(t *testing.T) {
 		{"recuperacio_final", 36 * time.Hour, true},
 		{"recuperacio_avis", 36 * time.Hour, true},
 		{"recuperacio_final", 49 * time.Hour, false},
+		// B6: the mail that stops an erasure is tried for 6 days; the last
+		// one, with the address of an account that is gone, for 48 hours.
+		{"esborrat_demanat", 6*24*time.Hour - time.Minute, true},
+		{"esborrat_demanat", 6*24*time.Hour + time.Minute, false},
+		{"esborrat_fet", 49 * time.Hour, false},
 	} {
 		x := nouBanc(t)
 		c := x.cua()
@@ -356,5 +361,63 @@ func TestCuaFitxersEstranys(t *testing.T) {
 	}
 	if _, err := Nova(filepath.Join(x.dir, "notes.txt"), x.k, x.b, nil); err == nil {
 		t.Fatal("a file was accepted as the folder")
+	}
+}
+
+// S23: two programs share the queue. The one that puts mails in never has
+// the real Correu; the other finds them by itself, whoever put them; and the
+// bound counts what is in the folder now.
+func TestCuaCompartida(t *testing.T) {
+	x := nouBanc(t)
+	if err := os.Chmod(x.dir, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Nova(x.dir, x.k, x.b, nil); err == nil {
+		t.Fatal("a queue of one program opened a folder its group can write")
+	}
+	posa, err := NovaCompartida(x.dir, x.k, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envia, err := NovaCompartida(x.dir, x.k, x.b, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range Max - Reserva {
+		if err := posa.Envia(correu(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := posa.Envia(correu(Max)); !errors.Is(err, ErrPlena) {
+		t.Fatalf("over the bound: %v", err)
+	}
+	es, _ := os.ReadDir(x.dir)
+	if fi, err := es[0].Info(); err != nil || fi.Mode().Perm() != 0o640 {
+		t.Fatalf("the group cannot read a mail: %v %v", fi.Mode(), err)
+	}
+	if hi, err := posa.Espera(correu(3).Plantilla, correu(3).A); err != nil || !hi {
+		t.Fatalf("a mail that waits: %v %v", hi, err)
+	}
+	if hi, err := posa.Espera("altra", correu(3).A); err != nil || hi {
+		t.Fatalf("a mail that nobody put: %v %v", hi, err)
+	}
+	x.treballa(envia)
+	x.espera(Max - Reserva)
+	for d := time.Now().Add(2 * time.Second); time.Now().Before(d); time.Sleep(time.Millisecond) {
+		if es, _ := os.ReadDir(x.dir); len(es) == 0 {
+			break
+		}
+	}
+	// The other program emptied it: there is room again, and nobody has to
+	// wake the sender.
+	if err := posa.Envia(correu(Max)); err != nil {
+		t.Fatalf("with the queue empty again: %v", err)
+	}
+	x.espera(1)
+	if err := os.Chmod(x.dir, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NovaCompartida(x.dir, x.k, nil, nil); err == nil {
+		t.Fatal("a queue open to everybody was accepted")
 	}
 }

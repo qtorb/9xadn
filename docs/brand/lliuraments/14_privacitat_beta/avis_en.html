@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9xADN · Beta notice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--tq:#00a39a;--ink:light-dark(#0b0b0b,#f1f2f3);--bg:light-dark(#ffffff,#0f1112);--soft:light-dark(#5d6168,#a5a9b0);
+--fog:light-dark(#eef0f2,#1b1e21);--fog2:light-dark(#dfe2e6,#2a2e33);--line:light-dark(#d9dce0,#2c3034);
+--aq:light-dark(#d3f1ee,#0e3330);--amb:#ffb21e;--ambi:light-dark(#8a5300,#ffcf73);--stone:#7d8088;--x:light-dark(#ffffff,#4fd8cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fog);color:var(--ink);font:17px/1.45 "Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,p,dl,dd{margin:0}
+.draft{padding:12px 16px;background:var(--ink);color:var(--bg);font-size:15px;text-align:center}
+main{max-width:430px;margin:0 auto;padding:24px 20px 32px;background:var(--bg);min-height:100vh}
+.m{font-size:30px;font-weight:700;letter-spacing:-.06em}.m i{font-style:normal;color:var(--tq)}
+h1{font-size:32px;line-height:1.05;letter-spacing:-.03em;margin:16px 0 18px}
+.key{background:var(--tq);color:#0b0b0b;border-radius:18px;padding:18px;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.015em}
+dl{margin:10px 0 20px}
+dl div{padding:14px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:700;font-size:18px;margin-bottom:3px}
+mark{background:none;color:inherit;border:1.5px dashed var(--soft);border-radius:6px;padding:0 5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+button{display:block;width:100%;min-height:50px;border-radius:999px;border:0;font-family:inherit;font-size:17px;font-weight:700;margin-top:10px;background:var(--ink);color:var(--bg)}
+button.b2{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+button:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+.foot a,dd a{color:inherit}
+.foot{font-size:14px;color:var(--soft);margin-top:18px}
+</style>
+</head>
+<body>
+<p class="draft">Version 0.3 · Not published.</p>
+<main>
+<div class="m" aria-label="9x">9<i>x</i></div>
+<h1>Where your organism lives during the beta</h1>
+<p class="key">Your 9xADN organism lives on our server, and we can read it.</p>
+<dl>
+<div><dt>What it looks at</dt><dd>Up to 3 public GitHub repositories that you choose. We don’t ask for access to your GitHub account.</dd></div>
+<div><dt>Who can read it</dt><dd>You and us. The log says what it looked at, what it found and what you answered. A person will only open it if you ask us to or to fix a fault. Each time, we will record it and tell you. It sends nothing to any AI model.</dd></div>
+<div><dt>It’s a beta</dt><dd>It can fail, and there has been no external security audit yet. If the server breaks down, up to about 7 days of the log can be lost, or all of it if the backup fails too.</dd></div>
+<div><dt>Until when</dt><dd>Until 28 February 2027. We will tell you on 14 February. By 30 March at the latest, we will have deleted the organism, your account and the backups.</dd></div>
+<div><dt>Download it or delete it</dt><dd>From the app, whenever you want. It downloads as an encrypted file that, for now, you can only keep. Deleting everything takes 30 days at most.</dd></div>
+<div><dt>If you don’t want us to be able to read it</dt><dd>Use the <a href="https://9xadn.com/beta">beta in your browser</a>. It needs no account, and the log never reaches us.</dd></div>
+</dl>
+<button type="button">I’ve read this, continue</button>
+<button type="button" class="b2">Not now</button>
+<p class="foot">Data controller: Albert Garcia Pujadas, hola@9xadn.com · <a href="https://9xadn.com/en/privacy/beta/">Full privacy policy</a></p>
+</main>
+</body>
+</html>

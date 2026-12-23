@@ -1,0 +1,69 @@
+#!/bin/sh
+# 9xADN · comprova el token de GitHub de la beta (doc 33, B4 punt 5): només ha
+# de veure repos públics. Falla si en veu cap de privat, si és un token clàssic
+# amb permisos, o si no es pot saber. Ho executa install-beta.sh abans de tocar
+# res, i es pot executar a mà:  sudo /usr/local/sbin/xen-beta-token
+# Amb un FITXER, mira aquella credencial: per comprovar un token nou abans que
+# substitueixi el bo.
+#
+# /etc/xen-run/beta-privats té, un per línia, com a mínim un repo privat
+# d'Albert (propietari/nom): GitHub ha de respondre 404. El fitxer no surt del
+# servidor. El token no va mai a cap argument, fitxer ni missatge.
+set -eu
+cred=${1:-/etc/credstore.encrypted/xen-beta-github}
+privats=/etc/xen-run/beta-privats
+api=https://api.github.com
+falla() { echo "xen-beta-token: $*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || falla "cal sudo"
+[ -f "$cred" ] || falla "falta la credencial $cred"
+[ -s "$privats" ] || falla "falta $privats, amb un repo privat per línia"
+umask 077
+tmp=$(mktemp -d /run/xen-beta-token.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+systemd-creds decrypt --name=github-beta "$cred" "$tmp/t"
+token=$(tr -d '\r\n' <"$tmp/t")
+case "$token" in
+"" | *[!A-Za-z0-9_]*) falla "el token no té la forma d'un token de GitHub" ;;
+esac
+
+# Mai el del Xen #1, que veu repos privats.
+x1=/etc/credstore.encrypted/github-token
+if [ -f "$x1" ]; then
+	systemd-creds decrypt --name=github-token "$x1" "$tmp/x1" 2>/dev/null || falla "no es pot comparar amb el token del Xen #1"
+	[ "$token" != "$(tr -d '\r\n' <"$tmp/x1")" ] || falla "és el token del Xen #1: cal el de la beta"
+	rm -f "$tmp/x1"
+fi
+
+# demana CAMÍ: el codi HTTP; el cos a $tmp/cos i les capçaleres a $tmp/cap.
+demana() {
+	printf 'header = "Authorization: Bearer %s"\n' "$token" |
+		curl -sS --max-time 20 --proto '=https' -K - -o "$tmp/cos" -D "$tmp/cap" -w '%{http_code}' \
+			-H 'Accept: application/vnd.github+json' -A 9xADN-beta "$api$1"
+}
+
+codi=$(demana /rate_limit) || falla "GitHub no respon"
+[ "$codi" = 200 ] || falla "GitHub refusa el token ($codi)"
+if grep -qiE '^x-oauth-scopes:[[:space:]]*[a-z]' "$tmp/cap"; then
+	falla "és un token clàssic amb permisos: cal un de només repos públics i sense cap permís"
+fi
+codi=$(demana '/user/repos?visibility=private&per_page=1') || falla "GitHub no respon"
+case "$codi" in
+200) [ "$(tr -d ' \r\n' <"$tmp/cos")" = "[]" ] || falla "el token veu repos privats" ;;
+403 | 404) ;; # sense permís per llistar-los: ho decideix la prova de sota
+*) falla "resposta inesperada de GitHub ($codi)" ;;
+esac
+n=0
+while read -r repo; do
+	case "$repo" in
+	"" | "#"*) continue ;;
+	*[!A-Za-z0-9._/-]* | */*/* | /* | */) falla "$privats: línia no vàlida" ;;
+	*/*) ;;
+	*) falla "$privats: línia no vàlida" ;;
+	esac
+	codi=$(demana "/repos/$repo") || falla "GitHub no respon"
+	[ "$codi" = 404 ] || falla "el token veu un repo que ha de ser privat ($codi)"
+	n=$((n + 1))
+done <"$privats"
+[ "$n" -gt 0 ] || falla "$privats no té cap repo"
+echo "token de la beta: cap repo privat visible ($n comprovats)"

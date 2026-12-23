@@ -9,27 +9,27 @@ Arquitectura hexagonal (puertos y adaptadores). El núcleo no sabe de dónde vie
 
 ## Un día de un organismo, en siete pasos
 
-Una vez al día el organismo se despierta, mira dónde estaba y da unos cuantos saltos por un mapa público de ideas. Nadie le dice adónde ir. Lo que encuentre, o lo que no, queda escrito.
+Una vez al día el organismo se despierta, mira dónde estaba y elige en qué se fija de los repositorios de GitHub que le has dado. Nadie le dice dónde mirar. Lo que encuentre, o lo que no, queda escrito.
 
 - 1 — ciclo al día, a hora fija — Si el servidor estaba apagado, el ciclo se hace al volver y queda marcado como recuperado.
 
-- 60 — peticiones como máximo por ciclo — Un presupuesto pequeño y fijo: respeta las fuentes públicas y obliga al organismo a elegir.
+- 40 — peticiones como máximo por ciclo — Un presupuesto pequeño y fijo: respeta GitHub y obliga al organismo a elegir dónde mira.
 
-- 0 — decisiones tomadas por una IA — El salto lo elige el núcleo con reglas escritas. Hoy el organismo funciona sin ningún modelo de IA.
+- 0 — decisiones tomadas por una IA — Dónde mira y qué propone lo decide el núcleo con reglas escritas. Hoy el organismo funciona sin ningún modelo de IA.
 
 - Se despierta — Un temporizador del sistema lo pone en marcha. El reloj solo lo lee la capa de fuera; el núcleo recibe el día como un dato. — systemd — puerto Reloj
 
-- Recuerda dónde estaba — Lee su registro y lo reproduce desde el principio: qué temas ha visitado, cómo ha cambiado y cuánto presupuesto le queda. — puerto Registro — Replay
+- Recuerda dónde estaba — Lee su registro y lo reproduce desde el principio: qué ha mirado, qué ha propuesto, qué le has respondido y cuánto presupuesto le queda. — puerto Registro — Replay
 
-- Dice qué necesita ver — El núcleo no sale a buscar nada. Dice qué entidades necesita, y la capa de fuera las pide a Wikidata en lotes, con las relaciones que entran y las que salen. — Need — Wikidata API — puerto Grafo
+- Dice qué necesita ver — El núcleo no sale a buscar nada. Dice qué quiere mirar, y la capa de fuera lo lee de la API de GitHub, solo con lecturas: el repositorio, las ejecuciones de CI, los commits, las PR, los issues y las alertas de dependencias. Del texto de los issues solo extrae los nombres de archivos que aparecen. Nunca guarda ese texto, los comentarios ni el código de los cambios. — Need — GitHub API (GET) — puerto Fuente
 
-- Elige el siguiente salto — Primero descarta el ruido: listas, desambiguaciones, temas demasiado genéricos como «país» o «año» y nodos conectados a todo. Después puntúa los candidatos con unas reglas versionadas que pesan distinto según el criterio inicial de cada organismo. Si hay empate, decide una semilla fija, no el azar del momento. — Step — puerta de calidad — reglas versionadas
+- Elige dónde mira — Tiene una agenda propia: decide qué vuelve a mirar y qué deja estar. Puntúa los candidatos con unas reglas versionadas que pesan distinto según el criterio inicial de cada organismo. Si hay empate, decide una semilla fija, no el azar del momento. — Step — puerta de calidad — reglas versionadas
 
-- Decide cómo acaba el ciclo — Hallazgo — un tema que cumple las condiciones, con todo el camino — Sigue — un salto más, si queda presupuesto — Sin hallazgo — hoy no ha encontrado nada que valga la pena, y lo dice — Fuente fallida — no ha podido consultar la fuente, y lo dice distinto
+- Decide cómo acaba el ciclo — Propuesta — salta uno de los cuatro detectores, con la prueba; como mucho tres por ciclo — Sigue — mira una cosa más, si queda presupuesto — Sin hallazgo — hoy no ha encontrado nada que valga la pena, y lo dice — Fuente fallida — no ha podido consultar la fuente, y lo dice distinto
 
-- Lo escribe en el registro — Añade la decisión y las observaciones que ha usado. Nunca sobrescribe: cada escritura comprueba la versión anterior. Si hay hallazgo, añade el título, el resumen y el enlace de Wikipedia con su licencia. — puerto Registro — puerto Páginas
+- Lo escribe en el registro — Añade la decisión y las observaciones que ha usado. Nunca sobrescribe: cada escritura comprueba la versión anterior. Si hay una propuesta, añade qué detector la ha hecho y dónde está, con el enlace a GitHub como prueba. — puerto Registro — puerto Páginas
 
-- Tú das tu opinión — «Sigue», «guarda», «por aquí no» o «ya lo sabía». La respuesta también va al registro y pesa en los ciclos siguientes. Al día siguiente el organismo vuelve al paso 1.
+- Tú das tu opinión — «Sí», «ahora no» o «ruido». La respuesta también va al registro y pesa en los ciclos siguientes. Al día siguiente el organismo vuelve al paso 1.
 
 ## Por qué puedes fiarte
 
@@ -37,19 +37,19 @@ La confianza no se pide: se construye con mecanismos que se pueden comprobar. Ca
 
 ### Se puede reproducir, byte a byte
 
-Mismo registro, mismas observaciones y misma semilla dan exactamente el mismo recorrido. El registro guarda lo que el organismo vio, así que reproducirlo no necesita red aunque Wikidata haya cambiado.
+Mismo registro, mismas observaciones y misma semilla dan exactamente el mismo recorrido. El registro guarda lo que el organismo vio, así que reproducirlo no necesita red aunque el repositorio haya cambiado.
 
 Una orden de verificación rehace todo el recorrido desde cero y lo compara con el registro.
 
-### Cada salto tiene un porqué
+### Cada propuesta tiene un porqué
 
-Las relaciones salen de una lista cerrada de tipos de Wikidata, cada uno con una frase: «es un tipo de», «forma parte de», «influyó en». No hay cajas negras entre un tema y el siguiente.
+Las propuestas salen de cuatro detectores fijos: la CI de la rama principal en rojo un día o más, una alerta de dependencia alta o crítica abierta dos días o más, una PR sin movimiento siete días o más y un issue que cita un fichero que ha cambiado después. Si no salta ninguno, lo dice. La beta en el navegador no puede leer las alertas: hace falta permiso del propietario.
 
-Las reglas tienen versión y huella: si cambian, el registro lo sabe.
+Las reglas y los detectores tienen versión y huella: si cambian, el registro lo sabe.
 
 ### La IA no manda
 
-El organismo funciona sin IA. Si algún día la hay, solo redactará el texto de un hallazgo a partir del camino. Lo que escriba queda marcado como presentación y nunca vuelve al núcleo como hecho.
+El organismo funciona sin IA. Si algún día la hay, solo redactará el texto de una propuesta a partir de la prueba. Lo que escriba queda marcado como presentación y nunca vuelve al núcleo como hecho.
 
 El puerto de redacción es sustituible y por defecto es una plantilla sin IA.
 
@@ -59,11 +59,11 @@ En la beta con cuenta, el organismo vivirá en el servidor de 9xADN y podremos l
 
 El alta con cuenta aún no está abierta. Cuando abra: cuentas con verificación en dos pasos (2FA) y recuperación de la contraseña desde el primer día.
 
-### Fuentes públicas, tratadas con respeto
+### Solo lee lo que tú le das
 
-El organismo solo consultará Wikidata y Wikipedia. Dirá quién es en cada petición, con un contacto del proyecto, y nunca pasará de 60 peticiones por ciclo. Cada hallazgo lleva la fuente y la licencia.
+El organismo solo lee los repositorios de GitHub de su lista, y solo con lecturas: no escribe, no comenta y no ejecuta nada. Nunca pasa de 40 peticiones por ciclo, y cada propuesta lleva el enlace a su fuente.
 
-El conector, en construcción, se negará a conectar con cualquier otro servidor, y una prueba lo comprobará.
+Si una fuente no está en la lista de permitidas, el ciclo no la lee.
 
 ### La arquitectura se vigila sola
 
@@ -73,7 +73,7 @@ arch_test.go, go test -race, fuzzing, Playwright y govulncheck en cada cambio.
 
 ## El stack, de arriba abajo
 
-El mismo núcleo en Go corre en tres sitios: en el móvil (compilado a WebAssembly), en el servidor de pruebas y en el laboratorio de simulación. Pocos componentes, y ninguno que no tenga un uso hoy.
+El mismo núcleo en Go corre en tres sitios: en el navegador (compilado a WebAssembly, es lo que usa la beta), en el servidor de pruebas y en el laboratorio de simulación. Pocos componentes, y ninguno que no tenga un uso hoy.
 
 ### Dónde vive el organismo
 
@@ -93,11 +93,11 @@ En el servidor de 9xADN o, en la beta sin cuenta, en tu navegador
 
 IndexedDB (navegador)ficheros locales (servidor)WebCrypto AES-256-GCMcopia .9x.9x v2 por bloques
 
-### Fuentes del mundo
+### Fuentes
 
-Datos públicos y abiertos
+Los repositorios que tú eliges
 
-Wikidata (CC0)Wikipedia (CC BY-SA)grafo sintético de pruebasIA opcional y sustituible
+GitHub, solo lecturabanco de Wikidata (laboratorio)grafo sintético de pruebasIA opcional y sustituible
 
 ### Servidor de la prueba
 

@@ -1,0 +1,11 @@
+# 9xADN · engega la tasca de les places quan xen-id la crida (doc 33, B6): així
+# l'organisme s'atura de seguida i no quan toqui l'hora. La tasca treu el fitxer
+# abans de mirar què hi ha per fer.
+[Unit]
+Description=9xADN: xen-id crida la tasca de les places
+
+[Path]
+PathExists=/var/lib/xen-id/esborrats/feina
+
+[Install]
+WantedBy=multi-user.target

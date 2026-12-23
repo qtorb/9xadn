@@ -1,0 +1,15 @@
+# 9xADN · el volum de les places de la beta: un fitxer a part, de mida fixa, amb
+# una quota de disc per usuari (S10). El disc del servidor no canvia d'opcions,
+# i les 50 places no el poden omplir.
+[Unit]
+Description=9xADN: carpetes de les places de la beta
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
+
+[Mount]
+What=/var/lib/xens.img
+Where=/var/lib/xens
+Type=ext4
+Options=loop,usrquota,nosuid,nodev,noexec
+
+[Install]
+WantedBy=multi-user.target

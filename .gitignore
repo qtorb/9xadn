@@ -9,6 +9,7 @@ public/wasm_exec.js
 # Sortida de xen-lab-graph (BUILDER41)
 /lab-out/
 /xen-run
+/xen-api
 
 # Paquets de Python descarregats per a proves (p. ex. shellcheck-py): mai al repositori
 *.whl

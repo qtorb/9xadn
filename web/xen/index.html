@@ -126,7 +126,10 @@
    </label>
    <p id="r4-ajuda" class="note">12 caràcters o més. Una frase llarga va bé.</p>
    <h2 class="sub">Afegeix el segon codi</h2>
-   <p>Afegeix aquesta clau a una app d’autenticació i escriu el codi de 6 xifres.</p>
+   <div id="r4-qr" class="pas" hidden>
+    <p>Escaneja el QR amb una app d’autenticació i escriu el codi de 6 xifres.</p>
+   </div>
+   <p id="r4-com">Afegeix aquesta clau a una app d’autenticació i escriu el codi de 6 xifres.</p>
    <code id="r4-clau" class="clau"></code>
    <div class="yn">
     <a id="r4-obre" class="b2">Obre l’app</a>
@@ -150,6 +153,49 @@
   </div>
   <label class="casella"><input id="p5-desats" type="checkbox"> Els he desat fora d’aquest mòbil.</label>
   <button id="b-p5" class="b1" type="button" disabled>Acaba</button>
+ </section>
+
+ <!-- D3: ja s'ha demanat l'esborrat i les sessions són tancades. D6: l'enllaç
+      «No he estat jo» del correu. -->
+ <section id="d3" class="cos entrada" aria-labelledby="d3-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="d3-ttl" tabindex="-1"></h1>
+  <p id="d3-text"></p>
+  <dl class="hiva">
+   <dt id="d3-fins"></dt>
+   <dd id="d3-fins-text"></dd>
+   <dt id="d3-dia"></dt>
+   <dd id="d3-dia-text"></dd>
+   <dt id="d3-copies"></dt>
+   <dd>Cap còpia enlloc. Fins llavors, tècnicament encara ho podem llegir.</dd>
+  </dl>
+  <div class="creix"></div>
+  <button class="b2 b-entra" type="button">Tanca</button>
+ </section>
+
+ <section id="d6" class="cos entrada" aria-labelledby="d6-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="d6-ttl" tabindex="-1">Han demanat esborrar el teu compte</h1>
+  <p>Si no has estat tu, atura-ho aquí. No cal que entris.</p>
+  <p id="d6-error" class="warn" role="alert" hidden></p>
+  <button id="b-d6" class="b1" type="button">Atura l’esborrat</button>
+ </section>
+
+ <section id="d6-fet" class="cos entrada" aria-labelledby="d6-fet-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="d6-fet-ttl" tabindex="-1">Esborrat aturat. Ara canvia la contrasenya.</h1>
+  <p>Qui ho ha demanat tenia la teva contrasenya i un codi. Hem tancat totes les sessions.</p>
+  <div class="creix"></div>
+  <button id="b-d6-fet" class="b1" type="button">Posa una contrasenya nova</button>
+ </section>
+
+ <section id="d6-no" class="cos entrada" aria-labelledby="d6-no-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="d6-no-ttl" tabindex="-1">Aquest enllaç ja no val</h1>
+  <p>Ha caducat o ja s’ha fet servir.</p>
+  <p>Si l’esborrat encara es pot aturar, ho podràs fer en entrar al compte.</p>
+  <div class="creix"></div>
+  <button class="b1 b-entra" type="button">Entra</button>
  </section>
 
  <section id="r5" class="cos entrada" aria-labelledby="r5-ttl" hidden>
@@ -197,6 +243,63 @@
   </div>
   <div class="creix"></div>
   <button id="b-surt" class="b2" type="button">Surt</button>
+  <button id="b-esborra" class="enllac note" type="button"></button>
+ </main>
+
+ <!-- Esborrar el compte: D1, D2 i D5 del lliurament 13 de Marca, amb els
+      canvis i la D7 del 15. Les dates vénen del servidor. -->
+ <main id="esborra" class="cos" tabindex="-1" aria-labelledby="esborra-ttl" hidden>
+  <h1 class="ttl" id="esborra-ttl"></h1>
+  <p id="esborra-text"></p>
+  <dl class="hiva">
+   <dt>Avui</dt>
+   <dd id="esborra-avui"></dd>
+   <dt>D’aquí a 7 dies</dt>
+   <dd id="esborra-7"></dd>
+   <dt>En 30 dies com a màxim</dt>
+   <dd>Cap còpia enlloc.</dd>
+   <dt>Què queda</dt>
+   <dd><span id="esborra-fitxers">Els fitxers que t’has baixat són teus. </span>Les anotacions de seguretat duren 90 dies, i fins a 14 més dins d’una còpia xifrada. Hi queda l’adreça IP, no el teu correu.</dd>
+  </dl>
+  <div class="creix"></div>
+  <button id="b-esborra-baixa" class="b1" type="button">Baixa el teu organisme abans</button>
+  <button id="b-esborra-segueix" class="b2" type="button">Continua</button>
+  <button id="b-esborra-no" class="enllac note" type="button">Cancel·la</button>
+ </main>
+
+ <main id="esborra2" class="cos" tabindex="-1" aria-labelledby="esborra2-ttl" hidden>
+  <form id="f-esborra" class="baixa" novalidate>
+   <h1 class="ttl" id="esborra2-ttl">Confirma que ho vols esborrar</h1>
+   <label class="fld">Contrasenya
+    <input id="d2-contrasenya" class="inp" type="password" autocomplete="current-password" required>
+   </label>
+   <label class="fld"><span id="d2-codi-nom">Codi de l’app d’autenticació</span>
+    <input id="d2-codi" class="inp" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" required>
+   </label>
+   <button id="b-d2-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
+   <p class="warn"><b>Tens 7 dies per aturar-ho.</b>Després no es pot desfer.</p>
+   <p id="d2-error" class="warn" role="alert" hidden></p>
+   <div class="creix"></div>
+   <button id="b-d2" class="b1" type="submit"></button>
+   <button id="b-d2-no" class="b2" type="button">Cancel·la</button>
+  </form>
+ </main>
+
+ <main id="d5" class="cos" tabindex="-1" aria-labelledby="d5-ttl" hidden>
+  <h1 class="ttl" id="d5-ttl"></h1>
+  <p id="d5-text"></p>
+  <p id="d5-error" class="warn" role="alert" hidden></p>
+  <div class="creix"></div>
+  <button id="b-d5-baixa" class="b1" type="button">Baixa el teu organisme</button>
+  <button id="b-d5" class="b2" type="button">Atura l’esborrat</button>
+  <button id="b-d5-surt" class="enllac note" type="button">Surt</button>
+ </main>
+
+ <main id="d5-fet" class="cos" tabindex="-1" aria-labelledby="d5-fet-ttl" hidden>
+  <h1 class="ttl" id="d5-fet-ttl">Esborrat aturat</h1>
+  <p id="d5-fet-text"></p>
+  <div class="creix"></div>
+  <button class="b1 b-entra" type="button">Continua</button>
  </main>
 
  <main id="baixa" class="cos" tabindex="-1" aria-labelledby="baixa-ttl" hidden>
@@ -238,7 +341,7 @@
   <button id="b-baixat-torna" class="b2" type="button">Torna’l a baixar</button>
  </main>
 
- <nav class="tabs" aria-label="Pantalles">
+ <nav id="pestanyes" class="tabs" aria-label="Pantalles">
   <button type="button" id="t-avui" aria-current="page">
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Avui</button>
   <button type="button" id="t-agenda">

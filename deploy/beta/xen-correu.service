@@ -1,0 +1,63 @@
+# 9xADN · xen-correu: l'únic procés que té la contrasenya de la bústia (S23).
+# Llegeix la cua que omplen xen-id i xen-avis@, i envia cada correu. No escolta
+# enlloc, no veu ni els comptes ni la clau que els xifra, i només surt pel 587
+# (xen-sortida-beta.nft).
+[Unit]
+Description=9xADN: xen-correu (envia els correus de la cua)
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
+Requires=xen-sortida.service
+After=xen-sortida.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=xencorreu
+Group=xencorreu
+EnvironmentFile=/etc/xen-run/e21.env
+LoadCredentialEncrypted=smtp:/etc/credstore.encrypted/xen-id-smtp
+LoadCredentialEncrypted=cua-clau:/etc/credstore.encrypted/xen-cua-clau
+ExecStart=/usr/local/bin/xen-id correu --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau --origen ${XEN_ORIGEN} --smtp-host ${SMTP_HOST} --smtp-usuari ${SMTP_USUARI} --smtp-contrasenya %d/smtp --de ${SMTP_DE}
+Restart=always
+RestartSec=10s
+UMask=0077
+ReadWritePaths=/var/lib/xen-cua
+InaccessiblePaths=-/var/lib/xen -/var/lib/xens -/var/lib/xen-id -/var/lib/xen-beta -/var/lib/xen-beta-copies -/var/lib/xen-sorteig -/var/lib/xen-export -/etc/credstore.encrypted
+MemoryMax=128M
+MemorySwapMax=0
+TasksMax=64
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateUsers=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=link-local multicast
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

@@ -185,18 +185,18 @@ func (s *Servei) ocupades() (places, busties map[string]bool, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	// The places come from their own list and not from the accounts: an
+	// account stored by an older version loses the field, not the place.
+	de, err := s.p.Comptes.Places()
+	if err != nil {
+		return nil, nil, err
+	}
 	places, busties = map[string]bool{}, map[string]bool{}
+	for p := range de {
+		places[p] = true
+	}
 	for _, id := range ids {
-		c, err := s.p.Comptes.Llegeix(id)
-		if errors.Is(err, ErrNoTrobat) {
-			continue
-		} else if err != nil {
-			return nil, nil, err
-		}
-		busties[Bustia(c.Id)] = true
-		if c.Placa != "" {
-			places[c.Placa] = true
-		}
+		busties[Bustia(id)] = true
 	}
 	return places, busties, nil
 }

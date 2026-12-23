@@ -5,6 +5,7 @@ package memoria
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"slices"
 	"sync"
 
@@ -15,11 +16,29 @@ import (
 type Comptes struct {
 	mu       sync.Mutex
 	comptes  map[string][]byte
+	places   map[string]string // place → id, apart from the accounts
 	registre []identitat.Entrada
 }
 
 // Nou returns an empty store.
-func Nou() *Comptes { return &Comptes{comptes: map[string][]byte{}} }
+func Nou() *Comptes { return &Comptes{comptes: map[string][]byte{}, places: map[string]string{}} }
+
+// posaPlaca gives c the place the list says, or none: the list rules.
+func (m *Comptes) posaPlaca(c *identitat.Compte) {
+	c.Placa = ""
+	for p, id := range m.places {
+		if id == c.Id {
+			c.Placa = p
+		}
+	}
+}
+
+// Places implements identitat.Comptes.
+func (m *Comptes) Places() (map[string]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return maps.Clone(m.places), nil
+}
 
 func (m *Comptes) Llegeix(id string) (identitat.Compte, error) {
 	m.mu.Lock()
@@ -29,8 +48,11 @@ func (m *Comptes) Llegeix(id string) (identitat.Compte, error) {
 		return identitat.Compte{}, identitat.ErrNoTrobat
 	}
 	var c identitat.Compte
-	err := json.Unmarshal(b, &c)
-	return c, err
+	if err := json.Unmarshal(b, &c); err != nil {
+		return c, err
+	}
+	m.posaPlaca(&c)
+	return c, nil
 }
 
 // PerTestimoni reads every account: this store is for tests and one process.
@@ -44,6 +66,7 @@ func (m *Comptes) PerTestimoni(h []byte) (identitat.Compte, error) {
 		}
 		for _, x := range c.Testimonis() {
 			if bytes.Equal(x, h) {
+				m.posaPlaca(&c)
 				return c, nil
 			}
 		}
@@ -76,14 +99,51 @@ func (m *Comptes) Desa(c identitat.Compte) error {
 	if v != c.Versio {
 		return identitat.ErrConflicte
 	}
+	// The place, as the database does it: of the first account stored with
+	// it, never freed here, and one for each account.
+	if c.Placa != "" {
+		seva := ""
+		for p, id := range m.places {
+			if id == c.Id {
+				seva = p
+			}
+		}
+		if de, ok := m.places[c.Placa]; (ok && de != c.Id) || (seva != "" && seva != c.Placa) {
+			return identitat.ErrPlaca
+		}
+	}
 	c.Versio++
 	b, err := json.Marshal(c)
 	if err != nil {
 		return err
 	}
 	m.comptes[c.Id] = b
+	if c.Placa != "" {
+		m.places[c.Placa] = c.Id
+	}
 	return nil
 }
+
+// Esborra implements identitat.Comptes.
+func (m *Comptes) Esborra(id string, versio int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var old identitat.Compte
+	if b, ok := m.comptes[id]; !ok {
+		return identitat.ErrConflicte
+	} else if err := json.Unmarshal(b, &old); err != nil {
+		return err
+	}
+	if old.Versio != versio {
+		return identitat.ErrConflicte
+	}
+	delete(m.comptes, id)
+	maps.DeleteFunc(m.places, func(_, de string) bool { return de == id })
+	return nil
+}
+
+// Neteja implements identitat.Comptes: memory leaves nothing behind.
+func (m *Comptes) Neteja() error { return nil }
 
 func (m *Comptes) Afegeix(e identitat.Entrada) error {
 	m.mu.Lock()

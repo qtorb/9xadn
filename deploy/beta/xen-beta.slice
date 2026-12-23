@@ -1,0 +1,10 @@
+# 9xADN · tots els motors i cicles de les places de la beta junts (S10). El
+# límit de cada plaça és a la seva unitat; aquest és el de totes: les 50 places
+# no poden deixar sense memòria ni processador el Xen #1, els comptes ni Caddy.
+[Unit]
+Description=9xADN: places de la beta
+
+[Slice]
+MemoryMax=50%
+CPUWeight=50
+TasksMax=2048

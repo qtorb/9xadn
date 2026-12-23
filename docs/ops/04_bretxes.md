@@ -1,6 +1,6 @@
 # 04 · Si hi ha una bretxa de seguretat (una pàgina)
 
-23/12/2026 · CTO (Claude) · **Esborrany per a la beta amb compte (objectiu 28/12).** No s'ha provat. Falta l'ordre marcada amb [PENDENT], que depèn de codi que encara no hi és, i un simulacre abans d'obrir-la. No és assessorament jurídic.
+23/12/2026 · CTO (Claude) · **Esborrany per a la beta amb compte (objectiu 28/12).** No s'ha provat. Falta un simulacre abans d'obrir-la. No és assessorament jurídic.
 
 **Què és una bretxa:** algú ha vist, canviat, perdut o esborrat dades de les persones sense que tocés. També ho és perdre-les per una avaria. En cas de dubte, es tracta com si ho fos.
 
@@ -9,9 +9,9 @@
 ## Primera hora
 
 1. **Apunta l'hora** en què te n'has adonat. Des d'aquí compten 72 hores.
-2. **Tanca les altes** amb l'interruptor. `xen-id altes tanca` [PENDENT: l'ordre és a l'encàrrec, doc 33, i encara no hi és]
+2. **Tanca les altes** amb l'interruptor. `sudo xen-id altes tanca --fitxer /etc/xen-run/altes`
 3. **Si l'atac continua o no ho saps, tanca l'accés de fora:** `sudo systemctl stop caddy`. Els registres no es perden.
-4. **No esborris res i no reinstal·lis.** Fes una instantània del VPS al panell d'OVHcloud, si el teu pla en té, abans de tocar res més.
+4. **No esborris res i no reinstal·lis.** Fes una instantània del VPS al panell d'OVHcloud, si el teu pla en té, abans de tocar res més. Apunta-la al [runbook 06](06_copies_beta.md): no pot durar més de 30 dies.
 
 ## Primer dia
 
@@ -45,6 +45,40 @@ La taula és una orientació meva. En cas de dubte, avisa.
 9. **Anota-la sempre,** també si no s'avisa ningú, amb el motiu (art. 33.5). Al fitxer de bretxes d'Albert, fora del repo i sense dades de les persones.
 10. **No tornis a obrir** fins que la causa estigui corregida i un Claude que no l'hagi escrit ho hagi revisat.
 
+## Esborrany dels avisos
+
+Fets per al cas del simulacre. Omple el que hi ha entre claudàtors i treu el que no sàpigues: no s'hi suposa res.
+
+**A la persona afectada** (des de hola@9xadn.com, en la seva llengua, si la saps)
+
+> **Assumpte:** Una altra persona ha pogut veure el registre del teu organisme
+>
+> El [dia i hora] vam descobrir que, entre el [inici] i el [final], una altra persona amb compte a la beta ha pogut veure [quines dades: la llista dels teus repositoris públics, el registre de l'organisme].
+>
+> **Què no ha pogut veure:** [només el que s'hagi comprovat; per exemple, la teva contrasenya i el teu correu].
+>
+> **Què hem fet:** hem tancat el servei, hem corregit la causa i hem tancat totes les sessions. Hauràs de tornar a entrar.
+>
+> **Què pots fer tu:** [res més / canviar la contrasenya / esborrar el compte des de l'app].
+>
+> Ho hem comunicat a l'Agencia Española de Protección de Datos el [dia], i també t'hi pots adreçar tu: www.aepd.es. Per a qualsevol dubte, respon aquest correu.
+>
+> Albert Garcia Pujadas, responsable de les dades
+
+**A l'AEPD** (el que demana l'art. 33.3 del RGPD, per tenir-ho a punt en obrir el formulari)
+
+| Què demana | Cas del simulacre |
+|---|---|
+| Naturalesa | Confidencialitat: una persona ha vist el registre d'una altra |
+| Persones i registres, aproximadament | [1] persona, [1] registre |
+| Contacte | Albert Garcia Pujadas, hola@9xadn.com |
+| Conseqüències probables | Saber quins repositoris públics segueix i què n'ha marcat |
+| Mesures | Servei tancat, causa corregida, sessions tancades, persona avisada |
+
 ## Simulacre (abans d'obrir, 20 minuts)
 
 Cas: «algú ha vist el registre d'una altra persona». Amb el compte de l'assaig, tanca les altes, atura Caddy, tanca les sessions, escriu l'esborrany de l'avís i torna a obrir. Apunta el temps i el que no hagi funcionat.
+
+A la màquina virtual de l'assaig, amb la beta instal·lada i un compte amb la sessió oberta: `sh deploy/assaig/bretxa.sh`. Escriu els segons de cada pas i surt amb error si algun no ha fet el que diu aquesta pàgina.
+
+**Resultat:** pendent. S'omple amb la sortida de l'assaig de `beta-rc1`. Si falla, no s'obre.

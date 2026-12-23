@@ -270,6 +270,32 @@ func TestRateLimit(t *testing.T) {
 	}
 }
 
+// A secondary limit is a 403 with Retry-After and quota left: it is a wait,
+// not «forbidden» (review of PR 213). A 403 with neither stays a 403.
+func TestSecondaryLimit(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	h := http.Header{"Retry-After": {"30"}, "X-Ratelimit-Remaining": {"4990"}}
+	f := &fake{h: func(*http.Request) *http.Response { return answer(403, `{}`, h) }}
+	c, _ := New(Options{Repos: []string{"qtorb/sintetic"}, Transport: f, Now: func() time.Time { return now }})
+	for i := 0; i < 2; i++ {
+		if _, err := c.Get(context.Background(), req("/repos/qtorb/sintetic")); !errors.Is(err, ErrRateLimit) {
+			t.Fatalf("call %d: %v", i, err)
+		}
+	}
+	if len(f.sent) != 1 {
+		t.Fatalf("%d requests while waiting", len(f.sent))
+	}
+	now = now.Add(31 * time.Second)
+	h = http.Header{"X-Ratelimit-Remaining": {"4990"}}
+	var s *StatusError
+	if _, err := c.Get(context.Background(), req("/repos/qtorb/sintetic")); !errors.As(err, &s) || s.Status != 403 {
+		t.Fatalf("a plain 403: %v", err)
+	}
+	if len(f.sent) != 2 {
+		t.Fatal("no request after the wait")
+	}
+}
+
 // A recording served again gives the same answers without the network.
 func TestRecordAndServe(t *testing.T) {
 	f := &fake{h: func(r *http.Request) *http.Response {
@@ -297,5 +323,35 @@ func TestRecordAndServe(t *testing.T) {
 	}
 	if len(f.sent) != 2 {
 		t.Fatalf("%d requests", len(f.sent))
+	}
+}
+
+// B4 of doc 33: a client of a place of the beta cannot ask for the
+// Dependabot alerts, whatever the cycle asks; every other route stays.
+func TestSenseAlertes(t *testing.T) {
+	f := &fake{}
+	c, err := New(Options{Token: token, Repos: []string{"qtorb/sintetic"}, Transport: f, SenseAlertes: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alertes := req("/repos/qtorb/sintetic/dependabot/alerts", "state", "open")
+	if err := c.Check(alertes); !errors.Is(err, ErrRoute) {
+		t.Fatalf("the route of the alerts: %v", err)
+	}
+	if _, err := c.Get(context.Background(), alertes); !errors.Is(err, ErrRoute) || c.Requests != 0 {
+		t.Fatalf("the route of the alerts was asked: %v, %d requests", err, c.Requests)
+	}
+	for _, p := range List {
+		if p == rutaAlertes {
+			continue
+		}
+		p = strings.NewReplacer("{o}", "qtorb", "{r}", "sintetic", "{n}", "7", "{sha}", "abcdef1").Replace(p)
+		if err := c.Check(req(p)); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+	// A client without the option still has it: the Xen #1 does not change.
+	if err := client(t, f).Check(alertes); err != nil {
+		t.Fatalf("without the option: %v", err)
 	}
 }

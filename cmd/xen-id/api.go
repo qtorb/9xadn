@@ -84,6 +84,9 @@ var rutes = []ruta{
 	{"POST", "/api/recuperacio/atura", true, false, (*api).recuperacioAtura},
 	{"POST", "/api/recuperacio/confirma", true, false, (*api).recuperacioConfirma},
 	{"POST", "/api/recuperacio/completa", true, false, (*api).recuperacioCompleta},
+	// Erasing the account and its organism (B6 of doc 33).
+	{"POST", "/api/esborrat", true, true, (*api).esborrat},
+	{"POST", "/api/esborrat/atura", true, false, (*api).esborratAtura},
 	// Public sign-up (B3 of doc 33).
 	{"POST", "/api/alta/estat", false, false, (*api).altaEstat},
 	{"POST", "/api/alta", true, false, (*api).alta},
@@ -339,6 +342,10 @@ func (a *api) error(w http.ResponseWriter, r *http.Request, err error) {
 		escriu(w, http.StatusBadRequest, map[string]string{"error": "enllac"})
 	case errors.As(err, &pw):
 		escriu(w, http.StatusBadRequest, map[string]string{"error": "contrasenya", "motiu": pw.Motiu, "tipus": pw.Tipus})
+	case errors.Is(err, identitat.ErrProtegit):
+		escriu(w, http.StatusConflict, map[string]string{"error": "protegit"})
+	case errors.Is(err, identitat.ErrSenseEsborrats):
+		escriu(w, http.StatusServiceUnavailable, map[string]string{"error": "no_disponible"})
 	case errors.Is(err, identitat.ErrEstat):
 		escriu(w, http.StatusConflict, map[string]string{"error": "estat"})
 	case errors.As(err, &mida):
@@ -600,6 +607,45 @@ func (a *api) diferida(w http.ResponseWriter, r *http.Request, s string) error {
 		return err
 	}
 	if err := a.s.Diferida(s, p.Activa, p.Contrasenya, p.Codi, a.ipDe(r)); err != nil {
+		return err
+	}
+	return ok(w)
+}
+
+// esborrat starts the erasure of the account and its organism, always both.
+// The dates of the screens come from this answer and from /api/estat.
+func (a *api) esborrat(w http.ResponseWriter, r *http.Request, s string) error {
+	var p struct{ Contrasenya, Codi string }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	fi, copies, err := a.s.DemanaEsborrat(s, p.Contrasenya, p.Codi, a.ipDe(r))
+	if err != nil {
+		return err
+	}
+	a.tancaSessio(w)
+	escriu(w, http.StatusOK, map[string]int64{"fi": fi, "copies": copies})
+	return nil
+}
+
+// esborratAtura stops it from the link of the mail or, with no token, from
+// the open session.
+func (a *api) esborratAtura(w http.ResponseWriter, r *http.Request, _ string) error {
+	var p struct{ Testimoni string }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	if p.Testimoni != "" {
+		if err := a.s.AturaEsborrat(p.Testimoni, a.ipDe(r)); err != nil {
+			return err
+		}
+		return ok(w)
+	}
+	c, err := r.Cookie(galeta)
+	if err != nil {
+		return identitat.ErrSessio
+	}
+	if err := a.s.AturaEsborratSessio(c.Value, a.ipDe(r)); err != nil {
 		return err
 	}
 	return ok(w)

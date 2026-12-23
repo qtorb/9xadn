@@ -71,3 +71,30 @@ func TestRedactaAlta(t *testing.T) {
 		t.Errorf("avis_places: %q / %q %v", a, c, err)
 	}
 }
+
+// The mails of B6 and S17: the dates come from the server, only the first
+// one has a link, and none says anything of the organism.
+func TestRedactaEsborrat(t *testing.T) {
+	const tok = "AbC-dEf_123"
+	v := map[string]string{"testimoni": tok, "fi": "1801008000", "copies": "1802995200", "quan": "1801008000"}
+	for p, vol := range map[string][]string{
+		"esborrat_demanat": {"El 27/01/2027 l'esborrarem", "https://app.example.org/#esborrat=" + tok},
+		"esborrat_aturat":  {"està en pausa"},
+		"esborrat_fet":     {"com a molt tard el 19/02/2027", "90 dies"},
+		"avis_esborrat":    {"s'ha demanat esborrar-lo", "xen-correu.service"},
+		"avis_exportacio":  {"El 27/01/2027 00:00 UTC", "canvia la contrasenya"},
+	} {
+		a, c, err := Redacta(identitat.Missatge{Plantilla: p, Vars: v}, "https://app.example.org")
+		if err != nil || a == "" || strings.Contains(a, tok) {
+			t.Errorf("%s: %q %v", p, a, err)
+		}
+		for _, s := range vol {
+			if !strings.Contains(c, s) {
+				t.Errorf("%s: no %q in %q", p, s, c)
+			}
+		}
+		if p != "esborrat_demanat" && strings.Contains(c, "http") {
+			t.Errorf("%s has a link", p)
+		}
+	}
+}

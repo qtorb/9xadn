@@ -40,6 +40,12 @@ func Nou(cfg Config) *Correu { return &Correu{cfg: cfg} }
 
 func data(t int64) string { return time.Unix(t, 0).UTC().Format("02/01/2006 15:04 UTC") }
 
+// diaDe is the day of a time in seconds, in UTC.
+func diaDe(s string) string {
+	t, _ := strconv.ParseInt(s, 10, 64)
+	return time.Unix(t, 0).UTC().Format("02/01/2006")
+}
+
 // Redacta gives the subject and the body of a mail.
 func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 	v := m.Vars
@@ -93,6 +99,20 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 		return "Altes tancades fins a l'hora següent", "S'han enviat " + v["correus"] + " correus d'alta en aquesta hora i les altes s'han tancat soles fins a l'hora següent.\n\nDarrere hi ha " + v["ips"] + " adreces IP de " + v["xarxes"] + " xarxes (/48 per a l'IPv6).\n\nPer deixar-les tancades: xen-id altes tanca\n", nil
 	case "avis_places":
 		return "Places ocupades: " + v["ocupades"] + " de " + v["places"], "Ja hi ha " + v["ocupades"] + " places ocupades de " + v["places"] + ".\n\nPer tancar les altes: xen-id altes tanca\n", nil
+	// Texts of delivery 13 of Marca (B6 and S17). The dates come from the
+	// server, never from a fixed text.
+	case "esborrat_demanat":
+		d := diaDe(v["fi"])
+		return "El teu compte s'esborrarà el " + d, "El teu organisme s'atura ara. El " + d + " l'esborrarem del servidor, amb el compte.\n\nFins llavors pots entrar per baixar-lo o per aturar l'esborrat.\n\nSi no ho has demanat tu, atura-ho ara:\n\n" + enllac("esborrat", v["testimoni"]) + "\n", nil
+	case "esborrat_aturat":
+		return "Hem aturat l'esborrat", "El teu compte i el teu organisme no s'esborraran. L'organisme està en pausa fins que el tornis a posar en marxa.\n\nSi no havies demanat esborrar-lo, canvia la contrasenya ara.\n", nil
+	case "esborrat_fet":
+		return "Hem esborrat el teu organisme", "Hem esborrat del servidor el teu organisme, el seu registre i el compte. Les còpies xifrades caduquen com a molt tard el " + diaDe(v["copies"]) + ".\n\nDesprés d'aquest correu esborrem també la teva adreça. Només queda el registre de seguretat: 90 dies, i fins a 14 més dins d'una còpia xifrada. Hi ha l'adreça IP, no el teu correu.\n\nEls fitxers que et vas baixar són teus.\n", nil
+	case "avis_esborrat": // to the administrator
+		return "Un correu per aturar un esborrat no surt", "Fa un dia que espera a la cua el correu que avisa el titular del compte " + v["compte"] + " que s'ha demanat esborrar-lo. Es continua provant.\n\nEl compte s'esborra el " + diaDe(v["fi"]) + ", i sense el correu el titular pot no saber-ho. Mira xen-correu.service.\n", nil
+	case "avis_exportacio":
+		t, _ := strconv.ParseInt(v["quan"], 10, 64)
+		return "S'ha demanat una còpia del teu organisme", "El " + data(t) + " s'ha demanat des del teu compte un fitxer amb el teu organisme. Si en les properes 24 hores se'n demanen més, no t'enviarem cap altre correu.\n\nSi has estat tu, no cal que facis res. Si no, canvia la contrasenya ara: es tancaran totes les sessions.\n", nil
 	case "fre_global":
 		return "Fre global de recuperacions activat", "Avui hi ha hagut més sol·licituds de recuperació en diferit del normal. Les noves esperen 14 dies en lloc de 7.\n", nil
 	}

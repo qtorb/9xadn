@@ -21,6 +21,8 @@ How can you change your mind? You can withdraw consent at any time using the uns
 
 You can also contact me at that address to request access, correction, erasure, restriction or portability of your data, or to object to processing where applicable. You may lodge a complaint with the [Spanish Data Protection Agency](https://www.aepd.es/).
 
+[Privacy in the beta with an account](https://9xadn.com/en/privacy/beta/)
+
 2026-12-23
 
 ---

@@ -40,11 +40,14 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"slices"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/qtorb/9xadn/adapter/clock/system"
 	"github.com/qtorb/9xadn/adapter/journal/files"
+	"github.com/qtorb/9xadn/adapter/naixement"
 	"github.com/qtorb/9xadn/app"
 	"github.com/qtorb/9xadn/explore"
 	"github.com/qtorb/9xadn/projectes"
@@ -54,7 +57,12 @@ import (
 const (
 	maxRequest  = 4 << 10 // bytes of one order
 	connTimeout = 10 * time.Second
-	maxConns    = 8 // orders served at once
+	// exportTimeout is the time to write the answer to exporta, counted
+	// from when it is ready. It is big and xen-api passes it on as it comes,
+	// at the pace of the browser of its owner, for up to 25 seconds: with
+	// connTimeout alone a slow mobile would get a cut file.
+	exportTimeout = 30 * time.Second
+	maxConns      = 8 // orders served at once
 )
 
 const usage = "xen-motor: usage: serveix --data DIR [--xen ID] --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]"
@@ -225,7 +233,13 @@ func serveAmb(l net.Listener, m *motor, client int, log io.Writer, peer func(net
 			defer func() { <-slots }()
 			defer c.Close()
 			_ = c.SetDeadline(time.Now().Add(connTimeout))
-			_ = json.NewEncoder(c).Encode(m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1))))
+			r := m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1)))
+			if r.Blocks != nil {
+				// Only this answer gets more time, and only to be written:
+				// the order was already read whole within connTimeout.
+				_ = c.SetWriteDeadline(time.Now().Add(exportTimeout))
+			}
+			_ = json.NewEncoder(c).Encode(r)
 		}()
 	}
 }
@@ -236,6 +250,8 @@ type Request struct {
 	Day      int    `json:"dia,omitempty"`
 	Proposal int    `json:"proposta,omitempty"`
 	Answer   string `json:"resposta,omitempty"`
+	// Repos are the repositories of the order neix, owner/name.
+	Repos []string `json:"repos,omitempty"`
 }
 
 // Response is the answer to an order: Error is a short code, never a message.
@@ -246,6 +262,23 @@ type Response struct {
 	// Blocks are the blocks of the organism, byte for byte, for the order
 	// exporta: the browser of its owner seals them into a .9x (doc 31, P2).
 	Blocks map[string][]byte `json:"blocs,omitempty"`
+	// Birth is the answer to the order naixement.
+	Birth *Naixement `json:"naixement,omitempty"`
+}
+
+// Naixement is where a place of the beta is on its way to an organism (B4
+// of doc 33): sense_repos, preparant, a_punt or error. It carries names of
+// public repositories and fixed codes, and nothing else.
+type Naixement struct {
+	Estat string `json:"estat"`
+	// Repos are the repositories of the organism (a_punt) or of the
+	// request that waits (preparant).
+	Repos []string `json:"repos,omitempty"`
+	// Repo and Motiu say where the last request failed and why (error).
+	Repo  string `json:"repo,omitempty"`
+	Motiu string `json:"motiu,omitempty"`
+	// NoDisponibles are the repositories the last cycle did not find.
+	NoDisponibles []string `json:"no_disponibles,omitempty"`
 }
 
 // maxExport is the most the answer to exporta may weigh on the wire: about
@@ -320,6 +353,15 @@ func (m *motor) handle(r io.Reader) Response {
 	if dec.Decode(&q) != nil || dec.More() {
 		return Response{Error: "bad_request"}
 	}
+	// The two orders of a place that may still be empty.
+	switch {
+	case q.Order == "neix" && q.Proposal == 0 && q.Day == 0 && q.Answer == "":
+		return m.neix(q.Repos)
+	case q.Order == "naixement" && q.Proposal == 0 && q.Day == 0 && q.Answer == "" && q.Repos == nil:
+		return m.naixement()
+	case q.Repos != nil:
+		return Response{Error: "bad_request"}
+	}
 	if m, err = m.resolt(); err != nil {
 		return Response{Error: codeOf(err)}
 	}
@@ -344,6 +386,80 @@ func (m *motor) handle(r io.Reader) Response {
 		return m.write(func(j *files.Journal) error { return app.ReprendreV2(j, m.clock, m.xenID) })
 	}
 	return Response{Error: "bad_request"}
+}
+
+// neix leaves the request to be born in the folder of the place, for the
+// process of the place that can reach GitHub (the motor cannot, and must
+// not). Only a place of the beta takes it: a motor started with --xen is
+// the motor of one organism that already is. The names are checked here
+// again, whatever xen-api checked.
+func (m *motor) neix(repos []string) Response {
+	if m.xenID != "" {
+		return Response{Error: "refused"}
+	}
+	canon, err := naixement.Repos(repos)
+	if err != nil || !slices.Equal(canon, repos) {
+		return Response{Error: "bad_request"}
+	}
+	switch _, err := trobaXen(m.data); {
+	case err == nil:
+		return Response{Error: "ja_nascut"}
+	case !errors.Is(err, errBuida):
+		return Response{Error: "refused"}
+	}
+	switch err := naixement.Demana(m.data, canon, m.clock.Today()); {
+	case errors.Is(err, naixement.ErrPendent):
+		return Response{Error: "preparant"}
+	case errors.Is(err, naixement.ErrMassaIntents):
+		return Response{Error: "massa_intents"}
+	case err != nil:
+		return Response{Error: "refused"}
+	}
+	return Response{OK: true}
+}
+
+// naixement says where the place is. It reads the folder and nothing else.
+func (m *motor) naixement() Response {
+	n := Naixement{Estat: "sense_repos"}
+	id := m.xenID
+	if id == "" {
+		var err error
+		if id, err = trobaXen(m.data); err != nil && !errors.Is(err, errBuida) {
+			return Response{Error: "refused"}
+		}
+	}
+	switch {
+	case id != "":
+		j, err := files.Open(m.data)
+		if err != nil {
+			return Response{Error: "refused"}
+		}
+		defer j.Close()
+		src, err := app.FontsV2(j, id)
+		if err != nil {
+			return Response{Error: codeOf(err)}
+		}
+		n.Estat = "a_punt"
+		for _, s := range src {
+			n.Repos = append(n.Repos, strings.TrimPrefix(s, "github:"))
+		}
+		// What the last cycle did not find, if it is of these repositories.
+		if f, err := naixement.LlegeixFonts(m.data); err == nil {
+			for _, r := range f.NoDisponibles {
+				if slices.Contains(n.Repos, r) {
+					n.NoDisponibles = append(n.NoDisponibles, r)
+				}
+			}
+		}
+	case naixement.Pendent(m.data):
+		n.Estat = "preparant"
+		n.Repos, _ = naixement.Solicitud(m.data)
+	default:
+		if e, err := naixement.LlegeixEstat(m.data); err == nil && e.Motiu != "" {
+			n.Estat, n.Repo, n.Motiu = "error", e.Repo, e.Motiu
+		}
+	}
+	return Response{OK: true, Birth: &n}
 }
 
 func (m *motor) write(f func(*files.Journal) error) Response {

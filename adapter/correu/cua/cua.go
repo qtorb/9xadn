@@ -41,10 +41,16 @@ const (
 	// that took seven days, or the way to stop an intruder, must not be
 	// lost (CTO review of PR 181).
 	VidaSeguretat = 48 * time.Hour
+	// VidaAtura is the life of the mail that lets the owner stop the erasure
+	// of the account (B6 of doc 33). It is sent once and is the only way to
+	// know of an erasure that somebody else asked for: it is tried for as
+	// long as it still leaves a day to use the link, which is good for 7.
+	VidaAtura = 6 * 24 * time.Hour
 
 	sufix    = ".correu"
 	esperaI  = 5 * time.Second // wait after the first failure of a mail
 	esperaM  = 5 * time.Minute // and the longest wait between tries
+	mirada   = time.Second     // how often the worker of a shared queue looks for new mails
 	midaMax  = 64 << 10        // bytes of one file
 	nomXifra = 20              // digits of the time in a file name
 )
@@ -65,6 +71,9 @@ func Vida(plantilla string) time.Duration {
 	if d, ok := curtes[plantilla]; ok {
 		return d
 	}
+	if plantilla == "esborrat_demanat" {
+		return VidaAtura
+	}
 	return VidaSeguretat
 }
 
@@ -82,6 +91,10 @@ type Cua struct {
 	ara    func() time.Time
 	espera func(intents int) time.Duration
 
+	// compartida: whoever puts mails in and who sends them are two programs
+	// with two users (NovaCompartida).
+	compartida bool
+
 	mu       sync.Mutex
 	pendents int
 	seq      uint64
@@ -92,17 +105,35 @@ type Cua struct {
 // to group and others. dins is the Correu that really sends; log receives
 // short lines with no address and no link.
 func Nova(dir string, k identitat.Caixa, dins identitat.Correu, log func(string)) (*Cua, error) {
+	return nova(dir, k, dins, log, false)
+}
+
+// NovaCompartida opens a queue between two programs (S23 of the independent
+// review): xen-id, which strangers reach, only puts mails in (Envia), and
+// another program, with another user, is the only one that has the password
+// of the mail server and sends them (Treballa). dir is closed to others and
+// may be open to its group, which is the one of the sender; k is the key of
+// the queue alone, never the one that seals the secrets of the accounts.
+// Who only puts mails in gives a nil dins.
+func NovaCompartida(dir string, k identitat.Caixa, dins identitat.Correu, log func(string)) (*Cua, error) {
+	return nova(dir, k, dins, log, true)
+}
+
+func nova(dir string, k identitat.Caixa, dins identitat.Correu, log func(string), compartida bool) (*Cua, error) {
 	fi, err := os.Stat(dir)
 	if err != nil {
 		return nil, err
 	}
-	if !fi.IsDir() || fi.Mode().Perm()&0o077 != 0 {
+	switch {
+	case !fi.IsDir() || !compartida && fi.Mode().Perm()&0o077 != 0:
 		return nil, errors.New("cua: la carpeta ha de ser una carpeta 0700")
+	case fi.Mode().Perm()&0o007 != 0:
+		return nil, errors.New("cua: la carpeta ha d'estar tancada a la resta d'usuaris")
 	}
 	if log == nil {
 		log = func(string) {}
 	}
-	c := &Cua{dir: dir, caixa: k, dins: dins, log: log, ara: time.Now, espera: esperaDe, desperta: make(chan struct{}, 1)}
+	c := &Cua{dir: dir, caixa: k, dins: dins, log: log, ara: time.Now, espera: esperaDe, desperta: make(chan struct{}, 1), compartida: compartida}
 	names, err := c.noms()
 	if err != nil {
 		return nil, err
@@ -162,6 +193,14 @@ func (c *Cua) Envia(m identitat.Missatge) (err error) {
 	if _, curta := curtes[m.Plantilla]; curta {
 		limit = Max - Reserva
 	}
+	if c.compartida {
+		// The other program takes them out: only the folder knows.
+		names, err := c.noms()
+		if err != nil {
+			return err
+		}
+		c.pendents = len(names)
+	}
 	if c.pendents >= limit {
 		return ErrPlena
 	}
@@ -179,6 +218,9 @@ func (c *Cua) Envia(m identitat.Missatge) (err error) {
 		return err
 	}
 	_, err = f.Write(segell)
+	if c.compartida { // the group of the folder, the sender's, reads it
+		err = errors.Join(err, f.Chmod(0o640))
+	}
 	err = errors.Join(err, f.Sync(), f.Close())
 	if err == nil {
 		err = os.Rename(tmp, filepath.Join(c.dir, name))
@@ -231,6 +273,28 @@ func (c *Cua) llegeix(name string) (identitat.Missatge, error) {
 	return m, json.Unmarshal(b, &m)
 }
 
+// Espera says whether a mail of this template to this address still waits. It
+// implements identitat.CorreuEnEspera, also for who only puts mails in.
+func (c *Cua) Espera(plantilla, a string) (bool, error) {
+	names, err := c.noms()
+	if err != nil {
+		return false, err
+	}
+	for _, name := range names {
+		m, err := c.llegeix(name)
+		if errors.Is(err, os.ErrNotExist) {
+			continue // it has just gone out
+		}
+		if err != nil {
+			return false, err
+		}
+		if m.Plantilla == plantilla && m.A == a {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Treballa sends the mails that wait, one at a time and oldest first, until
 // ctx is done. A mail that fails is tried again later, with longer waits,
 // and does not hold back the ones behind it. It is the only worker: run one.
@@ -254,7 +318,7 @@ func (c *Cua) Treballa(ctx context.Context) {
 			}
 			vius[name] = true
 			t, _ := quan(name)
-			if ara.Sub(t) > VidaSeguretat {
+			if ara.Sub(t) > VidaAtura { // the longest life, whatever is inside
 				c.treu(name)
 				c.log("cua: un correu ha caducat sense enviar-se")
 				continue
@@ -300,6 +364,9 @@ func (c *Cua) Treballa(ctx context.Context) {
 		var timer <-chan time.Time
 		if !seguent.IsZero() {
 			timer = time.After(max(seguent.Sub(c.ara()), time.Millisecond))
+		}
+		if c.compartida { // nobody wakes this program: it looks
+			timer = time.After(mirada)
 		}
 		select {
 		case <-ctx.Done():

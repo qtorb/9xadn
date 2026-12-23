@@ -1,0 +1,91 @@
+#!/bin/sh
+# 9xADN · la còpia diària de la beta (S24; doc 31, P3.4). Fa el lloc de
+# deploy/e21/xen-id-copia. L'executa xen-id-copia.service. Dues sortides:
+#
+# - /var/lib/xen-export/comptes-latest.db.age: només el compte d'Albert i les
+#   seves entrades del registre. És l'única que l'usuari «copia» pot enviar al
+#   portàtil, amb el nom i la clau de sempre.
+# - /var/lib/xen-beta-copies (0700, de root): la base sencera, verificada, i
+#   cada plaça. Xifrades amb age, 10 dies. No surten del servidor.
+#
+# Totes van xifrades cap a la clau pública d'Albert: el servidor les fa i no
+# les pot llegir.
+set -eu
+umask 077
+valor() { sed -n "s/^$1=//p" /etc/xen-run/e21.env | tail -n 1; }
+clau=$(valor AGE_DESTINATARI)
+compte=$(valor XEN_COMPTE)
+case "$clau" in
+age1*) ;;
+*) echo "xen-beta-copia: AGE_DESTINATARI ha de ser una clau pública age1..." >&2; exit 1 ;;
+esac
+case "$compte" in
+"" | *[!0-9a-f]*) echo "xen-beta-copia: XEN_COMPTE no és una referència de compte" >&2; exit 1 ;;
+esac
+id=/var/lib/xen-id
+dins=/var/lib/xen-beta-copies
+fora=/var/lib/xen-export
+volum=/var/lib/xens
+avui=$(date -u +%Y%m%dT%H%M%SZ)
+mal=0
+neteja() { rm -f "$id"/copia.db "$id"/copia.db-wal "$id"/copia.db-shm "$id"/un.db "$id"/un.db-wal "$id"/un.db-shm "$dins"/.nova "$dins"/.codi "$fora"/.comptes.nova; }
+trap neteja EXIT
+neteja
+install -d -m 0700 -o root -g root "$dins"
+
+# xifra FITXER ORDRE…: el que escriu l'ordre, xifrat a FITXER. Falla si falla
+# l'ordre, i no només age: una còpia buida o tallada no en substitueix cap.
+xifra() {
+	desti=$1
+	shift
+	echo 1 >"$dins/.codi"
+	{ "$@" && echo 0 >"$dins/.codi"; } | age -r "$clau" >"$desti" || echo 1 >"$dins/.codi"
+	[ "$(cat "$dins/.codi")" = 0 ] && [ -s "$desti" ]
+}
+
+# Bases que hagin quedat d'una instal·lació tallada (la d'ara mateix no: 1 hora).
+find /var/lib/xen-beta -mindepth 2 -maxdepth 2 -type f -name comptes.db -mmin +60 -delete 2>/dev/null || true
+
+# Les de més de 10 dies, primer: encara que després falli res, no s'allarguen. La
+# còpia automàtica del VPS també les guarda uns dies, i els terminis se sumen: la
+# política en promet 30 com a màxim.
+find "$dins" -maxdepth 1 -type f -name '*.age' -mmin +$((10 * 1440)) -delete
+
+# Amb poc disc, la còpia no l'acaba d'omplir: falla, i arriba l'avís.
+lliure=$(df -Pm "$dins" | awk 'NR == 2 { print $4 }')
+[ "$lliure" -ge 2048 ] || { echo "xen-beta-copia: només queden $lliure MiB de disc" >&2; exit 1; }
+
+# La base sencera: es verifica aquí, perquè la del portàtil té forats.
+runuser -u xenid -- /usr/local/bin/xen-id copia --db "$id/comptes.db" --out "$id/copia.db" >/dev/null
+runuser -u xenid -- /usr/local/bin/xen-id verifica --db "$id/copia.db" >/dev/null
+xifra "$dins/.nova" runuser -u xenid -- cat "$id/copia.db" || { echo "xen-beta-copia: la base sencera no s'ha copiat" >&2; exit 1; }
+mv -f "$dins/.nova" "$dins/comptes-$avui.db.age"
+
+# La d'Albert.
+runuser -u xenid -- /usr/local/bin/xen-id copia --db "$id/copia.db" --compte "$compte" --out "$id/un.db" >/dev/null
+xifra "$fora/.comptes.nova" runuser -u xenid -- cat "$id/un.db" || { echo "xen-beta-copia: la còpia d'Albert no s'ha fet: es queda la d'abans" >&2; exit 1; }
+chgrp copia "$fora/.comptes.nova"
+chmod 0640 "$fora/.comptes.nova"
+mv -f "$fora/.comptes.nova" "$fora/comptes-latest.db.age"
+
+# Cada plaça, llegida amb el seu propi usuari: un enllaç dins d'una plaça no
+# arriba enlloc més. trajectory.json va primer: les observacions s'escriuen
+# abans que ella i no s'esborren, i el que diu ja és al disc (com xen-run
+# exporta). El tar que acaba amb 1 és una carpeta que ha canviat mentrestant.
+for d in "$volum"/b[0-9][0-9]; do
+	p=${d##*/}
+	primer=$(runuser -u "xen-$p" -- ls -A "$d" | head -n 1)
+	[ -n "$primer" ] || continue
+	# shellcheck disable=SC2016
+	if ! xifra "$dins/.nova" runuser -u "xen-$p" -- sh -c '
+		cd "$1" || exit 2
+		set -- ./*/trajectory.json
+		[ -e "$1" ] || set --
+		tar -czf - --exclude="*.tmp" --exclude=lock "$@" . || [ $? -eq 1 ]' sh "$d"; then
+		echo "xen-beta-copia: la plaça $p no s'ha copiat" >&2
+		mal=1
+		continue
+	fi
+	mv -f "$dins/.nova" "$dins/$p-$avui.tar.gz.age"
+done
+exit "$mal"
