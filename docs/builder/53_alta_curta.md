@@ -39,12 +39,12 @@ Les condicions del revisor manen: [les vuit](https://github.com/qtorb/9xadn/issu
 
 ## Pantalles
 
-1. **Alta, tres passos:** 1 correu i contrasenya (18 anys i política), 2 codi del correu, 3 repositoris. Fora l'app, el QR i els 10 codis. «Pas N de 3».
+1. **Alta, tres passos:** 1 correu i contrasenya (18 anys i política), 2 codi del correu, 3 repositoris. Fora l'app, el QR i els 10 codis. «Pas N de 3». L'avís deixa de ser una pantalla: la frase clau («viu al nostre servidor, i el podem llegir») i la data final es veuen al pas 1, sobre el botó, i el text sencer s'hi desplega sense canvis.
 2. **Entrada en dues pantalles:** primer correu i contrasenya; després un sol camp, que diu quin codi és: «Hem enviat un codi a nom@…» o «Codi de l'app d'autenticació». «Envia'n un altre» només amb `correu`. El codi de recuperació, només amb `totp`.
 3. **Esborrar el compte (D2):** en mode correu, sense el camp del codi.
 4. **Contrasenya nova des de `#contrasenya=`:** només el camp de la contrasenya.
-5. **Compte, l'últim:** activar i treure l'app de codis. En activar-la surten els 10 codis, que es poden saltar. Pot anar després d'obrir.
-6. **Altes tancades:** text clar, per exemple «Encara no s'hi pot apuntar ningú. Obrirem l'alta aviat.» en lloc de «una estona».
+5. **Compte, l'últim:** activar i treure l'app de codis. En activar-la surten els 10 codis, que es poden saltar. **Va després d'obrir:** el servidor ja ho té, la pantalla encara no.
+6. **Altes tancades:** «Ara mateix no s'hi pot apuntar ningú. Obrirem l'alta aviat.».
 
 La política de la beta parla dels 10 codis i del mòbil: el text nou és de Marca.
 
@@ -60,4 +60,4 @@ La política de la beta parla dels 10 codis i del mòbil: el text nou és de Mar
 - Proves: les que canvien de forma i les noves de les condicions. Entre elles, una base creada amb rc1, un compte sense mode que no s'obre, un compte amb TOTP i `codi` buit refusat, codis que no s'intercanvien, i `enumeracio_test.go` amb els tres casos.
 - `deploy/assaig/prova.py`: alta i entrada noves.
 
-**Si es torna a rc1:** un compte en mode correu queda tancat. Si rc1 el desa, perd el camp `Segon` i també queda tancat a rc2: s'ha de provar i dir-ho al runbook 05.
+**Si es torna a rc1:** un compte en mode correu queda tancat. Si algú hi posa la contrasenya bona, rc1 el desa sense el camp `Segon`, i també queda tancat a rc2. Per això, un cop obertes les altes amb rc2, no es torna a rc1 (runbook 05 §6). L'assaig ho ha de provar.

@@ -99,6 +99,13 @@ Tanca les altes sempre. Què més fa depèn de si hi ha algú més que Albert (S
 
 **Si és una actualització la que falla,** l'instal·lador torna sol a la versió anterior de la beta, i només si aquell `xen-id` coneix la taula de places i les altes han estat tancades tota l'estona. Si no, s'atura i avisa.
 
+**Un cop obertes les altes amb beta-rc2, no es torna mai a beta-rc1.** El camí enrere és una rc2 corregida, amb les altes tancades mentrestant.
+
+- `beta-rc1` no coneix els comptes sense app de codis: queden tancats, no hi entra ningú.
+- Si algú hi prova la contrasenya bona, `beta-rc1` desa el compte sense la marca del mode. Llavors tampoc no entra en tornar a rc2.
+- `xen-beta-desfes` no posa mai rc1: amb algú més que Albert, deixa `xen-id` i l'app i només atura les places.
+- El paquet de rc1 (`9xadn-beta-23-12.zip`) ja no es fa servir.
+
 **No posis mai a mà un `xen-id` d'abans de la beta** si hi ha comptes de provadors. Per veure quina plaça té cada compte, sense cap adreça:
 
 ```bash
