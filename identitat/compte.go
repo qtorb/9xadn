@@ -20,6 +20,15 @@ type Compte struct {
 	Hash    []byte
 	HashNom string
 
+	// Segon is SegonCorreu in an account whose second factor is a code by
+	// mail. An account with a TOTP is one with a TOTP, whatever this says;
+	// with neither, it does not open (segonDe).
+	Segon string `json:",omitempty"`
+	// CodiCorreu is the code by mail that waits, and CodisCorreu when the
+	// ones of the last day were sent.
+	CodiCorreu  *CodiCorreu `json:",omitempty"`
+	CodisCorreu []int64     `json:",omitempty"`
+
 	TOTP    []byte // sealed secret
 	TOTPPas int64  // last time step accepted: no code is accepted twice
 	TOTPNou []byte // sealed secret waiting for its first code (change of TOTP)
@@ -127,6 +136,7 @@ type Vista struct {
 	Compte        string // Compte.Ref: xen-api serves a Xen only to its own account
 	Placa         string `json:",omitempty"` // the place of the account, which xen-api maps to its motor
 	Correu        string
+	Segon         string // SegonTOTP or SegonCorreu
 	CodisRestants int
 	Diferida      bool
 	Recuperacio   int64 // end of a delayed recovery in progress, or 0

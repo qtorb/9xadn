@@ -401,15 +401,24 @@ func (s *Servei) falladaSegon(c *Compte, ara int64) string {
 	if len(c.FalladesSegon) < falladesMax {
 		return "fallat"
 	}
-	c.BloquejatFins, c.FalladesSegon, c.Repte, c.Restabliment = ara+bloqueig, nil, nil, nil
+	c.BloquejatFins, c.FalladesSegon, c.Repte, c.CodiCorreu = ara+bloqueig, nil, nil, nil
+	if segonDe(c) != SegonCorreu {
+		// Without a TOTP the link proves the mailbox by itself: whoever
+		// tries codes must not take from the owner the way back in.
+		c.Restabliment = nil
+	}
 	if err := s.envia("avis_segon_factor", c.Correu, nil); err != nil {
 		return "bloqueig, correu fallat"
 	}
 	return "bloqueig"
 }
 
-// segon checks a TOTP code or a recovery code. A code accepted is spent.
+// segon checks a TOTP code or a recovery code. A code accepted is spent. In
+// an account without a TOTP none is good.
 func (s *Servei) segon(c *Compte, codi string, ara int64) (usat, ok bool, err error) {
+	if segonDe(c) != SegonTOTP {
+		return false, false, nil
+	}
 	if esXifres(codi, totpXifres) {
 		secret, err := s.p.Caixa.Obre(c.TOTP, adTOTP(c))
 		if err != nil {
@@ -449,14 +458,22 @@ func (s *Servei) avisCodi(c *Compte, usat bool) {
 // second factor, ErrCredencial (the same for an unknown address) or
 // ErrEspera. The wait is checked before the slow hash.
 func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
+	t, _, err := s.EntraSegon(correu, contrasenya, ip)
+	return t, err
+}
+
+// EntraSegon is Entra, and says too which second factor the account asks
+// for: known only after a right password. With SegonCorreu the code is
+// already on its way to the mailbox.
+func (s *Servei) EntraSegon(correu, contrasenya, ip string) (repte, segon string, err error) {
 	defer s.panyAdreca(correu)()
 	ara := s.p.Rellotge.Ara()
 	id, err := NormalitzaCorreu(correu)
 	if err != nil {
 		if err := s.fals(contrasenya, s.xarxa(ip)); err != nil {
-			return "", err
+			return "", "", err
 		}
-		return "", ErrCredencial
+		return "", "", ErrCredencial
 	}
 	// From here on an address with an account and one without follow the
 	// same steps (BUILDER214): the account is read, the wait is looked up
@@ -464,7 +481,7 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 	c, err := s.llegeixViu(id)
 	hiEs := err == nil
 	if err != nil && !errors.Is(err, ErrNoTrobat) {
-		return "", err
+		return "", "", err
 	}
 	// No request without a session or a right password writes an entry of
 	// its own: one per account, kind and hour, with the count. The only one
@@ -477,32 +494,32 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 	}
 	on := s.xarxa(ip)
 	if f := s.intents().espera(id, on, ara); f > 0 {
-		return "", errors.Join(ErrEspera{f}, nota("espera"))
+		return "", "", errors.Join(ErrEspera{f}, nota("espera"))
 	}
 	bona := false
 	if hiEs {
 		h, err := s.deriva(contrasenya, c.Sal, s.coneguda(on))
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		bona = igual(h, c.Hash)
 	} else if err := s.fals(contrasenya, on); err != nil {
-		return "", err
+		return "", "", err
 	}
 	// The lock of the second factor is the account's own, and it is looked
 	// at only after a right password: with a wrong one the answer is the
 	// one of an address with no account, so the lock does not say that the
 	// account is there (S13 of the independent review).
 	if bona && ara < c.BloquejatFins {
-		return "", errors.Join(ErrEspera{c.BloquejatFins}, nota("espera"))
+		return "", "", errors.Join(ErrEspera{c.BloquejatFins}, nota("espera"))
 	}
 	if !bona {
 		parell, adreca := s.intents().falla(id, on, ara)
 		if !hiEs {
-			return "", errors.Join(ErrCredencial, nota(""))
+			return "", "", errors.Join(ErrCredencial, nota(""))
 		}
 		if !parell && !adreca {
-			return "", errors.Join(ErrCredencial, nota("contrasenya"))
+			return "", "", errors.Join(ErrCredencial, nota("contrasenya"))
 		}
 		// One mail a day at most says that sign-in was locked: whoever
 		// knows the address must not be able to fill its mailbox.
@@ -512,15 +529,27 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 				res = "bloqueig, correu fallat"
 			} else {
 				c.AvisBloqueig = ara
-				return "", errors.Join(ErrCredencial, s.desa(&c, "contrasenya", ip, res))
+				return "", "", errors.Join(ErrCredencial, s.desa(&c, "contrasenya", ip, res))
 			}
 		}
-		return "", errors.Join(ErrCredencial, nota(res))
+		return "", "", errors.Join(ErrCredencial, nota(res))
 	}
 	s.intents().encerta(id, on)
 	t, h := nouTestimoni(s.p.Atzar)
-	c.Repte = &Testimoni{Hash: h, Fins: ara + repteVida}
-	return t, s.desa(&c, "contrasenya", ip, "ok")
+	switch segon = segonDe(&c); segon {
+	case SegonTOTP:
+		c.Repte = &Testimoni{Hash: h, Fins: ara + repteVida}
+	case SegonCorreu:
+		if err := s.enviaCodi(&c, perEntrar, t, ara); err != nil {
+			return "", "", errors.Join(err, nota("codi no enviat"))
+		}
+		c.Repte = &Testimoni{Hash: h, Fins: ara + codiCorreuVida}
+	default:
+		// Neither a TOTP nor the codes by mail: it is not opened, and the
+		// log says why.
+		return "", "", errors.Join(ErrCredencial, nota("sense segon factor"))
+	}
+	return t, segon, s.desa(&c, "contrasenya", ip, "ok")
 }
 
 // intents returns the table of wrong passwords, made at its first use.
@@ -576,8 +605,8 @@ func viva(x Sessio, ara int64) bool {
 	return ara < x.Creada+sessioMax && ara < x.Usada+sessioInactiva
 }
 
-// SegonFactor checks the TOTP or a recovery code after the password and
-// opens a session. Five wrong codes send the person back to the password.
+// SegonFactor checks the second factor of the account after the password (the
+// TOTP or a recovery code; or the code by mail) and opens a session. Five wrong codes send the person back to the password.
 // Signing in stops a delayed recovery in progress (doc 20 §10.4).
 func (s *Servei) SegonFactor(repte, codi, ip string) (string, error) {
 	defer s.panyTestimoni(repte)()
@@ -593,8 +622,11 @@ func (s *Servei) SegonFactor(repte, codi, ip string) (string, error) {
 	if ara < c.BloquejatFins {
 		return "", errors.Join(ErrEspera{c.BloquejatFins}, s.anota("segon_factor", &c, ip, "espera"))
 	}
-	usat, ok, err := s.segon(&c, codi, ara)
-	if err != nil {
+	mode := segonDe(&c)
+	usat, ok, err := false, false, error(nil)
+	if mode == SegonCorreu {
+		ok = comprovaCodi(&c, perEntrar, repte, codi, ara)
+	} else if usat, ok, err = s.segon(&c, codi, ara); err != nil {
 		return "", err
 	}
 	if !ok {
@@ -608,7 +640,7 @@ func (s *Servei) SegonFactor(repte, codi, ip string) (string, error) {
 	}
 	c.Repte, c.FalladesSegon = nil, nil
 	t := s.obreSessio(&c, ara)
-	res := "totp"
+	res := mode
 	if usat {
 		res = "codi"
 	}
@@ -669,7 +701,7 @@ func (s *Servei) Sessio(t string) (Vista, error) {
 }
 
 func (s *Servei) vista(c *Compte) Vista {
-	v := Vista{Compte: c.Ref, Placa: c.Placa, Correu: c.Correu, Diferida: c.Diferida}
+	v := Vista{Compte: c.Ref, Placa: c.Placa, Correu: c.Correu, Segon: segonDe(c), Diferida: c.Diferida}
 	for _, k := range c.Codis {
 		if k.Usat == 0 {
 			v.CodisRestants++
@@ -697,8 +729,10 @@ func (s *Servei) Surt(t, ip string) error {
 }
 
 // reautentica asks again for the password and the second factor before a
-// change to the account. Wrong answers count as wrong passwords.
-func (s *Servei) reautentica(c *Compte, contrasenya, codi string, ara int64) (bool, string, error) {
+// change to the account. Wrong answers count as wrong passwords. In an account
+// without a TOTP the session and the password are enough, except with
+// codiPer: then it takes too a code by mail, asked for with this session t.
+func (s *Servei) reautentica(c *Compte, t, contrasenya, codi, codiPer string, ara int64) (bool, string, error) {
 	if f := espera(c, ara); f > 0 {
 		return false, "espera", ErrEspera{f}
 	}
@@ -711,9 +745,16 @@ func (s *Servei) reautentica(c *Compte, contrasenya, codi string, ara int64) (bo
 	if !igual(h, c.Hash) {
 		return false, s.fallada(c, ara), ErrCredencial
 	}
-	usat, ok, err := s.segon(c, codi, ara)
-	if err != nil {
-		return false, "", err
+	usat, ok := false, false
+	switch {
+	case segonDe(c) != SegonCorreu:
+		if usat, ok, err = s.segon(c, codi, ara); err != nil {
+			return false, "", err
+		}
+	case codiPer == "":
+		ok = true
+	default:
+		ok = comprovaCodi(c, codiPer, t, codi, ara)
 	}
 	if !ok {
 		// A wrong second factor is counted where a right password does not
@@ -725,8 +766,15 @@ func (s *Servei) reautentica(c *Compte, contrasenya, codi string, ara int64) (bo
 	return usat, "ok", nil
 }
 
-// canvi runs a change that needs the session, the password and a code.
+// canvi runs a change that needs the session, the password and, in an account
+// with a TOTP, a code.
 func (s *Servei) canvi(t, contrasenya, codi, ip, tipus string, f func(c *Compte, ara int64) error) error {
+	return s.canviAmb(t, contrasenya, codi, "", ip, tipus, f)
+}
+
+// canviAmb is canvi for a change that, in an account without a TOTP, needs a
+// code by mail for codiPer.
+func (s *Servei) canviAmb(t, contrasenya, codi, codiPer, ip, tipus string, f func(c *Compte, ara int64) error) error {
 	ara := s.p.Rellotge.Ara()
 	c, err := s.perSessio(t, ara)
 	if err != nil {
@@ -737,7 +785,7 @@ func (s *Servei) canvi(t, contrasenya, codi, ip, tipus string, f func(c *Compte,
 	if c.Esborrat != nil {
 		return ErrEstat
 	}
-	usat, res, err := s.reautentica(&c, contrasenya, codi, ara)
+	usat, res, err := s.reautentica(&c, t, contrasenya, codi, codiPer, ara)
 	if err != nil {
 		if _, espera := err.(ErrEspera); espera {
 			return errors.Join(err, s.anota(tipus, &c, ip, res))
@@ -765,7 +813,7 @@ func (s *Servei) CanviaContrasenya(t, actual, codi, nova, ip string) error {
 	}
 	return s.canvi(t, actual, codi, ip, "contrasenya_canviada", func(c *Compte, _ int64) error {
 		s.posaContrasenya(c, nova)
-		c.Sessions = nil
+		c.Sessions, c.Repte, c.Restabliment, c.CodiCorreu = nil, nil, nil, nil
 		_ = s.envia("avis_contrasenya", c.Correu, nil)
 		return nil
 	})
@@ -777,6 +825,9 @@ func (s *Servei) RegeneraCodis(t, contrasenya, codi, ip string) ([]string, error
 	defer s.panyTestimoni(t)()
 	var codis []string
 	err := s.canvi(t, contrasenya, codi, ip, "codis_nous", func(c *Compte, _ int64) error {
+		if segonDe(c) != SegonTOTP {
+			return ErrEstat // the codes stand in for an app this account has not
+		}
 		codis = s.nousCodis(c)
 		c.Sessions = nil
 		_ = s.envia("avis_2fa", c.Correu, nil)
@@ -786,11 +837,12 @@ func (s *Servei) RegeneraCodis(t, contrasenya, codi, ip string) ([]string, error
 }
 
 // NouTOTP prepares a new TOTP secret; it replaces the old one only when
-// ConfirmaTOTP gets a code from it.
+// ConfirmaTOTP gets a code from it. In an account without one, codi is the
+// code by mail of CodiPerTOTP.
 func (s *Servei) NouTOTP(t, contrasenya, codi, ip string) (string, error) {
 	defer s.panyTestimoni(t)()
 	var uri string
-	err := s.canvi(t, contrasenya, codi, ip, "totp_preparat", func(c *Compte, ara int64) error {
+	err := s.canviAmb(t, contrasenya, codi, perTOTP, ip, "totp_preparat", func(c *Compte, ara int64) error {
 		secret, segell, err := s.nouSecret(c)
 		c.TOTPNou, c.TOTPNouFins, uri = segell, ara+totpNouVida, URI(c.Correu, secret)
 		return err
@@ -798,32 +850,39 @@ func (s *Servei) NouTOTP(t, contrasenya, codi, ip string) (string, error) {
 	return uri, err
 }
 
-// ConfirmaTOTP switches to the prepared secret, closes every session and
-// warns by mail.
-func (s *Servei) ConfirmaTOTP(t, codiNou, ip string) error {
+// ConfirmaTOTP switches to the prepared secret, closes every session, drops
+// what was half done, and warns by mail. An account that had no TOTP leaves
+// the codes by mail and gets its ten recovery codes, returned once; one that
+// changes of app keeps the codes it has, and gets none.
+func (s *Servei) ConfirmaTOTP(t, codiNou, ip string) ([]string, error) {
 	defer s.panyTestimoni(t)()
 	ara := s.p.Rellotge.Ara()
 	c, err := s.perSessio(t, ara)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if c.TOTPNou == nil || ara >= c.TOTPNouFins {
-		return ErrEstat
+		return nil, ErrEstat
 	}
 	secret, err := s.p.Caixa.Obre(c.TOTPNou, adTOTP(&c))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	p, ok := comprovaTOTP(secret, codiNou, ara, 0)
 	if !ok {
-		return errors.Join(ErrCredencial, s.anota("totp_canviat", &c, ip, "fallat"))
+		return nil, errors.Join(ErrCredencial, s.anota("totp_canviat", &c, ip, "fallat"))
 	}
-	c.TOTP, c.TOTPPas, c.TOTPNou, c.TOTPNouFins, c.Sessions = c.TOTPNou, p, nil, 0, nil
+	var codis []string
+	if segonDe(&c) == SegonCorreu {
+		codis = s.nousCodis(&c)
+	}
+	c.TOTP, c.TOTPPas, c.TOTPNou, c.TOTPNouFins, c.Segon = c.TOTPNou, p, nil, 0, ""
+	c.Sessions, c.Repte, c.Restabliment, c.CodiCorreu = nil, nil, nil, nil
 	if err := s.desa(&c, "totp_canviat", ip, "ok"); err != nil {
-		return err
+		return nil, err
 	}
 	_ = s.envia("avis_2fa", c.Correu, nil)
-	return nil
+	return codis, nil
 }
 
 // Diferida turns the delayed recovery on or off (doc 20 §10.6). Turning it
@@ -936,26 +995,38 @@ func (s *Servei) DemanaRestabliment(correu, ip string) error {
 	} else if err != nil {
 		return err
 	}
+	return s.enviaRestabliment(&c, ara, ip)
+}
+
+// enviaRestabliment sends the link. With a TOTP it will ask for it; without,
+// the mailbox is enough.
+func (s *Servei) enviaRestabliment(c *Compte, ara int64, ip string) error {
 	// Three an hour up to six a day, and from there one every two hours:
 	// whoever knows the address cannot fill its mailbox, and the owner is
 	// never left a whole day without a reset (independent review).
 	c.Restabliments = recents(c.Restabliments, ara-dia)
 	if n := len(c.Restabliments); len(recents(slices.Clone(c.Restabliments), ara-hora)) >= restablimentsHora ||
 		n >= restablimentsDia && ara < c.Restabliments[n-1]+restablimentLent {
-		return s.repetida("restabliment_demanat", &c, "limit")
+		return s.repetida("restabliment_demanat", c, "limit")
 	}
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Restabliment = &Testimoni{Hash: h, Fins: ara + restablimentVida}
 	c.Restabliments = append(c.Restabliments, ara)
-	res := "enviat"
-	if err := s.envia("restabliment", c.Correu, map[string]string{"testimoni": t}); err != nil {
+	res, plantilla := "enviat", "restabliment"
+	if segonDe(c) == SegonCorreu {
+		plantilla = "restabliment_correu"
+	}
+	if err := s.envia(plantilla, c.Correu, map[string]string{"testimoni": t}); err != nil {
 		res = "correu fallat"
 	}
-	return s.desa(&c, "restabliment_demanat", ip, res)
+	return s.desa(c, "restabliment_demanat", ip, res)
 }
 
-// Restableix sets a new password from the link and a second factor: the
-// mail alone never opens the account (doc 20 §1.3).
+// Restableix sets a new password from the link and, in an account with a
+// TOTP, a second factor: there the mail alone never opens the account (doc 20
+// §1.3). Without a TOTP the link is enough, whatever codi says, and also with
+// the account locked: whoever tries codes cannot keep the owner out. It never
+// opens a session.
 func (s *Servei) Restableix(testimoni, codi, nova, ip string) error {
 	defer s.panyTestimoni(testimoni)()
 	ara := s.p.Rellotge.Ara()
@@ -970,24 +1041,29 @@ func (s *Servei) Restableix(testimoni, codi, nova, ip string) error {
 	if err := ComprovaContrasenya(nova, s.p.Comunes); err != nil {
 		return err
 	}
-	if ara < c.BloquejatFins {
-		return errors.Join(ErrEspera{c.BloquejatFins}, s.anota("restabliment", &c, ip, "espera"))
-	}
-	usat, ok, err := s.segon(&c, codi, ara)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		res := s.falladaSegon(&c, ara)
-		if c.Restabliment != nil {
-			if c.Restabliment.Intents++; c.Restabliment.Intents >= intentsSegon {
-				c.Restabliment = nil
-			}
+	usat := false
+	if segonDe(&c) != SegonCorreu {
+		if ara < c.BloquejatFins {
+			return errors.Join(ErrEspera{c.BloquejatFins}, s.anota("restabliment", &c, ip, "espera"))
 		}
-		return errors.Join(ErrCredencial, s.desa(&c, "restabliment", ip, res))
+		var ok bool
+		usat, ok, err = s.segon(&c, codi, ara)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			res := s.falladaSegon(&c, ara)
+			if c.Restabliment != nil {
+				if c.Restabliment.Intents++; c.Restabliment.Intents >= intentsSegon {
+					c.Restabliment = nil
+				}
+			}
+			return errors.Join(ErrCredencial, s.desa(&c, "restabliment", ip, res))
+		}
 	}
 	s.posaContrasenya(&c, nova)
 	c.Restabliment, c.Sessions, c.Fallades, c.FalladesSegon, c.BloquejatFins, c.Repte = nil, nil, nil, nil, 0, nil
+	c.CodiCorreu, c.CodisCorreu, c.TOTPNou, c.TOTPNouFins = nil, nil, nil, 0
 	if err := s.desa(&c, "restabliment", ip, "ok"); err != nil {
 		return err
 	}

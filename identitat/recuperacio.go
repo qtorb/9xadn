@@ -100,6 +100,11 @@ func (s *Servei) DemanaRecuperacio(correu, ip string) error {
 	} else if err != nil {
 		return err
 	}
+	if segonDe(&c) == SegonCorreu {
+		// No app to lose, so nothing to wait for: the mailbox is enough, and
+		// the link of a reset goes out. The answer does not say so.
+		return s.enviaRestabliment(&c, ara, ip)
+	}
 	switch {
 	case c.Esborrat != nil:
 		// It would end after the account is gone. The link of the mail

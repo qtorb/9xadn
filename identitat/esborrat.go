@@ -134,7 +134,7 @@ func (s *Servei) DemanaEsborrat(t, contrasenya, codi, ip string) (fi, copies int
 		}
 		treuRecuperacio(c)
 		c.Esborrat, c.PausaPendent = e, true
-		c.Sessions, c.Repte, c.Restabliment, c.TOTPNou, c.TOTPNouFins = nil, nil, nil, nil, 0
+		c.Sessions, c.Repte, c.Restabliment, c.CodiCorreu, c.TOTPNou, c.TOTPNouFins = nil, nil, nil, nil, nil, 0
 		return nil
 	})
 	if err != nil {
@@ -260,7 +260,7 @@ func (s *Servei) TancaVencuts() error {
 func (c *Compte) tanca(ara int64) {
 	c.Esborrat.Tancat, c.Esborrat.Atura = ara, nil
 	treuRecuperacio(c)
-	c.Sessions, c.Repte, c.Restabliment, c.TOTPNou, c.TOTPNouFins = nil, nil, nil, nil, 0
+	c.Sessions, c.Repte, c.Restabliment, c.CodiCorreu, c.TOTPNou, c.TOTPNouFins = nil, nil, nil, nil, nil, 0
 }
 
 // CorreuEnEspera is a Correu that keeps the mails until they go out, and says

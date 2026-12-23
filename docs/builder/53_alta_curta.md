@@ -4,37 +4,59 @@
 
 ## Qui fa què
 
-- **Servidor (`identitat/`, `cmd/xen-id/`, `adapter/correu/smtp/`):** CTO, branca `claude/alta-curta`.
-- **Pantalles (`web/xen/`) i les seves proves de navegador:** fil de l'Advisor, branca pròpia a sobre de `claude/alta-curta`.
-- **Revisió:** el revisor independent, tot. El CTO revisa les pantalles.
+- **Servidor (`identitat/`, `cmd/xen-id/`, `adapter/correu/`) i les seves proves:** fil de l'Advisor que va fer l'esborrat, a partir del que ja hi ha en aquesta branca.
+- **Pantalles (`web/xen/`) i proves de navegador:** fil de l'Advisor de l'alta.
+- **Revisió:** el CTO, que posa l'etiqueta, i el revisor independent.
+
+Les condicions del revisor manen: [les vuit](https://github.com/qtorb/9xadn/issues/167#issuecomment-7997911393) i [els nou punts sobre aquest contracte](https://github.com/qtorb/9xadn/issues/167#issuecomment-7997935263).
 
 ## Contracte
 
-Un compte sense TOTP entra amb la contrasenya i un codi de 6 xifres que arriba al correu. Un compte amb TOTP no canvia en res, i **mai** accepta un codi del correu.
+**El mode és explícit.** `Compte.Segon = "correu"` s'escriu en néixer el compte. Amb TOTP, el mode és `totp`. Sense TOTP ni aquest camp, o amb una plaça que no és `b01`–`b50`, no s'entra. Un compte amb TOTP **mai** rep ni accepta un codi del correu.
+
+**El codi del correu:** 6 xifres, 10 minuts, 5 intents, un sol ús, lligat al repte de l'entrada o a la sessió que l'ha demanat. 5 per hora i 15 al dia per compte, a part dels correus de l'alta. Un codi d'alta, un d'entrada i un per activar el TOTP no serveixen l'un per l'altre. 10 errors en una hora, 15 minuts de bloqueig.
 
 | Ruta | Canvi |
 |---|---|
 | `POST /api/alta` | Cap |
-| `POST /api/alta/codi` `{codi, contrasenya}` | Amb el codi bo **neix el compte**: posa la galeta de sessió i respon `{"ok":true}`. Ja no torna `totp`. Mateixos errors |
+| `POST /api/alta/codi` `{codi, contrasenya}` | Amb el codi bo **neix el compte**, en mode correu: posa la galeta de sessió, treu la de l'alta i respon `{"ok":true}`. Ja no torna `totp`. Mateixos errors, i `espera` amb 3 comptes nous per xarxa i dia (S19) |
 | `POST /api/alta/totp` | **Desapareix** |
-| `POST /api/entrada` | Respon `{"repte":…, "segon":"totp"\|"correu"}`. Amb `correu`, ja ha enviat el codi. Un altre codi: es repeteix aquesta crida. Massa codis: `espera` |
-| `POST /api/entrada/segon` `{repte, codi}` | Igual. El codi del correu val 10 minuts i 5 intents |
+| `POST /api/entrada` | Respon `{"repte":…, "segon":"totp"\|"correu"}`. Amb `correu`, el codi ja ha sortit. Un altre codi: es repeteix la crida, amb un repte nou. Sense més codis: `espera`, i l'últim enviat continua valent |
+| `POST /api/entrada/segon` `{repte, codi}` | Igual |
 | `GET /api/estat` | Hi afegeix `"Segon":"totp"\|"correu"` |
-| `POST /api/codi` `{}`, **nova**, amb sessió | Envia un codi al correu per confirmar un canvi: esborrar el compte, canviar la contrasenya, activar el TOTP. `{"ok":true}`; `espera` si n'hi ha hagut massa; `estat` si el compte té TOTP. El codi va al camp `codi` de sempre |
-| `POST /api/restabliment/fi` | Sense TOTP, `codi` es deixa buit: l'enllaç del correu ja n'hi ha prou |
-| `POST /api/recuperacio` | Sense TOTP, envia l'enllaç de contrasenya nova: no hi ha cap espera de 7 dies |
-| `POST /api/totp`, `/api/totp/confirma` | Igual. Així s'activa el TOTP des de Compte |
+| `POST /api/contrasenya`, `POST /api/esborrat` | En mode correu, `codi` es deixa buit: sessió i contrasenya, amb límit d'intents i avís. Amb TOTP, igual que ara |
+| `POST /api/codi` `{}`, **nova**, amb sessió | Només en mode correu i només per activar el TOTP: envia el codi. `{"ok":true}`; `espera`; `estat` si hi ha TOTP |
+| `POST /api/totp` `{contrasenya, codi}` | En mode correu, `codi` és el de `/api/codi` |
+| `POST /api/totp/confirma` `{codi}` | Respon `{"codis":[…]}`: els 10 si el compte no tenia TOTP, buit si només canvia d'app. Tanca totes les sessions i anul·la reptes, codis i enllaços |
+| `POST /api/totp/treu` `{contrasenya, codi}`, **nova** | Torna al mode correu, amb el TOTP o un codi de recuperació. Mai fora de `b01`–`b50` |
 | `POST /api/codis` | Només amb TOTP; sense, `estat` |
+| `POST /api/restabliment/fi` `{testimoni, codi, nova}` | En mode correu n'hi ha prou amb l'enllaç, també amb el compte bloquejat. Ho decideix el compte, no l'enllaç. No obre sessió |
+| `POST /api/recuperacio` | En mode correu envia l'enllaç de contrasenya nova i gasta el seu límit. Mateixa resposta |
 
-**Enllaç nou:** `/#contrasenya=TESTIMONI` és el restabliment sense segon codi. `/#restabliment=TESTIMONI` és el de sempre.
+**Enllaç nou:** `/#contrasenya=TESTIMONI`, el del correu `restabliment_correu`. `/#restabliment=TESTIMONI` és el de sempre.
+
+**Correus nous** (`adapter/correu/smtp`): `codi_entrada`, `codi_totp` (variable `codi`) i `restabliment_correu` (variable `testimoni`). El codi va al cos i no a l'assumpte. El text diu que no demanarem mai el codi i què cal fer si no l'has demanat.
 
 ## Pantalles
 
 1. **Alta, tres passos:** 1 correu i contrasenya (18 anys i política), 2 codi del correu, 3 repositoris. Fora l'app, el QR i els 10 codis. «Pas N de 3».
-2. **Entrada en dues pantalles:** primer correu i contrasenya; després un sol camp, i la pantalla diu quin codi és: «Hem enviat un codi a nom@…» o «Codi de l'app d'autenticació». «Envia'n un altre» només amb `correu`. El codi de recuperació i «Has perdut el mòbil?» només amb `totp`.
-3. **Esborrar el compte (D2):** amb `Segon` = `correu`, botó que crida `/api/codi` i el mateix camp.
-4. **Contrasenya nova des de l'enllaç `#contrasenya=`:** només el camp de la contrasenya.
-5. **Compte:** «Fes servir una app de codis» (opcional). Si fa anar tard la resta, queda per a després d'obrir.
+2. **Entrada en dues pantalles:** primer correu i contrasenya; després un sol camp, que diu quin codi és: «Hem enviat un codi a nom@…» o «Codi de l'app d'autenticació». «Envia'n un altre» només amb `correu`. El codi de recuperació, només amb `totp`.
+3. **Esborrar el compte (D2):** en mode correu, sense el camp del codi.
+4. **Contrasenya nova des de `#contrasenya=`:** només el camp de la contrasenya.
+5. **Compte, l'últim:** activar i treure l'app de codis. En activar-la surten els 10 codis, que es poden saltar. Pot anar després d'obrir.
 6. **Altes tancades:** text clar, per exemple «Encara no s'hi pot apuntar ningú. Obrirem l'alta aviat.» en lloc de «una estona».
 
-L'avís i la política de la beta parlen dels 10 codis i del mòbil: els textos nous són de Marca.
+La política de la beta parla dels 10 codis i del mòbil: el text nou és de Marca.
+
+## Què hi ha fet al servidor i què falta
+
+**Escrit pel CTO, sense proves i sense revisar:** `identitat/correu_codi.go` (mode, codis i límits), entrada, segon factor, canvis de Compte, restabliment, recuperació, activar i treure el TOTP, bretxa, esborrat i caducitat a la cua. `go build ./identitat` passa.
+
+**Falta:**
+- `AltaCodi`: que el compte hi neixi sencer, amb `Segon: SegonCorreu`. Passar-hi el que feia `AltaTOTP` (pany del compte, plaça i bústia un altre cop, S19, avís de places, registre) i treure `AltaTOTP` i les reserves de 30 minuts.
+- `cmd/xen-id/api.go`: les rutes de la taula (avui no compila: `ConfirmaTOTP` torna els codis), `TestRutes` i `tempsMinim`.
+- `adapter/correu/smtp`: els tres textos.
+- Proves: les que canvien de forma i les noves de les condicions. Entre elles, una base creada amb rc1, un compte sense mode que no s'obre, un compte amb TOTP i `codi` buit refusat, codis que no s'intercanvien, i `enumeracio_test.go` amb els tres casos.
+- `deploy/assaig/prova.py`: alta i entrada noves.
+
+**Si es torna a rc1:** un compte en mode correu queda tancat. Si rc1 el desa, perd el camp `Segon` i també queda tancat a rc2: s'ha de provar i dir-ho al runbook 05.

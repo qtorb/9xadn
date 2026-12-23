@@ -51,10 +51,10 @@ func (s *Servei) tancaSessionsDe(id string) (n int, err error) {
 			}
 			return err
 		}
-		if n = len(c.Sessions); n == 0 && c.Repte == nil {
+		if n = len(c.Sessions); n == 0 && c.Repte == nil && c.CodiCorreu == nil {
 			return nil
 		}
-		c.Sessions, c.Repte = nil, nil
+		c.Sessions, c.Repte, c.CodiCorreu = nil, nil, nil
 		return s.p.Comptes.Desa(c)
 	})
 	if err != nil || n == 0 {
