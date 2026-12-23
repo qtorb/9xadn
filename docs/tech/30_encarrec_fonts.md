@@ -77,15 +77,15 @@ Si la prova 2 torna a les dates del 26–28/12, les fonts entren després del se
 | 1 | `identitat` i una còpia `.9x` nova | Hash apuntat, el cicle del 25 fet i el Xen no és en pausa |
 | 2 | Provar el token amb `systemd-run` i la credencial: per a cada repo nou, el repo, els commits, les execucions, les PR, els issues i les alertes. Només s'escriu el codi HTTP | Tot 200 |
 | 3 | Instal·lar el `xen-run` de `main` i comprovar-ne el SHA-256. Guardar el binari vell | `verify` amb codi 0 |
-| 4 | **Mirar què escriu `xen-canvi-sorteig`** (`systemctl cat` i el seu guió). El 29/12 a les 12:00 UTC canvia la línia `tick`, i es va programar quan només hi havia dues fonts | Conserva els `--permet` que hi hagi. Si no, es corregeix ara |
+| 4 | **Guardar còpia de `v2.conf` i de `/usr/local/sbin/xen-canvi-sorteig`.** Comprovat el 23/12: el 29/12 a les 12:00 UTC aquest guió reescriu `v2.conf` sencer amb un text fix que només té els `--permet` de les dues fonts velles. Sense corregir-lo, tots els cicles de la validació donarien `font_no_permesa` | Les dues còpies existeixen |
 | 5 | Afegir els `--permet` nous a `xen.service.d/v2.conf`, sense treure'n cap, i `daemon-reload` | `systemctl cat xen.service` els ensenya |
 | 6 | `xen-run fonts` amb les tres fonts | Llista de després = les tres |
-| 7 | Treure el `--permet` de `rosmarops-web` i `daemon-reload` | Els `--permet` són exactament les tres fonts |
+| 7 | Treure el `--permet` de `rosmarops-web` de `v2.conf`, posar els tres `--permet` nous al text fix de `xen-canvi-sorteig` i `daemon-reload` | Els `--permet` de `v2.conf` i els del guió són iguals, i són exactament les tres fonts. La resta del guió no canvia |
 | 8 | `verify`, `identitat --conte` amb la còpia del pas 1 i còpia `.9x` nova | Codi 0 i «sí» |
 
 **Per què aquest ordre:** el `--permet` s'obre abans i es tanca després. Així, un tall a mig camí no deixa mai el servei amb `font_no_permesa`.
 
-**Marxa enrere, fins al 29/12:** tornar a posar el `--permet` de `rosmarops-web` i executar `fonts` amb la llista vella. Queda al registre com un altre esdeveniment, i no s'esborra res.
+**Marxa enrere, fins al 29/12:** tornar a posar el `--permet` de `rosmarops-web` a `v2.conf` i a `xen-canvi-sorteig`, i executar `fonts` amb la llista vella. Queda al registre com un altre esdeveniment, i no s'esborra res.
 
 **El 29/12, després de les 12:00 UTC:** tornar a mirar `systemctl cat xen.service`. Hi ha d'haver `--sorteig`, cap `--mode` i els tres `--permet`. És l'última comprovació abans del cicle del 30/12.
 
