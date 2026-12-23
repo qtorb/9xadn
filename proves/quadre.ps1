@@ -6,7 +6,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $camps = @(
     @('anthropic', 'Clau d''Anthropic (comença per sk-ant-)', '^sk-ant-\S{20,}$'),
     @('mistral', 'Clau de Mistral', '^\S{20,}$'),
-    @('token', 'Token temporal de GitHub (comença per github_pat_)', '^github_pat_\w{20,}$'),
+    @('token', 'Token temporal de GitHub (github_pat_…). Si encara no el tens, deixa-ho en blanc', '^github_pat_\w{20,}$'),
     @('frase', 'Frase de la còpia (a Proton Pass: «xen-vps frase copia»)', '^.{12,}$'))
 $f = New-Object Windows.Forms.Form
 $f.Text = '9xADN · proves del Xen'; $f.TopMost = $true; $f.StartPosition = 'CenterScreen'; $f.FormBorderStyle = 'FixedDialog'
@@ -25,7 +25,10 @@ $veure.Add_CheckedChanged({ foreach ($t in $caixes) { $t.UseSystemPasswordChar =
 $b = New-Object Windows.Forms.Button; $b.Text = 'Fet'; $b.Size = New-Object Drawing.Size 110, 34; $b.Location = New-Object Drawing.Point 414, ($y + 70)
 $b.Add_Click({
     for ($i = 0; $i -lt 4; $i++) {
-        if ($caixes[$i].Text.Trim() -notmatch $camps[$i][2]) {
+        $v = $caixes[$i].Text.Trim()
+        # En blanc: es queda el que ja s'havia desat; el token pot venir en un segon quadre.
+        if ($v -eq '' -and ($i -eq 2 -or (Test-Path (Join-Path $Secrets $camps[$i][0])))) { continue }
+        if ($v -notmatch $camps[$i][2]) {
             [void][Windows.Forms.MessageBox]::Show($f, "Aquest camp no té la forma esperada:`n$($camps[$i][1])", $f.Text); $caixes[$i].Focus(); return
         }
     }
@@ -39,7 +42,8 @@ if ($NomesPinta) {
 }
 if ($f.ShowDialog() -ne 'OK') { Atura 'quadre tancat sense omplir; no s''ha desat res' }
 New-Item -ItemType Directory -Force $Secrets | Out-Null
-for ($i = 0; $i -lt 4; $i++) { Desa $camps[$i][0] $caixes[$i].Text.Trim() }
+for ($i = 0; $i -lt 4; $i++) { $v = $caixes[$i].Text.Trim(); if ($v) { Desa $camps[$i][0] $v } }
+$v = $null
 $f.Dispose()
-Be 'quatre secrets desats i xifrats'
+Be 'secrets desats i xifrats'
 & (Join-Path $Aqui 'comprova-secrets.ps1')
