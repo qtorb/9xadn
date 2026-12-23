@@ -31,7 +31,53 @@
     perFer: (n) => (n === 1 ? "1 cosa per fer" : `${n} coses per fer`),
     res: "Avui no hi ha res.",
     perque: "Per què ho he mirat:",
-    si: "Sí, obre l’issue",
+    si: "Sí, obre GitHub",
+    // Avui dibuixat (propostes per a Marca):
+    organisme: "El teu organisme",
+    ajudaSi: "L’avís ja és escrit. L’envies tu.",
+    ajudaCopia: "Dona’l a qui el pugui fer.",
+    aProjecte: (x) => `A ${x}`,
+    miraProva: "Mira la prova",
+    miro: (n, x) => n === 1 ? `El teu organisme mira ${x}.` : `El teu organisme mira ${n} projectes.`,
+    primeraDe: (n) => `La primera de ${n}.`,
+    perqueCurt: "Per què?",
+    resDecidir: "Avui, res per decidir",
+    pausaDesDe: (d) => `En pausa des del ${d}`,
+    noLlegit: (x) => `Avui no he pogut llegir ${x}`,
+    demaHoProvo: "Veus l’última lectura. Demà ho torno a provar.",
+    unaLinia: "Cada línia és un canvi.",
+    // Què hi passa, a l'etiqueta de cada projecte.
+    canvisAvui: (n) => n === "1" ? "1 canvi avui" : `${n} canvis avui`,
+    resAvui: "res avui",
+    falla: "falla",
+    perDecidir: "per decidir",
+    hasDitNo: "has dit que no",
+    hasDitSi: "has dit que sí",
+    noLlegitAvui: "sense llegir avui",
+    llegitEl: (d) => `llegit ${d}`,
+    resMes: "Avui, res més per decidir",
+    nCanvis: (n, mes) => `${n === 0 ? "cap canvi" : n === 1 ? "1 canvi" : `${n} canvis`}${mes ? " o més" : ""}`,
+    desDeLlavors: "Des de llavors, cap.",
+    capSetmana: "Cap canvi en els últims 7 dies.",
+    diesNom: "Canvis de cada dia. Un guió vol dir que aquell dia no s’ha llegit sencer.",
+    guio: "– és un dia que no s’ha llegit sencer.",
+    comprovacions: (n) => `${n} comprovacions`,
+    funciona: "funciona",
+    funcionen: "funcionen",
+    xPrs: "PR obertes",
+    xIssues: "Issues oberts",
+    totElQueSe: "Tots els detalls",
+    mesDAvui: "Més d’avui",
+    // Les fitxes (lliurament 19, v0.3).
+    nPerDecidir: (n) => `${n} per decidir`,
+    resPerDecidir: "res per decidir",
+    ultimaLectura: (d) => `Última lectura: ${d}.`,
+    senseCanvis: (d) => `Sense canvis des de ${d}`,
+    pdf: "Baixa les fitxes en PDF",
+    csv: "Baixa les fitxes en CSV",
+    peuPaper: "Cada línia del dibuix és un canvi. «–» i «+» marquen dies que no s’han llegit sencers.",
+    columnes: ["projecte", "data_lectura", "estat", "troballa", "prova", "canvis_avui", "canvis_avui_complet", "comprovacions_be", "comprovacions_total", "pr_obertes", "issues"],
+    ajudaPdf: "S’obre la impressió. Tria «Desa com a PDF».",
     no: "No",
     fallida: (x) => `No he pogut llegir ${x}. Ho torno a provar demà.`,
     pausa: "El teu organisme està en pausa",
@@ -914,7 +960,7 @@
       x.codi ? el("small", {}, T.codi(x.codi)) : null);
   }
 
-  function pintaAvui(v) {
+  function pintaText(v) {
     $("avui-dt").textContent = capcalera(v);
     const cos = $("avui-cos");
     cos.replaceChildren();
@@ -922,18 +968,12 @@
     if (v.estat === "pausa") {
       ttl.textContent = "";
       ttl.hidden = true;
-      const b = el("button", { type: "button", class: "b1", on: { click: async () => {
-        b.disabled = true;
-        const r = await api("POST", "/api/xen/represa", {});
-        if (r.status !== 200 && r.status !== 409) avis(r.status === 503 ? T.errOcupat : T.errXarxa);
-        await carrega();
-      } } }, T.represa);
       cos.append(
         el("div", { class: "nil pausa" },
           el("span", { class: "chip st" }, T.enPausa),
           el("b", {}, T.pausa),
           v.pausa && v.pausa.des_de ? el("p", { class: "note" }, T.pausaDes(curt(v.pausa.des_de))) : null),
-        b);
+        botoRepresa());
       // Les troballes del dia, si n'hi ha, es continuen veient (BUILDER223).
       (v.troballes || []).forEach((f) => cos.append(troballa(f, false)));
       cos.append(...coneix(v));
@@ -961,6 +1001,444 @@
       cos.append(el("div", { class: "nil" }, el("b", {}, T.senseCicle)));
     }
     cos.append(...sap);
+  }
+
+  // ---- Avui, dibuixat ----
+  //
+  // Un dibuix (organisme.js) i una pregunta. Tocar una empremta l'acosta i diu
+  // què en sé. Si la vista no porta els trets o les lectures (a cegues, o un
+  // motor d'abans), Avui es pinta en text, com sempre.
+
+  const ample = window.matchMedia("(min-width:900px),(min-width:640px) and (max-height:500px)");
+  let tocat = null; // repo que es mira de prop
+  let dibuixat = ""; // el que hi ha dibuixat, per no refer-lo si no canvia
+
+  // nomCurt treu el propietari, si cap altre projecte no es diu igual.
+  const senseAmo = (repo) => repo.slice(repo.indexOf("/") + 1);
+  const nomCurt = (repo) => {
+    const igual = (x) => x.repo && x.repo !== repo && senseAmo(x.repo).toLowerCase() === senseAmo(repo).toLowerCase();
+    return vista && [...(vista.fitxes || []), ...(vista.troballes || [])].some(igual) ? repo : senseAmo(repo);
+  };
+  const llegides = (v) => (v.fitxes || []).filter((f) => f.data);
+  const pendents = (v) => (v.troballes || []).filter((f) => f.resposta === "pendent" && !f.fet && !f.issue);
+  const dibuixable = (v) => Boolean(window.Organisme && Array.isArray(v.trets) && v.trets.length === 9 && llegides(v).length);
+  const diesEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  // titolCurt treu del titular el que ja diu l'explicació de sota.
+  const titolCurt = (t, v) => {
+    const ahir = new Date(Date.parse(v.data) - 86400000).toISOString().slice(0, 10);
+    return t.titol.replace(" a la branca principal", "").replace(`des del ${curt(ahir)}`, "des d’ahir");
+  };
+
+  const signe = (n, mes) => `${n}${mes ? "+" : ""}`;
+  const delDia = (f, d) => (f.activitat || []).find((x) => x.data === d);
+
+  // quePassa és la segona línia de l'etiqueta: el que cal saber d'un projecte.
+  function quePassa(f, v) {
+    const t = (v.troballes || []).filter((x) => x.repo === f.repo), p = pendents(v).some((x) => x.repo === f.repo);
+    if ((v.fallides || []).some((x) => x.repo === f.repo)) return T.noLlegitAvui;
+    if (p) return (f.ci || []).some((w) => w.falla) ? T.falla : T.perDecidir;
+    if (t.some((x) => x.resposta === "si")) return T.hasDitSi;
+    if (t.some((x) => x.resposta === "no_ara" || x.resposta === "soroll")) return T.hasDitNo;
+    if ((f.ci || []).some((w) => w.falla)) return T.falla;
+    if (f.data !== v.data) return T.llegitEl(quan(f.data, v.data));
+    const a = delDia(f, v.data);
+    return a && a.n ? T.canvisAvui(signe(a.n, !a.sencer)) : T.resAvui;
+  }
+
+  function dibuixa(v, q) {
+    const fs = llegides(v).filter((f) => !tocat || f.repo === tocat);
+    const lloc = $("org-lloc"), W = Math.round(lloc.clientWidth), H = Math.round(lloc.clientHeight), dt = $("avui-dt");
+    if (!W || !H) return;
+    const llarg = W < 380 ? 15 : 20;
+    const dades = {
+      trets: v.trets,
+      sola: Boolean(tocat),
+      guia: q && !tocat ? fs.findIndex((f) => f.repo === q.repo) : -1,
+      frase: [dt.offsetLeft + dt.offsetWidth, dt.offsetHeight, dt.offsetTop - lloc.offsetTop],
+      nom: [T.organisme, ...fs.map((f) => `${nomCurt(f.repo)}: ${quePassa(f, v)}`)].join(". "),
+      projectes: fs.map((f) => ({
+        nom: nomCurt(f.repo).length > llarg ? nomCurt(f.repo).slice(0, llarg - 1) + "…" : nomCurt(f.repo),
+        que: quePassa(f, v),
+        diu: `${nomCurt(f.repo)}: ${quePassa(f, v)}`,
+        dies: (f.activitat || []).map((d) => ({ n: d.n, fa: Math.max(0, diesEntre(d.data, v.data)) })),
+        fallida: (v.fallides || []).some((x) => x.repo === f.repo),
+      })),
+    };
+    const clau = JSON.stringify([dades, W, H, ample.matches]);
+    if (clau === dibuixat) return;
+    // Un canvi de mida refà el dibuix sense tornar-lo a fer créixer.
+    const mateix = dibuixat && JSON.stringify(JSON.parse(dibuixat)[0]) === JSON.stringify(dades);
+    $("org").classList.toggle("rapid", Boolean(dibuixat));
+    dibuixat = clau;
+    $("org").classList.toggle("quiet", Boolean(mateix) || v.estat === "pausa");
+    if (!window.Organisme.pinta($("org"), dades, W, H, ample.matches, (i) => acosta(fs[i].repo))) {
+      // Una pantalla massa petita per al dibuix: les fitxes.
+      pintaFitxes(v);
+      pintaModes(true);
+      return;
+    }
+    if (q && tocat === q.repo) $("org").querySelector(".empremta").classList.add("troballa");
+  }
+
+  // Cada projecte té adreça pròpia (#projecte-2): enrere, al telèfon o al
+  // navegador, torna a Avui en comptes de sortir de l'app. Porta el número i no
+  // el nom, perquè l'historial del navegador es queda quan se surt del compte.
+  const adreca = (repo) => "#projecte-" + (llegides(vista).findIndex((f) => f.repo === repo) + 1);
+  const deLAdreca = () => {
+    const m = /^#projecte-(\d+)$/.exec(location.hash), f = m && vista && llegides(vista)[m[1] - 1];
+    return f ? f.repo : null;
+  };
+  function netejaAdreca() {
+    try {
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    } catch {}
+  }
+
+  function acosta(repo) {
+    try {
+      if (repo && location.hash !== adreca(repo)) history.pushState({ prop: true }, "", adreca(repo));
+    } catch {}
+    const d = tocat;
+    tocat = repo;
+    if (!vista || !dibuixable(vista)) return;
+    pintaAvui(vista);
+    window.scrollTo(0, 0);
+    if ($("avui").classList.contains("graella")) {
+      const b = [...$("avui").querySelectorAll("h2 button")].find((x) => x.textContent === nomCurt(d || ""));
+      return (b || $("avui-ttl")).focus();
+    }
+    // En tornar, el focus torna a l'etiqueta d'on venia.
+    const i = repo ? -1 : llegides(vista).findIndex((f) => f.repo === d);
+    (i < 0 ? $("avui-ttl") : $("org").querySelectorAll(".empremta")[i] || $("avui-ttl")).focus({ preventScroll: true });
+  }
+
+  function torna() {
+    if (history.state && history.state.prop) return history.back();
+    netejaAdreca();
+    acosta(null);
+  }
+
+  const mes = (ttl, ...kids) => el("details", { class: "mes" }, el("summary", {}, ttl), ...kids);
+  const surtA = (u, frase) => el("a", { class: "surt-a", href: u, target: "_blank", rel: "noopener noreferrer" }, frase);
+
+  const majus = (t) => t[0].toUpperCase() + t.slice(1);
+
+  const nomDia = (d, v) => d.data === v.data ? "avui" : new Date(Date.parse(d.data)).toLocaleDateString("ca", { weekday: "long", timeZone: "UTC" });
+
+  // files són les comprovacions, les PR i els issues d'un projecte, en línies.
+  function files(f) {
+    const fila = (a, b, fort) => el("div", { class: fort ? "linia fort" : "linia" }, el("span", {}, a), b instanceof Node ? b : el("span", {}, b));
+    const ci = f.ci || [], be = ci.filter((w) => !w.falla).map((w) => w.nom);
+    return el("div", {},
+      ...ci.filter((w) => w.falla).map((w) => fila(`«${w.nom}» falla`, github(w.url) ? surtA(github(w.url), T.miraProva) : "", true)),
+      be.length ? fila(be.length > 3 ? T.comprovacions(be.length) : new Intl.ListFormat("ca").format(be), be.length > 1 ? T.funcionen : T.funciona) : null,
+      f.pr ? fila(f.pr.n === 1 && !f.pr.mes ? "PR oberta" : T.xPrs, signe(f.pr.n, f.pr.mes)) : null,
+      f.issues === undefined ? null : fila(T.xIssues, f.issues));
+  }
+
+  function peuProjecte(f, v) {
+    const act = f.activitat || [], ultim = act.map((d) => Boolean(d.n)).lastIndexOf(true);
+    const sensellegir = (d) => !d.n && !d.sencer;
+    const diu = (d) => d.data === v.data ? `${majus(T.nCanvis(d.n, !d.sencer))} avui.` : `${majus(nomDia(d, v))}, ${T.nCanvis(d.n, !d.sencer)}.`;
+    const inici = ultim < 0 ? T.capSetmana : diu(act[ultim]) + (ultim < act.length - 1 && act.slice(ultim + 1).every((d) => d.sencer) ? ` ${T.desDeLlavors}` : "");
+    const frase = el("p", { class: "frase", role: "status" }, inici);
+    // Tocar un dia el marca al dibuix. Tornar-lo a tocar, ho ensenya tot.
+    const dies = act.map((d, i) => el("button", {
+      type: "button", disabled: sensellegir(d), "aria-pressed": String(i === ultim),
+      "aria-label": sensellegir(d) ? `${majus(nomDia(d, v))}, no s’ha llegit sencer` : diu(d),
+      on: { click: () => {
+        const fa = String(Math.min(6, Math.max(0, diesEntre(d.data, v.data)))), treu = $("org").getAttribute("data-dia") === fa;
+        if (treu) $("org").removeAttribute("data-dia");
+        else $("org").setAttribute("data-dia", fa);
+        frase.textContent = treu ? inici : diu(d);
+        dies.forEach((b, j) => b.setAttribute("aria-pressed", String(treu ? j === ultim : j === i)));
+      } },
+    }, el("b", {}, sensellegir(d) ? "–" : signe(d.n, !d.sencer)), d.data === v.data ? "avui" : dia(d.data).slice(0, 2).toLowerCase()));
+    return [
+      el("div", {}, frase, ultim < 0 ? null : el("p", { class: "frase" }, T.unaLinia)),
+      dies.length ? el("div", { class: "dies", role: "group", "aria-label": T.diesNom }, dies) : null,
+      act.some(sensellegir) ? el("p", { class: "note" }, T.guio) : null,
+      files(f),
+      mes(T.totElQueSe, fitxa(f, v.data)),
+    ];
+  }
+
+  // decideix són els dos botons d'una pregunta, i què passa si és que sí.
+  function decideix(f) {
+    const url = f.accio && f.accio.url ? github(f.accio.url) : null;
+    const si = el("button", { type: "button", class: "b1", on: { click: async () => {
+      // Primer s'obre GitHub (dins del clic, perquè el navegador ho permeti),
+      // després es desa el «Sí». L'issue el desa la persona.
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+      else {
+        try {
+          await navigator.clipboard.writeText(f.accio ? f.accio.text : "");
+          avis(T.copiat);
+        } catch {}
+      }
+      respon(f, "si");
+    } } }, url ? T.si : T.copia);
+    return [
+      el("div", { class: "yn" }, si, el("button", { type: "button", class: "b2", on: { click: () => respon(f, "no_ara") } }, T.no)),
+      el("p", { class: "note" }, url ? T.ajudaSi : T.ajudaCopia),
+    ];
+  }
+
+  function peuPregunta(f, v) {
+    const proves = (f.enllacos || []).map(github).filter(Boolean);
+    return [
+      f.assumpte ? el("p", { class: "assumpte" }, f.assumpte) : null,
+      el("div", { class: "on-prova" }, el("span", {}, T.aProjecte(nomCurt(f.repo)), f.data && f.data !== v.data ? el("span", { class: "note" }, `, ${T.trobadaEl(curt(f.data))}`) : null), proves[0] ? surtA(proves[0], T.miraProva) : null),
+      ...decideix(f),
+      mes(T.perqueCurt,
+        f.perque ? el("p", {}, f.perque) : null,
+        f.prova ? el("p", { class: "note" }, `${T.prova} ${f.prova}`) : null,
+        proves.slice(1).map((u, i) => surtA(u, T.obre(i + 1, proves.length))),
+        el("button", { type: "button", class: "enllac note", on: { click: () => respon(f, "soroll") } }, T.silenci)),
+      altres(v),
+    ];
+  }
+
+  // altres és el que no cal decidir avui: respostes, arreglades i el que vigila.
+  function altres(v) {
+    const p = pendents(v), fetes = (v.troballes || []).filter((f) => !p.includes(f));
+    const vigila = llegides(v).flatMap((f) => (f.vigila || []).map((x) => ({ ...x, text: `${nomCurt(f.repo)} · ${x.text}` })));
+    const kids = [
+      ...(v.arreglades || []).map((x) => el("p", {}, el("b", {}, T.arreglat), ` ${nomCurt(x.repo)} · ${x.text}`)),
+      ...fetes.map((f) => troballa(f, false)),
+      vigila.length ? el("p", {}, el("b", {}, T.pendentDe)) : null,
+      vigila.length ? el("ul", { class: "vigila" }, vigila.map(fet)) : null,
+    ].filter(Boolean);
+    return kids.length ? mes(T.mesDAvui, ...kids) : null;
+  }
+
+  // ---- Avui, en fitxes ----
+  //
+  // El mateix que el dibuix, un projecte per fitxa, per a qui vol llegir-ho o
+  // endur-s'ho. L'app no desa res al dispositiu: el mode va a l'adreça (#fitxes).
+
+  let mode = location.hash === "#fitxes";
+  const enFitxes = () => mode && !tocat;
+
+  function pintaModes(fitxes) {
+    $("modes").hidden = $("avui").hidden || !vista || Boolean(tocat) || !dibuixable(vista);
+    $("m-grafic").setAttribute("aria-pressed", String(!fitxes));
+    $("m-fitxes").setAttribute("aria-pressed", String(fitxes));
+  }
+
+  function canviaMode(fitxes) {
+    try {
+      history.replaceState(null, "", fitxes ? "#fitxes" : location.pathname + location.search);
+    } catch {}
+    tocat = null;
+    mode = fitxes;
+    if (!vista) return;
+    pintaAvui(vista);
+    window.scrollTo(0, 0);
+  }
+
+  const canvisAvui = (f, v) => {
+    const a = f.data === v.data && delDia(f, v.data);
+    return !a || (!a.n && !a.sencer) ? null : a;
+  };
+
+  // xifres són sempre les mateixes tres. El que no se sap és «–», mai un zero.
+  function tresXifres(f, v) {
+    const a = canvisAvui(f, v), ci = f.ci || [], be = ci.filter((w) => !w.falla).length;
+    const x = (n, t) => el("div", {}, el("b", {}, n), el("span", {}, t));
+    return el("div", { class: "xifres" },
+      x(a ? signe(a.n, !a.sencer) : "–", a && a.n === 1 && a.sencer ? "canvi avui" : "canvis avui"),
+      x(f.pr ? signe(f.pr.n, f.pr.mes) : "–", f.pr && f.pr.n === 1 && !f.pr.mes ? "PR oberta" : "PR obertes"),
+      x(ci.length ? [String(be), el("small", {}, ` de ${ci.length}`)] : "–", be === 1 ? "comprovació bé" : "comprovacions bé"));
+  }
+
+  // situacio és la classe (el color) i la frase d'un projecte sense pregunta.
+  function situacio(f, v) {
+    if (!f.data) return ["t-cega", T.encaraNoLlegit];
+    if ((v.fallides || []).some((x) => x.repo === f.repo)) return ["t-cega", `${majus(T.noLlegitAvui)}. ${T.ultimaLectura(curt(f.data))}`];
+    const ts = (v.troballes || []).filter((x) => x.repo === f.repo), falla = (f.ci || []).find((w) => w.falla), a = canvisAvui(f, v);
+    const quiet = () => {
+      const act = f.activitat || [], i = act.map((d) => Boolean(d.n)).lastIndexOf(true);
+      if (i < 0 || !act.slice(i + 1).every((d) => d.sencer)) return act.length && act.every((d) => d.sencer) ? T.capSetmana : "";
+      return T.senseCanvis(nomDia(act[i], v));
+    };
+    const frase = ts.some((x) => x.resposta === "si") ? majus(T.hasDitSi) : ts.some((x) => x.resposta === "no_ara" || x.resposta === "soroll") ? majus(T.hasDitNo)
+      : falla ? `«${falla.nom}» falla` : f.data !== v.data ? T.llegit(quan(f.data, v.data)) : a && !a.n ? quiet() : "";
+    return [a && a.n ? "t-viva" : "t-quieta", frase];
+  }
+
+  function targeta(repo, f, x, v, pas, primera) {
+    const gran = ample.matches, [classe, frase] = x ? ["t-decidir", ""] : situacio(f, v), llegida = f && f.data;
+    const lloc = classe === "t-decidir" ? (gran ? [118, 56] : [38, 76]) : classe === "t-viva" ? (gran ? [54, 24] : [28, 26]) : gran ? [54, 60] : [28, 34];
+    const proves = x ? (x.enllacos || []).map(github).filter(Boolean) : [];
+    return el("article", { class: `targeta ${classe}` },
+      el("div", { class: "cap-t" },
+        el("div", {},
+          el("h2", {}, llegida ? el("button", { type: "button", on: { click: () => acosta(repo) } }, nomCurt(repo)) : nomCurt(repo)),
+          frase ? el("p", {}, frase) : null),
+        llegida && (!x || primera) ? window.Organisme.fitxa(v.trets, diesDe(f, v), pas, lloc, gran) : null),
+      el("div", { class: "peu-t" },
+        x ? el("div", {}, el("h3", {}, titolCurt(x, v)), x.assumpte ? el("p", { class: "assumpte" }, x.assumpte) : null, proves[0] ? surtA(proves[0], T.miraProva) : null) : null,
+        llegida ? tresXifres(f, v) : null,
+        x ? el("div", { class: "accio" }, ...decideix(x)) : null,
+        x ? mes(T.perqueCurt,
+          x.perque ? el("p", {}, x.perque) : null,
+          x.prova ? el("p", { class: "note" }, `${T.prova} ${x.prova}`) : null,
+          proves.slice(1).map((h, i) => surtA(h, T.obre(i + 1, proves.length))),
+          el("button", { type: "button", class: "enllac note", on: { click: () => respon(x, "soroll") } }, T.silenci)) : null));
+  }
+
+  // paper és el que s'imprimeix: només línies i lletra, amb l'adreça escrita.
+  function paper(v, repos, titol) {
+    const total = Math.max(1, ...llegides(v).map((f) => (f.activitat || []).reduce((a, d) => a + d.n, 0)));
+    return el("section", { class: "paper" },
+      el("header", {}, el("div", {}, el("span", { class: "m" }, "9", el("i", {}, "x")), el("p", { class: "ttl" }, titol)),
+        el("p", {}, T.organisme, el("br"), new Date(Date.parse(v.data)).toLocaleDateString("ca", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }))),
+      ...repos.map((repo) => {
+        const f = (v.fitxes || []).find((y) => y.repo === repo), ts = (v.troballes || []).filter((x) => x.repo === repo && !x.fet && !x.issue);
+        const p = pendents(v).some((x) => x.repo === repo), frase = f ? situacio(f, v)[1] : "";
+        return el("article", { class: p ? "per-decidir" : "" },
+          f && f.data ? window.Organisme.paper(v.trets, diesDe(f, v), Math.min(2.4, 64 / total)) : el("span"),
+          el("div", {},
+            el("h2", {}, repo),
+            frase && !p ? el("p", {}, frase) : null,
+            ts.flatMap((x) => [el("p", {}, el("b", {}, x.titol)), ...(x.enllacos || []).map(github).filter(Boolean).map((u) => el("p", { class: "adreca" }, u))]),
+            f && f.data ? tresXifres(f, v) : null,
+            f && f.data ? el("div", { class: "set" }, (f.activitat || []).map((d) => el("div", {}, el("b", {}, !d.n && !d.sencer ? "–" : signe(d.n, !d.sencer)), `${dia(d.data).slice(0, 2).toLowerCase()} ${Number(d.data.slice(8))}`))) : null));
+      }),
+      el("footer", {}, T.peuPaper));
+  }
+
+  const diesDe = (f, v) => (f.activitat || []).map((d) => ({ n: d.n, fa: Math.max(0, diesEntre(d.data, v.data)) }));
+
+  function pintaFitxes(v) {
+    treuDibuix();
+    const p = v.estat === "pausa" ? [] : pendents(v), ttl = $("avui-ttl"), pausa = v.estat === "pausa", gran = ample.matches;
+    const fs = (v.fitxes || []).filter((f) => !p.some((x) => x.repo === f.repo))
+      .sort((a, b) => ((canvisAvui(b, v) || {}).n || 0) - ((canvisAvui(a, v) || {}).n || 0));
+    const total = Math.max(1, ...llegides(v).map((f) => (f.activitat || []).reduce((a, d) => a + d.n, 0)));
+    // Mateixa escala a totes: més gran, més moviment.
+    const pas = gran ? Math.min(4.2, 126 / total) : window.innerWidth < 380 ? Math.min(2.2, 66 / total) : Math.min(3.2, 96 / total);
+    const n = (v.fitxes || []).length, situa = `${T.projectes(n)}, ${p.length ? T.nPerDecidir(p.length) : T.resPerDecidir}`;
+    const titol = pausa ? (v.pausa && v.pausa.des_de ? T.pausaDesDe(curt(v.pausa.des_de)) : T.pausa) : situa;
+    const main = $("avui"), repos = [...new Set([...p.map((x) => x.repo), ...fs.map((f) => f.repo)])];
+    ttl.hidden = false;
+    ttl.textContent = titol;
+    ttl.classList.remove("llarg");
+    $("avui-dt").textContent = "";
+    main.classList.add("graella");
+    main.classList.toggle("decidir", p.length > 0);
+    main.classList.toggle("pausat", pausa);
+    const baixa = (nom, diu, fes) => el("button", { type: "button", class: "b2", "aria-label": diu, on: { click: fes } }, el("span", { class: "avall", "aria-hidden": "true" }), nom);
+    $("avui-cos").replaceChildren(
+      el("div", { class: "eines" },
+        baixa("PDF", T.pdf, () => window.print()),
+        baixa("CSV", T.csv, () => desa({ nom: `9xadn-fitxes-${v.data}.csv`, dades: csv(v) }))),
+      ...(pausa ? [botoRepresa()] : []),
+      ...(v.fallides || []).filter((x) => !fs.some((f) => f.repo === x.repo)).map(fallida),
+      el("div", { class: `targetes${p.length && fs.length + p.length > 2 ? " una" : ""}` },
+        p.map((x, i) => targeta(x.repo, (v.fitxes || []).find((f) => f.repo === x.repo), x, v, pas, p.findIndex((y) => y.repo === x.repo) === i)),
+        fs.map((f) => targeta(f.repo, f, null, v, pas))),
+      ...[altres(v)].filter(Boolean),
+      paper(v, repos, titol));
+    diuPerduts();
+  }
+
+  // csv és una fila per projecte (columnes del lliurament 19, v0.3). Un text de
+  // GitHub que comenci com una fórmula porta un apòstrof al davant: un full de
+  // càlcul l'executaria. Els salts de línia i els tabuladors passen a espais.
+  function csv(v) {
+    const casa = (x) => {
+      const t = String(x === undefined || x === null ? "" : x).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim();
+      return `"${(/^["'\s]*[=+\-@＝＋－＠]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`;
+    };
+    const files = (v.fitxes || []).map((f) => {
+      const ci = f.ci || [], ts = (v.troballes || []).filter((x) => x.repo === f.repo), a = f.data && canvisAvui(f, v);
+      return [f.repo, f.data, f.data ? quePassa(f, v) : T.encaraNoLlegit, ts.map((x) => x.titol).join(" / "),
+        ts.flatMap((x) => (x.enllacos || []).map(github).filter(Boolean)).join(" "),
+        a && a.n, a && a.sencer ? "sí" : "no", ci.length ? ci.filter((w) => !w.falla).length : "", ci.length || "", f.pr && signe(f.pr.n, f.pr.mes), f.issues];
+    });
+    return "\ufeff" + [T.columnes, ...files].map((l) => l.map(casa).join(";")).join("\r\n") + "\r\n";
+  }
+
+  // El PDF porta la data al nom.
+  window.addEventListener("beforeprint", () => {
+    if (vista && $("avui").classList.contains("graella")) document.title = `9xADN fitxes ${vista.data}`;
+  });
+  window.addEventListener("afterprint", () => (document.title = "9xADN"));
+  ample.addEventListener("change", () => vista && $("avui").classList.contains("graella") && pintaAvui(vista, true));
+
+  function pintaDibuix(v) {
+    const fs = llegides(v), ttl = $("avui-ttl"), dt = $("avui-dt"), p = pendents(v);
+    const q = v.estat === "pausa" ? undefined : p[0], f = fs.find((x) => x.repo === tocat);
+    const fallides = v.fallides || [];
+    if (!f) tocat = null;
+    let peu;
+    ttl.hidden = false;
+    dt.textContent = f ? "" : T.miro(fs.length, nomCurt(fs[0].repo));
+    if (f) {
+      ttl.textContent = nomCurt(f.repo);
+      peu = peuProjecte(f, v);
+    } else if (v.estat === "pausa") {
+      ttl.textContent = v.pausa && v.pausa.des_de ? T.pausaDesDe(curt(v.pausa.des_de)) : T.pausa;
+      peu = [botoRepresa(), altres(v)];
+    } else if (q) {
+      ttl.textContent = titolCurt(q, v);
+      peu = [p.length > 1 ? el("p", { class: "note" }, T.primeraDe(p.length)) : null, ...peuPregunta(q, v), ...fallides.map(fallida)];
+    } else if (fallides.length) {
+      ttl.textContent = T.noLlegit(fallides[0].repo ? nomCurt(fallides[0].repo) : T.unaFont);
+      peu = [el("p", {}, T.demaHoProvo), ...fallides.slice(1).map(fallida), altres(v)];
+    } else {
+      ttl.textContent = v.estat === "sense_cicle" ? T.encaraNo(curt(v.ultima)) : (v.troballes || []).some((x) => x.resposta !== "pendent") ? T.resMes : T.resDecidir;
+      peu = [el("p", {}, fs.length === 1 ? T.despres1 : T.despresN), altres(v)];
+    }
+    ttl.classList.toggle("llarg", ttl.textContent.length > 30);
+    const main = $("avui");
+    main.classList.toggle("decidir", Boolean(q));
+    main.classList.toggle("pausat", v.estat === "pausa");
+    main.classList.toggle("prop", Boolean(f));
+    $("org").removeAttribute("data-dia");
+    $("b-prop").hidden = !f;
+    $("avui-cos").replaceChildren(...peu.filter(Boolean));
+    if (!f) diuPerduts();
+    dibuixa(v, q);
+  }
+
+  // treuDibuix no deixa res de l'organisme a la pàgina, ni els noms.
+  function treuDibuix() {
+    tocat = null;
+    dibuixat = "";
+    $("org").replaceChildren();
+    $("org").removeAttribute("aria-label");
+    $("org-lloc").hidden = $("b-prop").hidden = true;
+    $("avui").classList.remove("viu", "decidir", "pausat", "prop", "graella");
+  }
+
+  // El dibuix es fa a mida: si l'espai canvia (girar el mòbil), es torna a fer.
+  new ResizeObserver(() => {
+    if (vista && dibuixable(vista)) dibuixa(vista, vista.estat === "pausa" ? undefined : pendents(vista)[0]);
+  }).observe($("org-lloc"));
+
+  function botoRepresa() {
+    const b = el("button", { type: "button", class: "b1", on: { click: async () => {
+      b.disabled = true;
+      const r = await api("POST", "/api/xen/represa", {});
+      if (r.status !== 200 && r.status !== 409) avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+      await carrega();
+    } } }, T.represa);
+    return b;
+  }
+
+  function pintaAvui(v, fitxes = enFitxes()) {
+    const viu = dibuixable(v);
+    pintaModes(fitxes);
+    $("avui").classList.remove("graella");
+    if (viu && fitxes) return pintaFitxes(v);
+    $("org-lloc").hidden = !viu;
+    $("avui").classList.toggle("viu", viu);
+    if (viu) return pintaDibuix(v);
+    treuDibuix();
+    pintaText(v);
   }
 
   // ---- Agenda ----
@@ -1098,6 +1576,7 @@
       if (t === nom) $("t-" + t).setAttribute("aria-current", "page");
       else $("t-" + t).removeAttribute("aria-current");
     }
+    pintaModes($("avui").classList.contains("graella"));
     $(nom).focus({ preventScroll: true });
   }
 
@@ -1138,6 +1617,7 @@
     pintaEsborra();
     esperant = preparant;
     vista = null;
+    treuDibuix();
     $("avui-dt").textContent = "";
     $("avui-ttl").hidden = true;
     $("avui-cos").replaceChildren(...(preparant
@@ -1149,13 +1629,17 @@
     if (preparant) tornaHi();
   }
 
+  let perduts = [];
+  const diuPerduts = () => $("avui-cos").prepend(...perduts.map((x) =>
+    el("div", { class: "warn", role: "status" }, el("b", {}, T.jaNo(x)), T.jaNoMes)));
+
   // jaNoHiSon avisa a dalt d'Avui dels repositoris que l'última lectura no ha
   // trobat. Si no es pot saber, no diu res.
   async function jaNoHiSon(v) {
     const r = await api("GET", "/api/xen/naixement");
     if (r.status !== 200 || vista !== v || !Array.isArray(r.body.no_disponibles)) return;
-    $("avui-cos").prepend(...r.body.no_disponibles.map((x) =>
-      el("div", { class: "warn", role: "status" }, el("b", {}, T.jaNo(x)), T.jaNoMes)));
+    perduts = r.body.no_disponibles;
+    if (!tocat) diuPerduts();
   }
 
   async function carrega() {
@@ -1163,6 +1647,7 @@
     senseRepos = false;
     const r = await api("GET", "/api/xen/avui");
     if (r.status === 401) {
+      oblidaVista();
       mostra("entrada");
       return;
     }
@@ -1184,10 +1669,12 @@
       return;
     }
     vista = r.body;
+    perduts = [];
     nomesCompte = 0;
     pintaEsborra();
     esperant = esperant && vista.estat === "sense_cicle";
     if (esperant) tornaHi();
+    tocat = deLAdreca() || tocat;
     pintaAvui(vista);
     pintaAgenda(vista);
     await jaNoHiSon(vista);
@@ -1220,6 +1707,12 @@
     clearTimeout(carrega.t);
     esperant = senseRepos = false;
     vista = null;
+    perduts = [];
+    mode = false;
+    netejaAdreca();
+    pintaModes(false);
+    treuDibuix();
+    $("avui-dt").textContent = $("avui-ttl").textContent = "";
     $("avui-cos").replaceChildren();
     $("agenda-cos").replaceChildren();
   }
@@ -1246,6 +1739,15 @@
     });
     $("b-recupera").addEventListener("click", () => unCop($("b-recupera"), recuperaSegon));
     $("b-surt").addEventListener("click", surt);
+    $("b-prop").addEventListener("click", torna);
+    $("m-grafic").addEventListener("click", () => canviaMode(false));
+    $("m-fitxes").addEventListener("click", () => canviaMode(true));
+    document.addEventListener("keydown", (e) => e.key === "Escape" && tocat && !$("avui").hidden && torna());
+    window.addEventListener("popstate", () => {
+      const r = deLAdreca();
+      mode = r ? mode : location.hash === "#fitxes";
+      if (!$("avui").hidden && (r !== tocat || (mode && !r) !== $("avui").classList.contains("graella"))) acosta(r);
+    });
     $("b-compte").addEventListener("click", () => pestanya("compte"));
     $("b-baixa").addEventListener("click", () => pestanya("baixa"));
     $("f-baixa").addEventListener("submit", baixa);
