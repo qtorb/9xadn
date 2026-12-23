@@ -43,8 +43,9 @@ func (a *app) Handler() http.Handler {
 			panic(err) // embedded: it cannot be missing
 		}
 		if path == "/" {
-			// There is no account here, so there is nothing to leave.
-			raw = bytes.Replace(raw, []byte(`<button id="b-surt"`), []byte(`<button hidden id="b-surt"`), 1)
+			// There is no account here: nothing to leave, and nothing to
+			// download (the organism is exported from the server's app).
+			raw = bytes.Replace(raw, []byte(`<button id="b-compte"`), []byte(`<button hidden id="b-compte"`), 1)
 		}
 		pattern := "GET " + path
 		if path == "/" {
