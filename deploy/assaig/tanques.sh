@@ -56,14 +56,32 @@ systemctl restart xen-correu.service # el límit d'avisos per hora, des de zero
 systemctl start "xen-avis@$avis.service"
 sleep 5
 vol "un avís de servei arriba per la cua" 1 "$(grep -l -- "$avis" /opt/assaig/bustia/* | wc -l)"
-for _ in 1 2 3 4 5 6 7 8; do systemctl start "xen-avis@bucle-$avis.service" 2>/dev/null; done
+# Un servei de veritat, amb OnFailure: engegant xen-avis@ sol, systemd l'oblida
+# entre un cop i l'altre, i amb ell el compte de cops.
+printf '[Unit]\nStartLimitIntervalSec=0\nOnFailure=xen-avis@%%n.service\n[Service]\nType=oneshot\nExecStart=/bin/false\n' >"/run/systemd/system/bucle-$avis.service"
+systemctl daemon-reload
+for _ in 1 2 3 4 5 6 7 8; do
+	systemctl start "bucle-$avis.service" 2>/dev/null
+	sleep 1
+	while [ "$(systemctl show -P ActiveState "xen-avis@bucle-$avis.service.service")" = activating ]; do sleep 1; done
+done
 sleep 5
 vol "un servei que cau vuit cops envia, com a molt, sis avisos" 6 "$(grep -l -- "bucle-$avis" /opt/assaig/bustia/* | wc -l)"
-systemctl reset-failed "xen-avis@bucle-$avis.service"
+rm "/run/systemd/system/bucle-$avis.service"
+systemctl reset-failed "xen-avis@bucle-$avis.service.service" "bucle-$avis.service"
+systemctl daemon-reload
 for n in $(seq 20); do systemctl start "xen-avis@tots-$avis-$n.service"; done
 sleep 10
 n=$(grep -l -- "tots-$avis" /opt/assaig/bustia/* | wc -l)
 vol "dels de vint serveis més, amb els 7 d'abans, només en surten 5 (12 per hora)" sí "$([ "$n" -eq 5 ] && echo sí || echo "$n")"
+vol "en total, l'avís de prova, els del que cau i els dels vint" 12 "$(grep -l -- "$avis" /opt/assaig/bustia/* | wc -l)"
+# La causa, a la vista: qui té el compte de cops és systemd, i només mentre la
+# unitat és carregada. La d'un servei amb OnFailure la reté el servei; la que
+# s'engega sola, com el pas de prova del runbook 05, no la reté ningú.
+acabats() { journalctl -u "$1" -o cat --no-pager | grep -c '^Finished'; }
+for _ in 1 2 3 4 5 6 7 8; do systemctl start "xen-avis@sol-$avis.service" 2>/dev/null; done
+echo "  vuit cops amb un servei que cau: xen-avis@ s'engega $(acabats "xen-avis@bucle-$avis.service.service"); vuit cops engegat sol, a mà: $(acabats "xen-avis@sol-$avis.service")"
+sleep 5
 vol "la cua queda buida" 0 "$(ls /var/lib/xen-cua | grep -c correu)"
 systemctl restart xen-correu.service # el compte de l'hora torna a zero
 echo "== còpies (S24)"

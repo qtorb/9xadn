@@ -24,11 +24,11 @@ placa() { id places | grep -v '^[-x]' | sort >/run/b6-ara; comm -13 /run/b6-aban
 
 horaris=$(seq -f 'xen@b%02g.timer' 1 50)
 # salta QUANT: mou el rellotge. Els 50 cicles, que van repartits en dues hores,
-# saltarien tots alhora, i això només passa si es mou el rellotge: s'aturen.
+# saltarien tots alhora, i això només passa si es mou el rellotge: les hores
+# queden aturades fins al final. En engegar-les de nou també saltarien.
 salta() {
 	systemctl stop $horaris
 	date -s "$1" >/dev/null
-	systemctl start $horaris
 	sleep 75
 	while systemctl is-active --quiet xen-id-copia.service || [ "$(systemctl show -P ActiveState xen-id-copia.service)" = activating ]; do sleep 2; done
 }
