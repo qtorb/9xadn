@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 13 · Pantalles del pilot
 
-23/12/2026 · Versió 0.1 · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
+23/12/2026 · Versió 0.2 (sense «Xen» als textos, MARCA45) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
 
 L'Albert (23/12/2026): «Abans del 30/12: textos i pantalles que falten a l'app per al pilot: exportar el Xen, esborrar compte i Xen, avís que algú ha obert el teu registre (MARCA40) i entrada del provador amb l'avís de la MARCA39. Passa-ho al CTO, no al Builder.»
 
@@ -16,17 +16,28 @@ Llegit al codi de `main` (40289ad) el 23/12/2026. No he executat res.
 | Bloc | Comprovat avui | Falta |
 |---|---|---|
 | Entrada | `xen-id alta` crea un sol compte, al servidor (BUILDER205). No hi ha alta pública | Invitació, alta des de l'app i registre de quina versió de l'avís s'ha llegit |
-| Baixar el Xen | La `.9x` existeix: `xen-run exporta` i `importa`, al servidor. `ninex.mjs` ja la sap crear i obrir al navegador (BUILDER160) | Ordre al motor, ruta i pantalla. La prova de migració amb el Xen real és del 26–28/12 |
+| Baixar l'organisme | La `.9x` existeix: `xen-run exporta` i `importa`, al servidor. `ninex.mjs` ja la sap crear i obrir al navegador (BUILDER160) | Ordre al motor, ruta i pantalla. La prova de migració amb el Xen real és del 26–28/12 |
 | Esborrar | Res: `identitat/` no té cap cas d'ús d'esborrar | Tot, i que els terminis siguin certs |
 | Obertures | Res: qui administra pot llegir el registre sense deixar rastre | L'ordre única que anota, l'avís a l'app i el correu |
 
 ## 2. El que he trobat i cal resoldre
 
-**Un provador es podria baixar el Xen i no poder-lo obrir.** La `.9x` va xifrada i només l'obre `xen-run`. El repositori és privat i la llicència està pendent, així que el provador no té el programa. La promesa «te'l pots endur» seria certa a mitges. Vegeu la MARCA44.
+**Un provador es podria baixar l'organisme i no poder-lo obrir.** La `.9x` va xifrada i només l'obre `xen-run`. El repositori és privat i la llicència està pendent, així que el provador no té el programa. La promesa «te'l pots endur» seria certa a mitges. Vegeu la MARCA44.
 
 **La còpia del portàtil no quadra amb dues promeses.** Es guarda 60 dies i en prometem 30. A més, fora de la validació surt en clar (`.tar.gz`, [runbook 01 §7](../../../ops/01_vps_dia0.md)): si inclou provadors, es podria llegir un registre sense cap anotació. **Recomano excloure els provadors de la còpia del portàtil.**
 
 **Els 30 dies es compten des que la persona ho demana.** La còpia dels comptes al portàtil ja en dura 30. Si l'esborrat del servidor triga un sol dia, l'última còpia passa de termini. O s'esborra al moment, o la rotació s'escurça. La d'OVHcloud és **desconeguda**.
+
+**L'app d'avui encara diu «Xen».** La MARCA45 el treu de tot el que és públic, i a `web/xen/` n'hi ha que un provador veuria:
+
+| Avui | Proposta |
+|---|---|
+| Entra al teu Xen | Entra a 9xADN |
+| El teu Xen (títol i capçalera) | El teu organisme |
+| El teu Xen està en pausa | El teu organisme està en pausa |
+| El Xen està fent el cicle. | L'organisme està fent el cicle. |
+
+Els noms del codi no canvien. El fitxer baixat es diu `9xadn-AAAA-MM-DD.9x`, no `xen-…`, perquè el provador el veu.
 
 ## 3. Decisions que proposo a l'Albert
 
@@ -35,7 +46,7 @@ Llegit al codi de `main` (40289ad) el 23/12/2026. No he executat res.
 | **MARCA43** | **Una pantalla «Compte»**, a la capçalera, en lloc de «Surt». Hi viuen baixar, obertures, avís, política, sortir i esborrar. Avui i Agenda no canvien | Una tercera pestanya: donaria a la gestió el mateix pes que a les troballes |
 | **MARCA44** | **Cap provador entra fins que pugui obrir el seu fitxer sense nosaltres.** Proposta: una pàgina de 9xADN que obre la `.9x` al mateix navegador, amb la frase, i ensenya el registre en text. No envia res | Donar-li `xen-run`: és una eina de terminal i depèn de la llicència. Baixar-lo sense xifrar: més fàcil d'obrir, però qualsevol que trobi el fitxer el llegeix |
 
-Si el compte s'esborra alhora que el Xen és la **MARCA42**, al lliurament 12. Aquestes pantalles suposen que sí. Si fos que no, canvien C1, D1, D2 i D3.
+Si el compte s'esborra alhora que l'organisme és la **MARCA42**, al lliurament 12. Aquestes pantalles suposen que sí. Si fos que no, canvien C1, D1, D2 i D3.
 
 ## 4. Què demano al CTO
 
@@ -60,13 +71,13 @@ Si el compte s'esborra alhora que el Xen és la **MARCA42**, al lliurament 12. A
 - «Continua» de P3 demana la casella d'edat. «Acaba» de P5 demana la dels codis.
 
 **Baixar**
-- Funciona amb el Xen en pausa i no hi canvia res.
+- Funciona amb l'organisme en pausa i no hi canvia res.
 - La frase no surt del navegador ni es queda a la pàgina.
 - El fitxer baixat s'obre amb `xen-run importa` i dona la mateixa versió del registre.
 
 **Esborrar**
 - Demana contrasenya i codi. Amb un error, no s'esborra res i es diu.
-- El Xen s'atura i les sessions es tanquen al moment. La data de D3 surt del servidor, no d'un text fix.
+- L'organisme s'atura i les sessions es tanquen al moment. La data de D3 surt del servidor, no d'un text fix.
 - L'últim correu surt abans d'esborrar l'adreça.
 
 **Obertures**
@@ -81,7 +92,7 @@ Si el compte s'esborra alhora que el Xen és la **MARCA42**, al lliurament 12. A
 
 ## 6. Què no hi ha
 
-- **Què mirarà el Xen d'un provador.** Està ajornat (CTO55), i per això P5 acaba a «posada en marxa» sense dibuixar-la.
+- **Què mirarà l'organisme d'un provador.** Està ajornat (CTO55), i per això P5 acaba a «posada en marxa» sense dibuixar-la.
 - **L'avís de final del pilot.** Pot reutilitzar E1 i els textos de D1 quan hi hagi data.
 - **Posar el fitxer un altre cop en marxa.** Les pantalles no prometen que es pugui fer.
 

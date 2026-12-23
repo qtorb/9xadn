@@ -1,6 +1,8 @@
 # Textos de les pantalles del pilot
 
-23/12/2026 · Versió 0.1 · Marca (Claude), per al CTO · Estat: **proposat**. En català. El castellà i l'anglès es fan quan no quedi cap camp pendent.
+23/12/2026 · Versió 0.2 · Marca (Claude), per al CTO · Estat: **proposat**. En català. El castellà i l'anglès es fan quan no quedi cap camp pendent.
+
+**Nom (MARCA45, 23/12/2026):** cap text diu «Xen». Es diu «el teu organisme». En castellà, «tu organismo»; en anglès, «your organism».
 
 Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[PENDENT]** vol dir que la frase no es pot ensenyar encara. Les dates i les hores són d'exemple i es mostren en l'hora local de la persona.
 
@@ -36,19 +38,19 @@ Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[
 | P6 | Títol | Aquesta invitació ha caducat |
 | P6 | Text i botó | Escriu a hola@9xadn.com i te n'enviarem una altra. · Escriu-nos |
 
-## Compte i baixar el Xen
+## Compte i baixar l'organisme
 
 | Pantalla | Element | Text |
 |---|---|---|
 | Capçalera | Enllaç | Compte (substitueix «Surt») |
 | C1 | Títol | El teu compte |
-| C1 | Fila | Baixa el teu Xen · En un fitxer, quan vulguis |
+| C1 | Fila | Baixa el teu organisme · En un fitxer, quan vulguis |
 | C1 | Fila | Qui ha obert el teu registre · 1 vegada / N vegades / Cap obertura anotada |
-| C1 | Fila | On viu el teu Xen · L'avís que vas llegir en entrar |
+| C1 | Fila | On viu el teu organisme · L'avís que vas llegir en entrar |
 | C1 | Fila | Política de privacitat · La del pilot |
-| C1 | Botó i enllaç | Surt · Esborra el Xen i el compte |
-| E1 | Títol | Baixa el teu Xen |
-| E1 | Text | En un fitxer que és teu. Aquí el Xen continua igual, també si està en pausa. |
+| C1 | Botó i enllaç | Surt · Esborra l'organisme i el compte |
+| E1 | Títol | Baixa el teu organisme |
+| E1 | Text | En un fitxer que és teu. Aquí l'organisme continua igual, també si està en pausa. |
 | E1 | Hi va | Què ha mirat, què ha trobat i què li has respost · El seu criteri inicial |
 | E1 | No hi va | El teu compte i els accessos a les fonts |
 | E1 | Camp | Frase per protegir el fitxer. Ajuda: «12 caràcters o més. Que no sigui la contrasenya del compte.» |
@@ -56,41 +58,41 @@ Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[
 | E1 | Avís | Guarda bé la frase. Sense la frase, el fitxer no s'obre. No te la podrem recuperar. |
 | E1 | Botó | Baixa el fitxer |
 | E2 | Títol | Comprova que tens el fitxer |
-| E2 | Fitxer | xen-AAAA-MM-DD.9x · Mira a la carpeta de baixades |
+| E2 | Fitxer | 9xadn-AAAA-MM-DD.9x · Mira a la carpeta de baixades |
 | E2 | Per obrir-lo | Et caldrà la frase. [PENDENT: on s'obre, MARCA44] |
 | E2 | El que hi ha al servidor | Continua al seu lloc, i encara el podem llegir. |
 | E2 | Botons | Ja el tinc · Torna'l a baixar |
 | E3 | Mentre es prepara | Preparant el fitxer… |
 | E3 | Frase curta | En calen 12 caràcters o més. |
 | E3 | Frases diferents | Les dues frases no coincideixen. |
-| E3 | Ocupat | El Xen està fent el cicle. Torna-ho a provar d'aquí a un moment. |
+| E3 | Ocupat | L'organisme està fent el cicle. Torna-ho a provar d'aquí a un moment. |
 | E3 | Falla | El fitxer no s'ha pogut crear. Al servidor no ha canviat res. Torna-ho a provar. |
 
-## Esborrar el Xen i el compte
+## Esborrar l'organisme i el compte
 
-Escrit suposant que el compte s'esborra alhora que el Xen (MARCA42, la decideix l'Albert).
+Escrit suposant que el compte s'esborra alhora que l'organisme (MARCA42, la decideix l'Albert).
 
 | Pantalla | Element | Text |
 |---|---|---|
-| D1 | Títol | Esborra el Xen i el compte |
+| D1 | Títol | Esborra l'organisme i el compte |
 | D1 | Text | S'esborra tot alhora i no es pot desfer. |
-| D1 | S'esborra | El Xen i el seu registre · El compte i el teu correu · Els accessos a les fonts |
-| D1 | Ara | El Xen s'atura i el compte es tanca. |
+| D1 | S'esborra | L'organisme i el seu registre · El compte i el teu correu · Els accessos a les fonts |
+| D1 | Ara | L'organisme s'atura i el compte es tanca. |
 | D1 | En 30 dies com a màxim [PENDENT] | Tot esborrat, també les còpies. |
 | D1 | Què queda | Els fitxers que t'has baixat són teus. Les anotacions de seguretat duren fins a 90 dies [PENDENT], sense el teu correu. |
-| D1 | Botons | Baixa el teu Xen abans · Continua |
+| D1 | Botons | Baixa el teu organisme abans · Continua |
 | D2 | Títol | Confirma que ho vols esborrar |
 | D2 | Camps | Contrasenya · Codi de l'app d'autenticació |
 | D2 | Enllaç | Fes servir un codi de recuperació |
 | D2 | Avís | Això no es pot desfer. |
-| D2 | Botons | Esborra el Xen i el compte · Cancel·la |
-| D3 | Títol i text | Compte tancat · El teu Xen està aturat. |
-| D3 | Avui, 20/01 | Xen aturat, compte tancat i accessos retirats. |
+| D2 | Botons | Esborra l'organisme i el compte · Cancel·la |
+| D3 | Títol i text | Compte tancat · El teu organisme està aturat. |
+| D3 | Avui, 20/01 | Organisme aturat, compte tancat i accessos retirats. |
 | D3 | Com a molt tard, el 19/02 [PENDENT] | Tot esborrat, també les còpies. T'ho confirmarem per correu i després esborrarem la teva adreça. |
 | D3 | Mentrestant | Tècnicament encara ho podem llegir. |
 | D3 | Nota | Pots retirar també l'accés des de cada font que hi havies connectat. |
 | D4 | Contrasenya o codi | No s'ha esborrat res. Revisa la contrasenya i el codi. |
-| D4 | Ocupat | No s'ha esborrat res. El Xen està fent el cicle. Torna-ho a provar d'aquí a un moment. |
+| D4 | Ocupat | No s'ha esborrat res. L'organisme està fent el cicle. Torna-ho a provar d'aquí a un moment. |
 | D4 | Sense connexió | No sabem si ha arribat. Torna a entrar: si no pots, el compte ja està tancat. T'ho direm per correu. |
 
 ## Avís que algú ha obert el registre (MARCA40)
@@ -119,7 +121,7 @@ Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del cont
 
 **Obertura del registre.** Assumpte: «Hem obert el teu registre»
 
-> Una persona de 9xADN ha obert el registre del teu Xen.
+> Una persona de 9xADN ha obert el registre del teu organisme.
 >
 > Qui: Nom i cognoms
 > Quan: 20/01/2027, 10:42
@@ -127,20 +129,20 @@ Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del cont
 >
 > Ho trobaràs a l'app, a Compte. Si tens dubtes, respon aquest correu.
 
-**Còpia demanada.** Assumpte: «S'ha demanat una còpia del teu Xen»
+**Còpia demanada.** Assumpte: «S'ha demanat una còpia del teu organisme»
 
-> El 20/01/2027 a les 10:42 s'ha demanat des del teu compte un fitxer amb el teu Xen.
+> El 20/01/2027 a les 10:42 s'ha demanat des del teu compte un fitxer amb el teu organisme.
 >
 > Si has estat tu, no cal que facis res. Si no, canvia la contrasenya ara: es tancaran totes les sessions.
 
 **Esborrat demanat.** Assumpte: «Hem tancat el teu compte»
 
-> El teu Xen està aturat i el compte, tancat. Com a molt tard el 19/02/2027 [PENDENT] ho haurem esborrat tot, també les còpies.
+> El teu organisme està aturat i el compte, tancat. Com a molt tard el 19/02/2027 [PENDENT] ho haurem esborrat tot, també les còpies.
 >
 > Si no ho has demanat tu, respon aquest correu de seguida.
 
 **Esborrat fet.** Assumpte: «Ja està tot esborrat»
 
-> Hem esborrat el teu Xen, el seu registre, el compte i les còpies. Després d'aquest correu esborrem també la teva adreça.
+> Hem esborrat el teu organisme, el seu registre, el compte i les còpies. Després d'aquest correu esborrem també la teva adreça.
 >
 > Els fitxers que et vas baixar són teus.
