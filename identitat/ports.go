@@ -48,8 +48,14 @@ type Correu interface{ Envia(m Missatge) error }
 // Comptes stores the accounts and the security log. Desa checks the version:
 // it stores c only if the stored version equals c.Versio (0 for a new
 // account), and then the stored version is c.Versio+1.
+//
+// PerTestimoni returns the account that holds the token hash h, among the
+// ones Compte.Testimonis lists, or ErrNoTrobat. An adapter keeps an index
+// for it, written in the same step as Desa, so that a request of the app
+// does not read every account (BUILDER212, B2 of doc 33).
 type Comptes interface {
 	Llegeix(id string) (Compte, error)
+	PerTestimoni(h []byte) (Compte, error)
 	Ids() ([]string, error)
 	Desa(c Compte) error
 	Afegeix(e Entrada) error

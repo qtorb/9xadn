@@ -47,9 +47,8 @@ type Ports struct {
 
 // Config sets what is not a fixed rule.
 type Config struct {
-	UnSolCompte bool   // one account only (CTO54.2); xen-id no longer sets it (P1)
-	FreLlindar  int    // delayed-recovery requests in 24 h, over all accounts, that turn the brake on; 0: never
-	Alerta      string // address the brake alert goes to (Albert)
+	FreLlindar int    // delayed-recovery requests in 24 h, over all accounts, that turn the brake on; 0: never
+	Alerta     string // address the brake alert goes to (Albert)
 }
 
 // Servei holds the use cases. Every call takes the lock: one account server,
@@ -142,12 +141,10 @@ func (s *Servei) Alta(correu, contrasenya string) (string, []string, error) {
 	if err := ComprovaContrasenya(contrasenya, s.p.Comunes); err != nil {
 		return "", nil, err
 	}
-	ids, err := s.p.Comptes.Ids()
-	if err != nil {
-		return "", nil, err
-	}
-	if slices.Contains(ids, id) || s.cfg.UnSolCompte && len(ids) > 0 {
+	if _, err := s.p.Comptes.Llegeix(id); err == nil {
 		return "", nil, ErrJaHiHa
+	} else if !errors.Is(err, ErrNoTrobat) {
+		return "", nil, err
 	}
 	c := Compte{Id: id, Correu: id, Ref: hex.EncodeToString(s.p.Atzar.Llegeix(8)), Diferida: true}
 	s.posaContrasenya(&c, contrasenya)
@@ -286,20 +283,18 @@ func (s *Servei) perTestimoni(t string, camp func(*Compte) []byte) (Compte, erro
 		return Compte{}, ErrTestimoni
 	}
 	h := hashTestimoni(t)
-	ids, err := s.p.Comptes.Ids()
-	if err != nil {
+	c, err := s.p.Comptes.PerTestimoni(h)
+	if errors.Is(err, ErrNoTrobat) {
+		return Compte{}, ErrTestimoni
+	} else if err != nil {
 		return Compte{}, err
 	}
-	for _, id := range ids {
-		c, err := s.p.Comptes.Llegeix(id)
-		if err != nil {
-			return Compte{}, err
-		}
-		if igual(camp(&c), h) {
-			return c, nil
-		}
+	// The index says which account holds the hash, not as what: a session
+	// token is not a reset link.
+	if !igual(camp(&c), h) {
+		return Compte{}, ErrTestimoni
 	}
-	return Compte{}, ErrTestimoni
+	return c, nil
 }
 
 func hashDe(t *Testimoni) []byte {

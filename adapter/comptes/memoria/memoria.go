@@ -3,6 +3,7 @@
 package memoria
 
 import (
+	"bytes"
 	"encoding/json"
 	"slices"
 	"sync"
@@ -30,6 +31,24 @@ func (m *Comptes) Llegeix(id string) (identitat.Compte, error) {
 	var c identitat.Compte
 	err := json.Unmarshal(b, &c)
 	return c, err
+}
+
+// PerTestimoni reads every account: this store is for tests and one process.
+func (m *Comptes) PerTestimoni(h []byte) (identitat.Compte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, b := range m.comptes {
+		var c identitat.Compte
+		if err := json.Unmarshal(b, &c); err != nil {
+			return identitat.Compte{}, err
+		}
+		for _, x := range c.Testimonis() {
+			if bytes.Equal(x, h) {
+				return c, nil
+			}
+		}
+	}
+	return identitat.Compte{}, identitat.ErrNoTrobat
 }
 
 func (m *Comptes) Ids() ([]string, error) {

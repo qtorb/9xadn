@@ -7,6 +7,7 @@
 package sqlite
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -22,7 +23,9 @@ type Comptes struct{ db *sql.DB }
 
 const esquema = `
 CREATE TABLE IF NOT EXISTS comptes (id TEXT PRIMARY KEY, versio INTEGER NOT NULL, dades BLOB NOT NULL) STRICT;
-CREATE TABLE IF NOT EXISTS registre (n INTEGER PRIMARY KEY, dades BLOB NOT NULL) STRICT;`
+CREATE TABLE IF NOT EXISTS registre (n INTEGER PRIMARY KEY, dades BLOB NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS testimonis (hash BLOB PRIMARY KEY, id TEXT NOT NULL) STRICT, WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS testimonis_id ON testimonis (id);`
 
 // Obre opens or creates the database at path, with mode 0600.
 func Obre(path string) (*Comptes, error) {
@@ -43,7 +46,93 @@ func Obre(path string) (*Comptes, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Comptes{db: db}, nil
+	s := &Comptes{db: db}
+	if err := s.reindexa(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+// reindexa writes the index of tokens again from the accounts, in one
+// transaction. It runs when the database is opened: a database from before
+// the index gets it, and an index is never trusted from one run to the next.
+func (s *Comptes) reindexa() (err error) {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		}
+	}()
+	rows, err := tx.Query(`SELECT dades FROM comptes`)
+	if err != nil {
+		return err
+	}
+	var cs []identitat.Compte
+	for rows.Next() {
+		var b []byte
+		var c identitat.Compte
+		if err = rows.Scan(&b); err == nil {
+			err = json.Unmarshal(b, &c)
+		}
+		if err != nil {
+			rows.Close()
+			return err
+		}
+		cs = append(cs, c)
+	}
+	if err = cmp.Or(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`DELETE FROM testimonis`); err != nil {
+		return err
+	}
+	for i := range cs {
+		if err = indexa(tx, &cs[i]); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// indexa writes the tokens of c to the index, inside tx. A hash that
+// another account already holds is an error: tokens are random, so it means
+// a broken database, and no session may ever point at two accounts.
+func indexa(tx *sql.Tx, c *identitat.Compte) error {
+	if _, err := tx.Exec(`DELETE FROM testimonis WHERE id = ?`, c.Id); err != nil {
+		return err
+	}
+	for _, h := range c.Testimonis() {
+		if _, err := tx.Exec(`INSERT INTO testimonis (hash, id) VALUES (?, ?) ON CONFLICT (hash) DO NOTHING`, h, c.Id); err != nil {
+			return err
+		}
+		var id string
+		if err := tx.QueryRow(`SELECT id FROM testimonis WHERE hash = ?`, h).Scan(&id); err != nil {
+			return err
+		}
+		if id != c.Id {
+			return fmt.Errorf("%w: un testimoni és a dos comptes", identitat.ErrRegistre)
+		}
+	}
+	return nil
+}
+
+// PerTestimoni implements identitat.Comptes with the index: one row read,
+// however many accounts there are.
+func (s *Comptes) PerTestimoni(h []byte) (identitat.Compte, error) {
+	var b []byte
+	err := s.db.QueryRow(`SELECT c.dades FROM testimonis t JOIN comptes c ON c.id = t.id WHERE t.hash = ?`, h).Scan(&b)
+	if errors.Is(err, sql.ErrNoRows) {
+		return identitat.Compte{}, identitat.ErrNoTrobat
+	} else if err != nil {
+		return identitat.Compte{}, err
+	}
+	var c identitat.Compte
+	err = json.Unmarshal(b, &c)
+	return c, err
 }
 
 // Copia writes a consistent copy of the database to path, which must not
@@ -96,28 +185,44 @@ func (s *Comptes) Ids() ([]string, error) {
 	return ids, rows.Err()
 }
 
-func (s *Comptes) Desa(c identitat.Compte) error {
+func (s *Comptes) Desa(c identitat.Compte) (err error) {
 	v := c.Versio
 	c.Versio++
 	b, err := json.Marshal(c)
 	if err != nil {
 		return err
 	}
+	// The account and its index of tokens change together or not at all.
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		}
+	}()
 	var r sql.Result
 	if v == 0 {
-		r, err = s.db.Exec(`INSERT INTO comptes (id, versio, dades) VALUES (?, 1, ?) ON CONFLICT (id) DO NOTHING`, c.Id, b)
+		r, err = tx.Exec(`INSERT INTO comptes (id, versio, dades) VALUES (?, 1, ?) ON CONFLICT (id) DO NOTHING`, c.Id, b)
 	} else {
-		r, err = s.db.Exec(`UPDATE comptes SET versio = ?, dades = ? WHERE id = ? AND versio = ?`, c.Versio, b, c.Id, v)
+		r, err = tx.Exec(`UPDATE comptes SET versio = ?, dades = ? WHERE id = ? AND versio = ?`, c.Versio, b, c.Id, v)
 	}
 	if err != nil {
 		return err
 	}
-	if n, err := r.RowsAffected(); err != nil {
+	n, err := r.RowsAffected()
+	if err != nil {
 		return err
-	} else if n != 1 {
-		return identitat.ErrConflicte
 	}
-	return nil
+	if n != 1 {
+		err = identitat.ErrConflicte
+		return err
+	}
+	if err = indexa(tx, &c); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *Comptes) Afegeix(e identitat.Entrada) error {

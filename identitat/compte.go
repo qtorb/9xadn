@@ -36,6 +36,31 @@ type Compte struct {
 	RecBloqFins   int64   // no new request before this
 }
 
+// Testimonis lists the hash of every token of the account: sessions, the
+// challenge between the two factors, and the links of a reset and of a
+// recovery. It is what an adapter indexes for Comptes.PerTestimoni.
+func (c *Compte) Testimonis() [][]byte {
+	var hs [][]byte
+	add := func(h []byte) {
+		if len(h) != 0 {
+			hs = append(hs, h)
+		}
+	}
+	for _, x := range c.Sessions {
+		add(x.Hash)
+	}
+	add(hashDe(c.Repte))
+	add(hashDe(c.Restabliment))
+	if r := c.Recuperacio; r != nil {
+		for _, h := range r.Atura {
+			add(h)
+		}
+		add(r.Confirma)
+		add(hashDe(r.Allibera))
+	}
+	return hs
+}
+
 // Codi is one recovery code.
 type Codi struct {
 	Hash []byte
