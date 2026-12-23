@@ -1,0 +1,11 @@
+# Assaig de beta-rc1: registres
+
+Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa el fil «Preparar el despliegue del alta con cuenta». Aquesta branca no es fusiona. Cada fitxer es publica sense cap canvi, també amb les fallades.
+
+**Dades inventades:** els tokens amb `SINTETIC`, les adreces `@assaig.test`, `app.assaig.localhost`, els repositoris `exemple/…`, l'usuari `ubuntu`, l'ordinador `assaig`, els identificadors d'organisme, i les IP 127.x i 10.x.
+
+| Fitxer | SHA-256 | Resultat | Què cal saber |
+|---|---|---|---|
+| `maquina1_01_installacio-amb-beta-vps-sh.log` | `986117079e6a…` | Acaba en «BÉ» | **No és la sortida sencera, tot i que la capçalera ho diu:** només hi ha les últimes línies. La sencera serà al registre de la màquina 2 |
+| `maquina1_02_recorregut-sh.log` | `263a455f5ef8…` | El guió no escriu cap codi de sortida; el resultat és a les línies | La màquina no té internet: per això la política «no respon 200» |
+| `esborra.sh` | `0ba4942d851f…` | És el guió, no un registre | Difereix del de `dabc4df` (PR 232) només en la cerca al disc en brut |

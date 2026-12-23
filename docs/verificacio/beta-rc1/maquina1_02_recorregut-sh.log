@@ -1,0 +1,48 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Sortida sencera de: maquina1_02_recorregut-sh.log
+######## recorregut.sh
+== el compte d'administració veu el Xen #1
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+== altes tancades, i després obertes
+  alta amb les altes tancades: (503, {'error': 'altes_tancades'})
+  curl: (6) Could not resolve host: 9xadn.com
+  xen-beta-obre: la política de privacitat (ca) no respon 200: https://9xadn.com/ca/privacitat/beta/
+  curl: (6) Could not resolve host: 9xadn.com
+  xen-beta-obre: la política de privacitat (es) no respon 200: https://9xadn.com/es/privacidad/beta/
+  curl: (6) Could not resolve host: 9xadn.com
+  xen-beta-obre: la política de privacitat (en) no respon 200: https://9xadn.com/en/privacy/beta/
+  xen-beta-obre: les altes NO s'han obert
+  altes: obertes
+  estat: obertes
+  compte 1: 10 codis; plaça b01
+  estat: obertes
+  compte 2: 10 codis; plaça b02
+  estat: obertes
+  compte 3: 10 codis; plaça b03
+  altes: tancades
+== plaça buida
+  avui 1: 409 {'error': 'sense_organisme'}
+== neixen, com ho demana xen-api, i fan el primer cicle
+  b01 demana exemple/un: {"ok": true}
+  b01: {"estat": "a_punt", "repos": ["exemple/un"]}
+  b02 demana exemple/dos exemple/tres: {"ok": true}
+  b02: {"estat": "a_punt", "repos": ["exemple/dos", "exemple/tres"]}
+  b03 demana exemple/no-hi-es: {"ok": true}
+  b03: {"estat": "error", "repo": "exemple/no-hi-es", "motiu": "no_disponible"}
+  b03 demana exemple/tres: {"ok": true}
+  b03: {"estat": "a_punt", "repos": ["exemple/tres"]}
+  b01 cicle: success
+  b02 cicle: success
+  b03 cicle: success
+  b04 cicle: success
+== un naixement que mor sempre
+  intents en 40 s: 12
+  el .path: unit-start-limit-hit; el servei: exit-code
+  desencallat: active
+  peticions amb token: 32
+  peticions sense token: 3
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 1: 200, 3 blocs, {'e23820eb-57b5-43be-9579-d0111fe28195'}
+  avui 2: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 2: 200, 3 blocs, {'505bebb6-5f44-4ed5-b0e4-3d5ad35d729e'}
+  avui 3: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 3: 200, 3 blocs, {'0060ebfb-4528-4a75-b809-b463be699adf'}
