@@ -714,6 +714,7 @@ func (s *Servei) vista(c *Compte) Vista {
 	if c.Esborrat != nil {
 		v.Esborrat, v.EsborratCopies = c.Esborrat.Fi, s.copiesDe(c.Esborrat)
 	}
+	v.Obertures = oberturesDe(c)
 	return v
 }
 

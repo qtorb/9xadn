@@ -66,6 +66,9 @@ type Compte struct {
 	// AvisExportacio is when the last mail about a download of the organism
 	// went out: at most one a day (S17).
 	AvisExportacio int64 `json:",omitempty"`
+	// Obertures are the times a person of 9xADN opened the journal of the
+	// organism (B8 of doc 33).
+	Obertures []Obertura `json:",omitempty"`
 }
 
 // Testimonis lists the hash of every token of the account: sessions, the
@@ -146,4 +149,6 @@ type Vista struct {
 	// With it, the organism can only be downloaded.
 	Esborrat       int64 `json:",omitempty"`
 	EsborratCopies int64 `json:",omitempty"`
+	// Obertures, the newest first; left out if there has been none.
+	Obertures []Obertura `json:",omitempty"`
 }

@@ -27,6 +27,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -40,6 +41,8 @@ const (
 	xenRun = "/usr/local/bin/xen-run"
 	// drawFile is the draw of the validation on the server (runbook 01 §12).
 	drawFile = "/var/lib/xen-sorteig/sorteig.json"
+
+	placesDir = "/var/lib/xens" // the places of the beta
 
 	maxLine   = 4 << 10
 	maxOut    = 1 << 20
@@ -94,6 +97,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, uid int) int 
 	if fl.Parse(args) != nil || fl.NArg() != 0 || !rePath.MatchString(*data) || !reXen.MatchString(*xen) {
 		fmt.Fprintln(stderr, usage)
 		return 2
+	}
+	// Only the Xen #1 (doc 31, P4.7): the place of somebody else is opened
+	// with xen-obre, which records it and tells its owner.
+	if d := path.Clean(*data); d == placesDir || strings.HasPrefix(d, placesDir+"/") {
+		fmt.Fprintln(stderr, "xen-ordres: només serveix el Xen #1")
+		return 1
 	}
 	if uid == 0 {
 		fmt.Fprintln(stderr, "xen-ordres: no s'executa com a root")

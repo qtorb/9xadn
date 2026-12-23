@@ -19,7 +19,7 @@ import (
 // empties places (B6 of doc 33). They run with the user of xen-id, next to
 // the server. They say a place and the reference of its account, which is random.
 
-func obreFeines(db string) (*identitat.Servei, *sqlite.Comptes, error) {
+func obreFeines(db string, m identitat.Correu) (*identitat.Servei, *sqlite.Comptes, error) {
 	if _, err := os.Stat(db); err != nil { // Obre would make an empty one
 		return nil, nil, errors.New("la base no hi és")
 	}
@@ -27,7 +27,7 @@ func obreFeines(db string) (*identitat.Servei, *sqlite.Comptes, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return identitat.Nou(identitat.Ports{Comptes: c, Rellotge: rellotgeFeines{}}, identitat.Config{}), c, nil
+	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Rellotge: rellotgeFeines{}, Atzar: atzar{}}, identitat.Config{}), c, nil
 }
 
 // araProva names the environment variable with the time of the orders of the
@@ -49,7 +49,7 @@ func (r rellotgeFeines) Ara() int64 {
 // feines prints one line for each thing to do: «pausa bNN REF» or
 // «buida bNN REF», with the reference of the account.
 func feines(db string, stdout, stderr io.Writer) int {
-	s, c, err := obreFeines(db)
+	s, c, err := obreFeines(db, nil)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
@@ -70,7 +70,7 @@ func feines(db string, stdout, stderr io.Writer) int {
 
 // venciments closes the accounts whose 7 days are over.
 func venciments(db string, stderr io.Writer) int {
-	s, c, err := obreFeines(db)
+	s, c, err := obreFeines(db, nil)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
@@ -122,7 +122,7 @@ func feinaFeta(cmd, db, placa, rebut string, stdout, stderr io.Writer) int {
 			return falla(stderr, "rebut", err)
 		}
 	}
-	s, c, err := obreFeines(db)
+	s, c, err := obreFeines(db, nil)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}

@@ -124,6 +124,16 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 	case "avis_exportacio":
 		t, _ := strconv.ParseInt(v["quan"], 10, 64)
 		return "S'ha demanat una còpia del teu organisme", "El " + data(t) + " s'ha demanat des del teu compte un fitxer amb el teu organisme. Si en les properes 24 hores se'n demanen més, no t'enviarem cap altre correu.\n\nSi has estat tu, no cal que facis res. Si no, canvia la contrasenya ara: es tancaran totes les sessions.\n", nil
+	case "obertura": // B8 (MARCA40). It never says what the journal holds.
+		t, _ := strconv.ParseInt(v["quan"], 10, 64)
+		qui, motiu := v["qui"], "per arreglar una avaria."
+		if v["agent"] != "" {
+			qui = "un agent d'IA, a petició de " + qui
+		}
+		if v["motiu"] == identitat.MotiuPeticio {
+			motiu = "perquè ens ho vas demanar."
+		}
+		return "Hem obert el teu registre", "Una persona de 9xADN ha obert el registre del teu organisme.\n\nQui: " + qui + "\nQuan: " + data(t) + "\nPer què: " + motiu + " " + v["nota"] + "\n\nSi tens dubtes, escriu a hola@9xadn.com.\n", nil
 	case "fre_global":
 		return "Fre global de recuperacions activat", "Avui hi ha hagut més sol·licituds de recuperació en diferit del normal. Les noves esperen 14 dies en lloc de 7.\n", nil
 	}

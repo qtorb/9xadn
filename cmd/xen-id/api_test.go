@@ -369,6 +369,7 @@ func TestRutes(t *testing.T) {
 		"POST /api/restabliment", "POST /api/restabliment/fi",
 		"POST /api/recuperacio", "POST /api/recuperacio/atura", "POST /api/recuperacio/confirma", "POST /api/recuperacio/completa",
 		"POST /api/esborrat", "POST /api/esborrat/atura",
+		"POST /api/obertures/vistes",
 		"POST /api/alta/estat", "POST /api/alta", "POST /api/alta/codi",
 	}
 	if !slices.Equal(got, want) {
