@@ -2,6 +2,8 @@
 
 **Data:** 21/12/2026 · **Rol:** Marca · **Estat:** cerca preliminar feta; decisió pendent (D07, abans de l'HN del 4/1)
 
+> **Actualització 23/12/2026:** consultat l'EUIPO, la recomanació sobre «Xen» canvia. Mana la [recomanació final](02_recomanacio_final.md).
+
 > **Això no és una autorització legal.** És una cerca a la web oberta i a rèpliques públiques de registres (Justia, per als EUA). No substitueix una cerca a les bases oficials ni l'opinió d'un agent de marques. La D07 ja diu «amb assessorament especialitzat».
 
 ## Resum
