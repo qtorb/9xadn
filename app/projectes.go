@@ -83,6 +83,9 @@ func failureCode(err error) string {
 	if errors.Is(err, font.ErrNotRecorded) {
 		return "no_gravat"
 	}
+	if errors.Is(err, font.ErrNoPermission) {
+		return "sense_permis"
+	}
 	return "font" // the message of a source never enters the journal
 }
 

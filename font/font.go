@@ -69,6 +69,11 @@ type Font interface {
 // ErrNotRecorded means a recording was asked for a request it does not hold.
 var ErrNotRecorded = errors.New("font: request not in the recording")
 
+// ErrNoPermission means the source was not asked, because whoever reads has
+// no permission to that part of it (the dependency alerts of a repository
+// read without an account). It is a limit, not a fault of the source.
+var ErrNoPermission = errors.New("font: no permission to read this")
+
 // ErrTooManyPages means All would need more pages than it may read.
 var ErrTooManyPages = errors.New("font: more pages than allowed")
 
