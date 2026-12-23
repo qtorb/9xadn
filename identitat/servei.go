@@ -47,7 +47,7 @@ type Ports struct {
 
 // Config sets what is not a fixed rule.
 type Config struct {
-	UnSolCompte bool   // v0.1: one account only (CTO54.2)
+	UnSolCompte bool   // one account only (CTO54.2); xen-id no longer sets it (P1)
 	FreLlindar  int    // delayed-recovery requests in 24 h, over all accounts, that turn the brake on; 0: never
 	Alerta      string // address the brake alert goes to (Albert)
 }

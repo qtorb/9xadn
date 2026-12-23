@@ -39,16 +39,48 @@ func TestAltaVerifica(t *testing.T) {
 	if len(ref) != 16 || strings.Trim(ref, "0123456789abcdef") != "" || !strings.Contains(alta, "XEN_COMPTE de xen-api): "+ref+"\n") || strings.Contains(out.String(), "@") {
 		t.Fatalf("referència: %q / %s", ref, alta)
 	}
+	// The same address has its account already; in any case of the letters.
+	for _, same := range []string{adreca, strings.ToUpper(adreca)} {
+		errs.Reset()
+		if c := run([]string{"alta", "--db", db, "--clau", clau, "--correu", same}, strings.NewReader(pw+"\n"), &out, &errs); c != 1 || !strings.Contains(errs.String(), "ja_hi_ha") {
+			t.Fatalf("alta repetida de %s: %d %s", same, c, errs.String())
+		}
+	}
+	// Another address gets another account, with its own reference (P1).
+	out.Reset()
 	errs.Reset()
-	if c := run([]string{"alta", "--db", db, "--clau", clau, "--correu", "altre@example.org"}, strings.NewReader(pw+"\n"), &out, &errs); c != 1 || !strings.Contains(errs.String(), "ja_hi_ha") {
+	if c := run([]string{"alta", "--db", db, "--clau", clau, "--correu", "altre@example.org"}, strings.NewReader(pw+"\n"), &out, &errs); c != 0 {
 		t.Fatalf("segon compte: %d %s", c, errs.String())
+	}
+	alta2 := out.String()
+	one := func(args ...string) string {
+		t.Helper()
+		out.Reset()
+		if c := run(append([]string{"compte", "--db", db}, args...), nil, &out, &errs); c != 0 {
+			t.Fatalf("compte %v: %d %s", args, c, errs.String())
+		}
+		if strings.Contains(out.String(), "@") {
+			t.Fatalf("compte %v ensenya una adreça: %s", args, out.String())
+		}
+		return strings.TrimSpace(out.String())
+	}
+	ref2 := one("--correu", "altre@example.org")
+	if len(ref2) != 16 || ref2 == ref || one("--correu", adreca) != ref || !strings.Contains(alta2, "XEN_COMPTE de xen-api): "+ref2+"\n") {
+		t.Fatalf("referències: %q %q", ref, ref2)
+	}
+	if all := strings.Fields(one()); len(all) != 2 || !strings.Contains(all[0]+all[1], ref) || !strings.Contains(all[0]+all[1], ref2) {
+		t.Fatalf("compte sense adreça: %v", all)
+	}
+	errs.Reset()
+	if c := run([]string{"compte", "--db", db, "--correu", "ningu@example.org"}, nil, &out, &errs); c != 1 || strings.Contains(errs.String(), "ningu") {
+		t.Fatalf("compte d'una adreça sense compte: %d %s", c, errs.String())
 	}
 	raw, _ := os.ReadFile(db)
 	if strings.Contains(string(raw), pw) {
 		t.Fatal("la contrasenya és a la base de dades")
 	}
 	out.Reset()
-	if c := run([]string{"verifica", "--db", db}, nil, &out, &errs); c != 0 || !strings.Contains(out.String(), "1 entrades") {
+	if c := run([]string{"verifica", "--db", db}, nil, &out, &errs); c != 0 || !strings.Contains(out.String(), "2 entrades") {
 		t.Fatalf("verifica: %d %s %s", c, out.String(), errs.String())
 	}
 	os.Chmod(clau, 0o644)
