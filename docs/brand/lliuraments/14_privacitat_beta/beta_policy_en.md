@@ -1,6 +1,6 @@
 # Beta privacy policy
 
-23/12/2026 · Version 0.2 · Translation of the [Catalan version](politica_beta.md), which is the reference · **Not published.** The marks [B1], [B5] and [B6] are removed before publishing.
+23/12/2026 · Version 0.3 · Translation of the [Catalan version](politica_beta.md), which is the reference · **Not published.** The marks [B1] and [B6] are removed before publishing.
 
 ---
 
@@ -20,7 +20,7 @@ Your organism is the 9xADN program that looks at the repositories you choose and
 
 ### What data we have
 
-- **Your account:** your email, your protected password (we can't see it) and what we need to check your sign-in codes.
+- **Your account:** your email, your protected password (we can't see it) and what we need to check your sign-in codes. Also when you said you are 18 or older, and which version of the notice you read.
 - **The repositories you choose:** up to 3, and they must be public. We don't ask for access to your GitHub account.
 - **Your organism's log:** what it looked at, what it found and what you answered. From GitHub it keeps repository and file names, titles, numbers, states and dates. It does not keep code, issue text, comments or authors' names.
 - **Account security:** sign-ins and changes, with the date and IP address.
@@ -50,8 +50,7 @@ We don't sell the data or use it for advertising. The app has no tool that measu
 
 ### Where the data is and who is involved
 
-- **OVHcloud** hosts the server, which is in Strasbourg (France). It also makes a backup of it. **[B6]**
-- **[PENDING: email provider]** sends account emails. It handles your address and the text of the email. **[B5]**
+- **OVHcloud** hosts the server, which is in Strasbourg (France). It also makes a backup of it. **[B6]** It sends the account emails too, so it handles your address and the text of the email.
 - **GitHub** receives our server's requests to read the repositories. We don't tell it who you are.
 
 Your organism sends nothing to any AI model.
@@ -63,6 +62,7 @@ Your organism sends nothing to any AI model.
 | **Your organism and its log** | The beta ends on **28 February 2027**. We will email you on 14 February. After the 28th the organism will run no more cycles. You can download it until 14 March, and on that day we will delete it from the server. **[B1]** |
 | **Your account and the record of when we opened the log** | Deleted together with the organism. |
 | **All of this, including in the backups** | Deleted by **30 March 2027** at the latest. Until then, we can still read it. **[B1]** |
+| **A sign-up you don't finish** | We don't create an account or keep your email address. |
 | **Account sign-ins and changes** | 90 days, and up to 14 more inside an encrypted backup. If the account is deleted earlier, they are kept without your email but with the IP address. |
 
 If we wanted to extend the beta, we would ask you first. Unless you say yes, these dates stand.

@@ -18,6 +18,9 @@ Fases de la beta amb compte (textos_beta.py, ../13_obertura_28-12.md):
   FASE=oberta  l'alta és oberta. Demana la portada (PR 166) i la política (PR 149) al repo, el grup
                nou de MailerLite (ML_GRUP_PLACES) i, si la prova 1 ja és a Signals, PROVA1=1.
                PLENES=1 quan s'omplin les 50 places. ESBORRANY=1, només per mirar-la en local.
+  POLITICA=1   en qualsevol fase: hi afegeix la política de la beta amb compte (…/privacitat/beta/) i
+               l'enllaç des de la privacitat general. Res no diu que l'alta sigui oberta. Serveix per
+               tenir-la publicada abans de signar l'avaluació d'impacte (doc 35 §4) i d'obrir.
 """
 import html, json, math, os, re, shutil, sys
 from html.parser import HTMLParser
@@ -35,11 +38,12 @@ if not all(ML.values()):
     sys.exit("Falten ML_ACTION_CA, ML_ACTION_ES o ML_ACTION_EN")
 G_AVIS, G_NOVETATS = "207375708761097556", "207382516270630396"
 FASE = os.environ.get("FASE", "abans")
-PLENES, PROVA1, ESBORRANY = (os.environ.get(k) == "1" for k in ("PLENES", "PROVA1", "ESBORRANY"))
+PLENES, PROVA1, ESBORRANY, POLITICA = (os.environ.get(k) == "1" for k in ("PLENES", "PROVA1", "ESBORRANY", "POLITICA"))
 if FASE not in ("abans", "proves", "oberta"): sys.exit("FASE ha de ser «abans», «proves» o «oberta»")
 if FASE == "oberta":
     G_AVIS = os.environ.get("ML_GRUP_PLACES", "").strip()
     if not G_AVIS and not ESBORRANY: sys.exit("Falta ML_GRUP_PLACES: després d'obrir, la llista vella s'acaba i cal un grup nou")
+POLITICA = POLITICA or FASE == "oberta"  # oberta, sempre
 TB.aplica(C, FORM, PRIV, OB, FASE, PLENES)
 BASE = "https://9xadn.com"
 DATE = "2026-12-20"
@@ -634,6 +638,7 @@ def status(l):
 </main>'''
     return shell("status", l, c["status_title"], c["status_desc"], body, ld_page("status", l, c["status_title"], c["status_desc"]))
 
+BP = {"ca": "Privacitat de la beta amb compte", "es": "Privacidad de la beta con cuenta", "en": "Privacy in the beta with an account"}
 def privacy(l):
     c = C[l]; title, desc, h1, txt = PRIV[l]
     body = f'''<header class="hero band"><div class="wrap">
@@ -641,7 +646,7 @@ def privacy(l):
 <div id="c"><h1 style="max-width:14em">{E(h1)}</h1></div>
 </div></header>
 <main><section class="band"><div class="wrap"><div class="prose">
-{txt}
+{txt}{f'<p><a href="{path("beta_priv", l)}">{BP[l]}</a></p>' if POLITICA else ""}
 <p class="fn"><time datetime="{pdate("privacy")}">{pdate("privacy")}</time></p>
 </div></div></section></main>'''
     return shell("privacy", l, title, desc, body, ld_page("privacy", l, title, desc))
@@ -675,7 +680,7 @@ def thanks(l):
 MARCA = os.path.join(HERE, "..", "..", "brand", "lliuraments")
 def llegeix(*tros):
     f = os.path.join(MARCA, *tros)
-    if not os.path.exists(f): sys.exit(f"FASE=oberta: falta {os.path.normpath(f)}. Ha de ser a main (PR 166, portada; PR 149, política)")
+    if not os.path.exists(f): sys.exit(f"Falta {os.path.normpath(f)}. Ha de ser a main (PR 166, portada; PR 149, política)")
     return open(f, encoding="utf-8").read()
 
 def home_oberta(l):
@@ -899,7 +904,7 @@ open(os.path.join(OUT, "estil.css"), "w").write(CSS + "\n")
 
 sitemap = []
 for l in LANGS:
-    for p, fn in (("home", home_oberta if FASE == "oberta" else home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy), ("thanks", thanks)) + ((("beta_priv", beta_priv),) if FASE == "oberta" else ()):
+    for p, fn in (("home", home_oberta if FASE == "oberta" else home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy), ("thanks", thanks)) + ((("beta_priv", beta_priv),) if POLITICA else ()):
         d = os.path.join(OUT, l, SLUG[p][l]); os.makedirs(d, exist_ok=True)
         h = fn(l)
         open(os.path.join(d, "index.html"), "w").write(h)
