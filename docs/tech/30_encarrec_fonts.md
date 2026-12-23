@@ -24,19 +24,20 @@ En mode llista, cada repo gasta com a màxim **11 peticions**: repo, execucions,
 
 ## 2. Què ha de fer el Builder (E25)
 
-1. **`xen-run fonts --data DIR --xen ID --font github:OWNER/REPO [--font …] (--sorteig FITXER [--empremta FITXER] | --sense-sorteig)`**
+1. **`xen-run fonts --data DIR --xen ID --font github:OWNER/REPO [--font …]`**
    - `--font` dona la **llista sencera** nova, amb les mateixes regles que `crea`: minúscules, ordenada, sense repetits i d'1 a 20.
    - Escriu un sol esdeveniment `fonts`, fora de cicle, amb el bloqueig del Xen. Si la llista és la que ja hi ha, no escriu res i ho diu.
-   - **Dins dels 14 dies del sorteig es nega** (`fonts_congelades`) i no escriu res. Cal dir `--sorteig` o `--sense-sorteig`: sense cap dels dos, error d'ús.
+   - **Del 30/12/2026 al 12/1/2027 (UTC, tots dos inclosos) es nega sempre** (`fonts_congelades`) i no escriu res. Les dates són dins del programa, i el refús és a la funció d'`app/`, no a l'ordre. **No hi ha cap opció, variable ni fitxer** que el tregui, i no cal passar el sorteig (condició d'Albert, 23/12).
    - No fa cap petició de xarxa. Escriu a la sortida la llista d'abans i la de després.
 2. **Àncores.** Un repo que entra per primer cop rep la seva àncora (`By: person`, `Seq` = el de l'esdeveniment `fonts`). Un repo que surt conserva la seva, i si torna no se'n crea cap altra. Avui `AppendV2` només afegeix esdeveniments i nodes, i `Validate` rebutjaria un repo sense àncora. La derivació ha de ser una funció pura de `projectes`, en un sol lloc.
 3. **`identitat`.** Avui compara tota la capçalera, àncores incloses. Després d'afegir una font, `--conte` diria «no» amb qualsevol còpia anterior del mateix Xen. Ha de quedar així:
    - `--conte` accepta que les àncores velles siguin un prefix exacte de les noves, si les afegides tenen un `Seq` posterior a l'últim esdeveniment de la còpia i la resta de la capçalera és idèntica;
    - el SHA-256 de la capçalera es calcula només amb les àncores de `Seq` 1, i el del Xen #1 d'avui no canvia;
    - `importa --substitueix`, quan es faci, segueix la mateixa regla.
-4. **`--permet`.** Un fitxer versionat, `deploy/xen-v2.conf`, amb la línia `tick` del servei i els tres `--permet`. Avui només existeix al VPS. Posa al dia les seccions 12.2 i 13 del [runbook 01](../ops/01_vps_dia0.md).
-5. **`xen-ordres` i `xen-api` no han de poder cridar `fonts`.** Una prova ho comprova.
-6. **Cap canvi** al format del registre, als vectors, a `projectes-v1`, a `detectors-v1` ni al pressupost. Els vectors han de passar sense tocar-los.
+4. **`verify --sorteig` també ho comprova.** Un esdeveniment `fonts` amb data dins dels 14 dies del sorteig dona `verify_mismatch`. Així, encara que algú l'escrigui amb un altre programa, el veredicte ho detecta.
+5. **`--permet`.** Un fitxer versionat, `deploy/xen-v2.conf`, amb la línia `tick` del servei i els tres `--permet`. Avui només existeix al VPS. Posa al dia les seccions 12.2 i 13 del [runbook 01](../ops/01_vps_dia0.md).
+6. **`xen-ordres` i `xen-api` no han de poder cridar `fonts`.** Una prova ho comprova.
+7. **Cap canvi** al format del registre, als vectors, a `projectes-v1`, a `detectors-v1` ni al pressupost. Els vectors han de passar sense tocar-los.
 
 **Criteris de superació**
 
@@ -45,11 +46,20 @@ En mode llista, cada repo gasta com a màxim **11 peticions**: repo, execucions,
 | F1 | De 2 fonts a 3 (n'entren dues i en surt una): `verify` acaba amb codi 0 abans i després, i també després d'un cicle en cada mode |
 | F2 | El cicle següent no fa cap petició al repo que ha sortit, i en mode llista llegeix els tres que hi ha |
 | F3 | Es pot respondre una proposta antiga d'un repo que ja no és a les fonts, i `verify` passa |
-| F4 | Dins dels 14 dies del sorteig, `fonts` es nega i el registre queda igual byte a byte |
+| F4 | Amb el rellotge al 30/12/2026 i al 12/1/2027, `fonts` es nega amb qualsevol combinació d'opcions i el registre queda igual byte a byte. El 29/12 i el 13/1 funciona. Un `fonts` escrit a mà dins dels 14 dies fa fallar `verify --sorteig` |
 | F5 | `tick` amb una font fora de `--permet` dona `font_no_permesa` sense fer cap petició |
 | F6 | `identitat --conte` diu «sí» amb una còpia d'abans del canvi, i «no» amb un registre bifurcat |
 | F7 | Un repo que surt i torna no duplica l'àncora |
 | F8 | Una `.9x` exportada després del canvi s'importa en una carpeta buida amb el mateix hash |
+
+**Respostes a les quatre preguntes del Builder** ([PR 143](https://github.com/qtorb/9xadn/pull/143), §1)
+
+| # | Pregunta | Resposta |
+|---|---|---|
+| 1 | Com sap l'ordre que és dins dels 14 dies? | Amb les **dates dins del programa**, sense cap opció. Si algun dia cal un sorteig amb una altra data, es canvien al codi, amb revisió. El fitxer del sorteig només serveix a `verify`, com a segona comprovació |
+| 2 | Un repo afegit pot quedar sense àncora? | **No.** `checkAnchors` ja ho rebutja («repo … without its anchor»). Rep la seva, com diu el punt 2. És l'únic canvi permès a la capçalera. Per a l'agenda, un repo nou no ha tingut mai cap cicle i passa al davant; si n'hi ha dos, desempata la llavor |
+| 3 | Què passa amb un repo que surt? | **D'acord amb la teva proposta:** no s'esborra res, no s'hi torna a llegir, i `resposta` i `fet` continuen valent. Una proposta de tipus issue ja acceptada d'aquell repo no tindrà `accio` automàtica, perquè el Xen ja no en llegeix els issues |
+| 4 | Cal pausa? Comprova el token? | **D'acord:** ni pausa ni xarxa. Pren el bloqueig, com `resposta`, i també funciona en pausa. El token es prova a part, abans d'entrar (§3, pas 2) |
 
 **Revisió.** `cmd/xen-run`, `app/` i `projectes/` no són a la llista de camins sensibles, però aquest canvi decideix què pot llegir el Xen. Per tant, **cal la revisió del CTO i l'etiqueta `seguretat-revisada`** abans de desplegar. Les decisions noves del Builder comencen a la primera BUILDER lliure.
 
@@ -69,7 +79,7 @@ Si la prova 2 torna a les dates del 26–28/12, les fonts entren després del se
 | 3 | Instal·lar el `xen-run` de `main` i comprovar-ne el SHA-256. Guardar el binari vell | `verify` amb codi 0 |
 | 4 | **Mirar què escriu `xen-canvi-sorteig`** (`systemctl cat` i el seu guió). El 29/12 a les 12:00 UTC canvia la línia `tick`, i es va programar quan només hi havia dues fonts | Conserva els `--permet` que hi hagi. Si no, es corregeix ara |
 | 5 | Afegir els `--permet` nous a `xen.service.d/v2.conf`, sense treure'n cap, i `daemon-reload` | `systemctl cat xen.service` els ensenya |
-| 6 | `xen-run fonts` amb les tres fonts i `--sorteig` | Llista de després = les tres |
+| 6 | `xen-run fonts` amb les tres fonts | Llista de després = les tres |
 | 7 | Treure el `--permet` de `rosmarops-web` i `daemon-reload` | Els `--permet` són exactament les tres fonts |
 | 8 | `verify`, `identitat --conte` amb la còpia del pas 1 i còpia `.9x` nova | Codi 0 i «sí» |
 
