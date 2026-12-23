@@ -53,11 +53,13 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 
 **R5, què queda avui al disc després d'esborrar.** L'assaig del 23/12 ho va trobar llegint el disc sencer. Per veure-ho cal ser administrador del servidor o tenir-ne el disc o la còpia; l'app no ho ensenya a ningú.
 
-- **Restes del que s'ha esborrat,** el correu inclòs, a l'espai lliure, fins que s'hi escriu al damunt. No es poden llegir per mitjans normals. La neteja s'instal·la abans del 29/12, i cap esborrat no s'acaba abans del 30/12. Segons com sigui el disc del servidor, alliberar els blocs en deixa menys, però no zero: si és així, la neteja també sobreescriurà l'espai lliure. Si no hi és a temps, el CTO atura la tasca que esborra i no s'acaba cap esborrat fins que hi sigui, i si això ens fes passar dels 30 dies promesos, avisem la persona.
+- **Restes del que s'ha esborrat,** el correu inclòs, a l'espai lliure, fins que s'hi escriu al damunt. Només es poden llegir amb permisos d'administrador i mirant el disc en brut. Cap esborrat no s'acaba abans del 30/12, i la neteja s'instal·la en dues parts:
+  - **Abans del 29/12:** després de cada esborrat el servidor allibera els blocs, i no deixa cap còpia sense xifrar al disc. En poden quedar algunes restes. Si aquesta part no hi és a temps, el CTO atura la tasca que esborra fins que hi sigui.
+  - **Abans del 15/1/2027:** l'eliminació completa, dins dels 30 dies promesos (els de qui ho demani avui s'acaben el 22/1). Si no hi arriba, corregim la política i avisem les persones afectades abans del 22/1.
 - **L'identificador de l'organisme,** que és el nom de la seva carpeta, al diari intern del disc, fins que s'hi escriu al damunt. És un valor a l'atzar i, esborrats el compte i les còpies, no porta a ningú.
 - **La referència interna del compte,** 90 dies al registre de seguretat i fins a 14 més dins d'una còpia xifrada, al costat de la IP i sense el correu. És a posta: serveix per investigar un atac. També és uns dies, fins a completar els 30 des que es demana, a la llista de comptes esborrats: així, si es restaura una còpia antiga, el compte no torna.
 
-Amb la neteja instal·lada, el risc és baix i no s'afegeix als que s'accepten a la signatura.
+Amb les dues parts instal·lades, el risc és baix i no s'afegeix als que s'accepten a la signatura.
 
 **Què la podria aturar:** si la revisió de seguretat deixa el R2 en alt, no es pot signar. Caldria corregir-ho o consultar l'AEPD abans d'obrir, i la consulta pot durar vuit setmanes o més.
 
