@@ -29,9 +29,9 @@ Updated on 2026-12-22
 
 - Model proof — 24 Dec: swap it and switch it off midway without losing judgement. The program is ready; it hasn’t been run with real models yet
 
-- Portable file — Doesn’t exist yet. Migration proof on 26–27 Dec: from the server to a laptop and back, verified byte for byte
+- Portable file — Doesn’t exist yet. Migration proof postponed, no date yet: from the server to a laptop and back, verified byte for byte
 
-- Both proofs, on Signals — 28 Dec, pass or fail
+- The model proof, on Signals — 28 Dec, pass or fail
 
 - Accounts with 2FA and mobile app — Built and tested with test data. Not on the server yet: planned for 29 Dec
 

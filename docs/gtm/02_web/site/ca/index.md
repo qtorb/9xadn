@@ -75,9 +75,9 @@ La prova de desembre
 
 - 24/12 — Prova del model: el canviem i l’apaguem a mig camí. El criteri no s’ha de perdre.
 
-- 26–27/12 — Prova de migració: el Xen passa a una altra màquina i continua, verificat byte a byte.
+- Ajornada — Prova de migració: el Xen passa a una altra màquina i continua, verificat byte a byte.
 
-- 28/12 — Publiquem les dues proves a Signals, tant si surten bé com si no.
+- 28/12 — Publiquem la prova del model a Signals, tant si surt bé com si no.
 
 La resta és previst. Si una data es mou, ho direm aquí.
 

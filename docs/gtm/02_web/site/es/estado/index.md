@@ -29,9 +29,9 @@ Actualizado el 22/12/2026
 
 - Prueba del modelo — 24/12: cambiarlo y apagarlo a medio camino sin perder el criterio. El programa está listo; con modelos de verdad aún no se ha hecho
 
-- Archivo portable — Aún no existe. Prueba de migración el 26–27/12: del servidor a un portátil y vuelta, verificada byte a byte
+- Archivo portable — Aún no existe. Prueba de migración aplazada, aún sin fecha: del servidor a un portátil y vuelta, verificada byte a byte
 
-- Las dos pruebas, en Signals — 28/12, salgan bien o no
+- La prueba del modelo, en Signals — 28/12, salga bien o no
 
 - Cuentas con 2FA y app en el móvil — Programadas y probadas con datos de prueba. Falta ponerlas en el servidor: previsto el 29/12
 

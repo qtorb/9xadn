@@ -29,9 +29,9 @@ Actualitzat el 22/12/2026
 
 - Prova del model — 24/12: canviar-lo i apagar-lo a mig camí sense perdre el criteri. El programa és a punt; amb models de veritat encara no s’ha fet
 
-- Fitxer portable — Encara no existeix. Prova de migració el 26–27/12: del servidor a un portàtil i tornada, verificada byte a byte
+- Fitxer portable — Encara no existeix. Prova de migració ajornada, encara sense data: del servidor a un portàtil i tornada, verificada byte a byte
 
-- Les dues proves, a Signals — 28/12, surtin bé o no
+- La prova del model, a Signals — 28/12, surti bé o no
 
 - Comptes amb 2FA i app al mòbil — Programats i provats amb dades de prova. Falta posar-los al servidor: previst el 29/12
 
