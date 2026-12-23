@@ -80,5 +80,5 @@ També caduquen els dos tokens de GitHub. El del Xen #1 dura 90 dies (CTO51). **
 4. Si s'ha provat de restaurar una còpia, i quan.
 5. Si el servidor té swap, si el disc accepta `fstrim` i quant espai lliure hi queda.
 6. On són les etiquetes `beta-rc1` i `beta-rc2`: a GitHub no n'hi ha cap ✔.
-7. Si la còpia automàtica d'OVHcloud és diària o setmanal: el que diu ara no és el que diu el document 35.
+7. Si alguna imatge d'OVHcloud té la clau de `xen-id` i els comptes, i què es fa si no n'hi ha cap ([05](05_configuracio_i_servidor.md#còpies)).
 8. Una llista dels registres DNS, de fora del proveïdor.

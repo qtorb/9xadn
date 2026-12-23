@@ -52,7 +52,7 @@ El servidor continua funcionant sol. **Sense la clau privada `age`, les còpies 
 
 Segueix [ops/06 §5](../ops/06_copies_beta.md) sencer, i en aquell ordre. El que no es pot oblidar:
 
-1. Només si la còpia té 7 dies o menys.
+1. Només si la còpia té 7 dies o menys, i és **posterior a la instal·lació de la beta**. La del 21/12 no serveix per tornar la gent.
 2. El primer, quan respongui: tancar les altes i parar Caddy.
 3. **No confirmar els esborrats pendents.** Cal l'ordre que els reprograma, prevista per al 29/12.
 4. Tancar sessions, renovar el token i la contrasenya si havien canviat, i escriure a tothom abans d'obrir.

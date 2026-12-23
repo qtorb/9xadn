@@ -108,7 +108,7 @@ Hi ha més de 200 branques. Les altres que van per davant són, pel que he vist,
 |---|---|
 | [AGENTS.md](../../AGENTS.md), [README.md](../../README.md), `docs/SPECIFICATION.md`, `docs/ARCHITECTURE.md`, `docs/BRIEF_*` | Parlen d'un «sistema immunitari per a agents», una etapa abandonada. **Un model que obre el repositori els llegeix primer** |
 | [docs/rols/](../rols/README.md) | Els rols no es parlaven, la UI estava en pausa i el CTO dissenyava un explorador de Wikipedia. Val el [04](04_rols.md) |
-| [ops/06](../ops/06_copies_beta.md) a `main` | La còpia automàtica d'OVHcloud hi surt «per confirmar». Dues fonts es contradiuen: [05](05_configuracio_i_servidor.md#còpies) |
+| [ops/06](../ops/06_copies_beta.md) a `main` | La còpia automàtica d'OVHcloud hi surt «per confirmar». És setmanal i una de sola: la versió bona és a `claude/doc35-signatura` |
 | [gtm/13](../gtm/13_obertura_28-12.md) i dates 28/12 o 4/1 | Substituïdes |
 
 Proposta: després de rc2, una PR que posi AGENTS.md i README.md al dia.

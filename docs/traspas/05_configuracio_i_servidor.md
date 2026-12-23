@@ -111,10 +111,10 @@ Comprovat amb DNS públic el 23/12 a les 17:27.
 | Xen #1 | Ordinador de l'Albert, cada dia | 60 dies |
 | El compte de l'Albert | Ordinador de l'Albert, xifrat | 30 dies segons ops/02, 60 segons ops/06. **Pendent** |
 | Tots els comptes i totes les places | **Només al mateix servidor**, xifrat | 10 dies |
-| El disc sencer | OVHcloud, automàtica, una de sola | **Per aclarir:** diària, a les 20:47 UTC, segons el CTO; setmanal, segons el document 35 v0.4 |
+| El disc sencer | OVHcloud, automàtica, una de sola | Setmanal. Vista al panell el 23/12: la del 21/12 ↪ |
 
-⚠️ **Si el servidor es perd, dels comptes i organismes de la gent només queda la còpia d'OVHcloud,** d'un dia enrere o de fins a 7, segons quina font tingui raó. I si es perd també el compte d'OVHcloud, res. Portar una còpia xifrada a un altre lloc ho arreglaria, però xoca amb una decisió de privacitat (al portàtil, només el compte de l'Albert): l'ha de plantejar el CTO. El risc consta al document 35.
+⚠️ **Si el servidor es perd, dels comptes i organismes de la gent només queda la còpia d'OVHcloud,** de fins a 7 dies enrere. I si es perd també el compte d'OVHcloud, res. Portar una còpia xifrada a un altre lloc ho arreglaria, però xoca amb una decisió de privacitat (al portàtil, només el compte de l'Albert): l'ha de plantejar el CTO. El risc consta al document 35.
 
-⚠️ **Obert: la clau de `xen-id` no és a les nostres còpies.** Si es perd el servidor, l'únic camí sencer és la imatge d'OVHcloud. El CTO ho vol arreglar després d'obrir, juntament amb la prova de les còpies, que també està pendent.
+⚠️ **Obert: la clau de `xen-id` no és a les nostres còpies.** Si es perd el servidor, només hi és en una imatge d'OVHcloud feta després de crear-la. L'única que hi ha és del 21/12 i, pel que sabem, la rc1 es va instal·lar el 23/12: **avui probablement cap imatge no té ni la clau ni cap compte.** El CTO ho està comprovant i ha de decidir què se'n fa. També vol posar la clau a les còpies després d'obrir, juntament amb la prova de les còpies, que també està pendent.
 
 No he trobat cap registre d'una restauració sencera provada. **Pendent del CTO.**
