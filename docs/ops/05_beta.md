@@ -95,7 +95,7 @@ Tanca les altes sempre. Què més fa depèn de si hi ha algú més que Albert (S
 - **Només hi ha el compte d'Albert:** torna els binaris, les unitats, el tallafoc, Caddy, l'app i la còpia d'abans de la beta.
 - **Hi ha algú més, o no es pot saber:** atura les 50 places i els seus cicles, i **deixa `xen-id`, `xen-api` i l'app**. Un `xen-id` d'abans de la beta no coneix les places i les esborraria dels comptes: la plaça d'una persona, amb el seu organisme, aniria a una altra. La gent hi entra, però no veu l'organisme.
 
-**No esborra cap organisme ni cap compte.** Per tornar a engegar les places, repeteix el §3.
+**No esborra cap organisme ni cap compte,** i atura els esborrats demanats (a sota). Per tornar a engegar les places, repeteix el §3.
 
 **Si és una actualització la que falla,** l'instal·lador torna sol a la versió anterior de la beta, i només si aquell `xen-id` coneix la taula de places i les altes han estat tancades tota l'estona. Si no, s'atura i avisa.
 
@@ -106,6 +106,26 @@ sudo runuser -u xenid -- xen-id places --db /var/lib/xen-id/comptes.db
 ```
 
 Si l'instal·lador diu que una plaça té dades i no és de cap compte, no les esborris: primer mira, amb la còpia de `/var/lib/xen-beta-copies`, de qui eren.
+
+### Els esborrats demanats, mentre la beta és aturada
+
+Si hi ha algú més que Albert, tornar enrere també atura la tasca que esborra (`xen-beta-esborra`). La política promet que un esborrat acaba en 30 dies, còpies incloses, i en el pitjor cas ja en gasta 25 ([runbook 06](06_copies_beta.md)). Per tant, **la tasca no pot estar aturada més de 4 dies.**
+
+- **Qui torna enrere** (Albert, o Claude amb el seu permís) apunta el dia i l'hora, i avisa el CTO.
+- **El CTO** mira el mateix dia si hi ha esborrats demanats. Surt la plaça, i res de qui és:
+
+```bash
+sudo runuser -u xenid -- xen-id feines --db /var/lib/xen-id/comptes.db
+```
+
+- **Abans que passin 4 dies,** Albert torna a instal·lar la beta (§3): la tasca s'engega sola i acaba el que hi havia pendent.
+- **Si no es pot instal·lar** i la llista no és buida, Albert engega la tasca a mà un cop al dia, fins que torni la beta. Funciona amb la beta aturada, i en acabat torna a aturar les places:
+
+```bash
+sudo systemctl start xen-beta-esborra.service; sudo systemctl stop 'xen-motor@b*.service' 'xen@b*.timer' 'xen-neix@b*.path'
+```
+
+- **Si tampoc no va bé,** el CTO ho tracta com una incidència i ho diu a la persona abans que s'acabi el termini.
 
 ### Avisos repetits
 
@@ -131,7 +151,7 @@ La còpia que arriba al portàtil (`comptes-latest.db.age`) té un sol compte, i
 
 ## 8. Què no fa
 
-- **No esborra organismes:** és de la B6. B6 ha de treure també les còpies de la plaça, que porten el nom (`bNN-…`); la base sencera caduca als 10 dies.
+- **Les còpies d'un compte esborrat no s'esborren a mà:** van xifrades i caduquen als 10 dies.
 - **El 14 de març s'han d'esborrar a mà totes les còpies,** al servidor i al portàtil, per complir el 30 de març: `sudo find /var/lib/xen-beta-copies -name '*.age' -delete`.
 - **Una còpia sencera del VPS** (les automàtiques d'OVHcloud) porta la credencial del correu i la clau de `systemd` que l'obre. S'ha de saber qui les pot baixar.
 - **Si `xen-correu` no funciona**, el seu propi avís també espera a la cua fins que torni.

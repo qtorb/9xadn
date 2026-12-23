@@ -9,12 +9,16 @@ root, per HTTPS i a través de Caddy. Adreces i contrasenyes SINTÈTIQUES.
   prova.py admin         el compte d'administració entra, i prou
   prova.py avui N        què respon l'app al compte N
   prova.py exporta N     baixa l'organisme; en diu el XenID
+  prova.py esborra N     demana d'esborrar el compte (B6)
+  prova.py atura N       atura l'esborrat amb l'enllaç del correu
+  prova.py fora N        el compte N ja no pot entrar
+  prova.py correus N     els assumptes dels correus que ha rebut
 """
-import base64, glob, hashlib, hmac, http.cookiejar, json, re, ssl, struct, sys, time
+import base64, glob, hashlib, hmac, http.cookiejar, json, os, re, ssl, struct, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 HOST = "https://app.assaig.localhost"
-D = "/opt/assaig"
+D = os.environ.get("ASSAIG_D", "/opt/assaig")  # sessions, TOTP i bústia
 PW = "una frase de pas ben llarga per al compte "
 
 
@@ -125,6 +129,42 @@ def exporta(n):
         return
     ids = {json.loads(base64.b64decode(b)).get("XenID") for k, b in v["blocs"].items() if k == "trajectoria"}
     print(f"  exporta {n}: 200, {len(v['blocs'])} blocs, {ids}")
+
+
+def esborra(n):
+    segon(n, f"prova{n}@assaig.test", PW + n, open(f"{D}/totp-{n}").read())
+    _, o = obre(n)
+    uri = open(f"{D}/totp-{n}").read()
+    for _ in range(4):  # un codi només val un cop
+        r = fes(o, "/api/esborrat", {"contrasenya": PW + n, "codi": totp(uri, 1)})
+        if r[0] != 401:
+            break
+        time.sleep(20)
+    print(f"  esborra {n}: {r}")
+    print(f"  la sessió d'abans: {fes(o, '/api/estat')[0]}")
+
+
+def correus(n):
+    import email, email.header
+    for f in sorted(glob.glob(f"{D}/bustia/*-prova{n}@assaig.test")):
+        m = email.message_from_file(open(f, newline=""))
+        print("  correu:", email.header.make_header(email.header.decode_header(m["Subject"])))
+
+
+def atura(n):
+    import email
+    for f in sorted(glob.glob(f"{D}/bustia/*-prova{n}@assaig.test"), reverse=True):
+        m = re.search(r"#esborrat=([\w.~-]+)", email.message_from_file(open(f, newline="")).get_payload(decode=True).decode())
+        if m:
+            _, o = obre("ningu")
+            print(f"  atura {n}: {fes(o, '/api/esborrat/atura', {'testimoni': m[1]})}; un altre cop: {fes(o, '/api/esborrat/atura', {'testimoni': m[1]})}")
+            return
+    sys.exit("FALLA: cap correu amb l'enllaç")
+
+
+def fora(n):
+    _, o = obre("ningu")
+    print(f"  entra {n}: {fes(o, '/api/entrada', {'correu': f'prova{n}@assaig.test', 'contrasenya': PW + n})}")
 
 
 globals()[sys.argv[1]](*sys.argv[2:])

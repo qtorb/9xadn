@@ -11,7 +11,7 @@ cd "$1" || exit 1
 [ "$(hostname)" = assaig ] || exit 1
 cred=/etc/credstore.encrypted/xen-beta-github
 v() { echo "-- $1"; bash beta-vps.sh "$1"; echo "   sortida $?"; }
-amb() { echo "-- installa, $1"; printf '%s' "$2" | base64 -w0 | { cat; echo; } | bash beta-vps.sh installa 2>&1 | grep -v 'credential.secret' | tail -n "${3:-5}"; echo "   sortida ${PIPESTATUS[1]}"; }
+amb() { echo "-- installa, $1"; printf '%s' "$2" | base64 -w0 | { cat; echo; } | bash beta-vps.sh installa 2>&1 | grep -v 'credential.secret' | tail -n "${3:-5}"; echo "   sortida ${PIPESTATUS[3]}"; }
 quin() { # quin token hi ha desat
 	t=$(systemd-creds decrypt --name=github-beta $cred - 2>/dev/null) || t=cap
 	case "$t" in *SINTETICbeta*) echo "   desat: el de la beta" ;; *SINTETICxen1*) echo "   desat: EL DEL XEN #1" ;; *) echo "   desat: cap o un altre" ;; esac

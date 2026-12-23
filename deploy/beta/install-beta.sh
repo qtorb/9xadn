@@ -162,9 +162,10 @@ mkdir -m 0700 "$copia"
 : >"$copia/hi-ha"
 gestionats() {
 	printf '%s\n' /usr/local/bin/xen-id /usr/local/bin/xen-api "$lib" \
-		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre \
+		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre /usr/local/sbin/xen-beta-esborra \
 		"$unitats/xen-motor@.service" "$unitats/xen@.service" "$unitats/xen@.timer" \
 		"$unitats/xen-neix@.service" "$unitats/xen-neix@.path" \
+		"$unitats/xen-beta-esborra.service" "$unitats/xen-beta-esborra.path" "$unitats/xen-beta-esborra.timer" \
 		"$unitats/xen-beta.slice" "$unitats/var-lib-xens.mount" \
 		"$unitats/xen-api.service.d/beta.conf" "$unitats/xen-id.service.d/beta.conf" \
 		"$unitats/xen-correu.service" "$unitats/xen-avis@.service.d/beta.conf" \
@@ -198,8 +199,10 @@ surt() {
 trap surt EXIT
 trap 'exit 130' INT TERM HUP
 
-# Des d'aquí i fins al final, cap alta.
+# Des d'aquí i fins al final, cap alta, i la tasca que buida places (B6) aturada:
+# si es talla a mig fer, la primera passada de després ho acaba.
 rm -f "$altes"
+systemctl stop xen-beta-esborra.path xen-beta-esborra.timer xen-beta-esborra.service 2>/dev/null || true
 
 # --- 3. Usuaris, volum i carpetes --------------------------------------------
 
@@ -232,7 +235,7 @@ if [ ! -e "$imatge" ]; then
 fi
 
 unitat() { install -m 0644 -o root -g root "$here/$1" "$unitats/$1"; }
-for u in xen-motor@.service xen@.service xen@.timer xen-neix@.service xen-neix@.path xen-beta.slice var-lib-xens.mount xen-correu.service; do unitat "$u"; done
+for u in xen-motor@.service xen@.service xen@.timer xen-neix@.service xen-neix@.path xen-beta.slice var-lib-xens.mount xen-correu.service xen-beta-esborra.service xen-beta-esborra.path xen-beta-esborra.timer; do unitat "$u"; done
 for s in xen-api xen-id; do
 	install -d -m 0755 -o root -g root "$unitats/$s.service.d"
 	install -m 0644 -o root -g root "$here/$s-beta.conf" "$unitats/$s.service.d/beta.conf"
@@ -275,7 +278,7 @@ done
 
 install -d -m 0755 -o root -g root "$lib"
 for b in xen-run xen-motor; do install -m 0755 -o root -g root "$bindir/$b" "$lib/$b"; done
-for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
+for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre xen-beta-esborra; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
 
 printf '# UID de xenapi: cada motor de plaça només respon a aquest usuari.\nXEN_API_UID=%s\n' "$(id -u xenapi)" >/etc/xen-run/beta.env
 {
@@ -297,7 +300,7 @@ install -m 0644 -o root -g root "$here/xen-sortida-beta.nft" /etc/xen-run/xen-so
 nft -c -f /etc/xen-run/xen-sortida.nft
 nft -f /etc/xen-run/xen-sortida.nft
 
-systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.service" "$unitats/xen@b01.timer" "$unitats/xen-neix@b01.service" "$unitats/xen-neix@b01.path" 2>&1 | sed 's/^/  /' || true
+systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.service" "$unitats/xen@b01.timer" "$unitats/xen-neix@b01.service" "$unitats/xen-neix@b01.path" "$unitats/xen-beta-esborra.service" "$unitats/xen-beta-esborra.path" "$unitats/xen-beta-esborra.timer" 2>&1 | sed 's/^/  /' || true
 
 # --- 5. Comptes: còpia, binaris nous i la plaça del Xen #1 -------------------
 
@@ -343,6 +346,7 @@ systemctl enable --quiet $motors $horaris $naixements
 systemctl restart $motors
 systemctl restart $horaris $naixements
 systemctl start xen-api.service
+systemctl enable --quiet --now xen-beta-esborra.path xen-beta-esborra.timer
 systemctl restart caddy.service
 
 prova() { # prova DESCRIPCIÓ ORDRE…: fins a 90 s

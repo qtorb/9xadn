@@ -125,7 +125,7 @@ func TestBetaComptes(t *testing.T) {
 	const smtp = " --smtp-host ${SMTP_HOST} --smtp-usuari ${SMTP_USUARI} --smtp-contrasenya %d/smtp --de ${SMTP_DE}"
 	conf := deployFile(t, "beta/xen-id-beta.conf")
 	was, is := exec(deployFile(t, "e21/xen-id.service")), exec(conf)
-	if want := strings.Replace(was, smtp, "", 1); want == was || is != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau --altes /etc/xen-run/altes --places /etc/xen-run/places.llista" {
+	if want := strings.Replace(was, smtp, "", 1); want == was || is != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau --altes /etc/xen-run/altes --places /etc/xen-run/places.llista --esborrats /var/lib/xen-id/esborrats" {
 		t.Errorf("xen-id: %q", is)
 	}
 	// S23: only xen-correu has the password of the mailbox, and only it
@@ -271,5 +271,28 @@ func TestBetaNoTornaLaBase(t *testing.T) {
 	}
 	if treu < 0 || engega < 0 || treu > engega {
 		t.Errorf("the copy of the accounts outlives the start of xen-id: %d %d", treu, engega)
+	}
+}
+
+// B6: the task that empties places is installed, enabled only by its path
+// and its timer, and stopped before the places by whoever stops them: when
+// it ends it starts a place again.
+func TestBetaEsborra(t *testing.T) {
+	inst, desfes := deployFile(t, "beta/install-beta.sh"), deployFile(t, "beta/xen-beta-desfes")
+	for _, w := range []string{
+		"/usr/local/sbin/xen-beta-esborra ", `"$unitats/xen-beta-esborra.service"`, `"$unitats/xen-beta-esborra.path"`, `"$unitats/xen-beta-esborra.timer"`,
+		"\nsystemctl enable --quiet --now xen-beta-esborra.path xen-beta-esborra.timer\n",
+	} {
+		if !strings.Contains(inst, w) {
+			t.Errorf("install-beta.sh: no %q", w)
+		}
+	}
+	atura, base := strings.Index(inst, "\nsystemctl stop xen-beta-esborra.path"), strings.Index(inst, "xen-id copia --db /var/lib/xen-id/comptes.db --out /var/lib/xen-id/copia-beta.db")
+	if atura < 0 || base < atura {
+		t.Errorf("the task still runs when the accounts are copied: %d %d", atura, base)
+	}
+	esborra, places := strings.Index(desfes, "systemctl stop xen-beta-esborra.service"), strings.Index(desfes, "systemctl stop $llista")
+	if esborra < 0 || places < esborra || strings.Count(desfes, "systemctl stop $llista") != 1 {
+		t.Errorf("xen-beta-desfes stops the places before the task: %d %d", esborra, places)
 	}
 }
