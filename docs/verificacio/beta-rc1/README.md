@@ -11,3 +11,4 @@ Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa
 | `esborra.sh` | `0ba4942d851f…` | És el guió, no un registre | Difereix del de `dabc4df` (PR 232) només en la cerca al disc en brut |
 | `maquina1_03_tanques-sh.log` | `e587a45f0916…` | Codi de sortida 0, cap fallada | Sencer. El guió és el de `dabc4df` (PR 232) |
 | `maquina2_01_primera-sh.log` | `bb44e53d2c21…` | Codi de sortida 0 | Sencer. Són instal·lacions que han de fallar (token equivocat, token que veu un repo privat, binari alterat, `xen-api` que no s'engega): els errors són el que s'hi prova |
+| `maquina1_04_s22-sh.log` | `ec1377932736…` | Codi de sortida 0 | Sencer. «Ha fallat; es desfà» i «NO S'HA POGUT DESFER DEL TOT» són errors provocats a posta: comptes i organisme hi continuen. A «fallides» surten dues unitats `xen-avis@` en error, abans de reinstal·lar |

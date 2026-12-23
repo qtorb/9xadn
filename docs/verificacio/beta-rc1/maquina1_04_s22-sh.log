@@ -1,0 +1,71 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina1_04_s22-sh.log
+######## s22.sh
+== abans
+  comptes: b01 b02 b03 x1 
+  organisme de b01: e23820eb-57b5-43be-9579-d0111fe28195
+neix-estat.json; motors actius: 50; altes: altes: tancades
+  fallides: xen-avis@xen-neix@b30.service.service 
+== tornar enrere amb places ocupades
+xen-beta-desfes: hi ha places ocupades. Altes tancades i places aturades; xen-id i l'app es queden. Reinstal·lar la beta les engega. Els esborrats demanats esperen fins llavors.
+  sortida 0
+  xen-id no ha canviat
+  comptes: b01 b02 b03 x1 
+  organisme de b01: e23820eb-57b5-43be-9579-d0111fe28195
+neix-estat.json; motors actius: 0; altes: altes: tancades
+  fallides: xen-avis@xen-neix@b30.service.service 
+  entra 1: bé; plaça b01
+  avui 1: 502 {'error': 'motor'}
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+== reinstal·lar
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+  comptes: b01 b02 b03 x1 
+  organisme de b01: e23820eb-57b5-43be-9579-d0111fe28195
+neix-estat.json; motors actius: 50; altes: altes: tancades
+  fallides: 
+  entra 1: bé; plaça b01
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 1: 200, 3 blocs, {'e23820eb-57b5-43be-9579-d0111fe28195'}
+== una instal·lació que falla al final, amb places ocupades
+· xen-correu funciona: bé
+install-beta.sh: xen-api respon i demana sessió
+install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: fet. Les altes són tancades.
+install-beta.sh: el Xen #1 és com abans
+  comptes: b01 b02 b03 x1 
+  organisme de b01: e23820eb-57b5-43be-9579-d0111fe28195
+neix-estat.json; motors actius: 50; altes: altes: tancades
+  fallides: 
+  entra 1: bé; plaça b01
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+== una actualització que falla mentre algú obre les altes: xen-id no es toca
+install-beta.sh: xen-id respon i les altes són tancades
+install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: les altes s'han obert durant l'actualització: no es torna a cap versió anterior de xen-id
+install-beta.sh: NO S'HA POGUT DESFER DEL TOT: mira el missatge de dalt
+install-beta.sh: el Xen #1 és com abans
+  xen-id és el nou: no s'ha tornat enrere
+  comptes: b01 b02 b03 x1 
+  organisme de b01: e23820eb-57b5-43be-9579-d0111fe28195
+neix-estat.json; motors actius: 0; altes: altes: tancades
+  fallides: xen-avis@xen-api.service.service 
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+== una plaça amb dades i sense compte
+install-beta.sh: la plaça b45 té dades i no és de cap compte: no es pot donar a ningú (runbook 05 §6)
+install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: fet. Les altes són tancades.
+install-beta.sh: el Xen #1 és com abans
+  comptes: b01 b02 b03 x1 
+  organisme de b01: e23820eb-57b5-43be-9579-d0111fe28195
+neix-estat.json; motors actius: 50; altes: altes: tancades
+  fallides: 
+== una alta nova
+  altes: obertes
+  estat: obertes
+  compte 9: 10 codis; plaça b04
+  avui 9: 409 {'error': 'sense_organisme'}
+  comptes: b01 b02 b03 b04 x1 
+  organisme de b01: e23820eb-57b5-43be-9579-d0111fe28195
+neix-estat.json; motors actius: 50; altes: altes: tancades
+  fallides: 
+s22: 0
