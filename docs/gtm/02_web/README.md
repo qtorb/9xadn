@@ -41,7 +41,7 @@ ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… python3 docs/gtm/02_web/gener
 
 Els textos que depenen de si l'alta és oberta són a `textos_beta.py`. `FASE=abans` (per defecte) es pot publicar mentre no ho sigui; `FASE=proves` no anuncia la beta ni hi enllaça (GTM23); `FASE=oberta`, només el dia que obri. La fase `abans` no diu cap data; l'`oberta` demana `OBERTURA=AAAA-MM-DD`. Condicions i ordres: [13_obertura_28-12.md](../13_obertura_28-12.md).
 
-Per publicar la política de la beta amb compte abans d'obrir l'alta: `POLITICA=1`, amb la fase que toqui. **No es publica fins que l'Albert confirmi les dates** (MARCA47) i ho ordeni ([lliurament 14](../../brand/lliuraments/14_privacitat_beta/README.md)).
+Per publicar la política de la beta amb compte abans d'obrir l'alta: `POLITICA=1`, amb la fase que toqui. Textos i condicions ([lliurament 14](../../brand/lliuraments/14_privacitat_beta/README.md)).
 
 `generar.py` canvia «Xen» per «organisme» en tots els textos públics (MARCA45) i falla si en queda cap.
 
