@@ -12,4 +12,5 @@ Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa
 | `maquina1_03_tanques-sh.log` | `e587a45f0916…` | Codi de sortida 0, cap fallada | Sencer. El guió és el de `dabc4df` (PR 232) |
 | `maquina2_01_primera-sh.log` | `bb44e53d2c21…` | Codi de sortida 0 | Sencer. Són instal·lacions que han de fallar (token equivocat, token que veu un repo privat, binari alterat, `xen-api` que no s'engega): els errors són el que s'hi prova |
 | `maquina1_04_s22-sh.log` | `ec1377932736…` | Codi de sortida 0 | Sencer. «Ha fallat; es desfà» i «NO S'HA POGUT DESFER DEL TOT» són errors provocats a posta: comptes i organisme hi continuen. A «fallides» surten dues unitats `xen-avis@` en error, abans de reinstal·lar. Segons el fil de l'assaig, que ha mirat el journal de la màquina, és el límit de 6 avisos per hora: els sis primers de cada servei van acabar bé i systemd va refusar els següents. El journal no és aquí |
-| `maquina1_05_gran-sh.log` | `07da9c290118…` | Codi de sortida 0 | Sencer. Un cicle gran a la plaça b40 |  |
+| `maquina1_05_gran-sh.log` | `07da9c290118…` | Codi de sortida 0 | Sencer. Un cicle gran a la plaça b40 |
+| `maquina2_02_vps-sh-installa.log` | `72ac2a643e40…` | Codi de sortida 0 | Sencer. Els «MAL» del començament són els tokens dolents que ha de refusar |
