@@ -124,7 +124,7 @@ function posa(M, W, H) {
     const n = g.llocs.length, cap = Math.atan2(M.o.y - g.y, M.o.x - g.x), sx = g.sx || 1, buit = Math.max(1.15, 2 * Math.PI / n);
     g.llocs.forEach((l, i) => {
       // Les que compten, de cara a l'organisme i a banda i banda de l'hèlix.
-      const a = cap + (i % 2 ? 1 : -1) * (buit / 2 + Math.floor(i / 2) * (2 * Math.PI - buit) / Math.max(1, n - 1)), r = g.r + (n > 7 ? (i % 2 === 0 && i === n - 1 ? 26 : i % 4 < 2 ? 13 : -13) : 0);
+      const a = cap + (i % 2 ? 1 : -1) * (buit / 2 + Math.floor(i / 2) * (2 * Math.PI - buit) / Math.max(1, n - 1)), r = g.r + (n > 7 ? (g.sx && i % 2 === 0 && i === n - 1 ? 26 : i % 4 < 2 ? 13 : -13) : 0);
       l.x = g.x + Math.cos(a) * r * sx; l.y = g.y + Math.sin(a) * r - 6;
     });
   }
