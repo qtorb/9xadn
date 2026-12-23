@@ -6,3 +6,5 @@
 - **passed** · El PDF d'exemple surt de la impressió de Chromium, sense fons, en un sol A4 (`exemple.pdf`).
 - **passed** · Revisió de la PR 240 obrint l'app de `199e32b` amb Chromium i dades reals (`revisio_240.md`).
 - **not_run** · El PDF en Safari, Firefox, telèfon o impressora, i el CSV en cap full de càlcul.
+- **passed** · Lliurament 22, «Com va»: les cinc pantalles es generen amb `node com_va.js` i s'han obert amb Chromium a 390 i 1440 px. Les xifres del primer dia són les de `com-va-dia1.json`.
+- **not_run** · «Com va» amb persones, en mode fosc i en pausa.
