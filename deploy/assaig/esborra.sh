@@ -22,7 +22,19 @@ passa() { # espera la tasca, i una ronda de xen-id
 feines() { id feines | awk '{print $1, $2}' | sort | tr '\n' ' ' | sed 's/ $//'; }
 placa() { id places | grep -v '^[-x]' | sort >/run/b6-ara; comm -13 /run/b6-abans /run/b6-ara; }
 
+horaris=$(seq -f 'xen@b%02g.timer' 1 50)
+# salta QUANT: mou el rellotge. Els 50 cicles, que van repartits en dues hores,
+# saltarien tots alhora, i això només passa si es mou el rellotge: s'aturen.
+salta() {
+	systemctl stop $horaris
+	date -s "$1" >/dev/null
+	systemctl start $horaris
+	sleep 75
+	while systemctl is-active --quiet xen-id-copia.service || [ "$(systemctl show -P ActiveState xen-id-copia.service)" = activating ]; do sleep 2; done
+}
+
 mkdir -p $ASSAIG_D
+cp /opt/assaig/compte1 $ASSAIG_D/
 mount -t tmpfs tmpfs /opt/assaig/bustia
 systemctl restart assaig-smtp
 ln -sfn /opt/assaig/bustia $ASSAIG_D/bustia
@@ -65,8 +77,7 @@ chmod 1777 /run/lock
 mkdir -p /run/systemd/system/$t.service.d
 printf '[Service]\nEnvironment=XEN_BETA_ID=/usr/local/bin/assaig-xen-id\n' >/run/systemd/system/$t.service.d/tall.conf
 systemctl daemon-reload
-date -s '+7 days 1 hour' >/dev/null
-sleep 75
+salta '+7 days 1 hour'
 systemctl start $t.service 2>/dev/null
 vol "la tasca avisa" exit-code "$(systemctl show -P Result $t.service)"
 journalctl -u $t.service -o cat --since -1min | grep "esborrats" | sed 's/^/  /'
@@ -117,8 +128,7 @@ b74=$(placa)
 echo "  li toca $b74; a la carpeta hi ha: $(ls -A $v/$b74 | tr '\n' ' ')"
 p avui 74
 echo "== dia 30"
-date -s '+23 days' >/dev/null
-sleep 75
+salta '+23 days'
 systemctl start xen-id-copia.service
 vol "la còpia diària" success "$(systemctl show -P Result xen-id-copia.service)"
 vol "còpies de més de 10 dies" 0 "$(find /var/lib/xen-beta-copies -name '*.age' -mtime +10 | wc -l)"
