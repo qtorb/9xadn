@@ -95,6 +95,8 @@ type fakeMotor struct {
 	orders []map[string]any
 	reply  string
 	export string // the answer to exporta; "" is one small block
+	// stream, when set, answers exporta by writing to the connection itself.
+	stream func(c net.Conn)
 }
 
 const blocsProva = `{"ok":true,"blocs":{"trajectoria":"eyJ4IjoxfQ=="}}`
@@ -122,15 +124,23 @@ func (f *fakeMotor) listen(t *testing.T) string {
 			_ = json.Unmarshal(raw, &o)
 			f.mu.Lock()
 			f.orders = append(f.orders, o)
-			reply := f.reply
+			reply, stream := f.reply, f.stream
 			if o["ordre"] == "exporta" {
 				if reply = f.export; reply == "" {
 					reply = blocsProva
 				}
+			} else {
+				stream = nil
 			}
 			f.mu.Unlock()
-			io.WriteString(c, reply)
-			c.Close()
+			go func() {
+				defer c.Close()
+				if stream != nil {
+					stream(c)
+					return
+				}
+				io.WriteString(c, reply)
+			}()
 		}
 	}()
 	return path

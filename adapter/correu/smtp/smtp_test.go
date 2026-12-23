@@ -66,4 +66,8 @@ func TestRedactaAlta(t *testing.T) {
 	if err != nil || a == "" || !strings.Contains(c, "60 correus") || !strings.Contains(c, "31 adreces IP de 7 xarxes") {
 		t.Errorf("avis_altes: %q / %q %v", a, c, err)
 	}
+	a, c, err = Redacta(identitat.Missatge{Plantilla: "avis_places", Vars: map[string]string{"ocupades": "25", "places": "50"}}, "")
+	if err != nil || a != "Places ocupades: 25 de 50" || !strings.Contains(c, "25 places ocupades de 50") {
+		t.Errorf("avis_places: %q / %q %v", a, c, err)
+	}
 }
