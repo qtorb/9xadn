@@ -77,6 +77,7 @@ func TestEnllacosAlNavegador(t *testing.T) {
 		"/{$}":     {"xen/index.html", "text/html; charset=utf-8"},
 		"/xen.css": {"xen/xen.css", "text/css; charset=utf-8"},
 		"/xen.js":  {"xen/xen.js", "text/javascript; charset=utf-8"},
+		"/qr.mjs":  {"xen/qr.mjs", "text/javascript; charset=utf-8"},
 	} {
 		b, err := web.App.ReadFile(f[0])
 		if err != nil {
