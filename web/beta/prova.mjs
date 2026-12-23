@@ -255,6 +255,15 @@ const proves = {
     await p.reload();
     await p.waitForFunction(() => document.querySelector("#r-ttl").textContent.includes("no es pot llegir"));
     assert.ok(await visible(p, "#b-esborra"));
+    // El registre antic malmès s'esborra sol, sense tocar els altres.
+    await posa({ actual: "{", "r:exemple/web": vell, "r:exemple/dos": vell });
+    await p.reload();
+    await p.waitForSelector("#b-esborra-un:visible");
+    await p.click("#b-esborra-un");
+    assert.match(await text(p, "#b-esborra-un"), /el registre antic/);
+    await p.click("#b-esborra-un");
+    await p.waitForFunction(() => document.querySelector("#estat").textContent.includes("registre antic"));
+    assert.deepEqual(await registre(p), { "r:exemple/web": vell, "r:exemple/dos": vell });
     // Dues pestanyes: esborrat en una, l'altra no el fa tornar.
     await posa({ "r:exemple/web": vell, ultim: "exemple/web" });
     await p.reload();
