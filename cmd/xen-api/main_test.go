@@ -558,6 +558,7 @@ func TestMotorCodes(t *testing.T) {
 		{`{"ok":false,"error":"not_paused"}`, 409, "not_paused"},
 		{`{"ok":false,"error":"bad_answer"}`, 400, "format"},
 		{`{"ok":false,"error":"bad_request"}`, 400, "format"},
+		{`{"ok":false,"error":"sense_organisme"}`, 409, "sense_organisme"},
 		{`{"ok":false,"error":"no_xen"}`, 502, "motor"},
 		{`{"ok":false,"error":"refused"}`, 502, "motor"},
 		{`{"ok":false}`, 502, "motor"},

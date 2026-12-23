@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/web
+      - run: go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/web ./cmd/xen-navegador/...
       # Every package but lab/graph, which has its own job (lab-race): together
       # they took 7-12 min and hit this job's limit. A new package lands here.
       - run: |

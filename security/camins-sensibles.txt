@@ -7,11 +7,13 @@ cmd/xen-id/
 cmd/xen-guardia/
 cmd/xen-api/
 cmd/xen-motor/
+cmd/xen-navegador/
 cmd/xen-explica/
 cmd/xen-gate/
 cmd/xen-local/
 cmd/xen-ordres/
 web/xen/
+web/beta/
 web/app.go
 adapter/ninex/
 adapter/wikidata/
