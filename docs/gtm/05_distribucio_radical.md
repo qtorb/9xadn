@@ -8,6 +8,17 @@ Albert Garcia Pujadas · 20 de desembre de 2026 · GTM11–GTM14 **aprovades amb
 
 **Actualització v4 (Albert, 20/12, 22:24).** «Les proves de canvi de model i de migració es publiquen a Signals el 28/12 (no el 8/1); la validació va del 30/12 al 12/1 i el veredicte arriba el 13/1.» I fora «el registre diari del teu Xen» com a canal: l'Albert va rebutjar el Diari (to Tamagotchi); **el que fa el Xen surt com a senyals a Signals.** On aquest document diu «8/1» a l'encàrrec, ara és el 28/12.
 
+**Actualització v6 · GTM17 (Albert, 23/12/2026): beta oberta el dl 4/1.** Substitueix la v5 (GTM14 v2) i la GTM16: aquest document queda com a historial. Ara és així:
+
+- **4/1:** obertura i Show HN, amb text de l'Albert. Si l'obertura es mou, l'HN es mou amb ella.
+- **4/1:** el mateix dia, l'únic correu del gener a la llista d'espera, «ja pots entrar». El del 14/1 no surt.
+- **5–8/1:** comunitats.
+- **26/12, Signals:** només les proves fetes.
+- **Des del primer dia** es compten altes, persones que tornen el dia 7 i troballes amb un sí.
+- **Veredicte del 13/1:** es manté com estava, però és lectura nostra i l'Albert l'ha de confirmar.
+
+Els fets per al Show HN, les objeccions i les condicions per obrir són al [GTM 09](09_fets_hn.md). Literal al registre (GTM17).
+
 **Actualització v5 · GTM14 v2 (Albert, 23/12/2026).** «Accelerem la v0.1. Aprovo aquests canvis a la GTM14; registra'ls amb una PR només de docs: Dues proves a Signals: Ds 26/12 (abans, 28/12), si han acabat, surtin bé o no. Si la prova 2 es fa el 26-28/12, es manté el 28/12. Cada senyal espera el meu «publica». Hacker News: es manté el Dl 4/1. És un sol tret, i la D07 ha d'estar resolta abans. Comunitats: 5/1-8/1, igual. Veredicte a Signals: Dc 13/1 (abans, 15/1), també si l'agenda no guanya. Correu de novetats: Dj 14/1 (abans, 18/1), amb proves, veredicte i crida als 10 co-investigadors. Un sol correu al gener.» Les dates d'aquest document ja són les de la GTM14 v2: **prova 1 a Signals el ds 26/12, prova 2 el dl 28/12**, cadascuna amb el «publica» de l'Albert, surti bé o no; HN el 4/1 amb la D07 resolta; veredicte el 13/1; correu el 14/1. Els fets per a HN són al [09](09_fets_hn.md). Les dates de les proves són les del [calendari vigent del CTO](../tech/25_pla_v0.1_provadors.md#calendari-vigent-albert-23122026) (V01-cal): prova 1 el 23/12 o el 24/12, prova 2 del 23 al 25/12, amb reserva del 26 al 28/12.
 
 La v1 (naixement en directe), la v2 (agent que no actua per tu) i la v3 (8/1 i registre diari) queden substituïdes.
