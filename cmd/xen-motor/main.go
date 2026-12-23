@@ -5,7 +5,7 @@
 // socket, a closed list of orders. It is the only process the app reaches
 // that writes the journal, and it writes only the person's answers.
 //
-//	xen-motor serveix --data DIR --xen ID --socket PATH [--sorteig FILE [--empremta FILE]]
+//	xen-motor serveix --data DIR --xen ID --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]
 //
 // Orders, one JSON object per connection, one JSON answer:
 //
@@ -18,7 +18,10 @@
 // path, no Xen but the one of --xen (BUILDER228). The cycle stays with
 // xen-run tick and its timer; both take the lock of the journal to write.
 // The socket is the fence: it is made 0660, and only the group of the
-// service that serves the app (xen-api) may be in it (E21).
+// service that serves the app (xen-api) may be in it (E21). With --client,
+// the motor also asks the kernel who is at the other end (SO_PEERCRED) and
+// answers only that user: with one motor per Xen in the same group, the
+// motor of one Xen must not be able to give orders to another (P1).
 package main
 
 import (
@@ -51,7 +54,7 @@ const (
 	maxConns    = 8 // orders served at once
 )
 
-const usage = "xen-motor: usage: serveix --data DIR --xen ID --socket PATH [--sorteig FILE [--empremta FILE]]"
+const usage = "xen-motor: usage: serveix --data DIR --xen ID --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]"
 
 func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
 
@@ -67,8 +70,17 @@ func run(args []string, stderr io.Writer) int {
 	sock := fl.String("socket", "", "path of the Unix socket")
 	draw := fl.String("sorteig", "", "sorteig.json of the validation")
 	digest := fl.String("empremta", "", "its empremta (default: --sorteig + .sha256)")
-	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || !explore.ValidXenID(*xenID) || (*digest != "" && *draw == "") {
+	client := fl.Int("client", noClient, "the only user ID that may give orders (the one of xen-api); never root")
+	bad := fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || !explore.ValidXenID(*xenID) || (*digest != "" && *draw == "")
+	// --client, when given, is a user ID from 1 up: -1 is not a way to ask
+	// for no check, and root is never the client.
+	fl.Visit(func(f *flag.Flag) { bad = bad || (f.Name == "client" && *client < 1) })
+	if bad {
 		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	if *client != noClient && !peerSupported {
+		fmt.Fprintln(stderr, "xen-motor: --client: this system cannot say who is at the other end of a socket")
 		return 2
 	}
 	m := &motor{data: *data, xenID: *xenID, draw: *draw, digest: *digest, clock: system.Clock{}}
@@ -86,7 +98,10 @@ func run(args []string, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go func() { <-ctx.Done(); l.Close() }()
-	serve(l, m)
+	if *client == noClient {
+		fmt.Fprintln(stderr, "xen-motor: sense --client: respon a qualsevol usuari que arribi al socket")
+	}
+	serve(l, m, *client, stderr)
 	os.Remove(*sock)
 	return 0
 }
@@ -115,7 +130,13 @@ func listen(path string) (net.Listener, error) {
 	return l, nil
 }
 
-func serve(l net.Listener, m *motor) {
+// noClient is --client not given: the peer is not asked for.
+const noClient = -1
+
+// serve answers one order per connection. With client set, a connection of
+// any other user gets "forbidden" and its order is never parsed; one line
+// goes to the log with its user ID and nothing else.
+func serve(l net.Listener, m *motor, client int, log io.Writer) {
 	slots := make(chan struct{}, maxConns)
 	for {
 		c, err := l.Accept()
@@ -127,6 +148,17 @@ func serve(l net.Listener, m *motor) {
 			defer func() { <-slots }()
 			defer c.Close()
 			_ = c.SetDeadline(time.Now().Add(connTimeout))
+			if client != noClient {
+				if uid, err := peerUID(c); err != nil || uid != client {
+					fmt.Fprintf(log, "xen-motor: client refusat: uid %d\n", uid)
+					// What it sent is thrown away unparsed. It is still taken
+					// off the socket: closing with bytes unread would reset
+					// the connection and the answer could be lost.
+					_, _ = io.Copy(io.Discard, io.LimitReader(c, maxRequest+1))
+					_ = json.NewEncoder(c).Encode(Response{Error: "forbidden"})
+					return
+				}
+			}
 			_ = json.NewEncoder(c).Encode(m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1))))
 		}()
 	}

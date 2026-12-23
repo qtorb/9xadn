@@ -48,13 +48,14 @@ type motorAnswer struct {
 type api struct {
 	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
 	origen string
-	compte string // the one account this Xen serves (BUILDER259)
-	id     sessions
-	m      motor
-	log    *log.Logger
-	ara    func() time.Time
-	mu     sync.Mutex
-	ips    map[string]*comptador
+	// xens is the closed list «account → motor of its Xen» (BUILDER259, P1).
+	// An account that is not in it gets 403 and no socket is opened.
+	xens map[string]motor
+	id   sessions
+	log  *log.Logger
+	ara  func() time.Time
+	mu   sync.Mutex
+	ips  map[string]*comptador
 }
 
 type comptador struct {
@@ -62,15 +63,21 @@ type comptador struct {
 	n     int
 }
 
+// newAPI serves one Xen to its one account.
 func newAPI(origen, compte string, id sessions, m motor, lg *log.Logger) *api {
-	return &api{origen: origen, compte: compte, id: id, m: m, log: lg, ara: time.Now, ips: map[string]*comptador{}}
+	return newAPIXens(origen, map[string]motor{compte: m}, id, lg)
+}
+
+// newAPIXens serves each account of xens its own Xen, and no other.
+func newAPIXens(origen string, xens map[string]motor, id sessions, lg *log.Logger) *api {
+	return &api{origen: origen, xens: xens, id: id, log: lg, ara: time.Now, ips: map[string]*comptador{}}
 }
 
 // ruta is one route. The list is closed (TestRutes): one per order of the
 // motor that the app needs, and no other (BUILDER234).
 type ruta struct {
 	metode, cami string
-	f            func(a *api, r *http.Request) (any, error)
+	f            func(a *api, m motor, r *http.Request) (any, error)
 }
 
 var rutes = []ruta{
@@ -186,15 +193,17 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 		escriu(w, http.StatusUnauthorized, map[string]string{"error": "sessio"})
 		return
 	}
-	// A live session of another account gets nothing of this Xen and sends
-	// no order (BUILDER259).
-	if compte != a.compte {
-		a.log.Printf("compte: sessió d'un altre compte")
+	// The Xen comes out of the session, never out of the request. A live
+	// session of an account with no Xen in the list gets nothing and sends
+	// no order (BUILDER259, P1).
+	m, ok := a.xens[compte]
+	if !ok {
+		a.log.Printf("compte: sessió d'un compte sense Xen a la llista")
 		escriu(w, http.StatusForbidden, map[string]string{"error": "compte"})
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-	v, err := rt.f(a, r)
+	v, err := rt.f(a, m, r)
 	var e errHTTP
 	switch {
 	case err == nil:
@@ -227,10 +236,10 @@ func llegeix(r *http.Request, v any) error {
 }
 
 // ordre sends an order and maps the motor's code to an answer.
-func (a *api) ordre(r *http.Request, order any) (motorAnswer, error) {
+func (a *api) ordre(m motor, r *http.Request, order any) (motorAnswer, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), motorTemps)
 	defer cancel()
-	ans, err := a.m.Send(ctx, order)
+	ans, err := m.Send(ctx, order)
 	if err != nil {
 		return motorAnswer{}, err
 	}
@@ -252,7 +261,7 @@ func (a *api) ordre(r *http.Request, order any) (motorAnswer, error) {
 
 // avui is the view of a day: ?dia=N, or today. The view passes through as
 // the motor wrote it; the API does not read it.
-func (a *api) avui(r *http.Request) (any, error) {
+func (a *api) avui(m motor, r *http.Request) (any, error) {
 	q := r.URL.Query()
 	day := 0
 	for k, v := range q {
@@ -265,7 +274,7 @@ func (a *api) avui(r *http.Request) (any, error) {
 		}
 		day = n
 	}
-	ans, err := a.ordre(r, struct {
+	ans, err := a.ordre(m, r, struct {
 		Order string `json:"ordre"`
 		Day   int    `json:"dia,omitempty"`
 	}{"vista", day})
@@ -278,7 +287,7 @@ func (a *api) avui(r *http.Request) (any, error) {
 	return ans.View, nil
 }
 
-func (a *api) resposta(r *http.Request) (any, error) {
+func (a *api) resposta(m motor, r *http.Request) (any, error) {
 	var in struct {
 		Proposal int    `json:"proposta"`
 		Answer   string `json:"resposta"`
@@ -289,7 +298,7 @@ func (a *api) resposta(r *http.Request) (any, error) {
 	if in.Proposal < 1 || (in.Answer != "si" && in.Answer != "no_ara" && in.Answer != "soroll") {
 		return nil, errFormat
 	}
-	if _, err := a.ordre(r, struct {
+	if _, err := a.ordre(m, r, struct {
 		Order    string `json:"ordre"`
 		Proposal int    `json:"proposta"`
 		Answer   string `json:"resposta"`
@@ -299,7 +308,7 @@ func (a *api) resposta(r *http.Request) (any, error) {
 	return map[string]bool{"ok": true}, nil
 }
 
-func (a *api) fet(r *http.Request) (any, error) {
+func (a *api) fet(m motor, r *http.Request) (any, error) {
 	var in struct {
 		Proposal int `json:"proposta"`
 	}
@@ -309,7 +318,7 @@ func (a *api) fet(r *http.Request) (any, error) {
 	if in.Proposal < 1 {
 		return nil, errFormat
 	}
-	if _, err := a.ordre(r, struct {
+	if _, err := a.ordre(m, r, struct {
 		Order    string `json:"ordre"`
 		Proposal int    `json:"proposta"`
 	}{"fet", in.Proposal}); err != nil {
@@ -318,12 +327,12 @@ func (a *api) fet(r *http.Request) (any, error) {
 	return map[string]bool{"ok": true}, nil
 }
 
-func (a *api) represa(r *http.Request) (any, error) {
+func (a *api) represa(m motor, r *http.Request) (any, error) {
 	var in struct{}
 	if err := llegeix(r, &in); err != nil {
 		return nil, err
 	}
-	if _, err := a.ordre(r, struct {
+	if _, err := a.ordre(m, r, struct {
 		Order string `json:"ordre"`
 	}{"represa"}); err != nil {
 		return nil, err
