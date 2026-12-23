@@ -78,7 +78,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env env) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "xen-run: usage: crea | new | anchor | cycle | tick | feedback | resposta | fet | sorteig | pause | resume | verify | show | identitat | exporta | importa | experiencia restaura | experiencia activa")
+		fmt.Fprintln(stderr, "xen-run: usage: crea | new | anchor | cycle | tick | feedback | resposta | fet | fonts | sorteig | pause | resume | verify | show | identitat | exporta | importa | experiencia restaura | experiencia activa")
 		return 2
 	}
 	cmd := args[0]
@@ -166,7 +166,7 @@ func runWith(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 			}
 			return markV2(stdout, stderr, j, clock, *xenID, cmd)
 		}
-		return code(stderr, "journal_v2", "this Xen reads projects: cycle, tick, resposta, fet, sorteig, pause, resume, verify, show, exporta")
+		return code(stderr, "journal_v2", "this Xen reads projects: cycle, tick, resposta, fet, fonts, sorteig, pause, resume, verify, show, exporta")
 	}
 
 	if (cmd == "pause" || cmd == "resume") && *day < 1 {

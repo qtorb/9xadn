@@ -134,6 +134,8 @@ func TestOrders(t *testing.T) {
 		`{"ordre":"resposta","resposta":"si"}`, `{"ordre":"fet","proposta":1,"resposta":"si"}`,
 		`{"ordre":"vista"}{"ordre":"vista"}`, `{"ordre":"vista","dia":1e3}`,
 		`{"ordre":"vista","pad":"` + strings.Repeat("x", maxRequest) + `"}`,
+		// E25: the sources of the Xen are not changed through the motor.
+		`{"ordre":"fonts"}`, `{"ordre":"fonts","fonts":["github:sintetic/gamma"]}`, `{"ordre":"vista","font":"github:sintetic/gamma"}`,
 	} {
 		if r := send(raw); r.OK || r.Error != "bad_request" {
 			t.Errorf("%.60s: %+v", raw, r)

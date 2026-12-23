@@ -525,11 +525,15 @@ Desa aquesta línia, exactament igual, al repo com a `validacio/sorteig.sha256` 
 
 ### 12.2 El servei: `tick` amb el sorteig
 
-A la línia `tick` del servei v2, afegeix:
+La línia `tick` del servei v2 és a [`deploy/xen-v2.conf`](../../deploy/xen-v2.conf), que s'instal·la com a `/etc/systemd/system/xen.service.d/v2.conf` (secció 13). Per a la validació, en lloc de `--mode agenda` hi va:
 
 ```text
 --sorteig /var/lib/xen-sorteig/sorteig.json
 ```
+
+El fitxer porta les dues línies: la del mode fix, activa, i la del sorteig, comentada. Al VPS, el canvi del 29/12 a les 12:00 UTC el fa `/usr/local/sbin/xen-canvi-sorteig`, que reescriu `v2.conf` sencer amb un text fix. **Els `--permet` d'aquell text han de ser els mateixos tres del fitxer**; si no, tots els cicles de la validació acabarien amb `font_no_permesa` ([doc 30](../tech/30_encarrec_fonts.md), §3, passos 4 i 7).
+
+**Les fonts no es canvien durant la validació.** Del 30/12/2026 al 12/1/2027 (UTC, tots dos inclosos), `xen-run fonts` es nega sempre amb `fonts_congelades` i no escriu res. Les dates són dins del programa: cap opció, variable ni fitxer ho treu. A més, `verify --sorteig` acaba amb `verify_mismatch` si troba un esdeveniment `fonts` dins dels 14 dies del sorteig.
 
 Sense `--empremta`, `xen-run` fa servir l'empremta que hi ha al costat (`sorteig.json.sha256`). Cada dia, abans de fer cap petició, comprova que el sorteig coincideix amb l'empremta. Si no coincideix, `tick` acaba amb `sorteig_no_coincideix` i no llegeix res.
 
@@ -669,6 +673,8 @@ Fet per Claude des del portàtil d'Albert. Encara **no** s'ha fet el sorteig ni 
   ExecStart=/usr/local/bin/xen-run tick --data ${XEN_DATA} --xen ${XEN_ID} --permet github:qtorb/9xadn --permet github:qtorb/rosmarops-web --mode agenda
   ```
 
+  Des de l'E25, aquest fitxer és al repo: [`deploy/xen-v2.conf`](../../deploy/xen-v2.conf), ja amb les tres fonts noves (vegeu el final d'aquesta secció).
+
   `--mode agenda` només fins al 30/12. Per a la validació, canvia'l per `--sorteig /var/lib/xen-sorteig/sorteig.json` (12.2): amb `--mode` dins dels 14 dies, `tick` falla si no coincideix amb el sorteig. `systemd-analyze security xen.service`: 1,1.
 - **Xen #1:** `crea --graph projectes --font github:qtorb/9xadn --font github:qtorb/rosmarops-web`. `XEN_ID=5534215c-cca2-4d11-9972-5c9ceaa94595`. Primer cicle amb el servei, 21/12 09:49 UTC: 13 peticions, 0 fallides, 0 propostes, sense avís `sense_token`. `verify`: 1 cicle, 10 esdeveniments, 110 nodes. `xen.timer` actiu (04:00 UTC). Sense `HTTPS_PROXY`: el VPS arriba a `api.github.com` directament.
 - **Carpeta del sorteig:** `/var/lib/xen-sorteig` ja creada (0700, `xen`).
@@ -694,3 +700,19 @@ albert ALL=(ALL:ALL) NOPASSWD: ALL
 - **Com s'ha fet:** consola KVM, GRUB amb `console=tty1 init=/bin/bash` només per a aquella arrencada, `visudo -cf` abans d'instal·lar la regla i `visudo -c` després. Tres reinicis entre les 05:30 i les 05:33 UTC, perquè al primer no es va arribar a temps al GRUB.
 - **Comprovat després:** `sudo -n true` per SSH, cap unitat fallida, temporitzadors actius i `xen-run verify` amb codi 0.
 - **Per tornar enrere:** `sudo rm /etc/sudoers.d/zz-albert`. La regla limitada `xen-ordres` continua al seu lloc.
+
+**E25 · canvi de fonts del Xen #1 (previst el 25/12; encara no fet).** Aprovat per Albert el 23/12: entren `qtorb/masover-lab` i `qtorb/rosmarops`, i surt `qtorb/rosmarops-web`. Els vuit passos, les condicions i la marxa enrere són al [doc 30](../tech/30_encarrec_fonts.md), §3. El que hi posa aquest repo:
+
+- **L'ordre.** Dona la llista sencera nova, no fa cap petició i no demana pausa:
+
+  ```bash
+  . /etc/xen-run/xen-run.env
+  sudo -u xen xen-run fonts --data "$XEN_DATA" --xen "$XEN_ID" --font github:qtorb/9xadn --font github:qtorb/masover-lab --font github:qtorb/rosmarops
+  ```
+
+  Ha de respondre amb dues línies: `fonts abans: github:qtorb/9xadn github:qtorb/rosmarops-web` i `fonts després: github:qtorb/9xadn github:qtorb/masover-lab github:qtorb/rosmarops`. Si la llista ja és la que hi ha, diu «les mateixes; no s'ha escrit res».
+- **El servei.** [`deploy/xen-v2.conf`](../../deploy/xen-v2.conf), amb els tres `--permet`. Durant el canvi, el `--permet` nou s'obre abans de l'ordre i el vell es tanca després (passos 5 i 7 del doc 30).
+- **Què s'ha de veure després:** `verify` amb codi 0; `identitat --conte` amb la còpia `.9x` d'abans del canvi diu «sí», i la línia `capçalera:` és la mateixa d'abans; `show` porta una línia `#N fonts: …`.
+- **El binari vell no serveix després del canvi.** Un `xen-run` d'abans de l'E25 llegeix les fonts de la capçalera, que continuen sent les dues de `crea`. Amb els `--permet` nous acabaria amb `font_no_permesa`, sense fer cap petició. La marxa enrere és una altra ordre `fonts` amb la llista vella, no el binari vell.
+- **Quan s'hagi fet,** s'apunta aquí la data, el SHA-256 del binari, el `Seq` de l'esdeveniment i els dos hashos d'`identitat`.
+

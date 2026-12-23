@@ -56,6 +56,9 @@ func TestOrdres(t *testing.T) {
 		`{"ordre":"fet"}`, `{"ordre":"fet","proposta":7,"resposta":"si"}`, `{"ordre":"represa","proposta":1}`,
 		`{"ordre":"fet","proposta":7,"data":"/etc"}`, `{"ordre":"fet","proposta":7} {"ordre":"fet","proposta":8}`,
 		`{"ordre":"fet","proposta":7,"xen":"00000000-0000-4000-8000-000000000002"}`,
+		// E25: the sources of the Xen are not changed from the laptop.
+		`{"ordre":"fonts"}`, `{"ordre":"fonts","font":"github:sintetic/gamma"}`, `{"ordre":"fonts","fonts":["github:sintetic/gamma"]}`,
+		`{"ordre":"vista","font":"github:sintetic/gamma"}`,
 	} {
 		f := &fake{out: "{}"}
 		if r := newTest(f, "2026-12-30").answer([]byte(bad + "\n")); r.Error != "format" || r.OK || len(f.calls) != 0 {

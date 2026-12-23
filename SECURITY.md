@@ -18,7 +18,7 @@ Adoptar prácticas coherentes con NIST Secure Software Development Framework (SP
 - Incluir pruebas con entradas inválidas y fuzzing de los parsers. Ejecutar análisis de vulnerabilidades de dependencias y análisis de secretos antes de una publicación.
 - No añadir tolerancia silenciosa a fallos de CI. Un test omitido justificado se registra como blocked/not_run, no passed.
 - Preparar inventario de componentes (SBOM) y procedencia/checksums de artefactos antes de distribuir binarios.
-- Registrar resultados, plataforma, versión de Go y limitaciones en VERIFICATION.md.
+- Registrar resultados, plataforma, versión de Go y limitaciones en un archivo por PR en docs/verificacio/ (VERIFICATION.md es el histórico).
 
 ## Comunicación de defectos
 

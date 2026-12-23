@@ -7,6 +7,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -256,5 +257,40 @@ func TestArchitecture(t *testing.T) {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
+	}
+}
+
+// TestOnlyXenRunChangesSources: the sources of a Xen change with the command
+// xen-run fonts and nothing else (E25). No other program, and nothing of the
+// app, calls the use case or builds a fonts event.
+func TestOnlyXenRunChangesSources(t *testing.T) {
+	allowed := map[string]bool{"app": true, "cmd/xen-run": true, "projectes": true, "vista": true}
+	found := 0
+	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && (d.Name() == "testdata" || d.Name() == "node_modules" || d.Name() == "dist" || strings.HasPrefix(d.Name(), ".") && path != ".") {
+			return filepath.SkipDir
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		dir := filepath.ToSlash(filepath.Dir(path))
+		uses := strings.Contains(string(raw), "CanviarFontsV2") || strings.Contains(string(raw), "KindSources")
+		if uses && allowed[dir] {
+			found++
+		}
+		if uses && !allowed[dir] {
+			t.Errorf("%s changes or builds the sources of a Xen", path)
+		}
+		return nil
+	})
+	if err != nil || found == 0 {
+		t.Fatalf("scan: %v, %d files found", err, found)
 	}
 }
