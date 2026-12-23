@@ -19,3 +19,4 @@ Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa
 | `maquina1_08_tanques-sh-despres-del-reinici.log` | `57cd6cf170f5…` | Codi de sortida 0, cap fallada | Sencer. Les mateixes comprovacions que `maquina1_03`, després de reiniciar |
 | `maquina2_04_reinici-durant-la-prova.log` | `4d354e63e47c…` | «prova» surt amb 0 | Sencer. Les altes són obertes en reiniciar |
 | `maquina2_05_despres-del-reinici.log` | `1d0c44df9258…` | «comprova» surt amb 0 | Sencer. Les altes tornen tancades, i una alta rep 503 |
+| `maquina2_06_vps-sh-desfes.log` | `29d176774e9f…` | Codi de sortida 0 | Sencer. Des de la línia «CA 200» ja no és desfer: és preparar una màquina nova per a la prova de les pantalles |

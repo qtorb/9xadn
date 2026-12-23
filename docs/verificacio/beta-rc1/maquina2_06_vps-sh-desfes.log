@@ -1,0 +1,40 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina2_06_vps-sh-desfes.log
+######## vps.sh desfes
+-- desfes
+xen-beta-desfes: fet. Les altes són tancades.
+   BÉ   fet
+   sortida 0
+vps desfes: 0
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+TOT-A
+CA 200
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+   BÉ   token comprovat i desat, xifrat
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+Credential secret file '/var/lib/systemd/credential.secret' is not located on encrypted media, using anyway.
+· volum de les places: 6144 MiB
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 1 entrades
+el compte té la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+installa: 0
+  altes: obertes
+  estat: obertes
+  compte 80: 10 codis; plaça b01
+  b01 demana exemple/un: {"ok": true}
+  b01: {"estat": "a_punt", "repos": ["exemple/un"]}
