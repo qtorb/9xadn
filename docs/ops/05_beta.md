@@ -119,3 +119,16 @@ La còpia que arriba al portàtil (`comptes-latest.db.age`) té un sol compte, i
 - **No crea organismes ni n'esborra.** Triar repos (B4) i esborrar (B6) porten les seves pròpies unitats. B6 ha de treure també les còpies de la plaça, que porten el nom (`bNN-…`); la base sencera caduca als 14 dies.
 - **Una còpia sencera del VPS** (les automàtiques d'OVHcloud) porta la credencial del correu i la clau de `systemd` que l'obre. S'ha de saber qui les pot baixar.
 - **Si `xen-correu` no funciona**, el seu propi avís també espera a la cua fins que torni.
+
+## 9. Ningú no obre cap registre fins que hi hagi la B8
+
+La B8 és l'ordre que anota i avisa cada obertura. La política promet totes dues coses i l'ordre encara no hi és. Per això, des de la primera alta:
+
+- **Ningú no obre el registre de cap plaça de la beta** (`b01`–`b50`), ni Albert ni cap Claude. Compta com a obrir: `xen-run show`, `vista`, `exporta` i `explica`; llegir qualsevol fitxer de `/var/lib/xens`; i desxifrar una còpia de `/var/lib/xen-beta-copies`.
+- **Què sí que es pot fer:** l'estat de les unitats, els recomptes que escriuen els cicles, `xen-id places` i les comprovacions d'aquest runbook.
+- **Si una avaria hi obliga** i no hi ha cap altra manera d'arreglar-la, ho decideix Albert. El mateix dia s'anota a la taula i s'escriu a mà a la persona, amb qui ho ha obert, quan i per què.
+- **La B8 ha de ser a `main` el dimecres 30/12/2026** (data proposada pel CTO) i desplegada tot seguit. Aleshores aquesta secció se substitueix per l'ordre.
+
+| Data i hora | Plaça | Qui | Per què | Persona avisada |
+|---|---|---|---|---|
+| | | | | |
