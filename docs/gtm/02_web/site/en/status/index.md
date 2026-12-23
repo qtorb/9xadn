@@ -1,15 +1,19 @@
 Canonical: https://9xadn.com/en/status/
-Updated: 2026-12-22
+Updated: 2026-12-23
 
 # What’s real today and what’s next
 
-We’d rather say it plainly. Since 21 December, the first Xen has been working every day on our server, choosing what to look at in two real projects. It hasn’t found anything to propose yet. Next come both proofs: model swap and migration.
+We’d rather say it plainly. Since 21 December, the first organism has been working every day on our server, choosing what to look at in two real projects. As of the 22nd, it hadn’t found anything to propose. Since the 23rd, the beta has been open: you can try one in your browser, no account needed. The beta with an account comes next.
 
-Updated on 2026-12-22
+[Try the beta in your browser ](https://9xadn.com/beta/)
 
-## Done (8)
+Updated on 2026-12-23
 
-- The first Xen, every day — Since 21 Dec it has chosen what to look at in qtorb/9xadn and qtorb/rosmarops-web, read-only
+## Done (9)
+
+- Open beta, in your browser — Since 23 Dec, at 9xadn.com/beta: one public repository, no account. The log stays in your browser, and it doesn’t work on its own every day yet
+
+- The first organism, every day — Since 21 Dec it has chosen what to look at in qtorb/9xadn and qtorb/rosmarops-web, read-only
 
 - A core that decides — Quality gate, honest silence, source failure and replay, with tests
 
@@ -21,29 +25,29 @@ Updated on 2026-12-22
 
 - Server in the EU — Key-only SSH, and a firewall
 
-- Encrypted backup every day — We’ve opened it, and the Xen that comes out is identical
+- Encrypted backup every day — We’ve opened it, and the organism that comes out is identical
 
-- First app, on Albert’s computer — Shows what the Xen has looked at. Not on mobile yet
+- First app, on Albert’s computer — Shows what the organism has looked at.
 
 ## In progress (4)
 
-- Model proof — 24 Dec: swap it and switch it off midway without losing judgement. The program is ready; it hasn’t been run with real models yet
+- Beta with an account — We’re finishing it: 50 places, up to 3 public repositories and an organism that works on its own every day. It won’t open if any security piece is missing
 
-- Portable file — Doesn’t exist yet. Migration proof on 26–27 Dec: from the server to a laptop and back, verified byte for byte
+- Accounts with 2FA and mobile app — The app is already at app.9xadn.com, for now only for Albert’s account. Open sign-up is still missing
 
-- Both proofs, on Signals — 28 Dec, pass or fail
+- Model proof — Run on 23 Dec with two real models and three days of lab data. The result goes up on Signals on 26 Dec
 
-- Accounts with 2FA and mobile app — Built and tested with test data. Not on the server yet: planned for 29 Dec
+- Portable file — You’ll be able to download it once the beta with an account is here. The migration proof, from the server to a laptop and back, is postponed with no date yet
 
 ## Planned (3)
 
 - 14-day validation — 30 Dec to 12 Jan, blind, on Albert’s projects
 
-- Pilot with 10 people — Once the accounts and the portable file work. During the pilot, the Xen will live on our server and we will be able to read it
+- External security audit — To be done once the beta with an account is open. There hasn’t been one yet
 
-- Optional model — Swappable; it only explains, never decides
+- Optional model — Swappable; it only explains, never decides. The beta doesn’t have one
 
-## What a Xen doesn’t do
+## What an organism doesn’t do
 
 - It doesn’t install or copy itself onto other machines.
 
@@ -67,13 +71,13 @@ Updated on 2026-12-22
 
 - That it works on its own, day after day — It has since 21 Dec. We want to see if it holds for weeks.
 
-- That it outlives the model — Swap it or switch it off without losing judgement.
+- That it outlives the model — We swapped it and switched it off on 23 Dec, in a lab test. The result goes up on Signals on 26 Dec.
 
 - That you can take it with you — The portable file doesn’t exist yet.
 
 - That it tells you what matters — About your projects, sourced and without noise. So far, it hasn’t told us anything.
 
-[How a Xen works inside ](https://9xadn.com/en/how-it-works/)
+[How an organism works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-First, 10 people with live projects https://9xadn.com/en/status/#llista · hola@9xadn.com
+Beta with an account: I’ll tell you when it opens https://9xadn.com/en/status/#llista · hola@9xadn.com

@@ -23,14 +23,14 @@ func TestAppXen(t *testing.T) {
 	all := html + js
 
 	for _, text := range []string{
-		"Entra al teu Xen",
+		"Entra a 9xADN",
 		"Has perdut el codi? Recuperació en 7 dies",
 		"coses per fer",
 		"Avui no hi ha res.",
 		"Per què ho he mirat:",
 		"Sí, obre l’issue",
 		"No he pogut llegir ${x}. Ho torno a provar demà.",
-		"El teu Xen està en pausa",
+		"El teu organisme està en pausa",
 		"Torna’l a posar en marxa",
 		"Avui he mirat",
 		// Delivery 13 of Marca: screens C1, E1, E2 and E3.
@@ -57,10 +57,27 @@ func TestAppXen(t *testing.T) {
 		"Les dues frases no coincideixen.",
 		"L’organisme està fent el cicle. Torna-ho a provar d’aquí a un moment.",
 		"El fitxer no s’ha pogut crear. Al servidor no ha canviat res. Torna-ho a provar.",
+		// Delivery 13, R1 to R6: the links of the mails (B7).
+		"Has oblidat la contrasenya?",
+		"Si aquesta adreça té un compte, hi arribarà un enllaç. Val 30 minuts.",
+		"No s’ha canviat. Revisa el codi.",
+		"Hem tancat totes les sessions. Torna a entrar.",
+		"Si no has estat tu, atura-ho aquí. No cal que entris.",
+		"La teva contrasenya i els teus codis són els mateixos.",
+		"Si algú pot llegir el teu correu, canvia’n també la contrasenya.",
+		"Tens 30 minuts per acabar.",
+		"Si perds el mòbil, cada codi et deixa entrar una vegada. Només els ensenyem ara.",
+		"Ha caducat o ja s’ha fet servir.",
+		"I canvia la contrasenya del teu correu.",
 	} {
 		if !strings.Contains(all, text) {
 			t.Errorf("fixed text missing: %q", text)
 		}
+	}
+	// No visible text says «Xen» (MARCA45): only comments and paths do.
+	visible := regexp.MustCompile(`(?s)<!--.*?-->`).ReplaceAllString(html, "") + regexp.MustCompile(`(?m)^\s*//.*$`).ReplaceAllString(js, "")
+	if m := regexp.MustCompile(`.{0,30}\bXens?\b.{0,30}`).FindString(visible); m != "" {
+		t.Errorf("a visible text says «Xen»: %q", m)
 	}
 	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "localStorage", "sessionStorage", "indexedDB", "document.cookie"} {
 		if strings.Contains(js, bad) {
@@ -85,7 +102,7 @@ func TestAppXen(t *testing.T) {
 	}
 	// B5: and it reads the organism through one more, exporta, to seal it in
 	// the browser (doc 31, P2).
-	want := []string{"/api/entrada", "/api/entrada/segon", "/api/estat", "/api/recuperacio", "/api/sortida", "/api/xen/avui", "/api/xen/exporta", "/api/xen/fet", "/api/xen/represa", "/api/xen/resposta"}
+	want := []string{"/api/entrada", "/api/entrada/segon", "/api/estat", "/api/recuperacio", "/api/recuperacio/atura", "/api/recuperacio/completa", "/api/recuperacio/confirma", "/api/restabliment", "/api/restabliment/fi", "/api/sortida", "/api/xen/avui", "/api/xen/exporta", "/api/xen/fet", "/api/xen/represa", "/api/xen/resposta"}
 	if len(paths) != len(want) {
 		t.Errorf("paths %v, want %v", paths, want)
 	}

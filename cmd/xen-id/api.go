@@ -84,6 +84,11 @@ var rutes = []ruta{
 	{"POST", "/api/recuperacio/atura", true, false, (*api).recuperacioAtura},
 	{"POST", "/api/recuperacio/confirma", true, false, (*api).recuperacioConfirma},
 	{"POST", "/api/recuperacio/completa", true, false, (*api).recuperacioCompleta},
+	// Public sign-up (B3 of doc 33).
+	{"POST", "/api/alta/estat", false, false, (*api).altaEstat},
+	{"POST", "/api/alta", true, false, (*api).alta},
+	{"POST", "/api/alta/codi", true, false, (*api).altaCodi},
+	{"POST", "/api/alta/totp", true, false, (*api).altaTOTP},
 }
 
 func (a *api) Handler() http.Handler {
@@ -200,6 +205,13 @@ var tempsMinim = map[string]time.Duration{
 	"/api/entrada":      time.Second,
 	"/api/restabliment": 500 * time.Millisecond,
 	"/api/recuperacio":  500 * time.Millisecond,
+	// The sign-up takes an address from anyone too: with an account it
+	// sends one mail and without it another, and how long the answer takes
+	// must not say which (CTO, with the order of B3).
+	"/api/alta": 500 * time.Millisecond,
+	// A wrong code and a right one differ by a slow hash and a place: the
+	// time says nothing of the address, but it is levelled all the same.
+	"/api/alta/codi": time.Second,
 }
 
 // tard holds the answer back until its time: nothing is written before.
@@ -309,6 +321,20 @@ func (a *api) error(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, identitat.ErrSessio):
 		http.SetCookie(w, &http.Cookie{Name: galeta, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
 		escriu(w, http.StatusUnauthorized, map[string]string{"error": "sessio"})
+	case errors.Is(err, identitat.ErrAltesTancades):
+		escriu(w, http.StatusServiceUnavailable, map[string]string{"error": "altes_tancades"})
+	case errors.Is(err, identitat.ErrPle):
+		a.tancaAlta(w)
+		escriu(w, http.StatusConflict, map[string]string{"error": "ple"})
+	case errors.Is(err, identitat.ErrAltaCaducada):
+		a.tancaAlta(w)
+		escriu(w, http.StatusGone, map[string]string{"error": "alta_caducada"})
+	case errors.Is(err, identitat.ErrAltaCodi):
+		escriu(w, http.StatusUnauthorized, map[string]string{"error": "codi"})
+	case errors.Is(err, identitat.ErrMenor):
+		escriu(w, http.StatusBadRequest, map[string]string{"error": "menor"})
+	case errors.Is(err, identitat.ErrCorreu):
+		escriu(w, http.StatusBadRequest, map[string]string{"error": "correu"})
 	case errors.Is(err, identitat.ErrTestimoni):
 		escriu(w, http.StatusBadRequest, map[string]string{"error": "enllac"})
 	case errors.As(err, &pw):
@@ -386,6 +412,92 @@ func (a *api) segon(w http.ResponseWriter, r *http.Request, _ string) error {
 	}
 	a.obreSessio(w, t)
 	return ok(w)
+}
+
+// galetaAlta ties a sign-up in progress to the browser that started it. It
+// goes only to the routes of the sign-up and lives as long as a sign-up
+// can: 15 minutes for the code and 30 for the place.
+const galetaAlta = "__Host-alta"
+
+func (a *api) posaAlta(w http.ResponseWriter, t string, segons int) {
+	http.SetCookie(w, &http.Cookie{Name: galetaAlta, Value: t, Path: "/", MaxAge: segons, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+}
+
+func (a *api) tancaAlta(w http.ResponseWriter) { a.posaAlta(w, "", -1) }
+
+func deAlta(r *http.Request) string {
+	if c, err := r.Cookie(galetaAlta); err == nil {
+		return c.Value
+	}
+	return ""
+}
+
+// altaEstat says whether a sign-up can start, before any data is asked.
+// It is a POST like every route without a session: no GET of this server
+// answers to someone who has not signed in.
+func (a *api) altaEstat(w http.ResponseWriter, r *http.Request, _ string) error {
+	var p struct{}
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	e, err := a.s.AltesEstat()
+	if err != nil {
+		return err
+	}
+	escriu(w, http.StatusOK, map[string]string{"altes": e})
+	return nil
+}
+
+// alta starts a sign-up. The answer is the same whether the address has an
+// account or not.
+func (a *api) alta(w http.ResponseWriter, r *http.Request, _ string) error {
+	var p struct {
+		Correu, Avis, L string
+		Major           bool
+	}
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	t, err := a.s.AltaDemana(p.Correu, p.Avis, p.L, p.Major, deAlta(r), a.ipDe(r))
+	if err != nil {
+		return err
+	}
+	a.posaAlta(w, t, 45*60)
+	return ok(w)
+}
+
+// altaCodi checks the code of the mail; the password comes with it. The
+// TOTP address goes only in this answer.
+func (a *api) altaCodi(w http.ResponseWriter, r *http.Request, _ string) error {
+	var p struct{ Codi, Contrasenya string }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	uri, err := a.s.AltaCodi(deAlta(r), p.Codi, p.Contrasenya, a.ipDe(r))
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	escriu(w, http.StatusOK, map[string]string{"totp": uri})
+	return nil
+}
+
+// altaTOTP checks the first TOTP code: the account is born, with a session,
+// and the ten recovery codes go only in this answer.
+func (a *api) altaTOTP(w http.ResponseWriter, r *http.Request, _ string) error {
+	var p struct{ Codi string }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	t, codis, err := a.s.AltaTOTP(deAlta(r), p.Codi, a.ipDe(r))
+	if err != nil {
+		return err
+	}
+	a.tancaAlta(w)
+	a.obreSessio(w, t)
+	w.Header().Set("Cache-Control", "no-store")
+	escriu(w, http.StatusOK, map[string]any{"codis": codis})
+	return nil
 }
 
 func (a *api) sortida(w http.ResponseWriter, r *http.Request, s string) error {

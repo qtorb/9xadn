@@ -19,7 +19,8 @@ import (
 func TestTempsMinim(t *testing.T) {
 	// The server runs with the least times; they are the ones of the note.
 	a := novaAPI(nil, origenProva, log.New(io.Discard, "", 0), true)
-	if a.minim["/api/entrada"] != time.Second || a.minim["/api/restabliment"] != 500*time.Millisecond || a.minim["/api/recuperacio"] != 500*time.Millisecond || len(a.minim) != 3 {
+	if a.minim["/api/entrada"] != time.Second || a.minim["/api/restabliment"] != 500*time.Millisecond || a.minim["/api/recuperacio"] != 500*time.Millisecond ||
+		a.minim["/api/alta"] != 500*time.Millisecond || a.minim["/api/alta/codi"] != time.Second || len(a.minim) != 5 {
 		t.Fatalf("least times of the server: %v", a.minim)
 	}
 	b := nouBanc(t)

@@ -70,6 +70,27 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 		return "Compte recuperat", "El teu compte de 9xadn s'ha recuperat: contrasenya, segon factor i codis nous, i s'han tancat totes les sessions.\n\nSi no has estat tu, escriu a l'administrador ara.\n", nil
 	case "avis_servei":
 		return "Avís del servidor: " + v["servei"] + " ha fallat", "El servei " + v["servei"] + " ha fallat al servidor del Xen.\n\nMira'n el registre amb: journalctl -u " + v["servei"] + " -n 100\n", nil
+	case "alta_codi":
+		// Texts of delivery 15 of Marca (proposed), in the language of the
+		// page that asked. The code is in the body and in the subject of no
+		// mail: a subject shows on a locked screen.
+		switch v["l"] {
+		case "es":
+			return "Tu código de 9xADN", v["codi"] + " es tu código.\n\nEscríbelo en la pantalla de 9xADN donde te estás apuntando. Vale 15 minutos.\n\nSi no lo has pedido tú, no tienes que hacer nada.\n", nil
+		case "en":
+			return "Your 9xADN code", v["codi"] + " is your code.\n\nEnter it on the 9xADN screen where you're signing up. It's valid for 15 minutes.\n\nIf you didn't ask for this, there's nothing to do.\n", nil
+		}
+		return "El teu codi de 9xADN", v["codi"] + " és el teu codi.\n\nEscriu-lo a la pantalla de 9xADN on t'estàs apuntant. Val 15 minuts.\n\nSi no ho has demanat tu, no cal que facis res.\n", nil
+	case "alta_ja_hi_ha":
+		switch v["l"] {
+		case "es":
+			return "Ya tienes una cuenta en 9xADN", "Ya tienes una cuenta en 9xADN.\n\nAlguien ha intentado crear una cuenta con esta dirección. Si has sido tú, entra como siempre. Si no recuerdas la contraseña, pon una nueva desde la entrada.\n\nSi no has sido tú, no tienes que hacer nada.\n", nil
+		case "en":
+			return "You already have a 9xADN account", "You already have a 9xADN account.\n\nSomeone tried to create an account with this address. If it was you, sign in as usual. If you don't remember your password, set a new one from the sign-in screen.\n\nIf it wasn't you, there's nothing to do.\n", nil
+		}
+		return "Ja tens un compte a 9xADN", "Ja tens un compte a 9xADN.\n\nAlgú ha provat de crear un compte amb aquesta adreça. Si has estat tu, entra com sempre. Si no recordes la contrasenya, posa'n una de nova des de l'entrada.\n\nSi no has estat tu, no cal que facis res.\n", nil
+	case "avis_altes":
+		return "Altes tancades fins a l'hora següent", "S'han enviat " + v["correus"] + " correus d'alta en aquesta hora i les altes s'han tancat soles fins a l'hora següent.\n\nDarrere hi ha " + v["ips"] + " adreces IP de " + v["xarxes"] + " xarxes (/48 per a l'IPv6).\n\nPer deixar-les tancades: xen-id altes tanca\n", nil
 	case "fre_global":
 		return "Fre global de recuperacions activat", "Avui hi ha hagut més sol·licituds de recuperació en diferit del normal. Les noves esperen 14 dies en lloc de 7.\n", nil
 	}

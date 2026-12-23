@@ -9,6 +9,13 @@ type Compte struct {
 	Ref    string // random reference used in the security log instead of the address
 	Correu string
 
+	// Placa is the place a public sign-up took (B3 of doc 33); "" for an
+	// account made by the administrator. Major is when the person declared
+	// to be 18 or older, and Avis the version of the notice they had read.
+	Placa string `json:",omitempty"`
+	Major int64  `json:",omitempty"`
+	Avis  string `json:",omitempty"`
+
 	Sal     []byte
 	Hash    []byte
 	HashNom string
@@ -106,6 +113,7 @@ func (r *Recuperacio) Fi() int64 { return r.Inici + r.Espera }
 // Vista is what the owner sees of the account.
 type Vista struct {
 	Compte        string // Compte.Ref: xen-api serves a Xen only to its own account
+	Placa         string `json:",omitempty"` // the place of the account, which xen-api maps to its motor
 	Correu        string
 	CodisRestants int
 	Diferida      bool
