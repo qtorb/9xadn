@@ -124,6 +124,26 @@ func (c *Correu) Missatge(m identitat.Missatge) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
+// configTLS asks for TLS 1.3 and accepts 1.2 only with forward secrecy and
+// authenticated encryption: OVHcloud's mail servers do not offer 1.3
+// (checked from the VPS, 23/12/2026). The certificate and the name are always
+// verified, and a server without TLS gets no password.
+func configTLS(host string) *tls.Config {
+	return &tls.Config{
+		ServerName: host,
+		MinVersion: tls.VersionTLS12,
+		// Only for TLS 1.2: the suites of 1.3 are fixed and all good.
+		CipherSuites: []uint16{
+			tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+			tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+			tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+			tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+			tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+			tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+		},
+	}
+}
+
 func (c *Correu) Envia(m identitat.Missatge) error {
 	msg, err := c.Missatge(m)
 	if err != nil {
@@ -144,7 +164,7 @@ func (c *Correu) Envia(m identitat.Missatge) error {
 	if ok, _ := cl.Extension("STARTTLS"); !ok {
 		return fmt.Errorf("correu: %s no ofereix STARTTLS", c.cfg.Host)
 	}
-	if err := cl.StartTLS(&tls.Config{ServerName: c.cfg.Host, MinVersion: tls.VersionTLS13}); err != nil {
+	if err := cl.StartTLS(configTLS(c.cfg.Host)); err != nil {
 		return err
 	}
 	if err := cl.Auth(smtp.PlainAuth("", c.cfg.Usuari, c.cfg.Contrasenya, c.cfg.Host)); err != nil {

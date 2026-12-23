@@ -712,3 +712,9 @@ El detall és a [docs/ops/03_app_al_portatil.md](docs/ops/03_app_al_portatil.md)
 - passed · `shellcheck` i `sh -n` de `deploy/app-local/install-clau-app.sh`. `go vet` i compilació de `cmd/xen-local` per a Windows.
 - not_run · Res contra el VPS: ni la clau, ni `sudo`, ni `AllowUsers`, ni `ufw limit`. L'script d'instal·lació no s'ha executat.
 - not_run · `xen-local` amb l'`ssh` de Windows.
+
+## v0.1 · Correu: TLS 1.2 amb OVHcloud (E21) · Linux x86_64, Go 1.26.12
+
+- passed · Mesurat des del VPS (23/12, `openssl s_client`, sense credencials): `smtp.mail.ovh.net` i `ssl0.ovh.net` refusen TLS 1.3 als ports 587 i 465; accepten TLS 1.2 amb ECDHE-RSA-AES256-GCM-SHA384 i un certificat vàlid per al nom.
+- passed · `TestConfigTLS`: 1.3 si el servidor en té; 1.2 com la d'OVHcloud. Es refusen 1.2 sense ECDHE, 1.2 amb CBC, TLS 1.1, un certificat d'un altre nom i un que no signa ningú conegut.
+- not_run · Cap enviament real per OVHcloud amb aquest codi, ni amb l'àlies com a remitent.
