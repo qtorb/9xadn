@@ -31,6 +31,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -61,7 +62,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -69,6 +70,14 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	cmd := args[0]
+	// altes obre|tanca|estat --fitxer F: the switch of the public sign-ups.
+	if cmd == "altes" {
+		if len(args) != 4 || args[2] != "--fitxer" || !filepath.IsAbs(args[3]) {
+			fmt.Fprintln(stderr, us)
+			return 2
+		}
+		return altes(args[1], args[3], stdout, stderr)
+	}
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	db := fl.String("db", "", "SQLite file")
@@ -87,6 +96,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fre := fl.Int("fre", 3, "recovery requests in 24 h that turn the brake on")
 	out := fl.String("out", "", "copia: file to write (must not exist)")
 	nom := fl.String("servei", "", "avisa: the unit that failed")
+	altesF := fl.String("altes", "", "serveix: the file of the switch of public sign-ups (xen-id altes); none: closed")
+	placesF := fl.String("places", "", "serveix: the file with the places a sign-up may take, one per line")
 	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa") {
 		fmt.Fprintln(stderr, us)
 		return 2
@@ -151,7 +162,18 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 			return codi
 		}
-		return serveix(*db, *clau, *origen, *escolta, *cuaDir, m, identitat.Config{FreLlindar: *fre, Alerta: *alerta}, stderr)
+		cfg := identitat.Config{FreLlindar: *fre, Alerta: *alerta}
+		if (*altesF == "") != (*placesF == "") || *altesF != "" && !filepath.IsAbs(*altesF) {
+			break
+		}
+		if *placesF != "" {
+			places, err := llegeixPlaces(*placesF)
+			if err != nil {
+				return falla(stderr, "places", err)
+			}
+			cfg.Places, cfg.Altes = places, altesFitxer(*altesF)
+		}
+		return serveix(*db, *clau, *origen, *escolta, *cuaDir, m, cfg, stderr)
 	}
 	fmt.Fprintln(stderr, us)
 	return 2
