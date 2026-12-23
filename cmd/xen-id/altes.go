@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/qtorb/9xadn/identitat"
 )
 
 // The switch of the public sign-ups (B3 of doc 33, point 7) is one small
@@ -80,7 +82,8 @@ func altes(verb, name string, stdout, stderr io.Writer) int {
 // at start: the first word of each line is a place. Lines that start with #
 // and empty lines are skipped, so the list «place → motor» of xen-api reads
 // the same here. A wrong line is an error: xen-id does not start with part
-// of the list.
+// of the list. Only b01 to b99 are kept: any other place of the list, like
+// the one of the Xen #1, is never given in a sign-up (identitat.PlacaAlta).
 const (
 	placesMida = 64 << 10
 	placesMax  = 256
@@ -136,7 +139,9 @@ func llegeixPlaces(name string) ([]string, error) {
 			return nil, errors.New("massa places")
 		}
 		vist[p] = true
-		places = append(places, p)
+		if identitat.PlacaAlta(p) {
+			places = append(places, p)
+		}
 	}
 	if sc.Err() != nil {
 		return nil, errors.New("il·legible")

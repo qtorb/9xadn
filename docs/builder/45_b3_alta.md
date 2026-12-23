@@ -45,3 +45,13 @@ Encàrrec: [doc 33, B3](../tech/33_encarrec_beta.md). Aquí hi ha el domini, les
 - **Els textos dels correus són «proposats»:** el lliurament 15 no és a `main`.
 - **Falta la ruta de Caddy** per a `/api/alta`. És de B9.
 - **Canvi a la PR 190 que en pot sortir:** el lliurament 15 canvia dos textos de baixar l'organisme (E1 i E2: «Encara no hi ha cap pàgina per obrir-lo»). La PR 190 porta els del lliurament 13. Els canviaré quan el 15 sigui aprovat.
+
+## Canvis de la revisió del CTO (PR 194, 23/12)
+
+1. **Una alta pública només rep places `b01`–`b99`.** Qualsevol altra de la llista, com la del Xen #1, no es dona mai, encara que cap compte la tingui. Es comprova al llegir el fitxer, en buscar una plaça lliure i just abans de desar el compte.
+2. **Els límits «per IP» es compten per xarxa** (/48 a l'IPv6): les 5 sol·licituds per hora i les 2 reserves.
+3. **El topall de 60 correus atura correus, no altes a mitges.** Qui ja té el codi o la plaça reservada acaba l'alta. L'interruptor sí que ho atura tot.
+4. **Un error del registre no fa perdre els 10 codis.** Desat el compte, es torna la sessió i els codis encara que l'entrada «alta» no s'hagi pogut escriure. En aquest cas l'entrada es perd: no queda constància de l'alta al registre de seguretat.
+5. **`//go:build !js`** als fitxers nous de `xen-id`.
+
+La BUILDER372 queda corregida pel punt 1: el fitxer pot ser la llista de `xen-api`, però només se'n fan servir les places `b01`–`b99`.

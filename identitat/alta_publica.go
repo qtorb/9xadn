@@ -144,9 +144,22 @@ func (a *altes) neteja(ara int64) {
 	}
 }
 
-// obertes says whether sign-ups go on: the switch, and the cap of mails.
+// interruptor is the switch: closed, no step of a sign-up goes on.
+func (s *Servei) interruptor() bool { return s.cfg.Altes != nil && s.cfg.Altes() }
+
+// altesObertes says whether a sign-up can start: the switch, and the cap of
+// mails. The cap stops mails, not the sign-ups that already have theirs:
+// the second and third steps look only at the switch (CTO review of PR
+// 194, S18).
 func (s *Servei) altesObertes(ara int64) bool {
-	return s.cfg.Altes != nil && s.cfg.Altes() && ara >= s.alt.tancades
+	return s.interruptor() && ara >= s.alt.tancades
+}
+
+// PlacaAlta says whether a place may be given in a public sign-up: b01 to
+// b99 and nothing else. The list of places may hold others, like the one
+// of the Xen #1, and no sign-up may ever get those (CTO review of PR 194).
+func PlacaAlta(p string) bool {
+	return len(p) == 3 && p[0] == 'b' && p[1] >= '0' && p[1] <= '9' && p[2] >= '0' && p[2] <= '9' && p != "b00"
 }
 
 // ocupades gives the places taken by an account and the mailboxes that
@@ -181,7 +194,7 @@ func (s *Servei) lliure(places map[string]bool, ara int64) string {
 		}
 	}
 	for _, p := range s.cfg.Places {
-		if !places[p] {
+		if PlacaAlta(p) && !places[p] {
 			return p
 		}
 	}
@@ -252,10 +265,13 @@ func (s *Servei) AltaDemana(correu, avis, llengua string, major bool, anterior, 
 	if !s.altesObertes(ara) {
 		return "", ErrAltesTancades
 	}
-	if ts := a.ips[ip]; len(ts) >= altaPerIP {
+	// By network, not by address: with a /48 one person has more
+	// addresses than there are places (CTO review of PR 194, S20).
+	on := s.xarxa(ip)
+	if ts := a.ips[on]; len(ts) >= altaPerIP {
 		return "", ErrEspera{Fins: ts[0] + hora}
 	}
-	a.ips[ip] = append(a.ips[ip], ara)
+	a.ips[on] = append(a.ips[on], ara)
 	places, busties, err := s.ocupades()
 	if err != nil {
 		return "", err
@@ -271,7 +287,7 @@ func (s *Servei) AltaDemana(correu, avis, llengua string, major bool, anterior, 
 		return "", ErrSaturat
 	}
 	t, _ := nouTestimoni(s.p.Atzar)
-	p := &altaPendent{id: id, bustia: Bustia(id), ip: ip, avis: avis, llengua: llenguaAlta(llengua), fins: ara + altaCodiVida}
+	p := &altaPendent{id: id, bustia: Bustia(id), ip: on, avis: avis, llengua: llenguaAlta(llengua), fins: ara + altaCodiVida}
 	codi := s.codiCorreu() // drawn in both cases: the same work
 	plantilla, vars := "alta_codi", map[string]string{"codi": codi, "l": p.llengua}
 	teCompte := busties[p.bustia]
@@ -333,9 +349,10 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.neteja(ara)
-	if !s.altesObertes(ara) {
+	if !s.interruptor() {
 		return "", ErrAltesTancades
 	}
+	on := s.xarxa(ip)
 	k := clauAlta(testimoni)
 	p := a.pend[k]
 	if !esTestimoni(testimoni) || p == nil || p.placa != "" || p.intents >= altaCodiIntents {
@@ -375,7 +392,7 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 	}
 	n, primera := 0, int64(0)
 	for _, q := range a.pend {
-		if q.placa != "" && q.ip == ip {
+		if q.placa != "" && q.ip == on {
 			if n++; primera == 0 || q.fins < primera {
 				primera = q.fins
 			}
@@ -398,7 +415,7 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 	}
 	p.sal, p.hash, p.hashNom = sal, hash, s.p.Hash.Nom()
 	p.secret = s.p.Atzar.Llegeix(totpBytes)
-	p.placa, p.ip, p.fins, p.codi = placa, ip, ara+altaReserva, nil
+	p.placa, p.ip, p.fins, p.codi = placa, on, ara+altaReserva, nil
 	return URI(p.id, p.secret), nil
 }
 
@@ -412,7 +429,7 @@ func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, []string, error) 
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.neteja(ara)
-	if !s.altesObertes(ara) {
+	if !s.interruptor() {
 		return "", nil, ErrAltesTancades
 	}
 	k := clauAlta(testimoni)
@@ -433,7 +450,7 @@ func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, []string, error) 
 	if err != nil {
 		return "", nil, err
 	}
-	if busties[p.bustia] || places[p.placa] || !slices.Contains(s.cfg.Places, p.placa) {
+	if busties[p.bustia] || places[p.placa] || !slices.Contains(s.cfg.Places, p.placa) || !PlacaAlta(p.placa) {
 		delete(a.pend, k)
 		return "", nil, ErrAltaCaducada
 	}
@@ -446,9 +463,15 @@ func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, []string, error) 
 	codis := s.nousCodis(&c)
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Sessions = []Sessio{{Hash: h, Creada: ara, Usada: ara}}
-	if err := s.desa(&c, "alta", ip, "ok"); err != nil {
+	if err := s.p.Comptes.Desa(c); err != nil {
 		return "", nil, err
 	}
+	c.Versio++
 	delete(a.pend, k)
+	// The account is stored: from here the person gets the session and the
+	// ten codes, shown only now, whatever happens to the log. An entry that
+	// cannot be written must not leave an account whose codes nobody saw
+	// (CTO review of PR 194).
+	_ = s.anota("alta", &c, ip, "ok")
 	return t, codis, nil
 }
