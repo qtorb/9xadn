@@ -14,7 +14,7 @@ Les condicions del revisor manen: [les vuit](https://github.com/qtorb/9xadn/issu
 
 **El mode és explícit.** `Compte.Segon = "correu"` s'escriu en néixer el compte. Amb TOTP, el mode és `totp`. Sense TOTP ni aquest camp, o amb una plaça que no és `b01`–`b50`, no s'entra. Un compte amb TOTP **mai** rep ni accepta un codi del correu.
 
-**El codi del correu:** 6 xifres, 10 minuts, 5 intents, un sol ús, lligat al repte de l'entrada o a la sessió que l'ha demanat. 5 per hora i 15 al dia per compte, a part dels correus de l'alta. Un codi d'alta, un d'entrada i un per activar el TOTP no serveixen l'un per l'altre. 10 errors en una hora, 15 minuts de bloqueig.
+**El codi del correu:** 6 xifres, 10 minuts, 5 intents, un sol ús, lligat al repte de l'entrada o a la sessió que l'ha demanat. 5 per hora i 15 al dia per compte, a part dels correus de l'alta. **I 60 per hora entre tots els comptes**, sumant `codi_entrada` i `codi_totp` (hora de rellotge, com `altaCorreusHora`). Amb els 60 de l'alta fan 120, per sota dels 200 aproximats d'OVHcloud, i en queden 80 per als restabliments i els avisos. En arribar-hi: `espera` fins a l'hora següent, l'últim codi enviat continua valent, una sola línia al registre de seguretat, i no tanca les altes. Només ho veu qui ja ha posat bé la contrasenya, i qui entra amb l'app de codis no en depèn. El comptador és en memòria: reiniciar `xen-id` el posa a zero, com el de l'alta. Un codi d'alta, un d'entrada i un per activar el TOTP no serveixen l'un per l'altre. 10 errors en una hora, 15 minuts de bloqueig.
 
 | Ruta | Canvi |
 |---|---|
@@ -53,6 +53,7 @@ La política de la beta parla dels 10 codis i del mòbil: el text nou és de Mar
 **Escrit pel CTO, sense proves i sense revisar:** `identitat/correu_codi.go` (mode, codis i límits), entrada, segon factor, canvis de Compte, restabliment, recuperació, activar i treure el TOTP, bretxa, esborrat i caducitat a la cua. `go build ./identitat` passa.
 
 **Falta:**
+- El topall total de 60 codis per hora (`enviaCodi`), amb la seva prova.
 - `AltaCodi`: que el compte hi neixi sencer, amb `Segon: SegonCorreu`. Passar-hi el que feia `AltaTOTP` (pany del compte, plaça i bústia un altre cop, S19, avís de places, registre) i treure `AltaTOTP` i les reserves de 30 minuts.
 - `cmd/xen-id/api.go`: les rutes de la taula (avui no compila: `ConfirmaTOTP` torna els codis), `TestRutes` i `tempsMinim`.
 - `adapter/correu/smtp`: els tres textos.
