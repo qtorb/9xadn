@@ -134,7 +134,7 @@ Ja vas aprovar que cal abans del primer provador (CTO30.5). El que falta és qui
 
 **Aprovar aquesta decisió en tanca tres que la política té com a [PENDENT]:**
 
-1. Els Xens dels provadors **no** van a la còpia del teu portàtil.
+1. Els Xens dels provadors **no** van a la còpia del teu portàtil. **El preu:** si falla el disc del VPS, un provador pot perdre fins a 7 dies de registre, perquè la còpia estàndard d'OVHcloud és una de setmanal que substitueix l'anterior (dada de l'encàrrec del pilot, [PR 150](https://github.com/qtorb/9xadn/pull/150); falta confirmar al panell quina opció té el VPS). L'avís ho ha de dir i recomanar d'exportar el Xen de tant en tant.
 2. Durant el pilot, els provadors **no** tenen model extern.
 3. El compte s'esborra **amb** el Xen, en 30 dies com a màxim. Marca ja ho proposava.
 
