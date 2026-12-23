@@ -146,3 +146,41 @@ pantalles, enllac: 0
   bé: la sessió continua oberta (200)
   bé: esborrar el compte sense el codi de l'app (401)
   bé: canviar la contrasenya sense el codi de l'app (401)
+  bé: treure l'app sense cap codi (401)
+  bé: amb un codi de recuperació, sí (200)
+  bé: i torna a ser el correu ((200, 'correu'))
+  bé: amb el codi del correu s'hi entra (200)
+== 23: massa codis dolents
+  bé: alta 23: amb el codi bo neix el compte ((200, {'ok': True}))
+  bé: i ja té la sessió oberta, amb el correu com a segon factor ((200, 'correu'))
+  bé: cinc codis dolents ([401, 401, 401, 401, 401])
+  bé: i després el bo ja no val (400 enllac)
+  bé: cinc codis dolents ([401, 401, 401, 401, 401])
+  bé: i després el bo ja no val (400 enllac)
+  bé: deu en una hora bloquegen l'entrada ((10, '429 espera'))
+  bé: les sessions obertes no es tanquen (200)
+  bé: bloquejat, l'enllaç de contrasenya nova val (200)
+== el compte d'administració
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: continua amb l'app, sense fer res (totp)
+  bé: i no pot demanar codis al correu (409 estat)
+  bé: ni treure l'app, ni amb el codi bo (True)
+  bé: i continua amb l'app (totp)
+== el registre del servidor
+  bé: cap dels 14 codis enviats hi surt ([])
+  bé: i la cerca troba el que sí que hi és (True)
+curta: 1
+######## dia1.py, endema
+== l'endemà
+  bé: abans del cicle, els projectes hi són (3)
+  Avui, abans del cicle: {"versio": 1, "xen": "1b786848-16e8-4317-8c18-a5a39ca20e5c", "data": "2026-12-24", "estat": "troballes", "cec": false, "projectes": 3, "troballes": [{"seq": 27, "repo": "exemple/dos", "tipus": "Issue", "detector": "issue_fitxer_canviat/1", "titol": "L'issue 7 cita web/index.html, que ha canviat", "perque": "Un commit de la branca principal ha tocat web/index.html després de l'última actualització de l'issue, en els últims 7 dies.", "prova": "Issue 7 · commit 0000000", "enllacos": ["https://github.com/exemple/dos/issues/7", "https://github.com/exemple/dos/commit/000000000000"], "plantilla": "issue", "accio": {"url": "https://github.com/exemple/dos/issues/new?title=L%27issue%207%20cita%20web%2Findex.html%2C%20que%20ha%20canviat&body=Un%20commit%20de%20la%20branca%20principal%20ha%20tocat%20web%2Findex.html%20despr%C3%A9s%20de%20l%27%C3%BAltima%20actualitzaci%C3%B3%20de%20l%27issue%2C%20en%
+  bé: el cicle (success)
+  bé: mode (agenda)
+  bé: mirats (1)
+  bé: fitxes (3)
+  bé: la troballa d'ahir, si n'hi havia, hi és (True)
+  Avui, després del cicle: {"versio": 1, "xen": "1b786848-16e8-4317-8c18-a5a39ca20e5c", "data": "2026-12-24", "estat": "troballes", "cec": false, "projectes": 3, "mirats": 1, "troballes": [{"seq": 41, "repo": "exemple/dos", "tipus": "Issue", "detector": "issue_fitxer_canviat/1", "titol": "L'issue 7 cita web/index.html, que ha canviat", "perque": "Un commit de la branca principal ha tocat web/index.html després de l'última actualització de l'issue, en els últims 7 dies.", "prova": "Issue 7 · commit 0000000", "enllacos": ["https://github.com/exemple/dos/issues/7", "https://github.com/exemple/dos/commit/000000000000"], "plantilla": "issue", "accio": {"url": "https://github.com/exemple/dos/issues/new?title=L%27issue%207%20cita%20web%2Findex.html%2C%20que%20ha%20canviat&body=Un%20commit%20de%20la%20branca%20principal%20ha%20tocat%20web%2Findex.html%20despr%C3%A9s%20de%20l%27%C3%BAltima%20actualitzaci%C3%B3%20de%20l%27issue%2C%20en%20els%20%C3%BAltims%207%20dies.%0A%0AProva%3A%20Issue%207%20%C2%B7%20commit%200000000%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fdos%2Fissues%2F7%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fdos%2Fcommit%2F000000000000%0A%0APreparat%20per%20un%20organisme%20de%209xADN%3B%20l%27has%20obert%20tu.%0
+endema: 0
+######## curta.py, topall
+xen-beta-obre: unitats que han fallat: xen-beta-esborra.service 
+xen-beta-obre: les altes NO s'han obert

@@ -12,3 +12,29 @@ el compte ja tenia la plaça x1
 · xen-correu funciona: bé
 install-beta.sh: xen-api respon i demana sessió
 install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: fet. Les altes són tancades.
+install-beta.sh: el Xen #1 és com abans
+  bé: els mateixos comptes (sí)
+  bé: els organismes, byte a byte (sí)
+  bé: programes, unitats, pantalles i Caddy, com abans (sí)
+  bé: les altes, tancades (altes: tancades)
+  entra 1: bé; plaça b01; segon factor totp
+  exporta 1: 200, 3 blocs, {'51134342-39fd-4429-a50f-a0b54cb9a52c'}
+  entra 2: bé; plaça b02; segon factor totp
+  exporta 2: 200, 3 blocs, {'6f50b009-10e6-4b10-97f5-93ad9557c3f9'}
+  entra 3: bé; plaça b03; segon factor totp
+  exporta 3: 200, 3 blocs, {'ec8eeea5-8677-488f-b317-23ad43f1696d'}
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: cap servei fallat ()
+falla-rc1: 0
+######## actualitza.sh, despres de la fallada
+== abans
+  comptes: b01 b02 b03 x1 
+== GitHub no respon quan es mira el token
+  bé: ho diu, i no demana cap token: beta.ps1 s'atura (TOKEN-FALLA)
+== un doble clic a 1-ACTUALITZA-I-PROVA
+  bé: estat: hi ha token, i no obre cap quadre (TOKEN-SI)
+-- installa
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes

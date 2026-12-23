@@ -3,6 +3,7 @@
 la màquina virtual, amb les altes obertes. Comptes 21 a 23, que només són d'aquí.
 
   curta.py tot      curta.py caducat (mou el rellotge 11 minuts)
+  curta.py s35 (mou el rellotge fins a dues hores; amb rc2 sense S35 ha de fallar)
 
 Cada línia diu què havia de passar i què ha passat. SINTÈTIC."""
 import glob, subprocess, sys, time
@@ -278,6 +279,52 @@ def topall():
     vol("les altes no es tanquen", "obertes", f(nou(42), "/api/alta/estat", {})[1].get("altes"))
     prova.admin()
     vol("i qui entra amb l'app no en depèn", True, True)
+
+
+def s35():
+    """Cap compte no gasta més de 10 dels 60 codis en una hora de rellotge, encara que restableixi."""
+    print("== S35: 3 comptes que restableixen la contrasenya per tornar a començar")
+    # L'hora de rellotge no pot canviar pel mig: si ja és tard, a la següent.
+    if time.gmtime().tm_min > 20:
+        subprocess.run(["date", "-s", time.strftime("%Y-%m-%d %H:01:00", time.localtime(time.time() + 3600))], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["systemctl", "restart", "xen-id"], check=True)
+    time.sleep(4)
+    for n in range(24, 28):  # 3 altes per xarxa i dia, comptades en memòria
+        if n == 27:
+            subprocess.run(["systemctl", "restart", "xen-id"], check=True)
+            time.sleep(4)
+        alta(n)
+    h = time.gmtime().tm_hour
+    for n in (24, 25, 26):
+        pw, enviats, per_volta = PW + str(n), 0, []
+        for volta in range(3):
+            o, fets = nou(n), 0
+            for _ in range(6):
+                r, a = entrada(n, o, pw)
+                if r[0] != 200:
+                    break
+                codi(n, a)
+                fets += 1
+            per_volta.append((fets, er(r)))
+            enviats += fets
+            a = ultim(adreca(n))
+            cal("restabliment", f(o, "/api/restabliment", {"correu": adreca(n)}))
+            t = espera_correu(adreca(n), a, r"#contrasenya=[\w.~-]+").split("=", 1)[1]
+            pw = PW + f"{n} volta {volta}"
+            cal("fi", f(o, "/api/restabliment/fi", {"testimoni": t, "codi": "", "nova": pw}))
+        print(f"  {n}: codis a cada volta, i com acaba: {per_volta}")
+        vol(f"{n}: codis en una hora, restablint 2 cops", 10, enviats)
+        vol(f"{n}: i el següent no surt", "429 espera", per_volta[-1][1])
+    vol("tot ha passat dins la mateixa hora de rellotge", h, time.gmtime().tm_hour)
+    o = nou(27)
+    r, a = entrada(27, o)
+    vol("una altra persona rep el seu codi", 200, r[0])
+    vol("i hi entra", 200, segon(o, r[1]["repte"], codi(27, a))[0])
+    subprocess.run(["date", "-s", time.strftime("%Y-%m-%d %H:01:00", time.localtime(time.time() + 3600))], check=True, stdout=subprocess.DEVNULL)
+    o = nou(24)
+    r, a = entrada(24, o, PW + "24 volta 2")
+    vol("l'hora següent, el 24 torna a rebre codis", 200, r[0])
+    vol("i hi entra", 200, segon(o, r[1]["repte"], codi(24, a))[0])
 
 
 def caducat():

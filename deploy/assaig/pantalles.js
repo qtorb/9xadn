@@ -64,6 +64,20 @@ async function main() {
   g.setDefaultTimeout(90000)
   const errors = []
   g.on('pageerror', e => errors.push(String(e)))
+  const rebuts = new Map()
+  g.on('response', r => { if (!r.url().includes('/api/')) rebuts.set(new URL(r.url()).pathname, r.status()) })
+  g.on('request', r => { if (!r.url().startsWith(url) && !/^(blob|data):/.test(r.url())) errors.push('petició a fora: ' + r.url()) })
+  g.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) errors.push('CSP: ' + m.text().slice(0, 200)) })
+  // La lletra de la marca s'ha demanat, ha arribat i la fa servir el text.
+  const lletra = async () => {
+    const x = await g.evaluate(async () => {
+      await document.fonts.ready
+      return { bona: [...document.fonts].filter(f => /Inter Tight/.test(f.family) && f.status === 'loaded').length, cos: getComputedStyle(document.body).fontFamily }
+    })
+    const w = rebuts.get('/inter-tight.woff2')
+    if (!x.bona || !/Inter Tight/.test(x.cos) || (w !== 200 && w !== 304)) throw new Error(`la lletra no hi és: ${JSON.stringify(x)}, resposta ${w}`)
+    be(`Inter Tight: resposta ${w}, carregada, i és la del text`)
+  }
   const toca = nom => g.getByRole('button', { name: nom, exact: true }).click()
   const titol = async nom => { await g.getByRole('heading', { name: nom }).first().waitFor(); return g.locator('main:visible').first().innerText() }
   const pas = nom => g.locator(`[data-pantalla="${nom}"]`).waitFor()
@@ -104,6 +118,7 @@ async function main() {
     await g.goto(url + '/beta?l=ca')
     await pas('compte-b')
     await foto('alta_1')
+    await lletra()
     await g.getByLabel('Correu').fill(adreca)
     await g.getByLabel('Contrasenya').fill(pwVella)
     if (await g.locator('#major').count()) await g.locator('#major').check()
@@ -160,6 +175,46 @@ async function main() {
     await g.fill('#e-codi', nou)
     await g.locator('#b-compte').waitFor()
     be('entra amb el nou i veu el seu organisme')
+  } else if (fase === 'avui') { // el disseny nou d'Avui (PR 240), amb el compte de la fase alta
+    await g.goto(url + '/')
+    await entra()
+    await g.locator('#b-compte').waitFor()
+    await g.locator('#org-lloc svg#org').waitFor()
+    await g.locator('#org [role=button], #org button, #org-lloc button').first().waitFor()
+    await lletra()
+    for (const f of ['/organisme.js', '/organisme.css', '/xen.js', '/xen.css']) if (![200, 304].includes(rebuts.get(f))) throw new Error(`${f}: ${rebuts.get(f)}`)
+    await foto('avui_grafic')
+    const noms = ['un', 'dos', 'tres']
+    for (const x of noms) await g.getByRole('button', { name: new RegExp('^' + x + ': ') }).waitFor()
+    be('gràfic: ' + (await g.locator('#avui').innerText()).replace(/\s+/g, ' ').slice(0, 300))
+    await g.getByRole('button', { name: /^un: / }).press('Enter')
+    await g.getByRole('heading', { name: 'un', exact: true }).waitFor()
+    if (!g.url().endsWith('#projecte-un')) throw new Error('adreça: ' + g.url())
+    await foto('avui_projecte')
+    be('un projecte: ' + (await g.locator('#avui').innerText()).replace(/\s+/g, ' ').slice(0, 300))
+    await g.goBack()
+    await g.getByRole('button', { name: /^un: / }).waitFor()
+    be('enrere torna a Avui')
+    const fitxes = g.getByRole('button', { name: 'Fitxes', exact: true }).or(g.getByRole('tab', { name: 'Fitxes' })).or(g.getByRole('radio', { name: 'Fitxes' }))
+    await fitxes.first().click()
+    await g.waitForTimeout(500)
+    const t = await g.locator('#avui').innerText()
+    for (const x of noms) if (!t.includes(x)) throw new Error(`a Fitxes no hi ha ${x}: ${t.slice(0, 200)}`)
+    await foto('avui_fitxes')
+    for (const [nom, ext] of [['CSV', 'csv'], ['PDF', 'pdf']]) {
+      const abans = errors.length
+      const espera = g.waitForEvent('download')
+      await g.getByRole('button', { name: new RegExp(nom) }).or(g.getByRole('link', { name: new RegExp(nom) })).first().click()
+      const d = await espera
+      await d.saveAs(`${process.env.CAPTURES}/baixat.${ext}`)
+      await g.waitForTimeout(1500)
+      be(`${nom}: baixat com a ${d.suggestedFilename()}, des de ${d.url().slice(0, 40)}; errors i peticions a fora: ${errors.length - abans}`)
+    }
+    be('fitxes: ' + t.replace(/\s+/g, ' ').slice(0, 400))
+    await g.setViewportSize({ width: 1280, height: 800 })
+    await g.waitForTimeout(500)
+    await foto('avui_ordinador')
+    if (!await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) throw new Error("es desplaça de costat a l'ordinador")
   } else if (fase === 'contrasenya') {
     await g.goto(url + '/')
     await toca('Has oblidat la contrasenya?')

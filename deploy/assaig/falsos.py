@@ -7,7 +7,8 @@ màquina virtual, que no té sortida a internet.
 
 ESTAT/privat fa que el token «vegi» un repo privat; ESTAT/gran, que cada
 resposta pesi gairebé 8 MiB (S10); ESTAT/vius, que els tres repos tinguin feina
-de debò: canvis d'aquesta setmana, execucions, issues i PR."""
+de debò: canvis d'aquesta setmana, execucions, issues i PR; ESTAT/hostil, que
+els títols siguin hostils."""
 import json, os, socketserver, ssl, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -38,6 +39,7 @@ VIUS = {
     "exemple/dos": ("web", [True, True], [(7, "El formulari de web/index.html no desa l'adreça", 3), (8, "Falta documentar la instal·lació", 6)], []),
     "exemple/tres": ("dades", [True, False, True], [], [(31, "Canvia el format de dades/esquema.json", 6), (32, "Arregla la lectura de dates", 1)]),
 }
+HOSTIL = '=HYPERLINK("https://exemple.test";"x"), \'y\'\n+1 (a) ) \\ <img src=x onerror=alert(1)> · '
 FITXERS = {"servidor": ["src/servidor.py", "proves/servidor_test.py"], "web": ["web/index.html", "web/estil.css"], "dades": ["dades/esquema.json", "dades/llegeix.py"]}
 
 
@@ -49,6 +51,8 @@ def viu(repo, seg):
     commit = lambda i: {"sha": sha(i), "commit": {"message": f"Canvi {i}", "committer": {"name": "algu", "date": dia(i)}, "author": {"name": "algu", "date": dia(i)}}}
     exec_ = lambda i: {"id": 9000 * k + i, "name": "proves", "head_branch": "main", "head_sha": sha(min(i, 2)), "status": "completed", "workflow_id": 70 + k,
                        "conclusion": "success" if execs[i] else "failure", "created_at": dia(i), "updated_at": dia(i), "event": "push", "run_number": 50 - i}
+    if os.path.exists(base + "/hostil"):  # títols fets per trencar un CSV, un PDF o una pantalla
+        issues, prs = ([(n, HOSTIL + t, d) for n, t, d in x] for x in (issues, prs))
     issue = lambda n, t, d: {"id": n, "number": n, "title": t, "body": "", "state": "open", "comments": 0, "created_at": dia(d), "updated_at": dia(d), "user": {"login": "algu"}, "labels": []}
     if not seg:
         return {"full_name": repo, "private": False, "default_branch": "main", "pushed_at": dia(0), "open_issues_count": len(issues) + len(prs)}
