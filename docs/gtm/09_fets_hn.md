@@ -1,161 +1,180 @@
-# GTM · 09 · Fets per al Show HN (dl 4/1/2027)
+# GTM · 09 · Fets per al Show HN de la beta al navegador
 
-23/12/2026, v2 · GTM (Claude) per a l'Albert · Ús intern. Substitueix la v1 (enviament normal, PR 148). Decisió: GTM17 (beta oberta el 4/1).
+23/12/2026, v3 · GTM (Claude) per a l'Albert · Ús intern. Substitueix la v2: aquella era per a una beta amb compte el 4/1.
 
-**Són fets, no frases.** El text l'escriu l'Albert. Les normes d'HN diuen «Don't post generated text or AI-edited text» ([guidelines](https://news.ycombinator.com/newsguidelines.html)). Res d'aquí es copia tal com està.
+**Són fets, no frases.** El text l'escriu l'Albert. Les normes d'HN diuen «Don't post generated text or AI-edited text» ([guidelines](https://news.ycombinator.com/newsguidelines.html)). No es copia res d'aquí.
 
-**Regles.**
-- No es diu que l'organisme sobreviu a un canvi de model o de màquina si la prova no està feta.
-- Cap xifra que no surti de `validacio/prova-1-model.json` o de `validacio/prova-2-migracio.json`.
-- En públic, el producte es diu **9xADN** i cada un és **un organisme** (MARCA45, MARCA46). «Xen» no surt enlloc.
-- Un buit `⟦…⟧` s'omple amb el camp que s'indica. Si el camp no hi és, la frase cau.
+**Regles:**
+- Cap xifra que no surti d'un fitxer de resultats o d'una comprovació d'aquest document.
+- No es diu que l'organisme sobreviu a un canvi de model si no es diu que són dies de laboratori. Del canvi de màquina, res.
+- En públic: 9xADN i «organisme», mai «Xen» (MARCA45, MARCA46).
+- **La beta amb compte no està oberta.** El 23/12, `app.9xadn.com/beta` no és oberta i la web diu «aiming for 28 December». Fins que obri no s'anuncia, i al Show HN només com a futur (§6).
+
+**Data del Show HN: pendent que l'Albert la confirmi.** Ara es proposa avui, 23/12, o un altre dia. La PR 191 la manté el 4/1.
 
 ---
 
 ## 0. El que l'Albert ha de saber primer
 
-1. **A `main`, el pla del CTO no preveu cap tercer el 4/1.** El pilot es desplega a partir del 13/1, i del 30/12 al 12/1 no es pot posar «res al VPS» (V01-cal; [doc 31 §1](../tech/31_encarrec_pilot.md#1-regles-mentre-dura-la-validació-3012121)). El 23/12 el CTO ha respost amb un pla nou per obrir el 4/1. **Encara no és a `main`**, i el registre nou substituirà la V01-cal. Diu:
-   - el VPS només queda congelat per a l'organisme de l'Albert;
-   - la beta s'obre **sense model extern**;
-   - la validació de 14 dies ja no condiciona res (el CTO recomana deixar-la córrer; l'Albert no ho ha confirmat);
-   - la prova 2 queda ajornada, sense data;
-   - l'auditoria externa deixa de ser condició.
-
-   Les condicions són al §5. Quan el registre nou sigui a `main`, cal tornar-les a comprovar.
-2. **Show HN demana una cosa que la gent pugui provar**: «Show HN is for something you've made that other people can play with.» També demana «ideally without barriers such as signups or emails». Una pàgina de registre o una llista d'espera hi és fora de lloc: «Off topic: blog posts, sign-up pages, newsletters, lists, and other reading material.» I: «If your work isn't ready for users to try out, please don't do a Show HN.» ([Show HN](https://news.ycombinator.com/showhn.html), consultat el 23/12/2026.) Conseqüències:
-   - Si el 4/1 només es pot demanar plaça, no és Show HN.
-   - Si l'entrada és amb compte, TOTP i connectar GitHub, s'admet, però és la barrera que les normes demanen evitar. Cal dir-ho al primer comentari.
-3. **La D07 ja no és una condició.** Es va tancar el 23/12 amb la MARCA45 i la MARCA46: el nom és 9xADN, i «organisme» en lloc de «Xen».
-4. **Prova 1: passa.** Són tres dies de laboratori, amb resultats a la [PR 159](https://github.com/qtorb/9xadn/pull/159), encara per fusionar. **Prova 2: ajornada, sense data** (CTO, 23/12). El 4/1 no es pot dir res de canviar de màquina.
-5. **L'app només és en català.** A `main`, `web/xen/index.html` porta `lang="ca"`, i `web/xen/xen.js` té els textos en català escrits al codi («Avui no hi ha res.», «Sí, obre l'issue»), sense cap mecanisme de traducció. Traduir-la no és a la llista del CTO per obrir. Qui vingui d'Hacker News la trobarà en català. A més, l'app encara diu «Xen» («El teu Xen està en pausa»), i la MARCA45 el treu dels textos públics. Comprovat a `main` el 23/12/2026.
+1. **Aquesta beta sí que encaixa amb Show HN.**
+   - Les normes diuen «Show HN is for something you've made that other people can play with» i «ideally without barriers such as signups or emails» ([Show HN](https://news.ycombinator.com/showhn.html), consultat el 23/12/2026).
+   - La beta al navegador no demana compte, ni correu, ni instal·lar res.
+   - No s'ha d'enllaçar la portada amb el formulari de la llista d'espera: «Off topic: … sign-up pages». L'enllaç és `https://9xadn.com/beta/`.
+2. **La limitació més gran per a HN: GitHub permet 60 peticions per hora i per IP sense compte.**
+   - Cada repo en gasta entre 6 i 13: 11 per a caddyserver/caddy a la meva prova, i 6–13 segons la verificació del Builder.
+   - Això dona uns 5–10 repos per hora des d'una mateixa IP.
+   - A la meva segona tanda de proves, des d'una IP compartida, el tercer repo ja va sortir així: «GitHub allows 60 requests an hour without an account, and they are used up. Try again after 10:28 AM.»
+   - Des d'una oficina o una VPN compartida, la gent d'HN ho trobarà.
+3. **No hi ha cap mesura a la beta al navegador.**
+   - La CSP només deixa connectar amb el mateix origen i `api.github.com`, i no hi ha cap analítica.
+   - No es poden comptar els retorns ni els sís d'aquesta beta.
+   - Les tres xifres de l'Albert (altes, tornen el dia 7, sís) només sortiran de la beta amb compte ([GTM 12](12_xifres_beta.md)).
+   - D'HN, només es podran comptar els punts i els comentaris del fil i les altes a la llista d'espera.
+4. **L'idioma.** La beta és en anglès, castellà i català. Tria segons `?l=`, la preferència desada o l'idioma del navegador, i si no n'hi ha cap, en anglès. Comprovat: sense paràmetre, `lang="en"` i el text en anglès. A la beta al navegador, «Xen» no surt al text visible (verificació del CTO).
+   L'app de la beta amb compte (`web/xen/`) només és en català i encara diu «Xen». La MARCA45 en treu el nom dels textos públics, de manera que s'ha d'arreglar abans d'obrir aquella beta. Aquí no compta.
+5. **El codi no és públic.** `qtorb/9xadn` és privat, i la llicència està pendent. A la pàgina hi ha `llicencies.txt`, que és de dependències. La gent d'HN demanarà el codi (objecció 5).
 
 ---
 
 ## 1. L'enviament
 
-| Què | Fet | D'on surt |
-|---|---|---|
-| Tipus | **Show HN**, només si el 4/1 algú de fora pot entrar i fer-lo servir. Si no, no s'envia: l'obertura i l'HN es mouen junts (GTM17) | Normes d'HN; missatge de l'Albert del 23/12 |
-| Enllaç | La pàgina on s'entra a la beta, no un senyal ni una pàgina de registre. Amb `?o=hn` | ⟦URL de l'entrada⟧ |
-| Títol | «Show HN: 9xADN – ⟦què és, en paraules simples⟧». Sense adjectius ni majúscules d'èmfasi | L'Albert |
-| Primer comentari | L'escriu l'Albert: qui és, què es pot provar avui, què no, quines dades llegeix i qui les pot veure (§4, objecció 1), on són les proves | §2–§4 |
-| Prohibit | «Please don't ask friends to upvote or comment.» Tampoc automatitzar l'enviament | Normes d'HN |
-| Hora | No hi ha cap motiu fort per triar-ne una. Cal ser-hi 2–3 hores per respondre | — |
-
----
-
-## 2. Fets de la prova 1: canviar i apagar el model (**passa**, 23/12)
-
-Tots surten de `validacio/prova-1-model.json` ([PR 159](https://github.com/qtorb/9xadn/pull/159); els enllaços valen quan es fusioni).
-
-- **Dies de laboratori:** `"gravacio": "sintetica"`. Tres dies (`dies`: 24, 25 i 26/12, simulats) sobre una còpia de l'organisme de l'Albert, amb lectures gravades. Cal dir-ho al primer paràgraf (CTO69).
-- **Resultat:** `"resultat": "passa"`.
-  - P0–P7 i P9: `si`.
-  - **P8: `no_avaluat`** a l'informe. Segons el CTO, és una prova d'arquitectura que passa al CI al mateix commit (doc 28 §8). Si es cita, s'ha de dir així.
-- **Sis passades, el mateix registre:** el `hash_final` és `e71e3a4b…5ff282` a totes sis. Les passades són:
-  - R0, sense model;
-  - R1, Anthropic;
-  - R2, Mistral;
-  - R3, canvis a mig cicle;
-  - R4, apagada;
-  - R5, proveïdor hostil.
-
-  El hash de cada dia també és igual a totes sis.
-- **Models reals:** `claude-haiku-5-5` (12 crides bones, 0 fallides) i `mistral-small-2603` (14 bones, 0 fallides). El temps mitjà és a `ms_mitja`.
-- **Canvis a mig cicle:** 4 a la R3, segons `canvis`. Hi ha Anthropic → Mistral, Mistral → Anthropic i Mistral → cap.
-- **Apagades del model a mig cicle:** 2 a la R4, segons `apagades`.
-- **Proveïdor hostil (R5):** ha servit enllaços (2), HTML (2), ordres (2), una marca falsa (1), silenci (1) i una resposta d'1 MB (1). El registre surt igual. L'espera més llarga, 18.001 ms, és la del silenci.
-- **Controls negatius:** `reordena_propostes: true` i `un_byte_canviat: true`. Vol dir que la comparació detecta un canvi quan n'hi ha.
-- **Propostes:** 3 cada dia a totes les passades.
-- **Es pot comprovar:** commit `40289ad…`, SHA-256 dels tres binaris (`binaris`) i `linux`/`amd64`.
-- **Avís honest (doc 28 §0 i §8):**
-  - El model no decideix res, només explica. Per això la prova havia de passar per construcció.
-  - El que demostra és que això és cert amb el codi real, proveïdors reals i fallades reals.
-  - No diu res de la qualitat de les explicacions.
-
----
-
-## 3. Fets de la prova 2: migració VPS → portàtil → VPS (**ajornada, sense data**)
-
-Fins que no hi hagi `validacio/prova-2-migracio.json`, no es pot dir res de canviar de màquina. Ni «sobreviu», ni «portable», ni «es mou». Quan surti, se n'omple:
-
-| Fet | Buit |
+| Què | Fet |
 |---|---|
-| Hash en sortir del VPS i en arribar al portàtil, iguals (M1) | ⟦…⟧ |
-| Hash en sortir del portàtil i en tornar al VPS, iguals (M2) | ⟦…⟧ |
-| Els dos sistemes, sense nom, IP ni usuari | ⟦…⟧ |
-| Hores UTC de cada pas; un cicle a cada lloc (M8) | ⟦…⟧ |
-| Sí o no de M0–M11, i `resultat` | ⟦…⟧ |
-
-Els noms exactes dels camps, els confirma el CTO.
+| Tipus | Show HN. Es pot provar sense registre |
+| Enllaç | `https://9xadn.com/beta/?o=hn`. Sense `?l=`: l'idioma l'agafa del navegador i, si no, l'anglès |
+| Títol | «Show HN: 9xADN – ⟦què fa, en paraules simples⟧». L'escriu l'Albert, sense adjectius |
+| Primer comentari | L'Albert: qui és, què fa en dos minuts (§2), què surt del navegador (§3), què no fa (§4), el límit de GitHub (§0.2) i què ve després (§6) |
+| Prohibit | «Please don't ask friends to upvote or comment.» Tampoc automatitzar l'enviament |
+| Hora | Cap motiu fort per triar-ne una. Estar-hi 2–3 hores per respondre |
 
 ---
 
-## 4. Les 5 objeccions més probables, amb els fets per respondre-les
+## 2. Què pot fer algú en dos minuts
+
+Ho he provat el 23/12 cap a les 10:20 UTC amb Chromium sense pantalla, a 1200 px i a 360 px, contra la web publicada.
+
+1. Obre `9xadn.com/beta/` i escriu un repositori públic de GitHub, `propietari/nom` o l'URL sencer.
+2. El navegador es baixa el motor, un WebAssembly de 3,4 MB comprimit, i el fa anar a la pàgina.
+3. **En uns 4 segons** surt el resultat. Exemple real, caddyserver/caddy:
+   - «3 things to do»: tres PR obertes, no esborrany, sense moviment des de fa 7 dies o més, cadascuna amb l'enllaç a GitHub;
+   - «It read 8 commits, 8 issues, 30 PRs and 18 CI runs, with 11 requests to GitHub»;
+   - «What it looked at»: la llista del que ha mirat, amb enllaços.
+4. Per a cada troballa hi ha «Yes» i «No». Un «Yes» obre `github.com/<repo>/issues/new` amb el títol i el text omplerts, o copia l'encàrrec al porta-retalls. L'issue el desa la persona, amb el seu compte de GitHub, si vol.
+5. Si no hi ha res, ho diu: «Nothing to propose today.»
+6. **Un cicle al dia.** Si es torna l'endemà al mateix navegador, continua des d'on era: «from now on it chooses its own path» (mode agenda, segons la verificació del Builder).
+7. «Erase everything and start again» ho esborra tot amb dos tocs.
+
+**Què detecta** (detectors fixos, CTO66):
+- un CI de la branca principal en vermell des de fa almenys un dia;
+- una PR oberta i no esborrany sense canvis en 7 dies o més;
+- un issue que esmenta un fitxer que un commit ha canviat després de l'última actualització de l'issue;
+- una alerta de dependència alta o crítica. Aquesta no surt mai a la beta: veure §4.
+
+**Què ha fallat a la meva prova:**
+- **El límit de GitHub** (§0.2). Al tercer repo de la segona tanda va sortir el missatge del límit, amb l'hora per tornar-ho a provar. No s'ha desat res i la pàgina no s'ha trencat.
+- **Repo privat o inexistent:** «GitHub cannot find this repository. It may be private or have another name.» És correcte, i no diu si existeix.
+- **Un error vermell a la consola:** un 401 de `/dependabot/alerts`. És esperat, perquè sense permís no es pot llegir, i la pàgina ho explica. Algú que obri les eines de desenvolupador el veurà.
+- **No ho he provat** en Safari, Firefox ni un mòbil de veritat. El Builder tampoc: a la seva verificació hi diu `not_run`.
+
+---
+
+## 3. Què surt del navegador i què veu GitHub
+
+Comprovat amb el registre de peticions de la pàgina i amb el codi de `web/beta/beta.js` a `main`.
+
+| Cap a | Què | Fet |
+|---|---|---|
+| `9xadn.com` | La pàgina, els estils, els textos i el motor (8 peticions) | Static, a GitHub Pages. Cap petició porta el repo ni cap resultat |
+| `api.github.com` | Només `GET`: el repo, commits, PR obertes, issues oberts, execucions del CI i alertes de Dependabot (11 peticions per a caddy) | La CSP diu `connect-src 'self' https://api.github.com`, i cap altre host és possible |
+| Cap altre | Res | La meva prova ho confirma: només aquests dos hosts |
+
+**Què veu GitHub:** la IP de la persona, el seu navegador (`User-Agent`) i quins repos consulta. El navegador també envia la capçalera `Origin` de la pàgina, com a qualsevol petició entre orígens. El `Referer` surt buit. No s'envia cap credencial.
+
+**Què veu 9xADN:** les peticions a GitHub Pages, és a dir la pàgina i el motor. No veu quin repo s'escriu, ni el resultat, ni les respostes. El registre es desa a l'IndexedDB del navegador (`9xadn-beta`).
+
+**Què veu un tercer:** res. No hi ha analítica, ni galetes de seguiment, ni scripts d'un altre domini.
+
+**Text hostil:** els títols d'issues i PR entren sempre com a text i mai com a HTML. Els enllaços només poden anar a `https://github.com`. El CTO ho va provar el 23/12 amb títols hostils i text `javascript:`: no es va executar res.
+
+---
+
+## 4. Què no fa
+
+- **No treballa sol cada dia.** Només fa el cicle quan obres la pàgina, un cop al dia com a màxim. La beta amb compte ho farà (§6).
+- **Un sol repositori per organisme,** i només públic.
+- **No llegeix alertes de dependències:** cal el permís del propietari.
+- **No escriu res a GitHub.** No té cap credencial. Un «Yes» obre un formulari de GitHub, i el desa la persona.
+- **No fa servir cap model d'IA.** Les explicacions són plantilles fixes.
+- **No es pot baixar el registre** des de la beta al navegador. Viu en aquell navegador, i si el navegador l'esborra, es perd.
+- **No compta res** (§0.3).
+
+---
+
+## 5. Les 5 objeccions més probables, amb els fets
 
 ### Objecció 1 · «Qui pot llegir les meves dades, i és segur?»
 
-Resposta amb el que fa el codi i la màquina, no amb intencions. **On la resposta és dolenta o no existeix, es diu.** La columna «Funciona avui» és l'estat a `main` i al VPS el 23/12. La columna «Previst per al 4/1» és el pla del CTO del 23/12, que encara no és a `main`. **Abans d'enviar, cal tornar a comprovar cada fila.**
+Aquí la resposta canvia molt respecte de la beta amb compte. Només repos públics, i tot passa al navegador.
 
-| Pregunta | Funciona avui | Previst per al 4/1 | Com és la resposta |
-|---|---|---|---|
-| Què llegeix dels meus repos? | L'adaptador de GitHub només fa `GET`, amb una llista blanca de rutes: commits, issues, PR, CI, alertes de Dependabot i metadades. Un test falla si fa qualsevol altre mètode (E13). El registre no desa cossos, comentaris, codi ni text del model (CTO65) | **Només repos públics**, fins a 3 per persona | **Bona**. A més, amb repos públics no llegeix res que no sigui ja públic |
-| Pot escriure o actuar? | No té cap credencial d'escriptura. Un sí obre GitHub amb l'issue preomplert, i l'acció la fa la persona (CTO53) | Igual | **Bona** |
-| S'envien dades a un model d'IA? | No: el model és apagat al VPS (CTO68) | La beta va **sense model extern**, també per als comptes nous | **Bona**. Cal dir que no hi ha explicacions redactades |
-| Qui pot llegir el registre del meu organisme? | Viu al servidor de 9xADN, «que tècnicament el pot llegir», i se li ha de dir abans (CTO30.2). Només s'obre si la persona ho demana o per una avaria, amb anotació i avís (MARCA40). L'anotació (P4) encara no existeix, i el CTO diu que «no és una barrera contra qui té `root`» (doc 31) | La P4 no és a la llista del CTO per al 4/1 | **Dolenta**. El servidor el pot llegir, i el 4/1 potser no hi haurà anotació de les obertures. Cal dir-ho |
-| On és el servidor? | Un sol VPS d'OVHcloud a Estrasburg, el mateix on viu l'organisme de l'Albert (CTO32-tel) | Un motor per compte (P1), un usuari del sistema per organisme (doc 31 §3). Codi a `main` el 30/12, al VPS el 31/12, assaig amb un compte nou el 2/1 | **A mig fer**. Serà provat al VPS real només 2 dies abans |
-| Com s'hi entra? | Contrasenya i TOTP a `app.9xadn.com`, darrere de Caddy al 443. També `security.txt` i un tallafoc de sortida per usuari (E21a, E21b, al VPS des del 22/12). Avui només hi ha un compte, el de l'Albert | Alta pública amb avís de privacitat, correu verificat, contrasenya, TOTP i tria de repos. 50 places i després llista d'espera. Un interruptor per tancar. El correu es munta el 23/12 | **Bona en el disseny**. L'alta pública encara no existeix |
-| Puc emportar-me'l o esborrar-lo? | No | Baixar-se l'organisme des de l'app (P2) i esborrar compte i organisme (P3) | **No existeix** avui. El CTO avisa que els «30 dies, còpies incloses» només són certs amb còpies de 14 dies (doc 31 §6) |
-| Ho ha revisat algú de fora? | **No.** No hi ha cap auditoria externa | **Tampoc.** L'auditoria externa deixa de ser condició. La substitueix una revisió de seguretat d'`xen-id`, `xen-api` i l'alta feta per un Claude independent, sense cap troballa alta o crítica oberta | **Dolenta, i s'ha de dir tal com és**: cap persona de fora ho ha revisat |
-| El codi es pot veure? | No: repositori privat, llicència pendent | — | **No existeix** (objecció 5) |
-| Avís de privacitat i avaluació d'impacte? | L'avís del provador és aprovat, però no es mostra fins que hi hagi data de fi i l'exportació funcioni (MARCA39). L'avaluació d'impacte (CTO30.5 bis) espera la signatura de l'Albert | El CTO diu que la MARCA39 i la CTO30.5 s'estan revisant | **Pendent** |
+| Pregunta | Fet | Com és la resposta |
+|---|---|---|
+| Què llegiu dels meus repos? | Només dades públiques, amb `GET` i sense credencials, directament del navegador a `api.github.com` | **Bona** |
+| Veieu quin repo poso? | No. Cap petició a 9xADN porta el repo ni el resultat (§3) | **Bona** |
+| On es desa? | A l'IndexedDB del navegador de la persona. No hi ha servidor de 9xADN al mig | **Bona** |
+| Qui més ho veu? | GitHub veu la IP, el navegador i quins repos es consulten (§3). La pàgina ho diu: «GitHub sees those requests and your IP address» | **Bona**, i dita |
+| Pot escriure o executar alguna cosa? | No té credencials. No executa res del que llegeix. El text entra sempre com a text, i els enllaços només van a github.com | **Bona** |
+| Ho ha revisat algú de fora? | **No.** No hi ha cap auditoria externa, i la pàgina d'estat ho diu: «There hasn't been one yet». El CTO va fer una revisió amb títols hostils, i el Builder, tests i Chromium real | **Dolenta**. S'ha de dir tal com és |
+| Puc veure el codi? | No: el repo és privat i la llicència està pendent. El JavaScript de la pàgina es pot llegir. El motor és WebAssembly compilat | **Dolenta** per a qui vulgui comprovar-ho |
 
-### Objecció 2 · «Si el model no decideix res, és clar que el registre no canvia. Què proveu?»
+**La beta amb compte és diferent, i s'ha de dir si surt.** Viurà al servidor de 9xADN, «que tècnicament el pot llegir» (CTO30.2), i tampoc no tindrà cap auditoria externa ([PR 191 §3.1](https://github.com/qtorb/9xadn/pull/191)).
 
-És cert, i el senyal ho diu (doc 28 §0). El que es prova és que la separació és real amb proveïdors reals. El model s'ha apagat a mig cicle (2 apagades) i ha estat hostil (enllaços, ordres, HTML, 1 MB, silenci), i el registre ha sortit igual. Els controls negatius demostren que la comparació detecta un canvi quan n'hi ha. La tesi és aquesta: el criteri, la memòria i l'agenda viuen fora del model (MARCA14).
+### Objecció 2 · «Agents die when the model changes? Letta conserva la memòria quan es canvia el model.»
 
-### Objecció 3 · «Tres dies sintètics no són dades reals.»
+És previsible: la portada diu «Agents die when the model changes», i el senyal que hi surt a sota diu «Letta builds agents that keep their memory when the model is swapped». Fets per respondre:
+- La tesi parla de qui decideix, no només de la memòria. A 9xADN, el criteri, l'agenda i la memòria són fora del model, i a la beta no hi ha model.
+- Letta havia fet un format obert per moure agents (`.af`) i el va treure dels seus productes el 2026. Ho diu el mateix senyal, corregit el 22/12.
+- La prova 1 (`validacio/prova-1-model.json`, [PR 159](https://github.com/qtorb/9xadn/pull/159)) es va fer amb tres dies de laboratori. En sis passades, amb Anthropic, Mistral, canvis a mig cicle, apagades i un proveïdor hostil, el registre és el mateix: `hash_final` `e71e3a4b…5ff282` a totes sis.
+- **La frase de la portada, dita en absolut, no s'aguanta.** «Agents die» és massa general davant de Letta. Si l'Albert la fa servir a HN, li ho tiraran en cara. Ho pot dir d'una altra manera o reconèixer Letta d'entrada.
+- **Una dada desfasada a la portada:** el senyal diu «The test … is on 24 December», i es va fer el 23/12.
 
-És correcte: són de laboratori, i es diu. Es va fer així perquè hi hagués troballes segures i perquè no s'enviés res dels repos als proveïdors (CTO69). La validació de 14 dies sobre projectes reals (30/12–12/1) no haurà acabat el 4/1. Si es manté, el veredicte és el 13/1, però això està **pendent de confirmar**. **El 4/1 no hi ha cap dada de valor real per citar.**
+### Objecció 3 · «És un linter de PR velles. Per què "organisme"?»
 
-### Objecció 4 · «Per què no un cron amb un LLM?»
+- Avui fa poc: quatre detectors fixos i un cicle al dia, sense model. És la beta.
+- El que el diferencia és que **tria on mirar**. Des del segon dia ho fa en mode agenda, i deixa escrit cada pas en un registre que es pot reproduir. Diu «avui no hi ha res» quan no hi ha res.
+- La hipòtesi que l'agenda pròpia troba més que una llista fixa és la validació de 14 dies (CTO62). **Encara no està demostrada.** No s'ha de dir que «troba més».
+- «Vida artificial personal» és la categoria (MARCA16). A HN pot sonar a màrqueting. Els fets anteriors són el que la sostenen.
 
-- El que decideix és determinista: l'agenda decideix on mirar i uns detectors fixos (CTO66) decideixen què és una troballa. Les mateixes lectures donen el mateix registre (prova 1).
-- Un cron amb un LLM decideix dins del model, i canvia quan canvia el model.
-- L'organisme pot dir «avui no hi ha res».
-- No inventar que l'agenda «troba més». És la hipòtesi de la validació, i no està demostrada.
+### Objecció 4 · «El límit de 60 peticions per hora. No funciona.»
 
-### Objecció 5 · «És codi obert? Ho puc comprovar?»
+- Cert: sense compte, GitHub dona 60 peticions per hora per IP, i cada repo en gasta 6–13 (§0.2).
+- La pàgina diu l'hora en què es podrà tornar a provar, i no desa res.
+- No hi ha cap solució dins la beta al navegador, perquè no demana cap token.
 
-Avui no. El repositori és privat i la llicència està pendent: s'ha de tornar a proposar abans del 4/1 (V01-cal). Avui es pot comprovar el fitxer de resultats (commit, SHA-256 dels binaris, hashos) i, el 13/1, el sorteig de la validació contra l'empremta publicada abans de començar (`validacio/sorteig.sha256`, CTO62 bis). Al doc 25 de `main`, la llicència és una condició abans dels provadors. El pla nou del CTO no l'esmenta: cal aclarir-ho.
+### Objecció 5 · «El codi és obert? Com sé que fa el que dieu?»
 
-**Altres que poden sortir (una línia):**
-- «Què és?» → la categoria aprovada (MARCA16): vida artificial personal, «No espera ordres».
-- «Quant costa?» → no hi ha cap preu decidit, i no s'inventa.
-- «Per què és en català?» → és un fet: l'app avui només és en català (§0). Si el 4/1 no hi ha versió en anglès, cal dir-ho al primer comentari, abans que ho pregunti algú.
-- «Per què ha de ser al vostre servidor?» → el motor necessita el registre obert per fer el cicle diari (CTO30.2).
+- No és obert: el repo és privat i la llicència està pendent.
+- Es pot comprovar sense el codi:
+  - les peticions de xarxa des de les eines de desenvolupador del navegador;
+  - la CSP de la pàgina, que només permet `self` i `api.github.com`;
+  - `beta.js`, que es pot llegir.
+- La prova del model té commit i SHA-256 dels binaris al fitxer de resultats.
+- El 13/1, si la validació continua, es podrà comprovar el sorteig contra l'empremta publicada (`validacio/sorteig.sha256`, CTO62 bis). Està pendent de confirmar.
+
+**Altres que poden sortir (una línia cada una):**
+- «Per què WebAssembly de 3,4 MB?» → és el mateix motor en Go que fa anar l'organisme de l'Albert al servidor.
+- «Repos privats?» → no. La beta amb compte només admetrà repos públics (doc 33), i els privats amb GitHub App vindran després.
+- «Quant costa?» → no hi ha preu decidit.
 
 ---
 
-## 5. Condicions per obrir el dl 4/1
+## 6. La beta amb compte (futur, no s'anuncia com a oberta)
 
-Llista del CTO del 23/12. **Encara no és a `main`.** Dates: codi a `main` el 30/12, al VPS el 31/12, assaig amb un compte nou el 2/1. **Si el 3/1 en falta una, no s'obre i es dona un dia nou.** L'HN es mou amb l'obertura (GTM17).
+| Què | Estat el 23/12 |
+|---|---|
+| Objectiu | 28/12, segons la web. 50 places, fins a 3 repos públics, i un organisme que treballa sol cada dia ([doc 33](../tech/33_encarrec_beta.md)) |
+| On viu | Al servidor de 9xADN, que el pot llegir (CTO30.2) |
+| Què falta | Llista de la [PR 191 §2](https://github.com/qtorb/9xadn/pull/191): l'alta pública (B3), triar repos (B4), esborrar (B6) i el desplegament amb l'assaig (B9). Encara no són a `main` |
+| Auditoria externa | Cap. La pàgina d'estat diu «To be done while the beta is open» |
+| App | Només en català, i encara diu «Xen» (`web/xen/`) |
 
-| # | Condició | Estat el 23/12 | Qui |
-|---|---|---|---|
-| 1 | Un motor per compte (P1) | Pendent | Builder, amb revisió del CTO |
-| 2 | Alta pública: avís de privacitat, correu verificat, contrasenya, TOTP i tria de repos (només públics, fins a 3). 50 places i després llista d'espera, amb un interruptor per tancar | Pendent | Builder; textos, Marca |
-| 3 | Baixar-se l'organisme des de l'app (P2) | Pendent | Builder |
-| 4 | Esborrar compte i organisme (P3) | Pendent | Builder |
-| 5 | BUILDER212, 213 i 214 | Pendent | Builder |
-| 6 | E21 desplegada amb correu | L'app i els serveis funcionen. El correu es munta el 23/12 | CTO |
-| 7 | Revisió de seguretat completa d'`xen-id`, `xen-api` i l'alta, feta per un Claude independent, sense cap troballa alta o crítica oberta | Pendent | CTO |
-| 8 | MARCA39 (avís d'entrada, data de fi, exportació) i CTO30.5 (avaluació d'impacte) | En revisió | Marca, CTO; signa l'Albert |
-| 9 | Decidir si la validació de 14 dies continua. D'això depèn el veredicte del 13/1 | Pendent | Albert |
-
-**Fora de la llista del CTO, que cal aclarir:**
-- La llicència: el doc 25 la posa abans dels provadors.
-- L'anotació de les obertures (MARCA40, P4).
-- La telemetria per a les tres mesures de l'Albert: altes, persones que tornen el dia 7 i troballes amb un sí. A `main`, l'E22 arriba al VPS a partir del 13/1, i la MARCA9 la demana abans que el producte arribi a algú que no sigui l'Albert.
-- **L'app en anglès.** Avui només és en català (§0, punt 5), i qui vingui d'Hacker News s'ho trobarà. També cal treure «Xen» dels textos de l'app (MARCA45).
-- La GitHub App de només lectura (CTO55 v2, [PR 145](https://github.com/qtorb/9xadn/pull/145)). Amb repos públics potser no cal: ho ha de dir el CTO.
+Si el Show HN surt abans que obri, es pot dir com a pla en una línia. Sense data, o amb la de la web dita com a objectiu.

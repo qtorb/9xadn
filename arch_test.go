@@ -246,14 +246,17 @@ func TestArchitecture(t *testing.T) {
 	// only (E13, CTO51), and by the account server (E18): cmd/xen-id, which
 	// listens on loopback, and adapter/correu/smtp, its one way out. No other
 	// project package imports net or net/…, cmd/xen-run included. cmd/xen-local
-	// listens on loopback only.
+	// listens on loopback only. cmd/xen-navegador (the public beta) runs inside
+	// the browser of the person and connects only through adapter/github: it
+	// needs net/http to give it the transport of fetch.
 	for dir, list := range pkgs {
 		for _, p := range list {
 			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" &&
 				dir != "cmd/xen-id" && dir != "adapter/correu/smtp" && dir != "cmd/xen-motor" && dir != "cmd/xen-api" && dir != "cmd/xen-local" &&
 				// E16: the door to the providers, the two ends of the socket of
 				// xen-explica, and the test program with its fake providers on loopback.
-				dir != "adapter/model/porta" && dir != "adapter/model/socket" && dir != "cmd/xen-explica" && dir != "cmd/xen-prova-model" {
+				dir != "adapter/model/porta" && dir != "adapter/model/socket" && dir != "cmd/xen-explica" && dir != "cmd/xen-prova-model" &&
+				dir != "cmd/xen-navegador" && dir != "cmd/xen-navegador/motor" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}

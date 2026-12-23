@@ -1,0 +1,77 @@
+# 35 · Avaluació d'impacte de la beta amb compte
+
+23/12/2026 · Versió 0.1 · CTO (Claude), a partir de la que Marca va escriure per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)) · **Sense signar.** L'ha de signar l'Albert, com a responsable del tractament, abans d'obrir l'alta amb compte (CTO30.5). És una avaluació interna, no una opinió legal.
+
+## 0. Què cobreix
+
+| Beta | Cal? |
+|---|---|
+| **A · Al navegador** (23/12), sense compte ni servidor | **No la veig necessària.** El registre es queda al navegador i no ens arriba. GitHub rep la IP i el repo directament de la persona, i també allotja la pàgina. Si s'hi afegeix telemetria, un formulari o un servidor intermediari, s'ha de tornar a mirar |
+| **B · L'app amb el compte d'Albert** | No. Són les seves dades |
+| **C · Alta oberta amb compte** (objectiu 28/12) | **Sí. És aquest document** |
+
+**Conclusió proposada per a la C:** es pot obrir quan les caselles del §4 estiguin marcades. El risc que queda és mitjà o baix, i no caldria la consulta prèvia a l'AEPD (art. 36 del RGPD). **Avui no es compleix.**
+
+## 1. Per què la fem
+
+L'AEPD la demana en la majoria de casos que compleixen dos criteris o més de la seva [llista](https://www.aepd.es/documento/listas-dpia-es-35-4.pdf) (la va consultar Marca; jo no l'he pogut obrir). N'hi ha dos de possibles: observació sistemàtica (l'organisme mira cada dia els repos que la persona tria i ho anota) i tecnologia nova. No hi ha gran escala (50 places), ni decisions sobre persones, ni es busquen dades sensibles.
+
+## 2. Què fem amb les dades
+
+| | |
+|---|---|
+| **Responsable** | Albert Garcia Pujadas, com a persona · hola@9xadn.com |
+| **Persones** | Qui obre un compte, amb 18 anys o més. També tercers, si surten en un títol o en un nom de fitxer d'un repo públic |
+| **Dades** | Correu, contrasenya protegida, segon factor, IP i esdeveniments de seguretat, repos triats, registre de l'organisme, respostes i anotacions d'obertura |
+| **Què no es desa** | Codi, text dels issues, comentaris i noms dels autors (CTO65). Cap credencial de GitHub de ningú |
+| **Per a què i amb quina base** | Fer funcionar el servei que la persona demana (contracte). Protegir els comptes (interès legítim). Res més: ni telemetria, ni publicitat, ni model d'IA extern |
+| **On** | Servidor d'OVHcloud a Estrasburg. Els correus, per OVHcloud o Brevo. **Per confirmar:** on desa OVHcloud la seva còpia |
+| **Quant de temps** | Fins al 28/2/2027. Baixada fins al 14/3, dia en què s'esborra del servidor. Cap còpia després del 30/3. Seguretat, 90 dies i fins a 14 més dins d'una còpia xifrada |
+| **Qui hi accedeix** | El programa, cada dia. Una persona, només a petició o per una avaria (MARCA40) |
+
+**És necessari?** L'organisme treballa sol cada dia, també quan la persona no hi és, i per això el registre és al servidor i l'hem de poder llegir. Qui no ho vulgui té la beta A, on el registre no surt del seu navegador: és una alternativa real, i l'avís l'ha d'oferir.
+
+**La IP i els esdeveniments de seguretat** són l'única manera de veure qui prova d'entrar a un compte. Es guarden 90 dies i no serveixen per a res més. L'interès de la persona no en surt perjudicat.
+
+## 3. Riscos
+
+El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesures funcionant i comprovades.
+
+| # | Què pot passar | Avui | Mesures | Després |
+|---|---|---|---|---|
+| R1 | Algú de 9xADN llegeix un registre sense motiu | Alt | Dos únics motius, amb anotació i avís. Si l'ordre no hi és el dia d'obrir, **ningú no obre cap registre**. No és una barrera contra qui té `root` | Mitjà |
+| R2 | Algú entra al servidor i s'endú comptes i registres | Alt | Serveis aïllats, sortida tancada, revisió de seguretat independent sense cap troballa alta oberta. **L'auditoria externa ve després d'obrir** (CTO54 bis). El contingut surt de repos públics; el més delicat és el correu, la IP i qui mira què | Mitjà, **per confirmar amb la revisió** |
+| R3 | Algú entra al compte d'un altre | Mitjà | Segon factor obligatori, límit d'intents, recuperació amb avisos | Baix |
+| R4 | Una persona veu dades d'una altra | Alt | Un motor i un usuari del sistema per plaça; la plaça surt de la sessió i no del navegador | Baix |
+| R5 | Queden dades després d'esborrar | Alt | Esborrat únic, còpies de 14 dies, res al portàtil d'Albert | Baix |
+| R6 | El registre revela interessos o feina | Mitjà | Només repos públics, dades mínimes, avís clar | Baix |
+| R7 | Surten dades de tercers | Mitjà | Ja són públiques; no es desen autors ni comentaris | Baix |
+| R8 | L'alta oberta s'utilitza per molestar algú o saturar el correu | Alt | Correu verificat, límits per IP i adreça, topall de correus i interruptor | Baix |
+| R9 | La persona no entén que podem llegir el registre | Mitjà | L'avís ho diu a la primera frase. **Ningú no l'ha provat encara** | Mitjà |
+| R10 | Una avaria fa perdre fins a uns 7 dies de registre | Mitjà | L'avís ho diu; la persona es pot baixar l'organisme | Mitjà |
+| R11 | S'hi apunta un menor | Mitjà | Declaració de majoria d'edat. No es comprova | Mitjà |
+
+**Què la podria aturar:** si la revisió de seguretat deixa el R2 en alt, no es pot signar. Caldria corregir-ho o consultar l'AEPD abans d'obrir, i la consulta pot durar vuit setmanes o més.
+
+## 4. Abans de signar
+
+- [ ] Revisió de seguretat independent, sense cap troballa alta o crítica oberta, i R2 confirmat
+- [ ] Dos comptes de prova: cap veu res de l'altre
+- [ ] Baixar-se l'organisme i esborrar-ho tot, comprovat al servidor
+- [ ] Correu real de verificació i de recuperació rebut
+- [ ] Avís i política de la beta publicats, sense camps pendents ni promeses que encara no hi siguin (pàgina per obrir el fitxer, xifres d'ús)
+- [ ] Acord d'encarregat d'OVHcloud i, si es fa servir, de Brevo, desats per l'Albert
+- [ ] Interruptor de les altes i [procediment de bretxes](../ops/04_bretxes.md) provats un cop
+
+## 5. Quan s'ha de tornar a mirar
+
+Repos privats (GitHub App), model extern, telemetria, més de 50 places, allargar més enllà del 28/2, l'informe de l'auditoria externa o qualsevol incident.
+
+## Signatura
+
+| | |
+|---|---|
+| Responsable | Albert Garcia Pujadas |
+| Decisió | ☐ Es pot obrir · ☐ Encara no |
+| Accepto com a mitjans els riscos R1, R2, R9, R10 i R11 | ☐ Sí · ☐ No |
+| Data | |

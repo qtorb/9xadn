@@ -8,7 +8,7 @@ Albert Garcia Pujadas · 20 de desembre de 2026 · GTM11–GTM14 **aprovades amb
 
 **Actualització v4 (Albert, 20/12, 22:24).** «Les proves de canvi de model i de migració es publiquen a Signals el 28/12 (no el 8/1); la validació va del 30/12 al 12/1 i el veredicte arriba el 13/1.» I fora «el registre diari del teu Xen» com a canal: l'Albert va rebutjar el Diari (to Tamagotchi); **el que fa el Xen surt com a senyals a Signals.** On aquest document diu «8/1» a l'encàrrec, ara és el 28/12.
 
-**Actualització v6 · GTM17 (Albert, 23/12/2026): beta oberta el dl 4/1.** Substitueix la v5 (GTM14 v2) i la GTM16: aquest document queda com a historial. Ara és així:
+**Actualització v6 · GTM17 (Albert, 23/12/2026): beta oberta el dl 4/1.** *Dates superades el mateix dia per la BETA-AVUI: la beta al navegador és oberta des del 23/12, i l'alta amb compte té objectiu el 28/12. La data del Show HN i la del correu queden pendents que l'Albert les confirmi.* Substitueix la v5 (GTM14 v2) i la GTM16: aquest document queda com a historial. Ara és així:
 
 - **4/1:** obertura i Show HN, amb text de l'Albert. Si l'obertura es mou, l'HN es mou amb ella.
 - **4/1:** el mateix dia, l'únic correu del gener a la llista d'espera, «ja pots entrar». El del 14/1 no surt.
@@ -118,7 +118,7 @@ qtorb.com, LinkedIn i X: amplificador, mai canal principal (la teva regla del 20
 ### 4.1 Condicions
 
 - **Signals (GTM14 v2):** cada senyal surt quan la seva prova ha acabat, **surti bé o no**, i només quan tu dius «publica» (SIG12). La prova 1 diu que els tres dies són de laboratori (CTO69).
-- **HN (4/1):** un sol tret. Porta: la **D07 resolta** abans (avui és pendent al registre) i les dues proves superades. Si alguna ha fallat, el senyal ja és a Signals, però no hi ha enviament a HN ni a comunitats fins que torni a passar.
+- **HN (4/1):** un sol tret. Porta: la **D07 resolta** abans (avui és pendent al registre) i **la beta oberta** (GTM14-HN, 23/12/2026: ja no cal la prova 2, que és ajornada; la prova 1 ha passat, i no es diu que la migració està provada). Si la prova 1 hagués fallat, el senyal ja és a Signals, però no hi ha enviament a HN ni a comunitats fins que torni a passar.
 - **El que no es diu:** que es pot tenir un Xen (no hi ha provadors fins després del 13/1), «evoluciona» (MARCA27), cap xifra que no surti dels fitxers de resultats.
 - **Festes:** les proves surten a Signals entre Nadal i Cap d'Any; HN espera al dl 4/1 (decidit el 20/12 i mantingut el 23/12).
 

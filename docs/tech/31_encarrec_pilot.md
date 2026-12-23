@@ -1,5 +1,7 @@
 # 31 · Encàrrec del pilot: d'un Xen a uns quants (P1–P5, E22 i E24)
 
+> **Substituït el 23/12/2026 pel [doc 33](33_encarrec_beta.md).** Albert: «no fem pilot amb provadors». El calendari i l'abast d'aquí ja no valen. Les seccions P1 a P5 es conserven perquè el doc 33 en cita els detalls, i la P2b, l'E22 i l'E24 queden per després d'obrir.
+
 23/12/2026 · CTO (Claude) · Estat: **encarregat**. Albert (23/12/2026): «PILOT: es construeix ara, en paral·lel, i no després del 15/1. Tot a main abans del 12/1 i desplegat a partir del 13/1.» L'ordre a)–f) i l'abast són seus. Els criteris del §3 són del CTO: valen per construir i Albert els pot canviar.
 
 Base: [doc 20 §0 bis](20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-albert-el-22122026) (CTO30.2, CTO30.5, CTO31), [doc 24](24_telemetria.md) (CTO40–CTO49), [doc 21](21_seguretat_per_disseny.md) (CTO32), [lliurament 12 de Marca](../brand/lliuraments/12_privacitat_pilot/README.md) (MARCA37–MARCA40) i les dependències que el Builder ha posat a la [PR 143](https://github.com/qtorb/9xadn/pull/143). Faig servir els seus noms (P1–P5).
@@ -10,6 +12,7 @@ Base: [doc 20 §0 bis](20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-al
 |---|---|---|---|
 | a | **P1** | Un `xen-motor` per Xen i la llista tancada compte → socket | Dt 29/12 |
 | b | **P2** | Exportar el Xen des de l'app, també en pausa | Dj 31/12 |
+| b | **P2b** | Pàgina per obrir el fitxer baixat (afegida el 23/12) | Dv 8/1 |
 | c | **P3** | Esborrar compte i Xen en 30 dies com a màxim, còpies incloses; registre de seguretat, 90 dies | Dg 3/1 |
 | d | **P4** | Anotar i avisar cada obertura d'un registre (MARCA40) | Dt 5/1 |
 | e | **P5** | Revisar BUILDER208, 212, 213, 214 i 217 per a més d'un compte | Dj 7/1 |
@@ -66,13 +69,33 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 6. **Mida.** Avui `xen-api` talla la resposta del motor a 1 MiB, el motor talla la connexió als 10 s i Caddy als 30 s, i només la trajectòria ja pot fer 4 MiB. Cal un límit propi per a aquesta ruta (proposo 32 MiB). Si es passa, l'error és clar; mai un fitxer tallat. Mesura un Xen sintètic de 90 dies i posa la xifra a la PR.
 7. **Com a màxim 6 exportacions per hora i compte.** Cada una queda al registre de seguretat del compte.
 
-**Proposta, sense encarregar:** una pàgina que obri la `.9x` al navegador sense enviar res (punt C5 de Marca, [PR 149](https://github.com/qtorb/9xadn/pull/149)). Sense això, el provador s'emporta el fitxer però només el pot llegir amb `xen-run`. Es fa després de P5, si hi cap.
-
 **Fet vol dir**
 
 - Exportar en un navegador de mòbil emulat, importar en una carpeta buida i `verify` correcte, amb el mateix SHA-256 del registre. Un cop amb el Xen actiu i un altre en pausa.
 - La frase no surt a cap petició ni a cap log.
 - Amb la frase equivocada, `importa` no escriu res.
+
+### P2b · Obrir el fitxer baixat
+
+Albert, 23/12: «endavant pàg molt sencillo i excel·lent UX/UI». És la proposta MARCA44. El CTO la tracta com a **condició per al primer provador**, que és el que li havia recomanat; Albert no ho ha dit amb aquestes paraules i ho pot canviar.
+
+1. **Una pàgina i prou.** Tria el fitxer, posa la frase i llegeix. Sense compte, sense menú i sense cap opció més. El disseny i els textos són de Marca: pantalles F1–F3 i §5 del [lliurament 13](../brand/lliuraments/13_pantalles_pilot/README.md). El Builder no n'inventa cap; si falta un estat, el demana.
+2. **No envia res.** Pàgina estàtica, sense telemetria ni recursos de fora, amb una CSP que porti `connect-src 'none'` i `form-action 'none'`. Carregada un cop, funciona amb la xarxa tallada.
+3. **Desxifra amb el mateix codi que xifra,** `adapter/ninex/web/ninex.mjs`, i els vectors compartits. Cap segona implementació.
+4. **Tot el que ve del fitxer és text,** mai HTML ni enllaços actius: els títols vénen de tercers.
+5. **Límits abans de desxifrar:** mida del fitxer i iteracions de PBKDF2. Un fitxer fet expressament no pot penjar el navegador.
+6. **Un registre d'un altre format no es mostra a mitges:** la pàgina diu que no el pot obrir. «Desa'l en text» avisa abans que el resultat no va xifrat.
+7. **La frase no es desa enlloc** i s'esborra del camp en obrir o tancar.
+8. **Continua en línia quan s'acabi el pilot,** perquè serveix sobretot llavors.
+
+**Fet vol dir**
+
+- Un fitxer exportat per P2 s'obre al mòbil i a l'escriptori, i hi surten els mateixos cicles i respostes que dona `xen-run`.
+- Una prova que falla si la pàgina fa cap petició després de carregar-se.
+- Un títol amb `<script>` i un amb un enllaç es veuen com a text.
+- Frase equivocada, fitxer tallat, fitxer que no és nostre i fitxer massa gran: cada cas, el seu missatge.
+- Els criteris d'accessibilitat del lliurament 13. Marca en veu captures abans de fusionar.
+- PR sensible: revisió del CTO i etiqueta `seguretat-revisada`. Entra a l'abast de l'auditoria.
 
 ### P3 · Esborrar compte i Xen (c)
 
@@ -97,7 +120,7 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 6. **Registre de seguretat: 90 dies.** Les entrades estan encadenades, i esborrar les velles trencaria `VerificaRegistre`. Cal desar un punt d'ancoratge (número i hash de l'última esborrada) i verificar des d'allà. Les entrades d'un compte esborrat hi queden fins als 90 dies, sense l'adreça de correu.
 7. **Clau del servidor.** La còpia dels comptes no porta la clau de `xen-id`, i és correcte (doc 21 §4.4). Però sense la clau, en un VPS nou els secrets TOTP no es poden obrir i cap provador podria entrar. Cal una còpia de la clau a part: xifrada amb `age` cap a la clau pública d'Albert, feta una sola vegada i cada cop que canviï, i desada lluny de les còpies de la base. No conté dades de cap provador, i per això pot anar al portàtil d'Albert. L'ordre no l'ha d'ensenyar mai en clar.
 8. **Pantalles dels enllaços dels correus.** L'app no té cap pantalla per a `#restabliment=`, `#atura=` i `#confirma=` (doc 25 del Builder, punts oberts). Sense elles, cap provador pot recuperar la contrasenya ni aturar una recuperació que no ha demanat, i l'avís promet totes dues coses. Hi entren aquestes tres i la d'aturar un esborrat. El testimoni surt de la barra d'adreces abans de fer cap petició. El disseny és de Marca.
-9. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí. Les dates d'avís, d'aturada i d'esborrat són configurables: les fixa Albert (MARCA41 i CTO58 v2 en proposen de diferents).
+9. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí. Les dates són configurables, i surten d'un sol lloc. **Albert ha triat el Dg 28/2 com a últim dia** (23/12). El calendari que en surt, proposat pel CTO: avisos el 14/2 i el 25/2; últim cicle, 28/2; baixada fins al 14/3; el 14/3 s'esborra tot del servidor, **sense els 7 dies d'espera**, perquè la baixada ja en fa la funció; les últimes còpies caduquen el 28/3, i el límit és el 30/3. Si l'entrada dels provadors es mou, totes es mouen igual.
 
 **Fet vol dir**
 
@@ -179,7 +202,7 @@ Tot instal·lat en una màquina virtual amb Ubuntu 26.04, des de l'estat `valida
 ## 4. Què pot anar alhora
 
 ```
-Carril A (motor i API)  P1 motors i llista ─► P2 ─► P4
+Carril A (motor i API)  P1 motors i llista ─► P2 ─► P4 ─► P2b
 Carril B (comptes)      P1 comptes ─► P3 compte ─► P3 Xen (necessita P1) ─► P5 ─► P6 (si s'aprova)
 Carril C (telemetria)   comprovar Umami ─► T1 ─► T1b ─► T2 (amb Marca)
 Carril D (documents)    esborrany E24 ─────────────────────► tancament
@@ -194,7 +217,7 @@ L'ordre d'Albert mana quan dues peces competeixen: jo reviso primer P1, després
 | Pantalles i textos: enllaços dels correus (restablir, aturar, confirmar), exportar, esborrar, obertures, interruptor; correus nous | Marca, abans del 30/12 | La part visible de P1–P4 i la T2. El servidor es pot fer sense |
 | CTO55 v2 i CTO59 v2 ([PR 145](https://github.com/qtorb/9xadn/pull/145)) | Albert, millor abans del 28/12 | P6, i per tant el primer provador |
 | Proveïdor de correu | CTO, amb l'E21 | Invitacions i avisos reals |
-| Data de fi del pilot (proposta: Dg 28/2, CTO58 v2) | Albert | L'avís, i per tant qualsevol invitació |
+| ~~Data de fi del pilot~~ | **Decidida per Albert el 23/12: Dg 28/2** | — |
 | Avaluació d'impacte (CTO30.5 bis, doc 32) | Albert decideix i signa | El primer provador |
 | Auditoria externa | Albert contracta | El primer provador |
 
