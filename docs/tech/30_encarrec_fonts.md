@@ -85,7 +85,7 @@ Si la prova 2 torna a les dates del 26–28/12, les fonts entren després del se
 
 **Per què aquest ordre:** el `--permet` s'obre abans i es tanca després. Així, un tall a mig camí no deixa mai el servei amb `font_no_permesa`.
 
-**Marxa enrere, fins al 29/12:** tornar a posar el `--permet` de `rosmarops-web` a `v2.conf` i a `xen-canvi-sorteig`, i executar `fonts` amb la llista vella. Queda al registre com un altre esdeveniment, i no s'esborra res.
+**Marxa enrere, fins al 29/12:** tornar a posar el `--permet` de `rosmarops-web` a `v2.conf` i a `xen-canvi-sorteig`, i executar `fonts` amb la llista vella. Queda al registre com un altre esdeveniment, i no s'esborra res. **El binari vell no serveix per tornar enrere:** llegeix les fonts de la capçalera, no les que hi ha en vigor.
 
 **El 29/12, després de les 12:00 UTC:** tornar a mirar `systemctl cat xen.service`. Hi ha d'haver `--sorteig`, cap `--mode` i els tres `--permet`. És l'última comprovació abans del cicle del 30/12.
 
