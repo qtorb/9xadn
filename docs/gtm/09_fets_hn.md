@@ -19,7 +19,7 @@
 
 ---
 
-## 2. Fets de la prova 1: canviar i apagar el model (feta el 24/12, senyal el 26/12)
+## 2. Fets de la prova 1: canviar i apagar el model (el 23/12 o el 24/12, senyal el 26/12)
 
 **El que és cert per disseny** (es pot dir sense xifres):
 
@@ -48,11 +48,11 @@
 
 ---
 
-## 3. Fets de la prova 2: migració (26–28/12, senyal el 28/12)
+## 3. Fets de la prova 2: migració (23–25/12, senyal el 26/12; si va a la reserva del 26–28/12, senyal el 28/12)
 
 **El que és cert per disseny:**
 
-- Es mou el **Xen de veritat** (no una còpia): VPS → portàtil amb Windows → VPS. Un dia de vida a cada lloc: el cicle del 26 al VPS, el del 27 al portàtil i el del 28 un altre cop al VPS. [CTO70, doc 29 §0]
+- Es mou el **Xen de veritat** (no una còpia): VPS → portàtil amb Windows → VPS. Un cicle de vida a cada lloc, en dies seguits; les dates surten de les hores UTC del fitxer. [CTO70, V01-cal, doc 29 §0]
 - Mai dos Xens alhora: abans de marxar es posa en pausa, i la versió del VPS no llegeix res mentre és fora. [doc 29 §1]
 - El fitxer que viatja (`.9x`) és xifrat i no porta cap secret de la màquina. [doc 29 M6]
 - Al portàtil s'hi fa un sol cicle i després s'hi esborra tot (condició de l'Albert). [CTO70]
