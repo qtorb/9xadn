@@ -1,12 +1,12 @@
 # 9xADN · Lliurament 12 · Privacitat durant el pilot
 
-22/12/2026 · Versió 0.3 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA39 aprovades per l'Albert el 22/12/2026**, amb dos canvis seus: el final del pilot i cap revisió d'advocat
+23/12/2026 · Versió 0.4 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA40 aprovades (22/12/2026) · MARCA41 i MARCA42 proposades**
 
 Respon a la [CTO30.2](../../../tech/20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-albert-el-22122026), aprovada per l'Albert el 22/12/2026 amb dues condicions: data de final i exportació en qualsevol moment.
 
 - [Avís per al provador](avis_provador.md), el text sencer
 - [Pantalla de l'avís](avis.html), en mòbil
-- [Política de privacitat del pilot](politica_pilot.md), esborrany complet
+- [Política de privacitat del pilot](politica_pilot.md), text complet amb els punts oberts marcats
 
 ## 1. MARCA37 · Com queda la MARCA11 durant el pilot
 
@@ -52,13 +52,13 @@ El text nou, també a `docs/gtm/02_web/`:
 
 | Condició | Qui | Estat (22/12/2026) |
 |---|---|---|
-| Data de fi del pilot fixada i escrita a l'avís | Albert | Pendent. Es fixa després del veredicte del 13/1 |
+| Data de fi del pilot fixada i escrita a l'avís | Albert | Proposada: 14/3/2027 (MARCA41) |
 | Exportació des de l'app, provada | CTO i Builder | Per construir |
 | Responsable del tractament decidit | Albert | **Fet:** Albert Garcia Pujadas, com a persona |
 | Avís previ, descàrrega i esborrat del servidor en 30 dies com a màxim | CTO i Builder | Decidit, per construir |
 | Cada obertura d'un registre s'anota i s'avisa (MARCA40) | CTO i Builder | Per construir |
-| Política de privacitat completa del pilot | Marca | [Esborrany 0.1](politica_pilot.md), amb camps pendents |
-| Cap camp [PENDENT] a l'avís | Marca | Pendent |
+| Política de privacitat completa del pilot | Marca | [Text complet](politica_pilot.md). Es publica quan es tanquin els punts oberts |
+| Cap marca oberta a l'avís ni a la política | Albert i CTO | 2 de l'Albert i 5 del CTO ([llista](politica_pilot.md#punts-oberts)) |
 
 **Sense revisió d'advocat.** Ho decideix l'Albert (22/12/2026), com ja va fer amb la llista d'espera (GTM10): «No hi haurà revisió d'advocat: traieu-la de les condicions de l'avís d'entrada.» L'avaluació d'impacte de la CTO30.5 no s'ha tret i continua pendent abans del primer provador.
 
@@ -66,19 +66,48 @@ El text nou, també a `docs/gtm/02_web/`:
 
 Aprovada per l'Albert el 22/12/2026. Una persona només l'obre **quan el provador ho demana** o **per arreglar una avaria**. Cada obertura queda anotada (qui, quan i per què) i el provador en rep avís. Per aprendre de l'ús, telemetria agregada o permís; mai la lectura per iniciativa nostra.
 
-## 4. El que encara no sabem
+### MARCA41 · Data de fi i calendari de tancament (proposada)
 
-Cada punt pot canviar el text de l'avís:
+Vuit setmanes, comptades des del primer provador:
 
-- **Esborrat (CTO).** Cal confirmar que les còpies de seguretat del servidor també desapareixen en 30 dies com a màxim. La còpia diària al portàtil de l'Albert es guarda 60 dies ([doc 23](../../../tech/23_naixement_laboratori.md)), més del que prometem.
-- **Compte (Albert).** No està decidit si el compte s'esborra alhora que el Xen. Proposo que sí, amb el mateix termini de 30 dies com a màxim.
-- **Còpies (CTO).** Avui el portàtil de l'Albert rep una còpia diària del seu Xen (CTO4 v2), i la CTO30.2 n'estén l'excepció als provadors. Si la còpia també inclou els seus Xens, «viu al servidor» no és tota la veritat i l'avís ho ha de dir.
-- **Model extern (CTO).** Si el Xen d'un provador fa servir Anthropic o Mistral (CTO52), una part del que llegeix surt cap a aquest proveïdor. L'avís ho hauria de dir.
-- **Recuperació (CTO).** «En 7 dies» té dues excepcions a l'E18: si el provador l'ha desactivada, no n'hi ha; i si en 24 hores hi ha 3 sol·licituds o més entre tots els comptes, les noves esperen 14 dies.
+| Data | Què passa |
+|---|---|
+| Dl 18/1/2027 | Primer provador, si el veredicte és bo i l'auditoria està feta |
+| Dl 1/3 | Avís per correu i a l'app: queden dues setmanes |
+| **Dg 14/3** | **Últim dia del pilot.** El Xen fa l'últim cicle |
+| Dg 28/3 | Últim dia per baixar el Xen. Després s'esborra del servidor |
+| Dt 13/4 | Com a molt tard, cap còpia enlloc: 30 dies després del final |
+
+**Per què vuit setmanes.** Qui entri fins al 12/2 tindrà 30 dies d'ús, i podrem veure si la gent torna al cap d'un mes. A més, queda dins dels 90 dies que dura el permís de lectura de GitHub (CTO51), i ningú l'haurà de renovar.
+
+| Alternativa | A favor | En contra |
+|---|---|---|
+| 4 setmanes (14/2) | Menys temps amb les dades al servidor | Ningú arriba a 30 dies d'ús |
+| 12 setmanes (11/4) | Més dades sobre qui torna | Fregem la caducitat dels permisos i allarguem l'excepció de privacitat |
+
+**Si el primer provador entra més tard,** totes les dates es mouen els mateixos dies abans d'enviar cap invitació. Un cop algú ha llegit l'avís, la data no s'allarga sense preguntar-l'hi.
+
+### MARCA42 · El compte s'esborra amb el Xen (proposada)
+
+En acabar el pilot s'esborren alhora el Xen, el compte i les anotacions d'obertura. Un compte sense Xen no serveix de res i guardaria un correu sense motiu. Qui vulgui continuar es pot quedar a la llista d'espera, que és a part.
+
+## 4. Termes que han de coincidir a tot arreu
+
+Per a l'avís, la política, les pantalles i la prova amb 5 persones:
+
+| Es diu | No es diu |
+|---|---|
+| registre | diari, historial |
+| obrir el registre (ho fa una persona) | accedir, consultar, revisar |
+| baixar el Xen, en un fitxer | exportar (només en documents tècnics), migrar |
+| esborrar el Xen i el compte | donar de baixa, eliminar, acomiadar-se |
+| el nostre servidor | el núvol |
+| el final del pilot | la fi del Xen, la seva mort |
+| perquè ens ho vas demanar · per arreglar una avaria | per motius tècnics, per millorar el servei |
 
 ## Tancament
 
-- **Recomanació:** fixar la data de fi després del veredicte del 13/1 i construir l'exportació i l'esborrat abans de cap invitació.
-- **Risc principal:** cap persona externa haurà comprovat que l'avís compleix el RGPD. El responsable és l'Albert.
-- **Evidència que falta:** cap persona ha llegit l'avís. Abans d'obrir el pilot, proposo que cinc persones el llegeixin i responguin sense ajuda on viu el Xen, qui el pot llegir i com se l'emporten.
-- **Decisió:** MARCA37–MARCA40 preses el 22/12/2026. Queden la data de fi i què es fa amb el compte.
+- **Recomanació:** aprovar la MARCA41 i la MARCA42 ara, perquè les dates surtin a les pantalles i a la prova de l'avís.
+- **Risc principal:** prometre dates que el sistema encara no sap complir. Baixar, esborrar, anotar i avisar són per construir, i les còpies al portàtil duren avui 60 dies.
+- **Evidència que falta:** cap persona ha llegit l'avís. La prova amb 5 persones és entre el 4/1 i el 10/1.
+- **Decisió:** «Aprovo MARCA41 i MARCA42.»
