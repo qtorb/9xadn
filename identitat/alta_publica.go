@@ -454,51 +454,51 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 }
 
 // AltaTOTP checks the first TOTP code and, if it is good, the account is
-// born: password, confirmed TOTP, ten recovery codes, place, the
-// declaration and a session, stored in one step. It returns the session
-// and the ten codes, shown once.
-func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, []string, error) {
+// born: password, confirmed TOTP, place, the declaration and a session,
+// stored in one step. It returns the session. No recovery codes are made
+// here: whoever loses the phone gets the account back by mail, with the
+// delayed recovery, and codes can be made later with RegeneraCodis.
+func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, error) {
 	ara := s.p.Rellotge.Ara()
 	a := &s.alt
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.neteja(ara)
 	if !s.interruptor() {
-		return "", nil, ErrAltesTancades
+		return "", ErrAltesTancades
 	}
 	k := clauAlta(testimoni)
 	p := a.pend[k]
 	if !esTestimoni(testimoni) || p == nil || p.placa == "" {
-		return "", nil, ErrAltaCaducada
+		return "", ErrAltaCaducada
 	}
 	pas, bo := comprovaTOTP(p.secret, codi, ara, 0)
 	if !bo {
 		if p.totp++; p.totp >= altaTOTPIntents {
 			delete(a.pend, k)
-			return "", nil, ErrAltaCaducada
+			return "", ErrAltaCaducada
 		}
-		return "", nil, ErrAltaCodi
+		return "", ErrAltaCodi
 	}
 	defer s.panys.agafa(p.id)()
 	places, busties, err := s.ocupades()
 	if err != nil {
-		return "", nil, err
+		return "", err
 	}
 	if busties[p.bustia] || places[p.placa] || !slices.Contains(s.cfg.Places, p.placa) || !PlacaAlta(p.placa) {
 		delete(a.pend, k)
-		return "", nil, ErrAltaCaducada
+		return "", ErrAltaCaducada
 	}
 	c := Compte{Id: p.id, Correu: p.id, Ref: hex.EncodeToString(s.p.Atzar.Llegeix(8)), Diferida: true,
 		Sal: p.sal, Hash: p.hash, HashNom: p.hashNom, TOTPPas: pas,
 		Placa: p.placa, Major: ara, Avis: p.avis}
 	if c.TOTP, err = s.p.Caixa.Tanca(p.secret, adTOTP(&c)); err != nil {
-		return "", nil, err
+		return "", err
 	}
-	codis := s.nousCodis(&c)
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Sessions = []Sessio{{Hash: h, Creada: ara, Usada: ara}}
 	if err := s.p.Comptes.Desa(c); err != nil {
-		return "", nil, err
+		return "", err
 	}
 	c.Versio++
 	delete(a.pend, k)
@@ -514,10 +514,9 @@ func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, []string, error) 
 	if total := s.placesAlta(); s.cfg.Alerta != "" && (n == total || n == (total+1)/2) {
 		_ = s.envia("avis_places", s.cfg.Alerta, map[string]string{"ocupades": fmt.Sprint(n), "places": fmt.Sprint(total)})
 	}
-	// The account is stored: from here the person gets the session and the
-	// ten codes, shown only now, whatever happens to the log. An entry that
-	// cannot be written must not leave an account whose codes nobody saw
-	// (CTO review of PR 194).
+	// The account is stored: from here the person gets the session, whatever
+	// happens to the log. An entry that cannot be written must not say that
+	// the account was not made (CTO review of PR 194).
 	_ = s.anota("alta", &c, ip, "ok")
-	return t, codis, nil
+	return t, nil
 }

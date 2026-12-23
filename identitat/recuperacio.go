@@ -7,7 +7,7 @@ import (
 )
 
 // The delayed recovery (doc 20 §10, CTO31, and CTO54.2 for v0.1): for
-// someone who has lost the phone and the ten codes. The mail starts it;
+// someone who has lost the phone and has no recovery code. The mail starts it;
 // then 7 days of warnings that any open session or the «No he estat jo»
 // link stops; then a final link; then a new password and a new TOTP. There
 // is no way, by command, page or route, to release it early or shorten the
@@ -325,7 +325,8 @@ func (s *Servei) ConfirmaRecuperacio(testimoni, ip string) (string, string, erro
 }
 
 // CompletaRecuperacio sets the new password and, with a code from the new
-// TOTP, switches to it, makes ten new codes and closes every session.
+// TOTP, switches to it and closes every session. The recovery codes of
+// before stop working; ten new ones are made only if the account had them.
 func (s *Servei) CompletaRecuperacio(allibera, nova, codiNou, ip string) ([]string, error) {
 	defer s.panyTestimoni(allibera)()
 	ara := s.p.Rellotge.Ara()
@@ -358,7 +359,10 @@ func (s *Servei) CompletaRecuperacio(allibera, nova, codiNou, ip string) ([]stri
 		return nil, errors.Join(ErrCredencial, s.desa(&c, "recuperacio_alliberada", ip, "fallat"))
 	}
 	s.posaContrasenya(&c, nova)
-	codis := s.nousCodis(&c)
+	var codis []string
+	if len(c.Codis) > 0 {
+		codis = s.nousCodis(&c)
+	}
 	c.TOTP, c.TOTPPas, c.TOTPNou, c.TOTPNouFins = c.TOTPNou, p, nil, 0
 	c.Recuperacio, c.Sessions, c.Fallades, c.FalladesSegon, c.BloquejatFins, c.Repte, c.Restabliment = nil, nil, nil, nil, 0, nil, nil
 	if err := s.desa(&c, "recuperacio_alliberada", ip, "ok"); err != nil {

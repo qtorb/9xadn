@@ -489,22 +489,20 @@ func (a *api) altaCodi(w http.ResponseWriter, r *http.Request, _ string) error {
 	return nil
 }
 
-// altaTOTP checks the first TOTP code: the account is born, with a session,
-// and the ten recovery codes go only in this answer.
+// altaTOTP checks the first TOTP code: the account is born, with a session.
 func (a *api) altaTOTP(w http.ResponseWriter, r *http.Request, _ string) error {
 	var p struct{ Codi string }
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	t, codis, err := a.s.AltaTOTP(deAlta(r), p.Codi, a.ipDe(r))
+	t, err := a.s.AltaTOTP(deAlta(r), p.Codi, a.ipDe(r))
 	if err != nil {
 		return err
 	}
 	a.tancaAlta(w)
 	a.obreSessio(w, t)
 	w.Header().Set("Cache-Control", "no-store")
-	escriu(w, http.StatusOK, map[string]any{"codis": codis})
-	return nil
+	return ok(w)
 }
 
 func (a *api) sortida(w http.ResponseWriter, r *http.Request, s string) error {
