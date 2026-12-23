@@ -26,11 +26,11 @@ No són provadors: no creen cap compte, no donen dades a l'app i només miren un
 
 ## Abans de la primera sessió (4/1)
 
-- [ ] La pantalla és la de la versió 0.4 de l'avís o posterior, sense la franja de versió ni cap marca «PENDENT». Si les dates encara no són definitives, hi van les proposades.
+- [ ] La pantalla és la de la versió 0.5 de l'avís o posterior, sense la franja de versió ni cap marca «PENDENT». Si les dates encara no són definitives, hi van les proposades.
 - [ ] Les cinc persones veuran la mateixa versió. Se n'apunta el número al full.
 - [ ] Les respostes correctes encara ho són:
 
-| Resposta correcta (avís 0.4) | Canvia si… |
+| Resposta correcta (avís 0.5) | Canvia si… |
 |---|---|
 | Viu al servidor de 9xADN | es desen còpies fora dels servidors de 9xADN. Al portàtil de l'Albert no n'hi haurà cap: ho va decidir el 23/12 |
 | El poden llegir la persona i 9xADN | una part surt cap a un model d'IA extern. El CTO recomana que no; ho ha de decidir l'Albert (CTO30.5 bis) |
@@ -40,7 +40,7 @@ No són provadors: no creen cap compte, no donen dades a l'app i només miren un
 
 Si el 4/1 encara hi ha un punt pendent de decidir, la pantalla porta el text recomanat. El guió ja diu als participants, al final, que el text pot canviar. No s'ha de dir abans, perquè llegirien amb menys atenció.
 
-S'ha d'afegir a l'avís que una avaria del disc pot fer perdre uns dies de registre. No canvia cap resposta correcta, però allarga el text: si algú no arriba al final, apunta-ho.
+La versió 0.5 avisa que, si s'avaria el servidor, es poden perdre fins a uns 7 dies de registre. No canvia cap resposta correcta, però allarga el text: si algú no arriba al final, apunta-ho.
 
 Si canvia alguna resposta, es corregeixen el guió i el full abans de començar.
 
