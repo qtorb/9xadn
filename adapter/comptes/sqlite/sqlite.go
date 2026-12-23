@@ -40,7 +40,7 @@ func Obre(path string) (*Comptes, error) {
 	if err := os.Chmod(path, 0o600); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", "file:"+path+"?_txlock=immediate&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(FULL)&_pragma=secure_delete(1)")
+	db, err := sql.Open("sqlite", "file:"+path+"?_txlock=immediate&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(FULL)&_pragma=secure_delete(1)&_pragma=temp_store(MEMORY)")
 	if err != nil {
 		return nil, err
 	}
@@ -340,7 +340,8 @@ func (s *Comptes) Esborra(id string, versio int64) (err error) {
 // Neteja implements identitat.Comptes: the free space of the file and the
 // WAL may hold what was erased. VACUUM writes the file again without it, and
 // the WAL is emptied. A reader in another process can hold the WAL: then it
-// is an error, and the caller tries again.
+// is an error, and the caller tries again. VACUUM builds the new file in
+// memory (temp_store): a temporary one would leave the accounts on the disk.
 func (s *Comptes) Neteja() error {
 	if _, err := s.db.Exec(`VACUUM`); err != nil {
 		return err

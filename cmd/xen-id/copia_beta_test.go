@@ -29,7 +29,7 @@ func TestCopiaQueSurt(t *testing.T) {
 	}
 	arrel := t.TempDir()
 	bin := filepath.Join(arrel, "bin")
-	for _, d := range []string{"bin", "etc/xen-run", "var/lib/xen-id", "var/lib/xen-export", "var/lib/xens/b01/80f2a7c8-299c-47eb-aa91-6460fb0c5ccb", "var/lib/xens/b02", "var/lib/xen-beta-copies"} {
+	for _, d := range []string{"bin", "etc/xen-run", "var/lib/xen-id", "var/lib/xen-export", "var/lib/xens/b01/80f2a7c8-299c-47eb-aa91-6460fb0c5ccb", "var/lib/xens/b02", "var/lib/xen-beta-copies", "run/xen-beta-copia"} {
 		if err := os.MkdirAll(filepath.Join(arrel, d), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -48,7 +48,7 @@ func TestCopiaQueSurt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	escriu(filepath.Join(bin, "xen-id"), "#!/bin/sh\nXEN_ID_COM_A_ORDRE=1 exec '"+jo+"' \"$@\"\n")
+	escriu(filepath.Join(bin, "xen-id"), "#!/bin/sh\necho \" $*\" >>'"+arrel+"/ordres'\nXEN_ID_COM_A_ORDRE=1 exec '"+jo+"' \"$@\"\n")
 	const u, anna = "00000000000000a1", "00000000000000a2"
 	escriu(filepath.Join(arrel, "etc/xen-run/e21.env"), "XEN_COMPTE="+u+"\nAGE_DESTINATARI=age1sintetica\n")
 	c, err := sqlite.Obre(filepath.Join(arrel, "var/lib/xen-id/comptes.db"))
@@ -77,7 +77,7 @@ func TestCopiaQueSurt(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := strings.NewReplacer("/usr/local/bin/", bin+"/", "/var/lib/", arrel+"/var/lib/", "/etc/", arrel+"/etc/").Replace(string(b))
+		s := strings.NewReplacer("/usr/local/bin/", bin+"/", "/var/lib/", arrel+"/var/lib/", "/run/", arrel+"/run/", "/etc/", arrel+"/etc/").Replace(string(b))
 		f := filepath.Join(arrel, filepath.Base(name))
 		escriu(f, s)
 		return f
@@ -170,7 +170,14 @@ func TestCopiaQueSurt(t *testing.T) {
 			t.Errorf("left behind: %v", n)
 		}
 	}
-	// No copy in clear is left behind.
+	// No copy in clear is left behind, and none was made on the disk (S34).
+	if es, err := os.ReadDir(filepath.Join(arrel, "run/xen-beta-copia")); err != nil || len(es) != 0 {
+		t.Errorf("left in memory: %v %v", es, err)
+	}
+	ordres, _ := os.ReadFile(filepath.Join(arrel, "ordres"))
+	if n := strings.Count(string(ordres), " --out "+arrel+"/run/xen-beta-copia/"); n == 0 || n != strings.Count(string(ordres), " --out ") {
+		t.Errorf("a copy in clear on the disk:\n%s", ordres)
+	}
 	es, _ = os.ReadDir(filepath.Join(arrel, "var/lib/xen-id"))
 	for _, e := range es {
 		if !strings.HasPrefix(e.Name(), "comptes.db") {

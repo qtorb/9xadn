@@ -1,6 +1,7 @@
 # 9xADN · Caddy de l'app del Xen #1 (E21b, doc 25 §2, doc 21 §4.2).
-# Còpia de deploy/e21 amb dues diferències (B9): el tipus dels fitxers de
-# JavaScript, i /beta, que serveix les pantalles de l'alta (beta.html).
+# Còpia de deploy/e21 amb tres diferències: el tipus dels fitxers de
+# JavaScript i /beta, que serveix les pantalles de l'alta (beta.html) (B9), i
+# font-src, per a la lletra de la marca (web/xen/inter-tight.woff2).
 # install-beta.sh hi posa el domini comprovat. Sense API d'administració: per
 # aplicar un canvi, systemctl restart caddy (no reload).
 {
@@ -52,7 +53,7 @@
 	handle {
 		root * /srv/xen-web/app
 		header {
-			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 			Cross-Origin-Opener-Policy same-origin
 			Cross-Origin-Resource-Policy same-origin
 			Permissions-Policy "camera=(), microphone=(), geolocation=()"
