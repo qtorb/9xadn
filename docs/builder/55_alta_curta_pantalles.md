@@ -1,4 +1,4 @@
-# 54 · Pantalles de l'alta curta
+# 55 · Pantalles de l'alta curta
 
 23/12/2026 · Fil de l'alta (Claude) · Contracte: [53](53_alta_curta.md)
 
