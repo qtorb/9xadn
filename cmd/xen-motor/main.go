@@ -5,7 +5,9 @@
 // socket, a closed list of orders. It is the only process the app reaches
 // that writes the journal, and it writes only the person's answers.
 //
-//	xen-motor serveix --data DIR --xen ID --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]
+//	xen-motor serveix --data DIR [--xen ID] --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]
+//
+// Without --xen (the motor of a place), --client is required.
 //
 // Orders, one JSON object per connection, one JSON answer:
 //
@@ -28,6 +30,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -54,11 +57,18 @@ const (
 	maxConns    = 8 // orders served at once
 )
 
-const usage = "xen-motor: usage: serveix --data DIR --xen ID --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]"
+const usage = "xen-motor: usage: serveix --data DIR [--xen ID] --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]"
 
 func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
 
 func run(args []string, stderr io.Writer) int {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	return runCtx(ctx, args, stderr)
+}
+
+// runCtx serves until ctx is done.
+func runCtx(ctx context.Context, args []string, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "serveix" {
 		fmt.Fprintln(stderr, usage)
 		return 2
@@ -71,7 +81,8 @@ func run(args []string, stderr io.Writer) int {
 	draw := fl.String("sorteig", "", "sorteig.json of the validation")
 	digest := fl.String("empremta", "", "its empremta (default: --sorteig + .sha256)")
 	client := fl.Int("client", noClient, "the only user ID that may give orders (the one of xen-api); never root")
-	bad := fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || !explore.ValidXenID(*xenID) || (*digest != "" && *draw == "")
+	bad := fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || (*xenID != "" && !explore.ValidXenID(*xenID)) || (*digest != "" && *draw == "") ||
+		(*xenID == "" && *draw != "") // a place has no draw: the draw names its Xen
 	// --client, when given, is a user ID from 1 up: -1 is not a way to ask
 	// for no check, and root is never the client.
 	// Nor is 65534: it is how the kernel shows every user it cannot name,
@@ -81,24 +92,38 @@ func run(args []string, stderr io.Writer) int {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
+	// The motor of a place (no --xen) holds the organism of someone who
+	// signed up: it never starts answering to whoever reaches the socket.
+	// Only the motor of a named Xen, as before the places, may run without
+	// --client, with its warning (CTO review of PR 172).
+	if *xenID == "" && *client == noClient {
+		fmt.Fprintln(stderr, "xen-motor: el motor d'una plaça (sense --xen) no arrenca sense --client")
+		return 2
+	}
 	if *client != noClient && !peerSupported {
 		fmt.Fprintln(stderr, "xen-motor: --client: this system cannot say who is at the other end of a socket")
 		return 2
 	}
 	m := &motor{data: *data, xenID: *xenID, draw: *draw, digest: *digest, clock: system.Clock{}}
-	// The Xen must exist and its draw, if any, must match its empremta
-	// before the socket opens.
-	if _, err := m.view(0); err != nil {
+	// With --xen, the Xen must exist and its draw, if any, must match its
+	// empremta before the socket opens. Without it, the motor is the one of
+	// a place (B1, doc 33): it starts with the place empty too, and answers
+	// sense_organisme until an organism is born in its folder.
+	// (Only a place can be empty: with --xen, resolt never fails.)
+	if _, err := m.resolt(); err != nil && !errors.Is(err, errBuida) {
 		fmt.Fprintf(stderr, "xen-motor: %s\n", codeOf(err))
 		return 1
+	} else if err == nil {
+		if _, err := m.view(0); err != nil {
+			fmt.Fprintf(stderr, "xen-motor: %s\n", codeOf(err))
+			return 1
+		}
 	}
 	l, err := listen(*sock)
 	if err != nil {
 		fmt.Fprintf(stderr, "xen-motor: socket: %v\n", err)
 		return 1
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	go func() { <-ctx.Done(); l.Close() }()
 	if *client == noClient {
 		fmt.Fprintln(stderr, "xen-motor: sense --client: respon a qualsevol usuari que arribi al socket")
@@ -183,12 +208,70 @@ type Response struct {
 	OK    bool       `json:"ok"`
 	Error string     `json:"error,omitempty"`
 	View  *vista.Day `json:"vista,omitempty"`
+	// Blocks are the blocks of the organism, byte for byte, for the order
+	// exporta: the browser of its owner seals them into a .9x (doc 31, P2).
+	Blocks map[string][]byte `json:"blocs,omitempty"`
 }
+
+// maxExport is the most the answer to exporta may weigh on the wire: about
+// 32 MiB of organism, in base64 and with the names of its blocks. Past it
+// the answer is massa_gran, never a cut file (doc 31, P2 point 6). xen-api
+// reads up to the same figure. A variable for the tests only.
+var maxExport = 44 << 20
 
 type motor struct {
 	data, xenID  string
 	draw, digest string
 	clock        explore.Clock
+}
+
+// errBuida means the place holds no organism yet; errMassa, that its folder
+// holds more than one, which no order may choose between.
+var (
+	errBuida = errors.New("xen-motor: the place is empty")
+	errMassa = errors.New("xen-motor: more than one organism in the folder of a place")
+)
+
+// trobaXen returns the XenID of the one organism in the data folder of a
+// place: the name of its only folder that is a XenID.
+func trobaXen(data string) (string, error) {
+	entries, err := os.ReadDir(data)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", errBuida
+	}
+	if err != nil {
+		return "", err
+	}
+	id := ""
+	for _, e := range entries {
+		if !explore.ValidXenID(e.Name()) {
+			continue
+		}
+		if id != "" {
+			return "", errMassa
+		}
+		id = e.Name()
+	}
+	if id == "" {
+		return "", errBuida
+	}
+	return id, nil
+}
+
+// resolt returns the motor with its Xen named: the one of --xen, or the one
+// found now in the folder of the place. Each order asks again, so an
+// organism born after the motor started is served without a restart.
+func (m *motor) resolt() (*motor, error) {
+	if m.xenID != "" {
+		return m, nil
+	}
+	id, err := trobaXen(m.data)
+	if err != nil {
+		return nil, err
+	}
+	c := *m
+	c.xenID = id
+	return &c, nil
 }
 
 func (m *motor) handle(r io.Reader) Response {
@@ -202,6 +285,9 @@ func (m *motor) handle(r io.Reader) Response {
 	if dec.Decode(&q) != nil || dec.More() {
 		return Response{Error: "bad_request"}
 	}
+	if m, err = m.resolt(); err != nil {
+		return Response{Error: codeOf(err)}
+	}
 	switch {
 	case q.Order == "vista" && q.Proposal == 0 && q.Answer == "" && q.Day >= 0:
 		v, err := m.view(q.Day)
@@ -209,6 +295,12 @@ func (m *motor) handle(r io.Reader) Response {
 			return Response{Error: codeOf(err)}
 		}
 		return Response{OK: true, View: &v}
+	case q.Order == "exporta" && q.Proposal == 0 && q.Day == 0 && q.Answer == "":
+		b, err := m.export()
+		if err != nil {
+			return Response{Error: codeOf(err)}
+		}
+		return Response{OK: true, Blocks: b}
 	case q.Order == "resposta" && q.Proposal > 0 && q.Day == 0:
 		return m.write(func(j *files.Journal) error { return app.RespondreV2(j, m.clock, m.xenID, q.Proposal, q.Answer) })
 	case q.Order == "fet" && q.Proposal > 0 && q.Day == 0 && q.Answer == "":
@@ -229,6 +321,52 @@ func (m *motor) write(f func(*files.Journal) error) Response {
 		return Response{Error: codeOf(err)}
 	}
 	return Response{OK: true}
+}
+
+var (
+	errBlind = errors.New("xen-motor: the draw is still blind")
+	errBig   = errors.New("xen-motor: the organism is too big to export")
+)
+
+// export returns the blocks of the organism as they are on disk. It reads
+// only, with the lock held: a cycle in progress is busy, and the copy is
+// one moment of the folder. It works paused, and writes no event. Within
+// the blind days of a draw it is refused: the register carries the mode of
+// each cycle, and its owner must not see it yet (CTO62 bis).
+func (m *motor) export() (map[string][]byte, error) {
+	j, err := files.Open(m.data)
+	if err != nil {
+		return nil, err
+	}
+	defer j.Close()
+	if m.draw != "" {
+		d, err := readDraw(m.draw, m.digestFile(), m.xenID)
+		if err != nil {
+			return nil, err
+		}
+		if m.clock.Today() < d.Start+projectes.DrawDays {
+			return nil, errBlind
+		}
+	}
+	// The lock of a cycle: while one writes, the answer is busy; while this
+	// reads, no cycle starts.
+	unlock, err := j.Lock(m.xenID)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	b, err := j.Export(m.xenID)
+	if err != nil {
+		return nil, err
+	}
+	n := 64 // the envelope of the answer
+	for k, v := range b {
+		n += len(k) + base64.StdEncoding.EncodedLen(len(v)) + 6
+	}
+	if n > maxExport {
+		return nil, errBig
+	}
+	return b, nil
 }
 
 // view is the view of a day, blind within the draw by the clock (BUILDER220).
@@ -307,6 +445,12 @@ func codeOf(err error) string {
 		return "busy"
 	case errors.Is(err, explore.ErrNoXen):
 		return "no_xen"
+	case errors.Is(err, errBlind):
+		return "sorteig_actiu"
+	case errors.Is(err, errBig):
+		return "massa_gran"
+	case errors.Is(err, errBuida):
+		return "sense_organisme"
 	case errors.Is(err, projectes.ErrDigest):
 		return "sorteig_no_coincideix"
 	case errors.Is(err, projectes.ErrDraw):

@@ -102,7 +102,7 @@ func TestErrors(t *testing.T) {
 
 func TestApp(t *testing.T) {
 	h := newTest(&fake{})
-	if w := do(h, "GET", "/", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), `<button hidden id="b-surt"`) {
+	if w := do(h, "GET", "/", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), `<button hidden id="b-compte"`) {
 		t.Errorf("index: %d", w.Code)
 	}
 	for _, p := range []string{"/xen.js", "/xen.css", "/api/estat"} {

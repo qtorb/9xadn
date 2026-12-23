@@ -12,4 +12,4 @@ Revisió del CTO, 23/12/2026, amb Chromium a 360 px i GitHub simulat:
 - passed: títols, nom de workflow, camí de fitxer i text `javascript:` hostils: res s'executa, cap element nou, enllaços només a github.com i cap petició a un altre host.
 - passed: 404, límit de peticions i xarxa caiguda a mig cicle no desen res. Recarregar no fa cap petició.
 - passed: «Xen» no surt al text visible en ca, es ni en. Sense desplaçament lateral.
-- failed (menor, pendent): si s'esborra el registre en una pestanya i es respon en una altra d'oberta, el registre torna.
+- passed (corregit després de publicar): si s'esborra el registre en una pestanya, respondre en una altra d'oberta no el fa tornar, i la pàgina demana tornar a carregar.

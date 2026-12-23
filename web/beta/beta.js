@@ -43,7 +43,7 @@
     en: { inici: "/en/", com: "/en/how-it-works/", estat: "/en/status/", priv: "/en/privacy/" },
   };
   let lang = "en", T = TEXTOS.en;
-  let ocupat = false, desat = null, vista = null, missatge = null, sensePersistir = false;
+  let ocupat = false, desat = null, vista = null, missatge = null, sensePersistir = false, canviat = false;
 
   function triaIdioma() {
     const q = new URLSearchParams(location.search).get("l");
@@ -104,14 +104,26 @@
     }
   }
   const llegeix = () => magatzem("readonly", (s) => s.get("actual"));
+  // desa escriu només si el registre desat encara és el que tenia aquesta
+  // pestanya: si una altra l'ha canviat o esborrat, no el trepitja i torna false.
   async function desa(x) {
-    desat = x;
+    let igual = sensePersistir;
     try {
-      await magatzem("readwrite", (s) => s.put(x, "actual"));
+      await magatzem("readwrite", (s) => {
+        const r = s.get("actual");
+        r.onsuccess = () => {
+          igual ||= (r.result || null) === desat;
+          if (igual) s.put(x, "actual");
+        };
+        return r;
+      });
+      if (!igual) return false;
       sensePersistir = false;
     } catch {
       sensePersistir = true;
     }
+    desat = x;
+    return true;
   }
 
   // ---- Motor ----
@@ -147,7 +159,7 @@
 
   // crida fa una operació del motor, desa el registre nou i pinta.
   async function crida(nom, args, text, persisteix) {
-    if (ocupat) return false;
+    if (ocupat || canviat) return false;
     ocupat = true;
     $("b-mira").disabled = $("b-continua").disabled = true;
     try {
@@ -165,7 +177,12 @@
         diuError(r.error, r.reset);
         return false;
       }
-      if (persisteix) await desa(r.desat);
+      if (persisteix && !(await desa(r.desat))) {
+        canviat = true;
+        diu(() => T.err.pestanya);
+        $("b-recarrega").hidden = false;
+        return false;
+      }
       vista = r.vista;
       diu(null);
       pinta();
@@ -195,7 +212,9 @@
   }
 
   async function respon(f, r) {
-    if (await crida("respon", [desat, f.seq, r], null, true)) $("resultat").focus({ preventScroll: true });
+    const fet = await crida("respon", [desat, f.seq, r], null, true);
+    if (fet) $("resultat").focus({ preventScroll: true });
+    return fet;
   }
 
   function troballa(f, i) {
@@ -216,8 +235,7 @@
         }
         let copiat = true;
         try { await navigator.clipboard.writeText(`${vista.repo}: ${titol}.\n${text}`); } catch { copiat = false; }
-        await respon(f, "si");
-        diu(() => (copiat ? T.copiat : T.noCopiat));
+        if (await respon(f, "si")) diu(() => (copiat ? T.copiat : T.noCopiat));
       } }, issue ? T.siIssue : T.siCopia);
       accio = [el("div", { class: "b-yn" }, si, el("button", { type: "button", class: "b2", click: () => respon(f, "no_ara") }, T.no)),
         issue ? el("p", { class: "b-nota" }, T.notaIssue) : null];
@@ -334,6 +352,7 @@
     $("f").addEventListener("submit", comenca);
     $("b-continua").addEventListener("click", () => crida("continua", [desat], () => T.mirant(vista.repo), true));
     $("b-esborra").addEventListener("click", esborra);
+    $("b-recarrega").addEventListener("click", () => location.reload());
     try { desat = (await llegeix()) || null; } catch { sensePersistir = true; }
     if (desat) {
       $("f").hidden = true;

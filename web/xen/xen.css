@@ -72,3 +72,11 @@ button:disabled{opacity:.5;cursor:default}
 .tabs [aria-current=page] svg{color:var(--tq)}
 .avis{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:min(480px,92vw);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Compte i baixar (lliurament 13) */
+.fila{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:14px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font-family:inherit;font-size:1rem;cursor:pointer}
+.fila span{opacity:.7;font-size:.875rem}
+.baixa{display:flex;flex-direction:column;gap:12px;flex:1}
+.hiva{margin:0}
+.hiva dt{font-weight:600;margin-top:8px}
+.hiva dd{margin:0}

@@ -6,7 +6,8 @@ package web
 
 import "embed"
 
-// App is web/xen: index.html, xen.css and xen.js.
+// App is web/xen: index.html, xen.css, xen.js and ninex.mjs, the copy of
+// adapter/ninex/web/ninex.mjs that the app loads to seal a download.
 //
-//go:embed xen/index.html xen/xen.css xen/xen.js
+//go:embed xen/index.html xen/xen.css xen/xen.js xen/ninex.mjs
 var App embed.FS

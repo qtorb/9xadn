@@ -72,6 +72,7 @@ var rutes = []ruta{
 	{"POST", "/api/sortida", false, true, (*api).sortida},
 	{"GET", "/api/estat", false, true, (*api).estat},
 	{"GET", "/api/registre", false, true, (*api).registre},
+	{"POST", "/api/exportacio", false, true, (*api).exportacio},
 	{"POST", "/api/contrasenya", true, true, (*api).contrasenya},
 	{"POST", "/api/codis", true, true, (*api).codis},
 	{"POST", "/api/totp", true, true, (*api).totp},
@@ -514,6 +515,20 @@ func (a *api) estat(w http.ResponseWriter, _ *http.Request, s string) error {
 	}
 	escriu(w, http.StatusOK, v)
 	return nil
+}
+
+// exportacio counts one download of the organism and writes it in the
+// account's log (doc 31, P2 point 7). xen-api asks it with the session of
+// the person before it asks the motor; nothing of the organism passes here.
+func (a *api) exportacio(w http.ResponseWriter, r *http.Request, s string) error {
+	var in struct{}
+	if err := llegeix(r, &in); err != nil {
+		return err
+	}
+	if err := a.s.Exportacio(s, a.ipDe(r)); err != nil {
+		return err
+	}
+	return ok(w)
 }
 
 func (a *api) registre(w http.ResponseWriter, _ *http.Request, s string) error {

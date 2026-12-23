@@ -18,13 +18,19 @@ import (
 )
 
 const (
-	maxBody    = 4 << 10 // a request of the app
-	maxMotor   = 1 << 20 // an answer of the motor
-	galeta     = "__Host-xen-sessio"
-	perMinut   = 120 // requests per IP and minute
-	ipsMax     = 10000
-	motorTemps = 10 * time.Second
-	idTemps    = 5 * time.Second
+	maxBody  = 4 << 10 // a request of the app
+	maxMotor = 1 << 20 // an answer of the motor
+	// maxExporta is the most the answer to exporta may weigh on the wire:
+	// the limit of the motor (about 32 MiB of organism in base64), which
+	// answers massa_gran before it sends more.
+	maxExporta = 44 << 20
+	// exportsAlhora is how many exports are held in memory at once.
+	exportsAlhora = 2
+	galeta        = "__Host-xen-sessio"
+	perMinut      = 120 // requests per IP and minute
+	ipsMax        = 10000
+	motorTemps    = 10 * time.Second
+	idTemps       = 5 * time.Second
 )
 
 // sessions checks a session cookie with xen-id.
@@ -33,11 +39,18 @@ type sessions interface {
 	// identitat), or "" when the session is not alive, and the place the
 	// account holds, or "" when it holds none.
 	Compte(ctx context.Context, cookie, ip string) (compte, placa string, err error)
+	// Exportacio asks xen-id to count one download of the organism against
+	// the account of the session and to write it in its log. segons > 0
+	// means the account is over its limit and how long it has to wait.
+	Exportacio(ctx context.Context, cookie, ip, origen string) (segons int, err error)
 }
 
 // motor sends one order to xen-motor and returns its raw answer.
 type motor interface {
 	Send(ctx context.Context, order any) (motorAnswer, error)
+	// Raw sends an order and returns the answer as it came, up to max
+	// bytes: the export is passed on without being read.
+	Raw(ctx context.Context, order any, max int) ([]byte, error)
 }
 
 type motorAnswer struct {
@@ -47,9 +60,10 @@ type motorAnswer struct {
 }
 
 type api struct {
-	places bool // xens is keyed by place (the closed list), not by account
-	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
-	origen string
+	exports chan struct{} // one slot per export held in memory
+	places  bool          // xens is keyed by place (the closed list), not by account
+	proxy   bool          // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
+	origen  string
 	// xens is the closed list «account → motor of its Xen» (BUILDER259, P1).
 	// An account that is not in it gets 403 and no socket is opened.
 	xens map[string]motor
@@ -82,7 +96,7 @@ func newAPIPlaces(origen string, xens map[string]motor, id sessions, lg *log.Log
 }
 
 func newAPIXens(origen string, xens map[string]motor, id sessions, lg *log.Logger) *api {
-	return &api{origen: origen, xens: xens, id: id, log: lg, ara: time.Now, ips: map[string]*comptador{}}
+	return &api{origen: origen, xens: xens, id: id, log: lg, ara: time.Now, ips: map[string]*comptador{}, exports: make(chan struct{}, exportsAlhora)}
 }
 
 // ruta is one route. The list is closed (TestRutes): one per order of the
@@ -97,6 +111,7 @@ var rutes = []ruta{
 	{"POST", "/api/xen/resposta", (*api).resposta},
 	{"POST", "/api/xen/fet", (*api).fet},
 	{"POST", "/api/xen/represa", (*api).represa},
+	{"GET", "/api/xen/exporta", (*api).exporta},
 }
 
 func (a *api) Handler() http.Handler {
@@ -155,6 +170,7 @@ func (a *api) limit(ip string) bool {
 type errHTTP struct {
 	status int
 	code   string
+	espera int // seconds for Retry-After, when the answer is to wait
 }
 
 func (e errHTTP) Error() string { return e.code }
@@ -227,10 +243,20 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	var e errHTTP
 	switch {
 	case err == nil:
+		if b, ok := v.(cru); ok {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(b)
+			return
+		}
 		escriu(w, http.StatusOK, v)
 	case errors.As(err, &e):
 		if e.status == http.StatusServiceUnavailable {
 			w.Header().Set("Retry-After", "5")
+		}
+		if e.espera > 0 {
+			w.Header().Set("Retry-After", strconv.Itoa(e.espera))
 		}
 		escriu(w, e.status, map[string]string{"error": e.code})
 	default:
@@ -239,7 +265,7 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	}
 }
 
-var errFormat = errHTTP{http.StatusBadRequest, "format"}
+var errFormat = errHTTP{status: http.StatusBadRequest, code: "format"}
 
 // llegeix decodes one JSON object with exactly the fields of v.
 func llegeix(r *http.Request, v any) error {
@@ -270,9 +296,11 @@ func (a *api) ordre(m motor, r *http.Request, order any) (motorAnswer, error) {
 		}
 		return ans, nil
 	case "busy":
-		return motorAnswer{}, errHTTP{http.StatusServiceUnavailable, "ocupat"}
-	case "no_proposal", "not_paused":
-		return motorAnswer{}, errHTTP{http.StatusConflict, ans.Error}
+		return motorAnswer{}, errHTTP{status: http.StatusServiceUnavailable, code: "ocupat"}
+	// sense_organisme: the place of the account is still empty (B1, doc 33).
+	// It is a state of the account, not a failure of the motor.
+	case "no_proposal", "not_paused", "sense_organisme":
+		return motorAnswer{}, errHTTP{status: http.StatusConflict, code: ans.Error}
 	case "bad_answer", "bad_request":
 		return motorAnswer{}, errFormat
 	}
@@ -360,28 +388,100 @@ func (a *api) represa(m motor, r *http.Request) (any, error) {
 	return map[string]bool{"ok": true}, nil
 }
 
+// cru is an answer of the motor passed on byte for byte.
+type cru []byte
+
+// okExporta is how the motor's answer to exporta starts when it carries the
+// blocks. Anything else is a short error, read as any other answer.
+var okExporta = []byte(`{"ok":true,"blocs":{`)
+
+// exporta passes on the blocks of the organism of the session, for its
+// browser to seal them with a phrase that never leaves the page (doc 31,
+// P2). xen-id is asked first: it counts the download against the account
+// (6 an hour) and writes it in its log, and a no gives nothing. At most
+// exportsAlhora are held in memory; one more is told to come back.
+func (a *api) exporta(m motor, r *http.Request) (any, error) {
+	if len(r.URL.Query()) != 0 {
+		return nil, errFormat
+	}
+	select {
+	case a.exports <- struct{}{}:
+		defer func() { <-a.exports }()
+	default:
+		return nil, errHTTP{status: http.StatusServiceUnavailable, code: "ocupat"}
+	}
+	c, err := r.Cookie(galeta)
+	if err != nil {
+		return nil, errHTTP{status: http.StatusUnauthorized, code: "sessio"}
+	}
+	fwd := ""
+	if ip := a.client(r); ip != nil {
+		fwd = ip.String()
+	}
+	segons, err := a.id.Exportacio(r.Context(), c.Value, fwd, a.origen)
+	if err != nil {
+		a.log.Printf("xen-id: %v", err)
+		return nil, errHTTP{status: http.StatusBadGateway, code: "comptes"}
+	}
+	if segons > 0 {
+		return nil, errHTTP{status: http.StatusTooManyRequests, code: "massa_exportacions", espera: segons}
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), motorTemps)
+	defer cancel()
+	raw, err := m.Raw(ctx, struct {
+		Order string `json:"ordre"`
+	}{"exporta"}, maxExporta)
+	if err != nil {
+		return nil, err
+	}
+	if bytes.HasPrefix(raw, okExporta) {
+		return cru(raw), nil
+	}
+	var ans motorAnswer
+	if len(raw) > maxMotor || json.Unmarshal(raw, &ans) != nil || ans.OK || ans.Error == "" {
+		return nil, errors.New("motor: exporta: answer unreadable")
+	}
+	switch ans.Error {
+	case "busy":
+		return nil, errHTTP{status: http.StatusServiceUnavailable, code: "ocupat"}
+	case "sense_organisme", "sorteig_actiu":
+		return nil, errHTTP{status: http.StatusConflict, code: ans.Error}
+	case "massa_gran":
+		return nil, errHTTP{status: http.StatusRequestEntityTooLarge, code: ans.Error}
+	}
+	return nil, errors.New("motor: " + ans.Error)
+}
+
 // motorClient talks to xen-motor: one connection per order.
 type motorClient struct{ path string }
 
-func (m motorClient) Send(ctx context.Context, order any) (motorAnswer, error) {
+func (m motorClient) Raw(ctx context.Context, order any, max int) ([]byte, error) {
 	var d net.Dialer
 	c, err := d.DialContext(ctx, "unix", m.path)
 	if err != nil {
-		return motorAnswer{}, err
+		return nil, err
 	}
 	defer c.Close()
 	if dl, ok := ctx.Deadline(); ok {
 		_ = c.SetDeadline(dl)
 	}
 	if err := json.NewEncoder(c).Encode(order); err != nil {
-		return motorAnswer{}, err
+		return nil, err
 	}
 	if uc, ok := c.(*net.UnixConn); ok {
 		_ = uc.CloseWrite()
 	}
-	raw, err := io.ReadAll(io.LimitReader(c, maxMotor+1))
-	if err != nil || len(raw) > maxMotor {
-		return motorAnswer{}, errors.New("motor: answer unreadable or too big")
+	raw, err := io.ReadAll(io.LimitReader(c, int64(max)+1))
+	if err != nil || len(raw) > max {
+		return nil, errors.New("motor: answer unreadable or too big")
+	}
+	return raw, nil
+}
+
+func (m motorClient) Send(ctx context.Context, order any) (motorAnswer, error) {
+	raw, err := m.Raw(ctx, order, maxMotor)
+	if err != nil {
+		return motorAnswer{}, err
 	}
 	var ans motorAnswer
 	if err := json.Unmarshal(raw, &ans); err != nil {
@@ -446,6 +546,38 @@ func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, string
 	}
 	_, _ = io.Copy(io.Discard, body)
 	return "", "", errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+}
+
+func (c idClient) Exportacio(ctx context.Context, cookie, ip, origen string) (int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/api/exportacio", strings.NewReader("{}"))
+	if err != nil {
+		return 0, err
+	}
+	req.AddCookie(&http.Cookie{Name: galeta, Value: cookie})
+	req.Header.Set("Content-Type", "application/json")
+	// xen-id takes a POST only from the origin of the app: xen-api speaks
+	// for the person whose session it carries, and says so.
+	req.Header.Set("Origin", origen)
+	if ip != "" {
+		req.Header.Set("X-Forwarded-For", ip)
+	}
+	resp, err := c.c.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	defer io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	switch resp.StatusCode {
+	case http.StatusOK:
+		return 0, nil
+	case http.StatusTooManyRequests:
+		n, err := strconv.Atoi(resp.Header.Get("Retry-After"))
+		if err != nil || n < 1 || n > 3600 {
+			n = 3600
+		}
+		return n, nil
+	}
+	return 0, errors.New("xen-id: exportacio: status " + strconv.Itoa(resp.StatusCode))
 }
 
 // nomPlaca is the form of a place: a lowercase letter and up to seven
