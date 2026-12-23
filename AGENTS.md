@@ -29,6 +29,6 @@ Mantener Go como propuesta inicial, arquitectura hexagonal, dominio independient
 
 ## Construcción
 
-Trabajar en ramas, PR, revisión y CI bloqueante. Probar con fixtures sintéticos etiquetados y colaboraciones reales voluntarias; no añadir datos privados a Git ni logs. Mantener registros de decisiones y VERIFICATION.md con estados passed, failed, blocked o not_run. No afirmar rendimientos o seguridad que no hayan sido medidos y revisados.
+Trabajar en ramas, PR, revisión y CI bloqueante. Probar con fixtures sintéticos etiquetados y colaboraciones reales voluntarias; no añadir datos privados a Git ni logs. Mantener registros de decisiones y de verificación con estados passed, failed, blocked o not_run: cada PR escribe el suyo en un archivo propio en docs/verificacio/ y no añade nada a VERIFICATION.md, que queda como histórico (Albert, 23/12/2026). No afirmar rendimientos o seguridad que no hayan sido medidos y revisados.
 
 El encargo anterior de construir v0.1.0-alpha a partir de DeepSeek queda aparcado. Sus entregas son material de referencia no verificado, no un mandato para importar automáticamente código.

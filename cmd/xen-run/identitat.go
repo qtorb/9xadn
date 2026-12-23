@@ -23,6 +23,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"slices"
 
 	"github.com/qtorb/9xadn/adapter/journal/files"
 	"github.com/qtorb/9xadn/adapter/ninex"
@@ -32,9 +33,18 @@ import (
 const identitatUsage = "xen-run: usage (identitat --data DIR --xen ID [--conte FITXER]; FITXER is a .9x, with its passphrase on the first line of stdin, or a trajectory.json)"
 
 // headerHash is the SHA-256 of the canonical JSON of the register without
-// its events: who the Xen is, apart from what it has lived (BUILDER274).
+// its events: who the Xen is, apart from what it has lived (BUILDER274). Only
+// the anchors of crea (seq 1) enter it: the ones a fonts event adds are part
+// of what the Xen has lived, and the hash does not change with them (E25).
 func headerHash(t projectes.Trajectory) (string, error) {
 	t.Events = nil
+	born := []projectes.Anchor{}
+	for _, a := range t.Anchors {
+		if a.Seq == 1 {
+			born = append(born, a)
+		}
+	}
+	t.Anchors = born
 	raw, err := projectes.Encode(t)
 	if err != nil {
 		return "", err
@@ -43,14 +53,26 @@ func headerHash(t projectes.Trajectory) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// holds reports whether old is an exact prefix of t.
+// holds reports whether old is an exact prefix of t: the same events, one by
+// one, and the same header. The anchors of old must be an exact prefix of
+// the ones of t, and each one t adds must have a seq after the last event of
+// old: it comes from a fonts event that old had not lived yet (E25).
 func holds(t, old projectes.Trajectory) bool {
-	n := len(old.Events)
-	if n > len(t.Events) {
+	n, m := len(old.Events), len(old.Anchors)
+	if n > len(t.Events) || m > len(t.Anchors) || !slices.Equal(t.Anchors[:m], old.Anchors) {
 		return false
 	}
+	last := 0
+	if n > 0 {
+		last = old.Events[n-1].Seq
+	}
+	for _, a := range t.Anchors[m:] {
+		if a.Seq <= last {
+			return false
+		}
+	}
 	a, b := t, old
-	a.Events, b.Events = nil, nil
+	a.Events, b.Events, a.Anchors, b.Anchors = nil, nil, nil, nil
 	return reflect.DeepEqual(a, b) && (n == 0 || reflect.DeepEqual(t.Events[:n], old.Events))
 }
 

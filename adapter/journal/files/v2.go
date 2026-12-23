@@ -155,6 +155,9 @@ func (j *Journal) AppendV2(xenID, expected string, events []projectes.Event, nod
 	}
 	next := t
 	next.Events = append(slices.Clip(slices.Clone(t.Events)), events...)
+	// A fonts event brings the anchor of each new repo (E25): the only change
+	// to the header, derived in projectes and checked by Validate.
+	next.Anchors = projectes.Anchors(next.Sources, next.Events)
 	all := maps.Clone(store)
 	refs := map[string]bool{}
 	for _, e := range events {

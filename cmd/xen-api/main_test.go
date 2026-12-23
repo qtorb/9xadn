@@ -503,6 +503,14 @@ func TestMethodsAndRoutes(t *testing.T) {
 			t.Errorf("%s: status %d", p, w.Code)
 		}
 	}
+	// E25: no route changes the sources of the Xen, with any method.
+	for _, p := range []string{"/api/xen/fonts", "/api/fonts", "/api/xen/font"} {
+		for _, q := range []req{get(p), post(p, `{"fonts":["github:sintetic/gamma"]}`)} {
+			if w := r.do(q); w.Code != 404 {
+				t.Errorf("%s %s: status %d", q.method, p, w.Code)
+			}
+		}
+	}
 	if r.m.count() != 0 {
 		t.Fatalf("a wrong route reached the motor")
 	}
