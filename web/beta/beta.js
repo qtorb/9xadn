@@ -49,6 +49,7 @@
   const desats = new Map();
   let ocupat = false, vista = null, exemple = null, pantalla = "inici", triat = null;
   let missatge = null, ajuda = null, copia = null, sensePersistir = false, canviat = false;
+  let vellDolent = false; // hi ha un registre de la primera versió que no es pot llegir
 
   function triaIdioma() {
     const q = new URLSearchParams(location.search).get("l");
@@ -121,8 +122,12 @@
   // Una clau per projecte, «r:propietari/projecte», i «ultim» amb l'últim obert.
   // «actual» és la clau de la primera versió, amb un sol registre.
   async function llegeix() {
-    const claus = await magatzem("readonly", (s) => s.getAllKeys());
-    const valors = await magatzem("readonly", (s) => s.getAll());
+    // En una sola transacció: si una altra pestanya esborra entremig, cap
+    // registre no surt amb el nom d'un altre.
+    const [claus, valors] = await magatzem("readonly", (s) => {
+      const k = s.getAllKeys(), v = s.getAll();
+      return { get result() { return [k.result, v.result]; } };
+    });
     const x = { ultim: null, vell: null };
     claus.forEach((k, i) => {
       if (k === "ultim") x.ultim = valors[i];
@@ -510,9 +515,10 @@
   function desarma() {
     clearTimeout(rellotge);
     armat = null;
-    $("b-esborra-un").hidden = desats.size < 2;
-    $("b-esborra-un").textContent = T.esborraUn;
-    $("b-esborra").textContent = desats.size < 2 ? T.esborraSol : T.esborra;
+    const un = desats.size + (vellDolent ? 1 : 0) < 2;
+    $("b-esborra-un").hidden = un;
+    $("b-esborra-un").textContent = triat ? T.esborraUn : T.esborraSol;
+    $("b-esborra").textContent = un ? T.esborraSol : T.esborra;
   }
   async function esborra(e) {
     const boto = e.currentTarget, un = boto.id === "b-esborra-un";
@@ -520,13 +526,13 @@
     if (armat !== boto) {
       desarma();
       armat = boto;
-      boto.textContent = un ? T.confirmaUn(triat) : T.confirma;
+      boto.textContent = un ? T.confirmaUn(triat || T.registreVell) : T.confirma;
       rellotge = setTimeout(desarma, 6000);
       return;
     }
     const repo = triat;
     try {
-      await magatzem("readwrite", (s) => (un ? s.delete("r:" + repo) : s.clear()));
+      await magatzem("readwrite", (s) => (un ? s.delete(repo ? "r:" + repo : "actual") : s.clear()));
     } catch {
       desarma();
       diuError("intern");
@@ -537,11 +543,12 @@
       location.reload();
       return;
     }
-    if (un) desats.delete(repo);
-    else desats.clear();
+    if (!un) desats.clear();
+    else if (repo) desats.delete(repo);
+    if (!un || !repo) vellDolent = false;
     vista = triat = null;
     altre();
-    diu(() => (un ? T.esborratUn(repo) : T.esborrat));
+    diu(() => (un ? T.esborratUn(repo || T.registreVell) : T.esborrat));
   }
 
   async function comenca(e) {
@@ -607,6 +614,7 @@
     if (x.vell) {
       await migra(x.vell);
       if (!vista && motorP) {
+        vellDolent = true;
         pantalla = "illegible";
         mostraPantalla();
       } else if (vista) mostraPantalla();
