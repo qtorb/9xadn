@@ -9,10 +9,12 @@ Dos senyals per a 9xadn.com/{ca,es,en}/signals/: la prova 1, canviar i apagar el
 | Comprovació | Prova 1 | Prova 2 |
 |---|---|---|
 | El fitxer és a `main` | `validacio/prova-1-model.json` | `validacio/prova-2-migracio.json` |
-| És la prova de veritat | `proveidors_falsos` és `false`, `gravacio` és `"sintetica"` i `commit` no està buit ni acaba en `+modificat` | El cicle del 28/12 al servidor ja s'ha comprovat (M8) |
-| Data | 26/12, o 28/12 amb l'altra | 28/12: segons el doc 29, la prova no acaba fins al cicle d'aquell matí |
+| És la prova de veritat | `proveidors_falsos` és `false`, `gravacio` és `"sintetica"` i `commit` no està buit ni acaba en `+modificat` | El cicle de l'endemà de la tornada al servidor ja s'ha comprovat (M8): previst el 25/12, o el 28/12 si es fa servir la reserva |
+| Data prevista | 26/12, o 28/12 amb l'altra si es fa servir la reserva | 26/12, o 28/12 si la prova va a la reserva del 26–28/12 |
 | Cap buit sense omplir | Cap `{{` al text final | Igual |
 | Permís | «publica» de l'Albert | «publica» de l'Albert, a part |
+
+Dates de les proves: [PR 144](https://github.com/qtorb/9xadn/pull/144), encara per fusionar el 23/12. La prova 1 es preveu el 23/12, o el 24/12 si falten les claus, i la prova 2, del 23 al 25/12. Són previsions.
 
 **L'E23 no està fet** (comprovat el 23/12 a `main`, 40289ad, i a totes les branques): no hi ha carpeta `signals/`, ni `comprova.py`, ni el generador dels senyals. Mentre no hi sigui, el text omplert es posa a mà com una fitxa de `docs/gtm/02_web/signals.py`, que ja té tots els camps que calen. El text és fix i els buits surten del fitxer, com demana la SIG6.
 
