@@ -1,6 +1,6 @@
 # GTM · 10 · Els 10 co-investigadors: selecció, 5 preguntes i invitació
 
-23/12/2026 · GTM (Claude) per a l'Albert · Estat: **proposta** (GTM16) · només documentació · **No s'ha enviat ni publicat res.** La invitació no surt fins al correu de novetats del Dj 14/1, després del veredicte del Dc 13/1.
+23/12/2026 · GTM (Claude) per a l'Albert · Estat: **GTM16 aprovada, opció A** (Albert, 23/12/2026); textos, paràgraf de privacitat i proposta per al 18/1, pendents · només documentació · **No s'ha enviat ni publicat res.** La invitació no surt fins al correu de novetats del Dj 14/1, després del veredicte del Dc 13/1.
 
 ## Primera pàgina
 
@@ -207,7 +207,7 @@ Si et presentes per ser una de les 10 persones del pilot. Faré servir el teu no
 
 ---
 
-## 6. Decisió proposada
+## 6. Decisió
 
 ### GTM16 · Com es formen els 10 co-investigadors
 
@@ -217,13 +217,13 @@ Si et presentes per ser una de les 10 persones del pilot. Faré servir el teu no
 | B. Crida oberta i tries tu les 10 | Més control sobre el grup | Tendeix a qui ja coneixes, i no es pot comprovar |
 | C. Només el correu de novetats | Cap pàgina nova | Tot depèn de quanta gent va marcar novetats |
 
-La A inclou que la crida surt també si el veredicte és «no demostrat» (versió B del text) i que, si es manté el primer provador del 18/1, sigui una de les 2 persones que ja coneixes.
+**Decidit (Albert, 23/12/2026):** opció A, «Crida oberta i regla publicada», triada a la targeta de decisió del fil de GTM. Registrada al [registre](../brand/03_Registre_decisions.md).
 
-**Per aprovar-la tal com està:**
+**Encara per decidir:**
 
-```
-Aprovo la GTM16, opció A, i el paràgraf de privacitat del §5. Registra-ho com a decisió meva.
-```
+- El paràgraf de privacitat del §5, abans del 14/1.
+- El primer provador del 18/1: proposo que, si es manté la data, sigui una de les 2 persones que ja coneixes.
+- El text de la invitació (§4), després de la revisió de Marca.
 
 ### Notes per als altres rols
 
