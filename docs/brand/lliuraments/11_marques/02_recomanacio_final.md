@@ -1,6 +1,6 @@
 # Lliurament 11 · 02 · D07: recomanació final amb els registres oficials
 
-**Data:** 23/12/2026 · **Rol:** Marca · **Estat:** proposada (MARCA45 i MARCA46), pendent de l'Albert
+**Data:** 23/12/2026 · **Rol:** Marca · **Estat:** aprovada per l'Albert el 23/12/2026 (MARCA45 i MARCA46)
 **Substitueix** la recomanació del [21/12](README.md) pel que fa a «Xen».
 
 ## Resposta curta
@@ -95,7 +95,7 @@ I un motiu que no depèn de cap registre: **a Hacker News, «Xen» vol dir l'hip
 - **Recomanació:** A, amb MARCA45 i MARCA46.
 - **Risc principal:** que els senyals del 26/12 surtin amb «Xen» i el nom quedi fixat a l'HN.
 - **Evidència que falta:** TMview i WIPO per a «9XADN», sobretot marques espanyoles. No canvia la resposta sobre «Xen»: amb la marca de la UE n'hi ha prou. L'Albert ho pot mirar en cinc minuts a [TMview](https://www.tmdn.org/tmview/) i a [WIPO](https://branddb.wipo.int/): cercar «9XADN» i filtrar per 9, 35 i 42.
-- **Decisió concreta per a l'Albert:** aprovar MARCA45 i MARCA46 abans del 26/12.
+- **Decisió de l'Albert (23/12/2026):** opció A. MARCA45 i MARCA46 aprovades.
 
 ## Mètode
 
