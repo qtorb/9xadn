@@ -95,6 +95,7 @@ type Servei struct {
 	int          intents
 	intOnce      sync.Once
 	alt          altes
+	codis        topall // codes by mail of this hour
 	p            Ports
 	cfg          Config
 }
@@ -606,8 +607,8 @@ func viva(x Sessio, ara int64) bool {
 }
 
 // SegonFactor checks the second factor of the account after the password (the
-// TOTP or a recovery code; or the code by mail) and opens a session. Five wrong codes send the person back to the password.
-// Signing in stops a delayed recovery in progress (doc 20 §10.4).
+// TOTP or a recovery code; or the code by mail) and opens a session. Five
+// wrong codes send the person back to the password. Signing in stops a delayed recovery in progress (doc 20 §10.4).
 func (s *Servei) SegonFactor(repte, codi, ip string) (string, error) {
 	defer s.panyTestimoni(repte)()
 	ara := s.p.Rellotge.Ara()

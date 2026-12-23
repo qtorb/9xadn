@@ -72,6 +72,25 @@ func TestRedactaAlta(t *testing.T) {
 	}
 }
 
+// The mails of an account without an authenticator app (docs/builder/53): the
+// code in the body and never in the subject, with no link; the link of a new
+// password in the fragment; and each says what to do if it was not you.
+func TestRedactaSenseApp(t *testing.T) {
+	for _, p := range []string{"codi_entrada", "codi_totp"} {
+		a, c, err := Redacta(identitat.Missatge{Plantilla: p, Vars: map[string]string{"codi": "482915"}}, "https://app.example.org")
+		if err != nil || !strings.HasPrefix(c, "482915 és el teu codi.") || strings.Contains(a, "482915") || strings.Contains(c, "http") || !strings.Contains(c, "10 minuts") || !strings.Contains(c, "No et demanarem mai aquest codi") || !strings.Contains(c, "Si no ") {
+			t.Errorf("%s: %q / %q %v", p, a, c, err)
+		}
+	}
+	a, c, err := Redacta(identitat.Missatge{Plantilla: "restabliment_correu", Vars: map[string]string{"testimoni": "T0k"}}, "https://app.example.org")
+	if err != nil || strings.Contains(a, "T0k") || !strings.Contains(c, "https://app.example.org/#contrasenya=T0k\n") || !strings.Contains(c, "Si no ho has demanat tu") {
+		t.Errorf("restabliment_correu: %q / %q %v", a, c, err)
+	}
+	if a, c, err = Redacta(identitat.Missatge{Plantilla: "avis_codis", Vars: map[string]string{"codis": "60"}}, ""); err != nil || a == "" || !strings.Contains(c, "60 codis") {
+		t.Errorf("avis_codis: %q / %q %v", a, c, err)
+	}
+}
+
 // The mails of B6 and S17: the dates come from the server, only the first
 // one has a link, and none says anything of the organism.
 func TestRedactaEsborrat(t *testing.T) {

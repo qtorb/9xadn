@@ -170,7 +170,7 @@ func TestTOTPNouNoSobreviu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(secretDe(t, uri), b.r.t), ip); !errors.Is(err, identitat.ErrEstat) {
+	if _, err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(secretDe(t, uri), b.r.t), ip); !errors.Is(err, identitat.ErrEstat) {
 		t.Fatalf("a session switched to the secret of a recovery: %v", err)
 	}
 	if err := b.s.AturaRecuperacioSessio(s, ip); err != nil || b.totpNou() != nil {
@@ -216,7 +216,7 @@ func TestTOTPNouCaduca(t *testing.T) {
 		t.Fatal("thrown away before its 30 minutes")
 	}
 	b.r.t += 60
-	if err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(nou, b.r.t), ip); !errors.Is(err, identitat.ErrEstat) {
+	if _, err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(nou, b.r.t), ip); !errors.Is(err, identitat.ErrEstat) {
 		t.Fatalf("confirmed after 30 minutes: %v", err)
 	}
 	if b.s.Avisos(); b.totpNou() != nil {
@@ -236,7 +236,7 @@ func TestTOTPNouCaduca(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.r.t += 60
-	if err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(secretDe(t, uri), b.r.t), ip); err != nil {
+	if _, err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(secretDe(t, uri), b.r.t), ip); err != nil {
 		t.Fatalf("confirmed a minute later: %v", err)
 	}
 }

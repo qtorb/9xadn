@@ -50,14 +50,8 @@ La política de la beta parla dels 10 codis i del mòbil: el text nou és de Mar
 
 ## Què hi ha fet al servidor i què falta
 
-**Escrit pel CTO, sense proves i sense revisar:** `identitat/correu_codi.go` (mode, codis i límits), entrada, segon factor, canvis de Compte, restabliment, recuperació, activar i treure el TOTP, bretxa, esborrat i caducitat a la cua. `go build ./identitat` passa.
+**Fet, amb proves i pendent de revisar** ([verificació](../verificacio/2026-12-23_alta-curta-servidor.md)): tot el que demana aquest document al servidor. El CTO va escriure `identitat/correu_codi.go` i els canvis de Compte; el naixement del compte al pas del codi, les rutes, els correus, el topall de 60 codis per hora i les proves es van fer després.
 
-**Falta:**
-- El topall total de 60 codis per hora (`enviaCodi`), amb la seva prova.
-- `AltaCodi`: que el compte hi neixi sencer, amb `Segon: SegonCorreu`. Passar-hi el que feia `AltaTOTP` (pany del compte, plaça i bústia un altre cop, S19, avís de places, registre) i treure `AltaTOTP` i les reserves de 30 minuts.
-- `cmd/xen-id/api.go`: les rutes de la taula (avui no compila: `ConfirmaTOTP` torna els codis), `TestRutes` i `tempsMinim`.
-- `adapter/correu/smtp`: els tres textos.
-- Proves: les que canvien de forma i les noves de les condicions. Entre elles, una base creada amb rc1, un compte sense mode que no s'obre, un compte amb TOTP i `codi` buit refusat, codis que no s'intercanvien, i `enumeracio_test.go` amb els tres casos.
-- `deploy/assaig/prova.py`: alta i entrada noves.
+**Falta:** la pantalla per activar i treure l'app de codis, després d'obrir.
 
 **Si es torna a rc1:** un compte en mode correu queda tancat. Si algú hi posa la contrasenya bona, rc1 el desa sense el camp `Segon`, i també queda tancat a rc2. Per això, un cop obertes les altes amb rc2, no es torna a rc1 (runbook 05 §6). L'assaig ho ha de provar.

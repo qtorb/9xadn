@@ -345,10 +345,10 @@ func TestCanvis(t *testing.T) {
 		t.Fatal(err)
 	}
 	nou := secretDe(t, uri)
-	if err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(b.secret, b.r.t), ip); !errors.Is(err, identitat.ErrCredencial) {
+	if _, err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(b.secret, b.r.t), ip); !errors.Is(err, identitat.ErrCredencial) {
 		t.Fatalf("codi del secret vell: %v", err)
 	}
-	if err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(nou, b.r.t), ip); err != nil {
+	if _, err := b.s.ConfirmaTOTP(s, identitat.CodiTOTP(nou, b.r.t), ip); err != nil {
 		t.Fatal(err)
 	}
 	b.secret = nou

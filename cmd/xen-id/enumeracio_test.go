@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"os"
 	"reflect"
 	"slices"
 	"testing"
@@ -13,11 +14,13 @@ import (
 
 // BUILDER214 and S4/S6 of the independent review: nothing a browser sees
 // says whether an address has an account. The same requests are sent for
-// the address of the bench and for one with no account, each from its own
-// IP, and every answer must be the same: status, body and headers.
-// SYNTHETIC addresses.
+// an address with a TOTP, for one with the codes by mail and for one with no
+// account, each from its own IP, and every answer must be the same: status,
+// body and headers. SYNTHETIC addresses.
 func TestEnumeracio(t *testing.T) {
-	b := nouBanc(t)
+	b, _, sw := bancAlta(t, "b01")
+	os.WriteFile(sw, []byte(altesObertes), 0o644)
+	altaHTTP(t, b, "nova@example.org")
 	des := func(ip string) func(*http.Request) {
 		return func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }
 	}
@@ -52,10 +55,12 @@ func TestEnumeracio(t *testing.T) {
 	amb := passos(adreca, "198.51.100.21")
 	b.r.t = t0
 	sense := passos("ningu@example.org", "198.51.100.22")
+	b.r.t = t0
+	correu := passos("nova@example.org", "198.51.100.23")
 	codis := map[int]int{}
 	for i := range amb {
-		if !reflect.DeepEqual(amb[i], sense[i]) {
-			t.Errorf("step %d: with an account %+v, without %+v", i, amb[i], sense[i])
+		if !reflect.DeepEqual(amb[i], sense[i]) || !reflect.DeepEqual(correu[i], sense[i]) {
+			t.Errorf("step %d: with a TOTP %+v, with the codes by mail %+v, without an account %+v", i, amb[i], correu[i], sense[i])
 		}
 		codis[amb[i].codi]++
 	}
