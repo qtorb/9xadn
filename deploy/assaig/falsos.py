@@ -13,6 +13,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 mode, ip, cert, key, base = sys.argv[1:6]
 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 ctx.load_cert_chain(cert, key)
+# Una entrada que val com a commit, issue o execució: el cicle hi troba què
+# seguir i arriba al màxim de respostes.
+def element(n):
+    d = "2026-12-%02dT10:00:00Z" % (n % 20 + 1)
+    return {"id": n, "number": n, "sha": "%040x" % n, "state": "open", "status": "completed", "conclusion": "failure",
+            "title": f"element {n}", "body": "", "name": f"feina {n}", "head_sha": "%040x" % n, "head_branch": "main",
+            "created_at": d, "updated_at": d, "comments": 5, "user": {"login": f"algu{n % 7}"}, "labels": [], "event": "push", "run_number": n,
+            "html_url": f"https://github.com/exemple/un/issues/{n}", "author": {"login": f"algu{n % 7}"},
+            "commit": {"message": f"canvi {n}", "author": {"name": "a", "date": d}, "committer": {"name": "a", "date": d}}}
+
+
 PUBLICS = {"exemple/un", "exemple/dos", "exemple/tres"}
 
 
@@ -34,6 +45,20 @@ class GitHub(BaseHTTPRequestHandler):
         elif seg[0] == "repos" and "/".join(seg[1:3]) in PUBLICS:
             codi = 200
             cos = [] if len(seg) > 3 else {"full_name": "/".join(seg[1:3]), "private": False, "default_branch": "main", "pushed_at": "2026-12-20T10:00:00Z"}
+            if gran and len(seg) > 3:
+                ultim = seg[-1]
+                if ultim == "runs":
+                    cos = {"total_count": 100, "workflow_runs": [element(n) for n in range(1, 101)]}
+                elif ultim == "check-runs":
+                    cos = {"total_count": 100, "check_runs": [element(n) for n in range(1, 101)]}
+                elif ultim == "jobs":
+                    cos = {"total_count": 100, "jobs": [element(n) for n in range(1, 101)]}
+                elif ultim.isdigit():
+                    cos = element(int(ultim))
+                elif len(ultim) == 40:
+                    cos = element(int(ultim, 16))
+                else:
+                    cos = [element(n) for n in range(1, 101)]
         b = json.dumps(cos).encode()
         if gran and seg[0] == "repos" and codi == 200:
             b += b" " * ((8 << 20) - 1024 - len(b))

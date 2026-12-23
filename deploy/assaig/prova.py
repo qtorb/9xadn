@@ -117,7 +117,7 @@ def exporta(n):
     if c != 200:
         print(f"  exporta {n}: {c} {v}")
         return
-    ids = {json.loads(base64.b64decode(b)).get("xen_id") for k, b in v["blocs"].items() if k == "trajectoria"}
+    ids = {json.loads(base64.b64decode(b)).get("XenID") for k, b in v["blocs"].items() if k == "trajectoria"}
     print(f"  exporta {n}: 200, {len(v['blocs'])} blocs, {ids}")
 
 

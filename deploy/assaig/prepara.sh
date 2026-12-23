@@ -10,6 +10,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 [ "$(systemd-detect-virt)" = qemu ] || { echo "només a la màquina virtual" >&2; exit 1; }
 [ "$(hostname)" = assaig ] || { echo "només a la màquina «assaig»" >&2; exit 1; }
 host=app.assaig.localhost
+# La màquina no té sortida, i aquesta espera de la imatge d'Ubuntu falla sempre:
+# es treu perquè «systemctl --failed» només parli del que s'assaja.
+systemctl mask --quiet systemd-networkd-wait-online.service
+systemctl reset-failed systemd-networkd-wait-online.service 2>/dev/null || true
 
 # CA i certificats de prova.
 d=/opt/assaig

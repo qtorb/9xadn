@@ -12,8 +12,9 @@
 | Xen #1 | És la plaça `x1` del compte d'Albert. Mateix motor, mateix socket i mateixos binaris: `xen-api` hi arriba amb la llista tancada, i el motor no es reinicia |
 | Límits per plaça (S10) | Motor: 256 MB, mig processador. Cicle: 768 MB, un processador. Disc: 100 MiB i 20.000 fitxers. Totes juntes, com a màxim la meitat de la memòria |
 | Disc de les places | Un volum propi de 6 GiB (`/var/lib/xens.img`). Les places no poden omplir el disc del servidor |
-| Cua de correus (S12) | `xen-id` corre sempre amb `--cua-dir`, i no arrenca si té SMTP i no té cua |
-| Tallafoc | Les places surten només pel 443. De la mateixa màquina, només el DNS |
+| Correus (S12, S23) | `xen-id` i `xen-avis@` deixen els correus a la cua (`/var/lib/xen-cua`), segellats amb una clau pròpia. `xen-correu`, amb un altre usuari, és l'únic que té la contrasenya de la bústia i qui els envia |
+| Còpies (S24) | Al portàtil, només el compte d'Albert. La base sencera i cada plaça, xifrades amb `age`, 14 dies a `/var/lib/xen-beta-copies` (només `root`) |
+| Tallafoc | Les places surten només pel 443, i `xen-correu` pel 587. De la mateixa màquina, només el DNS. `xen-id` no té cap sortida |
 | Cicles | Un cada 2 min 24 s, de les 05:00 a les 06:58 UTC. El Xen #1 continua a les 04:00 |
 
 ## 1. Abans
@@ -52,6 +53,7 @@ sudo sh ~/beta-paquet/deploy/install-beta.sh ~/beta-paquet
 
 - Primer ho comprova tot, token inclòs. Si falta res, no toca res.
 - Si falla a mig fer, es desfà sol i diu si el Xen #1 és com abans.
+- Refusa instal·lar-se si una plaça té dades i no és de cap compte (S22).
 - Es pot repetir. L'app està aturada mentre canvia `xen-id` i `xen-api`.
 
 ## 4. Comprovar abans d'obrir
@@ -59,6 +61,7 @@ sudo sh ~/beta-paquet/deploy/install-beta.sh ~/beta-paquet
 1. Entra a l'app amb el compte d'Albert, amb la contrasenya i el TOTP de sempre: hi ha de sortir el Xen #1.
 2. `systemctl --failed` ha de sortir buit.
 3. **Reinicia el servidor** i repeteix 1 i 2.
+   Després, `sudo systemctl start xen-avis@prova.service`: ha d'arribar un correu a `XEN_ALERTA`. Prova la cua i `xen-correu` de punta a punta.
 4. Obre les altes, fes una alta nova des del mòbil amb un correu de veritat i torna-les a tancar.
 5. Des del mòbil, demana una contrasenya nova i obre l'enllaç del correu (B7: només s'ha provat amb un navegador emulat).
 
@@ -84,10 +87,29 @@ Té efecte a la petició següent. No s'obren mentre falti res de la llista del 
 sudo /usr/local/sbin/xen-beta-desfes
 ```
 
-Torna els binaris, les unitats, el tallafoc, Caddy i l'app d'abans de la beta. **No esborra cap organisme ni cap compte:** mentre la beta no hi és, els comptes nous entren però no veuen el seu organisme. Tornar a instal·lar-la els torna a servir.
+Tanca les altes sempre. Què més fa depèn de si hi ha algú més que Albert (S22):
 
-## 7. Què no fa
+- **Només hi ha el compte d'Albert:** torna els binaris, les unitats, el tallafoc, Caddy, l'app i la còpia d'abans de la beta.
+- **Hi ha algú més, o no es pot saber:** atura les 50 places i els seus cicles, i **deixa `xen-id`, `xen-api` i l'app**. Un `xen-id` d'abans de la beta no coneix les places i les esborraria dels comptes: la plaça d'una persona, amb el seu organisme, aniria a una altra. La gent hi entra, però no veu l'organisme.
 
-- **No crea organismes ni n'esborra.** Triar repos (B4) i esborrar (B6) porten les seves pròpies unitats.
-- **La còpia diària dels comptes** (`xen-id-copia`) és de l'E21 i portaria al portàtil d'Albert els correus dels provadors, xifrats. El doc 31, P3.4 ho prohibeix: s'ha de tancar a B6 **abans d'obrir**.
-- **No hi ha còpia de les places** al servidor. També és de B6.
+**No esborra cap organisme ni cap compte.** Per tornar a engegar les places, repeteix el §3.
+
+**No posis mai a mà un `xen-id` d'abans de la beta** si hi ha comptes de provadors. Per veure quina plaça té cada compte, sense cap adreça:
+
+```bash
+sudo runuser -u xenid -- xen-id places --db /var/lib/xen-id/comptes.db
+```
+
+Si l'instal·lador diu que una plaça té dades i no és de cap compte, no les esborris: primer mira, amb la còpia de `/var/lib/xen-beta-copies`, de qui eren.
+
+## 7. Recuperar una còpia
+
+Les còpies del servidor estan xifrades cap a la clau `age` d'Albert, que el servidor no té. Porta el fitxer a l'ordinador, desxifra'l amb `age -d -i CLAU` i torna'l a pujar. La base porta tots els comptes: no la deixis a l'ordinador. Una còpia de plaça és un `.tar.gz` amb la carpeta de l'organisme.
+
+La còpia que arriba al portàtil (`comptes-latest.db.age`) té un sol compte, i el seu registre té forats: `xen-id verifica` només val amb la base sencera, i la passa la còpia diària al servidor.
+
+## 8. Què no fa
+
+- **No crea organismes ni n'esborra.** Triar repos (B4) i esborrar (B6) porten les seves pròpies unitats. B6 ha de treure també les còpies de la plaça, que porten el nom (`bNN-…`); la base sencera caduca als 14 dies.
+- **Una còpia sencera del VPS** (les automàtiques d'OVHcloud) porta la credencial del correu i la clau de `systemd` que l'obre. S'ha de saber qui les pot baixar.
+- **Si `xen-correu` no funciona**, el seu propi avís també espera a la cua fins que torni.

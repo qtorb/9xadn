@@ -49,7 +49,7 @@ vol "credencials de xen-id" "clau cua-clau " "$(te xen-id.service)"
 vol "credencials de xen-correu" "cua-clau smtp " "$(te xen-correu.service)"
 vol "xencorreu llegeix els comptes" no "$(com xencorreu xencorreu cat /var/lib/xen-id/comptes.db >/dev/null 2>&1 && echo sí || echo no)"
 vol "b01 llegeix la cua" no "$(com xen-b01 xen-motors ls /var/lib/xen-cua >/dev/null 2>&1 && echo sí || echo no)"
-vol "interfícies de xarxa de xen-id" "lo " "$(nsenter -t "$(systemctl show -P MainPID xen-id.service)" -n ls /sys/class/net 2>/dev/null | tr '\n' ' ')"
+vol "interfícies de xarxa de xen-id" "lo " "$(nsenter -t "$(systemctl show -P MainPID xen-id.service)" -n ip -br link | awk '{print $1}' | tr '\n' ' ')"
 abans=$(ls /opt/assaig/bustia | wc -l)
 systemctl start xen-avis@prova.service
 sleep 5
