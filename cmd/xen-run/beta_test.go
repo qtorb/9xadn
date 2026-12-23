@@ -254,6 +254,12 @@ func TestBetaObre(t *testing.T) {
 func TestBetaNoTornaLaBase(t *testing.T) {
 	inst := deployFile(t, "beta/install-beta.sh")
 	treu, engega := strings.Index(inst, "\nrm -f \"$copia/comptes.db\"\n"), strings.Index(inst, "\nsystemctl start xen-id.service\n")
+	// The list an undo compares with has the place x1 already: without it, a
+	// first install that fails would never be undone.
+	posa, llista := strings.Index(inst, " --placa x1\n"), strings.Index(inst, `>"$copia/ocupades"`)
+	if posa < 0 || llista < posa || llista > engega {
+		t.Errorf("the list of places is not saved between x1 and the start of xen-id: %d %d %d", posa, llista, engega)
+	}
 	if treu < 0 || engega < 0 || treu > engega {
 		t.Errorf("the copy of the accounts outlives the start of xen-id: %d %d", treu, engega)
 	}
