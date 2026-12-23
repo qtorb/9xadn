@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panell del node · Protocol de Brots .9x</title>
+<link rel="stylesheet" href="/panell.css">
+<script src="/panell.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Panell del node</h1>
+  <p id="subtitol" class="suau">Protocol de Brots .9x</p>
+</header>
+<div id="aturada" class="banner" hidden>
+  <strong>Colònia aturada.</strong> Tots els brots vius han quedat aturats pel fre global.
+  <button id="b-repren" class="secundari">Reprèn</button>
+</div>
+<main>
+  <section>
+    <h2>Colònia</h2>
+    <dl class="dades">
+      <dt>Node</dt><dd id="c-node">—</dd>
+      <dt>Propietari</dt><dd id="c-prop">—</dd>
+      <dt>Cadena d'auditoria SHA-256</dt><dd><span id="c-cadena" class="badge">—</span></dd>
+      <dt>Entrades del registre</dt><dd id="c-entrades">—</dd>
+      <dt>Darrer pols</dt><dd id="c-pols">—</dd>
+    </dl>
+    <div class="accions">
+      <button id="b-pols">Fes un pols ara</button>
+      <button id="b-atura" class="perill">Atura tot</button>
+    </div>
+    <p id="missatge" class="suau" role="status"></p>
+  </section>
+  <section>
+    <h2>Nodes personals</h2>
+    <ul id="nodes" class="llista"></ul>
+  </section>
+  <section>
+    <h2>Aprovacions pendents</h2>
+    <ul id="pendents" class="llista"></ul>
+  </section>
+  <section>
+    <h2>Brots</h2>
+    <p id="per-estat" class="suau"></p>
+    <ul id="brots" class="llista"></ul>
+  </section>
+</main>
+</body>
+</html>
