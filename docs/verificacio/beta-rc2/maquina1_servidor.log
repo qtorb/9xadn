@@ -90,3 +90,13 @@ neix-estat.json; motors actius: 0; altes: altes: tancades
   avui 1: 502 502
   avui u: 200 ['agenda', 'cec', 'cicle', 'data']
 == reinstal·lar
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+  comptes: b01 b02 b03 b04 x1 
+  organisme de b01: 51134342-39fd-4429-a50f-a0b54cb9a52c
+neix-estat.json; motors actius: 50; altes: altes: tancades
+  fallides: 
+  entra 1: bé; plaça b01; segon factor totp
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 1: 200, 3 blocs, {'51134342-39fd-4429-a50f-a0b54cb9a52c'}
+== una instal·lació que falla al final, amb places ocupades

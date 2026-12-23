@@ -10,3 +10,5 @@ el compte ja tenia la plaça x1
 · els 50 motors funcionen: bé
 · xen-id respon i les altes són tancades: bé
 · xen-correu funciona: bé
+install-beta.sh: xen-api respon i demana sessió
+install-beta.sh: ha fallat; es desfà

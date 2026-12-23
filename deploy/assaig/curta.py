@@ -41,7 +41,8 @@ def adreca(n):
 
 
 def quants(n):
-    return len(glob.glob(f"{D}/bustia/*-{adreca(n)}"))
+    """Quants correus amb un codi ha rebut: els avisos poden arribar uns segons més tard."""
+    return len([x for x in glob.glob(f"{D}/bustia/*-{adreca(n)}") if prova.re.search(XIFRES, cos_correu(x))])
 
 
 def nou(n):
