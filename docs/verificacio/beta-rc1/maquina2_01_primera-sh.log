@@ -1,0 +1,24 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina2_01_primera-sh.log
+######## primera.sh
+Credential secret file '/var/lib/systemd/credential.secret' is not located on encrypted media, using anyway.
+== el token del Xen #1 en lloc del de la beta
+Credential secret file '/var/lib/systemd/credential.secret' is not located on encrypted media, using anyway.
+xen-beta-token: és el token del Xen #1: cal el de la beta
+  res no ha canviat
+== un token que veu un repo privat
+xen-beta-token: el token veu repos privats
+  res no ha canviat
+== un binari alterat
+install-beta.sh: el SHA-256 de xen-id no coincideix: no s'instal·la res
+  res no ha canviat
+== falla al final: xen-api no s'engega
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+install-beta.sh: xen-api respon i demana sessió
+install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: fet. Les altes són tancades.
+install-beta.sh: el Xen #1 és com abans
+  tot és com abans
+  el compte d'administració entra
+  registre de seguretat sencer: 4 entrades
+primera: 0
