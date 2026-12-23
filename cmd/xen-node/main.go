@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const us = "xen-node: ús: inicialitza | aparella | germina | pols | delta | completa | aprova | repren | estat | panell | vigila (amb --casa D)"
+const us = "xen-node: ús: inicialitza | aparella | germina | pols | delta | completa | aprova | repren | estat | panell | vigila | mcp (amb --casa D)"
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
@@ -305,6 +305,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		escriuJSON(stdout, r)
 		return 0
+
+	case "mcp":
+		c := afegeixComuns(fl, false)
+		bustiaDir := fl.String("bustia", "", "carpeta de la bústia personal")
+		addr := fl.String("addr", "", "adreça loopback per a MCP sobre HTTP (buit = stdio)")
+		if fl.Parse(rest) != nil || fl.NArg() != 0 || *c.casa == "" {
+			return usErr()
+		}
+		n, ok := c.obre(stderr)
+		if !ok {
+			return 1
+		}
+		return n.mcpCmd(ctx, *bustiaDir, *addr, os.Stdin, stdout, stderr)
 
 	case "panell":
 		c := afegeixComuns(fl, true)

@@ -77,7 +77,7 @@ var domain = map[string][]string{
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
 	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista", "cmd/xen-motor", "cmd/xen-api",
-		"model", "adapter/model/porta", "adapter/model/cap", "adapter/model/anthropic", "adapter/model/mistral", "adapter/model/socket", "cmd/xen-explica", "cmd/xen-prova-model", "perimetre", "brot", "adapter/bustia", "adapter/notifica", "adapter/fitxers", "cmd/xen-node"} {
+		"model", "adapter/model/porta", "adapter/model/cap", "adapter/model/anthropic", "adapter/model/mistral", "adapter/model/socket", "cmd/xen-explica", "cmd/xen-prova-model", "perimetre", "brot", "adapter/bustia", "adapter/notifica", "adapter/fitxers", "adapter/mcp", "cmd/xen-node"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -265,7 +265,9 @@ func TestArchitecture(t *testing.T) {
 				// Protocol de Brots .9x (PR 3): the remote approval notifier (ntfy or a
 				// webhook, HTTPS only), composed by the pull-first node daemon (PR 4),
 				// which also serves its panel on loopback.
-				dir != "adapter/notifica" && dir != "cmd/xen-node" {
+				dir != "adapter/notifica" && dir != "cmd/xen-node" &&
+				// PR 8: the local MCP gate, which listens on loopback only.
+				dir != "adapter/mcp" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
