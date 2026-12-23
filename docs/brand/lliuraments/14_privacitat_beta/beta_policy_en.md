@@ -1,6 +1,6 @@
 # Beta privacy policy
 
-23/12/2026 · Version 0.3 · Translation of the [Catalan version](politica_beta.md), which is the reference · **Not published.** The marks [B1] and [B6] are removed before publishing.
+23/12/2026 · Version 0.4 · Translation of the [Catalan version](politica_beta.md), which is the reference · **Not published.**
 
 ---
 
@@ -50,7 +50,7 @@ We don't sell the data or use it for advertising. The app has no tool that measu
 
 ### Where the data is and who is involved
 
-- **OVHcloud** hosts the server, which is in Strasbourg (France). It also makes a backup of it. **[B6]** It sends the account emails too, so it handles your address and the text of the email.
+- **OVHcloud** hosts the server, which is in Strasbourg (France). The backups are at OVHcloud too. It also sends the account emails, so it handles your address and the text of the email.
 - **GitHub** receives our server's requests to read the repositories. We don't tell it who you are.
 
 Your organism sends nothing to any AI model.
@@ -59,9 +59,9 @@ Your organism sends nothing to any AI model.
 
 | What | Until when |
 |---|---|
-| **Your organism and its log** | The beta ends on **28 February 2027**. We will email you on 14 February. After the 28th the organism will run no more cycles. You can download it until 14 March, and on that day we will delete it from the server. **[B1]** |
+| **Your organism and its log** | The beta ends on **28 February 2027**. We will email you on 14 February. After the 28th the organism will run no more cycles. You can download it until 14 March, and on that day we will delete it from the server. |
 | **Your account and the record of when we opened the log** | Deleted together with the organism. |
-| **All of this, including in the backups** | Deleted by **30 March 2027** at the latest. Until then, we can still read it. **[B1]** |
+| **All of this, including in the backups** | Deleted by **30 March 2027** at the latest. Until then, we can still read it. |
 | **A sign-up you don't finish** | We don't create an account or keep your email address. |
 | **Account sign-ins and changes** | 90 days, and up to 14 more inside an encrypted backup. If the account is deleted earlier, they are kept without your email but with the IP address. |
 
@@ -77,5 +77,5 @@ If we wanted to extend the beta, we would ask you first. Unless you say yes, the
 ### What can go wrong
 
 - **You can lose access.** Keep the 10 codes somewhere other than your phone. If you lose your password, your phone and your codes, you get your account back in 7 days, or in 14 if there are many requests at once. Meanwhile we notify you by email, and you can stop it if it wasn't you who asked.
-- **Part of the log can be lost.** If the server's disk fails, up to about 7 days can be lost. Download it from time to time. **[B6]**
+- **Part of the log can be lost.** If the server's disk fails, up to about 7 days can be lost, or all of it if the backup fails too. Download it from time to time.
 - **There can be a security incident.** If it could harm you, we will tell you as soon as we can: what happened, what data it affects and what you can do.

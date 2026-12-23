@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 14 · Privacitat de la beta amb compte
 
-23/12/2026 · Versió 0.3 · Claude (marca, UX i UI) per a l'Albert i **per al CTO** · Estat: **proposat**
+23/12/2026 · Versió 0.4 · Claude (marca, UX i UI) per a l'Albert i **per al CTO** · Estat: **proposat**
 
 Per a l'alta oberta amb compte, amb objectiu el Dl 28/12, 50 places i només repositoris públics de GitHub ([doc 33, PR 157](https://github.com/qtorb/9xadn/pull/157)). La beta al navegador, sense compte, té el seu propi text de privacitat ([PR 170](https://github.com/qtorb/9xadn/pull/170)).
 
@@ -25,18 +25,31 @@ Segons el doc 33, la beta no s'obre sense aquestes peces. Si se n'obrís alguna 
 
 ## 2. Punts oberts
 
-| Marca | Qui | Què falta | Quan se sàpiga |
-|---|---|---|---|
-| **B1** | Albert | Confirmar per a la beta el 28/2, el 14/2, el 14/3 i el 30/3 (MARCA47) | `python3 tanca.py dates` |
-| **B6** | Albert, al panell | Quina còpia automàtica d'OVHcloud té el servidor. En depenen «30 dies, còpies incloses» i «fins a uns 7 dies» | `python3 tanca.py copia` |
+**No es pot publicar encara.** El text ja no porta marques i el generador ja no l'atura, però les dates (28/2, 14/2, 14/3 i 30/3) són la MARCA47, que **l'Albert encara ha de confirmar**. També cal la seva ordre per publicar.
+
+**La còpia d'OVHcloud.** No sabem quina té el servidor, i el text és cert amb totes dues. Segons la [guia d'OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) (actualitzada el 16/12/2026):
+
+| Opció | Què guarda | «Fins a uns 7 dies» perduts |
+|---|---|---|
+| Estàndard | Una de setmanal; la nova substitueix l'anterior | Cert |
+| Prèmium | Una al dia, les 7 últimes | Cert: s'hi perd menys |
+
+**«30 dies, còpies incloses».** Els terminis se sumen, perquè la còpia d'OVHcloud també guarda les nostres còpies xifrades: 7 dies d'espera, fins a 14 de còpia nostra i fins a 7 d'OVHcloud. El CTO en compta fins a 29 ([revisió de la PR 216](https://github.com/qtorb/9xadn/pull/216)), i baixarà les nostres de 14 a 10 dies.
+
+El text només és cert si es compleix això, que porta el CTO:
+
+1. **La còpia automàtica està activa.** Si no ho fos, una avaria ho podria perdre tot; el text ja ho diu.
+2. **Cap instantània manual feta després que entri la primera persona passa de 30 dies.** Una d'anterior no porta dades de ningú.
+3. **El 14/3 s'esborren a mà totes les còpies xifrades.** Si no, el 30/3 encara n'hi hauria.
+4. **Les entrades de seguretat es treuen als 80 dies,** perquè amb les còpies no passin del que promet el text. Encara no és construït i ha de ser-hi abans del març.
+
+**Quan publicar.** El CTO demana esperar que esborrar (B6) i triar repositoris (B4) siguin a `main`.
 
 El correu surt per OVHcloud (doc 33 §6). Si la prova real falla i es fa servir Brevo, s'ha d'afegir a «On són i qui hi intervé».
 
 **Les tres xifres (GTM18) no hi són.** L'Albert va aprovar comptar altes, retorns del dia 7 i sís, i dir-ho a l'avís. El codi que les compta encara no hi és, i el doc 35 §4 no vol promeses que no hi siguin. Per això la política diu que l'app no mesura l'ús. **Abans de comptar res**, s'hi posa el text de [GTM 12 §4](../../../gtm/12_xifres_beta.md), una frase a l'avís, i es torna a avisar qui ja hagi entrat.
 
-**Per al CTO, una data:** el doc 33 diu que la primera entrada del registre de seguretat fa 90 dies el 4/4. Si s'obre el 28/12, els fa el **28/3**. Esborrar-les ha d'estar construït abans, perquè la política ho promet.
-
-**I un avís:** el calendari del doc 31 envia el segon correu el 25/2, tres dies abans de l'últim dia. Proposo enviar-lo l'**11/3**, tres dies abans d'esborrar, i només a qui no ha baixat el fitxer. El 28/2 surt el de l'últim dia.
+**Per al CTO:** el calendari del doc 31 envia el segon correu el 25/2, tres dies abans de l'últim dia. Proposo enviar-lo l'**11/3**, tres dies abans d'esborrar, i només a qui no ha baixat el fitxer. El 28/2 surt el de l'últim dia.
 
 ## 3. On es publica
 
@@ -46,11 +59,13 @@ El correu surt per OVHcloud (doc 33 §6). Si la prova real falla i es fa servir 
 | Castellà | `https://9xadn.com/es/privacidad/beta/` |
 | Anglès | `https://9xadn.com/en/privacy/beta/` |
 
-Són les que ja feia servir el GTM. La pàgina surt d'aquests fitxers amb `generar.py`, i falla si hi queda cap marca. Encara no és publicada.
+Són les que ja feia servir el GTM. La pàgina surt d'aquests fitxers amb `generar.py`. Encara no és publicada: les tres adreces donen 404.
 
 **Pot sortir abans que s'obri l'alta**, perquè el doc 35 §4 la vol publicada abans de signar. Amb `POLITICA=1`, el generador només hi afegeix la política i un enllaç a la pàgina de privacitat general: la portada no canvia.
 
-**A l'app** (`web/xen/beta.js`) queden tres coses, per a qui porta B3: posar aquestes adreces a `FORA.politica`, posar les de la beta al navegador a `FORA.navegador`, i treure les marques `m` de les dates de l'avís.
+**A l'app** (`web/xen/beta.js`) queden tres coses, per a qui porta B3: posar aquestes adreces a `FORA.politica`, posar les de la beta al navegador a `FORA.navegador`, i posar-hi l'avís v0.3 (dates sense marca, i «o tot si la còpia també falla»), amb `AVIS_VERSIO` a `0.3`.
+
+**Per publicar-la,** amb B4 i B6 a `main` i l'ordre de l'Albert: generar `site/` amb `POLITICA=1`, copiar-la a `qtorb/9xadn-web` sense tocar-hi `beta/`, fusionar a `main` d'aquell repo i comprovar que les tres adreces donen 200.
 
 ## 4. Termes
 
@@ -58,7 +73,7 @@ Els del [lliurament 12 §4](../12_privacitat_pilot/README.md#4-termes-que-han-de
 
 ## Tancament
 
-- **Recomanació:** publicar aquests textos amb l'alta, quan no quedi cap marca.
+- **Recomanació:** publicar aquests textos amb l'alta, quan l'Albert hagi confirmat les dates.
 - **Risc principal:** que s'obri sense alguna de les peces del §1.
 - **Evidència que falta:** ningú de fora ha llegit l'avís. La prova amb 5 persones és per després d'obrir.
 - **Decisió:** MARCA47.

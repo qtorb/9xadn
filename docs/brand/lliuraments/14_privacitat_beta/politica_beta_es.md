@@ -1,6 +1,6 @@
 # Política de privacidad de la beta
 
-23/12/2026 · Versión 0.3 · Traducción de la [versión catalana](politica_beta.md), que es la de referencia · **No publicada.** Las marcas [B1] y [B6] se quitan antes de publicar.
+23/12/2026 · Versión 0.4 · Traducción de la [versión catalana](politica_beta.md), que es la de referencia · **No publicada.**
 
 ---
 
@@ -50,7 +50,7 @@ No vendemos los datos ni los usamos para publicidad. En la app no hay ninguna he
 
 ### Dónde están y quién interviene
 
-- **OVHcloud** aloja el servidor, que está en Estrasburgo (Francia). También hace una copia de seguridad. **[B6]** Y envía los correos de la cuenta: por ahí pasan tu dirección y el texto del correo.
+- **OVHcloud** aloja el servidor, que está en Estrasburgo (Francia). Las copias de seguridad también están en OVHcloud. Y envía los correos de la cuenta: por ahí pasan tu dirección y el texto del correo.
 - **GitHub** recibe las peticiones de nuestro servidor para leer los repositorios. No le decimos quién eres.
 
 Tu organismo no envía nada a ningún modelo de IA.
@@ -59,9 +59,9 @@ Tu organismo no envía nada a ningún modelo de IA.
 
 | Qué | Hasta cuándo |
 |---|---|
-| **Tu organismo y su registro** | La beta termina el **28 de febrero de 2027**. Te avisaremos por correo el 14 de febrero. Después del día 28 el organismo ya no hará ningún ciclo. Podrás descargarlo hasta el 14 de marzo, y ese día lo borraremos del servidor. **[B1]** |
+| **Tu organismo y su registro** | La beta termina el **28 de febrero de 2027**. Te avisaremos por correo el 14 de febrero. Después del día 28 el organismo ya no hará ningún ciclo. Podrás descargarlo hasta el 14 de marzo, y ese día lo borraremos del servidor. |
 | **Tu cuenta y las anotaciones de cuándo hemos abierto el registro** | Se borran a la vez que el organismo. |
-| **Todo esto, también en las copias de seguridad** | Borrado como muy tarde el **30 de marzo de 2027**. Hasta entonces, todavía podemos leerlo. **[B1]** |
+| **Todo esto, también en las copias de seguridad** | Borrado como muy tarde el **30 de marzo de 2027**. Hasta entonces, todavía podemos leerlo. |
 | **Un alta que no terminas** | No creamos ninguna cuenta ni guardamos tu correo. |
 | **Las entradas y los cambios de la cuenta** | 90 días, y hasta 14 más dentro de una copia cifrada. Si la cuenta se borra antes, quedan sin tu correo, pero con la dirección IP. |
 
@@ -77,5 +77,5 @@ Si quisiéramos alargar la beta, te lo preguntaríamos antes. Si no dices que s�
 ### Qué puede fallar
 
 - **Puedes perder el acceso.** Guarda los 10 códigos fuera del móvil. Si pierdes la contraseña, el móvil y los códigos, recuperas la cuenta en 7 días, o en 14 si hay muchas solicitudes a la vez. Mientras tanto te avisamos por correo, y puedes pararlo si no lo has pedido tú.
-- **Se puede perder registro.** Si se avería el disco del servidor, se pueden perder hasta unos 7 días. Descárgalo de vez en cuando. **[B6]**
+- **Se puede perder registro.** Si se avería el disco del servidor, se pueden perder hasta unos 7 días, o todo si la copia de seguridad también falla. Descárgalo de vez en cuando.
 - **Puede haber un incidente de seguridad.** Si te puede perjudicar, te lo diremos en cuanto podamos: qué ha pasado, qué datos afecta y qué puedes hacer.
