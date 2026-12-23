@@ -57,7 +57,14 @@ type Comptes interface {
 	Llegeix(id string) (Compte, error)
 	PerTestimoni(h []byte) (Compte, error)
 	Ids() ([]string, error)
+	// Desa stores the account and, in the same step, its place: a place
+	// is of the first account stored with it, and of no other (ErrPlaca).
+	// Storing an account without its place does not free the place.
 	Desa(c Compte) error
+	// Places returns who has each place: place → id of the account. It is
+	// kept apart from the accounts, and it rules: Llegeix and PerTestimoni
+	// give each account the place written here, whatever the account says.
+	Places() (map[string]string, error)
 	Afegeix(e Entrada) error
 	Darrera() (Entrada, bool, error)
 	Registre() ([]Entrada, error)
@@ -72,6 +79,7 @@ type Comptes interface {
 var (
 	ErrNoTrobat   = errors.New("identitat: no trobat")
 	ErrConflicte  = errors.New("identitat: versió desfasada")
+	ErrPlaca      = errors.New("identitat: la plaça és d'un altre compte")
 	ErrCaixa      = errors.New("identitat: segell no vàlid")
 	ErrRegistre   = errors.New("identitat: registre trencat")
 	ErrJaHiHa     = errors.New("identitat: ja hi ha un compte")

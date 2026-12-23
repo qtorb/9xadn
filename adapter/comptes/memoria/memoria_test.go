@@ -1,6 +1,7 @@
 package memoria
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/qtorb/9xadn/identitat"
@@ -32,5 +33,36 @@ func TestRegistreAcotat(t *testing.T) {
 	d, err := m.RegistreDes("recuperacio_demanada", 110)
 	if err != nil || len(d) != 2 || d[0].N != 15 || d[1].N != 20 {
 		t.Fatalf("by kind after a moment: %+v %v", d, err)
+	}
+}
+
+// S22: the same rules of the places as the database, so the tests of the
+// domain that run on this store say something about the real one.
+func TestPlaces(t *testing.T) {
+	m := Nou()
+	if err := m.Desa(identitat.Compte{Id: "anna@example.org", Placa: "b01"}); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := m.Llegeix("anna@example.org")
+	c.Placa = "" // an older version stores it without the field
+	if err := m.Desa(c); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := m.Llegeix("anna@example.org"); err != nil || c.Placa != "b01" {
+		t.Fatalf("read: %q %v", c.Placa, err)
+	}
+	if err := m.Desa(identitat.Compte{Id: "bernat@example.org", Placa: "b01"}); !errors.Is(err, identitat.ErrPlaca) {
+		t.Fatalf("a taken place: %v", err)
+	}
+	if _, err := m.Llegeix("bernat@example.org"); !errors.Is(err, identitat.ErrNoTrobat) {
+		t.Fatalf("half an account was stored: %v", err)
+	}
+	c, _ = m.Llegeix("anna@example.org")
+	c.Placa = "b02"
+	if err := m.Desa(c); !errors.Is(err, identitat.ErrPlaca) {
+		t.Fatalf("another place for the same account: %v", err)
+	}
+	if p, _ := m.Places(); len(p) != 1 || p["b01"] != "anna@example.org" {
+		t.Fatalf("places: %v", p)
 	}
 }

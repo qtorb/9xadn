@@ -27,6 +27,7 @@ const esquema = `
 CREATE TABLE IF NOT EXISTS comptes (id TEXT PRIMARY KEY, versio INTEGER NOT NULL, dades BLOB NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS registre (n INTEGER PRIMARY KEY, dades BLOB NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS testimonis (hash BLOB PRIMARY KEY, id TEXT NOT NULL) STRICT, WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS places (placa TEXT PRIMARY KEY, compte TEXT NOT NULL UNIQUE) STRICT, WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS testimonis_id ON testimonis (id);`
 
 // Obre opens or creates the database at path, with mode 0600.
@@ -100,6 +101,11 @@ func (s *Comptes) reindexa() (err error) {
 		if err = indexa(tx, &cs[i]); err != nil {
 			return err
 		}
+		// A database from before the table of places: the place an account
+		// says is written, unless the table already says otherwise.
+		if err = ocupa(tx, &cs[i], false); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
@@ -137,8 +143,10 @@ func (s *Comptes) PerTestimoni(h []byte) (identitat.Compte, error) {
 		return identitat.Compte{}, err
 	}
 	var c identitat.Compte
-	err = json.Unmarshal(b, &c)
-	return c, err
+	if err = json.Unmarshal(b, &c); err != nil {
+		return c, err
+	}
+	return c, posaPlaca(s.db, &c)
 }
 
 // Copia writes a consistent copy of the database to path, which must not
@@ -229,8 +237,10 @@ func (s *Comptes) Llegeix(id string) (identitat.Compte, error) {
 		return identitat.Compte{}, err
 	}
 	var c identitat.Compte
-	err = json.Unmarshal(b, &c)
-	return c, err
+	if err = json.Unmarshal(b, &c); err != nil {
+		return c, err
+	}
+	return c, posaPlaca(s.db, &c)
 }
 
 func (s *Comptes) Ids() ([]string, error) {
@@ -287,7 +297,71 @@ func (s *Comptes) Desa(c identitat.Compte) (err error) {
 	if err = indexa(tx, &c); err != nil {
 		return err
 	}
+	if err = ocupa(tx, &c, true); err != nil {
+		return err
+	}
 	return tx.Commit()
+}
+
+// ocupa writes the place of c in the table of places, inside tx. The table
+// is apart from the accounts on purpose: a version of the program from
+// before the places rewrites an account without the field, and the place
+// would look free with the organism of that person still in its folder.
+// Nothing here frees a place. With estricte, a place of another account,
+// or another place for this account, is identitat.ErrPlaca; without it
+// (when the database is opened) the row that is there stays.
+func ocupa(tx *sql.Tx, c *identitat.Compte, estricte bool) error {
+	if c.Placa == "" {
+		return nil
+	}
+	if _, err := tx.Exec(`INSERT INTO places (placa, compte) VALUES (?, ?) ON CONFLICT DO NOTHING`, c.Placa, c.Id); err != nil {
+		return err
+	}
+	if !estricte {
+		return nil
+	}
+	var id string
+	// No row: the account already had another place, and that one stays.
+	if err := tx.QueryRow(`SELECT compte FROM places WHERE placa = ?`, c.Placa).Scan(&id); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if id != c.Id {
+		return identitat.ErrPlaca
+	}
+	return nil
+}
+
+// consulta is what both the database and a transaction can do.
+type consulta interface {
+	QueryRow(query string, args ...any) *sql.Row
+}
+
+// posaPlaca gives c the place the table says, or none: the table rules.
+func posaPlaca(q consulta, c *identitat.Compte) error {
+	c.Placa = ""
+	err := q.QueryRow(`SELECT placa FROM places WHERE compte = ?`, c.Id).Scan(&c.Placa)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	return err
+}
+
+// Places implements identitat.Comptes.
+func (s *Comptes) Places() (map[string]string, error) {
+	rows, err := s.db.Query(`SELECT placa, compte FROM places`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	m := map[string]string{}
+	for rows.Next() {
+		var p, id string
+		if err := rows.Scan(&p, &id); err != nil {
+			return nil, err
+		}
+		m[p] = id
+	}
+	return m, rows.Err()
 }
 
 func (s *Comptes) Afegeix(e identitat.Entrada) error {
