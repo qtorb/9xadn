@@ -28,6 +28,8 @@
 <form id="f" class="b-form" novalidate>
 <label for="repo" data-t="etiqueta"></label>
 <div class="b-camp"><input id="repo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" maxlength="200" placeholder="propietari/repositori"><button class="go" type="submit" id="b-mira" data-t="mira"></button></div>
+<div id="teus" class="b-repos"></div>
+<div id="exemples" class="b-repos"></div>
 </form>
 <p id="estat" class="b-estat" role="status" aria-live="polite"></p>
 <button type="button" class="go" id="b-recarrega" data-t="recarrega" hidden></button>
@@ -39,7 +41,10 @@
 <h2 id="r-ttl"></h2>
 <p class="b-llegit" id="r-llegit"></p>
 <div id="r-troballes" class="b-llista"></div>
+<h3 class="b-h3" data-t="vigila"></h3>
+<div id="r-vigila"></div>
 <div id="r-avisos"></div>
+<div class="b-pas"><h3 data-t="pasTtl"></h3><p data-t="pas1"></p><div class="b-yn"><a class="go" data-t="pasBoto" data-href="llista"></a><button type="button" class="b2" id="b-altre" data-t="altre"></button></div></div>
 <div id="r-cami"></div>
 <h3 class="b-h3" id="m-ttl" data-t="mirat"></h3>
 <div id="r-mirat"></div>

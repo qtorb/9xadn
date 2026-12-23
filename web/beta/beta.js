@@ -38,12 +38,14 @@
 
   // ---- Idioma ----
   const PAGINES = {
-    ca: { inici: "/ca/", com: "/ca/com-funciona/", estat: "/ca/estat/", priv: "/ca/privacitat/" },
-    es: { inici: "/es/", com: "/es/como-funciona/", estat: "/es/estado/", priv: "/es/privacidad/" },
-    en: { inici: "/en/", com: "/en/how-it-works/", estat: "/en/status/", priv: "/en/privacy/" },
+    ca: { inici: "/ca/", com: "/ca/com-funciona/", estat: "/ca/estat/", priv: "/ca/privacitat/", llista: "/ca/#llista" },
+    es: { inici: "/es/", com: "/es/como-funciona/", estat: "/es/estado/", priv: "/es/privacidad/", llista: "/es/#llista" },
+    en: { inici: "/en/", com: "/en/how-it-works/", estat: "/en/status/", priv: "/en/privacy/", llista: "/en/#llista" },
   };
   let lang = "en", T = TEXTOS.en;
-  let ocupat = false, desat = null, vista = null, missatge = null, sensePersistir = false, canviat = false;
+  // desats: el registre de cada repositori; el de la pantalla és desats.get(vista.repo).
+  const desats = new Map();
+  let ocupat = false, vista = null, missatge = null, sensePersistir = false, canviat = false;
 
   function triaIdioma() {
     const q = new URLSearchParams(location.search).get("l");
@@ -66,6 +68,7 @@
     $("repo").placeholder = T.ph;
     diu(missatge);
     if (vista) pinta();
+    else pintaRepos();
   }
 
   // diu escriu l'estat; el missatge és una funció perquè canviï amb l'idioma.
@@ -103,17 +106,31 @@
       d.close();
     }
   }
-  const llegeix = () => magatzem("readonly", (s) => s.get("actual"));
+  // Una clau per repositori, «r:propietari/repo», i «ultim» amb l'últim obert.
+  // «actual» és la clau de la primera versió, amb un sol registre.
+  async function llegeix() {
+    const claus = await magatzem("readonly", (s) => s.getAllKeys());
+    const valors = await magatzem("readonly", (s) => s.getAll());
+    const x = { ultim: null, vell: null };
+    claus.forEach((k, i) => {
+      if (k === "ultim") x.ultim = valors[i];
+      else if (k === "actual") x.vell = valors[i];
+      else if (k.startsWith("r:")) desats.set(k.slice(2), valors[i]);
+    });
+    return x;
+  }
   // desa escriu només si el registre desat encara és el que tenia aquesta
   // pestanya: si una altra l'ha canviat o esborrat, no el trepitja i torna false.
-  async function desa(x) {
+  async function desa(repo, x) {
     let igual = sensePersistir;
     try {
       await magatzem("readwrite", (s) => {
-        const r = s.get("actual");
+        const r = s.get("r:" + repo);
         r.onsuccess = () => {
-          igual ||= (r.result || null) === desat;
-          if (igual) s.put(x, "actual");
+          igual ||= (r.result || null) === (desats.get(repo) || null);
+          if (!igual) return;
+          s.put(x, "r:" + repo);
+          s.put(repo, "ultim");
         };
         return r;
       });
@@ -122,7 +139,7 @@
     } catch {
       sensePersistir = true;
     }
-    desat = x;
+    desats.set(repo, x);
     return true;
   }
 
@@ -177,7 +194,7 @@
         diuError(r.error, r.reset);
         return false;
       }
-      if (persisteix && !(await desa(r.desat))) {
+      if (persisteix && !(await desa(r.vista.repo, r.desat))) {
         canviat = true;
         diu(() => T.err.pestanya);
         $("b-recarrega").hidden = false;
@@ -212,7 +229,7 @@
   }
 
   async function respon(f, r) {
-    const fet = await crida("respon", [desat, f.seq, r], null, true);
+    const fet = await crida("respon", [desats.get(vista.repo), f.seq, r], null, true);
     if (fet) $("resultat").focus({ preventScroll: true });
     return fet;
   }
@@ -262,10 +279,51 @@
     }
   }
 
+  // Què vigila: només compta el que el cicle ha llegit, amb els mateixos
+  // llindars dels detectors (package detect: PR 7 dies, CI 1 dia, issues 7).
+  function vigila(v) {
+    const avui = Date.parse(v.dia + "T00:00:00Z") / 864e5;
+    const de = (t) => v.mirat.filter((x) => x.tipus === t && x.atrs);
+    const proposat = new Set(v.troballes.map((f) => num((f.camps || {}).pr)));
+    const out = [];
+    const posa = (etiqueta, ...text) => out.push(el("div", { class: "b-row" }, el("span", {}, etiqueta), el("div", {}, ...text)));
+
+    if (!v.fallides.includes("pulls")) {
+      const prs = de("pr").filter((x) => x.atrs.open === 1 && x.atrs.draft === 0 && !proposat.has(x.ref));
+      const vives = prs.filter((x) => avui - x.atrs.updated_day < 7).sort((a, b) => a.atrs.updated_day - b.atrs.updated_day);
+      for (const x of vives.slice(0, 2)) {
+        posa("PR", enllac(x.url, x.titol || nom(x)), el("small", {}, T.vPR(nom(x), Math.max(0, avui - x.atrs.updated_day), dataDia(x.atrs.updated_day + 7))));
+      }
+      if (!vives.length && !proposat.size && !prs.length) posa("PR", T.vPRcap);
+    }
+    if (!v.fallides.includes("actions")) {
+      const ultima = new Map();
+      for (const x of de("run")) {
+        if (x.atrs.default_branch !== 1 || !(x.atrs.conclusion <= 3)) continue;
+        const y = ultima.get(x.atrs.workflow);
+        if (!y || x.atrs.created_day > y.atrs.created_day || (x.atrs.created_day === y.atrs.created_day && Number(x.ref) > Number(y.ref))) ultima.set(x.atrs.workflow, x);
+      }
+      const fallen = [...ultima.values()].filter((x) => x.atrs.conclusion === 1);
+      if (!ultima.size) posa("CI", T.vCIcap);
+      else if (!fallen.length) posa("CI", T.vCIbe(ultima.size));
+      else if (!v.troballes.some((f) => f.detector === "ci_vermell")) posa("CI", enllac(fallen[0].url, fallen[0].titol || nom(fallen[0])), el("small", {}, T.vCIfalla));
+    }
+    if (!v.fallides.includes("commits")) {
+      const dies = de("commit").map((x) => x.atrs.day).filter((d) => avui - d <= 7);
+      posa("Commits", dies.length ? T.vCommits(dies.length, new Set(dies).size, dataDia(Math.max(...dies))) : T.vCommitsCap);
+    }
+    if (!v.fallides.includes("issues")) {
+      const n = de("issue").filter((x) => x.atrs.open === 1).length;
+      posa("Issues", n ? T.vIssues(n) : T.vIssuesCap);
+    }
+    return out;
+  }
+
   const ORDRE = { pr: 0, issue: 1, run: 2, commit: 3, alert: 4 };
   function pinta() {
     const v = vista;
     $("resultat").hidden = false;
+    for (const n of $("resultat").querySelectorAll("[hidden]")) n.hidden = false;
     $("r-dt").textContent = T.dt(v.repo, data(v.dia), v.cicle);
     $("r-ttl").textContent = v.troballes.length ? T.ttlTroballes(v.troballes.length) : T.ttlRes;
     $("r-llegit").textContent = T.llegit(v.llegit, v.peticions);
@@ -278,6 +336,9 @@
       sensePersistir ? T.noDesat : null,
     ].filter(Boolean).map((t) => el("p", { class: "b-avis" }, t)));
 
+    $("r-vigila").replaceChildren(...vigila(v));
+    pintaRepos();
+
     const cami = $("r-cami");
     cami.replaceChildren();
     if (v.passos.length) {
@@ -287,16 +348,48 @@
     }
     // Primer dues coses de cada tipus, perquè es vegi tot el que ha mirat.
     const vistos = {};
+    const commits = v.mirat.filter((x) => x.tipus === "commit");
     const files = v.mirat
+      .filter((x) => x.tipus !== "commit")
       .map((x) => ({ x, tanda: (vistos[x.tipus] = (vistos[x.tipus] || 0) + 1) > 2 ? 1 : 0 }))
       .sort((a, b) => a.tanda - b.tanda || (ORDRE[a.x.tipus] ?? 9) - (ORDRE[b.x.tipus] ?? 9))
       .map((y) => fila(y.x));
+    if (commits.length) files.splice(Math.min(files.length, MAX - 1), 0, fila({ tipus: "commit", ref: T.nCommits(commits.length), url: `https://github.com/${v.repo}/commits` }));
     if (files.length) llista($("r-mirat"), files);
     else $("r-mirat").replaceChildren(el("p", { class: "b-llegit" }, T.res));
 
     $("r-dema").textContent = v.avui ? T.dema : T.ja;
     $("b-continua").hidden = v.avui;
     desarma();
+  }
+
+  // ---- Més d'un repositori ----
+  // Repositoris grans i actius, triats perquè solen tenir coses per dir.
+  const EXEMPLES = ["caddyserver/caddy", "gohugoio/hugo", "fastapi/fastapi"];
+  function pintaRepos() {
+    const boto = (repo) => el("button", { type: "button", class: "b-repo", "aria-pressed": String(!!vista && vista.repo === repo), click: () => mira(repo) }, repo);
+    const teus = [...desats.keys()].sort();
+    $("teus").replaceChildren(...(teus.length ? [el("span", {}, T.teus), ...teus.map(boto)] : []));
+    const ex = EXEMPLES.filter((x) => !desats.has(x));
+    $("exemples").replaceChildren(...(ex.length ? [el("span", {}, T.exemples), ...ex.map(boto)] : []));
+  }
+
+  // neteja fa el mateix que NetejaRepo del motor, que és qui decideix; aquí
+  // només serveix per saber si aquest repositori ja té registre.
+  const neteja = (s) => s.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/^github\.com\//, "").split(/[?#]/)[0].split("/").filter(Boolean).slice(0, 2).join("/").replace(/\.git$/, "");
+
+  // mira obre el registre del repositori o, si no en té, fa el primer cicle.
+  async function mira(repo) {
+    const n = neteja(repo);
+    const fet = desats.has(n) ? await crida("mostra", [desats.get(n)], null, false) : await crida("comenca", [repo], () => T.mirant(repo), true);
+    if (!fet) {
+      $("estat").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    magatzem("readwrite", (s) => s.put(vista.repo, "ultim")).catch(() => {});
+    $("repo").value = "";
+    $("resultat").scrollIntoView({ behavior: "smooth" });
+    $("resultat").focus({ preventScroll: true });
   }
 
   // ---- Esborrar: dos tocs, sense diàleg ----
@@ -320,9 +413,10 @@
       diuError("intern");
       return;
     }
-    desat = vista = null;
+    desats.clear();
+    vista = null;
     $("resultat").hidden = true;
-    $("f").hidden = false;
+    pintaRepos();
     $("repo").value = "";
     diu(() => T.esborrat);
     $("repo").focus();
@@ -336,11 +430,24 @@
       $("repo").focus();
       return;
     }
-    if (await crida("comenca", [repo], () => T.mirant(repo), true)) {
-      $("f").hidden = true; // un organisme, un repositori
-      $("resultat").scrollIntoView({ behavior: "smooth" });
-      $("resultat").focus({ preventScroll: true });
+    await mira(repo);
+  }
+
+  // migra passa el registre únic de la primera versió a la seva clau.
+  async function migra(vell) {
+    if (!(await crida("mostra", [vell], null, false))) return;
+    const repo = vista.repo;
+    if (!desats.has(repo)) desats.set(repo, vell);
+    try {
+      await magatzem("readwrite", (s) => {
+        s.put(desats.get(repo), "r:" + repo);
+        s.put(repo, "ultim");
+        return s.delete("actual");
+      });
+    } catch {
+      sensePersistir = true;
     }
+    pinta();
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -350,17 +457,25 @@
       posaIdioma(b.dataset.l);
     });
     $("f").addEventListener("submit", comenca);
-    $("b-continua").addEventListener("click", () => crida("continua", [desat], () => T.mirant(vista.repo), true));
+    $("b-continua").addEventListener("click", () => crida("continua", [desats.get(vista.repo)], () => T.mirant(vista.repo), true));
     $("b-esborra").addEventListener("click", esborra);
     $("b-recarrega").addEventListener("click", () => location.reload());
-    try { desat = (await llegeix()) || null; } catch { sensePersistir = true; }
-    if (desat) {
-      $("f").hidden = true;
-      if (!(await crida("mostra", [desat], null, false))) {
+    $("b-altre").addEventListener("click", () => {
+      $("f").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("repo").focus({ preventScroll: true });
+    });
+    let x = { ultim: null, vell: null };
+    try { x = await llegeix(); } catch { sensePersistir = true; }
+    if (x.vell) await migra(x.vell);
+    pintaRepos();
+    const primer = desats.has(x.ultim) ? x.ultim : vista ? null : [...desats.keys()][0];
+    if (primer || vista || x.vell) {
+      if (primer) await crida("mostra", [desats.get(primer)], null, false);
+      if (!vista) {
         // Un registre que no es pot llegir s'ha de poder esborrar.
         $("resultat").hidden = false;
-        for (const id of ["r-dt", "r-ttl", "r-llegit", "m-ttl", "r-dema"]) $(id).textContent = "";
-        $("b-continua").hidden = true;
+        for (const n of $("resultat").querySelectorAll("[data-t], h2, .b-dt, .b-llegit, .b-pas")) if (n.id !== "b-esborra") n.hidden = true;
+        $("b-esborra").hidden = false;
       }
     } else {
       motor().catch(() => {}); // es va baixant mentre la persona escriu
