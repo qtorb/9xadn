@@ -110,14 +110,9 @@ func runCtx(ctx context.Context, args []string, stderr io.Writer) int {
 	// a place (B1, doc 33): it starts with the place empty too, and answers
 	// sense_organisme until an organism is born in its folder.
 	// (Only a place can be empty: with --xen, resolt never fails.)
-	if _, err := m.resolt(); err != nil && !errors.Is(err, errBuida) {
+	if err := m.arrenca(); err != nil {
 		fmt.Fprintf(stderr, "xen-motor: %s\n", codeOf(err))
 		return 1
-	} else if err == nil {
-		if _, err := m.view(0); err != nil {
-			fmt.Fprintf(stderr, "xen-motor: %s\n", codeOf(err))
-			return 1
-		}
 	}
 	l, err := listen(*sock)
 	if err != nil {
@@ -131,6 +126,23 @@ func runCtx(ctx context.Context, args []string, stderr io.Writer) int {
 	serve(l, m, *client, stderr)
 	os.Remove(*sock)
 	return 0
+}
+
+// arrenca is the check at start: the organism the motor will serve is read
+// once, so a motor does not start over a register it cannot show. It is the
+// motor resolt gives that is asked, the one with its Xen named: the motor of
+// a place has no --xen, and asking m itself would look for an organism with
+// no name and never start over a place that has one (S14 of the independent
+// review). An empty place is good: it starts and answers sense_organisme.
+func (m *motor) arrenca() error {
+	r, err := m.resolt()
+	if errors.Is(err, errBuida) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	_, err = r.view(0)
+	return err
 }
 
 // listen opens the socket 0660. A socket left by a dead motor is removed;
@@ -168,28 +180,51 @@ const noClient = -1
 // any other user gets "forbidden" and its order is never parsed; one line
 // goes to the log with its user ID and nothing else.
 func serve(l net.Listener, m *motor, client int, log io.Writer) {
+	serveAmb(l, m, client, log, peerUID)
+}
+
+// serveAmb is serve with the question «who is at the other end» given, so a
+// test can play the part of another user.
+func serveAmb(l net.Listener, m *motor, client int, log io.Writer, peer func(net.Conn) (int, error)) {
 	slots := make(chan struct{}, maxConns)
+	// The refused have their own few places: a user that is not the client
+	// never takes one of the connections of the client (S16 of the
+	// independent review). With those full, a refused one is just closed.
+	refusats := make(chan struct{}, maxConns)
 	for {
 		c, err := l.Accept()
 		if err != nil {
 			return
+		}
+		// Who it is, before anything else: asking the kernel does not wait
+		// for the peer.
+		if client != noClient {
+			if uid, err := peer(c); err != nil || uid != client {
+				fmt.Fprintf(log, "xen-motor: client refusat: uid %d\n", uid)
+				select {
+				case refusats <- struct{}{}:
+					go func() {
+						defer func() { <-refusats }()
+						defer c.Close()
+						_ = c.SetDeadline(time.Now().Add(connTimeout))
+						// What it sent is thrown away unparsed. It is still
+						// taken off the socket: closing with bytes unread
+						// would reset the connection and the answer could
+						// be lost.
+						_, _ = io.Copy(io.Discard, io.LimitReader(c, maxRequest+1))
+						_ = json.NewEncoder(c).Encode(Response{Error: "forbidden"})
+					}()
+				default:
+					c.Close()
+				}
+				continue
+			}
 		}
 		slots <- struct{}{}
 		go func() {
 			defer func() { <-slots }()
 			defer c.Close()
 			_ = c.SetDeadline(time.Now().Add(connTimeout))
-			if client != noClient {
-				if uid, err := peerUID(c); err != nil || uid != client {
-					fmt.Fprintf(log, "xen-motor: client refusat: uid %d\n", uid)
-					// What it sent is thrown away unparsed. It is still taken
-					// off the socket: closing with bytes unread would reset
-					// the connection and the answer could be lost.
-					_, _ = io.Copy(io.Discard, io.LimitReader(c, maxRequest+1))
-					_ = json.NewEncoder(c).Encode(Response{Error: "forbidden"})
-					return
-				}
-			}
 			_ = json.NewEncoder(c).Encode(m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1))))
 		}()
 	}
