@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>El teu Xen</title>
+<title>9xADN</title>
 <link rel="stylesheet" href="xen.css">
 <script src="xen.js" defer></script>
 </head>
@@ -16,14 +16,14 @@
 <main id="entrada" class="pantalla" hidden>
  <form id="f-entrada" class="cos entrada" novalidate>
   <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
-  <h1 class="ttl">Entra al teu Xen</h1>
+  <h1 class="ttl">Entra a 9xADN</h1>
   <label class="fld">Correu
    <input id="correu" class="inp" type="email" autocomplete="username" inputmode="email" required>
   </label>
   <label class="fld">Contrasenya
    <input id="contrasenya" class="inp" type="password" autocomplete="current-password" required>
   </label>
-  <fieldset class="fld otp-grup">
+  <fieldset id="e-otp" class="fld otp-grup">
    <legend>Codi de l’app d’autenticació</legend>
    <div class="otp" id="otp">
     <input class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Xifra 1 del codi">
@@ -34,18 +34,147 @@
     <input class="inp" inputmode="numeric" maxlength="1" aria-label="Xifra 6 del codi">
    </div>
   </fieldset>
+  <label id="e-rec" class="fld" hidden>Codi de recuperació
+   <input id="e-codi" class="inp" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
+  </label>
+  <button id="b-e-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
   <p id="e-error" class="warn" role="alert" hidden></p>
   <div class="creix"></div>
   <button class="b1" type="submit">Entra</button>
+  <button id="b-oblidada" class="enllac note" type="button">Has oblidat la contrasenya?</button>
   <button id="b-recupera" class="enllac note" type="button">Has perdut el codi? Recuperació en 7 dies</button>
  </form>
+</main>
+
+<!-- Els enllaços dels correus del compte: R1 a R5 del lliurament 13 de Marca, i
+     P5 per als deu codis nous. Cap enllaç fa res fins que es toca un botó. -->
+<main id="enllac" class="pantalla" hidden>
+ <section id="r1" class="cos entrada" aria-labelledby="r1-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="r1-ttl" tabindex="-1">Posa una contrasenya nova</h1>
+  <form id="f-r1" class="pas" novalidate>
+   <label class="fld">Correu
+    <input id="r1-correu" class="inp" type="email" autocomplete="username" inputmode="email" required>
+   </label>
+   <p id="r1-error" class="warn" role="alert" hidden></p>
+   <button class="b1" type="submit">Envia’m l’enllaç</button>
+  </form>
+  <div id="r1-fet" class="nil" role="status" hidden>
+   <b>Mira el correu</b>
+   <p>Si aquesta adreça té un compte, hi arribarà un enllaç. Val 30 minuts.</p>
+  </div>
+  <div class="creix"></div>
+  <p class="note">També has perdut el mòbil i els codis?</p>
+  <button id="b-r1-recupera" class="enllac note" type="button">Recupera el compte en 7 dies</button>
+  <button class="b2 b-entra" type="button">Entra</button>
+ </section>
+
+ <section id="r2" class="cos entrada" aria-labelledby="r2-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="r2-ttl" tabindex="-1">Tria la contrasenya nova</h1>
+  <form id="f-r2" class="pas" novalidate>
+   <label class="fld">Contrasenya nova
+    <input id="r2-nova" class="inp" type="password" autocomplete="new-password" aria-describedby="r2-ajuda" required>
+   </label>
+   <p id="r2-ajuda" class="note">12 caràcters o més. Una frase llarga va bé.</p>
+   <label class="fld"><span id="r2-codi-nom">Codi de l’app d’autenticació</span>
+    <input id="r2-codi" class="inp" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" required>
+   </label>
+   <button id="b-r2-canvia" class="enllac note" type="button">Fes servir un codi de recuperació</button>
+   <p id="r2-error" class="warn" role="alert" hidden></p>
+   <button class="b1" type="submit">Desa-la</button>
+  </form>
+ </section>
+
+ <section id="r2-fet" class="cos entrada" aria-labelledby="r2-fet-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="r2-fet-ttl" tabindex="-1">Contrasenya canviada</h1>
+  <p>Hem tancat totes les sessions. Torna a entrar.</p>
+  <div class="creix"></div>
+  <button class="b1 b-entra" type="button">Entra</button>
+ </section>
+
+ <section id="r3" class="cos entrada" aria-labelledby="r3-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="r3-ttl" tabindex="-1">Algú vol recuperar el teu compte</h1>
+  <p>Si no has estat tu, atura-ho aquí. No cal que entris.</p>
+  <p id="r3-error" class="warn" role="alert" hidden></p>
+  <button id="b-r3" class="b1" type="button">Atura la recuperació</button>
+ </section>
+
+ <section id="r3-fet" class="cos entrada" aria-labelledby="r3-fet-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="r3-fet-ttl" tabindex="-1">Recuperació aturada</h1>
+  <p>La teva contrasenya i els teus codis són els mateixos.</p>
+  <p class="note">Si algú pot llegir el teu correu, canvia’n també la contrasenya.</p>
+  <div class="creix"></div>
+  <button class="b2 b-entra" type="button">Entra</button>
+ </section>
+
+ <section id="r4" class="cos entrada" aria-labelledby="r4-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="r4-ttl" tabindex="-1">Recupera el teu compte</h1>
+  <div id="r4-inici" class="pas">
+   <p>Quan toquis «Continua» tindràs 30 minuts per acabar. No tanquis aquesta pàgina: l’enllaç només val una vegada.</p>
+   <p id="r4-inici-error" class="warn" role="alert" hidden></p>
+   <button id="b-r4" class="b1" type="button">Continua</button>
+  </div>
+  <form id="f-r4" class="pas" novalidate hidden>
+   <p>Tens 30 minuts per acabar.</p>
+   <label class="fld">Contrasenya nova
+    <input id="r4-nova" class="inp" type="password" autocomplete="new-password" aria-describedby="r4-ajuda" required>
+   </label>
+   <p id="r4-ajuda" class="note">12 caràcters o més. Una frase llarga va bé.</p>
+   <h2 class="sub">Afegeix el segon codi</h2>
+   <p>Afegeix aquesta clau a una app d’autenticació i escriu el codi de 6 xifres.</p>
+   <code id="r4-clau" class="clau"></code>
+   <div class="yn">
+    <a id="r4-obre" class="b2">Obre l’app</a>
+    <button id="b-r4-copia" class="b2" type="button">Copia la clau</button>
+   </div>
+   <label class="fld">Codi de l’app d’autenticació
+    <input id="r4-codi" class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+   </label>
+   <p id="r4-error" class="warn" role="alert" hidden></p>
+   <button class="b1" type="submit">Continua</button>
+  </form>
+ </section>
+
+ <section id="p5" class="cos entrada" aria-labelledby="p5-ttl" hidden>
+  <h1 class="ttl" id="p5-ttl" tabindex="-1">Guarda els 10 codis</h1>
+  <p>Si perds el mòbil, cada codi et deixa entrar una vegada. Només els ensenyem ara.</p>
+  <ul id="p5-codis" class="codis"></ul>
+  <div class="yn">
+   <button id="b-p5-copia" class="b2" type="button">Copia’ls</button>
+   <button id="b-p5-baixa" class="b2" type="button">Baixa’ls</button>
+  </div>
+  <label class="casella"><input id="p5-desats" type="checkbox"> Els he desat fora d’aquest mòbil.</label>
+  <button id="b-p5" class="b1" type="button" disabled>Acaba</button>
+ </section>
+
+ <section id="r5" class="cos entrada" aria-labelledby="r5-ttl" hidden>
+  <span class="m m-gran" aria-hidden="true">9<i>x</i></span>
+  <h1 class="ttl" id="r5-ttl" tabindex="-1">Aquest enllaç ja no val</h1>
+  <p>Ha caducat o ja s’ha fet servir.</p>
+  <div class="creix"></div>
+  <button id="b-r5" class="b1" type="button">Demana’n un altre</button>
+  <button class="b2 b-entra" type="button">Entra</button>
+ </section>
 </main>
 
 <div id="app" class="pantalla" hidden>
  <header class="ah">
   <span class="m" aria-hidden="true">9<i>x</i></span>
-  <span class="ah-dreta"><small>El teu Xen</small><button id="b-compte" class="enllac note" type="button">Compte</button></span>
+  <span class="ah-dreta"><small>El teu organisme</small><button id="b-compte" class="enllac note" type="button">Compte</button></span>
  </header>
+
+ <!-- R6 (S7): mentre hi ha una recuperació en marxa, a dalt de tot i sense
+      cap manera d'amagar-lo que no sigui aturar-la. -->
+ <section id="r6" class="r6 warn" aria-labelledby="r6-ttl" hidden>
+  <b id="r6-ttl">Algú vol recuperar el teu compte</b>
+  <p id="r6-text"></p>
+  <button id="b-r6" class="b1" type="button">Atura la recuperació</button>
+ </section>
 
  <main id="avui" class="cos" tabindex="-1" aria-labelledby="avui-ttl">
   <p class="dt" id="avui-dt"></p>
