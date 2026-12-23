@@ -201,7 +201,7 @@ with sync_playwright() as p:
     empremta.press("Enter")
     g.get_by_role("heading", name="alfa", exact=True).wait_for()
     assert g.url.endswith("#projecte-1"), g.url
-    g.locator("summary", has_text="Tot el que en sé").click()
+    g.locator("summary", has_text="Tots els detalls").click()
     avui_net(("<b>tests</b>", "funciona", "Llegit ahir", "2 commits en 7 dies, l’últim ahir", "3 issues oberts",
               "Des de la lectura del 31/12", "1 commit nou", "Fa 13 dies que no es mou"), 1)
     captura(g, "avui_projecte")
@@ -224,11 +224,10 @@ with sync_playwright() as p:
         altra = json.loads(json.dumps(f))
         altra["repo"] = "zeta/alfa"
         v["fitxes"].append(altra)
-        f["ci"] = [{"nom": n, "falla": False} for n in ('=1+1', '+2')]
-        altra["ci"] = [{"nom": '\t@SUM(1)"\r\nx;y', "falla": False}]
         t = json.loads(json.dumps(v["troballes"][0]))
         t["repo"], t["seq"] = "zeta/alfa", 999
         t["titol"] = dolent
+        v["troballes"][0]["titol"] = "\t@SUM(1)"
         v["troballes"].append(t)
         ruta.fulfill(response=r, json=v)
     g.route("**/api/xen/avui", avui_dolent)
@@ -242,12 +241,12 @@ with sync_playwright() as p:
         g.set_viewport_size({"width": ample, "height": 839})
         assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Fitxes scrolls sideways at {ample}"
     with g.expect_download() as d:
-        g.get_by_role("button", name="Desa en CSV").click()
+        g.get_by_role("button", name="Baixa les fitxes en CSV").click()
     with open(d.value.path(), encoding="utf-8-sig", newline="") as fh:
         files = list(csv.reader(fh, delimiter=";"))
     assert len(files) == 3 and len({len(x) for x in files}) == 1, files
     assert not [c for x in files for c in x if re.match(r"\s*[=+\-@]", c) or re.search(r"[\t\r\n]", c)], files
-    assert any(c == "'=1+1, +2" for c in files[1]) and any(c == "'@SUM(1)\" x;y" for c in files[2]) and "'" + dolent.replace("\r\n", " ") in files[2], files
+    assert any(c.startswith("'@SUM(1)") for c in files[1]) and "'" + dolent.replace("\r\n", " ") in files[2], files
     # El PDF és la impressió del navegador: s'obre i no porta res que s'executi.
     paper = g.pdf(format="A4", print_background=True)
     assert paper.startswith(b"%PDF") and not re.search(rb"/(JavaScript|JS|Launch|SubmitForm|EmbeddedFile)\b", paper)

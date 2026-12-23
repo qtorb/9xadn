@@ -203,6 +203,22 @@ window.Organisme = (() => {
     return null;
   }
 
+  // bandes són els dies d'un projecte, del més gran (avui) al centre.
+  function bandes(p, f, gruix) {
+    const fons = [];
+    let r = p.nucli;
+    for (const { n, fa } of p.dies) {
+      if (!n) continue;
+      const dins = r;
+      r += p.pas * n;
+      let l = "";
+      for (let c = 1; c < n; c++) l += anell(f, dins + c * p.pas);
+      fons.unshift(svg("g", { class: `banda b${6 - Math.min(6, fa)}` }, svg("path", { class: "fons", d: anell(f, r) }),
+        l && svg("path", { class: "linies", d: l, "stroke-width": Math.round(Math.min(2.2, p.pas * gruix) * 100) / 100 })));
+    }
+    return [...fons, svg("path", { class: "nucli", d: anell(f, p.nucli) })];
+  }
+
   // pinta dibuixa dades = {trets, nom, guia, sola, frase: [ample, alt, dalt] del text
   // de dalt, projectes: [{nom, que, diu, dies: [{n, fa}], fallida}]}. fa és quants dies fa d'aquell
   // dia: 0 és avui. guia és l'índex del projecte de la pregunta, o -1. costat
@@ -213,19 +229,7 @@ window.Organisme = (() => {
     const gran = costat ? 1.5 : 1, fora = [];
     membrana(ps, f, costat ? [74, 42] : [40, 24], costat ? 80 : 54).forEach((d, i) => fora.push(svg("path", { class: `mem m${i}`, d })));
     ps.forEach((p, i) => {
-      const cos = svg("g", { class: "cos-e" }), fons = [];
-      let r = p.nucli;
-      for (const { n, fa } of p.dies) {
-        if (!n) continue;
-        const dins = r;
-        r += p.pas * n;
-        const b = 6 - Math.min(6, fa);
-        let l = "";
-        for (let c = 1; c < n; c++) l += anell(f, dins + c * p.pas);
-        fons.unshift(svg("g", { class: `banda b${b}` }, svg("path", { class: "fons", d: anell(f, r) }),
-          l && svg("path", { class: "linies", d: l, "stroke-width": Math.round(Math.min(2.2, p.pas * (costat ? 0.24 : 0.3)) * 100) / 100 })));
-      }
-      cos.append(...fons, svg("path", { class: "nucli", d: anell(f, p.nucli) }));
+      const cos = svg("g", { class: "cos-e" }, ...bandes(p, f, costat ? 0.24 : 0.3));
       const g = svg("g", { class: "empremta" + (i === dades.guia ? " troballa" : ""), transform: `translate(${n1(p.x)} ${n1(p.y)})` },
         svg("path", { class: "zona", d: anell(f, Math.max(24, p.R + 6)) }), cos,
         p.fallida && svg("path", { class: "fallida", d: anell(f, p.R + (costat ? 44 : 28)) }));
@@ -255,19 +259,22 @@ window.Organisme = (() => {
     return true;
   }
 
-  // setmana són les barres dels últims dies per a una fitxa: dies = [{n, quants,
-  // nom, avui}], amb quants buit si el dia no s'ha llegit. max és la barra més
-  // alta de totes les fitxes, perquè es puguin comparar.
-  function setmana(dies, max, nom) {
-    const w = 308 / dies.length, g = svg("svg", { viewBox: "0 0 308 104", class: "setmana", role: "img", "aria-label": nom });
-    const lletra = (x, y, classe, t) => svg("text", { x: n1(x + w / 2), y, "text-anchor": "middle", class: classe }, t);
-    dies.forEach((d, i) => {
-      const x = i * w, h = d.n ? Math.max(6, Math.round(d.n / max * 56)) : 2;
-      if (d.quants) g.append(svg("rect", { x: n1(x + 4), y: 80 - h, width: n1(w - 8), height: h, rx: Math.min(6, h / 2), class: d.n ? "barra" : "zero" }));
-      g.append(lletra(x, d.quants ? 74 - h : 78, d.n ? "quants" : "buit", d.quants || "–"), lletra(x, 99, d.avui ? "quants" : "buit", d.nom));
-    });
-    return g;
+  // fitxa és una empremta sola per a una fitxa, amb el centre a [dreta, dalt] de
+  // la cantonada. L'element fa just el que ocupa: cap text no li va a sobre.
+  function fitxa(trets, dies, pas, [dreta, dalt], gran) {
+    const f = contorn(trets), [p] = mides([{ nom: "", que: "", dies }], f, pas, gran, gran);
+    return svg("svg", { class: "traç", "aria-hidden": "true", width: Math.ceil(dreta + p.o), height: Math.ceil(dalt + p.s) },
+      svg("g", { transform: `translate(${n1(p.o)} ${dalt})` }, ...bandes(p, f, 0.34)));
   }
 
-  return { pinta, setmana };
+  // paper és la mateixa empremta amb línies i prou, per imprimir.
+  function paper(trets, dies, pas) {
+    const f = contorn(trets), [p] = mides([{ nom: "", que: "", dies }], f, pas), n = dies.reduce((a, d) => a + d.n, 0);
+    let d = "";
+    for (let c = 1; c <= n; c++) d += anell(f, p.nucli + c * pas);
+    return svg("svg", { class: "traç-paper", "aria-hidden": "true", viewBox: "-92 -96 184 196", width: 184, height: 196 },
+      d && svg("path", { d }), svg("path", { class: "centre-paper", d: anell(f, p.nucli) }));
+  }
+
+  return { pinta, fitxa, paper };
 })();

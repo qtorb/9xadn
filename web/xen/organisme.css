@@ -106,36 +106,51 @@ main:focus-visible,#avui-ttl:focus{outline:0}
 @keyframes creix{from{transform:scale(.12)}}
 @keyframes surt{from{opacity:0}}
 
-/* Gràfic o Fitxes */
-.modes{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--ink)}
-.modes button{all:unset;box-sizing:border-box;display:flex;align-items:center;min-height:38px;padding:0 13px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;position:relative}
-.modes button::after{content:"";position:absolute;inset:-4px 0}
-.modes [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.modes button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+/* Gràfic o Fitxes: al mateix lloc en tots dos modes */
+.modes{position:absolute;left:50%;transform:translateX(-50%);display:flex;padding:4px;border-radius:26px;background:light-dark(#0b0b0b1f,#ffffff24)}
+.modes button{all:unset;box-sizing:border-box;display:flex;align-items:center;min-height:44px;padding:0 15px;border-radius:22px;font-size:16px;font-weight:500;color:var(--ink);cursor:pointer}
+.modes [aria-pressed=true]{background:#fff;color:#0b0b0b;font-weight:700}
+.modes button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
-/* Les fitxes: la turquesa és la que té una pregunta */
-.graella .llista{gap:16px}
-.eines{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
-.eines>div{display:flex;gap:8px}.eines .b2{min-height:44px;font-size:15px}
-.targetes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
-.targeta{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:24px;background:var(--paper)}
-.targeta h2{font-size:24px;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
-.targeta h3{font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
-.targeta .fitxa-cap{flex-wrap:nowrap;align-items:center}
-.estat{flex:none;font-size:15px;font-weight:600}
-.targeta .linia{border-top:1px solid var(--line)}
-.targeta .nomes-app{display:grid;gap:8px}
-.decideix{color-scheme:light;background:#00a39a;--bg:#00a39a;--ink:#0b0b0b;--soft:#0b0b0b;--line:#0b0b0b59;--b1t:#fff;color:#0b0b0b}
-.setmana{display:block;width:100%;height:auto;max-width:420px}
-.setmana text{font-size:14px;fill:var(--soft)}.setmana .quants{font-weight:700;fill:var(--ink)}
-.barra{fill:var(--c1)}.zero{fill:var(--line)}
-.decideix .barra{fill:#0b0b0b}.decideix .zero{fill:#0b0b0b}
-.fitxa-peu{display:flex;justify-content:space-between;align-items:center}
+/* Les fitxes: un bloc de color per projecte. Negra, per decidir; blanca, s'ha
+   mogut avui; turquesa fosc, res avui. El color no canvia amb el fons. */
+#app .cos.graella{padding-inline:16px}
+.graella #avui-peu{flex-flow:row wrap;align-items:center;gap:14px 10px}
+.graella .llista{display:contents}
+.graella .ttl{flex:1 1 150px;font-size:22px;letter-spacing:-.025em;line-height:1.1;padding-left:8px}
+.graella .llista>*{flex:0 0 100%}.graella .llista>.eines{flex:none;display:flex;gap:8px}
+.eines .b2{min-height:44px;font-size:16px;gap:8px;padding:0 15px 0 13px}
+.avall{position:relative;width:9px;height:9px;border:solid;border-width:0 2.2px 2.2px 0;transform:translateY(-2px) rotate(45deg)}
+.avall::before{content:"";position:absolute;right:-2.2px;bottom:-2.2px;width:2.2px;height:14px;background:currentColor;transform:rotate(-45deg);transform-origin:bottom right}
+.targetes{display:grid;gap:10px}
+.targeta{position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:28px;padding:22px;background:var(--b);color:var(--t);--soft:var(--t)}
+.cap-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.targeta h2{font-size:28px;letter-spacing:-.035em;line-height:1;overflow-wrap:anywhere}
+.targeta h2 button{all:unset;cursor:pointer;position:relative}.targeta h2 button::after{content:"";position:absolute;inset:-10px -8px}
+.targeta h2 button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.targeta :is(button,a,summary):focus-visible{outline:3px solid var(--t);outline-offset:4px}
+.cap-t p{margin-top:8px;font-size:16px;font-weight:500;line-height:1.25}
+.traç{display:block;overflow:visible;pointer-events:none}
+.peu-t{display:flex;flex-direction:column;gap:16px;margin-top:auto;padding-top:14px}
+.targeta h3{font-size:40px;letter-spacing:-.04em;line-height:.98;text-wrap:balance;overflow-wrap:anywhere}
+.xifres{display:grid;grid-template-columns:1fr 1fr max-content;gap:10px;align-items:start}
+.xifres b{display:block;font-size:34px;letter-spacing:-.04em;line-height:1}.xifres small{font-size:.6em;letter-spacing:-.02em}
+.xifres span{display:block;margin-top:5px;font-size:15px;font-weight:500;line-height:1.2}
+.accio{display:grid;gap:10px;max-width:420px}
+.t-decidir{--b:#0b0b0b;--t:#fff;--b1:#fff;--b1t:#0b0b0b;--ink:#fff}.t-decidir .banda{--c:#0b0b0b;--l:#2e9f98}.t-decidir .banda.b6{--l:#4fd8cf}.t-decidir .nucli{fill:#fff}
+.t-viva{--b:#fff;--t:#0b0b0b}.t-viva .banda{--c:#d3f1ee;--l:#00857d}.t-viva .nucli,.t-quieta .nucli{fill:#0b0b0b}
+.t-quieta{--b:#067069;--t:#fff}.t-quieta .banda{--c:#077069;--l:#4fd8cf}
+.t-cega{--b:var(--fog);--t:var(--ink);box-shadow:none;border:2px dashed light-dark(#8a5300,#ffb21e);padding:20px}
+.decidir .t-cega{--b:#eef0f2;--t:#0b0b0b}
+.pausat .targeta{--b:var(--m2);--t:var(--ink)}.pausat .banda{--c:var(--m1);--l:var(--nucli)}.pausat .nucli{fill:var(--nucli)}
+.paper{display:none}
 
 /* un mòbil baix: el «Sí» i «L'avís ja és escrit» es veuen sense desplaçar */
 @media(max-width:639px) and (max-height:700px){
 .viu:not(.prop) #org-lloc{min-height:296px;margin-bottom:8px}.viu #avui-dt{max-width:calc(100% - 48px);font-size:18px}
 }
+
+@media(max-width:379px){.targeta h2{font-size:24px}.targeta h3{font-size:32px}.modes button{padding:0 12px;font-size:15px}.xifres span{font-size:13px}.xifres b{font-size:30px}}
 
 /* a l'ordinador, el dibuix a l'esquerra i la pregunta a la dreta */
 @media(min-width:900px),(min-width:640px) and (max-height:500px){
@@ -155,8 +170,13 @@ main:focus-visible,#avui-ttl:focus{outline:0}
 .nom{font-size:19px}.que{font-size:17px}
 .viu #avui-dt{top:0;left:48px;max-width:420px;font-size:26px}#b-prop{top:0;left:48px}
 .frase{font-size:20px}.fallida{stroke-width:4;stroke-dasharray:1 12}
-#app .cos.graella{max-width:none;padding-top:8px}.graella .ttl{font-size:52px}
-.modes{margin-left:auto}.ah-dreta{gap:28px}
+#app .cos.graella{max-width:none;padding:0 48px 48px}
+.graella #avui-peu{gap:20px 16px}.graella .ttl{font-size:36px;letter-spacing:-.035em;padding:0}
+.targetes{grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:16px}
+.targetes.una{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}.una .t-decidir:first-child{grid-row:span 2;min-height:min(676px,calc(100dvh - 224px))}
+.targeta{border-radius:36px;padding:36px;min-height:300px}.t-cega{padding:34px}
+.targeta:only-child{max-width:720px}.targeta h2{font-size:44px}.cap-t p{font-size:18px}.peu-t{gap:18px;padding-top:10px}
+.t-decidir h3{font-size:clamp(44px,4.2vw,60px)}.xifres b{font-size:52px}.xifres span{font-size:17px}
 .pantalla:not(#app){justify-content:center}
 .pantalla:not(#app) .cos{flex:0 1 auto}
 }
@@ -165,16 +185,24 @@ main:focus-visible,#avui-ttl:focus{outline:0}
 .ah{padding:12px 24px;gap:32px}.ah .m{font-size:32px}.tabs button,#b-compte{font-size:16px}
 #app .cos.viu{grid-template-columns:minmax(0,1fr) minmax(300px,40vw)}
 .viu #org-lloc{min-height:300px;margin-top:-72px}.nom,.que{font-size:15px}.viu #avui-dt,#b-prop{left:24px}.viu #avui-dt{font-size:20px;max-width:176px}
+#app .cos.graella{padding:0 24px 24px}.targetes,.targetes.una{grid-template-columns:repeat(2,minmax(0,1fr))}.graella .ttl{font-size:22px}
+.targeta{border-radius:28px;padding:22px;min-height:0}.targeta h2,.t-decidir h3{font-size:28px}.xifres b{font-size:28px}.xifres span{font-size:13px}.peu-t{gap:14px}
 .viu #avui-peu{gap:8px;padding-block:0}.viu .llista{gap:8px}
 .viu .ttl{font-size:36px}.viu .ttl.llarg{font-size:26px}
 }
-/* el paper, i el PDF: només les fitxes */
-@media print{@page{margin:14mm}
-:root{color-scheme:light;--bg:#fff}
-.graella *,.graella{print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.ah-dreta,.avis,.nomes-app,.targeta .surt-a,.mes summary,.r6{display:none!important}
-.pantalla{min-height:0;max-width:none}.ah{padding:0 0 8px}#app .cos.graella{padding:0;max-width:none}.graella .ttl{font-size:30px}
-.targetes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.targeta{padding:14px;gap:10px;border-radius:16px;box-shadow:inset 0 0 0 1px #c3c7cd;font-size:13px}
-.targeta h2{font-size:19px}.targeta h3{font-size:16px}.linia{min-height:30px;break-inside:avoid}.vigila li{padding:2px 0;font-size:12px}.vigila li a{padding:2px 0}.targeta:not(.decideix){break-inside:avoid}.vigila a{text-decoration:none}
+/* El paper, i el PDF: només línies i lletra, perquè surti igual a tot arreu. */
+@media print{@page{size:A4;margin:14mm 15mm}
+body{background:#fff}
+body:has(.paper) :is(.ah,.avis,.r6,.graella #avui-ttl,.graella .llista>:not(.paper)){display:none!important}
+.pantalla{min-height:0;max-width:none}#app .cos.graella{padding:0}
+.graella .llista>.paper{display:block;color:#0b0b0b;font-size:13px;line-height:1.35}
+.paper>header{display:flex;justify-content:space-between;margin-bottom:26px;font-size:14px}.paper>header>p{text-align:right}
+.paper .m{font-size:36px;color:#0b0b0b}.paper .m i{color:#00a39a}.paper .ttl{font-size:38px;margin-top:22px;padding:0;letter-spacing:-.04em}
+.paper article{display:grid;grid-template-columns:184px 1fr;gap:28px;border-top:2px solid #0b0b0b;padding:16px 0 12px;break-inside:avoid;stroke:#00857d;fill:#00857d}
+.paper article.per-decidir{stroke:#0b0b0b;fill:#0b0b0b}
+.traç-paper path{fill:none;stroke-width:.9}.traç-paper .centre-paper{fill:inherit;stroke:none}
+.paper h2{font-size:24px;letter-spacing:-.03em;line-height:1.05;overflow-wrap:anywhere;margin-bottom:5px}.adreca{font-size:11px;overflow-wrap:anywhere}
+.paper .xifres{margin:12px 0}.paper .xifres b{font-size:28px}.paper .xifres span{font-size:13px}
+.set{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px}.set b{display:block;font-size:15px}
+.paper footer{border-top:2px solid #0b0b0b;padding-top:10px;font-size:12px}
 }
