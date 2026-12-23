@@ -1,11 +1,13 @@
-# 28 · Encàrrec E16 i prova 1: canviar i apagar el model (Dj 24/12)
+# 28 · Encàrrec E16 i prova 1: canviar i apagar el model (Dc 23/12)
 
 21/12/2026 · CTO (Claude) · Estat: **aprovat** (22/12/2026). Ho demana Albert (21/12/2026): «Prepara l'encàrrec de la prova de canviar de model del 24/12 (canviar i apagar el model sense que el Xen perdi identitat, memòria ni criteri)». Base: D11, CTO52, CTO65 (doc 26 §1.7) i fita F4 del doc 25. Decisions noves: CTO68 i CTO69, **aprovades** (§7).
+
+> **Data nova (Albert, 23/12/2026).** La prova es fa el **Dc 23/12** si les dues claus són a Proton Pass; si no, el Dj 24/12. Es fa quan el Xen del VPS no canvia d'estat: abans de la pausa de la prova 2 o durant la pausa. No canvia cap criteri. [Calendari del 23/12](25_pla_v0.1_provadors.md#calendari-vigent-albert-23122026).
 
 ## 0. En poques paraules
 
 - **Què es prova.** El Xen #1 fa els mateixos tres dies sis vegades: sense model, amb Anthropic, amb Mistral, canviant d'un a l'altre a mig cicle, apagant-lo de cop i amb un model hostil. El registre ha de sortir **idèntic byte a byte** totes sis vegades.
-- **Què falta.** L'E16 (port `Model` i `xen-explica`) encara no existeix a `main`. Sense l'E16 no hi ha prova: és el camí crític fins al Dc 23/12.
+- **Què falta.** L'E16 (port `Model` i `xen-explica`) és a `main` des del 22/12 (PR 134). Falten les dues claus d'API.
 - **On es fa.** Al VPS, amb l'usuari `albert` i una **còpia** del Xen #1, a `~/prova-1`. No cal `root`, no s'atura res i el Xen de veritat no es toca.
 - **Avís honest.** El model no participa en cap decisió, i per això la prova hauria de passar per construcció. El que demostra és que això és cert al codi real, amb proveïdors reals i amb fallades reals. El senyal del 28/12 ho ha de dir així.
 
@@ -71,7 +73,7 @@ Tots han de donar **sí**. Un sol «no» és «falla». No s'ajusta res per fer-
 | **P8 · Aïllat** | `xen-explica` no pot arribar al Xen | `arch_test.go`: les importacions prohibides del §2.2. Mutació comprovada |
 | **P9 · El Xen de veritat, intacte** | La prova no l'ha tocat | `xen-run verify` del Xen #1 al VPS dona la mateixa línia abans i després |
 
-**Al CI**, amb servidors falsos i el Xen sintètic: P0–P8 a cada PR, en menys d'un minut (amb un límit d'espera més curt que els 20 s, configurable). **El 24/12**, amb els dos proveïdors reals i la còpia del Xen #1: P0–P9.
+**Al CI**, amb servidors falsos i el Xen sintètic: P0–P8 a cada PR, en menys d'un minut (amb un límit d'espera més curt que els 20 s, configurable). **El dia de la prova**, amb els dos proveïdors reals i la còpia del Xen #1: P0–P9.
 
 ## 5. L'informe
 
@@ -83,7 +85,7 @@ Tots han de donar **sí**. Un sol «no» és «falla». No s'ajusta res per fer-
 - `"gravacio": "sintetica"`, sempre visible.
 - **Mai:** claus, text de les explicacions, títols, nom de la màquina, IP ni usuari.
 
-## 6. El Dj 24/12, pas a pas
+## 6. El Dc 23/12, pas a pas
 
 Ho executa Claude des del portàtil d'Albert, com el 21/12. Albert no ha de teclejar cap ordre.
 
@@ -91,14 +93,16 @@ Ho executa Claude des del portàtil d'Albert, com el 21/12. Albert no ha de tecl
 |---|---|---|
 | 1 | `xen-run verify` del Xen #1 al VPS, i apuntar-ne la línia | Codi 0 |
 | 2 | Compilar `xen-run`, `xen-explica` i `xen-prova-model` del commit revisat i copiar-los a `~/prova-1` amb la seva `SHA256SUMS` | `sha256sum -c` diu `OK` |
-| 3 | Copiar-hi l'última `.9x` de `9xadn-copies` i les dues claus (0600, carpeta 0700) | — |
+| 3 | Copiar-hi la `.9x` del 23/12 de `9xadn-copies`, **feta abans de la pausa** (nota de sota), i les dues claus (0600, carpeta 0700) | — |
 | 4 | Generar la gravació i executar `xen-prova-model` amb la frase de la còpia per l'entrada estàndard | Codi 0 |
 | 5 | Repetir el pas 1 | La mateixa línia (P9) |
 | 6 | Baixar l'informe i esborrar `~/prova-1` sencera, amb les claus | La carpeta no hi és |
 
+**La còpia no pot ser d'un Xen en pausa.** Comprovat el 23/12 amb el Xen sintètic: si la `.9x` s'ha exportat després de la pausa de la prova 2 (doc 29, pas 2), la prova surt «invàlida: R0: el cicle falla». Les còpies que el VPS exporta entre el pas 2 i el pas 10 del doc 29 no serveixen. El Xen de veritat sí que pot estar en pausa mentre es fa la prova. No es fa mai durant els passos 1 a 3 ni 8 a 10 del doc 29, perquè el registre canvia i P9 fallaria.
+
 Durada prevista: menys de 15 minuts de màquina. El cicle de les 04:00 UTC no hi té res a veure, i es pot fer a qualsevol hora.
 
-**Si falla,** la validació del 30/12 no comença fins que es trobi la causa (CTO62). **Si és invàlida,** es corregeix la gravació o la clau i es repeteix el mateix dia. **Si l'E16 no és a `main` el 24/12 al migdia,** la prova passa al Ds 26/12. La migració no en depèn.
+**Si falla,** la validació del 30/12 no comença fins que es trobi la causa (CTO62). **Si és invàlida,** es corregeix la gravació o la clau i es repeteix el mateix dia. **Si les claus no hi són el 23/12,** la prova passa al Dj 24/12. La migració no en depèn.
 
 ## 7. Decisions
 

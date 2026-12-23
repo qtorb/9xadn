@@ -1,6 +1,6 @@
 # Guió · Prova de l'avís del provador
 
-Versió 0.1 · 23/12/2026 · Uns 15 minuts per persona
+Versió 0.2 · 23/12/2026 · Uns 15 minuts per persona
 
 El text marcat amb una barra es llegeix en veu alta, tal com està. La resta és per a qui condueix.
 
@@ -14,7 +14,7 @@ El text marcat amb una barra es llegeix en veu alta, tal com està. La resta és
 
 Si no diu que sí, s'atura aquí.
 
-> Imagina't això. T'han convidat a provar una app que es diu 9xADN. A dins hi tindràs un Xen, que és un programa que cada dia llegeix les fonts que tu li dones i t'explica què hi ha trobat. Abans de crear el compte, et surt aquesta pantalla. Llegeix-la com ho faries si fossis a casa, i avisa'm quan hagis acabat.
+> Imagina't això. T'han convidat a provar una app que es diu 9xADN. A dins hi tindràs «el teu organisme», que és un programa que cada dia llegeix les fonts que tu li dones i t'explica què hi ha trobat. Abans de crear el compte, et surt aquesta pantalla. Llegeix-la com ho faries si fossis a casa, i avisa'm quan hagis acabat.
 
 No diguis que la prova va de privacitat ni que després faràs preguntes sobre el text.
 
@@ -34,11 +34,11 @@ Escriu les paraules que fa servir la persona, no el que creus que volia dir.
 
 > **0.** Explica'm amb les teves paraules què deia la pantalla.
 
-> **1.** Si comencessis demà, on seria el teu Xen? On es guardaria el que va apuntant?
+> **1.** Si comencessis demà, on seria el teu organisme? On es guardaria el que va apuntant?
 
-> **2.** El Xen ha apuntat què ha llegit i què li has respost. Qui ho podria arribar a llegir?
+> **2.** L'organisme ha apuntat què ha llegit i què li has respost. Qui ho podria arribar a llegir?
 
-> **3.** Un dia et vols endur el teu Xen. Què fas?
+> **3.** Un dia et vols endur el teu organisme. Què fas?
 
 **Si la resposta és vaga** («al núvol», «vosaltres»), només pots dir una d'aquestes tres frases:
 
@@ -62,11 +62,13 @@ Torna a agafar el mòbil. Aquestes preguntes van al final perquè donen pistes s
 
 > **2b.** Hi ha algun cas en què una persona de 9xADN ho obriria? Tu com ho sabries?
 
-> **3b.** Ja t'has endut el teu Xen. Què en queda, a 9xADN?
+> **3b.** Ja t'has endut el teu organisme. Què en queda, a 9xADN?
 
-> **4.** I quan s'acabi el pilot, què passa amb el teu Xen?
+> **4.** I quan s'acabi el pilot, què passa amb el teu organisme?
 
 ## 6. Tancament (2 min)
+
+> **5.** La pantalla parla del «teu organisme». Tu què entens que és?
 
 > Hi ha res que t'hagi sorprès, o que et faria dir que no?
 
@@ -74,7 +76,7 @@ Torna a agafar el mòbil. Aquestes preguntes van al final perquè donen pistes s
 
 Ara sí que pots aclarir el que no hagi entès, perquè ningú no se'n vagi amb una idea equivocada:
 
-> El Xen viuria al servidor de 9xADN, i 9xADN el podria llegir. Una persona només l'obriria si l'hi demanes o per arreglar una avaria, i t'avisaria. Te'l podries baixar des de l'app quan volguessis, però baixar-lo no l'esborra del servidor. Quan s'acabi el pilot, t'avisaríem i l'esborraríem en 30 dies com a màxim.
+> L'organisme viuria al servidor de 9xADN, i 9xADN el podria llegir. Una persona només l'obriria si l'hi demanes o per arreglar una avaria, i t'avisaria. Te'l podries baixar des de l'app quan volguessis, però baixar-lo no l'esborra del servidor. Quan s'acabi el pilot, t'avisaríem i l'esborraríem en 30 dies com a màxim.
 >
 > Això és un text de prova: no has creat cap compte ni has donat cap dada a l'app. Si coneixes algú que també hagi de fer la prova, no li expliquis què t'he preguntat. Moltes gràcies.
 
@@ -100,6 +102,7 @@ Les altres no decideixen si l'avís passa, però ajuden a saber què s'ha de ret
 - **2b:** si jo ho demano · per una avaria · m'avisarien
 - **3b:** queda una còpia al servidor fins que s'esborri. Si diu que no hi queda res, marca-ho com a **error greu de la 3**.
 - **4:** m'avisen · me'l puc baixar · l'esborren (val el termini de 30 dies o la data que hi surti)
+- **5:** apunta-ho literal. Serveix per saber si la paraula «organisme» s'entén o fa pensar en una altra cosa, com ara el cos de la persona.
 
 Si dubtes entre dues notes, posa la més baixa i apunta per què.
 

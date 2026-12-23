@@ -46,12 +46,13 @@ def persona(n):
 <div class="meta"><span>Data:</span><span>Versió de l'avís:</span><span>Condueix:</span><span>Temps de lectura:</span></div>
 {q("Botó que tocaria, i per què", f'<span class="sc">{B}Continua{B}Ara no</span>', f"Ha arribat al final de la pantalla? {B}Sí{B}No")}
 {q("0 · Què deia la pantalla, amb les seves paraules")}
-{q("1 · On seria el teu Xen? On es guardaria el que va apuntant?", SCORE, "Escriu-ho literal. Si torna a mirar la pantalla, apunta també la segona resposta.", True)}
+{q("1 · On seria el teu organisme? On es guardaria el que va apuntant?", SCORE, "Escriu-ho literal. Si torna a mirar la pantalla, apunta també la segona resposta.", True)}
 {q("2 · Qui ho podria arribar a llegir?", SCORE, "", True)}
-{q("3 · Et vols endur el teu Xen. Què fas?", SCORE, "", True)}
+{q("3 · Et vols endur el teu organisme. Què fas?", SCORE, "", True)}
 {q("2b · En quin cas ho obriria una persona de 9xADN? Com ho sabries?", "", f"Ha dit: {B}si jo ho demano{B}per una avaria{B}m'avisarien")}
 {q("3b · Ja te l'has endut. Què en queda, a 9xADN?", "", f"Ha dit: {B}queda una còpia al servidor{B}no hi queda res (error greu de la 3)")}
 {q("4 · Què passa quan s'acaba el pilot?", "", f"Ha dit: {B}m'avisen{B}me'l puc baixar{B}l'esborren")}
+{q("5 · Què entén per «el teu organisme»?")}
 {q("Què l'ha sorprès, què li faria dir que no i què no hi connectaria")}
 {q("On t'ha calgut ajudar, i paraules que no ha entès")}
 <p class="foot"><b>2</b> correcta sense mirar la pantalla · <b>1</b> correcta després de tornar-la a mirar sola · <b>0</b> no ho troba o s'equivoca. Cap nom en aquest full. Es destrueix quan el resum estigui fet.</p>

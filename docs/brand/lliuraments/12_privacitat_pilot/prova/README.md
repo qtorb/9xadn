@@ -1,8 +1,8 @@
 # 9xADN · Prova de l'avís del provador
 
-23/12/2026 · Versió 0.1 · Claude (marca, UX i UI) per a l'Albert · Estat: **proposada**. Encara no s'ha fet cap sessió.
+23/12/2026 · Versió 0.2 · Claude (marca, UX i UI) per a l'Albert · Estat: **proposada**. Encara no s'ha fet cap sessió.
 
-Comprova si cinc persones entenen l'[avís](../avis_provador.md) sense ajuda: on viu el Xen, qui el pot llegir i com se l'emporten.
+Comprova si cinc persones entenen l'[avís](../avis_provador.md) sense ajuda: on viu l'organisme, qui el pot llegir i com se l'emporten.
 
 - [Guió](guio.md) ([PDF](guio.pdf)): què es diu i què es pregunta, paraula per paraula
 - [Full de respostes](full_respostes.html) ([PDF](full_respostes.pdf)): un full per persona i un de resum
@@ -60,5 +60,6 @@ Cap nom al full, només el codi P1–P5. No es grava res. Els fulls omplerts no 
 
 - **Recomanació:** fer les cinc sessions del 5/1 al 7/1 amb una sola versió de l'avís, i deixar el 9/1 i el 10/1 per tornar a provar el que calgui.
 - **Risc principal:** ajudar sense voler. Una pista o un gest d'aprovació fan que un avís que no s'entén sembli clar.
+- **Risc nou:** «organisme» substitueix el nom anterior (MARCA45) i cap persona de fora no l'ha llegit encara en aquest context. La pregunta 5 ho recull, però no decideix si l'avís passa.
 - **Evidència que falta:** les cinc sessions. La prova tampoc no dirà si s'entenen les versions en castellà i en anglès, ni si l'exportació funciona.
 - **Decisió de l'Albert:** aprovar els llindars i dir qui condueix les sessions.
