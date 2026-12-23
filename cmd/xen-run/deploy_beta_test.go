@@ -221,6 +221,27 @@ func TestBetaCaddy(t *testing.T) {
 	}
 }
 
+// Caddy comes back by itself, always, and so does the mail that says it fell.
+// The file is one of the managed ones, so an update that fails removes it, and
+// it is in its place before the last daemon-reload.
+func TestBetaCaddyTorna(t *testing.T) {
+	conf := deployFile(t, "beta/xen-caddy-beta.conf")
+	if d := strings.Join(directives(conf), "\n"); d != "[Unit]\nStartLimitIntervalSec=0\n[Service]\nRestart=on-failure\nRestartSec=5s" {
+		t.Errorf("xen-caddy-beta.conf: %q", d)
+	}
+	wants(t, "xen-avis-beta.conf", deployFile(t, "beta/xen-avis-beta.conf"), "Restart=on-failure", "RestartSec=1min")
+	inst := deployFile(t, "beta/install-beta.sh")
+	_, llista, _ := strings.Cut(inst, "\ngestionats() {\n")
+	llista, _, _ = strings.Cut(llista, "\n}\n")
+	if !strings.Contains(llista, `"$unitats/caddy.service.d/beta.conf"`) {
+		t.Error("install-beta.sh: caddy.service.d/beta.conf is not managed")
+	}
+	posa := strings.Index(inst, " caddy.service:xen-caddy-beta.conf ")
+	if posa < 0 || strings.LastIndex(inst, "\nsystemctl daemon-reload\n") < posa || strings.LastIndex(inst, "\nsystemctl restart caddy.service\n") < posa {
+		t.Error("install-beta.sh: xen-caddy-beta.conf is not installed before the daemon-reload and the restart")
+	}
+}
+
 // The sign-ups do not open while the privacy policy of a language has no
 // address, does not answer or has something left to resolve, whatever else is right.
 func TestBetaObre(t *testing.T) {
