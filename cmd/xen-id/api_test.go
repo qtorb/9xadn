@@ -236,9 +236,12 @@ func TestLimitIP(t *testing.T) {
 	des := func(ip string) func(*http.Request) {
 		return func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }
 	}
+	// A different address each time: one address alone would now wait
+	// after its first wrong password, with an account or without (BUILDER214).
 	cos := `{"correu":"ningu@example.org","contrasenya":"una altra frase llarga"}`
 	for i := range 30 {
-		if r := b.fes("POST", "/api/entrada", cos, des("198.51.100.7")); r.codi != 401 {
+		un := fmt.Sprintf(`{"correu":"ningu%d@example.org","contrasenya":"una altra frase llarga"}`, i)
+		if r := b.fes("POST", "/api/entrada", un, des("198.51.100.7")); r.codi != 401 {
 			t.Fatalf("petició %d: %+v", i+1, r)
 		}
 	}
@@ -294,7 +297,8 @@ func TestLimitIPv6(t *testing.T) {
 	cos := `{"correu":"ningu@example.org","contrasenya":"una altra frase llarga"}`
 	for i := range 30 {
 		ip := fmt.Sprintf("2001:db8:5:6:%x::1", i+1)
-		if r := b.fes("POST", "/api/entrada", cos, func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }); r.codi != 401 {
+		un := fmt.Sprintf(`{"correu":"ningu%d@example.org","contrasenya":"una altra frase llarga"}`, i)
+		if r := b.fes("POST", "/api/entrada", un, func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }); r.codi != 401 {
 			t.Fatalf("petició %d: %+v", i+1, r)
 		}
 	}

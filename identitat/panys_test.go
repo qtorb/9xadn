@@ -124,9 +124,8 @@ func TestVintIntentsAlhora(t *testing.T) {
 	if n := b.h.total.Load() - abans; n != 1 {
 		t.Fatalf("the slow hash ran %d times, want 1", n)
 	}
-	c, err := b.m.Llegeix("a@example.org")
-	if err != nil || len(c.Fallades) != 1 {
-		t.Fatalf("failures counted: %d %v", len(c.Fallades), err)
+	if par, adr := b.s.Fallades("a@example.org", ip); par != 1 || adr != 1 {
+		t.Fatalf("failures counted: %d for the pair, %d for the address", par, adr)
 	}
 	reg, _ := b.m.Registre()
 	n := map[string]int{}
@@ -214,8 +213,8 @@ func TestCuaDEntradesLimitada(t *testing.T) {
 		})
 	}
 	// A refused sign-in is not a wrong password: nothing is counted.
-	if c, _ := b.m.Llegeix("a@example.org"); len(c.Fallades) != 0 {
-		t.Errorf("failures counted with the queue full: %d", len(c.Fallades))
+	if par, _ := b.s.Fallades("a@example.org", ip); par != 0 {
+		t.Errorf("failures counted with the queue full: %d", par)
 	}
 	// More refusals than the queue is long: a refusal gives its place back.
 	for range identitat.LentesMax + 5 {

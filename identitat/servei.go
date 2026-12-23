@@ -59,12 +59,14 @@ type Config struct {
 // account run one after the other, so they count as twenty. The security
 // log, which all accounts share, has its own short lock.
 type Servei struct {
-	panys  panys
-	reg    sync.Mutex   // the chain of the security log: read the last, add the next
-	lentes atomic.Int32 // slow hashes of sign-ins running or waiting
-	desc   desconeguts
-	p      Ports
-	cfg    Config
+	panys   panys
+	reg     sync.Mutex   // the chain of the security log: read the last, add the next
+	lentes  atomic.Int32 // slow hashes of sign-ins running or waiting
+	desc    desconeguts
+	int     intents
+	intOnce sync.Once
+	p       Ports
+	cfg     Config
 }
 
 // Nou builds the service.
@@ -353,30 +355,74 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 		}
 		return "", ErrCredencial
 	}
+	// From here on an address with an account and one without follow the
+	// same steps (BUILDER214): the account is read, the wait is looked up
+	// in memory, one slow hash is made, and a wrong password is counted.
 	c, err := s.p.Comptes.Llegeix(id)
-	if errors.Is(err, ErrNoTrobat) {
-		if err := s.fals(contrasenya); err != nil {
+	hiEs := err == nil
+	if err != nil && !errors.Is(err, ErrNoTrobat) {
+		return "", err
+	}
+	nota := func(res string) error {
+		if !hiEs {
+			return s.desconegut("contrasenya")
+		}
+		return s.anota("contrasenya", &c, ip, res)
+	}
+	if f := s.intents().espera(id, ip, ara); f > 0 {
+		return "", errors.Join(ErrEspera{f}, nota("espera"))
+	}
+	// The lock of the second factor is the account's own: it comes after a
+	// right password, which already says that the account is there.
+	if hiEs && ara < c.BloquejatFins {
+		return "", errors.Join(ErrEspera{c.BloquejatFins}, nota("espera"))
+	}
+	bona := false
+	if hiEs {
+		h, err := s.deriva(contrasenya, c.Sal)
+		if err != nil {
 			return "", err
 		}
-		return "", errors.Join(ErrCredencial, s.desconegut("contrasenya"))
-	} else if err != nil {
+		bona = igual(h, c.Hash)
+	} else if err := s.fals(contrasenya); err != nil {
 		return "", err
 	}
-	if f := espera(&c, ara); f > 0 {
-		return "", errors.Join(ErrEspera{f}, s.anota("contrasenya", &c, ip, "espera"))
+	if !bona {
+		parell, adreca := s.intents().falla(id, ip, ara)
+		if !hiEs {
+			return "", errors.Join(ErrCredencial, nota(""))
+		}
+		if !parell && !adreca {
+			return "", errors.Join(ErrCredencial, nota("contrasenya"))
+		}
+		// One mail a day at most says that sign-in was locked: whoever
+		// knows the address must not be able to fill its mailbox.
+		res := "bloqueig"
+		if ara >= c.AvisBloqueig+dia {
+			if err := s.envia("avis_bloqueig", c.Correu, nil); err != nil {
+				res = "bloqueig, correu fallat"
+			} else {
+				c.AvisBloqueig = ara
+				return "", errors.Join(ErrCredencial, s.desa(&c, "contrasenya", ip, res))
+			}
+		}
+		return "", errors.Join(ErrCredencial, nota(res))
 	}
-	h, err := s.deriva(contrasenya, c.Sal)
-	if err != nil {
-		return "", err
-	}
-	if !igual(h, c.Hash) {
-		res := s.fallada(&c, ara)
-		return "", errors.Join(ErrCredencial, s.desa(&c, "contrasenya", ip, res))
-	}
-	c.Fallades = nil
+	s.intents().encerta(id, ip)
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Repte = &Testimoni{Hash: h, Fins: ara + repteVida}
 	return t, s.desa(&c, "contrasenya", ip, "ok")
+}
+
+// intents returns the table of wrong passwords, made at its first use.
+func (s *Servei) intents() *intents {
+	s.intOnce.Do(func() {
+		s.int.sal = s.p.Atzar.Llegeix(32)
+		if s.int.max == 0 {
+			s.int.max = intentsMaxDefecte
+		}
+	})
+	return &s.int
 }
 
 // perTestimoni finds the account whose token, chosen by camp, is t.
