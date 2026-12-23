@@ -1,6 +1,8 @@
 ﻿# 9xADN · peces comunes de les proves 1 i 2 al portàtil. Cap secret va a la pantalla ni a cap línia d'ordres.
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+# Sense això, en una consola UTF-8 el PowerShell 5.1 posa un BOM al davant de tot el que Corre escriu.
+try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 $Arrel = Join-Path ([Environment]::GetFolderPath('UserProfile')) '9xadn-prova2'
 $Secrets = Join-Path $Arrel 'secrets'
 $Aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
