@@ -77,8 +77,6 @@ La prova de desembre
 
 - 23/12 — Fet: s’obre la beta. Funciona al navegador, amb un repositori públic i sense compte.
 
-- 26/12 — Prova del model: en publiquem el resultat a Signals. La vam fer el 23/12, amb tres dies de laboratori.
-
 - Ara — En marxa: beta amb compte. Un organisme que treballa sol cada dia, amb 50 places i només repositoris públics.
 
 La prova de migració està ajornada, encara sense data. Si una data es mou, ho direm aquí.

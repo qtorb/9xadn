@@ -77,8 +77,6 @@ The December proof
 
 - 23 Dec — Done: the beta opens. It runs in your browser, with one public repository and no account.
 
-- 26 Dec — Model proof: we publish the result on Signals. We ran it on 23 Dec, with three days of lab data.
-
 - Now — Under way: beta with an account. An organism that works on its own every day, with 50 places and public repositories only.
 
 The migration proof is postponed, with no date yet. If a date moves, we’ll say so here.

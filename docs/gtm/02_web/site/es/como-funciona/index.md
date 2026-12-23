@@ -21,7 +21,7 @@ Una vez al día el organismo se despierta, mira dónde estaba y elige en qué se
 
 - Recuerda dónde estaba — Lee su registro y lo reproduce desde el principio: qué ha mirado, qué ha propuesto, qué le has respondido y cuánto presupuesto le queda. — puerto Registro — Replay
 
-- Dice qué necesita ver — El núcleo no sale a buscar nada. Dice qué quiere mirar, y la capa de fuera lo lee de la API de GitHub, solo con lecturas: el repositorio, las ejecuciones de CI, los commits, las PR, los issues y las alertas de dependencias. Nunca el cuerpo de los issues, los comentarios ni el código de los cambios. — Need — GitHub API (GET) — puerto Fuente
+- Dice qué necesita ver — El núcleo no sale a buscar nada. Dice qué quiere mirar, y la capa de fuera lo lee de la API de GitHub, solo con lecturas: el repositorio, las ejecuciones de CI, los commits, las PR, los issues y las alertas de dependencias. Del texto de los issues solo extrae los nombres de archivos que aparecen. Nunca guarda ese texto, los comentarios ni el código de los cambios. — Need — GitHub API (GET) — puerto Fuente
 
 - Elige dónde mira — Tiene una agenda propia: decide qué vuelve a mirar y qué deja estar. Puntúa los candidatos con unas reglas versionadas que pesan distinto según el criterio inicial de cada organismo. Si hay empate, decide una semilla fija, no el azar del momento. — Step — puerta de calidad — reglas versionadas
 
@@ -43,7 +43,7 @@ Una orden de verificación rehace todo el recorrido desde cero y lo compara con 
 
 ### Cada propuesta tiene un porqué
 
-Las propuestas salen de cuatro detectores fijos: la CI de la rama principal en rojo más de un día, una alerta de dependencia alta o crítica abierta más de dos días, una PR sin movimiento siete días y un issue que cita un fichero que ha cambiado después. Si no salta ninguno, lo dice.
+Las propuestas salen de cuatro detectores fijos: la CI de la rama principal en rojo un día o más, una alerta de dependencia alta o crítica abierta dos días o más, una PR sin movimiento siete días o más y un issue que cita un fichero que ha cambiado después. Si no salta ninguno, lo dice. La beta en el navegador no puede leer las alertas: hace falta permiso del propietario.
 
 Las reglas y los detectores tienen versión y huella: si cambian, el registro lo sabe.
 

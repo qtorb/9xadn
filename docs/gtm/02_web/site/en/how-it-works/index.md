@@ -21,7 +21,7 @@ Once a day the organism wakes up, checks where it was and chooses what to focus 
 
 - It remembers where it was — It reads its log and replays it from the start: what it has looked at, what it has proposed, how you answered and how much budget is left. — Log port — Replay
 
-- It says what it needs to see — The core doesn’t go looking for anything. It says what it wants to look at, and the outer layer reads it from the GitHub API, with reads only: the repository, CI runs, commits, PRs, issues and dependency alerts. Never the body of issues, comments or the code of changes. — Need — GitHub API (GET) — Source port
+- It says what it needs to see — The core doesn’t go looking for anything. It says what it wants to look at, and the outer layer reads it from the GitHub API, with reads only: the repository, CI runs, commits, PRs, issues and dependency alerts. From the text of issues it only extracts the file names mentioned in it. It never stores that text, the comments or the code of changes. — Need — GitHub API (GET) — Source port
 
 - It picks where to look — It has an agenda of its own: it decides what to look at again and what to leave alone. It scores the candidates with versioned rules that weigh differently depending on each organism’s starting judgement. Ties are settled by a fixed seed, not by chance. — Step — quality gate — versioned rules
 
@@ -43,7 +43,7 @@ A verification command reruns the whole journey from scratch and compares it wit
 
 ### Every proposal has a reason
 
-Proposals come from four fixed detectors: CI on the main branch red for more than a day, a high or critical dependency alert open for more than two days, a PR with no activity for seven days, and an issue that cites a file changed after it. If none fires, it says so.
+Proposals come from four fixed detectors: CI on the main branch red for a day or more, a high or critical dependency alert open for two days or more, a PR with no activity for seven days or more, and an issue that cites a file changed after it. If none fires, it says so. The browser beta can’t read the alerts: that needs the owner’s permission.
 
 Rules and detectors carry a version and a fingerprint: if they change, the log knows.
 

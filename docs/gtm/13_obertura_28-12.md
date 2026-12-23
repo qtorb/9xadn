@@ -7,6 +7,8 @@
 > - **Totes les dates d'aquest document queden anul·lades.** Els textos es guarden com a esborranys i s'han de tornar a comprovar abans de fer-los servir.
 >
 > La web continua dient que la beta al navegador és oberta. L'Albert ha de decidir si es queda així. Les dues versions són a `generar.py`: `FASE=abans` (l'anuncia) i `FASE=proves` (no l'anuncia ni hi enllaça). Cap promet res per al 26/12.
+>
+> Si tria `FASE=proves`, a 9xadn-web s'ha d'afegir `<meta name="robots" content="noindex">` al `<head>` de `beta/index.html`, que no surt del generador, i treure-ho el dia que obri. `robots.txt` no ha de bloquejar `/beta/`: si ho fes, els cercadors no veurien l'ordre.
 
 23/12/2026, segona versió · Claude (fil de l'Advisor) per a l'Albert, el GTM i el CTO · Estat: **per revisar**. No s'ha enviat ni programat res.
 

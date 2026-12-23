@@ -77,8 +77,6 @@ La prueba de diciembre
 
 - 23/12 — Hecho: se abre la beta. Funciona en el navegador, con un repositorio público y sin cuenta.
 
-- 26/12 — Prueba del modelo: publicamos el resultado en Signals. La hicimos el 23/12, con tres días de laboratorio.
-
 - Ahora — En marcha: beta con cuenta. Un organismo que trabaja solo cada día, con 50 plazas y solo repositorios públicos.
 
 La prueba de migración está aplazada, aún sin fecha. Si una fecha se mueve, lo diremos aquí.

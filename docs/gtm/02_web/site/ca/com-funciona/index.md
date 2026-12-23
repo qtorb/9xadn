@@ -21,7 +21,7 @@ Un cop al dia l’organisme es desperta, mira on era i tria en què es fixa dels
 
 - Recorda on era — Llegeix el seu registre i el reprodueix des del principi: què ha mirat, què ha proposat, què li has respost i què li queda de pressupost. — port Registre — Replay
 
-- Diu què necessita veure — El nucli no surt a buscar res. Diu què vol mirar, i la capa de fora ho llegeix de l’API de GitHub, només amb lectures: el repositori, les execucions de CI, els commits, les PR, els issues i les alertes de dependències. Mai el cos dels issues, els comentaris ni el codi dels canvis. — Need — GitHub API (GET) — port Font
+- Diu què necessita veure — El nucli no surt a buscar res. Diu què vol mirar, i la capa de fora ho llegeix de l’API de GitHub, només amb lectures: el repositori, les execucions de CI, els commits, les PR, els issues i les alertes de dependències. Del text dels issues només en treu els noms de fitxers que hi surten. No desa mai aquest text, els comentaris ni el codi dels canvis. — Need — GitHub API (GET) — port Font
 
 - Tria on mira — Té una agenda pròpia: decideix què torna a mirar i què deixa estar. Puntua els candidats amb unes regles versionades que pesen diferent segons el criteri inicial de cada organisme. Si hi ha empat, decideix una llavor fixa, no l’atzar del moment. — Step — porta de qualitat — regles versionades
 
@@ -43,7 +43,7 @@ Una ordre de verificació torna a fer tot el recorregut des de zero i el compara
 
 ### Cada proposta té un perquè
 
-Les propostes surten de quatre detectors fixos: la CI de la branca principal en vermell més d’un dia, una alerta de dependència alta o crítica oberta més de dos dies, una PR sense moviment set dies i un issue que cita un fitxer que ha canviat després. Si no en salta cap, ho diu.
+Les propostes surten de quatre detectors fixos: la CI de la branca principal en vermell un dia o més, una alerta de dependència alta o crítica oberta dos dies o més, una PR sense moviment set dies o més i un issue que cita un fitxer que ha canviat després. Si no en salta cap, ho diu. La beta al navegador no pot llegir les alertes: cal permís del propietari.
 
 Les regles i els detectors tenen versió i empremta: si canvien, el registre ho sap.
 

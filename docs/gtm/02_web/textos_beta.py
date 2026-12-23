@@ -54,13 +54,13 @@ def _dins(v, a, b):
 # ---- Comú a les dues fases ----
 COMU = {
 "ca": dict(foot_note="9xADN és un projecte en fase de proves. La imatge i les funcions poden canviar.",
-  home_desc="Autònom, amb el teu permís. Dona-li un repositori públic de GitHub: el mira al teu navegador i t’ensenya què hi ha trobat, amb la prova. Només llegeix i decideix sense cap LLM. Beta oberta.",
+  home_desc="Beta oberta: dona-li un repositori públic de GitHub i el teu organisme t’ensenya què hi ha trobat, amb la prova. Només llegeix i decideix sense cap LLM.",
   st_note="Les peces amb vora discontínua són en construcció o previstes. Des del 21/12, el primer organisme llegeix GitHub des d’aquest servidor, només en lectura. El servidor també publica l’app, a app.9xadn.com."),
 "es": dict(foot_note="9xADN es un proyecto en fase de pruebas. La imagen y las funciones pueden cambiar.",
-  home_desc="Autónomo, con tu permiso. Dale un repositorio público de GitHub: lo mira en tu navegador y te enseña qué ha encontrado, con la prueba. Solo lee y decide sin ningún LLM. Beta abierta.",
+  home_desc="Beta abierta: dale un repositorio público de GitHub y tu organismo te enseña qué ha encontrado, con la prueba. Solo lee y decide sin ningún LLM.",
   st_note="Las piezas con borde discontinuo están en construcción o previstas. Desde el 21/12, el primer organismo lee GitHub desde este servidor, solo en lectura. El servidor también publica la app, en app.9xadn.com."),
 "en": dict(foot_note="9xADN is a project under test. Its look and features may change.",
-  home_desc="Autonomous, with your permission. Give it a public GitHub repository: it looks at it in your browser and shows you what it found, with the evidence. It only reads, and it decides without any LLM. Open beta.",
+  home_desc="Open beta: give it a public GitHub repository and your organism shows you what it found, with the evidence. Read-only, and it decides without any LLM.",
   st_note="Pieces with a dashed border are in progress or planned. Since 21 Dec, the first organism has been reading GitHub from this server, read-only. The server also hosts the app, at app.9xadn.com."),
 }
 PILOT = {"ca": ("Durant el pilot, al servidor de 9xADN", "Al servidor de 9xADN o, a la beta sense compte, al teu navegador"),
@@ -139,7 +139,7 @@ def proves(l):
     n = {
 "ca": dict(
   go="Avisa’m quan obri", stl="La beta està en proves. Encara no és oberta.",
-  home_desc="Autònom, amb el teu permís. Un organisme digital que tria què mira dels teus projectes i t’ensenya què hi ha trobat, amb la prova. Només llegeix i decideix sense cap LLM. En proves.",
+  home_desc="En proves: un organisme digital que tria què mira dels teus projectes i t’ensenya què hi ha trobat, amb la prova. Només llegeix i no fa servir cap LLM.",
   hn="Tu tries quins projectes mira. Ell decideix en què es fixa i t’ensenya què hi ha trobat, amb la prova. Només llegeix i decideix sense cap LLM. Encara l’estem provant.",
   cal=[t["cal"][0], ("23/12", "Fet: canviem i apaguem el model en una prova de laboratori."), ("Ara", "En marxa: provem la beta a fons abans d’obrir-la.")],
   cta_h="Beta: t’aviso quan obri", cta_p="Abans la volem provar bé. Només llegirà repositoris públics de GitHub. Deixa el correu i t’avisaré quan la puguis provar.",
@@ -147,7 +147,7 @@ def proves(l):
   e0=("Beta", "En proves, sense data. Al navegador, amb un repositori públic, i més endavant amb compte i un organisme que treballa sol cada dia. No obrirà si hi falta cap peça de seguretat")),
 "es": dict(
   go="Avísame cuando abra", stl="La beta está en pruebas. Todavía no está abierta.",
-  home_desc="Autónomo, con tu permiso. Un organismo digital que elige qué mira de tus proyectos y te enseña qué ha encontrado, con la prueba. Solo lee y decide sin ningún LLM. En pruebas.",
+  home_desc="En pruebas: un organismo digital que elige qué mira de tus proyectos y te enseña qué ha encontrado, con la prueba. Solo lee y no usa ningún LLM.",
   hn="Tú eliges qué proyectos mira. Él decide en qué se fija y te enseña qué ha encontrado, con la prueba. Solo lee y decide sin ningún LLM. Todavía lo estamos probando.",
   cal=[t["cal"][0], ("23/12", "Hecho: cambiamos y apagamos el modelo en una prueba de laboratorio."), ("Ahora", "En marcha: probamos la beta a fondo antes de abrirla.")],
   cta_h="Beta: te aviso cuando abra", cta_p="Antes la queremos probar bien. Solo leerá repositorios públicos de GitHub. Deja tu correo y te avisaré cuando puedas probarla.",
@@ -155,7 +155,7 @@ def proves(l):
   e0=("Beta", "En pruebas, sin fecha. En el navegador, con un repositorio público, y más adelante con cuenta y un organismo que trabaja solo cada día. No abrirá si falta alguna pieza de seguridad")),
 "en": dict(
   go="Tell me when it opens", stl="The beta is being tested. It isn’t open yet.",
-  home_desc="Autonomous, with your permission. A digital organism that chooses what to look at in your projects and shows you what it found, with the evidence. It only reads, and it decides without any LLM. Being tested.",
+  home_desc="Being tested: a digital organism that chooses what to look at in your projects and shows you what it found, with the evidence. Read-only, no LLM.",
   hn="You choose which projects it looks at. It decides what to focus on and shows you what it found, with the evidence. It only reads, and it decides without any LLM. We’re still testing it.",
   cal=[t["cal"][0], ("23 Dec", "Done: we swap the model and switch it off in a lab test."), ("Now", "Under way: testing the beta thoroughly before opening it.")],
   cta_h="Beta: I’ll tell you when it opens", cta_p="We want to test it properly first. It will only read public GitHub repositories. Leave your email and I’ll tell you when you can try it.",
