@@ -71,7 +71,8 @@ func arrencaMotor(t *testing.T, data string, client int) (sock string, atura fun
 	}()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		if _, err := os.Stat(sock); err == nil {
+		if c, err := net.Dial("unix", sock); err == nil {
+			c.Close()
 			break
 		}
 		select {
