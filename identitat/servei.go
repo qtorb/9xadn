@@ -52,6 +52,12 @@ type Ports struct {
 type Config struct {
 	FreLlindar int    // delayed-recovery requests in 24 h, over all accounts, that turn the brake on; 0: never
 	Alerta     string // address the brake alert goes to (Albert)
+	// Places is the closed list of places a public sign-up may take (B1 and
+	// B3 of doc 33). Empty: there is none, and every sign-up finds it full.
+	Places []string
+	// Altes is the switch of the public sign-ups, asked at every request.
+	// nil, or false: closed.
+	Altes func() bool
 	// Xarxa says which network an IP counts as for the wrong passwords of
 	// a sign-in: xen-id gives the /48 of an IPv6 address. nil: the IP itself.
 	Xarxa func(ip string) string
@@ -76,6 +82,7 @@ type Servei struct {
 	desc    repetits
 	int     intents
 	intOnce sync.Once
+	alt     altes
 	p       Ports
 	cfg     Config
 }
@@ -579,7 +586,7 @@ func (s *Servei) Sessio(t string) (Vista, error) {
 }
 
 func vista(c *Compte) Vista {
-	v := Vista{Compte: c.Ref, Correu: c.Correu, Diferida: c.Diferida}
+	v := Vista{Compte: c.Ref, Placa: c.Placa, Correu: c.Correu, Diferida: c.Diferida}
 	for _, k := range c.Codis {
 		if k.Usat == 0 {
 			v.CodisRestants++

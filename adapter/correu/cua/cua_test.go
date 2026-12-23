@@ -224,6 +224,11 @@ func avis(plantilla string, i int) identitat.Missatge {
 // The life is of the template: a reset link waits as long as the link is
 // good; a warning or a mail of a recovery waits 48 hours.
 func TestCuaCaduca(t *testing.T) {
+	// The two mails of a public sign-up live as long as the code: 15 minutes.
+	// The alert to Albert is a mail about security.
+	if Vida("alta_codi") != 15*time.Minute || Vida("alta_ja_hi_ha") != 15*time.Minute || Vida("avis_altes") != 48*time.Hour {
+		t.Fatal("lives of the mails of the sign-up")
+	}
 	if Vida("restabliment") != 30*time.Minute || Vida("recuperacio_final") != 48*time.Hour || Vida("recuperacio_avis") != 48*time.Hour || Vida("avis_bloqueig") != 48*time.Hour {
 		t.Fatal("lives of the templates")
 	}
@@ -280,6 +285,12 @@ func TestCuaPlena(t *testing.T) {
 	}
 	if err := c.Envia(correu(Max)); !errors.Is(err, ErrPlena) {
 		t.Fatalf("a reset over its share: %v", err)
+	}
+	// The mails of a sign-up do not take the room kept for security either.
+	for _, p := range []string{"alta_codi", "alta_ja_hi_ha"} {
+		if err := c.Envia(identitat.Missatge{Plantilla: p, A: "nova@example.org", Vars: map[string]string{"codi": "482915"}}); !errors.Is(err, ErrPlena) {
+			t.Fatalf("%s over the share of the mails anyone can ask for: %v", p, err)
+		}
 	}
 	for i := range Reserva {
 		if err := c.Envia(avis("recuperacio_avis", i)); err != nil {
