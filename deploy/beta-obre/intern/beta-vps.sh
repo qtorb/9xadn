@@ -24,13 +24,21 @@ ALTES=/etc/xen-run/altes
 DINS=/var/lib/xen-beta-paquet
 LOG=/var/log/xen-beta-installa.log
 UNITAT=xen-beta-installa
+TEMPS=/etc/systemd/system/xen-beta-tanca # .service i .timer, només durant la prova
 
 be() { printf '   BÉ   %s\n' "$*"; }
 nota() { printf '   NOTA %s\n' "$*"; }
 falla() { printf '   MAL  %s\n' "$*"; exit 1; }
 
 estat() {
-	if [ -s "$CRED" ]; then echo TOKEN-SI; else echo TOKEN-NO; fi
+	# Un token desat que ja no serveix es torna a demanar.
+	if [ ! -s "$CRED" ]; then
+		echo TOKEN-NO
+	elif [ -x /usr/local/sbin/xen-beta-token ] && ! /usr/local/sbin/xen-beta-token >/dev/null 2>&1; then
+		echo TOKEN-NO
+	else
+		echo TOKEN-SI
+	fi
 }
 
 programes() {
@@ -124,34 +132,74 @@ comprova() {
 	[ "$mal" -eq 0 ] || falla "alguna cosa no va bé (mira les línies NOTA)"
 }
 
-atura_temps() { systemctl stop xen-beta-tanca.timer 2>/dev/null || true; }
+# El final de la prova. No depèn d'xen-id, i és al disc: si el servidor es
+# reinicia, el servei tanca les altes en arrencar, abans que la web respongui.
+posa_temps() {
+	cat >"$TEMPS.service" <<-FI
+		[Unit]
+		Description=9xADN: final de la prova de les altes
+		DefaultDependencies=no
+		After=local-fs.target
+		Before=xen-id.service caddy.service
+
+		[Service]
+		Type=oneshot
+		ExecStart=/bin/rm -f $ALTES
+
+		[Install]
+		WantedBy=multi-user.target
+	FI
+	cat >"$TEMPS.timer" <<-FI
+		[Unit]
+		Description=9xADN: final de la prova de les altes
+
+		[Timer]
+		OnActiveSec=45min
+		AccuracySec=1s
+	FI
+	systemctl daemon-reload && systemctl -q enable xen-beta-tanca.service && systemctl restart xen-beta-tanca.timer &&
+		systemctl is-active --quiet xen-beta-tanca.timer && systemctl is-enabled --quiet xen-beta-tanca.service
+}
+
+treu_temps() {
+	systemctl stop xen-beta-tanca.timer 2>/dev/null || true
+	systemctl -q disable xen-beta-tanca.service 2>/dev/null || true
+	rm -f "$TEMPS.service" "$TEMPS.timer"
+	systemctl daemon-reload
+}
+
+# Primer amb xen-id; si és trencat, esborrar el fitxer també tanca.
+tanca_altes() {
+	/usr/local/bin/xen-id altes tanca --fitxer "$ALTES" >/dev/null 2>&1 || true
+	rm -f "$ALTES"
+	[ ! -e "$ALTES" ] || falla "no s'han tancat"
+}
 
 prova() {
 	[ ! -e "$ALTES" ] || falla "les altes ja són obertes"
-	atura_temps
 	# Primer el tancament programat i després obrir: mai obertes sense final.
-	systemd-run --quiet --collect --unit=xen-beta-tanca --on-active=45min \
-		/usr/local/bin/xen-id altes tanca --fitxer "$ALTES" || falla "no s'ha pogut programar el tancament. No he obert res"
-	/usr/local/sbin/xen-beta-obre || { atura_temps; falla "no s'ha obert (el motiu és a dalt)"; }
+	posa_temps || { treu_temps; falla "no s'ha pogut programar el tancament. No he obert res"; }
+	/usr/local/sbin/xen-beta-obre || { tanca_altes; treu_temps; falla "no s'ha obert (el motiu és a dalt)"; }
 	be "altes obertes fins a les $(TZ=Europe/Madrid date -d '+45 min' +%H:%M). Es tanquen soles"
 }
 
 obre() {
 	/usr/local/sbin/xen-beta-obre || falla "no s'ha obert (el motiu és a dalt)"
-	atura_temps
+	treu_temps
+	# Per si la prova s'ha acabat just ara.
 	[ -e "$ALTES" ] || /usr/local/sbin/xen-beta-obre || falla "no s'ha obert"
 	be "ALTES OBERTES"
 }
 
 tanca() {
-	/usr/local/bin/xen-id altes tanca --fitxer "$ALTES"
-	atura_temps
-	[ ! -e "$ALTES" ] || falla "no s'han tancat"
+	tanca_altes
+	treu_temps
 	be "altes tancades. Qui ja té compte hi continua entrant"
 }
 
 desfes() {
-	atura_temps
+	tanca_altes
+	treu_temps
 	/usr/local/sbin/xen-beta-desfes || falla "no s'ha desfet del tot"
 	be "fet"
 }

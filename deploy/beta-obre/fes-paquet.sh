@@ -1,9 +1,12 @@
 #!/bin/sh
 # Fa el zip d'Albert a partir d'un clon net a l'etiqueta revisada:
 #   sh fes-paquet.sh CLON DESTI.zip
+# Per a un assaig abans de la revisió: ETIQUETA=nom d'una altra etiqueta del clon.
 set -eu
 aqui=$(cd "$(dirname "$0")" && pwd); clon=$(cd "$1" && pwd); desti=$2
 [ -z "$(git -C "$clon" status --porcelain)" ] || { echo "el clon no és net" >&2; exit 1; }
+etiqueta=${ETIQUETA:-beta-rc1}
+[ "$(git -C "$clon" rev-parse HEAD)" = "$(git -C "$clon" rev-parse -q --verify "refs/tags/$etiqueta^{commit}")" ] || { echo "el clon no és a l'etiqueta $etiqueta" >&2; exit 1; }
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 (cd "$clon" && sh deploy/beta/paquet.sh "$t/beta")
 # beta-vps.sh comprova el token nou abans de substituir el bo. Un xen-beta-token
@@ -17,4 +20,4 @@ e=$(sha256sum "$z/intern/beta-vps.sh" | cut -d' ' -f1)
 { printf '\357\273\277'; sed "s/@EMPREMTA@/$e/" "$aqui/intern/beta.ps1.in" | sed 's/$/\r/'; } >"$z/intern/beta.ps1"
 cp "$aqui"/*.cmd "$aqui/GUIA.md" "$z/"
 rm -f "$desti"; (cd "$t" && zip -qr - "9xADN beta") >"$desti"
-echo "commit $(git -C "$clon" rev-parse HEAD)"; echo "paquet $p"; echo "guió   $e"; sha256sum "$desti"
+echo "etiqueta $etiqueta"; echo "commit $(git -C "$clon" rev-parse HEAD)"; echo "paquet $p"; echo "guió   $e"; sha256sum "$desti"
