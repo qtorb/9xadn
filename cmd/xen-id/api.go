@@ -84,6 +84,9 @@ var rutes = []ruta{
 	{"POST", "/api/recuperacio/atura", true, false, (*api).recuperacioAtura},
 	{"POST", "/api/recuperacio/confirma", true, false, (*api).recuperacioConfirma},
 	{"POST", "/api/recuperacio/completa", true, false, (*api).recuperacioCompleta},
+	// Deleting the account and its organism (B6 of doc 33).
+	{"POST", "/api/esborrat", true, true, (*api).esborrat},
+	{"POST", "/api/esborrat/atura", true, false, (*api).esborratAtura},
 	// Public sign-up (B3 of doc 33).
 	{"POST", "/api/alta/estat", false, false, (*api).altaEstat},
 	{"POST", "/api/alta", true, false, (*api).alta},
@@ -659,6 +662,46 @@ func (a *api) recuperacioAtura(w http.ResponseWriter, r *http.Request, _ string)
 		return identitat.ErrSessio
 	}
 	if err := a.s.AturaRecuperacioSessio(c.Value, a.ipDe(r)); err != nil {
+		return err
+	}
+	return ok(w)
+}
+
+// esborrat asks for the account and its organism to be deleted in 7 days.
+// The answer carries the date; the session is closed, as every other one.
+func (a *api) esborrat(w http.ResponseWriter, r *http.Request, s string) error {
+	var p struct{ Contrasenya, Codi string }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	fi, err := a.s.DemanaEsborrat(s, p.Contrasenya, p.Codi, a.ipDe(r))
+	if err != nil {
+		return err
+	}
+	a.tancaSessio(w)
+	escriu(w, http.StatusOK, map[string]int64{"fi": fi})
+	return nil
+}
+
+// esborratAtura stops it: with the link of the mail, without signing in,
+// or with the session.
+func (a *api) esborratAtura(w http.ResponseWriter, r *http.Request, _ string) error {
+	var p struct{ Testimoni string }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	if p.Testimoni != "" {
+		if err := a.s.AturaEsborrat(p.Testimoni, a.ipDe(r)); err != nil {
+			return err
+		}
+		a.tancaSessio(w)
+		return ok(w)
+	}
+	c, err := r.Cookie(galeta)
+	if err != nil {
+		return identitat.ErrSessio
+	}
+	if err := a.s.AturaEsborratSessio(c.Value, a.ipDe(r)); err != nil {
 		return err
 	}
 	return ok(w)

@@ -1,6 +1,9 @@
 package identitat
 
-import "errors"
+import (
+	"errors"
+	"strconv"
+)
 
 // ExportacionsHora is how many downloads of the organism an account may ask
 // for in an hour (doc 31, P2 point 7).
@@ -34,6 +37,15 @@ func (s *Servei) Exportacio(t, ip string) error {
 	}
 	if n >= ExportacionsHora {
 		return errors.Join(ErrEspera{primera + hora}, s.repetida("exportacio", &c, "limit"))
+	}
+	// S17: the owner is told by mail, with the first download of the day
+	// and no other. If the mail fails the download goes on, and the next
+	// one tries again.
+	if ara-c.AvisBaixada >= dia {
+		if s.envia("avis_baixada", c.Correu, map[string]string{"ara": strconv.FormatInt(ara, 10)}) == nil {
+			c.AvisBaixada = ara
+			return s.desa(&c, "exportacio", ip, "ok")
+		}
 	}
 	return s.anota("exportacio", &c, ip, "ok")
 }

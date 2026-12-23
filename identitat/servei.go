@@ -672,6 +672,9 @@ func vista(c *Compte) Vista {
 	if c.Recuperacio != nil {
 		v.Recuperacio = c.Recuperacio.Fi()
 	}
+	if c.Esborrat != nil {
+		v.Esborrat = c.Esborrat.Fi()
+	}
 	return v
 }
 
@@ -732,6 +735,11 @@ func (s *Servei) canvi(t, contrasenya, codi, ip, tipus string, f func(c *Compte,
 			return errors.Join(err, s.desa(&c, tipus, ip, res))
 		}
 		return err
+	}
+	// While a deletion waits, the account only lets the person download
+	// the organism, stop the deletion or sign out (D5 of Marca).
+	if c.Esborrat != nil {
+		return errors.Join(ErrEstat, s.desa(&c, tipus, ip, "esborrat"))
 	}
 	if err := f(&c, ara); err != nil {
 		return err

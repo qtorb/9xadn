@@ -47,6 +47,12 @@ type Compte struct {
 	Recuperacio   *Recuperacio
 	Recuperacions []int64 // requests, last 30 days
 	RecBloqFins   int64   // no new request before this
+
+	// Esborrat is a deletion that was asked and waits (B6 of doc 33).
+	Esborrat *Esborrat `json:",omitempty"`
+	// AvisBaixada is when the last mail about a download of the organism
+	// went out: at most one a day (S17).
+	AvisBaixada int64 `json:",omitempty"`
 }
 
 // Testimonis lists the hash of every token of the account: sessions, the
@@ -70,6 +76,9 @@ func (c *Compte) Testimonis() [][]byte {
 		}
 		add(r.Confirma)
 		add(hashDe(r.Allibera))
+	}
+	if e := c.Esborrat; e != nil {
+		add(e.Atura)
 	}
 	return hs
 }
@@ -118,4 +127,8 @@ type Vista struct {
 	CodisRestants int
 	Diferida      bool
 	Recuperacio   int64 // end of a delayed recovery in progress, or 0
+	// Esborrat is when the account and its organism will be deleted, or 0.
+	// While it is not 0 the app only lets the person download the organism,
+	// stop the deletion or sign out.
+	Esborrat int64 `json:",omitempty"`
 }

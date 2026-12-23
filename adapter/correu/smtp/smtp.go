@@ -40,6 +40,11 @@ func Nou(cfg Config) *Correu { return &Correu{cfg: cfg} }
 
 func data(t int64) string { return time.Unix(t, 0).UTC().Format("02/01/2006 15:04 UTC") }
 
+var mesos = [...]string{"de gener", "de febrer", "de març", "d'abril", "de maig", "de juny", "de juliol", "d'agost", "de setembre", "d'octubre", "de novembre", "de desembre"}
+
+// diaMes is «27 de gener».
+func diaMes(t time.Time) string { return strconv.Itoa(t.Day()) + " " + mesos[t.Month()-1] }
+
 // Redacta gives the subject and the body of a mail.
 func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 	v := m.Vars
@@ -89,6 +94,18 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 			return "You already have a 9xADN account", "You already have a 9xADN account.\n\nSomeone tried to create an account with this address. If it was you, sign in as usual. If you don't remember your password, set a new one from the sign-in screen.\n\nIf it wasn't you, there's nothing to do.\n", nil
 		}
 		return "Ja tens un compte a 9xADN", "Ja tens un compte a 9xADN.\n\nAlgú ha provat de crear un compte amb aquesta adreça. Si has estat tu, entra com sempre. Si no recordes la contrasenya, posa'n una de nova des de l'entrada.\n\nSi no has estat tu, no cal que facis res.\n", nil
+	// Texts of delivery 13 of Marca, in Catalan: the account does not keep
+	// a language yet.
+	case "avis_baixada":
+		ara, _ := strconv.ParseInt(v["ara"], 10, 64)
+		t := time.Unix(ara, 0).UTC()
+		return "S'ha demanat una còpia del teu organisme", "El " + t.Format("02/01/2006") + " a les " + t.Format("15:04") + " UTC s'ha demanat des del teu compte un fitxer amb el teu organisme. Si avui se'n demanen més, no t'enviarem cap altre correu.\n\nSi has estat tu, no cal que facis res. Si no, canvia la contrasenya ara: es tancaran totes les sessions.\n", nil
+	case "esborrat_demanat":
+		fi, _ := strconv.ParseInt(v["fi"], 10, 64)
+		t := time.Unix(fi, 0).UTC()
+		return "El teu compte s'esborrarà el " + diaMes(t), "El teu organisme està aturat. El " + t.Format("02/01/2006") + " l'esborrarem del servidor, amb el compte.\n\nFins llavors pots entrar per baixar-lo o per aturar l'esborrat.\n\nSi no ho has demanat tu, atura-ho ara:\n\n" + enllac("esborrat", v["atura"]) + "\n", nil
+	case "esborrat_aturat":
+		return "Hem aturat l'esborrat", "El teu compte i el teu organisme no s'esborraran. L'organisme està en pausa fins que el tornis a posar en marxa.\n\nSi no havies demanat esborrar-lo, canvia la contrasenya ara.\n", nil
 	case "avis_altes":
 		return "Altes tancades fins a l'hora següent", "S'han enviat " + v["correus"] + " correus d'alta en aquesta hora i les altes s'han tancat soles fins a l'hora següent.\n\nDarrere hi ha " + v["ips"] + " adreces IP de " + v["xarxes"] + " xarxes (/48 per a l'IPv6).\n\nPer deixar-les tancades: xen-id altes tanca\n", nil
 	case "avis_places":
