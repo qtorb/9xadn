@@ -10,6 +10,7 @@ Base: [doc 20 §0 bis](20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-al
 |---|---|---|---|
 | a | **P1** | Un `xen-motor` per Xen i la llista tancada compte → socket | Dt 29/12 |
 | b | **P2** | Exportar el Xen des de l'app, també en pausa | Dj 31/12 |
+| b | **P2b** | Pàgina per obrir el fitxer baixat (afegida el 23/12) | Dv 8/1 |
 | c | **P3** | Esborrar compte i Xen en 30 dies com a màxim, còpies incloses; registre de seguretat, 90 dies | Dg 3/1 |
 | d | **P4** | Anotar i avisar cada obertura d'un registre (MARCA40) | Dt 5/1 |
 | e | **P5** | Revisar BUILDER208, 212, 213, 214 i 217 per a més d'un compte | Dj 7/1 |
@@ -66,13 +67,33 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 6. **Mida.** Avui `xen-api` talla la resposta del motor a 1 MiB, el motor talla la connexió als 10 s i Caddy als 30 s, i només la trajectòria ja pot fer 4 MiB. Cal un límit propi per a aquesta ruta (proposo 32 MiB). Si es passa, l'error és clar; mai un fitxer tallat. Mesura un Xen sintètic de 90 dies i posa la xifra a la PR.
 7. **Com a màxim 6 exportacions per hora i compte.** Cada una queda al registre de seguretat del compte.
 
-**Proposta, sense encarregar:** una pàgina que obri la `.9x` al navegador sense enviar res (punt C5 de Marca, [PR 149](https://github.com/qtorb/9xadn/pull/149)). Sense això, el provador s'emporta el fitxer però només el pot llegir amb `xen-run`. Es fa després de P5, si hi cap.
-
 **Fet vol dir**
 
 - Exportar en un navegador de mòbil emulat, importar en una carpeta buida i `verify` correcte, amb el mateix SHA-256 del registre. Un cop amb el Xen actiu i un altre en pausa.
 - La frase no surt a cap petició ni a cap log.
 - Amb la frase equivocada, `importa` no escriu res.
+
+### P2b · Obrir el fitxer baixat
+
+Albert, 23/12: «endavant pàg molt sencillo i excel·lent UX/UI». És la proposta MARCA44. El CTO la tracta com a **condició per al primer provador**, que és el que li havia recomanat; Albert no ho ha dit amb aquestes paraules i ho pot canviar.
+
+1. **Una pàgina i prou.** Tria el fitxer, posa la frase i llegeix. Sense compte, sense menú i sense cap opció més. El disseny i els textos són de Marca: pantalles F1–F3 i §5 del [lliurament 13](../brand/lliuraments/13_pantalles_pilot/README.md). El Builder no n'inventa cap; si falta un estat, el demana.
+2. **No envia res.** Pàgina estàtica, sense telemetria ni recursos de fora, amb una CSP que porti `connect-src 'none'` i `form-action 'none'`. Carregada un cop, funciona amb la xarxa tallada.
+3. **Desxifra amb el mateix codi que xifra,** `adapter/ninex/web/ninex.mjs`, i els vectors compartits. Cap segona implementació.
+4. **Tot el que ve del fitxer és text,** mai HTML ni enllaços actius: els títols vénen de tercers.
+5. **Límits abans de desxifrar:** mida del fitxer i iteracions de PBKDF2. Un fitxer fet expressament no pot penjar el navegador.
+6. **Un registre d'un altre format no es mostra a mitges:** la pàgina diu que no el pot obrir. «Desa'l en text» avisa abans que el resultat no va xifrat.
+7. **La frase no es desa enlloc** i s'esborra del camp en obrir o tancar.
+8. **Continua en línia quan s'acabi el pilot,** perquè serveix sobretot llavors.
+
+**Fet vol dir**
+
+- Un fitxer exportat per P2 s'obre al mòbil i a l'escriptori, i hi surten els mateixos cicles i respostes que dona `xen-run`.
+- Una prova que falla si la pàgina fa cap petició després de carregar-se.
+- Un títol amb `<script>` i un amb un enllaç es veuen com a text.
+- Frase equivocada, fitxer tallat, fitxer que no és nostre i fitxer massa gran: cada cas, el seu missatge.
+- Els criteris d'accessibilitat del lliurament 13. Marca en veu captures abans de fusionar.
+- PR sensible: revisió del CTO i etiqueta `seguretat-revisada`. Entra a l'abast de l'auditoria.
 
 ### P3 · Esborrar compte i Xen (c)
 
@@ -179,7 +200,7 @@ Tot instal·lat en una màquina virtual amb Ubuntu 26.04, des de l'estat `valida
 ## 4. Què pot anar alhora
 
 ```
-Carril A (motor i API)  P1 motors i llista ─► P2 ─► P4
+Carril A (motor i API)  P1 motors i llista ─► P2 ─► P4 ─► P2b
 Carril B (comptes)      P1 comptes ─► P3 compte ─► P3 Xen (necessita P1) ─► P5 ─► P6 (si s'aprova)
 Carril C (telemetria)   comprovar Umami ─► T1 ─► T1b ─► T2 (amb Marca)
 Carril D (documents)    esborrany E24 ─────────────────────► tancament
