@@ -75,9 +75,9 @@ The December proof
 
 - 24 Dec — Model proof: we swap the model and switch it off midway. The judgement must not be lost.
 
-- 26–27 Dec — Migration proof: the Xen moves to another machine and carries on, verified byte for byte.
+- Postponed — Migration proof: the Xen moves to another machine and carries on, verified byte for byte.
 
-- 28 Dec — We publish both proofs on Signals, whether they pass or not.
+- 28 Dec — We publish the model proof on Signals, whether it passes or not.
 
 The rest is planned. If a date moves, we’ll say so here.
 

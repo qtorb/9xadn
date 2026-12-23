@@ -75,9 +75,9 @@ La prueba de diciembre
 
 - 24/12 — Prueba del modelo: lo cambiamos y lo apagamos a medio camino. El criterio no debe perderse.
 
-- 26–27/12 — Prueba de migración: el Xen pasa a otra máquina y sigue, verificado byte a byte.
+- Aplazada — Prueba de migración: el Xen pasa a otra máquina y sigue, verificado byte a byte.
 
-- 28/12 — Publicamos las dos pruebas en Signals, salgan bien o no.
+- 28/12 — Publicamos la prueba del modelo en Signals, salga bien o no.
 
 El resto está previsto. Si una fecha se mueve, lo diremos aquí.
 
