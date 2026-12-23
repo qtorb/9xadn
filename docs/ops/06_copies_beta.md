@@ -10,7 +10,7 @@
 - **Després de la primera alta**, només amb un motiu escrit (un canvi arriscat o una bretxa) i **mai més de 30 dies**. L'objectiu són 7.
 - **Qui la fa i qui l'esborra:** Albert, al panell d'OVHcloud. Cap script del repositori no en fa.
 - **On s'anota:** a la taula del §4, el mateix dia, amb la data d'esborrat ja posada. Qui fa el resum del matí la mira i avisa Albert el dia abans.
-- **Si es restaura una còpia,** abans d'obrir el servei s'hi tornen a aplicar els esborrats dels últims 30 dies (peça B6).
+- **Restaurar:** mai una de més de 7 dies un cop s'ha completat el primer esborrat. Podria tornar algú sense cap marca. Com es fa, al §5.
 - **En una bretxa** (runbook [04](04_bretxes.md)) la instantània serveix de prova. Abans del dia 30, se'n treu només el que calgui per a la investigació i s'esborra la resta. Si no es pot, Albert ho decideix i ho deixa escrit.
 
 ## 2. Les còpies que es fan soles
@@ -34,3 +34,16 @@
 | Data | Qui | Motiu | S'ha d'esborrar abans del | Esborrada |
 |---|---|---|---|---|
 | | | | | |
+
+## 5. Restaurar el servidor
+
+La llista de comptes esborrats no surt del servidor. Per això, després de restaurar una còpia, no se sap què va demanar cadascú des d'aquell dia.
+
+1. **Només una còpia de 7 dies o menys.** Apunta de quin dia i de quina hora és.
+2. **Tanca abans d'engegar res més:** `sudo rm -f /etc/xen-run/altes` i `sudo systemctl stop caddy`.
+3. **Els esborrats pendents no s'executen sols.** La tasca que esborra (peça B6) s'atura si la seva última passada és de fa més de 3 hores, i avisa. **No la confirmis després de restaurar:** algú podria haver aturat el seu esborrat després de la còpia. L'ordre que els torna a programar, amb un correu nou per aturar-ho i 3 dies de marge, ha de ser a `main` el 29/12/2026. El primer esborrat no pot vèncer abans del 30/12.
+4. **Escriu a tots els comptes** abans d'obrir: de quin dia és la còpia, que el que van demanar després s'ha perdut, i que qui hagués demanat esborrar el compte o aturar-ho ho torni a fer.
+5. **És una bretxa:** s'han perdut dades. Segueix també el [runbook 04](04_bretxes.md).
+6. Obre: `sudo systemctl start caddy` i, quan tot estigui comprovat, les altes (runbook 05 §5).
+
+Si el servidor ha estat aturat més de 3 hores **sense restaurar res**, la tasca també s'espera. Aleshores sí que es pot confirmar, perquè no s'ha perdut cap petició.
