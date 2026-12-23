@@ -119,7 +119,7 @@ func (b *banc) sessio() string {
 }
 
 func TestAlta(t *testing.T) {
-	b := nouBanc(t, identitat.Config{UnSolCompte: true})
+	b := nouBanc(t, identitat.Config{})
 	if len(b.codis) != 10 || len(b.secret) != 20 {
 		t.Fatalf("%d codis, secret de %d bytes", len(b.codis), len(b.secret))
 	}
@@ -128,13 +128,14 @@ func TestAlta(t *testing.T) {
 			t.Fatalf("codi %q", c)
 		}
 	}
-	for _, c := range []struct{ correu, pw string }{
-		{"altre@example.org", pw},
-		{adreca, pw},
-	} {
-		if _, _, err := b.s.Alta(c.correu, c.pw); !errors.Is(err, identitat.ErrJaHiHa) {
-			t.Errorf("%s: %v", c.correu, err)
+	// The same address, however it is written, has one account.
+	for _, a := range []string{adreca, id, " " + strings.ToUpper(adreca)} {
+		if _, _, err := b.s.Alta(a, pw); !errors.Is(err, identitat.ErrJaHiHa) && !errors.Is(err, identitat.ErrCorreu) {
+			t.Errorf("%q: %v", a, err)
 		}
+	}
+	if _, _, err := b.s.Alta(id, pw); !errors.Is(err, identitat.ErrJaHiHa) {
+		t.Errorf("la mateixa adreça: %v", err)
 	}
 	b2 := nouBanc(t, identitat.Config{})
 	for _, c := range []struct{ desc, pw string }{
@@ -151,7 +152,7 @@ func TestAlta(t *testing.T) {
 		t.Errorf("adreça: %v", err)
 	}
 	if _, _, err := b2.s.Alta("altre@example.org", pw2); err != nil {
-		t.Errorf("segon compte sense UnSolCompte: %v", err)
+		t.Errorf("segon compte: %v", err)
 	}
 }
 

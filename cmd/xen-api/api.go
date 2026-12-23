@@ -57,7 +57,10 @@ type api struct {
 	log  *log.Logger
 	ara  func() time.Time
 	mu   sync.Mutex
-	ips  map[string]*comptador
+	ips  map[string]*comptador // by IPv4 address or IPv6 /64
+	// blocs counts by IPv6 /48; ipsMax bounds each table (0: ipsMax; tests set it).
+	blocs  map[string]*comptador
+	ipsMax int
 }
 
 type comptador struct {
@@ -127,21 +130,23 @@ func (a *api) limit(ip string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	ara := a.ara()
-	c := a.ips[ip]
-	if c == nil || ara.Sub(c.inici) >= time.Minute {
-		if c == nil && len(a.ips) >= ipsMax {
-			for k, v := range a.ips {
-				if ara.Sub(v.inici) >= time.Minute {
-					delete(a.ips, k)
-				}
-			}
-			if len(a.ips) >= ipsMax {
-				return true
-			}
-		}
-		c = &comptador{inici: ara}
-		a.ips[ip] = c
+	max := a.ipsMax
+	if max == 0 {
+		max = ipsMax
 	}
+	// An IPv6 address is counted with its /48 too, which gets multBloc
+	// times as much: whoever holds a /48 has 65,536 /64s (S2). A /48 over
+	// its limit adds no /64 to the table.
+	if b := bloc(ip); b != "" {
+		if a.blocs == nil {
+			a.blocs = map[string]*comptador{}
+		}
+		c := compta(a.blocs, b, ara, max)
+		if c.n++; c.n > perMinut*multBloc {
+			return true
+		}
+	}
+	c := compta(a.ips, ip, ara, max)
 	c.n++
 	return c.n > perMinut
 }

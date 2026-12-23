@@ -16,6 +16,9 @@ type Compte struct {
 	TOTP    []byte // sealed secret
 	TOTPPas int64  // last time step accepted: no code is accepted twice
 	TOTPNou []byte // sealed secret waiting for its first code (change of TOTP)
+	// TOTPNouFins is when the waiting secret stops being good (S9 of the
+	// independent review). A secret with no date, from before, is not good.
+	TOTPNouFins int64 `json:",omitempty"`
 
 	CodiSal []byte
 	Codis   []Codi
@@ -34,6 +37,31 @@ type Compte struct {
 	Recuperacio   *Recuperacio
 	Recuperacions []int64 // requests, last 30 days
 	RecBloqFins   int64   // no new request before this
+}
+
+// Testimonis lists the hash of every token of the account: sessions, the
+// challenge between the two factors, and the links of a reset and of a
+// recovery. It is what an adapter indexes for Comptes.PerTestimoni.
+func (c *Compte) Testimonis() [][]byte {
+	var hs [][]byte
+	add := func(h []byte) {
+		if len(h) != 0 {
+			hs = append(hs, h)
+		}
+	}
+	for _, x := range c.Sessions {
+		add(x.Hash)
+	}
+	add(hashDe(c.Repte))
+	add(hashDe(c.Restabliment))
+	if r := c.Recuperacio; r != nil {
+		for _, h := range r.Atura {
+			add(h)
+		}
+		add(r.Confirma)
+		add(hashDe(r.Allibera))
+	}
+	return hs
 }
 
 // Codi is one recovery code.

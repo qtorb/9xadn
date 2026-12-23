@@ -7,6 +7,7 @@ package main
 
 import (
 	"encoding/base32"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -43,7 +44,7 @@ func TestDosComptes(t *testing.T) {
 	k, _ := caixa.Nova(make([]byte, 32))
 	r := &rellotgeProva{1798761600}
 	m := fitxer.Nou(t.TempDir())
-	// The Config of serveix: no UnSolCompte.
+	// The Config of serveix.
 	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: m, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, identitat.Config{})
 	uri1, _, err := s.Alta(adreca, pw)
 	if err != nil {
@@ -139,5 +140,18 @@ func TestDosComptes(t *testing.T) {
 	}
 	if x := b.fes("GET", "/api/estat", "", amb(g2)); x.codi != 200 {
 		t.Fatalf("the second session fell with the reset of the first: %+v", x)
+	}
+}
+
+// Too many sign-ins at once (identitat.ErrSaturat) is a 503 with a
+// Retry-After, never «wrong password», whatever it comes joined with.
+func TestSaturat(t *testing.T) {
+	a := &api{ara: time.Now, log: log.New(io.Discard, "", 0)}
+	for _, err := range []error{identitat.ErrSaturat, errors.Join(identitat.ErrCredencial, identitat.ErrSaturat)} {
+		w := httptest.NewRecorder()
+		a.error(w, httptest.NewRequest("POST", "/api/entrada", nil), err)
+		if w.Code != 503 || w.Header().Get("Retry-After") != "5" || strings.TrimSpace(w.Body.String()) != `{"error":"ocupat"}` {
+			t.Errorf("%v: %d %q %s", err, w.Code, w.Header().Get("Retry-After"), w.Body.String())
+		}
 	}
 }
