@@ -63,7 +63,7 @@
     errTard: "Ha passat massa estona. Torna a entrar.",
     // Alta curta (doc 53, propostes per a Marca):
     miraCorreu: "Mira el correu",
-    codiEnviat: (a) => `Hem enviat un codi de 6 xifres a ${a}. Val 10 minuts.`,
+    codiEnviat: (a) => `Hem enviat un codi de 6 xifres a ${a}.`,
     codiEnviatAltre: "N’hem enviat un altre. Només val l’últim.",
     codiCorreu: "Codi del correu",
     codiCorreuDolent: "El codi no coincideix o ja no val. Revisa’l o demana’n un altre.",
@@ -561,6 +561,8 @@
     if (r.status !== 200) return text("r4-error", errorDe(r, T.codiDolent));
     oblida();
     codisNous = r.body.codis || [];
+    // Qui no en tenia no en rep cap.
+    if (!codisNous.length) return seccio("r2-fet");
     $("p5-codis").replaceChildren(...codisNous.map((c) => el("li", {}, c)));
     seccio("p5");
   }
