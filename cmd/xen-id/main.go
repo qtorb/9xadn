@@ -2,7 +2,7 @@
 
 // xen-id is a server; it is not built for the browser (BUILDER218).
 // Command xen-id is the account server of v0.1 (E18, docs 20 and 21,
-// CTO54): one account, password, mandatory TOTP, ten recovery codes,
+// CTO54): accounts (more than one since P1, doc 31), password, mandatory TOTP, ten recovery codes,
 // reset with a second factor, the 7-day delayed recovery and a
 // hash-chained security log. It listens on a Unix socket behind Caddy
 // (or on 127.0.0.1, in development); its only way out is SMTP.
@@ -59,7 +59,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | compte --db F | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -126,7 +126,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "verifica":
 		return verifica(*db, stdout, stderr)
 	case "compte":
-		return compte(*db, stdout, stderr)
+		return compte(*db, *correu, stdout, stderr)
 	case "alta":
 		if *clau == "" || *correu == "" {
 			break
@@ -143,7 +143,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 			return codi
 		}
-		return serveix(*db, *clau, *origen, *escolta, m, identitat.Config{UnSolCompte: true, FreLlindar: *fre, Alerta: *alerta}, stderr)
+		return serveix(*db, *clau, *origen, *escolta, m, identitat.Config{FreLlindar: *fre, Alerta: *alerta}, stderr)
 	}
 	fmt.Fprintln(stderr, us)
 	return 2
@@ -195,10 +195,12 @@ func servei(db, clau string, m identitat.Correu, cfg identitat.Config) (*identit
 	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Caixa: k, Rellotge: rellotge{}, Atzar: atzar{}, Hash: argon2id.Nou(), Comunes: contrasenyes.Nova()}, cfg), c, nil
 }
 
-// alta creates the one account. The password comes on stdin, never as an
+// alta creates an account. There may be more than one (P1): each address
+// has its own, and the sign-up is still this command, on the server, and no
+// web page. The password comes on stdin, never as an
 // argument (it would show in the process list and the shell history).
 func alta(db, clau, correu string, stdin io.Reader, stdout, stderr io.Writer) int {
-	s, c, err := servei(db, clau, nil, identitat.Config{UnSolCompte: true})
+	s, c, err := servei(db, clau, nil, identitat.Config{})
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
@@ -214,21 +216,34 @@ func alta(db, clau, correu string, stdin io.Reader, stdout, stderr io.Writer) in
 		fmt.Fprintf(stderr, "xen-id: contrasenya: %s\n", pw.Motiu)
 		return 1
 	case errors.Is(err, identitat.ErrJaHiHa):
-		fmt.Fprintln(stderr, "xen-id: ja_hi_ha: aquest servidor ja té el seu compte")
+		fmt.Fprintln(stderr, "xen-id: ja_hi_ha: aquesta adreça ja té compte")
 		return 1
 	case err != nil:
 		return falla(stderr, "alta", err)
 	}
-	refs, err := refs(c)
-	if err != nil || len(refs) != 1 {
-		return falla(stderr, "compte", fmt.Errorf("%d comptes: %v", len(refs), err))
+	ref, err := refDe(c, correu)
+	if err != nil {
+		return falla(stderr, "compte", err)
 	}
-	fmt.Fprintf(stdout, "Referència del compte (XEN_COMPTE de xen-api): %s\n\n", refs[0])
+	fmt.Fprintf(stdout, "Referència del compte (XEN_COMPTE de xen-api): %s\n\n", ref)
 	fmt.Fprintf(stdout, "Compte creat. Es mostra una sola vegada:\n\nTOTP (afegeix-lo a l'app d'autenticació, p. ex. amb `qrencode -t ansiutf8`):\n%s\n\nCodis de recuperació:\n", uri)
 	for _, k := range codis {
 		fmt.Fprintln(stdout, "  "+k)
 	}
 	return 0
+}
+
+// refDe is the reference of the account of an address.
+func refDe(c *sqlite.Comptes, correu string) (string, error) {
+	id, err := identitat.NormalitzaCorreu(correu)
+	if err != nil {
+		return "", err
+	}
+	k, err := c.Llegeix(id)
+	if err != nil {
+		return "", errors.New("no hi ha cap compte amb aquesta adreça")
+	}
+	return k.Ref, nil
 }
 
 // refs are the references (Compte.Ref) of the accounts, in order of id.
@@ -248,14 +263,22 @@ func refs(c *sqlite.Comptes) ([]string, error) {
 	return r, nil
 }
 
-// compte prints the reference of each account, one per line, and not its
-// address: it is what xen-api needs (--compte) and nothing more (BUILDER259).
-func compte(db string, stdout, stderr io.Writer) int {
+// compte prints the reference of each account, one per line, or only the
+// one of --correu, and never an address: it is what xen-api needs (--compte) and nothing more (BUILDER259).
+func compte(db, correu string, stdout, stderr io.Writer) int {
 	c, err := sqlite.Obre(db)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
 	defer c.Tanca()
+	if correu != "" {
+		ref, err := refDe(c, correu)
+		if err != nil {
+			return falla(stderr, "compte", err)
+		}
+		fmt.Fprintln(stdout, ref)
+		return 0
+	}
 	r, err := refs(c)
 	if err != nil {
 		return falla(stderr, "compte", err)
