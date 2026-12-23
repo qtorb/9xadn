@@ -1083,10 +1083,12 @@
     const focus = dibuixat && i >= 0 ? JSON.parse(dibuixat)[0].projectes[i].diu : "";
     dibuixat = clau;
     $("org").classList.toggle("quiet", Boolean(mateix) || v.estat === "pausa");
-    // Si no hi cap, el dibuix creix cap avall i la pàgina es desplaça.
+    // Si no hi cap, el dibuix creix cap avall. Al mòbil, mentre el titular de la
+    // pregunta es vegi sense baixar.
+    const topall = q && !tocat && !ample.matches ? Math.max(H, window.innerHeight - 160 - (lloc.getBoundingClientRect().top + window.scrollY)) : H + 720;
     let h = H;
-    while (h <= H + 720 && !window.Organisme.pinta($("org"), dades, W, h, ample.matches, (i) => acosta(fs[i].repo))) h += 40;
-    if (h > H + 720) {
+    while (h <= topall && !window.Organisme.pinta($("org"), dades, W, h, ample.matches, (i) => acosta(fs[i].repo))) h += 40;
+    if (h > topall) {
       // Una finestra on no hi cap res: les fitxes, sense un botó que no faria res.
       pintaFitxes(v);
       $("modes").hidden = noHiCap = true;
