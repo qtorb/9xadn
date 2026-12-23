@@ -64,13 +64,13 @@ Amb la neteja instal·lada, el risc és baix i no s'afegeix als que s'accepten a
 ## 4. Abans de signar
 
 - [ ] Revisió de seguretat independent, sense cap troballa alta o crítica oberta, i R2 confirmat
-- [ ] Dos comptes de prova: cap veu res de l'altre
-- [ ] Baixar-se l'organisme i esborrar-ho tot, comprovat al servidor
+- [x] Dos comptes de prova: cap veu res de l'altre. Assaig del 23/12 en una màquina virtual, [abans](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_03_tanques-sh.log) i [després](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_08_tanques-sh-despres-del-reinici.log) de reiniciar
+- [x] Baixar-se l'organisme i esborrar-ho tot, comprovat a la mateixa màquina virtual ([registre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_09_esborra-sh.log)). El compte i la plaça s'esborren. La cerca al disc sencer hi troba restes: és la nota de l'R5
 - [ ] Correu real de verificació i d'esborrat rebuts en una adreça de fora. El de recuperació surt per la mateixa cua i s'ha provat a l'assaig, no amb un correu real
 - [x] Avís i política de la beta publicats, sense camps pendents ni promeses que encara no hi siguin (pàgina per obrir el fitxer, xifres d'ús): [9xadn.com](https://9xadn.com), PR 216, en tres idiomes
 - [x] Acord d'encarregat d'OVHcloud desat (23/12). El fitxer és la versió 7.0 de la filial irlandesa, perquè l'enllaç que va donar el CTO era el d'aquella pàgina. L'acord forma part del contracte d'OVHcloud. El CTO substituirà el fitxer pel de la filial del contracte de l'Albert
 - [x] La còpia automàtica del servidor és la setmanal, n'hi ha una de sola i cap instantània manual (panell d'OVHcloud, 23/12)
-- [ ] Interruptor de les altes i [procediment de bretxes](../ops/04_bretxes.md) provats un cop
+- [x] [Interruptor de les altes](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina2_03_vps-sh-obertura.log) i [procediment de bretxes](../ops/04_bretxes.md) provats un cop, a l'assaig ([simulacre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina2_10_bretxa-sh.log): 21 segons)
 
 ## 5. Quan s'ha de tornar a mirar
 
