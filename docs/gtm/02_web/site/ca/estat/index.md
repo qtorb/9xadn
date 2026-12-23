@@ -35,7 +35,7 @@ Actualitzat el 23/12/2026
 
 - Comptes amb 2FA i app al mòbil — L’app ja és a app.9xadn.com, de moment només per al compte de l’Albert. Falta l’alta oberta
 
-- Prova del model — Feta el 23/12 amb dos models reals i tres dies de laboratori. El resultat surt a Signals el 26/12
+- Prova del model — Feta el 23/12 amb dos models reals i tres dies de laboratori. El resultat sortirà a Signals, encara sense data
 
 - Fitxer portable — El pots baixar quan hi hagi la beta amb compte. La prova de migració, del servidor a un portàtil i tornada, està ajornada i encara no té data
 
@@ -71,7 +71,7 @@ Actualitzat el 23/12/2026
 
 - Que treballi sol, dia rere dia — Ho fa des del 21/12. Volem veure si aguanta setmanes.
 
-- Que sobrevisqui al model — El vam canviar i apagar el 23/12, en una prova de laboratori. El resultat surt a Signals el 26/12.
+- Que sobrevisqui al model — El vam canviar i apagar el 23/12, en una prova de laboratori. El resultat sortirà a Signals, encara sense data.
 
 - Que te l’emportis — El fitxer portable encara no existeix.
 

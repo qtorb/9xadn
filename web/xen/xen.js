@@ -79,6 +79,7 @@
     recupera: "Escriu el correu i torna a tocar l’enllaç.",
     // Lliurament 13, R1 a R6:
     novaCurta: "En calen 12 caràcters o més.",
+    sensEscanejar: "No el pots escanejar? Afegeix aquesta clau a l’app.",
     novaComuna: "Aquesta contrasenya és massa coneguda. Prova’n una altra.",
     noCanviada: "No s’ha canviat. Revisa el codi.",
     codiApp: "Codi de l’app d’autenticació",
@@ -278,6 +279,7 @@
     $("b-p5").disabled = true;
     $("r4-clau").textContent = "";
     $("r4-obre").removeAttribute("href");
+    treuQR();
     $("r4-inici").hidden = false;
     $("f-r4").hidden = true;
     $("r1-fet").hidden = true;
@@ -400,6 +402,36 @@
     $("r4-inici").hidden = true;
     $("f-r4").hidden = false;
     $("r4-nova").focus();
+    if (!esMobil()) posaQR(uri);
+  }
+
+  // esMobil ho diu el navegador, no el punter, com a l'alta (beta.js): en un
+  // mòbil, l'app d'autenticació hi és i el QR no es podria escanejar.
+  function esMobil() {
+    return navigator.userAgentData ? navigator.userAgentData.mobile : /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+  }
+
+  const COM_CLAU = $("r4-com").textContent;
+
+  function treuQR() {
+    for (const q of $("r4-qr").querySelectorAll("svg")) q.remove();
+    $("r4-qr").hidden = true;
+    $("r4-com").textContent = COM_CLAU;
+  }
+
+  // posaQR hi afegeix el QR. L'enllaç ja s'ha gastat: si el QR no es pot
+  // fer, la pantalla continua amb la clau escrita.
+  async function posaQR(uri) {
+    treuQR();
+    try {
+      const { qrSVG } = await import("./qr.mjs");
+      const q = qrSVG(uri);
+      // Mentre carregava, la pantalla pot haver canviat: no hi torna la clau.
+      if ($("r4-obre").getAttribute("href") !== uri) return;
+      $("r4-qr").append(q);
+      $("r4-qr").hidden = false;
+      $("r4-com").textContent = T.sensEscanejar;
+    } catch { /* hi ha la clau */ }
   }
 
   async function completa() {

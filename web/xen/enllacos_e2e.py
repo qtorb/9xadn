@@ -231,6 +231,8 @@ with sync_playwright() as p:
     nou = g.locator("#r4-clau").inner_text().replace(" ", "")
     assert len(nou) >= 32 and nou != secret
     assert g.get_attribute("#r4-obre", "href").startswith("otpauth://totp/")
+    # On a mobile the app opens with a link: no QR.
+    assert g.locator("#r4-qr").is_hidden() and g.locator("svg.qr").count() == 0
     captura(g, "r4")
     acaba = g.locator("#f-r4 [type=submit]")
     g.fill("#r4-nova", PW4)
@@ -255,6 +257,52 @@ with sync_playwright() as p:
     g.locator("#entrada").wait_for()
     assert codis[0] not in g.content(), "the codes stayed in the page"
     entra(g, PW4, nou)
+
+    # R4 on a computer: the QR of the same key. The link is spent by then, so
+    # a QR that does not load leaves the key; and one that comes late does not
+    # bring the key back to a page that has forgotten it.
+    escriptori = browser.new_context(viewport={"width": 1280, "height": 900}, locale="ca-ES")
+    for cas in ("bé", "falla", "tard"):
+        prova("avanca", segons=60 * 86400)  # past the limit of recoveries
+        recupera()
+        prova("avanca", segons=7 * 86400)
+        g = pagina(escriptori)
+        aturades = []
+        if cas == "falla":
+            g.route("**/qr.mjs", lambda r: r.abort())
+        if cas == "tard":
+            g.route("**/qr.mjs", lambda r: aturades.append(r))
+        g.goto(enllac("recuperacio_final", "confirma"))
+        titol(g, "Recupera el teu compte")
+        with g.expect_event("request", lambda r: r.url.endswith("/qr.mjs")):
+            g.locator("#b-r4").click()
+        g.locator("#f-r4").wait_for()
+        clau = g.locator("#r4-clau").inner_text().replace(" ", "")
+        if cas == "bé":
+            g.locator("svg.qr").wait_for()
+            assert g.locator("svg.qr").count() == 1
+            href = g.get_attribute("#r4-obre", "href")
+            assert f"secret={clau}" in href
+            assert g.evaluate("""async (u) => (await import('./qr.mjs')).qrSVG(u).outerHTML
+                === document.querySelector('svg.qr').outerHTML""", href), "the QR is not the one of the key"
+            assert g.locator("#r4-qr p").inner_text() == "Escaneja el QR amb una app d’autenticació i escriu el codi de 6 xifres."
+            assert g.locator("#r4-com").inner_text() == "No el pots escanejar? Afegeix aquesta clau a l’app."
+            for ample in (320, 1280):
+                g.set_viewport_size({"width": ample, "height": 900})
+                assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"R4 with the QR scrolls sideways at {ample}"
+            captura(g, "r4_qr")
+        else:
+            g.wait_for_timeout(300)
+            assert g.locator("#r4-qr").is_hidden()
+            assert "Afegeix aquesta clau" in g.locator("#r4-com").inner_text()
+        g.fill("#r4-nova", PW4)
+        g.fill("#r4-codi", totp(clau))
+        g.locator("#f-r4 [type=submit]").click()
+        titol(g, "Guarda els 10 codis")
+        if cas == "tard":
+            aturades[0].continue_()
+            g.wait_for_timeout(500)
+        assert g.locator("svg.qr").count() == 0, f"{cas}: the QR stayed in the page"
 
     assert g.evaluate("Object.keys(localStorage).length + Object.keys(sessionStorage).length") == 0
     assert "Xen" not in g.locator("body").inner_text(), "a visible text says «Xen»"

@@ -1,0 +1,28 @@
+# 9xADN · sortida de les places de la beta (doc 33, B9 punt 4). Va a
+# /etc/xen-run/xen-sortida.d/beta.nft, dins de la taula inet xen_sortida.
+#
+# Cadena pròpia: la de xen-sortida.nft accepta tot el loopback, i un accept
+# d'una cadena no treu el drop d'una altra. Les places (UID 60101–60150)
+# surten només pel 443, i del loopback només el DNS de systemd-resolved.
+#
+# Cada regla anomena l'interval. No s'hi val un «skuid != interval accept» al
+# davant: els paquets del nucli (ICMP, veïns IPv6, RST) no tenen usuari, no hi
+# coincidirien i cauria la xarxa del servidor sencer.
+#
+# S23: xencorreu, que té la contrasenya de la bústia, surt només pel 587 (i el
+# DNS local). xenid, el que rep les peticions, no surt enlloc: aquest drop val
+# encara que xen-sortida.nft li deixi el 587.
+chain sortida_beta {
+	type filter hook output priority filter; policy accept;
+	meta skuid 60101-60150 oifname "lo" ip daddr 127.0.0.53 udp dport 53 accept
+	meta skuid 60101-60150 oifname "lo" ip daddr 127.0.0.53 tcp dport 53 accept
+	meta skuid 60101-60150 oifname "lo" counter drop
+	meta skuid 60101-60150 tcp dport 443 accept
+	meta skuid 60101-60150 counter drop
+	meta skuid "xencorreu" oifname "lo" ip daddr 127.0.0.53 udp dport 53 accept
+	meta skuid "xencorreu" oifname "lo" ip daddr 127.0.0.53 tcp dport 53 accept
+	meta skuid "xencorreu" oifname "lo" counter drop
+	meta skuid "xencorreu" tcp dport 587 accept
+	meta skuid "xencorreu" counter drop
+	meta skuid "xenid" counter drop
+}

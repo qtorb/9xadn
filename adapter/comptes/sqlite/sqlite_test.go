@@ -3,6 +3,7 @@
 package sqlite
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -106,5 +107,65 @@ func TestCopia(t *testing.T) {
 	}
 	if err := s.Copia(out); err == nil {
 		t.Fatal("ha escrit sobre una còpia que ja hi era")
+	}
+}
+
+// S24: the copy that leaves the server has one account and nothing of the
+// others, in no byte of the file.
+func TestCopiaCompte(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Obre(filepath.Join(dir, "comptes.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Tanca()
+	const ref1, ref2 = "00000000000000a1", "00000000000000a2"
+	for _, c := range []identitat.Compte{{Id: "u@example.org", Correu: "u@example.org", Ref: ref1, Placa: "x1"}, {Id: "anna@example.org", Correu: "anna@example.org", Ref: ref2, Placa: "b01"}, {Id: "vell@example.org", Correu: "vell@example.org"}} {
+		if err := s.Desa(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, ref := range []string{ref1, ref2, ref1, ""} {
+		if err := s.Afegeix(entrada(int64(i+1), "entrada", ref, int64(i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, ref := range []string{"", "00000000000000ff"} {
+		out := filepath.Join(dir, "cap.db")
+		if err := s.CopiaCompte(out, ref); err == nil {
+			t.Fatalf("a copy of the account %q, which does not exist", ref)
+		}
+		if _, err := os.Stat(out); err == nil {
+			t.Fatal("a copy that failed was left behind")
+		}
+	}
+	out := filepath.Join(dir, "un.db")
+	if err := s.CopiaCompte(out, ref1); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CopiaCompte(out, ref1); err == nil {
+		t.Fatal("it wrote over a copy")
+	}
+	b, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, no := range []string{"anna", "vell", ref2, "b01"} {
+		if bytes.Contains(b, []byte(no)) {
+			t.Errorf("the copy has %q, of another account", no)
+		}
+	}
+	if fi, _ := os.Stat(out); fi.Mode().Perm() != 0o600 {
+		t.Errorf("mode %v", fi.Mode())
+	}
+	k, err := Obre(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Tanca()
+	ids, _ := k.Ids()
+	r, _ := k.Registre()
+	if len(ids) != 1 || ids[0] != "u@example.org" || len(r) != 2 || r[0].N != 1 || r[1].N != 3 {
+		t.Fatalf("the copy: %v %+v", ids, r)
 	}
 }

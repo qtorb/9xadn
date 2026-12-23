@@ -13,8 +13,9 @@ h = re.sub(r'(http-equiv="Content-Security-Policy" content=")[^"]*', lambda m: m
 h = re.sub(r'<link rel="(?:stylesheet|icon|canonical)"[^>]*>\s*', "", h)
 h = re.sub(r'<script src="[^"]*" defer></script>\s*', "", h)
 h = h.replace("</head>", f"<style>{css}</style>\n</head>")
+exemple = (b / "exemple.json").read_text().replace("<", "\\u003c")
 js = "".join(f"<script>{(b / n).read_text()}</script>\n" for n in ("wasm_exec.js", "textos.js", "beta.js"))
-h = h.replace("</body>", f'<script type="text/plain" id="motor-b64">{b64(b / "motor.wasm.gz")}</script>\n{js}</body>')
+h = h.replace("</body>", f'<script type="text/plain" id="motor-b64">{b64(b / "motor.wasm.gz")}</script>\n<script type="application/json" id="exemple-json">{exemple}</script>\n{js}</body>')
 # Els enllaços del lloc han d'anar al lloc real.
 h = h.replace(': "/', ': "https://9xadn.com/').replace('href="/ca/"', 'href="https://9xadn.com/ca/"')
 (out / "vista-previa.html").write_text(h)

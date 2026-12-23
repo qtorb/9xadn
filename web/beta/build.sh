@@ -7,8 +7,11 @@ rm -rf "$out/site" && mkdir -p "$out"
 cp -R docs/gtm/02_web/site "$out/site"
 b=$out/site/beta
 mkdir -p "$b"
-cp web/beta/index.html web/beta/*.css web/beta/*.js "$b/"
+cp web/beta/index.html web/beta/*.css web/beta/*.js web/beta/exemple.json "$b/"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$b/"
+# exemple.json és la vista del motor sense passos ni mirat, que la pàgina no
+# ensenya. Per refer-lo, a la consola de la beta:
+#   JSON.stringify({ ...JSON.parse(await motor.comenca("OWNER/REPO")).vista, passos: [], mirat: [] })
 # El motor porta codi de Go: la seva llicència demana reproduir-ne l'avís.
 { echo "9xADN beta. © 2026 Albert Garcia Pujadas."
   echo "motor.wasm.gz and wasm_exec.js include code of Go (https://go.dev), under this license:"

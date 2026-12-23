@@ -209,3 +209,36 @@ func TestAltaAvisPlaces(t *testing.T) {
 		}
 	}
 }
+
+// S22: an older version of the program stores an account without its
+// place. The place is still taken, the person still has it, and the next
+// sign-up gets another.
+func TestPlacaSobreviuAUnaVersioAntiga(t *testing.T) {
+	cfg, _ := obert("xen1", "b01", "b02")
+	b := nouBanc(t, cfg)
+	anna, _ := neix(t, b, "anna@example.org", "192.0.2.10")
+	c, err := b.m.Llegeix("anna@example.org")
+	if err != nil || c.Placa != "b01" {
+		t.Fatalf("Anna: %q %v", c.Placa, err)
+	}
+	// What the older version does: it reads the account into a type without
+	// the field and stores it back.
+	c.Placa = ""
+	if err := b.m.Desa(c); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := b.s.Sessio(anna); err != nil || v.Placa != "b01" {
+		t.Fatalf("Anna after the older version: %+v %v", v, err)
+	}
+	bernat, _ := neix(t, b, "bernat@example.org", "198.51.100.10")
+	if v, err := b.s.Sessio(bernat); err != nil || v.Placa != "b02" {
+		t.Fatalf("Bernat: %+v %v", v, err)
+	}
+	if v, err := b.s.Sessio(anna); err != nil || v.Placa != "b01" {
+		t.Fatalf("Anna at the end: %+v %v", v, err)
+	}
+	// And with both taken there is no third, whatever the accounts say.
+	if _, err := b.s.AltaDemana("carla@example.org", avisV, "ca", true, "", "203.0.113.10"); !errors.Is(err, identitat.ErrPle) {
+		t.Fatalf("third: %v", err)
+	}
+}
