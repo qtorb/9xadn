@@ -720,8 +720,11 @@ def md_html(t):
         else: out.append(f"<p>{inl(' '.join(ls))}</p>")
     return "\n".join(out)
 
+def politica(l):
+    return llegeix("14_privacitat_beta", {"ca": "politica_beta.md", "es": "politica_beta_es.md", "en": "beta_policy_en.md"}[l]).split("\n---\n", 1)[1].strip()
+
 def beta_priv(l):
-    t = llegeix("14_privacitat_beta", {"ca": "politica_beta.md", "es": "politica_beta_es.md", "en": "beta_policy_en.md"}[l]).split("\n---\n", 1)[1].strip()
+    t = politica(l)
     if re.search(r"\[B\d\]|PENDENT|PENDIENTE|PENDING", t) and not ESBORRANY: sys.exit(f"La política de la beta ({l}) encara té marques per resoldre")
     h1, cos = t.split("\n", 1); h1 = h1.lstrip("# ").strip()
     body = f'''<header class="hero band"><div class="wrap">
@@ -868,6 +871,8 @@ class MD(HTMLParser):
         if not self.skip: self.buf += d
 
 def to_md(page_html, p, l):
+    if p == "beta_priv":  # ja és Markdown: es copia, perquè les taules hi surtin senceres
+        return f"Canonical: {url(p, l)}\nUpdated: {pdate(p)}\n\n" + re.sub(r"^#(#+ )", r"\1", politica(l), flags=re.M) + "\n\n---\nhola@9xadn.com\n"
     m = re.search(r"<main>(.*)</main>", page_html, re.S)
     hd = re.search(r'<header class="hero band">(.*?)</header>', page_html, re.S)
     src = (hd.group(1) if hd else "") + (m.group(1) if m else "")
