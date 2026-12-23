@@ -8,6 +8,8 @@ Albert Garcia Pujadas · 20 de desembre de 2026 · GTM11–GTM14 **aprovades amb
 
 **Actualització v4 (Albert, 20/12, 22:24).** «Les proves de canvi de model i de migració es publiquen a Signals el 28/12 (no el 8/1); la validació va del 30/12 al 12/1 i el veredicte arriba el 13/1.» I fora «el registre diari del teu Xen» com a canal: l'Albert va rebutjar el Diari (to Tamagotchi); **el que fa el Xen surt com a senyals a Signals.** On aquest document diu «8/1» a l'encàrrec, ara és el 28/12.
 
+**Dates noves (Albert, 23/12/2026).** Les proves es fan el 23–25/12 i el veredicte surt a Signals el mateix **13/1** (abans, el 15/1). No canvien les proves a Signals el 28/12, l'HN del 4/1, les comunitats des del 5/1 ni el correu del 18/1. [Calendari vigent](../tech/25_pla_v0.1_provadors.md#calendari-vigent-albert-23122026).
+
 La v1 (naixement en directe), la v2 (agent que no actua per tu) i la v3 (8/1 i registre diari) queden substituïdes.
 
 Llegenda: **C** = comprovat, amb la font. **S** = suposició; et demano confirmar-la.
@@ -16,7 +18,7 @@ Llegenda: **C** = comprovat, amb la font. **S** = suposició; et demano confirma
 
 1. **Públic (MARCA22):** persones amb diversos projectes digitals vius: fundadors en solitari, *indie makers*, estudis petits i consultors amb webs de clients. Tu en ets l'exemple: quatre projectes. El públic general, després.
 2. **Missatge (MARCA14, MARCA21):** «Els agents moren quan canvia el model. Un Xen, no.» El model és un recanvi, no l'amo. Davant de Meta Muse i Grok Bot, que viuen dins del seu model i de la seva plataforma, la vida del Xen és en un fitxer teu.
-3. **El llançament és una prova, no un anunci.** El **dl 28/12** es publiquen a Signals dues proves del CTO (PR 74): el 24/12 es canvia i s'apaga el model a mig cicle i les troballes són les mateixes; el 26–27/12 el Xen passa del VPS a l'ordinador i torna, verificat byte a byte. Tot el que es diu aquell dia es pot comprovar.
+3. **El llançament és una prova, no un anunci.** El **dl 28/12** es publiquen a Signals dues proves del CTO (PR 74): el 23/12 (o el 24/12) es canvia i s'apaga el model a mig cicle i les troballes són les mateixes; del 23 al 25/12 el Xen passa del VPS a l'ordinador i torna, verificat byte a byte. Tot el que es diu aquell dia es pot comprovar.
 4. **Canals, per ordre:** 1) **Signals**, on viuen les proves i, després, tot el que fa el Xen, com a senyals; 2) **Hacker News**, amb un enviament normal del senyal (no Show HN) escrit per tu, el **dl 4/1** (el 28/12 les proves només surten a Signals); 3) **comunitats** de qui té diversos projectes, des del 5/1 i només on les normes ho permetin; 4) **la llista d'espera**: un sol correu de novetats al gener, amb les proves, el veredicte i la crida als 10 co-investigadors. Cap registre diari del Xen.
 5. **Si una prova falla:** es publica igual a Signals (SIG6: també els errors), però no s'empeny a cap comunitat. El llançament es mou a la nova data de la prova.
 6. **Cost per a tu:** signar SIG1–SIG12 abans del 28/12, donar l'OK als dos senyals (SIG12), escriure tu el text d'HN (1 h) i passar-me les normes de r/selfhosted i r/LocalLLaMA quan puguis. Unes 3 hores.
@@ -115,14 +117,14 @@ qtorb.com, LinkedIn i X: amplificador, mai canal principal (la teva regla del 20
 |---|---|---|
 | Fins al Dg 27/12 | Signar SIG1–SIG12. Llistes del §3.3 preparades. Normes dels subreddits | Tu, GTM |
 | Dc 23/12 (F2) | El Xen #1 fa el primer cicle al teu ordinador sobre 1–2 projectes. Res públic | CTO |
-| Dj 24/12 (F4) | Prova 1: canvi i apagada del model a mig cicle | CTO |
-| Ds 26/12 – Dg 27/12 (F5) | Prova 2: VPS → ordinador → VPS, byte a byte | Tu i el CTO |
+| Dc 23/12 o Dj 24/12 (F4) | Prova 1: canvi i apagada del model a mig cicle | CTO |
+| Dc 23/12 – Dv 25/12 (F5) | Prova 2: VPS → ordinador → VPS, byte a byte | Tu i el CTO |
 | **Dl 28/12 (F6)** | **Dos senyals a Signals** (amb el teu OK). Res més | Tu |
 | Dc 30/12 (F7) | Comença la validació de 14 dies. Res públic | CTO |
 | **Dl 4/1** | **Enviament a HN** del senyal de la prova 1, escrit per tu, i el teu primer comentari. Estar-hi 2–3 hores per respondre | Tu |
 | Dt 5/1 – Dv 8/1 | Indie Hackers, r/selfhosted i r/LocalLLaMA, un per dia i només si les normes ho permeten. Contactes de la llista de butlletins, un per un | Tu |
 | Dt 12/1 – Dc 13/1 (F8–F9) | Fi de la validació i veredicte | CTO |
-| **Dv 15/1 (F10)** | **Senyal del veredicte a Signals**, també si l'agenda no guanya (SIG6). Segon llançament: r/SideProject i r/indiehackers si les normes ho permeten | Tu |
+| **Dc 13/1 (F10)** | **Senyal del veredicte a Signals**, el mateix dia, també si l'agenda no guanya (SIG6). Després, segon llançament: r/SideProject i r/indiehackers si les normes ho permeten | Tu |
 | **Dl 18/1** | **Correu de novetats de gener** (§4.3) | Tu (envies) |
 
 ### 4.3 Correu de novetats de gener (un sol correu al mes)
@@ -152,7 +154,7 @@ New signal · [DATE] · [TITLE]. What we saw: [ONE LINE]. What changes: [DECISIO
 ## 6. Mesura sense desar l'origen (GTM13)
 
 1. **Comptadors públics de cada lloc:** punts i comentaris a HN; seguidors i republicacions del compte; comentaris a Indie Hackers i Reddit. Són agregats per naturalesa.
-2. **Altes confirmades per dia** a MailerLite i **finestres de 48 h** al voltant de cada fet (28/12 Signals, 4/1 HN, 15/1 veredicte, 18/1 correu). Es diu «va coincidir amb», no «va portar».
+2. **Altes confirmades per dia** a MailerLite i **finestres de 48 h** al voltant de cada fet (28/12 Signals, 4/1 HN, 13/1 veredicte, 18/1 correu). Es diu «va coincidir amb», no «va portar».
 3. **`?o=`** a cada enllaç (`hn`, `indiehackers`, `reddit`, `butlleti`, `bluesky` si hi ha compte de Signals): servirà quan la telemetria el llegeixi (nota al CTO). Avui no desa res.
 4. **Recomptes, cap percentatge** amb menys de 20 (GTM2, MARCA12).
 
@@ -217,6 +219,6 @@ GTM11: opció A. GTM12: opció A. GTM13: opció A. GTM14: opció A. Registra-les
 
 ## Fonts
 
-- Marca: [PR 75](https://github.com/qtorb/9xadn/pull/75) (MARCA14–MARCA24 aprovades; MARCA25–MARCA32 proposades). CTO: [PR 74](https://github.com/qtorb/9xadn/pull/74) (F2–F10, proves del 24/12 i del 26–27/12, publicades el 28/12; abans, proves del 6/1 i del 7–8/1). Signals: [06](06_signals.md).
+- Marca: [PR 75](https://github.com/qtorb/9xadn/pull/75) (MARCA14–MARCA24 aprovades; MARCA25–MARCA32 proposades). CTO: [PR 74](https://github.com/qtorb/9xadn/pull/74) (F2–F10, proves del 23/12 i del 23–25/12, publicades el 28/12; abans, proves del 6/1 i del 7–8/1). Signals: [06](06_signals.md).
 - Meta Muse: [Meta, 8/9/2026](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/). Grok Bot: [xAI, 11/8/2026](https://x.ai/news/introducing-grok-bot).
 - Hacker News: [guidelines](https://news.ycombinator.com/newsguidelines.html), [Show HN](https://news.ycombinator.com/showhn.html). Lobsters: [antonz.org](https://antonz.org/self-promo/). ALIFE 2027: [alife.org](https://alife.org/conferences/). Consultats el 20/12/2026.
