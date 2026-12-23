@@ -6,9 +6,10 @@ Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa
 
 | Fitxer | SHA-256 | Resultat | Què cal saber |
 |---|---|---|---|
-| `maquina1_01_installacio-amb-beta-vps-sh.log` | `986117079e6a…` | Acaba en «BÉ» | **No és la sortida sencera, tot i que la capçalera ho diu:** només hi ha les últimes línies. La sencera serà al registre de la màquina 2 |
+| `maquina1_01_installacio-amb-beta-vps-sh.log` | `986117079e6a…` | Acaba en «BÉ» | **No és la sortida sencera, tot i que la capçalera ho diu:** només hi ha les últimes línies. La sencera és a `maquina2_02_vps-sh-installa.log` |
 | `maquina1_02_recorregut-sh.log` | `263a455f5ef8…` | El guió no escriu cap codi de sortida; el resultat és a les línies | La màquina no té internet: per això la política «no respon 200» i `xen-beta-obre` es nega a obrir. Després, `deploy/assaig/obre.sh` canvia a la màquina virtual les tres adreces de la política de `beta.js` per unes de prova, i torna a cridar `xen-beta-obre`, que obre. **Això no prova que les pàgines reals responguin:** s'ha de mirar al servidor, abans d'obrir |
 | `esborra.sh` | `0ba4942d851f…` | És el guió, no un registre | Difereix del de `dabc4df` (PR 232) només en la cerca al disc en brut |
 | `maquina1_03_tanques-sh.log` | `e587a45f0916…` | Codi de sortida 0, cap fallada | Sencer. El guió és el de `dabc4df` (PR 232) |
 | `maquina2_01_primera-sh.log` | `bb44e53d2c21…` | Codi de sortida 0 | Sencer. Són instal·lacions que han de fallar (token equivocat, token que veu un repo privat, binari alterat, `xen-api` que no s'engega): els errors són el que s'hi prova |
-| `maquina1_04_s22-sh.log` | `ec1377932736…` | Codi de sortida 0 | Sencer. «Ha fallat; es desfà» i «NO S'HA POGUT DESFER DEL TOT» són errors provocats a posta: comptes i organisme hi continuen. A «fallides» surten dues unitats `xen-avis@` en error, abans de reinstal·lar |
+| `maquina1_04_s22-sh.log` | `ec1377932736…` | Codi de sortida 0 | Sencer. «Ha fallat; es desfà» i «NO S'HA POGUT DESFER DEL TOT» són errors provocats a posta: comptes i organisme hi continuen. A «fallides» surten dues unitats `xen-avis@` en error, abans de reinstal·lar. Segons el fil de l'assaig, que ha mirat el journal de la màquina, és el límit de 6 avisos per hora: els sis primers de cada servei van acabar bé i systemd va refusar els següents. El journal no és aquí |
+| `maquina1_05_gran-sh.log` | `07da9c290118…` | Codi de sortida 0 | Sencer. Un cicle gran a la plaça b40 |  |

@@ -1,0 +1,10 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina1_05_gran-sh.log
+######## gran.sh
+cicle gran a b40: success, 16 respostes, pic 209 MiB
+mentrestant, xen-id ha respost; el pitjor temps, 1.148098 s (processador emulat)
+Starting xen@b40.service - 9xADN: cicle diari de la plaça b40...
+cicle 1: 13 peticions, 0 fallides, 3 propostes, 0 accions
+xen@b40.service: Deactivated successfully.
+Finished xen@b40.service - 9xADN: cicle diari de la plaça b40.
+xen@b40.service: Consumed 26.646s CPU time over 38.539s wall clock time, 209M memory peak.
+gran: 0
