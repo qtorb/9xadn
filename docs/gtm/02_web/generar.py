@@ -969,7 +969,7 @@ open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
 
 Definition: {C["en"]["defn"]}
 
-Thesis, not a claim yet: today's agents live inside the model or the platform and start from zero when either changes; an organism keeps its life outside the model. Two layers: the organism is the product and it is yours; 9xADN is the open lab, and what we learn from all organisms belongs to everyone (published on Signals).
+Thesis, not a claim yet: most of today's agents depend on a model or a platform for their judgement and decisions, even when some, such as Letta's, keep their memory when the model is swapped; an organism keeps its identity, memory, judgement and agenda outside the model. Two layers: the organism is the product and it is yours; 9xADN is the open lab, and what we learn from all organisms belongs to everyone (published on Signals).
 
 {TB.LLMS[FASE]()}
 

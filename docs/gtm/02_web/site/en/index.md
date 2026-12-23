@@ -11,13 +11,13 @@ Give it a public GitHub repository. It looks at it in your browser and shows you
 
 Why
 
-## Agents die when the model changes. An organism doesn’t.
+## An agent depends on its model or platform. An organism shouldn’t.
 
 We don’t bring agents to life: we build the organism that outlives the models.
 
 ### An agent
 
-Lives inside the model or the platform. When they change, it starts from zero.
+It usually lives inside a platform. Some already keep their memory when the model changes; the judgement and the decisions still come from the model.
 
 ### An organism
 
