@@ -32,7 +32,7 @@ La màquina de rc1 havia engegat amb Caddy, `chrony`, `udisks2` i `networkd-disp
 | `maquina1_servidor.log` | Actualitzar amb un doble clic; actualitzacions que fallen amb gent; tanques; reinici; desfer; tornar a rc1 i a rc2 |
 | `maquina2_persones.log` | Alta, entrada, contrasenya nova i esborrat amb un navegador; el primer dia; les comprovacions de fora (`curta.py`); bretxa; esborrat sencer |
 | `maquina3_falla_i_reinici.log` | De rc1 a un rc2 que no s'engega, i torna a rc1; després el bo, i un reinici durant els 45 minuts, dues vegades |
-| `maquina5_de_zero.log` | `e9ea693` en un servidor sense la beta: vuit instal·lacions seguides, les sis que han de ser refusades i les bones; obrir 45 minuts, obrir, tancar i desfer. Els `MAL` amb `sortida 1` són els refusos esperats (token absent, mal escrit o que no toca; política que no respon). Amb `22d33de` no s'ha repetit: només hi canvien dos fitxers de `web/` |
+| `maquina5_de_zero.log` | `e9ea693` en un servidor sense la beta: nou instal·lacions seguides, sis que han de ser refusades i tres de bones; obrir 45 minuts, obrir, tancar i desfer. Els `MAL` amb `sortida 1` són els refusos esperats (token absent, mal escrit o que no toca; política que no respon). Amb `22d33de` no s'ha repetit: només hi canvien dos fitxers de `web/` |
 | `maquina3_caddy_torna_sol.log` | La correcció de la PR 245: Caddy i l'avís tornen sols |
 | `previ_disseny_d4dde59.log` | Prova prèvia de la passada curta amb `d4dde59`. No compta per a la signatura |
 | `passada_curta_paquet_definitiu.log` | El paquet definitiu sobre rc1: actualització, alta, entrada, Avui en Gràfic i Fitxes, CSV i impressió amb títols hostils, bretxa, tanques i reinici durant els 45 minuts |
