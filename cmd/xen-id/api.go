@@ -43,8 +43,13 @@ type api struct {
 	ips    map[string]*comptador // by IPv4 address or IPv6 /64
 	blocs  map[string]*comptador // by IPv6 /48
 	ipsMax int                   // entries of each table; 0: ipsMax (tests set it)
-	log    *log.Logger
-	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
+	// minim is the least time a route takes to answer, by path, counted
+	// from when the request comes in (tempsMinim in the server; none in
+	// most tests). dorm is time.Sleep, or what a test puts in its place.
+	minim map[string]time.Duration
+	dorm  func(time.Duration)
+	log   *log.Logger
+	proxy bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
 }
 
 type comptador struct {
@@ -186,7 +191,45 @@ func (a *api) limit(ip string, esPorta bool) bool {
 	return c.totals > general || esPorta && c.porta > porta
 }
 
+// tempsMinim is the least time the three routes that take an address from
+// anyone take to answer (S6 of the independent review, BUILDER214). With an
+// account the request writes to disk; without one it does not. Under this
+// time, how long the answer takes does not say which of the two it was.
+var tempsMinim = map[string]time.Duration{
+	"/api/entrada":      time.Second,
+	"/api/restabliment": 500 * time.Millisecond,
+	"/api/recuperacio":  500 * time.Millisecond,
+}
+
+// tard holds the answer back until its time: nothing is written before.
+type tard struct {
+	http.ResponseWriter
+	fins  time.Time
+	dorm  func(time.Duration)
+	passa bool
+}
+
+func (t *tard) espera() {
+	if !t.passa {
+		t.passa = true
+		if d := time.Until(t.fins); d > 0 {
+			t.dorm(d)
+		}
+	}
+}
+
+func (t *tard) WriteHeader(codi int) {
+	t.espera()
+	t.ResponseWriter.WriteHeader(codi)
+}
+
+func (t *tard) Write(b []byte) (int, error) {
+	t.espera()
+	return t.ResponseWriter.Write(b)
+}
+
 func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
+	arriba := time.Now()
 	capcaleres(w)
 	origen := r.Header.Get("Origin")
 	if origen != "" && origen == a.origen {
@@ -232,6 +275,13 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 			return
 		}
 		sessio = c.Value
+	}
+	if d := a.minim[rt.cami]; d > 0 {
+		dorm := a.dorm
+		if dorm == nil {
+			dorm = time.Sleep
+		}
+		w = &tard{ResponseWriter: w, fins: arriba.Add(d), dorm: dorm}
 	}
 	if err := rt.f(a, w, r, sessio); err != nil {
 		a.error(w, r, err)

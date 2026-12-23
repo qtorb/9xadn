@@ -210,44 +210,83 @@ func TestEsperaDe(t *testing.T) {
 	}
 }
 
+func avis(plantilla string, i int) identitat.Missatge {
+	return identitat.Missatge{Plantilla: plantilla, A: fmt.Sprintf("s%d@example.org", i), Vars: map[string]string{"atura": fmt.Sprintf("ENLLAC-SECRET-%d", i)}}
+}
+
 // A mail that cannot be sent within its life is dropped, never sent late.
+// The life is of the template: a reset link waits as long as the link is
+// good; a warning or a mail of a recovery waits 48 hours.
 func TestCuaCaduca(t *testing.T) {
-	x := nouBanc(t)
-	c := x.cua()
-	ara := time.Unix(1798761600, 0)
-	c.ara = func() time.Time { return ara }
-	c.Envia(correu(1))
-	ara = ara.Add(Vida + time.Second)
-	c.Envia(correu(2))
-	x.treballa(c)
-	x.espera(1)
-	if got := x.b.adreces(); got != "p2@example.org" {
-		t.Fatalf("sent: %s", got)
+	if Vida("restabliment") != 30*time.Minute || Vida("recuperacio_final") != 48*time.Hour || Vida("recuperacio_avis") != 48*time.Hour || Vida("avis_bloqueig") != 48*time.Hour {
+		t.Fatal("lives of the templates")
 	}
-	if l := x.logs(); l != "cua: un correu ha caducat sense enviar-se\n" {
-		t.Fatalf("log: %q", l)
-	}
-	if es, _ := os.ReadDir(x.dir); len(es) != 0 {
-		t.Fatalf("%d files left", len(es))
+	for _, cas := range []struct {
+		plantilla string
+		passat    time.Duration
+		arriba    bool
+	}{
+		{"restabliment", 29 * time.Minute, true},
+		{"restabliment", 31 * time.Minute, false},
+		// The mail server down for a day and a half: the last link of a
+		// recovery and the way to stop it still arrive.
+		{"recuperacio_final", 36 * time.Hour, true},
+		{"recuperacio_avis", 36 * time.Hour, true},
+		{"recuperacio_final", 49 * time.Hour, false},
+	} {
+		x := nouBanc(t)
+		c := x.cua()
+		ara := time.Unix(1798761600, 0)
+		c.ara = func() time.Time { return ara }
+		c.Envia(avis(cas.plantilla, 1))
+		ara = ara.Add(cas.passat)
+		c.Envia(correu(2))
+		x.treballa(c)
+		want, log := "p2@example.org", "cua: un correu ha caducat sense enviar-se\n"
+		if cas.arriba {
+			want, log = "s1@example.org,p2@example.org", ""
+			x.espera(2)
+		} else {
+			x.espera(1)
+		}
+		if got := x.b.adreces(); got != want {
+			t.Fatalf("%s after %v: sent %s", cas.plantilla, cas.passat, got)
+		}
+		if l := x.logs(); l != log {
+			t.Fatalf("%s after %v: log %q", cas.plantilla, cas.passat, l)
+		}
+		if es, _ := os.ReadDir(x.dir); len(es) != 0 {
+			t.Fatalf("%d files left", len(es))
+		}
 	}
 }
 
+// The mails anyone can ask for fill the queue up to Max-Reserva; the room
+// left is for the mails about security.
 func TestCuaPlena(t *testing.T) {
 	x := nouBanc(t)
 	c := x.cua()
-	for i := range Max {
+	for i := range Max - Reserva {
 		if err := c.Envia(correu(i)); err != nil {
 			t.Fatalf("mail %d: %v", i, err)
 		}
 	}
 	if err := c.Envia(correu(Max)); !errors.Is(err, ErrPlena) {
+		t.Fatalf("a reset over its share: %v", err)
+	}
+	for i := range Reserva {
+		if err := c.Envia(avis("recuperacio_avis", i)); err != nil {
+			t.Fatalf("security mail %d with the queue full of resets: %v", i, err)
+		}
+	}
+	if err := c.Envia(avis("recuperacio_final", Max)); !errors.Is(err, ErrPlena) {
 		t.Fatalf("over the bound: %v", err)
 	}
 	if es, _ := os.ReadDir(x.dir); len(es) != Max {
 		t.Fatalf("%d files", len(es))
 	}
 	// The bound counts what is on disk after a restart too.
-	if err := x.cua().Envia(correu(Max)); !errors.Is(err, ErrPlena) {
+	if err := x.cua().Envia(avis("avis_bloqueig", Max)); !errors.Is(err, ErrPlena) {
 		t.Fatalf("over the bound after a restart: %v", err)
 	}
 }

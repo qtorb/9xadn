@@ -1,6 +1,7 @@
 package identitat
 
 import (
+	"cmp"
 	"encoding/hex"
 	"errors"
 	"maps"
@@ -62,7 +63,7 @@ type Servei struct {
 	panys   panys
 	reg     sync.Mutex   // the chain of the security log: read the last, add the next
 	lentes  atomic.Int32 // slow hashes of sign-ins running or waiting
-	desc    desconeguts
+	desc    repetits
 	int     intents
 	intOnce sync.Once
 	p       Ports
@@ -166,12 +167,18 @@ func (s *Servei) anota(tipus string, c *Compte, ip, resultat string) error {
 
 // anotaN is anota for an entry that stands for vegades requests.
 func (s *Servei) anotaN(tipus string, c *Compte, ip, resultat string, vegades int) error {
+	ref := ""
+	if c != nil {
+		ref = c.Ref
+	}
+	return s.anotaRef(tipus, ref, ip, resultat, vegades)
+}
+
+// anotaRef is anotaN by the reference of the account ("": none).
+func (s *Servei) anotaRef(tipus, ref, ip, resultat string, vegades int) error {
 	s.reg.Lock()
 	defer s.reg.Unlock()
-	e := Entrada{Ara: s.p.Rellotge.Ara(), Tipus: tipus, IP: ip, Resultat: resultat, Vegades: vegades}
-	if c != nil {
-		e.Compte = c.Ref
-	}
+	e := Entrada{Ara: s.p.Rellotge.Ara(), Tipus: tipus, Compte: ref, IP: ip, Resultat: resultat, Vegades: vegades}
 	d, ok, err := s.p.Comptes.Darrera()
 	if err != nil {
 		return err
@@ -366,6 +373,9 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 	nota := func(res string) error {
 		if !hiEs {
 			return s.desconegut("contrasenya")
+		}
+		if res == "espera" {
+			return s.repetida("contrasenya", &c, res)
 		}
 		return s.anota("contrasenya", &c, ip, res)
 	}
@@ -741,27 +751,42 @@ const totpNouVida = 30 * minut
 // its last ones.
 const RegistreMax = 200
 
-// desconeguts counts the requests against addresses with no account, by
-// kind, in the hour they come. They are written to the log as one entry per
-// kind when the hour is over: anyone can send them without an account, and
-// one entry each would let the log grow without end (S3).
-type desconeguts struct {
+// repetits counts, in the hour they come, the requests that anyone can
+// send without a session and that change nothing: the tries against
+// addresses with no account, and the ones against an account that only get
+// «wait», «limit» or «already running» for an answer. They are written to
+// the log as one entry per account, kind and result when the hour is over.
+// One entry each would let the log grow without end (S3), and would let
+// whoever knows an address push the real entries of its owner out of the
+// 200 the owner is shown (CTO review of PR 181).
+type repetits struct {
 	mu   sync.Mutex
 	hora int64
-	n    map[string]int
+	n    map[repetit]int
 }
+
+type repetit struct{ ref, tipus, resultat string }
 
 // desconegut counts one request of kind tipus against an unknown address.
 func (s *Servei) desconegut(tipus string) error {
+	return s.repeteix(repetit{"", tipus, "desconegut"})
+}
+
+// repetida counts one request against the account c that changed nothing.
+func (s *Servei) repetida(tipus string, c *Compte, resultat string) error {
+	return s.repeteix(repetit{c.Ref, tipus, resultat})
+}
+
+func (s *Servei) repeteix(r repetit) error {
 	ara := s.p.Rellotge.Ara()
 	err := s.buidaDesconeguts(ara)
 	s.desc.mu.Lock()
 	defer s.desc.mu.Unlock()
 	if s.desc.n == nil {
-		s.desc.n = map[string]int{}
+		s.desc.n = map[repetit]int{}
 	}
 	s.desc.hora = ara / hora
-	s.desc.n[tipus]++
+	s.desc.n[r]++
 	return err
 }
 
@@ -775,10 +800,12 @@ func (s *Servei) buidaDesconeguts(ara int64) error {
 	n := s.desc.n
 	s.desc.n = nil
 	s.desc.mu.Unlock()
-	tipus := slices.Sorted(maps.Keys(n))
+	claus := slices.SortedFunc(maps.Keys(n), func(a, b repetit) int {
+		return cmp.Or(cmp.Compare(a.ref, b.ref), cmp.Compare(a.tipus, b.tipus), cmp.Compare(a.resultat, b.resultat))
+	})
 	var errs []error
-	for _, t := range tipus {
-		errs = append(errs, s.anotaN(t, nil, "", "desconegut", n[t]))
+	for _, k := range claus {
+		errs = append(errs, s.anotaRef(k.tipus, k.ref, "", k.resultat, n[k]))
 	}
 	return errors.Join(errs...)
 }
@@ -799,7 +826,7 @@ func (s *Servei) DemanaRestabliment(correu, ip string) error {
 		return err
 	}
 	if c.Restabliments = recents(c.Restabliments, ara-hora); len(c.Restabliments) >= restablimentsHora {
-		return s.desa(&c, "restabliment_demanat", ip, "limit")
+		return s.repetida("restabliment_demanat", &c, "limit")
 	}
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Restabliment = &Testimoni{Hash: h, Fins: ara + restablimentVida}

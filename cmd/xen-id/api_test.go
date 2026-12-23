@@ -45,6 +45,7 @@ type banc struct {
 	r      *rellotgeProva
 	correu *fitxer.Correu
 	secret []byte
+	a      *api
 }
 
 func nouBanc(t *testing.T) *banc {
@@ -60,7 +61,7 @@ func nouBanc(t *testing.T) *banc {
 	q := uri[strings.Index(uri, "secret=")+7:]
 	sec, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(q[:strings.IndexByte(q, '&')])
 	a := &api{s: s, origen: origenProva, ara: func() time.Time { return time.Unix(r.t, 0) }, ips: map[string]*comptador{}, log: log.New(io.Discard, "", 0), proxy: true}
-	b := &banc{t: t, srv: httptest.NewServer(a.Handler()), r: r, correu: m, secret: sec}
+	b := &banc{t: t, srv: httptest.NewServer(a.Handler()), r: r, correu: m, secret: sec, a: a}
 	t.Cleanup(b.srv.Close)
 	return b
 }

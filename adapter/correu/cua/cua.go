@@ -31,9 +31,16 @@ import (
 const (
 	// Max is how many mails may wait. Over it, Envia fails.
 	Max = 500
-	// Vida is how long a mail may wait to be sent before it is dropped: a
-	// link that arrives hours late is of no use and may confuse.
-	Vida = time.Hour
+	// Reserva is the room kept for the mails about security: the mails
+	// that anyone can ask for (a reset, a sign-up) fill the queue only up
+	// to Max-Reserva.
+	Reserva = 100
+	// VidaSeguretat is how long a warning about the security of an account
+	// or a mail of a recovery may wait to be sent before it is dropped.
+	// With the mail server down for an hour, the last link of a recovery
+	// that took seven days, or the way to stop an intruder, must not be
+	// lost (CTO review of PR 181).
+	VidaSeguretat = 48 * time.Hour
 
 	sufix    = ".correu"
 	esperaI  = 5 * time.Second // wait after the first failure of a mail
@@ -41,6 +48,21 @@ const (
 	midaMax  = 64 << 10        // bytes of one file
 	nomXifra = 20              // digits of the time in a file name
 )
+
+// curtes are the mails that carry a link or a code with a short life, and
+// that anyone can ask for: they wait as long as what they carry is good,
+// and no more. A link that arrives late is of no use and may confuse.
+var curtes = map[string]time.Duration{
+	"restabliment": 30 * time.Minute,
+}
+
+// Vida is how long a mail of this template may wait to be sent.
+func Vida(plantilla string) time.Duration {
+	if d, ok := curtes[plantilla]; ok {
+		return d
+	}
+	return VidaSeguretat
+}
 
 // ErrPlena means the queue holds Max mails.
 var ErrPlena = errors.New("cua: massa correus en espera")
@@ -132,7 +154,11 @@ func (c *Cua) Envia(m identitat.Missatge) (err error) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.pendents >= Max {
+	limit := Max
+	if _, curta := curtes[m.Plantilla]; curta {
+		limit = Max - Reserva
+	}
+	if c.pendents >= limit {
 		return ErrPlena
 	}
 	c.seq++
@@ -224,7 +250,7 @@ func (c *Cua) Treballa(ctx context.Context) {
 			}
 			vius[name] = true
 			t, _ := quan(name)
-			if ara.Sub(t) > Vida {
+			if ara.Sub(t) > VidaSeguretat {
 				c.treu(name)
 				c.log("cua: un correu ha caducat sense enviar-se")
 				continue
@@ -240,6 +266,11 @@ func (c *Cua) Treballa(ctx context.Context) {
 			if err != nil {
 				c.treu(name)
 				c.log("cua: un correu no es pot llegir i es descarta")
+				continue
+			}
+			if ara.Sub(t) > Vida(m.Plantilla) {
+				c.treu(name)
+				c.log("cua: un correu ha caducat sense enviar-se")
 				continue
 			}
 			if err := c.dins.Envia(m); err != nil {

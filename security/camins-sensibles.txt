@@ -14,6 +14,8 @@ cmd/xen-ordres/
 web/xen/
 web/app.go
 adapter/ninex/
+adapter/correu/
+adapter/comptes/
 adapter/wikidata/
 adapter/github/
 adapter/model/

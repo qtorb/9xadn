@@ -60,7 +60,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -134,6 +134,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			break
 		}
 		return alta(*db, *clau, *correu, stdin, stdout, stderr)
+	case "tanca-sessions":
+		if *clau == "" {
+			break
+		}
+		return tancaSessions(*db, *clau, stdout, stderr)
 	case "serveix":
 		if *clau == "" || *origen == "" || (*dir == "") == (*host == "") {
 			break
@@ -341,7 +346,7 @@ func serveix(db, clau, origen, escolta, cuaDir string, m identitat.Correu, cfg i
 		return falla(stderr, "obre", err)
 	}
 	defer c.Tanca()
-	a := &api{s: s, origen: origen, ara: time.Now, ips: map[string]*comptador{}, log: lg, proxy: proxy}
+	a := novaAPI(s, origen, lg, proxy)
 	srv := &http.Server{
 		Handler:           a.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -379,6 +384,28 @@ func serveix(db, clau, origen, escolta, cuaDir string, m identitat.Correu, cfg i
 	lg.Printf("escolta a %s per a %s", escolta, origen)
 	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
 		return falla(stderr, "escolta", err)
+	}
+	return 0
+}
+
+// novaAPI is the API as the server runs it: with the real clock and the
+// least times of answer.
+func novaAPI(s *identitat.Servei, origen string, lg *log.Logger, proxy bool) *api {
+	return &api{s: s, origen: origen, ara: time.Now, ips: map[string]*comptador{}, log: lg, proxy: proxy, minim: tempsMinim}
+}
+
+// tancaSessions is the emergency order: every session of every account is
+// closed, and the log says so. It can run with the server up.
+func tancaSessions(db, clau string, stdout, stderr io.Writer) int {
+	s, c, err := servei(db, clau, nil, identitat.Config{})
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	comptes, sessions, err := s.TancaSessions()
+	fmt.Fprintf(stdout, "Sessions tancades: %d, de %d comptes.\n", sessions, comptes)
+	if err != nil {
+		return falla(stderr, "tanca-sessions", err)
 	}
 	return 0
 }
