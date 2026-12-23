@@ -203,11 +203,13 @@ func TestCuaDEntradesLimitada(t *testing.T) {
 	b, _ := nouBancLent(t, "a@example.org")
 	b.h.aturat.Store(true)
 	var wg sync.WaitGroup
-	for i := range identitat.LentesMax {
+	// From networks that have not signed in, the queue ends before: the
+	// last places are kept apart (TestReservaDEntrades).
+	for i := range identitat.LentesAltres {
 		wg.Add(1)
 		go func() { defer wg.Done(); b.s.Entra(fmt.Sprintf("x%d@example.org", i), pw, ip) }()
 	}
-	for range identitat.LentesMax {
+	for range identitat.LentesAltres {
 		<-b.h.entra
 	}
 	for _, a := range []string{"a@example.org", "ningu@example.org", "no és una adreça"} {

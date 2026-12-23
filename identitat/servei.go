@@ -2,6 +2,7 @@ package identitat
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"maps"
@@ -29,6 +30,8 @@ const (
 
 	restablimentVida  = 30 * minut
 	restablimentsHora = 3
+	restablimentsDia  = 6        // over them, in a day, one every restablimentLent
+	restablimentLent  = 2 * hora //
 )
 
 // ErrEspera says that no password is checked before Fins: the growing wait
@@ -76,15 +79,18 @@ func (s *Servei) xarxa(ip string) string {
 // account run one after the other, so they count as twenty. The security
 // log, which all accounts share, has its own short lock.
 type Servei struct {
-	panys   panys
-	reg     sync.Mutex   // the chain of the security log: read the last, add the next
-	lentes  atomic.Int32 // slow hashes of sign-ins running or waiting
-	desc    repetits
-	int     intents
-	intOnce sync.Once
-	alt     altes
-	p       Ports
-	cfg     Config
+	panys  panys
+	reg    sync.Mutex   // the chain of the security log: read the last, add the next
+	lentes atomic.Int32 // slow hashes of sign-ins running or waiting
+	// lentesAltres counts the ones of networks that are not known.
+	lentesAltres atomic.Int32
+	bones        bones
+	desc         repetits
+	int          intents
+	intOnce      sync.Once
+	alt          altes
+	p            Ports
+	cfg          Config
 }
 
 // Nou builds the service.
@@ -161,13 +167,80 @@ func (s *Servei) panyTestimoni(t string) func() {
 }
 
 // deriva is the slow hash of a sign-in, with a bound on how many run or wait.
-func (s *Servei) deriva(contrasenya string, sal []byte) ([]byte, error) {
+//
+// lentesReserva of them are kept for the networks that signed in well not
+// long ago (S11 of the independent review): requests from anywhere else,
+// with addresses that may not exist, fill only the rest, and cannot shut the
+// door on the people who use the server. The reserve goes by the network
+// and never by the address, so it says nothing of whether there is an
+// account.
+func (s *Servei) deriva(contrasenya string, sal []byte, coneguda bool) ([]byte, error) {
+	if !coneguda {
+		if s.lentesAltres.Add(1) > lentesMax-lentesReserva {
+			s.lentesAltres.Add(-1)
+			return nil, ErrSaturat
+		}
+		defer s.lentesAltres.Add(-1)
+	}
 	if s.lentes.Add(1) > lentesMax {
 		s.lentes.Add(-1)
 		return nil, ErrSaturat
 	}
 	defer s.lentes.Add(-1)
 	return s.p.Hash.Deriva([]byte(contrasenya), sal), nil
+}
+
+// coneguda says whether a complete sign-in came from this network in the
+// last bonesVida.
+func (s *Servei) coneguda(on string) bool { return s.bones.es(on, s.p.Rellotge.Ara()) }
+
+// lentesReserva is how many of the lentesMax slow hashes only a network
+// that signed in well in the last bonesVida may take.
+const (
+	lentesReserva = 5
+	bonesVida     = 30 * dia
+	bonesMax      = 20000
+)
+
+// bones remembers, in memory and by a keyed hash, the networks a complete
+// sign-in came from.
+type bones struct {
+	mu  sync.Mutex
+	sal []byte
+	m   map[[32]byte]int64
+}
+
+func (b *bones) clau(on string) [32]byte {
+	return sha256.Sum256(append(append([]byte("9xadn/xarxa-bona/"), b.sal...), on...))
+}
+
+func (b *bones) es(on string, ara int64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	t, ok := b.m[b.clau(on)]
+	return ok && ara < t+bonesVida
+}
+
+func (b *bones) marca(on string, ara int64, sal func() []byte) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.m == nil {
+		b.m, b.sal = map[[32]byte]int64{}, sal()
+	}
+	if len(b.m) >= bonesMax {
+		for k, t := range b.m {
+			if ara >= t+bonesVida {
+				delete(b.m, k)
+			}
+		}
+		for k := range b.m { // still full: one goes, whichever
+			if len(b.m) < bonesMax {
+				break
+			}
+			delete(b.m, k)
+		}
+	}
+	b.m[b.clau(on)] = ara
 }
 
 func adTOTP(c *Compte) []byte { return []byte("9xadn/totp/" + c.Ref) }
@@ -227,8 +300,8 @@ func (s *Servei) posaContrasenya(c *Compte, contrasenya string) {
 }
 
 // fals spends the same work as a real check, for an address with no account.
-func (s *Servei) fals(contrasenya string) error {
-	_, err := s.deriva(contrasenya, make([]byte, 16))
+func (s *Servei) fals(contrasenya, on string) error {
+	_, err := s.deriva(contrasenya, make([]byte, 16), s.coneguda(on))
 	return err
 }
 
@@ -374,7 +447,7 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 	ara := s.p.Rellotge.Ara()
 	id, err := NormalitzaCorreu(correu)
 	if err != nil {
-		if err := s.fals(contrasenya); err != nil {
+		if err := s.fals(contrasenya, s.xarxa(ip)); err != nil {
 			return "", err
 		}
 		return "", ErrCredencial
@@ -400,20 +473,22 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 	if f := s.intents().espera(id, on, ara); f > 0 {
 		return "", errors.Join(ErrEspera{f}, nota("espera"))
 	}
-	// The lock of the second factor is the account's own: it comes after a
-	// right password, which already says that the account is there.
-	if hiEs && ara < c.BloquejatFins {
-		return "", errors.Join(ErrEspera{c.BloquejatFins}, nota("espera"))
-	}
 	bona := false
 	if hiEs {
-		h, err := s.deriva(contrasenya, c.Sal)
+		h, err := s.deriva(contrasenya, c.Sal, s.coneguda(on))
 		if err != nil {
 			return "", err
 		}
 		bona = igual(h, c.Hash)
-	} else if err := s.fals(contrasenya); err != nil {
+	} else if err := s.fals(contrasenya, on); err != nil {
 		return "", err
+	}
+	// The lock of the second factor is the account's own, and it is looked
+	// at only after a right password: with a wrong one the answer is the
+	// one of an address with no account, so the lock does not say that the
+	// account is there (S13 of the independent review).
+	if bona && ara < c.BloquejatFins {
+		return "", errors.Join(ErrEspera{c.BloquejatFins}, nota("espera"))
 	}
 	if !bona {
 		parell, adreca := s.intents().falla(id, on, ara)
@@ -540,6 +615,8 @@ func (s *Servei) SegonFactor(repte, codi, ip string) (string, error) {
 	if err := s.desa(&c, "entrada", ip, res); err != nil {
 		return "", err
 	}
+	// A complete sign-in: its network may use the slots kept apart (S11).
+	s.bones.marca(s.xarxa(ip), ara, func() []byte { return s.p.Atzar.Llegeix(32) })
 	s.avisCodi(&c, usat)
 	return t, nil
 }
@@ -616,7 +693,9 @@ func (s *Servei) reautentica(c *Compte, contrasenya, codi string, ara int64) (bo
 	if f := espera(c, ara); f > 0 {
 		return false, "espera", ErrEspera{f}
 	}
-	h, err := s.deriva(contrasenya, c.Sal)
+	// Whoever gets here holds a session: it never waits behind the
+	// requests of networks that are not known.
+	h, err := s.deriva(contrasenya, c.Sal, true)
 	if err != nil {
 		return false, "", err
 	}
@@ -843,7 +922,12 @@ func (s *Servei) DemanaRestabliment(correu, ip string) error {
 	} else if err != nil {
 		return err
 	}
-	if c.Restabliments = recents(c.Restabliments, ara-hora); len(c.Restabliments) >= restablimentsHora {
+	// Three an hour up to six a day, and from there one every two hours:
+	// whoever knows the address cannot fill its mailbox, and the owner is
+	// never left a whole day without a reset (independent review).
+	c.Restabliments = recents(c.Restabliments, ara-dia)
+	if n := len(c.Restabliments); len(recents(slices.Clone(c.Restabliments), ara-hora)) >= restablimentsHora ||
+		n >= restablimentsDia && ara < c.Restabliments[n-1]+restablimentLent {
 		return s.repetida("restabliment_demanat", &c, "limit")
 	}
 	t, h := nouTestimoni(s.p.Atzar)

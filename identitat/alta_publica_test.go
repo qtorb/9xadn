@@ -571,6 +571,9 @@ func TestAltaTopallDeCorreus(t *testing.T) {
 	if _, _, err := b.s.AltaTOTP(tRes, identitat.CodiTOTP(secretDe(t, uriRes), b.r.t), "198.51.101.1"); err != nil {
 		t.Fatalf("a place kept before the cap: %v", err)
 	}
+	if p := plantilles(b.correus()); p != "avis_places" { // one of two places taken
+		t.Fatalf("mails after the birth: %s", p)
+	}
 	// The mails about security are not stopped by this cap.
 	if err := b.s.DemanaRestabliment(adreca, ip); err != nil {
 		t.Fatal(err)

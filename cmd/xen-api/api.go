@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -24,13 +25,18 @@ const (
 	// the limit of the motor (about 32 MiB of organism in base64), which
 	// answers massa_gran before it sends more.
 	maxExporta = 44 << 20
-	// exportsAlhora is how many exports are held in memory at once.
-	exportsAlhora = 2
-	galeta        = "__Host-xen-sessio"
-	perMinut      = 120 // requests per IP and minute
-	ipsMax        = 10000
-	motorTemps    = 10 * time.Second
-	idTemps       = 5 * time.Second
+	// exportaTemps is how long an export may take from the order to its
+	// last byte at the client, under the server's WriteTimeout. A client
+	// that does not read is cut then.
+	exportaTemps = 25 * time.Second
+	// exportaTros is the buffer an export is passed on with: the answer of
+	// the motor is never held whole (S15 of the independent review).
+	exportaTros = 32 << 10
+	galeta      = "__Host-xen-sessio"
+	perMinut    = 120 // requests per IP and minute
+	ipsMax      = 10000
+	motorTemps  = 10 * time.Second
+	idTemps     = 5 * time.Second
 )
 
 // sessions checks a session cookie with xen-id.
@@ -48,9 +54,15 @@ type sessions interface {
 // motor sends one order to xen-motor and returns its raw answer.
 type motor interface {
 	Send(ctx context.Context, order any) (motorAnswer, error)
-	// Raw sends an order and returns the answer as it came, up to max
-	// bytes: the export is passed on without being read.
-	Raw(ctx context.Context, order any, max int) ([]byte, error)
+	// Open sends an order and returns the connection its answer comes
+	// by, for the export to be passed on as it arrives.
+	Open(ctx context.Context, order any) (corrent, error)
+}
+
+// corrent is the answer of the motor, still to be read.
+type corrent interface {
+	io.ReadCloser
+	SetReadDeadline(time.Time) error
 }
 
 type motorAnswer struct {
@@ -60,10 +72,11 @@ type motorAnswer struct {
 }
 
 type api struct {
-	exports chan struct{} // one slot per export held in memory
-	places  bool          // xens is keyed by place (the closed list), not by account
-	proxy   bool          // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
-	origen  string
+	exportaTemps time.Duration // exportaTemps, shorter in tests
+	obertes      atomic.Int32  // exports being passed on now
+	places       bool          // xens is keyed by place (the closed list), not by account
+	proxy        bool          // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
+	origen       string
 	// xens is the closed list «account → motor of its Xen» (BUILDER259, P1).
 	// An account that is not in it gets 403 and no socket is opened.
 	xens map[string]motor
@@ -96,7 +109,7 @@ func newAPIPlaces(origen string, xens map[string]motor, id sessions, lg *log.Log
 }
 
 func newAPIXens(origen string, xens map[string]motor, id sessions, lg *log.Logger) *api {
-	return &api{origen: origen, xens: xens, id: id, log: lg, ara: time.Now, ips: map[string]*comptador{}, exports: make(chan struct{}, exportsAlhora)}
+	return &api{origen: origen, xens: xens, id: id, log: lg, ara: time.Now, ips: map[string]*comptador{}, exportaTemps: exportaTemps}
 }
 
 // ruta is one route. The list is closed (TestRutes): one per order of the
@@ -243,11 +256,21 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	var e errHTTP
 	switch {
 	case err == nil:
-		if b, ok := v.(cru); ok {
+		if f, ok := v.(*flux); ok {
+			defer f.r.Close()
+			a.obertes.Add(1)
+			defer a.obertes.Add(-1)
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
-			w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+			// A client that does not read is cut at the same time.
+			_ = http.NewResponseController(w).SetWriteDeadline(f.fins)
 			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write(b)
+			if err := f.passa(w); err != nil {
+				// The answer has started and has no length: the only way
+				// to say that it is not whole is to break the connection,
+				// so that the browser never takes a cut file for a good one.
+				a.log.Printf("exporta: %v", err)
+				panic(http.ErrAbortHandler)
+			}
 			return
 		}
 		escriu(w, http.StatusOK, v)
@@ -388,8 +411,49 @@ func (a *api) represa(m motor, r *http.Request) (any, error) {
 	return map[string]bool{"ok": true}, nil
 }
 
-// cru is an answer of the motor passed on byte for byte.
-type cru []byte
+// flux is an export on its way: what was read of it to know that it is
+// one, and the connection the rest comes by.
+type flux struct {
+	cap  []byte
+	r    corrent
+	fins time.Time // the motor and the client have until then
+}
+
+// passa copies the export to the client in pieces of exportaTros. It is an
+// error if the motor sends more than maxExporta, if the connection breaks,
+// or if what came does not end as the answer of the motor ends: a motor
+// that dies halfway must not leave a file that looks complete.
+func (f *flux) passa(w io.Writer) error {
+	if _, err := w.Write(f.cap); err != nil {
+		return err
+	}
+	buf := make([]byte, exportaTros)
+	total, cua := len(f.cap), []byte(nil)
+	for {
+		n, err := f.r.Read(buf)
+		if total += n; total > maxExporta {
+			return errors.New("motor: export over the limit")
+		}
+		if n > 0 {
+			cua = append(cua, buf[:n]...)
+			if len(cua) > 4 {
+				cua = cua[len(cua)-4:]
+			}
+			if _, werr := w.Write(buf[:n]); werr != nil {
+				return werr
+			}
+		}
+		if err == io.EOF {
+			break
+		} else if err != nil {
+			return errors.New("motor: export cut")
+		}
+	}
+	if !bytes.HasSuffix(bytes.TrimRight(cua, "\n"), []byte("}}")) {
+		return errors.New("motor: export without its end")
+	}
+	return nil
+}
 
 // okExporta is how the motor's answer to exporta starts when it carries the
 // blocks. Anything else is a short error, read as any other answer.
@@ -398,17 +462,13 @@ var okExporta = []byte(`{"ok":true,"blocs":{`)
 // exporta passes on the blocks of the organism of the session, for its
 // browser to seal them with a phrase that never leaves the page (doc 31,
 // P2). xen-id is asked first: it counts the download against the account
-// (6 an hour) and writes it in its log, and a no gives nothing. At most
-// exportsAlhora are held in memory; one more is told to come back.
+// (6 an hour) and writes it in its log, and a no gives nothing. The blocks
+// go to the client as they come from the motor, never held whole: a client
+// that reads slowly keeps a buffer of exportaTros and the motor of its own
+// place, and nothing of anybody else (S15).
 func (a *api) exporta(m motor, r *http.Request) (any, error) {
 	if len(r.URL.Query()) != 0 {
 		return nil, errFormat
-	}
-	select {
-	case a.exports <- struct{}{}:
-		defer func() { <-a.exports }()
-	default:
-		return nil, errHTTP{status: http.StatusServiceUnavailable, code: "ocupat"}
 	}
 	c, err := r.Cookie(galeta)
 	if err != nil {
@@ -426,19 +486,29 @@ func (a *api) exporta(m motor, r *http.Request) (any, error) {
 	if segons > 0 {
 		return nil, errHTTP{status: http.StatusTooManyRequests, code: "massa_exportacions", espera: segons}
 	}
+	inici := a.ara()
 	ctx, cancel := context.WithTimeout(r.Context(), motorTemps)
 	defer cancel()
-	raw, err := m.Raw(ctx, struct {
+	f, err := m.Open(ctx, struct {
 		Order string `json:"ordre"`
-	}{"exporta"}, maxExporta)
+	}{"exporta"})
 	if err != nil {
 		return nil, err
 	}
-	if bytes.HasPrefix(raw, okExporta) {
-		return cru(raw), nil
+	cap := make([]byte, len(okExporta))
+	n, _ := io.ReadFull(f, cap)
+	if bytes.Equal(cap[:n], okExporta) {
+		// The motor had motorTemps to start; the rest, with the client
+		// reading, has until exportaTemps from the order.
+		fins := inici.Add(a.exportaTemps)
+		_ = f.SetReadDeadline(fins)
+		return &flux{cap: cap, r: f, fins: fins}, nil
 	}
+	defer f.Close()
+	rest, err := io.ReadAll(io.LimitReader(f, maxMotor))
+	raw := append(cap[:n], rest...)
 	var ans motorAnswer
-	if len(raw) > maxMotor || json.Unmarshal(raw, &ans) != nil || ans.OK || ans.Error == "" {
+	if err != nil || len(raw) > maxMotor || json.Unmarshal(raw, &ans) != nil || ans.OK || ans.Error == "" {
 		return nil, errors.New("motor: exporta: answer unreadable")
 	}
 	switch ans.Error {
@@ -455,33 +525,34 @@ func (a *api) exporta(m motor, r *http.Request) (any, error) {
 // motorClient talks to xen-motor: one connection per order.
 type motorClient struct{ path string }
 
-func (m motorClient) Raw(ctx context.Context, order any, max int) ([]byte, error) {
+func (m motorClient) Open(ctx context.Context, order any) (corrent, error) {
 	var d net.Dialer
 	c, err := d.DialContext(ctx, "unix", m.path)
 	if err != nil {
 		return nil, err
 	}
-	defer c.Close()
 	if dl, ok := ctx.Deadline(); ok {
 		_ = c.SetDeadline(dl)
 	}
 	if err := json.NewEncoder(c).Encode(order); err != nil {
+		c.Close()
 		return nil, err
 	}
 	if uc, ok := c.(*net.UnixConn); ok {
 		_ = uc.CloseWrite()
 	}
-	raw, err := io.ReadAll(io.LimitReader(c, int64(max)+1))
-	if err != nil || len(raw) > max {
-		return nil, errors.New("motor: answer unreadable or too big")
-	}
-	return raw, nil
+	return c, nil
 }
 
 func (m motorClient) Send(ctx context.Context, order any) (motorAnswer, error) {
-	raw, err := m.Raw(ctx, order, maxMotor)
+	c, err := m.Open(ctx, order)
 	if err != nil {
 		return motorAnswer{}, err
+	}
+	defer c.Close()
+	raw, err := io.ReadAll(io.LimitReader(c, maxMotor+1))
+	if err != nil || len(raw) > maxMotor {
+		return motorAnswer{}, errors.New("motor: answer unreadable or too big")
 	}
 	var ans motorAnswer
 	if err := json.Unmarshal(raw, &ans); err != nil {
