@@ -1,0 +1,25 @@
+:root { color-scheme: light; --vora: #d9d9d9; --suau: #5f6368; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #1a1a1a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, main { max-width: 960px; margin: 0 auto; padding: 16px 20px; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+section { border: 1px solid var(--vora); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.suau { color: var(--suau); }
+.dades { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+.dades dt { color: var(--suau); }
+.dades dd { margin: 0; word-break: break-all; }
+.llista { list-style: none; padding: 0; margin: 0; }
+.llista li { border-top: 1px solid #eee; padding: 8px 0; }
+.llista li:first-child { border-top: 0; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; background: #eee; }
+.badge.verificada, .badge.actiu { background: #e3f4e6; color: #1d6b2f; }
+.badge.alterada, .badge.aturat { background: #fbe4e4; color: #a11; }
+.badge.quarantena { background: #fff4d6; color: #7a5a00; }
+.badge.caducat, .badge.completat { background: #ececec; color: #444; }
+.banner { max-width: 960px; margin: 0 auto 8px; padding: 12px 20px; background: #fbe4e4; color: #7a0d0d; border: 1px solid #e7b4b4; border-radius: 10px; }
+button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid #1a1a1a; background: #1a1a1a; color: #fff; cursor: pointer; margin-right: 8px; }
+button.secundari { background: #fff; color: #1a1a1a; }
+button.perill { background: #b00020; border-color: #b00020; font-weight: 600; }
+.accions { margin-top: 8px; }
+.meta { color: var(--suau); font-size: 13px; }
