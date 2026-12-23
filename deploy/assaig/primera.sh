@@ -16,6 +16,12 @@ foto() {
 # El token de la beta, desat com ho fa token-beta.ps1.
 printf 'github_pat_SINTETICbeta' | systemd-creds encrypt --name=github-beta - /etc/credstore.encrypted/xen-beta-github
 foto >/run/foto-abans
+echo "== el token del Xen #1 en lloc del de la beta"
+cp -p /etc/credstore.encrypted/xen-beta-github /run/beta-bo
+printf 'github_pat_SINTETICxen1' | systemd-creds encrypt --name=github-beta - /etc/credstore.encrypted/xen-beta-github
+sh "$bindir/deploy/install-beta.sh" "$bindir" 2>&1 | tail -n 1
+mv /run/beta-bo /etc/credstore.encrypted/xen-beta-github
+foto | diff /run/foto-abans - && echo "  res no ha canviat"
 echo "== un token que veu un repo privat"
 touch /opt/assaig/estat/privat
 sh "$bindir/deploy/install-beta.sh" "$bindir" 2>&1 | tail -n 2

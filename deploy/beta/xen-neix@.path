@@ -1,0 +1,14 @@
+# 9xADN · xen-neix@bNN.path: mira si el motor de la plaça ha deixat una
+# sol·licitud de naixement (doc 33, B4), i engega xen-neix@bNN.service.
+[Unit]
+Description=9xADN: sol·licituds de naixement de la plaça %i
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
+RequiresMountsFor=/var/lib/xens/%i
+OnFailure=xen-avis@%n.service
+
+[Path]
+PathExists=/var/lib/xens/%i/neix.json
+Unit=xen-neix@%i.service
+
+[Install]
+WantedBy=multi-user.target

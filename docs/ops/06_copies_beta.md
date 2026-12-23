@@ -18,10 +18,10 @@
 | Còpia | Quant dura | Porta dades de la gent? |
 |---|---|---|
 | Automàtica d'OVHcloud, de tot el disc | 7 dies, segons la [guia](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps). **Per confirmar al panell** quina opció hi ha | Sí, i també les còpies xifrades de sota |
-| `/var/lib/xen-beta-copies`, xifrada, al servidor | 14 dies, i fins a un més fins que passa la neteja | Sí |
+| `/var/lib/xen-beta-copies`, xifrada, al servidor | 10 dies, i fins a un més fins que passa la neteja | Sí |
 | La del portàtil d'Albert | 60 dies | No: només el seu compte i el Xen #1 |
 
-**Els terminis se sumen.** La còpia d'OVHcloud guarda també les nostres. En el pitjor cas, un esborrat són 7 dies d'espera, 15 de còpia nostra i 7 d'OVHcloud: **29 dies**. Compleix, però amb un sol dia de marge. Per això les nostres han de passar a **10 dies** (25 en total) a la pròxima PR del desplegament.
+**Els terminis se sumen.** La còpia d'OVHcloud guarda també les nostres. En el pitjor cas, un esborrat són 7 dies d'espera, 11 de còpia nostra i 7 d'OVHcloud: **25 dies**.
 
 ## 3. Al final de la beta
 

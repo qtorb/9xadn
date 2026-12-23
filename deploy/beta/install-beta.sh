@@ -65,7 +65,11 @@ for o in age setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds ope
 	command -v "$o" >/dev/null || falla "falta l'ordre $o (runbook 05 §1)"
 done
 modprobe quota_v2 2>/dev/null || falla "aquest nucli no té quotes de disc (mòdul quota_v2, runbook 05 §1)"
-for u in xen-motor xen-id xen-api caddy xen-sortida; do
+# Amb la beta ja instal·lada, tornar-la a instal·lar és la manera d'arreglar un
+# xen-id, un xen-api o un Caddy que no s'engega: només es demana la resta.
+cal="xen-motor xen-sortida"
+[ -e "$unitats/xen-id.service.d/beta.conf" ] || cal="$cal xen-id xen-api caddy"
+for u in $cal; do
 	systemctl is-active --quiet "$u.service" || falla "$u no funciona: primer l'E21 (runbook 02)"
 done
 ! systemctl is-active --quiet xen.service || falla "el Xen #1 fa el seu cicle ara mateix: torna-ho a provar d'aquí a uns minuts"
@@ -149,6 +153,8 @@ xen1() {
 }
 
 install -d -m 0700 -o root -g root "$estat"
+# Si la màquina es va aturar a mig instal·lar, hi queda una base de comptes.
+rm -f "$estat"/*/comptes.db
 abans_xen1=$(xen1)
 copia=$estat/$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -m 0700 "$copia"
@@ -158,6 +164,7 @@ gestionats() {
 	printf '%s\n' /usr/local/bin/xen-id /usr/local/bin/xen-api "$lib" \
 		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre \
 		"$unitats/xen-motor@.service" "$unitats/xen@.service" "$unitats/xen@.timer" \
+		"$unitats/xen-neix@.service" "$unitats/xen-neix@.path" \
 		"$unitats/xen-beta.slice" "$unitats/var-lib-xens.mount" \
 		"$unitats/xen-api.service.d/beta.conf" "$unitats/xen-id.service.d/beta.conf" \
 		"$unitats/xen-correu.service" "$unitats/xen-avis@.service.d/beta.conf" \
@@ -225,7 +232,7 @@ if [ ! -e "$imatge" ]; then
 fi
 
 unitat() { install -m 0644 -o root -g root "$here/$1" "$unitats/$1"; }
-for u in xen-motor@.service xen@.service xen@.timer xen-beta.slice var-lib-xens.mount xen-correu.service; do unitat "$u"; done
+for u in xen-motor@.service xen@.service xen@.timer xen-neix@.service xen-neix@.path xen-beta.slice var-lib-xens.mount xen-correu.service; do unitat "$u"; done
 for s in xen-api xen-id; do
 	install -d -m 0755 -o root -g root "$unitats/$s.service.d"
 	install -m 0644 -o root -g root "$here/$s-beta.conf" "$unitats/$s.service.d/beta.conf"
@@ -244,6 +251,8 @@ for p in $places; do
 done
 install -d -m 0755 "$volum"
 systemctl daemon-reload
+# Els avisos que van arribar al límit tornen a comptar des de zero.
+systemctl reset-failed 'xen-avis@*' 2>/dev/null || true
 systemctl enable --quiet --now var-lib-xens.mount
 mountpoint -q "$volum" || falla "el volum de les places no s'ha muntat"
 chmod 0711 "$volum"
@@ -266,7 +275,6 @@ done
 
 install -d -m 0755 -o root -g root "$lib"
 for b in xen-run xen-motor; do install -m 0755 -o root -g root "$bindir/$b" "$lib/$b"; done
-install -m 0755 -o root -g root "$here/xen-cicle" "$lib/xen-cicle"
 for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
 
 printf '# UID de xenapi: cada motor de plaça només respon a aquest usuari.\nXEN_API_UID=%s\n' "$(id -u xenapi)" >/etc/xen-run/beta.env
@@ -289,7 +297,7 @@ install -m 0644 -o root -g root "$here/xen-sortida-beta.nft" /etc/xen-run/xen-so
 nft -c -f /etc/xen-run/xen-sortida.nft
 nft -f /etc/xen-run/xen-sortida.nft
 
-systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.service" "$unitats/xen@b01.timer" 2>&1 | sed 's/^/  /' || true
+systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.service" "$unitats/xen@b01.timer" "$unitats/xen-neix@b01.service" "$unitats/xen-neix@b01.path" 2>&1 | sed 's/^/  /' || true
 
 # --- 5. Comptes: còpia, binaris nous i la plaça del Xen #1 -------------------
 
@@ -330,9 +338,10 @@ systemctl start xen-id.service
 if systemctl is-active --quiet xen-id-copia.timer; then systemctl restart xen-id-copia.timer; fi
 motors=$(for p in $places; do echo "xen-motor@$p.service"; done)
 horaris=$(for p in $places; do echo "xen@$p.timer"; done)
-systemctl enable --quiet $motors $horaris
+naixements=$(for p in $places; do echo "xen-neix@$p.path"; done)
+systemctl enable --quiet $motors $horaris $naixements
 systemctl restart $motors
-systemctl restart $horaris
+systemctl restart $horaris $naixements
 systemctl start xen-api.service
 systemctl restart caddy.service
 
