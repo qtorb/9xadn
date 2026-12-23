@@ -11,7 +11,8 @@ OnFailure=xen-avis@%n.service
 Type=oneshot
 # Del grup de xen-id (deploy/e21/xen-id.service), perquè pugui llegir el rebut de cada plaça buida. La
 # carpeta és de root i xen-id no hi pot escriure.
-User=root
+# Sense User=root: ja ho és, i si s'escriu al costat de PrivateDevices, systemd treu
+# CAP_SETUID i la tasca no pot fer cap pas amb l'usuari de la plaça ni el d'xen-id.
 Group=xenid-sock
 RuntimeDirectory=xen-beta-esborra
 RuntimeDirectoryMode=0750
