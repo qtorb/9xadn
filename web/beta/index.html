@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Beta · 9xADN</title>
+<meta name="description" content="Escriu un repositori públic de GitHub i un organisme el mira aquí mateix, al teu navegador.">
+<link rel="canonical" href="https://9xadn.com/beta/">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#00a39a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#073a36" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Beta · 9xADN"><meta property="og:image" content="https://9xadn.com/og/ca.png">
+<link rel="stylesheet" href="/estil.css">
+<link rel="stylesheet" href="beta.css">
+<script src="wasm_exec.js" defer></script>
+<script src="textos.js" defer></script>
+<script src="beta.js" defer></script>
+</head>
+<body>
+<!-- Beta pública: tot passa al navegador. Cap text de GitHub entra com a HTML: sempre textContent. -->
+<header class="hero band"><div class="wrap">
+<div class="top"><a class="brand" id="inici" href="/ca/" aria-label="9xADN"><span class="m" aria-hidden="true">9<i>x</i></span><span>9xADN</span></a><span class="badge">Beta</span>
+<nav class="menu" aria-label="9xADN"><a data-t="menuCom" data-href="com"></a><a data-t="menuEstat" data-href="estat"></a><span class="sp"></span><button type="button" class="lg" data-l="ca" aria-label="Català">CA</button><button type="button" class="lg" data-l="es" aria-label="Español">ES</button><button type="button" class="lg" data-l="en" aria-label="English">EN</button></nav></div>
+<h1 data-t="titol"></h1>
+<p class="lead b-lead" data-t="lead"></p>
+<form id="f" class="b-form" novalidate>
+<label for="repo" data-t="etiqueta"></label>
+<div class="b-camp"><input id="repo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" maxlength="200" placeholder="propietari/repositori"><button class="go" type="submit" id="b-mira" data-t="mira"></button></div>
+</form>
+<p id="estat" class="b-estat" role="status" aria-live="polite"></p>
+<p class="gnote b-cert" data-t="cert"></p>
+</div></header>
+<main>
+<section class="band" id="resultat" tabindex="-1" aria-labelledby="r-ttl" hidden><div class="wrap b-wrap">
+<p class="b-dt" id="r-dt"></p>
+<h2 id="r-ttl"></h2>
+<p class="b-llegit" id="r-llegit"></p>
+<div id="r-troballes" class="b-llista"></div>
+<div id="r-avisos"></div>
+<div id="r-cami"></div>
+<h3 class="b-h3" id="m-ttl" data-t="mirat"></h3>
+<div id="r-mirat"></div>
+<div class="b-peu"><p id="r-dema"></p><button type="button" class="go" id="b-continua" data-t="continua" hidden></button>
+<button type="button" class="b-esborra" id="b-esborra" data-t="esborra"></button></div>
+</div></section>
+<section class="band fog"><div class="wrap b-wrap">
+<h2 data-t="comTtl"></h2>
+<ul class="b-com"><li data-t="com1"></li><li data-t="com2"></li><li data-t="com3"></li><li data-t="com4"></li></ul>
+</div></section>
+</main>
+<footer class="foot band"><div class="wrap"><div><span class="m" aria-hidden="true">9<i>x</i></span><p data-t="peu"></p></div>
+<ul><li><a data-t="menuCom" data-href="com"></a></li><li><a data-t="menuEstat" data-href="estat"></a></li><li><a href="mailto:hola@9xadn.com">hola@9xadn.com</a></li></ul></div></footer>
+<noscript>Aquesta pàgina necessita JavaScript. This page needs JavaScript.</noscript>
+</body>
+</html>

@@ -12,3 +12,6 @@ public/wasm_exec.js
 
 # Paquets de Python descarregats per a proves (p. ex. shellcheck-py): mai al repositori
 *.whl
+
+# Beta pública muntada (web/beta/build.sh)
+/dist-beta/
