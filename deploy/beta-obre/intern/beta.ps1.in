@@ -1,0 +1,216 @@
+# 9xADN · la beta amb compte, part de l'ordinador (Windows). CTO, 23/12/2026.
+# L'engeguen els fitxers .cmd de la carpeta del costat; no cal escriure cap ordre.
+param([Parameter(Mandatory = $true)][ValidateSet('installa', 'prova', 'obre', 'tanca', 'desfes', 'quadres')][string]$Pas)
+$ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+
+$Empremta = '@EMPREMTA@'  # SHA-256 de beta-vps.sh, calculat pel CTO
+$Aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+function Titol($t) { Write-Host ''; Write-Host "== $t" -ForegroundColor Cyan }
+function Be($t) { Write-Host "   BÉ   $t" -ForegroundColor Green }
+function Atura($t) {
+    Write-Host ''
+    Write-Host "   ATURAT: $t" -ForegroundColor Red
+    Write-Host '   Fes una captura d''aquesta finestra i envia-la al fil.'
+    exit 1
+}
+function Cal($nom, $que) { if (-not (Get-Command $nom -ErrorAction SilentlyContinue)) { Atura "falta $que en aquest ordinador" } }
+
+# El tallafoc del VPS (ufw limit) bloqueja 6 connexions en 30 s: mai més de 4 en 35 s.
+$script:Connexions = @()
+function Torn {
+    if ($script:Connexions.Count -ge 4) {
+        $falten = 35 - ((Get-Date) - $script:Connexions[-4]).TotalSeconds
+        if ($falten -gt 0) { Write-Host '   Un moment...'; Start-Sleep -Seconds ([int][Math]::Ceiling($falten)) }
+    }
+    $script:Connexions += Get-Date
+}
+
+# ---- Quadres de Windows: aquí enganxar funciona. Res del que s'hi escriu es desa.
+function Finestra($titol, $alt) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    [Windows.Forms.Application]::EnableVisualStyles()
+    $f = New-Object Windows.Forms.Form
+    $f.Text = "9xADN - $titol"
+    $f.ClientSize = New-Object Drawing.Size(560, $alt)
+    $f.StartPosition = 'CenterScreen'
+    $f.FormBorderStyle = 'FixedDialog'
+    $f.MaximizeBox = $false; $f.MinimizeBox = $false; $f.TopMost = $true
+    $f.Font = New-Object Drawing.Font('Segoe UI', 10)
+    $f.AutoScaleMode = 'Font'
+    $f
+}
+function Posa($f, $tipus, $x, $y, $ample, $alt, $text) {
+    $c = New-Object "Windows.Forms.$tipus"
+    $c.Location = New-Object Drawing.Point($x, $y)
+    $c.Size = New-Object Drawing.Size($ample, $alt)
+    if ($text) { $c.Text = $text }
+    $f.Controls.Add($c)
+    $c
+}
+function Ensenya($f) {
+    if ($Pas -ne 'quadres') { return $f.ShowDialog() }
+    # Prova sense ningú davant: es pinta, es desa la imatge (dades inventades) i es tanca.
+    $f.Show(); [Windows.Forms.Application]::DoEvents()
+    $b = New-Object Drawing.Bitmap($f.Width, $f.Height)
+    $f.DrawToBitmap($b, (New-Object Drawing.Rectangle(0, 0, $f.Width, $f.Height)))
+    $script:Num++
+    $b.Save((Join-Path $env:TEMP "9xadn-quadre-$($script:Num).png")); $f.Hide()
+    return 'OK'
+}
+
+function Secreta($f, $caixa, $x, $y, $text) {
+    $caixa.UseSystemPasswordChar = $true
+    $veu = Posa $f CheckBox $x $y 340 26 $text
+    $veu.Add_CheckedChanged({ $caixa.UseSystemPasswordChar = -not $veu.Checked }.GetNewClosure())
+}
+
+function QuadreToken {
+    $f = Finestra 'Token de GitHub de la beta' 235
+    $null = Posa $f Label 20 15 520 62 'Copia de Proton Pass el token «9xadn token beta» i enganxa''l aquí amb Ctrl+V. Va xifrat al servidor i no es desa en aquest ordinador.'
+    $t = Posa $f TextBox 20 82 520 26 ''
+    Secreta $f $t 20 112 'Ensenya el token'
+    $e = Posa $f Label 20 142 520 40 ''
+    $e.ForeColor = [Drawing.Color]::Firebrick
+    $ok = Posa $f Button 300 187 115 34 'Continua'
+    $no = Posa $f Button 425 187 115 34 'Cancel·la'
+    $no.DialogResult = 'Cancel'
+    $f.AcceptButton = $ok; $f.CancelButton = $no
+    $ok.Add_Click({
+            $t.Text = $t.Text.Trim()
+            if ($t.Text -match '^github_pat_[A-Za-z0-9_]{20,}$') { $f.DialogResult = 'OK' }
+            else { $e.Text = 'No és el token sencer. Ha de començar per github_pat_.' }
+        }.GetNewClosure())
+    $f.ActiveControl = $t
+    $r = Ensenya $f
+    $k = $t.Text
+    $f.Dispose()
+    if ("$r" -ne 'OK') { Atura 'has cancel·lat. No ha canviat res' }
+    return $k
+}
+
+# Executa un programa passant-li bytes i recollint-ne els bytes: el PowerShell 5.1
+# faria malbé una còpia binària amb «|» o «>».
+function Bytes([string]$exe, [string]$arguments, [byte[]]$entra) {
+    $i = New-Object Diagnostics.ProcessStartInfo
+    $i.FileName = $exe; $i.Arguments = $arguments
+    $i.UseShellExecute = $false
+    $i.RedirectStandardInput = $true; $i.RedirectStandardOutput = $true
+    # Amb la consola en UTF-8, el .NET del PowerShell 5.1 afegiria 3 bytes (BOM) al principi.
+    try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+    if ([Console]::InputEncoding.GetPreamble().Length -gt 0) { [Console]::InputEncoding = [Text.Encoding]::GetEncoding(850) }
+    $p = [Diagnostics.Process]::Start($i)
+    $m = New-Object IO.MemoryStream
+    $c = $p.StandardOutput.BaseStream.CopyToAsync($m)
+    try {
+        if ($entra) { $p.StandardInput.BaseStream.Write($entra, 0, $entra.Length); $p.StandardInput.BaseStream.Flush() }
+        $p.StandardInput.BaseStream.Close()
+    }
+    catch { }
+    $p.WaitForExit(); $c.Wait()
+    return @{ Codi = $p.ExitCode; Surt = $m.ToArray() }
+}
+function Text($r) {
+    $t = [Text.Encoding]::UTF8.GetString($r.Surt).TrimEnd()
+    if ($t) { Write-Host $t }
+}
+
+# ---- El VPS
+function Puja([string[]]$fitxers) {
+    Cal ssh 'OpenSSH'; Cal scp 'OpenSSH'
+    $s = Join-Path $Aqui 'beta-vps.sh'
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $s).Hash.ToLower() -ne $Empremta) { Atura 'el fitxer beta-vps.sh no és el del CTO' }
+    Torn
+    Push-Location $Aqui
+    try { & scp -q -o ConnectTimeout=15 @fitxers xen: } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { Atura 'no puc entrar al VPS amb «ssh xen»' }
+    Be 'el VPS respon'
+}
+# L'ordre comprova que el que hi ha al VPS és el fitxer del CTO abans d'executar-lo.
+function Ordre($que) { "echo '$Empremta  beta-vps.sh' | sha256sum --quiet -c && sudo -n bash beta-vps.sh $que" }
+function AlVps([string]$que, [string]$siFalla) {
+    Torn
+    & ssh -o ServerAliveInterval=20 xen (Ordre $que)
+    if ($LASTEXITCODE -ne 0) { Atura $siFalla }
+}
+function BootId {
+    $ErrorActionPreference = 'Continue'
+    Torn
+    $b = & ssh -o ConnectTimeout=10 xen 'cat /proc/sys/kernel/random/boot_id' 2>$null
+    if ($LASTEXITCODE -eq 0) { return "$b".Trim() }
+    return ''
+}
+function Reinicia {
+    Titol 'Reiniciar el VPS i comprovar que tot torna sol'
+    $abans = BootId
+    if (-not $abans) { Atura 'el VPS no respon abans de reiniciar' }
+    Torn
+    $ErrorActionPreference = 'Continue'
+    & ssh xen 'sudo -n systemctl reboot' 2>$null
+    $ErrorActionPreference = 'Stop'
+    Write-Host '   El VPS es reinicia (uns dos minuts)...'
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Seconds 20
+        $ara = BootId
+        if ($ara -and $ara -ne $abans) { Be 'el VPS ha tornat'; return }
+    }
+    Atura 'el VPS no ha tornat després de reiniciar'
+}
+
+switch ($Pas) {
+    'installa' {
+        Titol 'Instal·lar la beta amb compte (uns 10 minuts)'
+        Puja 'beta-vps.sh', 'beta.tar.gz'
+        Torn
+        $r = Bytes 'ssh' ('xen "' + (Ordre 'estat') + '"') $null
+        $t = [Text.Encoding]::UTF8.GetString($r.Surt)
+        $b = ''
+        if ($t -match 'TOKEN-NO') {
+            Write-Host '   Omple el quadre que s''ha obert (potser és darrere d''una altra finestra).'
+            # Va xifrat per l'SSH i per l'entrada del programa: ni a la línia d'ordres ni a cap fitxer.
+            $b = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes((QuadreToken)))
+        }
+        elseif ($t -notmatch 'TOKEN-SI') { Atura 'el VPS no ha respost com esperava. No ha canviat res' }
+        Write-Host '   Instal·lo. No tanquis aquesta finestra; el text surt tot de cop al final...'
+        Torn
+        $r = Bytes 'ssh' ('-o ServerAliveInterval=20 xen "' + (Ordre 'installa') + '"') ([Text.Encoding]::ASCII.GetBytes("$b`n"))
+        $b = $null
+        Text $r
+        if ($r.Codi -ne 0) { Atura 'no s''ha instal·lat (mira la línia «MAL»)' }
+        Reinicia
+        AlVps 'comprova' 'alguna cosa no va bé després de reiniciar (mira les línies «NOTA»)'
+        Be 'BETA INSTAL·LADA, amb les altes tancades'
+        Write-Host '   T''ha d''arribar «Avís del servidor: prova ha fallat». És només una prova.'
+    }
+    'prova' {
+        Titol 'Obrir les altes 45 minuts per provar-les'
+        Puja 'beta-vps.sh'
+        AlVps 'prova' 'les altes no s''han obert'
+        Be 'JA POTS PROVAR: segueix la guia amb el mòbil'
+    }
+    'obre' {
+        Titol 'Obrir la beta a tothom'
+        Puja 'beta-vps.sh'
+        AlVps 'obre' 'les altes no s''han obert'
+        Be 'BETA OBERTA'
+    }
+    'tanca' {
+        Titol 'Tancar les altes'
+        Puja 'beta-vps.sh'
+        AlVps 'tanca' 'les altes no s''han tancat. Digues-ho al fil de seguida'
+        Be 'ALTES TANCADES'
+    }
+    'desfes' {
+        Titol 'Desfer la instal·lació de la beta'
+        Puja 'beta-vps.sh'
+        AlVps 'desfes' 'no s''ha desfet del tot'
+        Be 'DESFET'
+    }
+    'quadres' {
+        # Prova del quadre amb dades inventades: no es connecta enlloc.
+        $script:Num = 0
+        $null = QuadreToken
+        Be "quadre pintat a $env:TEMP\9xadn-quadre-1.png"
+    }
+}
