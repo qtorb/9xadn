@@ -14,6 +14,7 @@ function Xen([string]$op, [string]$ent = '', [hashtable]$env2 = @{}) {
 function Camp([string]$text, [string]$nom) { if ($text -match "(?m)^${nom}: (.+?)\r?$") { $Matches[1] } else { Atura "identitat no diu $nom" } }
 if ((Test-Path $Dades) -or (Test-Path "$Buida")) { Atura 'ja hi ha dades d''un intent anterior: cal mirar-ho abans' }
 
+if (-not $Gravacio) { $null = Llegeix 'token'; $global:LASTEXITCODE = 0; & (Join-Path $Aqui 'comprova-secrets.ps1'); if ($LASTEXITCODE) { exit 1 } }
 $null = Vps 'bash ~/prova-2/prova2-vps.sh estat servei'                                             # pas 4
 $sort = Vps 'cat ~/prova-2/sortida'
 $id = Camp $sort 'XenID'; $h0 = Camp $sort 'registre'; $cap0 = Camp $sort 'capçalera'

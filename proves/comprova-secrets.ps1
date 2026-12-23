@@ -14,3 +14,11 @@ foreach ($r in 'qtorb/9xadn', 'qtorb/rosmarops-web') {
     Be "el token llegeix $r"
 }
 Write-Host "caducitat del token: $c"
+# El token es revoca en acabar la prova: ha de ser el temporal de 7 dies, mai el del servei del Xen.
+$d = [DateTime]::MaxValue
+if ("$c" -match '^(\d{4}-\d\d-\d\d)') { $d = [DateTime]::ParseExact($Matches[1], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
+if ($d -gt (Get-Date).ToUniversalTime().AddDays(8)) {
+    Remove-Item -Force (Join-Path $Secrets 'token')
+    Atura 'aquest token no és el temporal de 7 dies: potser és el del Xen. L''he esborrat del portàtil'
+}
+Be 'el token és el temporal'
