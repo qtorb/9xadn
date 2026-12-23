@@ -1,4 +1,4 @@
-# 34 · Avaluació d'impacte de la beta amb compte
+# 35 · Avaluació d'impacte de la beta amb compte
 
 23/12/2026 · Versió 0.1 · CTO (Claude), a partir de la que Marca va escriure per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)) · **Sense signar.** L'ha de signar l'Albert, com a responsable del tractament, abans d'obrir l'alta amb compte (CTO30.5). És una avaluació interna, no una opinió legal.
 

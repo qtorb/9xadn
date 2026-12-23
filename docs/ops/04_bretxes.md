@@ -1,6 +1,6 @@
 # 04 · Si hi ha una bretxa de seguretat (una pàgina)
 
-23/12/2026 · CTO (Claude) · **Esborrany per a la beta oberta del 4/1.** No s'ha provat. Falten les ordres marcades amb [PENDENT], que depenen de codi que encara no hi és, i un simulacre el 2/1. No és assessorament jurídic.
+23/12/2026 · CTO (Claude) · **Esborrany per a la beta amb compte (objectiu 28/12).** No s'ha provat. Falten les ordres marcades amb [PENDENT], que depenen de codi que encara no hi és, i un simulacre abans d'obrir-la. No és assessorament jurídic.
 
 **Què és una bretxa:** algú ha vist, canviat, perdut o esborrat dades de les persones sense que tocés. També ho és perdre-les per una avaria. En cas de dubte, es tracta com si ho fos.
 
@@ -9,7 +9,7 @@
 ## Primera hora
 
 1. **Apunta l'hora** en què te n'has adonat. Des d'aquí compten 72 hores.
-2. **Tanca les altes** amb l'interruptor. [PENDENT: ordre]
+2. **Tanca les altes** amb l'interruptor. `xen-id altes tanca` [PENDENT: l'ordre és a l'encàrrec, doc 33, i encara no hi és]
 3. **Si l'atac continua o no ho saps, tanca l'accés de fora:** `sudo systemctl stop caddy`. Els registres no es perden.
 4. **No esborris res i no reinstal·lis.** Fes una instantània del VPS al panell d'OVHcloud, si el teu pla en té, abans de tocar res més.
 
@@ -20,7 +20,7 @@
 
 ## Abans de 72 hores
 
-7. **Avisa l'AEPD** amb el seu formulari ([pàgina de l'AEPD](https://www.aepd.es/derechos-y-deberes/cumple-tus-deberes/medidas-de-cumplimiento/brechas-de-datos-personales-notificacion); comprova abans del 2/1 que hi pots entrar amb el teu certificat o Cl@ve), llevat que sigui improbable que perjudiqui ningú. Si encara no ho saps tot, avisa igualment i completa-ho després (art. 33 del RGPD).
+7. **Avisa l'AEPD** amb el seu formulari ([pàgina de l'AEPD](https://www.aepd.es/derechos-y-deberes/cumple-tus-deberes/medidas-de-cumplimiento/brechas-de-datos-personales-notificacion); comprova abans d'obrir que hi pots entrar amb el teu certificat o Cl@ve), llevat que sigui improbable que perjudiqui ningú. Si encara no ho saps tot, avisa igualment i completa-ho després (art. 33 del RGPD).
 8. **Avisa les persones afectades** sense esperar, si el risc per a elles és alt (art. 34). En paraules planes: què ha passat, quines dades, què hem fet, què poden fer i on escriure (hola@9xadn.com).
 
 | Cas | AEPD | Persones |
@@ -37,6 +37,6 @@ La taula és una orientació meva. En cas de dubte, avisa.
 9. **Anota-la sempre,** també si no s'avisa ningú, amb el motiu (art. 33.5). Al fitxer de bretxes d'Albert, fora del repo i sense dades de les persones.
 10. **No tornis a obrir** fins que la causa estigui corregida i un Claude que no l'hagi escrit ho hagi revisat.
 
-## Simulacre (2/1, 20 minuts)
+## Simulacre (abans d'obrir, 20 minuts)
 
 Cas: «algú ha vist el registre d'una altra persona». Amb el compte de l'assaig, tanca les altes, atura Caddy, tanca les sessions, escriu l'esborrany de l'avís i torna a obrir. Apunta el temps i el que no hagi funcionat.

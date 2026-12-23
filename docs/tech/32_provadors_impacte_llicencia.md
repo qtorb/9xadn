@@ -1,6 +1,6 @@
 # 32 · Beta oberta: CTO54–CTO59, avaluació d'impacte i llicència
 
-23/12/2026 · CTO (Claude) · Versió 3. Recull els dos canvis de rumb d'Albert del 23/12 (08:12 i 08:15 UTC). El segon mana: **A)** beta al navegador avui, sense compte ni servidor; **B)** l'app amb el seu compte avui; **C)** alta oberta amb compte, objectiu Dl 28/12. On aquest document diu «la beta» parla de la C. El primer deia: «no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1. Substitueix V01-cal, el calendari del doc 31 i les CTO56 a CTO59 v2.» El literal sencer és a la fila BETA-4-1 del [registre](../brand/03_Registre_decisions.md). La versió 1, amb les opcions per a un pilot per invitació, és a l'historial de la [PR 145](https://github.com/qtorb/9xadn/pull/145).
+23/12/2026 · CTO (Claude) · Versió 3. Recull els dos canvis de rumb d'Albert del 23/12 (08:12 i 08:15 UTC). El segon mana: **A)** beta al navegador avui, sense compte ni servidor; **B)** l'app amb el seu compte avui; **C)** alta oberta amb compte, objectiu Dl 28/12. On aquest document diu «la beta» parla de la C. El primer deia: «no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1. Substitueix V01-cal, el calendari del doc 31 i les CTO56 a CTO59 v2.» El literal sencer és a la fila BETA-4-1, i el vigent a la BETA-AVUI, del [registre](../brand/03_Registre_decisions.md). La versió 1, amb les opcions per a un pilot per invitació, és a l'historial de la [PR 145](https://github.com/qtorb/9xadn/pull/145).
 
 ## 0. En poques paraules
 
@@ -9,7 +9,7 @@
 | **CTO54**, punt 3 (auditoria externa) | **Canviada per Albert.** Ja no és condició per obrir. Es demana igualment i es fa amb la beta oberta |
 | **CTO55 v2** · Com es llegeixen els repos | **Aprovada l'opció C per obrir:** només repos públics, amb un token nou. La GitHub App per a repos privats, després |
 | **CTO56–CTO59 v2** | **Substituïdes** per la beta oberta |
-| **CTO30.5 bis** · Avaluació d'impacte | **Proposada.** Escrita per a la C al [doc 34](34_avaluacio_impacte_beta.md). S'ha de signar abans d'obrir-la. La beta A no la necessita |
+| **CTO30.5 bis** · Avaluació d'impacte | **Proposada.** Escrita per a la C al [doc 35](35_avaluacio_impacte_beta.md). S'ha de signar abans d'obrir-la. La beta A no la necessita |
 | **CTO72** · Llicència AGPL-3.0 | **Proposada.** No bloqueja l'obertura (§5) |
 
 ## 1. CTO54 · L'auditoria externa ja no és condició per obrir (aprovada)
@@ -53,11 +53,11 @@ Albert: «NOMÉS REPOS PÚBLICS: aprovo l'opció C de la CTO55 v2 per obrir, amb
 
 ## 4. CTO30.5 bis · Avaluació d'impacte (proposada)
 
-Continua sent una condició aprovada (CTO30.5), encara que no sigui a la llista d'imprescindibles d'Albert. **No frena la beta A, però sí la C.** Marca en va escriure una de bona per al pilot (PR 149), que pressuposa una auditoria feta i entrada per invitació. Com que el 28/12 no deixa temps per a un altre anar i venir, **l'he refeta jo per a la C a partir de la seva: [doc 34](34_avaluacio_impacte_beta.md).**
+Continua sent una condició aprovada (CTO30.5), encara que no sigui a la llista d'imprescindibles d'Albert. **No frena la beta A, però sí la C.** Marca en va escriure una de bona per al pilot (PR 149), que pressuposa una auditoria feta i entrada per invitació. Com que el 28/12 no deixa temps per a un altre anar i venir, **l'he refeta jo per a la C a partir de la seva: [doc 35](35_avaluacio_impacte_beta.md).**
 
 | Opció | Pros | Contres |
 |---|---|---|
-| **A · Val el doc 34 i el signa Albert, sense advocat, just abans d'obrir** | Ja està escrita. Coherent amb la MARCA39 | Ningú de fora comprova que compleixi, i la responsabilitat és teva |
+| **A · Val el doc 35 i el signa Albert, sense advocat, just abans d'obrir** | Ja està escrita. Coherent amb la MARCA39 | Ningú de fora comprova que compleixi, i la responsabilitat és teva |
 | B · Obrir i signar-la després | Una cosa menys el 28/12 | Si és obligatòria, s'ha de fer **abans** de tractar les dades. Retira una condició aprovada |
 | C · Un consultor extern | Mirada independent | No hi arriba el 28/12 |
 
@@ -93,6 +93,6 @@ Continua sent una condició aprovada (CTO30.5), encara que no sigui a la llista 
 Aprovo CTO30.5 bis i CTO72 tal com són al doc 32.
 ```
 
-Aprovar la CTO30.5 bis és dir que val el doc 34 i qui el signa. La signatura és a part, abans d'obrir la C.
+Aprovar la CTO30.5 bis és dir que val el doc 35 i qui el signa. La signatura és a part, abans d'obrir la C.
 
 La resta d'aquest document ja la va decidir el 23/12.
