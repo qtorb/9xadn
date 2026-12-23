@@ -1,0 +1,76 @@
+# 9xADN · xen-neix@bNN: fa néixer l'organisme d'una plaça (doc 33, B4). L'engega
+# xen-neix@bNN.path quan el motor deixa una sol·licitud, neix.json, a la carpeta.
+#
+# Comprova cada repositori a GitHub, crea l'organisme i fa el primer cicle. És la
+# mateixa tanca que el cicle diari (xen@.service): mateix usuari, mateix token,
+# mateixa sortida i mateixos límits.
+#
+# Si el procés mor abans de treure la sol·licitud, el .path el tornaria a engegar
+# sense parar, amb el token de tothom. Per això hi ha un límit d'intents: més dels
+# 10 que el motor accepta en un dia, i prou. Passat el límit arriba un avís, i es
+# desencalla com diu el runbook 05 §6.
+[Unit]
+Description=9xADN: naixement a la plaça %i
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
+Wants=network-online.target
+After=network-online.target xen-sortida.service
+Requires=xen-sortida.service
+RequiresMountsFor=/var/lib/xens/%i
+OnFailure=xen-avis@%n.service
+StartLimitIntervalSec=1h
+StartLimitBurst=12
+
+[Service]
+Type=oneshot
+User=xen-%i
+Group=xen-%i
+Slice=xen-beta.slice
+LoadCredentialEncrypted=github-beta:/etc/credstore.encrypted/xen-beta-github
+Environment=GOMEMLIMIT=640MiB
+ExecStartPre=/bin/sh -c 'u=$(id -u) && [ "$u" -ge 60101 ] && [ "$u" -le 60150 ]'
+ExecStart=/usr/local/lib/xen-beta/xen-run neix-placa --data /var/lib/xens/%i
+TimeoutStartSec=15min
+UMask=0077
+ReadWritePaths=/var/lib/xens/%i
+InaccessiblePaths=-/var/lib/xen -/var/lib/xen-id -/var/lib/xen-sorteig -/var/lib/xen-export -/var/lib/xen-beta -/etc/credstore.encrypted -/etc/credstore
+
+# Límits de la plaça (S10): un cicle pot rebre 40 respostes de 8 MiB (320 MiB)
+# i les guarda totes per l'ETag. Passat el límit cau aquest cicle i cap altre.
+MemoryMax=768M
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=64
+
+# Aïllament (doc 14 §4.3, doc 21 §1.5)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+# localhost queda obert: el DNS d'Ubuntu és systemd-resolved a 127.0.0.53.
+IPAddressDeny=link-local multicast

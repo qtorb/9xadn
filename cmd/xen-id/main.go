@@ -159,7 +159,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			return codi
 		}
 		lg := log.New(stderr, "xen-correu ", log.LstdFlags|log.LUTC)
-		q, codi := comparteix(m, func(l string) { lg.Print(l) })
+		escriu := func(l string) { lg.Print(l) }
+		q, codi := comparteix(&limitAvisos{dins: m, ara: time.Now, log: escriu}, escriu)
 		if q == nil {
 			return codi
 		}

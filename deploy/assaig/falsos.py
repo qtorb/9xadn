@@ -66,6 +66,8 @@ class GitHub(BaseHTTPRequestHandler):
             b += b" " * ((8 << 20) - 1024 - len(b))
         self.send_response(codi)
         self.send_header("Content-Type", "application/json")
+        if os.path.exists(base + "/classic"):
+            self.send_header("X-OAuth-Scopes", "repo, read:org")
         self.send_header("Content-Length", str(len(b)))
         self.send_header("ETag", '"%x"' % (hash(self.path) & 0xFFFFFFFF))
         if gran and codi == 200 and len(seg) > 3:

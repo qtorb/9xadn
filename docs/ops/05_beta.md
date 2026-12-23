@@ -13,7 +13,7 @@
 | Límits per plaça (S10) | Motor: 256 MB, mig processador. Cicle: 768 MB, un processador. Disc: 100 MiB i 20.000 fitxers. Totes juntes, com a màxim la meitat de la memòria |
 | Disc de les places | Un volum propi de 6 GiB (`/var/lib/xens.img`). Les places no poden omplir el disc del servidor |
 | Correus (S12, S23) | `xen-id` i `xen-avis@` deixen els correus a la cua (`/var/lib/xen-cua`), segellats amb una clau pròpia. `xen-correu`, amb un altre usuari, és l'únic que té la contrasenya de la bústia i qui els envia |
-| Còpies (S24) | Al portàtil, només el compte d'Albert. La base sencera i cada plaça, xifrades amb `age`, 14 dies a `/var/lib/xen-beta-copies` (només `root`) |
+| Còpies (S24) | Al portàtil, només el compte d'Albert. La base sencera i cada plaça, xifrades amb `age`, 10 dies a `/var/lib/xen-beta-copies` (només `root`) |
 | Tallafoc | Les places surten només pel 443, i `xen-correu` pel 587. De la mateixa màquina, només el DNS. `xen-id` no té cap sortida |
 | Cicles | Un cada 2 min 24 s, de les 05:00 a les 06:58 UTC. El Xen #1 continua a les 04:00 |
 
@@ -107,6 +107,22 @@ sudo runuser -u xenid -- xen-id places --db /var/lib/xen-id/comptes.db
 
 Si l'instal·lador diu que una plaça té dades i no és de cap compte, no les esborris: primer mira, amb la còpia de `/var/lib/xen-beta-copies`, de qui eren.
 
+### Avisos repetits
+
+Un servei que no para de caure envia, com a molt, 6 avisos per hora, i tots els serveis junts, 12. Així no tapen els correus de les altes. Els que no s'envien surten a `journalctl -u xen-correu` i a `systemctl --failed`. Quan un servei arriba als 6, el seu `xen-avis@` surt a `systemctl --failed` fins que es torna a instal·lar la beta o es fa `sudo systemctl reset-failed 'xen-avis@*'`.
+
+### Un naixement encallat
+
+Quan algú tria els seus repositoris, `xen-neix@bNN.path` engega el procés que crea l'organisme. Si aquell procés mor sempre, als 12 intents en una hora s'atura i arriba un avís. Quan estigui arreglat, amb la plaça que diu l'avís:
+
+```bash
+sudo systemctl reset-failed xen-neix@bNN.path xen-neix@bNN.service
+```
+
+```bash
+sudo systemctl start xen-neix@bNN.path
+```
+
 ## 7. Recuperar una còpia
 
 Les còpies del servidor estan xifrades cap a la clau `age` d'Albert, que el servidor no té. Porta el fitxer a l'ordinador, desxifra'l amb `age -d -i CLAU` i torna'l a pujar. La base porta tots els comptes: no la deixis a l'ordinador. Una còpia de plaça és un `.tar.gz` amb la carpeta de l'organisme.
@@ -115,8 +131,8 @@ La còpia que arriba al portàtil (`comptes-latest.db.age`) té un sol compte, i
 
 ## 8. Què no fa
 
-- **Fins que la B4 sigui a `main`, els cicles llegeixen sense el token.** La credencial ja es desa amb el nom que la B4 espera (`github-beta`); el `xen-run` d'ara busca l'altre.
-- **No crea organismes ni n'esborra.** Triar repos (B4) i esborrar (B6) porten les seves pròpies unitats. B6 ha de treure també les còpies de la plaça, que porten el nom (`bNN-…`); la base sencera caduca als 14 dies.
+- **No esborra organismes:** és de la B6. B6 ha de treure també les còpies de la plaça, que porten el nom (`bNN-…`); la base sencera caduca als 10 dies.
+- **El 14 de març s'han d'esborrar a mà totes les còpies,** al servidor i al portàtil, per complir el 30 de març: `sudo find /var/lib/xen-beta-copies -name '*.age' -delete`.
 - **Una còpia sencera del VPS** (les automàtiques d'OVHcloud) porta la credencial del correu i la clau de `systemd` que l'obre. S'ha de saber qui les pot baixar.
 - **Si `xen-correu` no funciona**, el seu propi avís també espera a la cua fins que torni.
 

@@ -118,6 +118,10 @@ systemctl enable --quiet --now xen-api.service xen-id-copia.timer
 nft -f /etc/xen-run/xen-sortida.nft
 systemctl enable --quiet caddy
 systemctl restart caddy
+# La CA interna de Caddy, com una de coneguda: a internet el certificat és de veritat.
+for _ in $(seq 30); do curl -s "https://$host/" >/dev/null || curl -sk "https://$host/" >/dev/null; f=$(find /var/lib/caddy -name root.crt | head -n 1); [ -z "$f" ] || break; sleep 2; done
+cp "$f" /usr/local/share/ca-certificates/caddy-assaig.crt
+update-ca-certificates >/dev/null
 systemctl start xen.service
 
 # El que demana la beta: el token i un repo privat per comprovar-lo.
