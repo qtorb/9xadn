@@ -2,6 +2,8 @@
 
 23/12/2026 · Versió 0.4 (resposta del CTO) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
 
+> **La beta oberta del 4/1 substitueix el pilot** (Albert, 23/12/2026). Per al dia 4 mana el [lliurament 15](../15_alta_beta/README.md). D'aquí continuen valent C1, D, E, O i R, amb els canvis que hi diu. P1–P6 ja no es fan servir, X1–X2 esperen una data de fi, i F i T són per després d'obrir.
+
 L'Albert (23/12/2026): «Abans del 30/12: textos i pantalles que falten a l'app per al pilot: exportar el Xen, esborrar compte i Xen, avís que algú ha obert el teu registre (MARCA40) i entrada del provador amb l'avís de la MARCA39. Passa-ho al CTO, no al Builder.»
 
 - [Pantalles](pantalles.html), 33 en mòbil, amb estats i errors
