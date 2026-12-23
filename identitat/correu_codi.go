@@ -21,6 +21,7 @@ const (
 	codisCorreuHora   = 5  // codes by mail an hour, for one account
 	codisCorreuDia    = 15 // and a day
 	codisCorreuTotal  = 60 // codes by mail a clock hour, over every account
+	codisCorreuPart   = 10 // and how many of them one account may take (S35)
 )
 
 // What a code by mail is for. A code for one thing is no good for another.
@@ -65,22 +66,30 @@ type topall struct {
 	mu   sync.Mutex
 	hora int64
 	n    int
-	dit  bool // the log has its line of this hour
+	per  map[string]int // by the reference of the account
+	dit  bool           // the log has its line of this hour
 }
 
-// agafa takes one mail of the hour. ok is false when none is left, and avisa
-// is true the first time it happens in the hour.
-func (t *topall) agafa(ara int64) (ok, avisa bool) {
+// agafa takes one mail of the hour for the account ref. ok is false when none
+// is left, and avisa is true the first time it happens in the hour. An account
+// that has taken its part gets no more, even after a reset of the password,
+// which clears its own count: a few accounts would leave the rest with none
+// (S35). That is no news for the operator.
+func (t *topall) agafa(ara int64, ref string) (ok, avisa bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if h := ara / hora; h != t.hora {
-		t.hora, t.n, t.dit = h, 0, false
+		t.hora, t.n, t.per, t.dit = h, 0, map[string]int{}, false
 	}
 	if t.n >= codisCorreuTotal {
 		avisa, t.dit = !t.dit, true
 		return false, avisa
 	}
+	if t.per[ref] >= codisCorreuPart {
+		return false, false
+	}
 	t.n++
+	t.per[ref]++
 	return true, false
 }
 
@@ -97,11 +106,12 @@ func (s *Servei) avisCodis() {
 }
 
 // torna gives back the one of a mail that did not go out.
-func (t *topall) torna(ara int64) {
+func (t *topall) torna(ara int64, ref string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if ara/hora == t.hora && t.n > 0 {
+	if ara/hora == t.hora && t.per[ref] > 0 {
 		t.n--
+		t.per[ref]--
 	}
 }
 
@@ -117,7 +127,7 @@ func (s *Servei) enviaCodi(c *Compte, per, testimoni string, ara int64) error {
 	if h := recents(slices.Clone(c.CodisCorreu), ara-hora); len(h) >= codisCorreuHora {
 		return ErrEspera{Fins: h[len(h)-codisCorreuHora] + hora}
 	}
-	ok, avisa := s.codis.agafa(ara)
+	ok, avisa := s.codis.agafa(ara, c.Ref)
 	if avisa {
 		s.avisCodis()
 	}
@@ -126,7 +136,7 @@ func (s *Servei) enviaCodi(c *Compte, per, testimoni string, ara int64) error {
 	}
 	codi := s.codiCorreu()
 	if err := s.envia("codi_"+per, c.Correu, map[string]string{"codi": codi}); err != nil {
-		s.codis.torna(ara)
+		s.codis.torna(ara, c.Ref)
 		return err
 	}
 	c.CodisCorreu = append(c.CodisCorreu, ara)

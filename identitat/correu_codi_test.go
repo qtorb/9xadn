@@ -336,6 +336,80 @@ func TestCodisTopall(t *testing.T) {
 	}
 }
 
+// S35: a reset clears the count of the account, but not its part of the codes
+// of everybody: three accounts of one person leave the others theirs.
+func TestCodisPart(t *testing.T) {
+	cfg, _ := obert("b01", "b02", "b03", "b04")
+	b := nouBanc(t, cfg)
+	b.r.t += 600
+	var tres []string
+	for i := range 3 {
+		tres = append(tres, fmt.Sprintf("u%d@example.org", i))
+		neix(t, b, tres[i], "203.0.113.1")
+	}
+	neix(t, b, nova, "198.51.100.1")
+	b.correus()
+	var e identitat.ErrEspera
+	for _, a := range tres {
+		pas := [2]string{pw2, pw}
+		for volta := range 3 {
+			contrasenya := pas[volta%2]
+			for i := range 5 {
+				_, _, err := b.s.EntraSegon(a, contrasenya, ip)
+				if volta < 2 && err != nil {
+					t.Fatalf("%s, code %d: %v", a, volta*5+i+1, err)
+				}
+				if volta == 2 && (!errors.As(err, &e) || e.Fins != inici+3600) {
+					t.Fatalf("%s, over its part: %v", a, err)
+				}
+			}
+			if volta == 2 {
+				break
+			}
+			if err := b.s.DemanaRestabliment(a, ip); err != nil {
+				t.Fatal(err)
+			}
+			if err := b.s.Restableix(codiCorreu(t, b, a, "restabliment_correu"), "", pas[(volta+1)%2], ip); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if strings.Contains(plantilles(b.correus()), "avis_codis") || len(entrades(t, b, "codis_topall", "ok")) != 0 {
+		t.Fatal("one account over its part is no news for the operator")
+	}
+	b.repteNova()
+	// The next hour, as always: 5, whatever was spent before the reset.
+	b.r.t = inici + 3600
+	if _, _, err := b.s.EntraSegon(tres[0], pw2, ip); err != nil {
+		t.Fatalf("the next hour: %v", err)
+	}
+}
+
+// And one person who has spent the 5 codes of the hour, and then resets the
+// password, still gets in at once.
+func TestCodisPartRestableix(t *testing.T) {
+	b, _ := nouBancC(t)
+	for range 5 {
+		b.repteNova()
+	}
+	if _, _, err := b.s.EntraSegon(nova, pw2, ip); !errors.As(err, new(identitat.ErrEspera)) {
+		t.Fatalf("code 6: %v", err)
+	}
+	if err := b.s.DemanaRestabliment(nova, ip); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.s.Restableix(codiCorreu(t, b, nova, "restabliment_correu"), "", pw, ip); err != nil {
+		t.Fatal(err)
+	}
+	repte, _, err := b.s.EntraSegon(nova, pw, ip)
+	if err != nil {
+		t.Fatalf("after the reset: %v", err)
+	}
+	if ses, err := b.s.SegonFactor(repte, codiCorreu(t, b, nova, "codi_entrada"), ip); err != nil || ses == "" {
+		t.Fatalf("after the reset: %q %v", ses, err)
+	}
+}
+
 // A mail that does not go out is an error, changes nothing, and counts for
 // no limit.
 func TestCodiNoEnviat(t *testing.T) {
