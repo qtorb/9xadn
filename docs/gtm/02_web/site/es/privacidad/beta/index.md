@@ -17,7 +17,7 @@ Tu organismo es el programa de 9xADN que mira los repositorios que eliges y anot
 
 ## Qué datos tenemos
 
-- **Tu cuenta:** el correo, la contraseña protegida (no podemos verla) y lo necesario para comprobar tus códigos de entrada. También cuándo dijiste que tienes 18 años o más y qué versión del aviso leíste.
+- **Tu cuenta:** el correo, la contraseña protegida (no podemos verla) y el último código de entrada que te hemos enviado, también protegido. Cada código vale 10 minutos. También cuándo dijiste que tienes 18 años o más y qué versión de esta política había.
 - **Los repositorios que eliges:** hasta 3, y tienen que ser públicos. No te pedimos acceso a tu cuenta de GitHub.
 - **El registro de tu organismo:** qué ha mirado, qué ha encontrado y qué le has respondido. De GitHub guarda los nombres de los repositorios y de los archivos, los títulos, los números, los estados y las fechas. No guarda el código, el texto de los issues, los comentarios ni los nombres de los autores.
 - **La seguridad de la cuenta:** las entradas y los cambios, con la fecha y la dirección IP.
@@ -73,7 +73,7 @@ Si quisiéramos alargar la beta, te lo preguntaríamos antes. Si no dices que s�
 
 ## Qué puede fallar
 
-- **Puedes perder el acceso.** Guarda los 10 códigos fuera del móvil. Si pierdes la contraseña, el móvil y los códigos, recuperas la cuenta en 7 días, o en 14 si hay muchas solicitudes a la vez. Mientras tanto te avisamos por correo, y puedes pararlo si no lo has pedido tú.
+- **El acceso depende de tu correo.** Para entrar hacen falta la contraseña y un código que te enviamos al correo. Si olvidas la contraseña, la cambias con un enlace que te enviamos. Quien pueda leer tu correo también puede hacerlo: protégelo bien.
 - **Se puede perder registro.** Si se avería el disco del servidor, se pueden perder hasta unos 7 días, o todo si la copia de seguridad también falla. Descárgalo de vez en cuando.
 - **Puede haber un incidente de seguridad.** Si te puede perjudicar, te lo diremos en cuanto podamos: qué ha pasado, qué datos afecta y qué puedes hacer.
 

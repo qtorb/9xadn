@@ -17,7 +17,7 @@ El teu organisme és el programa de 9xADN que mira els repositoris que tries i a
 
 ## Quines dades tenim
 
-- **El teu compte:** el correu, la contrasenya protegida (no la podem veure) i el que cal per comprovar els teus codis d'entrada. També quan vas dir que tens 18 anys o més i quina versió de l'avís vas llegir.
+- **El teu compte:** el correu, la contrasenya protegida (no la podem veure) i l'últim codi d'entrada que t'hem enviat, també protegit. Cada codi val 10 minuts. També quan vas dir que tens 18 anys o més i quina versió d'aquesta política hi havia.
 - **Els repositoris que tries:** fins a 3, i han de ser públics. No et demanem accés al teu compte de GitHub.
 - **El registre del teu organisme:** què ha mirat, què ha trobat i què li has respost. De GitHub hi guarda els noms dels repositoris i dels fitxers, els títols, els números, els estats i les dates. No hi guarda el codi, el text dels issues, els comentaris ni els noms dels autors.
 - **La seguretat del compte:** les entrades i els canvis, amb la data i l'adreça IP.
@@ -73,7 +73,7 @@ Si volguéssim allargar la beta, t'ho preguntaríem abans. Si no dius que sí, e
 
 ## Què pot fallar
 
-- **Pots perdre l'accés.** Desa els 10 codis fora del mòbil. Si perds la contrasenya, el mòbil i els codis, recuperes el compte en 7 dies, o en 14 si hi ha moltes sol·licituds alhora. Mentrestant t'avisem per correu, i ho pots aturar si no ho has demanat tu.
+- **L'accés depèn del teu correu.** Per entrar calen la contrasenya i un codi que t'enviem al correu. Si oblides la contrasenya, la canvies amb un enllaç que t'enviem. Qui pugui llegir el teu correu també ho pot fer: protegeix-lo bé.
 - **Es pot perdre registre.** Si s'avaria el disc del servidor, es poden perdre fins a uns 7 dies, o tot si la còpia de seguretat també falla. Baixa'l de tant en tant.
 - **Hi pot haver un incident de seguretat.** Si et pot perjudicar, t'ho direm tan aviat com puguem: què ha passat, quines dades afecta i què pots fer.
 

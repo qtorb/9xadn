@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 14 · Privacitat de la beta amb compte
 
-23/12/2026 · Versió 0.4 · Claude (marca, UX i UI) per a l'Albert i **per al CTO** · Estat: **proposat**
+23/12/2026 · Versió 0.5 · Claude (marca, UX i UI) per a l'Albert i **per al CTO** · Estat: **proposat**
 
 Per a l'alta oberta amb compte, amb objectiu el Dl 28/12, 50 places i només repositoris públics de GitHub ([doc 33, PR 157](https://github.com/qtorb/9xadn/pull/157)). La beta al navegador, sense compte, té el seu propi text de privacitat ([PR 170](https://github.com/qtorb/9xadn/pull/170)).
 
@@ -18,7 +18,7 @@ Segons el doc 33, la beta no s'obre sense aquestes peces. Si se n'obrís alguna 
 |---|---|
 | El baixes des de l'app, en un fitxer xifrat | B5 |
 | Ho esborres des de l'app: 7 dies per aturar-ho i 30 com a màxim | B6 |
-| Recuperes el compte en 7 dies, i ho pots aturar | B7 |
+| Entres amb contrasenya i un codi al correu, i canvies la contrasenya amb un enllaç | Alta curta (branca `claude/alta-curta`, doc 53 del Builder). La política no diu res de l'app d'autenticació fins que hi hagi la pantalla |
 | Cada obertura s'anota i s'avisa | B8. Si no hi és, ningú obre cap registre, i la frase continua sent certa |
 | No s'envia res a cap model, i l'app no mesura l'ús | B4, i E22 sense instal·lar |
 | La beta al navegador existeix | 9xadn.com/beta en marxa |
