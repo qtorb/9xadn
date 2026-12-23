@@ -1,4 +1,4 @@
-# 31 · P1 (primera part) · La llista tancada compte → motor i qui pot parlar amb un motor
+# 31 · P1 i B1 (primera part) · La llista tancada plaça → motor i qui pot parlar amb un motor
 
 23/12/2026 · Builder (Claude). Encàrrec P1 del [doc 31 del CTO](../tech/31_encarrec_pilot.md) (PR 150), punts 3, 4 i 5. És la primera de tres PR de la P1:
 
@@ -46,6 +46,17 @@ xen-motor serveix … [--client UID]
 - **Tancar una connexió sense llegir-la feia perdre la resposta.** En un socket Unix, si el servidor tanca amb bytes pendents de llegir, el client rep un error de connexió en lloc de la resposta. El motor ara llegeix i llença l'ordre refusada (com a màxim 4 KiB) abans de respondre `forbidden`.
 - **`--client -1` no pot voler dir «sense comprovació».** La primera versió ho acceptava per un valor intern; la prova es va quedar penjada i ho va fer veure. Ara qualsevol valor per sota d'1 és un error d'ús.
 
+## 3 bis. Canvis després de la revisió del CTO (23/12, B1 del doc 33)
+
+La revisió de la PR 156 i l'[encàrrec de la beta amb compte](../tech/33_encarrec_beta.md) (B1) demanen dos canvis. Estan fets en aquesta mateixa PR.
+
+1. **La llista és plaça → socket, no compte → socket.** Cada línia porta una plaça (`b07`) i el socket del seu motor. Les places es creen un sol cop, a la instal·lació, i la llista no canvia més. `xen-id` diu amb la sessió quina plaça té el compte (camp `Placa` de `GET /api/estat`), i `xen-api` la tradueix amb la llista. Una alta no escriu cap fitxer de `root` ni reinicia res.
+   - Un compte sense plaça, o amb una plaça que no és a la llista, rep 403 i no s'obre cap socket.
+   - El que diu `xen-id` es comprova abans de fer-ho servir: una plaça amb una forma que no toca dona 502.
+   - Amb la forma d'un sol Xen (`--motor` i `--compte`), la clau continua sent el compte, com a l'E21.
+   - **`xen-id` encara no envia `Placa`.** Fins que ho faci (B2 i B3), amb la llista cap compte veu res. No s'ha desplegat res.
+2. **`--client 65534` es refusa.** És l'UID amb què el nucli ensenya qualsevol usuari que no té nom a l'espai d'usuaris de qui pregunta. Sota `PrivateUsers=yes` voldria dir acceptar tothom. La plantilla dels motors va sense `PrivateUsers` (PR 169).
+
 ## 4. Decisions del Builder (les aprova Albert)
 
 | # | Decisió | Per què |
@@ -54,6 +65,8 @@ xen-motor serveix … [--client UID]
 | BUILDER292 | `--client` és opcional a `xen-motor` | El mateix motiu. Sense l'opció, el motor avisa en arrencar |
 | BUILDER293 | Límits de la llista: 256 Xens i 64 KiB | Un límit ha d'existir; el pilot en tindrà uns quants |
 | BUILDER294 | Una llista incorrecta acaba amb codi 2, com qualsevol altra opció incorrecta | `systemd` ho veu com una fallada d'arrencada, i `xen-api` no serveix mai una part de la llista |
+| BUILDER306 | Una plaça és una lletra minúscula i fins a set lletres minúscules o xifres més | Cobreix `b01`–`b50` i la plaça del Xen #1; una referència de compte (16 xifres) o un camí no hi caben |
+| BUILDER307 | Si `xen-id` respon amb una plaça mal formada, `xen-api` respon 502 i no 403 | És una fallada del servei de comptes, no del compte |
 | BUILDER295 | Un client refusat rep `forbidden` i queda al log només amb l'UID | El motor no té cap més dada del client, i el número ja diu quin servei s'ha equivocat |
 
 ## 5. «Fet vol dir» del doc 31, per a aquesta part

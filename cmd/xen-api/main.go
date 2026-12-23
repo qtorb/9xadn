@@ -93,7 +93,7 @@ func run(args []string, stderr io.Writer) int {
 	}
 	defer l.Close()
 	lg := log.New(stderr, "xen-api ", log.LstdFlags|log.LUTC)
-	a := newAPIXens(*origen, xens, newIDClient(idAddr), lg)
+	a := novaAPI(molts, *origen, xens, newIDClient(idAddr), lg)
 	a.proxy = proxy
 	srv := &http.Server{
 		Handler:           a.Handler(),
@@ -138,4 +138,13 @@ func loopback(hostport string) bool {
 	host, port, err := net.SplitHostPort(hostport)
 	ip := net.ParseIP(host)
 	return err == nil && port != "" && ip != nil && ip.IsLoopback()
+}
+
+// novaAPI is the api of serveix: with the list, each motor is a place and
+// xen-id says which place a session holds; with one Xen, it is of one account.
+func novaAPI(llista bool, origen string, xens map[string]motor, id sessions, lg *log.Logger) *api {
+	if llista {
+		return newAPIPlaces(origen, xens, id, lg)
+	}
+	return newAPIXens(origen, xens, id, lg)
 }

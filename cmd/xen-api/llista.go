@@ -13,11 +13,13 @@ import (
 	"strings"
 )
 
-// The closed list «account → motor» (P1, doc 31 §2): which Xen each account
-// sees. It is a file of root that only the user of xen-api reads, one line
-// per Xen:
+// The closed list «place → motor» (B1, doc 33 §1): which motor each place
+// is. The places are made once, by the installer, and the list never changes
+// after: signing up only takes a free place, which xen-id keeps and says
+// with the session. It is a file of root that only xen-api reads, one line
+// per place:
 //
-//	<reference of the account, 16 hex>  <socket of its motor>
+//	<place, e.g. b07>  <socket of its motor>
 //
 // Lines that start with # and empty lines are skipped. The list is read once,
 // at start: xen-api is restarted to read it again. Nothing of a request
@@ -31,7 +33,7 @@ const (
 // llegeixLlista reads and checks the list at name. Every socket must be an
 // absolute, clean path inside dir, the folder of the motors. A list that is
 // empty or wrong in any line is an error: xen-api does not start with part
-// of it. An error names the line, never an account.
+// of it.
 func llegeixLlista(name, dir string) (map[string]string, error) {
 	if !filepath.IsAbs(dir) || filepath.Clean(dir) != dir || dir == "/" {
 		return nil, errors.New("la carpeta dels motors ha de ser un camí absolut i net")
@@ -66,14 +68,14 @@ func llegeixLlista(name, dir string) (map[string]string, error) {
 		}
 		f := strings.Fields(line)
 		if len(f) != 2 {
-			return bad("hi ha d'haver dues paraules: la referència del compte i el socket del motor")
+			return bad("hi ha d'haver dues paraules: la plaça i el socket del seu motor")
 		}
 		ref, sock := f[0], f[1]
 		switch {
-		case !refCompte(ref):
-			return bad("la referència del compte ha de tenir 16 xifres hexadecimals en minúscula")
+		case !nomPlaca(ref):
+			return bad("la plaça ha de ser una lletra minúscula seguida de fins a set lletres minúscules o xifres")
 		case xens[ref] != "":
-			return bad("compte repetit")
+			return bad("plaça repetida")
 		case !socketNet(sock) || !strings.HasPrefix(sock, dir+"/"):
 			return bad("el socket ha de ser un camí absolut i net dins de la carpeta dels motors")
 		case sockets[sock]:

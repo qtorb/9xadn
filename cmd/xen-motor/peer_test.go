@@ -135,7 +135,7 @@ func TestClientOfAnotherUser(t *testing.T) {
 s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1])
 s.sendall(b'{"ordre":"vista"}'); s.shutdown(socket.SHUT_WR)
 sys.stdout.write(s.makefile().read())`
-	ask := func(path string) string {
+	askAs := func(uid, path string) string {
 		t.Helper()
 		// The socket is opened to everyone here, as if the other user were in
 		// its group: only the peer check is left.
@@ -145,12 +145,13 @@ sys.stdout.write(s.makefile().read())`
 		if err := os.Chmod(path, 0o666); err != nil {
 			t.Fatal(err)
 		}
-		out, err := exec.Command(setpriv, "--reuid=65534", "--regid=65534", "--clear-groups", python, "-I", "-c", client, path).CombinedOutput()
+		out, err := exec.Command(setpriv, "--reuid="+uid, "--regid="+uid, "--clear-groups", python, "-I", "-c", client, path).CombinedOutput()
 		if err != nil {
-			t.Fatalf("client as nobody: %v: %s", err, out)
+			t.Fatalf("client as %s: %v: %s", uid, err, out)
 		}
 		return strings.TrimSpace(string(out))
 	}
+	ask := func(path string) string { return askAs("65534", path) }
 	// The client is root (this test): nobody is refused.
 	path, log := startFor(t, m, 0)
 	if got := ask(path); got != `{"ok":false,"error":"forbidden"}` {
@@ -159,10 +160,14 @@ sys.stdout.write(s.makefile().read())`
 	if got := log.String(); got != "xen-motor: client refusat: uid 65534\n" {
 		t.Fatalf("log: %q", got)
 	}
-	// The client is nobody: it is served.
-	path, _ = startFor(t, m, 65534)
-	if got := ask(path); !strings.HasPrefix(got, `{"ok":true,"vista":{`) {
-		t.Fatalf("nobody as the client: %.80s", got)
+	// Another client that is not nobody either: nobody is still refused.
+	path, _ = startFor(t, m, 60001)
+	if got := ask(path); got != `{"ok":false,"error":"forbidden"}` {
+		t.Fatalf("nobody, with another user as the client: %s", got)
+	}
+	// That other user is served by the same motor.
+	if got := askAs("60001", path); !strings.HasPrefix(got, `{"ok":true,"vista":{`) {
+		t.Fatalf("the client itself: %.80s", got)
 	}
 	// Without --client, as before P1, anyone that reaches the socket is served.
 	path, _ = startFor(t, m, noClient)
@@ -174,7 +179,7 @@ sys.stdout.write(s.makefile().read())`
 func TestClientFlag(t *testing.T) {
 	data, id := newXen(t)
 	base := []string{"serveix", "--data", data, "--xen", id, "--socket", filepath.Join(t.TempDir(), "m.sock")}
-	for _, bad := range []string{"0", "-1", "-7", "xenapi", "1.5", ""} {
+	for _, bad := range []string{"0", "-1", "-7", "xenapi", "1.5", "", "65534"} {
 		var e bytes.Buffer
 		if c := run(append(append([]string{}, base...), "--client", bad), &e); c != 2 {
 			t.Errorf("--client %q: exit %d %s", bad, c, e.String())

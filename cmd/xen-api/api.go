@@ -30,8 +30,9 @@ const (
 // sessions checks a session cookie with xen-id.
 type sessions interface {
 	// Compte is the account of the session: its reference (Compte.Ref of
-	// identitat), or "" when the session is not alive.
-	Compte(ctx context.Context, cookie, ip string) (string, error)
+	// identitat), or "" when the session is not alive, and the place the
+	// account holds, or "" when it holds none.
+	Compte(ctx context.Context, cookie, ip string) (compte, placa string, err error)
 }
 
 // motor sends one order to xen-motor and returns its raw answer.
@@ -46,6 +47,7 @@ type motorAnswer struct {
 }
 
 type api struct {
+	places bool // xens is keyed by place (the closed list), not by account
 	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
 	origen string
 	// xens is the closed list «account → motor of its Xen» (BUILDER259, P1).
@@ -68,7 +70,14 @@ func newAPI(origen, compte string, id sessions, m motor, lg *log.Logger) *api {
 	return newAPIXens(origen, map[string]motor{compte: m}, id, lg)
 }
 
-// newAPIXens serves each account of xens its own Xen, and no other.
+// newAPIPlaces serves each place of xens to the account that holds it, and
+// to no other.
+func newAPIPlaces(origen string, xens map[string]motor, id sessions, lg *log.Logger) *api {
+	a := newAPIXens(origen, xens, id, lg)
+	a.places = true
+	return a
+}
+
 func newAPIXens(origen string, xens map[string]motor, id sessions, lg *log.Logger) *api {
 	return &api{origen: origen, xens: xens, id: id, log: lg, ara: time.Now, ips: map[string]*comptador{}}
 }
@@ -183,7 +192,7 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	if ip != nil {
 		fwd = ip.String()
 	}
-	compte, err := a.id.Compte(r.Context(), c.Value, fwd)
+	compte, placa, err := a.id.Compte(r.Context(), c.Value, fwd)
 	if err != nil {
 		a.log.Printf("xen-id: %v", err)
 		escriu(w, http.StatusBadGateway, map[string]string{"error": "comptes"})
@@ -193,12 +202,18 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 		escriu(w, http.StatusUnauthorized, map[string]string{"error": "sessio"})
 		return
 	}
-	// The Xen comes out of the session, never out of the request. A live
-	// session of an account with no Xen in the list gets nothing and sends
-	// no order (BUILDER259, P1).
-	m, ok := a.xens[compte]
-	if !ok {
-		a.log.Printf("compte: sessió d'un compte sense Xen a la llista")
+	// The Xen comes out of the session, never out of the request: xen-id
+	// says which place the account holds, and the closed list says which
+	// motor that place is (B1, doc 33). A live session of an account with
+	// no place, or with a place that is not in the list, gets nothing and
+	// sends no order (BUILDER259). With one Xen only, the key is the account.
+	key := compte
+	if a.places {
+		key = placa
+	}
+	m, ok := a.xens[key]
+	if !ok || key == "" {
+		a.log.Printf("compte: sessió d'un compte sense plaça a la llista")
 		escriu(w, http.StatusForbidden, map[string]string{"error": "compte"})
 		return
 	}
@@ -390,10 +405,10 @@ func newIDClient(addr string) idClient {
 	}}
 }
 
-func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, error) {
+func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/estat", nil)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	req.AddCookie(&http.Cookie{Name: galeta, Value: cookie})
 	// xen-id counts its limits by the client's IP, as Caddy gave it. With
@@ -403,26 +418,43 @@ func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, error)
 	}
 	resp, err := c.c.Do(req)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	defer resp.Body.Close()
 	body := io.LimitReader(resp.Body, 64<<10)
 	switch resp.StatusCode {
 	case http.StatusOK:
-		var v struct{ Compte string }
+		var v struct{ Compte, Placa string }
 		if err := json.NewDecoder(body).Decode(&v); err != nil {
-			return "", errors.New("xen-id: estat il·legible")
+			return "", "", errors.New("xen-id: estat il·legible")
 		}
 		if !refCompte(v.Compte) {
-			return "", errors.New("xen-id: estat sense compte")
+			return "", "", errors.New("xen-id: estat sense compte")
 		}
-		return v.Compte, nil
+		if v.Placa != "" && !nomPlaca(v.Placa) {
+			return "", "", errors.New("xen-id: estat amb una plaça que no ho és")
+		}
+		return v.Compte, v.Placa, nil
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
 		_, _ = io.Copy(io.Discard, body)
-		return "", nil
+		return "", "", nil
 	}
 	_, _ = io.Copy(io.Discard, body)
-	return "", errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+	return "", "", errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+}
+
+// nomPlaca is the form of a place: a lowercase letter and up to seven
+// lowercase letters or digits (b01 … b50, and the one of Xen #1).
+func nomPlaca(s string) bool {
+	if len(s) < 1 || len(s) > 8 || s[0] < 'a' || s[0] > 'z' {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'z') {
+			return false
+		}
+	}
+	return true
 }
 
 // refCompte is the form of Compte.Ref in identitat: 16 lowercase hex digits.

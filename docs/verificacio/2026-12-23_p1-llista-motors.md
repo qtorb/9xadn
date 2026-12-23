@@ -27,3 +27,24 @@
 | not_run | Dos motors amb usuaris diferents sota `systemd` | Tercera PR de la P1 i assaig de l'11/1 en una màquina virtual |
 | not_run | Ruta `exporta` | No existeix encara (P2) |
 | not_run | Res al VPS | No es desplega res fins al 13/1 |
+
+## Després de la revisió del CTO (plaça → socket i el 65534)
+
+Sobre el commit següent de la branca. Mateixa plataforma.
+
+| Estat | Ordre o prova | Evidència |
+|---|---|---|
+| passed | `gofmt -l cmd/xen-api cmd/xen-motor`, `go vet ./cmd/xen-api ./cmd/xen-motor` | Nets |
+| passed | `go test -race -count=1 ./cmd/xen-api ./cmd/xen-motor` | Tots dos `ok` |
+| passed | Tres places: cada compte arriba al motor de la seva plaça, a cada ruta, i a cap altre | `TestThreeXens` |
+| passed | Compte sense plaça i compte amb una plaça que no és a la llista: 403, cap socket obert | `TestThreeXens`, `TestPlacaDeXenID` |
+| passed | La plaça que diu `xen-id` es comprova: forma dolenta, 502 i cap ordre al motor | `TestPlacaDeXenID` |
+| passed | Un `xen-id` que encara no envia `Placa`: 403 | `TestPlacaDeXenID` |
+| passed | `?placa=` dona 400 i la capçalera `X-Placa` s'ignora | `TestThreeXens` |
+| passed | Amb la llista, la referència d'un compte no és mai la clau | `TestNovaAPI` |
+| passed | Llista: una plaça en majúscules, que comença per xifra, una referència de compte o un camí es refusen | `TestLlista` |
+| passed | `--client 65534`: error d'ús | `TestClientFlag` |
+| passed | Amb un altre usuari (60001) com a client, `nobody` és refusat i aquell usuari és servit | `TestClientOfAnotherUser` |
+| passed | Mutacions: 7 regles noves trencades una a una | Totes fan fallar alguna prova. Una va sobreviure al primer intent (el pas de `main` que tria el mode); ara té funció i prova pròpies (`TestNovaAPI`) |
+| not_run | Dos motors i un tercer usuari sota `systemd` de veritat | Aquesta sessió no té `systemd` en marxa. Assaig a la màquina virtual (B9) |
+| not_run | `xen-id` enviant `Placa` | Encara no ho fa (B2 i B3) |

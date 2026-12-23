@@ -74,7 +74,9 @@ func run(args []string, stderr io.Writer) int {
 	bad := fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || !explore.ValidXenID(*xenID) || (*digest != "" && *draw == "")
 	// --client, when given, is a user ID from 1 up: -1 is not a way to ask
 	// for no check, and root is never the client.
-	fl.Visit(func(f *flag.Flag) { bad = bad || (f.Name == "client" && *client < 1) })
+	// Nor is 65534: it is how the kernel shows every user it cannot name,
+	// so under PrivateUsers=yes it would mean anyone (B1, doc 33).
+	fl.Visit(func(f *flag.Flag) { bad = bad || (f.Name == "client" && (*client < 1 || *client == overflowUID)) })
 	if bad {
 		fmt.Fprintln(stderr, usage)
 		return 2
@@ -129,6 +131,10 @@ func listen(path string) (net.Listener, error) {
 	}
 	return l, nil
 }
+
+// overflowUID is the user ID the kernel gives for a user that has no name in
+// the user namespace of who asks.
+const overflowUID = 65534
 
 // noClient is --client not given: the peer is not asked for.
 const noClient = -1
