@@ -4,6 +4,8 @@ import (
 	"errors"
 	"maps"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/qtorb/9xadn/adapter/argon2id"
@@ -44,9 +46,15 @@ func (r *record) Oblida(des int64) error {
 func (r *record) Crida() error { r.crides++; return nil }
 
 // correuTrencat fails for one template.
+// With espera, the mail that stops an erasure waits in the queue.
 type correuTrencat struct {
 	identitat.Correu
-	no string
+	no     string
+	espera bool
+}
+
+func (c *correuTrencat) Espera(plantilla, a string) (bool, error) {
+	return c.espera && plantilla == "esborrat_demanat" && a == nova, nil
 }
 
 func (c *correuTrencat) Envia(m identitat.Missatge) error {
@@ -134,6 +142,14 @@ func (b *bancE) avisos() {
 	}
 }
 
+// venciments is what the task has done before it asks what there is to do.
+func (b *bancE) venciments() {
+	b.t.Helper()
+	if err := b.s.TancaVencuts(); err != nil {
+		b.t.Fatal(err)
+	}
+}
+
 func (b *bancE) feines() string {
 	b.t.Helper()
 	fs, err := b.s.Feines()
@@ -149,6 +165,16 @@ func (b *bancE) feines() string {
 		out = append(out, v+f.Placa)
 	}
 	return strings.Join(out, ",")
+}
+
+// refB01 is the reference the task is given with the order to empty b01.
+func (b *bancE) refB01() string {
+	b.t.Helper()
+	c, err := b.m.Llegeix(nova)
+	if err != nil {
+		return "0000000000000000"
+	}
+	return c.Ref
 }
 
 func (b *bancE) compte() identitat.Compte {
@@ -196,7 +222,7 @@ func TestEsborratSencer(t *testing.T) {
 		t.Fatalf("a recovery started: %v", err)
 	}
 	// The word of the task does not bring the erasure forward.
-	if err := b.s.Buidada("b01"); !errors.Is(err, identitat.ErrEstat) {
+	if err := b.s.Buidada("b01", b.refB01()); !errors.Is(err, identitat.ErrEstat) {
 		t.Fatalf("emptied before the time: %v", err)
 	}
 	if err := b.s.Pausada("b01"); err != nil {
@@ -210,12 +236,18 @@ func TestEsborratSencer(t *testing.T) {
 	// One second before the 7 days, nothing. At the 7 days, closed.
 	b.r.t = fi - 1
 	b.avisos()
+	b.venciments()
 	if b.compte().Esborrat.Tancat != 0 || b.feines() != "pausa b01" {
 		t.Fatal("closed before the time")
 	}
+	// The server does not close it by itself: only the task does.
 	b.r.t = fi
 	b.avisos()
-	if b.feines() != "buida b01" || b.rec.crides != 2 {
+	if b.compte().Esborrat.Tancat != 0 {
+		t.Fatal("the server closed the account")
+	}
+	b.venciments()
+	if b.feines() != "buida b01" || b.rec.crides != 1 {
 		t.Fatalf("at the 7 days: %q, %d calls", b.feines(), b.rec.crides)
 	}
 	if _, err := b.s.Sessio(ses); !errors.Is(err, identitat.ErrSessio) {
@@ -234,7 +266,13 @@ func TestEsborratSencer(t *testing.T) {
 	if p, _ := b.m.Places(); p["b01"] != nova || len(b.correus()) != 0 || len(b.rec.m) != 0 {
 		t.Fatalf("done without the task: %v", p)
 	}
-	if err := b.s.Buidada("b01"); err != nil {
+	// Nor does the receipt of somebody else.
+	for _, r := range []string{"", "0000000000000000", admin.Ref} {
+		if err := b.s.Buidada("b01", r); !errors.Is(err, identitat.ErrEstat) {
+			t.Fatalf("emptied with the receipt %q: %v", r, err)
+		}
+	}
+	if err := b.s.Buidada("b01", b.refB01()); err != nil {
 		t.Fatal(err)
 	}
 	if b.feines() != "" {
@@ -355,14 +393,14 @@ func TestEsborratMaiElXen1(t *testing.T) {
 		}
 	}
 	for _, p := range []string{"x1", "", "b00", "b1", "../b01"} {
-		if err := b.s.Buidada(p); !errors.Is(err, identitat.ErrProtegit) {
+		if err := b.s.Buidada(p, b.refB01()); !errors.Is(err, identitat.ErrProtegit) {
 			t.Errorf("buidada %q: %v", p, err)
 		}
 		if err := b.s.Pausada(p); !errors.Is(err, identitat.ErrProtegit) {
 			t.Errorf("pausada %q: %v", p, err)
 		}
 	}
-	if err := b.s.Buidada("b02"); !errors.Is(err, identitat.ErrNoTrobat) {
+	if err := b.s.Buidada("b02", b.refB01()); !errors.Is(err, identitat.ErrNoTrobat) {
 		t.Errorf("a free place: %v", err)
 	}
 }
@@ -395,6 +433,7 @@ func TestEsborratAturat(t *testing.T) {
 	}
 	b.r.t = fi + 10*dia
 	b.avisos()
+	b.venciments()
 	if b.compte().Esborrat != nil {
 		t.Fatal("it goes on after it was stopped")
 	}
@@ -426,18 +465,39 @@ func TestEsborratAturat(t *testing.T) {
 	}
 	b.correus()
 
-	// Past the 7 days neither way stops it, before the round and after it.
+	// Past the 7 days it can still be stopped until the task closes it, both
+	// ways: after a restore the task waits (S32). Once closed, neither does.
+	for _, sessio := range []bool{false, true} {
+		tk, fi = b.demana(ses)
+		b.r.t = fi + dia
+		b.avisos()
+		if ses, err = b.entraNova(); err != nil {
+			t.Fatal(err)
+		}
+		if sessio {
+			err = b.s.AturaEsborratSessio(ses, ip)
+		} else {
+			err = b.s.AturaEsborrat(tk, ip)
+		}
+		if err != nil {
+			t.Fatalf("not closed yet, session %v: %v", sessio, err)
+		}
+		b.correus()
+		if ses, err = b.entraNova(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	tk, fi = b.demana(ses)
-	b.r.t = fi - 60
 	if ses, err = b.entraNova(); err != nil {
 		t.Fatal(err)
 	}
 	b.r.t = fi
+	b.venciments()
 	for range 2 {
 		if err := b.s.AturaEsborrat(tk, ip); !errors.Is(err, identitat.ErrTestimoni) {
 			t.Fatalf("stopped too late: %v", err)
 		}
-		if err := b.s.AturaEsborratSessio(ses, ip); !errors.Is(err, identitat.ErrEstat) && !errors.Is(err, identitat.ErrSessio) {
+		if err := b.s.AturaEsborratSessio(ses, ip); !errors.Is(err, identitat.ErrSessio) {
 			t.Fatalf("stopped too late: %v", err)
 		}
 		b.avisos()
@@ -450,8 +510,8 @@ func TestEsborratTallat(t *testing.T) {
 	b, ses := nouBancE(t)
 	_, fi := b.demana(ses)
 	b.r.t = fi
-	b.avisos()
-	if err := b.s.Buidada("b01"); err != nil {
+	b.venciments()
+	if err := b.s.Buidada("b01", b.refB01()); err != nil {
 		t.Fatal(err)
 	}
 	// The reference cannot be written: nothing is erased.
@@ -485,12 +545,21 @@ func TestEsborratTallat(t *testing.T) {
 // A copy of the database of the third day, restored after the account was
 // erased, does not bring it back; one that was not erased is not touched.
 func TestEsborratRestaurat(t *testing.T) {
+	t.Run("abans de demanar-ho", func(t *testing.T) { restaurat(t, false) })
+	t.Run("del dia 5, restaurada el 10", func(t *testing.T) { restaurat(t, true) })
+}
+
+func restaurat(t *testing.T, dia5 bool) {
 	b, ses := nouBancE(t)
 	vell := b.compte()
 	_, fi := b.demana(ses)
+	if dia5 {
+		b.r.t = fi - 2*dia
+		vell = b.compte()
+	}
 	b.r.t = fi
-	b.avisos()
-	if err := b.s.Buidada("b01"); err != nil {
+	b.venciments()
+	if err := b.s.Buidada("b01", b.refB01()); err != nil {
 		t.Fatal(err)
 	}
 	b.avisos()
@@ -520,7 +589,7 @@ func TestEsborratRestaurat(t *testing.T) {
 	if len(b.compte().Sessions) != 0 || b.feines() != "buida b01" {
 		t.Fatalf("to do: %q", b.feines())
 	}
-	if err := b.s.Buidada("b01"); err != nil {
+	if err := b.s.Buidada("b01", b.refB01()); err != nil {
 		t.Fatal(err)
 	}
 	b.avisos()
@@ -583,5 +652,119 @@ func TestExportacioAvisa(t *testing.T) {
 	b.r.t++
 	if err := b.s.Exportacio(ses, ip); err != nil || plantilles(b.correus()) != "avis_exportacio" {
 		t.Fatalf("no mail the next day: %v", err)
+	}
+}
+
+// rellotgeViu goes one second on every time it is read.
+type rellotgeViu struct{ t atomic.Int64 }
+
+func (r *rellotgeViu) Ara() int64 { return r.t.Add(1) }
+
+// Stopping an erasure and emptying the place at the same time, around the
+// end of the 7 days: either it was stopped and nobody empties the place, or
+// it is closed and nothing stops it. The task is another process, with other
+// locks over the same store.
+func TestEsborratCursa(t *testing.T) {
+	aturats, esborrats := 0, 0
+	for i := range 60 {
+		b, ses := nouBancE(t)
+		tk, fi := b.demana(ses)
+		rv := &rellotgeViu{}
+		rv.t.Store(fi - int64(i%12))
+		k, err := caixa.Nova(make([]byte, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		nou := func() *identitat.Servei {
+			return identitat.Nou(identitat.Ports{Comptes: b.m, Correu: b.ct, Caixa: k, Rellotge: rv, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova(), Esborrats: b.rec}, b.cfg)
+		}
+		servidor, tasca := nou(), nou()
+		var wg sync.WaitGroup
+		var atura error
+		buidades := 0
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			for range 50 { // a conflict with the task: the person tries again
+				if atura = servidor.AturaEsborrat(tk, ip); !errors.Is(atura, identitat.ErrConflicte) {
+					return
+				}
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			for range 6 {
+				_ = servidor.Avisos()
+				if err := tasca.TancaVencuts(); err != nil && !errors.Is(err, identitat.ErrConflicte) {
+					t.Error(err)
+				}
+				fs, err := tasca.Feines()
+				if err != nil {
+					t.Error(err)
+				}
+				for _, f := range fs {
+					if f.Buida && tasca.Buidada(f.Placa, f.Ref) == nil {
+						buidades++
+					}
+				}
+			}
+		}()
+		wg.Wait()
+		if err := servidor.Avisos(); err != nil { // the round after the last word of the task
+			t.Fatal(err)
+		}
+		c, err := b.m.Llegeix(nova)
+		switch {
+		case atura == nil:
+			aturats++
+			if err != nil || c.Esborrat != nil || buidades != 0 {
+				t.Fatalf("stopped, and yet: %v %+v, emptied %d times", err, c.Esborrat, buidades)
+			}
+		case errors.Is(atura, identitat.ErrTestimoni):
+			esborrats++
+			if !errors.Is(err, identitat.ErrNoTrobat) || buidades != 1 {
+				t.Fatalf("closed, and yet: %v, emptied %d times", err, buidades)
+			}
+		default:
+			t.Fatal(atura)
+		}
+	}
+	if aturats == 0 || esborrats == 0 {
+		t.Fatalf("only one side was tried: %d stopped, %d erased", aturats, esborrats)
+	}
+}
+
+// The mail that stops the erasure does not go out: a day later it is in the
+// log and the administrator knows, once. If it went out, nobody is told.
+func TestEsborratCorreuNoSurt(t *testing.T) {
+	for _, espera := range []bool{true, false} {
+		b, ses := nouBancE(t)
+		b.cfg.Alerta = "alerta@example.org"
+		b.engega()
+		b.ct.espera = espera
+		_, fi := b.demana(ses)
+		b.r.t = fi - 6*dia - 1
+		b.avisos()
+		if len(b.correus()) != 0 {
+			t.Fatal("told too soon")
+		}
+		b.r.t++
+		b.avisos()
+		b.avisos()
+		ms := b.correus()
+		reg, _ := b.m.Registre()
+		e := reg[len(reg)-1]
+		if e.Tipus != "esborrat_correu" || e.Compte != b.compte().Ref {
+			t.Fatalf("log: %+v", e)
+		}
+		if !espera {
+			if len(ms) != 0 || e.Resultat != "ok" {
+				t.Fatalf("mails: %+v, log %+v", ms, e)
+			}
+			continue
+		}
+		if plantilles(ms) != "avis_esborrat" || ms[0].A != "alerta@example.org" || ms[0].Vars["compte"] != e.Compte || e.Resultat != "correu fallat" {
+			t.Fatalf("mails: %+v, log %+v", ms, e)
+		}
 	}
 }

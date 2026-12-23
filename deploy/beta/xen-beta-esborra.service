@@ -9,11 +9,20 @@ OnFailure=xen-avis@%n.service
 
 [Service]
 Type=oneshot
+# Del grup de xen-id, perquè pugui llegir el rebut de cada plaça buida. La
+# carpeta és de root i xen-id no hi pot escriure.
+User=root
+Group=xenid
+RuntimeDirectory=xen-beta-esborra
+RuntimeDirectoryMode=0750
+# Els apunts de root (S32) i el pany comú amb install-beta.sh i xen-beta-desfes.
+StateDirectory=xen-beta-esborra
+StateDirectoryMode=0700
 ExecStart=/usr/local/sbin/xen-beta-esborra
 TimeoutStartSec=30min
 UMask=0077
-ReadWritePaths=/var/lib/xens /var/lib/xen-beta-copies /var/lib/xen-id
-InaccessiblePaths=-/var/lib/xen -/var/lib/xen-sorteig -/var/lib/xen-export -/var/lib/xen-beta -/etc/credstore.encrypted -/etc/credstore
+ReadWritePaths=/var/lib/xens /var/lib/xen-id
+InaccessiblePaths=-/var/lib/xen-beta-copies -/var/lib/xen -/var/lib/xen-sorteig -/var/lib/xen-export -/var/lib/xen-beta -/etc/credstore.encrypted -/etc/credstore
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

@@ -14,7 +14,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -171,6 +173,7 @@ type tasca struct {
 	t                    *testing.T
 	b                    *bancB6
 	bin, volum, copies   string
+	rebuts, notes        string
 	xenID, xenRun, ordre string
 }
 
@@ -180,12 +183,12 @@ func novaTasca(t *testing.T, b *bancB6) *tasca {
 	if err != nil || runtime.GOOS != "linux" {
 		t.Skip("no Linux shell here")
 	}
-	x := &tasca{t: t, b: b, bin: t.TempDir(), volum: t.TempDir(), copies: t.TempDir(), ordre: sh}
+	x := &tasca{t: t, b: b, bin: t.TempDir(), volum: t.TempDir(), copies: t.TempDir(), rebuts: t.TempDir(), notes: t.TempDir(), ordre: sh}
 	eines := t.TempDir()
 	x.xenID, x.xenRun = filepath.Join(eines, "xen-id"), filepath.Join(eines, "xen-run")
 	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
 	defer cancel()
-	if out, err := exec.CommandContext(ctx, "go", "build", "-o", eines, "github.com/qtorb/9xadn/cmd/xen-id", "github.com/qtorb/9xadn/cmd/xen-run").CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(ctx, "go", "build", "-ldflags", "-X main.araProva=XEN_BETA_ARA -X main.uidRebut="+strconv.Itoa(os.Getuid()), "-o", eines, "github.com/qtorb/9xadn/cmd/xen-id", "github.com/qtorb/9xadn/cmd/xen-run").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	for nom, cos := range map[string]string{
@@ -209,11 +212,31 @@ func novaTasca(t *testing.T, b *bancB6) *tasca {
 
 func (x *tasca) corre(env ...string) (sortida, registre string, err error) {
 	x.t.Helper()
+	return x.ordena(nil, env...)
+}
+
+// passades is the time that goes by up to t with the task running every hour.
+func (x *tasca) passades(t int64) {
+	x.t.Helper()
+	x.b.r.t = t
+	x.escriu(filepath.Join(x.notes, "passada"), strconv.FormatInt(t-3600, 10)+"\n")
+}
+
+// primera is the pass that the installer runs, with nothing to do.
+func (x *tasca) primera() {
+	x.t.Helper()
+	if out, _, err := x.corre(); err != nil || out != "" {
+		x.t.Fatalf("%v %s", err, out)
+	}
+}
+
+func (x *tasca) ordena(args []string, env ...string) (sortida, registre string, err error) {
+	x.t.Helper()
 	reg := filepath.Join(x.bin, "registre")
 	os.Remove(reg)
-	cmd := exec.Command(x.ordre, filepath.Join("..", "..", "deploy", "beta", "xen-beta-esborra"))
-	cmd.Env = append(os.Environ(), "PATH="+x.bin+":"+os.Getenv("PATH"), "REGISTRE="+reg, "XEN_BETA_VOLUM="+x.volum, "XEN_BETA_COPIES="+x.copies,
-		"XEN_BETA_DB="+x.b.db, "XEN_BETA_ID="+x.xenID, "XEN_BETA_RUN="+x.xenRun, "XEN_BETA_ESPERA=0")
+	cmd := exec.Command(x.ordre, append([]string{filepath.Join("..", "..", "deploy", "beta", "xen-beta-esborra")}, args...)...)
+	cmd.Env = append(os.Environ(), "PATH="+x.bin+":"+os.Getenv("PATH"), "REGISTRE="+reg, "XEN_BETA_VOLUM="+x.volum, "XEN_BETA_NOTES="+x.notes, "XEN_BETA_ARA="+strconv.FormatInt(x.b.r.t, 10),
+		"XEN_BETA_DB="+x.b.db, "XEN_BETA_ID="+x.xenID, "XEN_BETA_RUN="+x.xenRun, "XEN_BETA_ESPERA=0", "XEN_BETA_REBUTS="+x.rebuts)
 	cmd.Env = append(cmd.Env, env...)
 	out, err := cmd.CombinedOutput()
 	b, _ := os.ReadFile(reg)
@@ -314,17 +337,14 @@ func TestEsborraLaPlaca(t *testing.T) {
 	}
 
 	// The 7 days.
-	b.r.t = int64(r.cos["fi"].(float64))
-	if err := b.a.s.Avisos(); err != nil {
-		t.Fatal(err)
-	}
+	x.passades(int64(r.cos["fi"].(float64)))
 	out, reg, err := x.corre()
 	if err != nil || out != "b01: buida\n" {
 		t.Fatalf("%v\n%s\n%s", err, out, reg)
 	}
 	// Stopped first, emptied by its own user, said when empty, started last.
 	at := -1
-	for _, pas := range []string{"systemctl stop xen@b01.timer xen@b01.service xen-motor@b01.service", "xen-b01 find ", "fstrim ", "xenid " + x.xenID + " buidada", "systemctl start xen-motor@b01.service xen@b01.timer"} {
+	for _, pas := range []string{"systemctl stop xen@b01.timer xen-neix@b01.path xen@b01.service xen-neix@b01.service xen-motor@b01.service", "xen-b01 find ", "fstrim ", "systemctl start xen-motor@b01.service xen-neix@b01.path xen@b01.timer", "xenid " + x.xenID + " buidada"} {
 		i := strings.Index(reg, pas)
 		if i <= at {
 			t.Fatalf("%q out of order:\n%s", pas, reg)
@@ -341,7 +361,7 @@ func TestEsborraLaPlaca(t *testing.T) {
 		t.Fatal("another place changed")
 	}
 	es, _ := os.ReadDir(x.copies)
-	if len(es) != 2 || es[0].Name()[:3] != "b02" {
+	if len(es) != 3 { // they expire by themselves (S32)
 		t.Fatalf("copies: %v", es)
 	}
 	if err := b.a.s.Avisos(); err != nil {
@@ -356,6 +376,288 @@ func TestEsborraLaPlaca(t *testing.T) {
 	if p, _ := b.c.Places(); len(p) != 0 {
 		t.Fatalf("places: %v", p)
 	}
+	if tot := arbre(t, b.dir) + arbre(t, x.volum) + arbre(t, x.rebuts); strings.Contains(tot, id) {
+		t.Fatal("the XenID is still on the disk")
+	}
+	if es, _ := os.ReadDir(x.rebuts); len(es) != 0 {
+		t.Fatalf("a receipt stays: %v", es)
+	}
+	if _, err := os.Stat(filepath.Join(x.notes, "b01")); err == nil {
+		t.Fatal("the note of the place stays")
+	}
+}
+
+// S32: root does not take the word of xen-id alone. An order to empty a place
+// that root has not seen paused for 6 days, with the same account and the
+// same organism, pauses it, warns once a day, and is obeyed only after them.
+func TestEsborraSensePausaVista(t *testing.T) {
+	b := nouBancB6(t)
+	x := novaTasca(t, b)
+	b.alta(adreca)
+	x.organisme("b01")
+	b01 := filepath.Join(x.volum, "b01")
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	fi := int64(r.cos["fi"].(float64))
+	espera := func(cas string, quan int64, avisa bool) {
+		t.Helper()
+		x.passades(quan)
+		out, reg, err := x.corre()
+		if (err != nil) != avisa || strings.Contains(out, "root no l'ha vist") != avisa || !strings.Contains(out, "b01: no es buida encara") || strings.Contains(reg, " find ") || strings.Contains(reg, "systemctl") {
+			t.Fatalf("%s: %v\n%s\n%s", cas, err, out, reg)
+		}
+		if es, _ := os.ReadDir(b01); len(es) == 0 {
+			t.Fatalf("%s: emptied", cas)
+		}
+	}
+	espera("sense apunt", fi, true)
+	espera("el mateix dia", fi+2*3600, false)
+	espera("l'endemà", fi+24*3600, true)
+	// The note is of another account, or the organism is another one.
+	nota, err := os.ReadFile(filepath.Join(x.notes, "b01"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fs := strings.Fields(string(nota))
+	sis := fi + 6*24*3600
+	x.escriu(filepath.Join(x.notes, "b01"), fs[0]+" 0123456789abcdef "+fs[2]+"\n")
+	espera("l'apunt d'un altre compte", sis, true)
+	x.escriu(filepath.Join(x.notes, "b01"), fs[0]+" "+fs[1]+" 01234567-89ab-7def-8123-456789abcdef\n")
+	espera("l'apunt d'un altre organisme", sis, true)
+	// Somebody started it again: the 6 days start again too.
+	x.escriu(filepath.Join(x.notes, "b01"), string(nota))
+	if out, err := exec.Command(x.xenRun, "resume", "--data", b01, "--xen", fs[2]).CombinedOutput(); err != nil {
+		t.Fatalf("resume: %v %s", err, out)
+	}
+	espera("tornat a engegar", sis, true)
+	// An installation has the lock.
+	pany, err := os.OpenFile(filepath.Join(x.notes, "pany"), os.O_RDWR, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Flock(int(pany.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+	x.passades(sis + 6*24*3600)
+	if out, reg, err := x.corre("XEN_BETA_PANY=0"); err == nil || reg != "" {
+		t.Fatalf("it works with the lock taken: %s %s", out, reg)
+	}
+	pany.Close()
+	if out, _, err := x.corre(); err != nil || out != "b01: buida\n" {
+		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+// The whole server is restored from a copy of the fifth day, on the tenth:
+// the erasure is over and root's last pass is old. Nothing is closed nor
+// emptied, however many passes go by, and the owner may still sign in and
+// stop it. Only an administrator lets it go on.
+func TestEsborraRestaurat(t *testing.T) {
+	for _, atura := range []bool{true, false} {
+		b := nouBancB6(t)
+		x := novaTasca(t, b)
+		b.alta(adreca)
+		x.organisme("b01")
+		x.primera()
+		b.r.t += 30
+		r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+		fi := int64(r.cos["fi"].(float64))
+		for range 2 { // the day of the request, and the fifth day
+			if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
+				t.Fatalf("%v\n%s", err, out)
+			}
+			x.passades(fi - 2*24*3600)
+		}
+		// What is on the disk now is the copy; five days go by without it.
+		passada, _ := os.ReadFile(filepath.Join(x.notes, "passada"))
+		b.r.t = fi + 3*24*3600
+		if n, err := b.a.s.ReaplicaEsborrats(); n != 0 || err != nil {
+			t.Fatalf("%d %v", n, err)
+		}
+		abans := arbre(t, x.volum)
+		for i := range 5 {
+			if err := b.a.s.Avisos(); err != nil {
+				t.Fatal(err)
+			}
+			out, reg, err := x.corre()
+			// It warns the first time and not at every hour.
+			if (err != nil) != (i == 0) || !strings.Contains(out, "els esborrats estan aturats") || strings.Contains(reg, "systemctl") || strings.Contains(reg, "venciments") {
+				t.Fatalf("pass %d: %v\n%s\n%s", i, err, out, reg)
+			}
+			if p, _ := os.ReadFile(filepath.Join(x.notes, "passada")); string(p) != string(passada) {
+				t.Fatalf("pass %d renews the time", i)
+			}
+			b.r.t += 3600
+		}
+		if arbre(t, x.volum) != abans {
+			t.Fatal("something was erased")
+		}
+		if c, err := b.c.Llegeix(adreca); err != nil || c.Esborrat == nil || c.Esborrat.Tancat != 0 {
+			t.Fatalf("the account was closed: %v", err)
+		}
+		g := b.entra()
+		if atura {
+			if r := b.fes("POST", "/api/esborrat/atura", `{}`, amb(g)); r.codi != 200 {
+				t.Fatalf("the owner cannot stop it: %+v", r)
+			}
+		}
+		if out, _, err := x.ordena([]string{"confirma"}); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+		out, _, err := x.corre()
+		if err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		if err := b.a.s.Avisos(); err != nil {
+			t.Fatal(err)
+		}
+		p, _ := b.c.Places()
+		if atura && (out != "" || p["b01"] != adreca || arbre(t, x.volum) != abans) {
+			t.Fatalf("stopped, and yet: %v\n%s", p, out)
+		}
+		if !atura && (out != "b01: buida\n" || len(p) != 0) {
+			t.Fatalf("confirmed, and yet: %v\n%s", p, out)
+		}
+	}
+}
+
+// The first pass after installing has no time to compare with. With nothing
+// pending it is fine; with something pending it waits, as after a restore.
+func TestEsborraPrimeraPassada(t *testing.T) {
+	b := nouBancB6(t)
+	x := novaTasca(t, b)
+	b.alta(adreca)
+	x.primera()
+	passada := filepath.Join(x.notes, "passada")
+	if _, err := os.Stat(passada); err != nil {
+		t.Fatal(err)
+	}
+	// Hours stopped with nothing pending ask nothing of anybody.
+	b.r.t += 48 * 3600
+	x.primera()
+	b.r.t += 30
+	b.ses = b.entra()
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	if r.codi != 200 {
+		t.Fatalf("%+v", r)
+	}
+	for _, mal := range []string{"", "x\n", strconv.FormatInt(b.r.t+1000, 10) + "\n", strconv.FormatInt(b.r.t-3*3600-1, 10) + "\n"} {
+		x.escriu(passada, mal)
+		os.Remove(filepath.Join(x.notes, "aturada"))
+		out, reg, err := x.corre()
+		if err == nil || !strings.Contains(out, "els esborrats estan aturats") || strings.Contains(reg, "venciments") || !strings.Contains(out, "b01: en pausa") {
+			t.Fatalf("time %q: %v\n%s", mal, err, out)
+		}
+	}
+	x.escriu(passada, strconv.FormatInt(b.r.t-3*3600, 10)+"\n")
+	if out, reg, err := x.corre(); err != nil || !strings.Contains(reg, "venciments") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if _, _, err := x.ordena([]string{"res"}); err == nil {
+		t.Fatal("an unknown order")
+	}
+}
+
+// Cut halfway, at the emptying or before the units start again: the place
+// stays in the list, nothing is said to xen-id, and the next pass ends it.
+func TestEsborraTallada(t *testing.T) {
+	b := nouBancB6(t)
+	x := novaTasca(t, b)
+	b.alta(adreca)
+	x.organisme("b01")
+	x.primera()
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	x.passades(int64(r.cos["fi"].(float64)))
+	for _, tall := range []struct{ eina, cos string }{
+		// It empties a part and the task dies.
+		{"runuser", `[ "$4" != find ] || { rm -rf "$5"/*/obs; kill -9 $PPID; exit 1; }; shift 3; exec "$@"`},
+		// All is empty, the units are stopped, and the task dies.
+		{"systemctl", `[ "$1" != start ] || { kill -9 $PPID; exit 1; }; [ "$1" != is-active ]`},
+	} {
+		cami := filepath.Join(x.bin, tall.eina)
+		bo, err := os.ReadFile(cami)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(cami, []byte("#!/bin/sh\n"+tall.cos+"\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if out, _, err := x.corre(); err == nil {
+			t.Fatalf("%s: not cut:\n%s", tall.eina, out)
+		}
+		if err := os.WriteFile(cami, bo, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.a.s.Avisos(); err != nil {
+			t.Fatal(err)
+		}
+		if p, _ := b.c.Places(); p["b01"] != adreca {
+			t.Fatalf("%s: the place was given away: %v", tall.eina, p)
+		}
+	}
+	out, reg, err := x.corre()
+	if err != nil || out != "b01: buida\n" || !strings.Contains(reg, "systemctl start xen-motor@b01.service xen-neix@b01.path xen@b01.timer") {
+		t.Fatalf("%v\n%s\n%s", err, out, reg)
+	}
+	if err := b.a.s.Avisos(); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := b.c.Places(); len(p) != 0 {
+		t.Fatalf("places: %v", p)
+	}
+}
+
+// Only a receipt of root says that a place is empty.
+func TestRebut(t *testing.T) {
+	abans := uidRebut
+	t.Cleanup(func() { uidRebut = abans })
+	if uidRebut != "0" {
+		t.Fatalf("the receipt is not of root: %s", uidRebut)
+	}
+	const ref = "0123456789abcdef"
+	cami := filepath.Join(t.TempDir(), "b01")
+	posa := func(cos string, mode os.FileMode) {
+		os.Remove(cami)
+		if err := os.WriteFile(cami, []byte(cos), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(cami, mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	uidRebut = strconv.Itoa(os.Getuid())
+	posa("b01 "+ref+"\n", 0o640)
+	if r, err := llegeixRebut(cami, "b01"); r != ref || err != nil {
+		t.Fatalf("%q %v", r, err)
+	}
+	if _, err := llegeixRebut(cami, "b02"); err == nil {
+		t.Fatal("the receipt of another place")
+	}
+	uidRebut = strconv.Itoa(os.Getuid() + 1)
+	if _, err := llegeixRebut(cami, "b01"); err == nil {
+		t.Fatal("a receipt of another user")
+	}
+	uidRebut = strconv.Itoa(os.Getuid())
+	posa("b01 "+ref+"\n", 0o660)
+	if _, err := llegeixRebut(cami, "b01"); err == nil {
+		t.Fatal("a receipt that others can write")
+	}
+	for _, cos := range []string{"", "b01", "b01 \n", "b01 " + ref, "b01 " + ref + "0\n", "b01 " + ref + "\nb02\n"} {
+		posa(cos, 0o640)
+		if _, err := llegeixRebut(cami, "b01"); err == nil {
+			t.Fatalf("receipt %q", cos)
+		}
+	}
+	posa("b01 "+ref+"\n", 0o640)
+	enllac := cami + "-enllac"
+	if err := os.Symlink(cami, enllac); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := llegeixRebut(enllac, "b01"); err == nil {
+		t.Fatal("a link")
+	}
 }
 
 // A folder that cannot be emptied keeps the account and the place.
@@ -364,11 +666,12 @@ func TestEsborraNoBuida(t *testing.T) {
 	x := novaTasca(t, b)
 	b.alta(adreca)
 	x.escriu(filepath.Join(x.volum, "b01", "resta"), "sentinella")
+	x.primera()
 	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
-	b.r.t = int64(r.cos["fi"].(float64))
-	if err := b.a.s.Avisos(); err != nil {
-		t.Fatal(err)
+	if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
+		t.Fatalf("%v\n%s", err, out)
 	}
+	x.passades(int64(r.cos["fi"].(float64)))
 	// The user of the place «empties» it and something stays.
 	x.escriu(filepath.Join(x.bin, "runuser"), "#!/bin/sh\nshift 3\n[ \"$1\" != find ] || exit 0\nexec \"$@\"\n")
 	os.Chmod(filepath.Join(x.bin, "runuser"), 0o700)
@@ -387,10 +690,10 @@ func TestEsborraNoBuida(t *testing.T) {
 	}
 	// A list with anything else is not obeyed.
 	fals := filepath.Join(x.bin, "fals")
-	x.escriu(fals, "#!/bin/sh\n[ \"$1\" = feines ] || exit 0\nprintf 'buida x1\\nbuida ../b01\\nbuida b00\\nbuida b51\\nbuida b01 b02\\nesborra b01\\nbuida *\\n'\n")
+	x.escriu(fals, "#!/bin/sh\n[ \"$1\" = feines ] || exit 0\nr=0123456789abcdef\nprintf \"buida x1 $r\\nbuida ../b01 $r\\nbuida b00 $r\\nbuida b51 $r\\nbuida b01 b02\\nbuida b01\\npausa b01\\nbuida b01 $r x\\nesborra b01\\nbuida * $r\\n\"\n")
 	os.Chmod(fals, 0o700)
 	out, reg, err = x.corre("XEN_BETA_ID=" + fals)
-	if err == nil || strings.Count(out, "línia que no s'admet") != 7 || strings.Contains(reg, "systemctl") {
+	if err == nil || strings.Count(out, "línia que no s'admet") != 10 || strings.Contains(reg, "systemctl") {
 		t.Fatalf("%v\n%s\n%s", err, out, reg)
 	}
 }
@@ -404,6 +707,8 @@ func TestFeinesOrdres(t *testing.T) {
 	}{
 		{[]string{"feines", "--db", no}, 1},
 		{[]string{"buidada", "--db", no}, 2},
+		{[]string{"buidada", "--db", no, "--placa", "b01"}, 2},
+		{[]string{"pausada", "--db", no, "--placa", "b01", "--rebut", no}, 2},
 		{[]string{"buidada", "--db", no, "--placa", "x1"}, 2},
 		{[]string{"pausada", "--db", no, "--placa", "../b01"}, 2},
 		{[]string{"pausada", "--db", no, "--placa", "b01"}, 1},

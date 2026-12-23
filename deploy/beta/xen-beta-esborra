@@ -2,33 +2,102 @@
 # 9xADN · la tasca que pausa i buida places (doc 33, B6; doc 31, P3.1). L'executa
 # xen-beta-esborra.service com a root: quan xen-id la crida i, si no, cada hora.
 #
-# No rep res de fora. Demana a xen-id què hi ha per fer i en rep línies tancades,
-# «pausa bNN» o «buida bNN». No sap de qui és cada plaça i no toca cap compte:
-# quan acaba ho diu a xen-id, i és xen-id qui esborra el compte i allibera la plaça.
+#   xen-beta-esborra            una passada
+#   xen-beta-esborra confirma   un administrador diu que els esborrats pendents
+#                               són bons (docs/ops/07_esborrats_aturats.md)
 #
-# - pausa: l'organisme no farà cap més cicle.
+# No rep res de fora. Demana a xen-id què hi ha per fer i en rep línies tancades,
+# «pausa bNN REF» o «buida bNN REF», amb la referència del compte. No toca cap
+# compte: quan acaba ho diu a xen-id, i és xen-id qui l'esborra i allibera la plaça.
+#
+# - pausa: l'organisme no farà cap més cicle, i s'apunta des de quan.
 # - buida: han passat els 7 dies. S'atura la plaça, se'n buida la carpeta amb el
-#   seu propi usuari, es comprova que és buida i s'esborren les seves còpies.
+#   seu propi usuari, es comprova que és buida i es torna a engegar. xen-id només
+#   se'n creu el rebut, un fitxer de root amb la referència que ell havia donat:
+#   no pot dir pel seu compte que és buida.
+#
+# Res s'esborra sol després de restaurar una còpia ni si xen-id menteix (S32).
+# Els apunts són de root, a $notes, i xen-id no hi pot escriure:
+#
+# - passada: l'hora de l'última passada. Si fa més de 3 hores, o no hi és, i hi ha
+#   res pendent, la tasca no tanca cap compte ni buida cap plaça: avisa, i espera
+#   que un administrador ho confirmi. Aturada, no renova l'hora. xen-id tampoc no
+#   tanca cap compte pel seu compte: ho fa aquesta tasca amb «xen-id venciments».
+# - bNN: des de quan veu la plaça en pausa, de quin compte i amb quins organismes.
+#   Només buida la que ha vist 6 dies així. Si no, avisa cada dia i els compta.
+#
+# Les còpies xifrades no es toquen: caduquen soles als 10 dies.
 #
 # El Xen #1 no és mai a la llista, i el guió no accepta cap nom que no sigui
 # b01-b50. Si es talla a mig fer, la passada següent ho acaba.
 set -eu
 umask 077
 volum=${XEN_BETA_VOLUM:-/var/lib/xens}
-copies=${XEN_BETA_COPIES:-/var/lib/xen-beta-copies}
+notes=${XEN_BETA_NOTES:-/var/lib/xen-beta-esborra}
 db=${XEN_BETA_DB:-/var/lib/xen-id/comptes.db}
 xen_id=${XEN_BETA_ID:-/usr/local/bin/xen-id}
+rebuts=${XEN_BETA_REBUTS:-/run/xen-beta-esborra}
 run=${XEN_BETA_RUN:-/usr/local/lib/xen-beta/xen-run}
+ara=${XEN_BETA_ARA:-$(date +%s)}
+hora=3600
+dia=$((24 * hora))
 mal=0
 avisa() { echo "xen-beta-esborra: $*" >&2; mal=1; }
 com_id() { runuser -u xenid -- "$@"; }
 
+case "$#:${1:-}" in
+0: | 1:confirma) ;;
+*) echo "ús: xen-beta-esborra [confirma]" >&2; exit 2 ;;
+esac
 mountpoint -q "$volum" || { echo "xen-beta-esborra: el volum de les places no és muntat" >&2; exit 1; }
+
+# El mateix pany que install-beta.sh i xen-beta-desfes: aquest guió atura i
+# engega unitats de les places, i no pot fer-ho mentre ells les canvien.
+exec 9>"$notes/pany"
+flock -w "${XEN_BETA_PANY:-600}" 9 || { echo "xen-beta-esborra: una instal·lació té el pany" >&2; exit 1; }
+
+# posa FITXER TEXT: un apunt, sencer o cap.
+posa() { printf '%s\n' "$2" >"$notes/.nova" && mv -f "$notes/.nova" "$notes/$1"; }
+# hora_de FITXER: l'hora d'un apunt, si n'hi ha una de bona.
+hora_de() {
+	[ -f "$notes/$1" ] || return 0
+	read -r h _ <"$notes/$1" || return 0
+	case "$h" in "" | *[!0-9]*) return 0 ;; esac
+	[ "$h" -gt "$ara" ] || echo "$h"
+}
+# un_cop_al_dia HORA: la primera hora de cada dia des d'aquella.
+un_cop_al_dia() { [ $(((ara - $1) % dia)) -lt "$hora" ]; }
+
+if [ "${1:-}" = confirma ]; then
+	posa passada "$ara"
+	rm -f "${notes:?}/aturada"
+	echo "Confirmat. Els esborrats pendents continuen a la passada següent."
+	exit 0
+fi
 
 # La crida es treu abans de llegir la llista: una que arribi després torna a
 # engegar la tasca.
 com_id rm -f "${db%/*}/esborrats/feina"
-llista=$(com_id "$xen_id" feines --db "$db") || { echo "xen-beta-esborra: xen-id no dona la llista" >&2; exit 1; }
+feines() { com_id "$xen_id" feines --db "$db" || { echo "xen-beta-esborra: xen-id no dona la llista" >&2; exit 1; }; }
+llista=$(feines)
+
+aturada=
+passada=$(hora_de passada)
+if [ -n "$llista" ] && { [ -z "$passada" ] || [ $((ara - passada)) -gt $((3 * hora)) ]; }; then
+	aturada=1
+	des=$(hora_de aturada)
+	[ -n "$des" ] || { des=$ara; posa aturada "$ara"; }
+	echo "els esborrats estan aturats fins que un administrador els confirmi"
+	if un_cop_al_dia "$des"; then
+		avisa "fa més de 3 hores de l'última passada, o no n'hi ha cap, i hi ha esborrats pendents. No se n'acaba cap. Mira docs/ops/07_esborrats_aturats.md"
+	fi
+else
+	posa passada "$ara"
+	rm -f "${notes:?}/aturada"
+	# Els comptes que ja han complert els 7 dies es tanquen ara, i no abans.
+	com_id "$xen_id" venciments --db "$db" >/dev/null || avisa "xen-id no ha pogut tancar els comptes vençuts"
+	llista=$(feines)
+fi
 
 # bona PLAÇA: el nom és b01-b50 i la carpeta és la seva, sense cap enllaç.
 bona() {
@@ -39,20 +108,44 @@ bona() {
 	[ -d "$volum/$1" ] && [ ! -L "$volum/$1" ] && [ "$(stat -c %U "$volum/$1")" = "xen-$1" ]
 }
 
-pausa() { # pausa PLAÇA
-	d=$volum/$1
-	# Una sol·licitud de néixer que encara espera ja no s'ha de fer.
-	runuser -u "xen-$1" -- rm -f "$d/neix.json" || return 1
-	for x in $(runuser -u "xen-$1" -- ls -A "$d"); do
+# organismes PLAÇA: el nom de cada organisme de la carpeta.
+organismes() {
+	noms=$(runuser -u "xen-$1" -- ls -A "$volum/$1") || return 1
+	for x in $noms; do
 		[ ${#x} -eq 36 ] || continue
 		case "$x" in
-		*[!0-9a-f-]*) continue ;;
-		????????-????-????-????-????????????) ;;
-		*) continue ;;
+		*[!0-9a-f-]*) ;;
+		????????-????-????-????-????????????) echo "$x" ;;
 		esac
+	done
+}
+
+# vista PLAÇA REFERÈNCIA: des de quan l'ha vist en pausa, si l'apunt és d'aquest
+# compte i a la carpeta no hi ha cap organisme que no hi fos.
+vista() {
+	v=$(hora_de "$1")
+	[ -n "$v" ] || return 0
+	read -r _ de qui <"$notes/$1" || return 0
+	[ "$de" = "$2" ] || return 0
+	tots=$(organismes "$1") || return 0
+	for x in $tots; do
+		case " $qui " in *" $x "*) ;; *) return 0 ;; esac
+	done
+	echo "$v"
+}
+
+pausa() { # pausa PLAÇA REFERÈNCIA
+	d=$volum/$1
+	# Una sol·licitud de néixer que encara espera ja no s'ha de fer.
+	runuser -u "xen-$1" -- rm -f "${d:?}/neix.json" || return 1
+	tots=$(organismes "$1") || return 1
+	for x in $tots; do
 		n=0
 		while :; do
-			if que=$(runuser -u "xen-$1" -- "$run" pause --data "$d" --xen "$x" 2>&1); then break; fi
+			if que=$(runuser -u "xen-$1" -- "$run" pause --data "$d" --xen "$x" 2>&1); then
+				rm -f "${notes:?}/${1:?}" # no hi estava: es torna a comptar
+				break
+			fi
 			case "$que" in *"xen-run: paused"*) break ;; esac
 			# El cicle o el motor poden tenir el registre agafat un moment.
 			n=$((n + 1))
@@ -60,10 +153,36 @@ pausa() { # pausa PLAÇA
 			sleep "${XEN_BETA_ESPERA:-5}"
 		done
 	done
+	[ -z "$(vista "$1" "$2")" ] || return 0
+	# shellcheck disable=SC2086
+	set -- "$1" "$2" $tots
+	p=$1
+	shift
+	posa "$p" "$ara $*"
 }
 
-buida() { # buida PLAÇA
+# res_dins CARPETA: no hi ha res. La mirada és de root, que ho veu tot.
+res_dins() {
+	dins=$(find "$1" -mindepth 1 -print -quit) || return 1
+	[ -z "$dins" ]
+}
+
+# buida PLAÇA REFERÈNCIA: 0, feta; 1, ha fallat; 2, encara no toca.
+buida() {
 	d=$volum/$1
+	# Si algú l'ha tornat a engegar, l'apunt comença de nou. Un organisme a mig
+	# esborrar no es pot pausar: llavors mana l'apunt que ja hi havia.
+	pausa "$1" "$2" || true
+	des=$(vista "$1" "$2")
+	[ -n "$des" ] || return 1
+	fa=$((ara - des))
+	if [ "$fa" -lt $((6 * dia)) ]; then
+		echo "$1: no es buida encara, fa $((fa / dia)) dies que es veu en pausa"
+		if un_cop_al_dia "$des"; then
+			avisa "xen-id vol buidar la plaça $1 i root no l'ha vist 6 dies en pausa. Mira docs/ops/07_esborrats_aturats.md"
+		fi
+		return 2
+	fi
 	# La còpia diària pot estar llegint aquesta plaça: si no s'acaba, ho farà la
 	# passada següent.
 	n=0
@@ -72,43 +191,63 @@ buida() { # buida PLAÇA
 		[ "$n" -lt 60 ] || return 1
 		sleep 5
 	done
-	systemctl stop "xen@$1.timer" "xen@$1.service" "xen-motor@$1.service" || return 1
+	# Primer el que engega i després el que corre. stop espera que s'acabin.
+	systemctl stop "xen@$1.timer" "xen-neix@$1.path" "xen@$1.service" "xen-neix@$1.service" "xen-motor@$1.service" || return 1
 	r=0
+	# Ara que res no hi escriu, el camí es torna a comprovar.
+	bona "$1" || r=1
 	# Amb l'usuari de la plaça: encara que hi hagués un enllaç, no pot esborrar
 	# res de fora. find no els segueix ni surt del volum.
-	runuser -u "xen-$1" -- find "$d" -xdev -mindepth 1 -delete || r=1
-	# La comprovació és de root, que ho veu tot.
-	if [ "$r" -eq 0 ]; then
-		dins=$(find "$d" -mindepth 1 -print -quit) || r=1
-		[ -z "$dins" ] || r=1
-	fi
-	if [ "$r" -eq 0 ]; then
-		find "$copies" -maxdepth 1 -type f -name "$1-*.tar.gz.age" -delete || r=1
-	fi
+	if [ "$r" -eq 0 ]; then runuser -u "xen-$1" -- find "${d:?}" -xdev -mindepth 1 -delete || r=1; fi
+	if [ "$r" -eq 0 ]; then res_dins "$d" || r=1; fi
 	# El que s'ha esborrat tampoc no ha de quedar als blocs lliures del volum.
 	if [ "$r" -eq 0 ]; then fstrim "$volum" 2>/dev/null || echo "xen-beta-esborra: el volum no admet fstrim" >&2; fi
-	# Només amb tot buit es diu, i abans d'engegar res.
-	if [ "$r" -eq 0 ]; then com_id "$xen_id" buidada --db "$db" --placa "$1" >/dev/null || r=1; fi
-	systemctl start "xen-motor@$1.service" "xen@$1.timer" || r=1
+	# S'engega sempre, també si no s'ha pogut buidar, i abans de dir res: si es
+	# talla aquí, la plaça continua a la llista i la passada següent ho refà.
+	systemctl start "xen-motor@$1.service" "xen-neix@$1.path" "xen@$1.timer" || r=1
+	if [ "$r" -ne 0 ] || ! res_dins "$d"; then return 1; fi
+	rebut=${rebuts:?}/${1:?}
+	rm -f "${rebut:?}"
+	printf '%s %s\n' "$1" "$2" >"$rebut" && chmod 0640 "$rebut" || return 1
+	com_id "$xen_id" buidada --db "$db" --placa "$1" --rebut "$rebut" >/dev/null || r=1
+	rm -f "${rebut:?}"
+	[ "$r" -ne 0 ] || rm -f "${notes:?}/${1:?}"
 	return "$r"
 }
 
-while read -r verb placa resta; do
+# L'apunt d'una plaça que ja no és a la llista no val per a cap altra vegada.
+for f in "$notes"/b[0-9][0-9]; do
+	case "$llista " in *" ${f##*/} "*) ;; *) rm -f "${f:?}" ;; esac
+done
+
+while read -r verb placa ref resta; do
 	[ -n "$verb" ] || continue
+	case "$ref" in
+	*[!0-9a-f]*) resta=no ;;
+	????????????????) ;;
+	*) resta=no ;;
+	esac
 	if [ -n "$resta" ] || ! bona "$placa"; then
 		avisa "línia que no s'admet"
 		continue
 	fi
 	case "$verb" in
 	pausa)
-		if pausa "$placa" </dev/null && com_id "$xen_id" pausada --db "$db" --placa "$placa" >/dev/null </dev/null; then
+		if pausa "$placa" "$ref" </dev/null && com_id "$xen_id" pausada --db "$db" --placa "$placa" >/dev/null </dev/null; then
 			echo "$placa: en pausa"
 		else
 			avisa "la plaça $placa no s'ha pogut pausar"
 		fi
 		;;
 	buida)
-		if buida "$placa" </dev/null; then echo "$placa: buida"; else avisa "la plaça $placa no s'ha buidat"; fi
+		[ -z "$aturada" ] || continue
+		r=0
+		buida "$placa" "$ref" </dev/null || r=$?
+		case "$r" in
+		0) echo "$placa: buida" ;;
+		2) ;;
+		*) avisa "la plaça $placa no s'ha buidat" ;;
+		esac
 		;;
 	*) avisa "línia que no s'admet" ;;
 	esac

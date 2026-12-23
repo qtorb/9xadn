@@ -15,8 +15,9 @@
 //	xen-id copia    --db F --out F                      a consistent copy while the server runs (E21)
 //	xen-id places   --db F                              prints the place of each account, or -, and nothing else of it
 //	xen-id feines   --db F                              what the task of the server has to do in the places (B6)
+//	xen-id venciments --db F                            the task closes the accounts whose 7 days are over
 //	xen-id pausada  --db F --placa bNN                  the task says: the organism of the place is paused
-//	xen-id buidada  --db F --placa bNN                  the task says: the folder of the place is empty
+//	xen-id buidada  --db F --placa bNN --rebut F        the task says, with a receipt of root: the folder of the place is empty
 //	xen-id correu   --cua-dir D --cua-clau F --origen URL [mail flags]  sends the mails that xen-id left in a shared queue
 //	xen-id avisa    --servei UNIT --alerta A [mail flags]  mails that a unit failed (E21)
 //
@@ -71,7 +72,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] [--esborrats D] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | places --db F | feines --db F | pausada --db F --placa bNN | buidada --db F --placa bNN | copia --db F [--compte REF] --out F | correu --cua-dir D --cua-clau F --origen URL (--correu-dir D | --smtp-host H …) | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] [--esborrats D] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | places --db F | feines --db F | venciments --db F | pausada --db F --placa bNN | buidada --db F --placa bNN --rebut F | copia --db F [--compte REF] --out F | correu --cua-dir D --cua-clau F --origen URL (--correu-dir D | --smtp-host H …) | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -110,6 +111,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	cuaClau := fl.String("cua-clau", "", "key file of a queue shared with xen-id correu, which sends the mails; never the one of --clau")
 	placa := fl.String("placa", "", "placa: the place the account gets, never one of --places; pausada, buidada: the place the task has done")
 	placesF := fl.String("places", "", "serveix: the file with the places a sign-up may take, one per line")
+	rebut := fl.String("rebut", "", "buidada: the receipt that root left after it saw the place empty")
 	esborratsD := fl.String("esborrats", "", "serveix: folder 0700 for the references of erased accounts and the call to the task that empties the places; none: no account can be erased")
 	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa" || cmd == "correu") {
 		fmt.Fprintln(stderr, us)
@@ -154,11 +156,13 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return places(*db, stdout, stderr)
 	case "feines":
 		return feines(*db, stdout, stderr)
+	case "venciments":
+		return venciments(*db, stderr)
 	case "pausada", "buidada":
-		if !identitat.PlacaAlta(*placa) {
+		if !identitat.PlacaAlta(*placa) || (cmd == "buidada") != (*rebut != "") {
 			break
 		}
-		return feinaFeta(cmd, *db, *placa, stdout, stderr)
+		return feinaFeta(cmd, *db, *placa, *rebut, stdout, stderr)
 	case "correu":
 		if *cuaDir == "" || *cuaClau == "" || *origen == "" || (*dir == "") == (*host == "") {
 			break

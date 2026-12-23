@@ -108,6 +108,8 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 		return "Hem aturat l'esborrat", "El teu compte i el teu organisme no s'esborraran. L'organisme està en pausa fins que el tornis a posar en marxa.\n\nSi no havies demanat esborrar-lo, canvia la contrasenya ara.\n", nil
 	case "esborrat_fet":
 		return "Hem esborrat el teu organisme", "Hem esborrat del servidor el teu organisme, el seu registre i el compte. Les còpies xifrades caduquen com a molt tard el " + diaDe(v["copies"]) + ".\n\nDesprés d'aquest correu esborrem també la teva adreça. Només queda el registre de seguretat: 90 dies, i fins a 14 més dins d'una còpia xifrada. Hi ha l'adreça IP, no el teu correu.\n\nEls fitxers que et vas baixar són teus.\n", nil
+	case "avis_esborrat": // to the administrator
+		return "Un correu per aturar un esborrat no surt", "Fa un dia que espera a la cua el correu que avisa el titular del compte " + v["compte"] + " que s'ha demanat esborrar-lo. Es continua provant.\n\nEl compte s'esborra el " + diaDe(v["fi"]) + ", i sense el correu el titular pot no saber-ho. Mira xen-correu.service.\n", nil
 	case "avis_exportacio":
 		t, _ := strconv.ParseInt(v["quan"], 10, 64)
 		return "S'ha demanat una còpia del teu organisme", "El " + data(t) + " s'ha demanat des del teu compte un fitxer amb el teu organisme. Si en les properes 24 hores se'n demanen més, no t'enviarem cap altre correu.\n\nSi has estat tu, no cal que facis res. Si no, canvia la contrasenya ara: es tancaran totes les sessions.\n", nil

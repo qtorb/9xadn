@@ -43,8 +43,9 @@ const (
 type sessions interface {
 	// Compte is the account of the session: its reference (Compte.Ref of
 	// identitat), or "" when the session is not alive, and the place the
-	// account holds, or "" when it holds none.
-	Compte(ctx context.Context, cookie, ip string) (compte, placa string, err error)
+	// account holds, or "" when it holds none. esborrant: the account and
+	// its organism are being erased.
+	Compte(ctx context.Context, cookie, ip string) (compte, placa string, esborrant bool, err error)
 	// Exportacio asks xen-id to count one download of the organism against
 	// the account of the session and to write it in its log. segons > 0
 	// means the account is over its limit and how long it has to wait.
@@ -117,6 +118,13 @@ func newAPIXens(origen string, xens map[string]motor, id sessions, lg *log.Logge
 type ruta struct {
 	metode, cami string
 	f            func(a *api, m motor, r *http.Request) (any, error)
+}
+
+// obertesEsborrant are the only routes open while an account is being erased
+// (B6). Both only read the place of the account.
+var obertesEsborrant = map[string]bool{
+	"/api/xen/exporta":   true,
+	"/api/xen/naixement": true, // whether there ever was an organism to download (B4)
 }
 
 var rutes = []ruta{
@@ -226,7 +234,7 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	if ip != nil {
 		fwd = ip.String()
 	}
-	compte, placa, err := a.id.Compte(r.Context(), c.Value, fwd)
+	compte, placa, esborrant, err := a.id.Compte(r.Context(), c.Value, fwd)
 	if err != nil {
 		a.log.Printf("xen-id: %v", err)
 		escriu(w, http.StatusBadGateway, map[string]string{"error": "comptes"})
@@ -249,6 +257,13 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 	if !ok || key == "" {
 		a.log.Printf("compte: sessió d'un compte sense plaça a la llista")
 		escriu(w, http.StatusForbidden, map[string]string{"error": "compte"})
+		return
+	}
+	// While it is being erased (B6, doc 33) the organism is paused and can
+	// only be downloaded. No route out of obertesEsborrant reaches its
+	// motor: nothing starts it again nor writes in its place.
+	if esborrant && !obertesEsborrant[rt.cami] {
+		escriu(w, http.StatusConflict, map[string]string{"error": "esborrat"})
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
@@ -581,10 +596,10 @@ func newIDClient(addr string) idClient {
 	}}
 }
 
-func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, string, error) {
+func (c idClient) Compte(ctx context.Context, cookie, ip string) (compte, placa string, esborrant bool, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/estat", nil)
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	req.AddCookie(&http.Cookie{Name: galeta, Value: cookie})
 	// xen-id counts its limits by the client's IP, as Caddy gave it. With
@@ -594,29 +609,32 @@ func (c idClient) Compte(ctx context.Context, cookie, ip string) (string, string
 	}
 	resp, err := c.c.Do(req)
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	defer resp.Body.Close()
 	body := io.LimitReader(resp.Body, 64<<10)
 	switch resp.StatusCode {
 	case http.StatusOK:
-		var v struct{ Compte, Placa string }
+		var v struct {
+			Compte, Placa string
+			Esborrat      int64 // when it will be erased; 0 or absent: it will not
+		}
 		if err := json.NewDecoder(body).Decode(&v); err != nil {
-			return "", "", errors.New("xen-id: estat il·legible")
+			return "", "", false, errors.New("xen-id: estat il·legible")
 		}
 		if !refCompte(v.Compte) {
-			return "", "", errors.New("xen-id: estat sense compte")
+			return "", "", false, errors.New("xen-id: estat sense compte")
 		}
 		if v.Placa != "" && !nomPlaca(v.Placa) {
-			return "", "", errors.New("xen-id: estat amb una plaça que no ho és")
+			return "", "", false, errors.New("xen-id: estat amb una plaça que no ho és")
 		}
-		return v.Compte, v.Placa, nil
+		return v.Compte, v.Placa, v.Esborrat != 0, nil
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
 		_, _ = io.Copy(io.Discard, body)
-		return "", "", nil
+		return "", "", false, nil
 	}
 	_, _ = io.Copy(io.Discard, body)
-	return "", "", errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
+	return "", "", false, errors.New("xen-id: status " + strconv.Itoa(resp.StatusCode))
 }
 
 func (c idClient) Exportacio(ctx context.Context, cookie, ip, origen string) (int, error) {
