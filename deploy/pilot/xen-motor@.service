@@ -1,0 +1,69 @@
+# 9xADN · xen-motor@N: el motor d'un Xen de la beta (P1, doc 31 de docs/tech).
+# Una instància per Xen; N és el seu número. Cada Xen té usuari propi (xen-N,
+# dins de l'interval d'UID de xen-sortida-xens.nft) i carpeta pròpia
+# (/var/lib/xens/N, 0700). El socket és a /run/xen-motors/N/motor.sock.
+#
+# Tots els motors són del grup xen-motors, perquè xen-api hi pugui entrar.
+# Per això cada motor només respon a l'usuari de xen-api (--client, amb
+# SO_PEERCRED): sense, el motor d'un Xen podria donar ordres al d'un altre.
+#
+# Sense PrivateUsers=yes, a diferència de deploy/e21/xen-motor.service: amb
+# usuaris privats el nucli ensenya qualsevol client com a 65534 i --client no
+# deixaria passar ningú (mesurat, doc 33 del Builder).
+#
+# XEN_API_UID és a /etc/xen-run/pilot.env. Si hi falta, --client rep un valor
+# buit i el motor no arrenca.
+[Unit]
+Description=9xADN: xen-motor del Xen %i
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/builder/33_p1_plantilles.md
+OnFailure=xen-avis@%n.service
+
+[Service]
+Type=simple
+User=xen-%i
+Group=xen-motors
+EnvironmentFile=/etc/xen-run/pilot.env
+EnvironmentFile=/etc/xen-run/xens/%i.env
+ExecStart=/usr/local/bin/xen-motor serveix --data /var/lib/xens/%i --xen ${XEN_ID} --socket /run/xen-motors/%i/motor.sock --client ${XEN_API_UID}
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+RuntimeDirectory=xen-motors/%i
+RuntimeDirectoryMode=0750
+ReadWritePaths=/var/lib/xens/%i
+InaccessiblePaths=-/var/lib/xen -/var/lib/xen-id -/var/lib/xen-sorteig -/var/lib/xen-export -/etc/credstore.encrypted
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateNetwork=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

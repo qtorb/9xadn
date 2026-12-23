@@ -1,0 +1,17 @@
+# 9xADN · sortida dels Xens de la beta (P1, doc 31 de docs/tech).
+# Va a /etc/xen-run/xen-sortida.d/, i xen-sortida.nft el carrega dins de la
+# taula inet xen_sortida.
+#
+# Els usuaris xen-N viuen a l'interval d'UID 60100–60355 (256 Xens, el màxim
+# de la llista de xen-api). La regla cobreix l'interval sencer: només el 443, i
+# la resta, drop. Un usuari de fora de l'interval no hi té cap regla, i
+# xen@.service no l'engega.
+#
+# El loopback queda obert pel DNS de systemd-resolved (127.0.0.53).
+chain sortida_xens {
+	type filter hook output priority filter; policy accept;
+	oifname "lo" accept
+	ct state established,related accept
+	meta skuid 60100-60355 tcp dport 443 accept
+	meta skuid 60100-60355 counter drop
+}

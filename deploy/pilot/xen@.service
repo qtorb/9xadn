@@ -1,0 +1,66 @@
+# 9xADN · xen@N: el cicle diari d'un Xen de la beta (P1, doc 31 de docs/tech).
+# Una instància per Xen, amb el seu usuari (xen-N) i la seva carpeta
+# (/var/lib/xens/N). L'engega xen@N.timer a l'hora d'aquell Xen.
+#
+# /etc/xen-run/xens/N.env porta XEN_ID, XEN_PERMET (un --permet per font: la
+# segona tanca, CTO51) i XEN_OPCIONS.
+#
+# Sense token i sense model extern: aquesta plantilla no carrega cap
+# credencial ni parla amb xen-explica. Un Xen amb token propi el rep amb un
+# fitxer d'ampliació de la seva instància, i amb cap altre.
+#
+# No s'engega sense el tallafoc de sortida, ni amb un usuari de fora de
+# l'interval d'UID que el tallafoc cobreix (ExecStartPre).
+[Unit]
+Description=9xADN Xen %i: cicle diari (xen-run tick)
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/builder/33_p1_plantilles.md
+Wants=network-online.target
+After=network-online.target xen-sortida.service
+Requires=xen-sortida.service
+OnFailure=xen-avis@%n.service
+
+[Service]
+Type=oneshot
+User=xen-%i
+Group=xen-%i
+EnvironmentFile=/etc/xen-run/xens/%i.env
+ExecStartPre=/bin/sh -c 'u=$(id -u) && [ "$u" -ge 60100 ] && [ "$u" -le 60355 ]'
+ExecStart=/usr/local/bin/xen-run tick --data /var/lib/xens/%i --xen ${XEN_ID} $XEN_PERMET $XEN_OPCIONS
+TimeoutStartSec=15min
+UMask=0077
+ReadWritePaths=/var/lib/xens/%i
+InaccessiblePaths=-/var/lib/xen -/var/lib/xen-id -/var/lib/xen-sorteig -/var/lib/xen-export -/etc/credstore.encrypted
+
+# Aïllament (doc 14 §4.3, doc 21 §1.5)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+# localhost queda obert: el DNS d'Ubuntu és systemd-resolved a 127.0.0.53.
+IPAddressDeny=link-local multicast

@@ -1,0 +1,20 @@
+# 9xADN · xen@N.timer: l'hora del cicle del Xen N (P1, doc 31 de docs/tech).
+#
+# Aquesta plantilla no porta cap hora, expressament: l'hora de cada Xen és al
+# fitxer d'ampliació de la seva instància (xen@N.timer.d/hora.conf), i sense
+# ell systemd no carrega el temporitzador. Dos Xens sense token no poden
+# compartir hora: GitHub dona 60 peticions per hora i IP, i un cicle en pot
+# gastar 40.
+#
+# Persistent=false: si la màquina era aturada a l'hora d'un Xen, aquell dia no
+# fa cicle. Amb true, en arrencar farien el cicle tots alhora.
+[Unit]
+Description=9xADN Xen %i: hora del cicle diari
+
+[Timer]
+Persistent=false
+RandomizedDelaySec=0
+Unit=xen@%i.service
+
+[Install]
+WantedBy=timers.target
