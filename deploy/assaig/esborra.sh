@@ -19,6 +19,7 @@ passa() { # espera la tasca, i una ronda de xen-id
 	sleep "${1:-75}"
 	while systemctl is-active --quiet $t.service || [ "$(systemctl show -P ActiveState $t.service)" = activating ]; do sleep 2; done
 }
+feines() { id feines | awk '{print $1, $2}' | sort | tr '\n' ' ' | sed 's/ $//'; }
 placa() { id places | grep -v '^[-x]' | sort >/run/b6-ara; comm -13 /run/b6-abans /run/b6-ara; }
 
 mkdir -p $ASSAIG_D
@@ -44,7 +45,7 @@ vol "còpies de la plaça de 71" sí "$(ls /var/lib/xen-beta-copies/$b71-* >/dev
 echo "== dia 0: es demana"
 for n in 71 72 73; do p esborra $n; done
 passa 20
-vol "feines" "pausa $b71 pausa $b72 pausa $b73" "$(id feines | sort | tr '\n' ' ' | sed 's/ $//')"
+vol "feines" "pausa $b71 pausa $b72 pausa $b73" "$(feines)"
 vol "la tasca, cridada per xen-id" success "$(systemctl show -P Result $t.service)"
 journalctl -u $t.service -o cat --since -3min | grep pausa | sed 's/^/  /'
 a=$(sha256sum "$v/$b71/$x71/trajectory.json")
@@ -55,7 +56,7 @@ p exporta 71
 echo "== 72 l'atura amb l'enllaç del correu"
 p atura 72
 p entra 72
-echo "== dia 7: 71 es talla a mig fer, i a 73 hi ha un fitxer que no es pot esborrar"
+echo "== dia 7: han passat més de 3 hores de l'última passada, com després de restaurar una còpia"
 touch "$v/$b73/clavat" && chattr +i "$v/$b73/clavat"
 systemctl stop $t.timer $t.path
 printf '#!/bin/sh\n[ "$1" != buidada ] || { : >/run/lock/b6-tall; sleep 600; }\nexec /usr/local/bin/xen-id "$@"\n' >/usr/local/bin/assaig-xen-id
@@ -66,7 +67,15 @@ printf '[Service]\nEnvironment=XEN_BETA_ID=/usr/local/bin/assaig-xen-id\n' >/run
 systemctl daemon-reload
 date -s '+7 days 1 hour' >/dev/null
 sleep 75
-vol "feines" "buida $b71 buida $b73" "$(id feines | sort | tr '\n' ' ' | sed 's/ $//')"
+systemctl start $t.service 2>/dev/null
+vol "la tasca avisa" exit-code "$(systemctl show -P Result $t.service)"
+journalctl -u $t.service -o cat --since -1min | grep "esborrats" | sed 's/^/  /'
+vol "i no tanca cap compte" "pausa $b71 pausa $b73" "$(feines)"
+vol "ni buida cap plaça" "$x71" "$(ls "$v/$b71" | grep -E '^[0-9a-f-]{36}$')"
+p entra 73
+/usr/local/sbin/xen-beta-esborra confirma | sed 's/^/  /'
+systemctl reset-failed $t.service
+echo "== confirmat: 71 es talla a mig fer, i a 73 hi ha un fitxer que no es pot esborrar"
 systemctl start --no-block $t.service
 for _ in $(seq 120); do [ ! -e /run/lock/b6-tall ] || break; sleep 1; done
 vol "s'ha arribat al tall" sí "$([ -e /run/lock/b6-tall ] && echo sí || echo no)"

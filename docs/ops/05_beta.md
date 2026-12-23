@@ -119,10 +119,10 @@ sudo runuser -u xenid -- xen-id feines --db /var/lib/xen-id/comptes.db
 ```
 
 - **Abans que passin 4 dies,** Albert torna a instal·lar la beta (§3): la tasca s'engega sola. Si ha estat aturada més de 3 hores i hi ha esborrats pendents, demana una confirmació (runbook 07).
-- **Si no es pot instal·lar** i la llista no és buida, Albert engega la tasca a mà un cop al dia, fins que torni la beta. Primer confirma que res no ve d'una còpia restaurada: després de 3 hores aturada, la tasca no esborra res sense aquesta confirmació ([runbook 07](07_esborrats_aturats.md)). Funciona amb la beta aturada, i en acabat torna a aturar les places:
+- **Si no es pot instal·lar** i la llista no és buida, Albert engega la tasca a mà un cop al dia, fins que torni la beta. Primer confirma que res no ve d'una còpia restaurada: després de 3 hores aturada, la tasca no esborra res sense aquesta confirmació ([runbook 07](07_esborrats_aturats.md)). Funciona amb la beta aturada i no engega cap plaça:
 
 ```bash
-sudo /usr/local/sbin/xen-beta-esborra confirma && sudo systemctl start xen-beta-esborra.service; sudo systemctl stop 'xen-motor@b*.service' 'xen@b*.timer' 'xen-neix@b*.path'
+sudo /usr/local/sbin/xen-beta-esborra confirma && sudo systemctl start xen-beta-esborra.service
 ```
 
 - **Si tampoc no va bé,** el CTO ho tracta com una incidència i ho diu a la persona abans que s'acabi el termini.
