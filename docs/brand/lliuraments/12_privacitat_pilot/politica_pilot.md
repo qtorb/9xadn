@@ -96,7 +96,7 @@ Si hi ha un incident de seguretat que et pot perjudicar, t'ho direm tan aviat co
 | **A1** | Albert | Data de fi. N'hi ha dues de proposades: 14/3 (MARCA41) i 28/2 ([CTO58 v2](https://github.com/qtorb/9xadn/pull/145)) | 14/3/2027, amb avís l'1/3, descàrrega fins al 28/3 i tot esborrat el 13/4. El CTO també la recomana. El 28/3 s'esborra del servidor sense els 7 dies d'espera |
 | **A3** | Albert | Frase nova a l'avís: una avaria pot fer perdre fins a uns 7 dies de registre | Afegir-la. Ho demana el CTO, i sense ella l'avís es quedaria curt |
 | **C1** | Albert | Com es connecta GitHub (CTO55 v2, [PR 145](https://github.com/qtorb/9xadn/pull/145)). El CTO confirma que és l'única font | Una GitHub App de només lectura, amb 2 o 3 repositoris triats pel provador |
-| **C2** | CTO | Proveïdor de correu | OVHcloud, amb la bústia `avisos@9xadn.com`. Si no compleix la seguretat que demanem, Brevo. Ho prova el CTO |
+| **C2** | CTO | Proveïdor de correu | OVHcloud, amb la bústia `notify@9xadn.com` (l'Albert, 23/12, segons el CTO). Si no compleix la seguretat que demanem, Brevo. Ho prova el CTO |
 | **C3** | Albert | Model extern durant el pilot (CTO30.5 bis, PR 145) | Cap. El CTO hi està d'acord |
 | **C4** | Albert, al panell d'OVHcloud | Quina opció de còpia té el servidor i on es desa | La setmanal, que substitueix l'anterior. Fins que es confirmi, no diem on són les còpies. La resta és tancada: còpies pròpies xifrades de 14 dies i cap dada de provador al portàtil (V01-pilot) |
 | **C5** | Albert | Com obre el provador el fitxer que es baixa (MARCA44) | Una pàgina que l'obri al navegador, sense enviar res. El CTO hi està d'acord, però encara no està encarregada |

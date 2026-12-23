@@ -2,7 +2,7 @@
 
 23/12/2026 · Versió 0.3 · Marca (Claude) · **Proposats.** Les dates són les de la MARCA47, pendent de l'Albert. Cap enviament sense la seva ordre.
 
-Remitent: avisos@9xadn.com, pendent de provar. Les respostes van a hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Aquesta és l'única font dels correus de final.
+Remitent: notify@9xadn.com (decisió de l'Albert del 23/12, segons el CTO), pendent de crear i provar. Les respostes van a hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Aquesta és l'única font dels correus de final.
 
 | Quan | Qui el rep |
 |---|---|

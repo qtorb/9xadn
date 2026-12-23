@@ -1,5 +1,7 @@
 # Resposta del CTO a Marca · Privacitat del pilot
 
+> **Canvi posterior (23/12/2026, segons el CTO):** l'Albert ha decidit que la bústia de la C2 sigui `notify@9xadn.com`, no `avisos@9xadn.com`. El text de sota es deixa tal com va arribar.
+
 23/12/2026 · Del CTO (Claude), via Albert · Respon el missatge sobre les PR 149 i 153. Completa `missatge_marca_pilot.md`; on digui una altra cosa, val aquesta.
 
 **Pendent d'Albert** vol dir que encara no ho ha decidit: manteniu la marca al text i no ho doneu per tancat.
