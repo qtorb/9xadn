@@ -22,6 +22,18 @@ Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa
 | `maquina2_06_vps-sh-desfes.log` | `29d176774e9f…` | Codi de sortida 0 | Sencer. Des de la línia «CA 200» ja no és desfer: és preparar una màquina nova per a la prova de les pantalles |
 | `maquina2_07_pantalles-js-demana.log` | `2704ce6d0dee…` | Codi de sortida 0, cap fallada | Sencer. Les pantalles d'esborrar el compte contra xen-api, xen-id i un motor de debò, amb Chromium que emula un mòbil: no és cap mòbil real ni Safari. Aturar l'esborrat amb l'enllaç del correu no és en aquest registre |
 | `maquina2_08_pantalles-js-enllac.log` | `27fe3ecc744a…` | Codi de sortida 0, cap fallada | Sencer. Aturar l'esborrat amb l'enllaç del correu, amb Chromium que emula un mòbil. Després, amb el rellotge avançat 7 dies i 1 hora, la tasca buida la plaça. El «Confirmat» és el pas del runbook quan fa més de 3 hores de l'última passada, i aquí és pel salt del rellotge |
-| `maquina1_09_esborra-sh.log` | `14427e341528…` | **Codi de sortida 1: falla la cerca al disc en brut** | Sencer. El guió és l'`esborra.sh` d'aquesta carpeta. Després del `fstrim` hi queden rastres que n'haurien de ser 0: l'adreça (7), la referència del compte (121) i l'identificador de l'organisme (6). Als fitxers, l'adreça només surt a la bústia de proves; la referència surt a `comptes.db` i al seu WAL. La resta de comprovacions passen. **Causa encara per aclarir** al fil de l'assaig |
+| `maquina1_09_esborra-sh.log` | `14427e341528…` | **Codi de sortida 1: falla la cerca al disc en brut** | Sencer. El guió és l'`esborra.sh` d'aquesta carpeta. Després del `fstrim` hi queden rastres que n'haurien de ser 0: l'adreça (7), la referència del compte (121) i l'identificador de l'organisme (6). Als fitxers, l'adreça només surt a la bústia de proves; la referència surt a `comptes.db` i al seu WAL. La resta de comprovacions passen. Vegeu «Els rastres de `maquina1_09`», a sota |
 | `maquina2_09_pantalles-js-tancat.log` | `ed54d2ab18c3…` | Codi de sortida 0, cap fallada | Sencer. El que veu qui torna a un compte ja esborrat |
 | `maquina2_10_bretxa-sh.log` | `660dfed7520a…` | Codi de sortida 0, cap fallada | Sencer. Simulacre de bretxa amb una sessió oberta: la tanca, i tot plegat dura 21 segons |
+
+## Els rastres de `maquina1_09`
+
+Ho ha mirat el fil de l'assaig amb la màquina 1 apagada (`debugfs`: `testb`, `icheck` i `ncheck`; blocs de 4096). La sortida d'aquesta comprovació no és en cap registre d'aquesta carpeta.
+
+- **Adreça, 7 rastres:** tots en blocs lliures de la partició arrel, sense cap fitxer (599661, 608829, 608830 i 636469).
+- **Organisme, 6 rastres:** 3 en blocs lliures de la partició arrel (599657, 2388994 i 2389000) i 3 al diari intern d'ext4 de `/var/lib/xens.img` (inode 8; 562797, 562859 i 562863), que són noms de carpetes ja esborrades.
+- Cap d'aquests 13 és en un fitxer viu. Per llegir-los cal ser root i anar al disc en brut.
+- **Referència, 121 rastres:** `comptes.db` la conserva 90 dies al registre de seguretat, per disseny (`docs/tech/35`). Esperar-hi 0 era un error de la prova. **Els 121 no s'han classificat un per un:** no es pot dir que siguin tots d'aquí.
+- **Per què el `fstrim` no va netejar els blocs lliures és una inferència, no està provat:** cadascun comparteix un tros de 64 KiB del disc virtual amb algun bloc ocupat, i aquest disc només descarta trossos sencers. Al servidor real la mida pot ser una altra.
+
+La millora prevista és la S34, abans del 29/12/2026. El resultat del registre continua sent una fallada.
