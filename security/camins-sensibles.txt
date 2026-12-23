@@ -31,3 +31,5 @@ go.mod
 go.sum
 package.json
 package-lock.json
+adapter/bustia/
+adapter/notifica/
