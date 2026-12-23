@@ -1,4 +1,4 @@
-# 30 · Encàrrec del pilot: d'un Xen a uns quants (P1–P5, E22 i E24)
+# 31 · Encàrrec del pilot: d'un Xen a uns quants (P1–P5, E22 i E24)
 
 23/12/2026 · CTO (Claude) · Estat: **encarregat**. Albert (23/12/2026): «PILOT: es construeix ara, en paral·lel, i no després del 15/1. Tot a main abans del 12/1 i desplegat a partir del 13/1.» L'ordre a)–f) i l'abast són seus. Els criteris del §3 són del CTO: valen per construir i Albert els pot canviar.
 
@@ -19,7 +19,7 @@ Base: [doc 20 §0 bis](20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-al
 
 Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap tot, cau pel final de la llista, mai la revisió.
 
-**L'ordre `fonts` i les correccions de les proves i de l'E21 van abans que tot això.**
+**L'ordre `fonts` (E25, doc 30, [PR 146](https://github.com/qtorb/9xadn/pull/146)) i les correccions de les proves i de l'E21 van abans que tot això.**
 
 ## 1. Regles mentre dura la validació (30/12–12/1)
 
@@ -189,6 +189,6 @@ L'ordre d'Albert mana quan dues peces competeixen: jo reviso primer P1, després
 ## 6. Què no veig viable, o només amb condicions
 
 1. **El Dl 18/1 depèn de l'auditoria, no del codi.** Del 13/1 al 18/1 hi ha cinc dies per desplegar, auditar, corregir i tornar a comprovar. Només hi cap si l'auditor comença la setmana del 4/1, sobre el codi i un entorn local, perquè el VPS està congelat i no hi ha cap altra màquina.
-2. **Deu PR sensibles, o més, entre Nadal i Reis** demanen que Albert posi etiquetes i fusioni gairebé cada dia. Dos o tres dies seguits sense fusionar treuen l'E22 del 12/1. Si s'aprova la P6, són dues o tres PR més.
+2. **Deu PR sensibles, o més, entre Nadal i Reis** demanen que Albert posi etiquetes i fusioni gairebé cada dia. Del 24 al 27/12 Albert no hi és: el Builder hi avança amb les branques obertes i les primeres fusions són el 28 i el 29. Més buits com aquest treuen l'E22 del 12/1. Si s'aprova la P6, són dues o tres PR més.
 3. **«30 dies, còpies incloses»** només és cert quan la còpia dels comptes sigui de 14 dies i es confirmi la d'OVHcloud. El registre de seguretat pot sobreviure fins a 14 dies més dins d'una còpia xifrada, i la política ho ha de dir.
 4. **Cap obertura sense rastre** no es pot garantir davant de qui té `root` (P4).
