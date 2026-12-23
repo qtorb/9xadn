@@ -11,6 +11,12 @@ import { qrSVG } from './qr.mjs';
 // La versió de l'avís que s'ensenya i que el servidor anota amb el compte.
 const AVIS_VERSIO = '0.2';
 
+// OBRIR. Les altes no es poden obrir (xen-id altes obre ho comprova, a
+// web/obrir.go) mentre aquesta línia digui true o la política no tingui
+// adreça en els tres idiomes. L'avís és el del lliurament 14, que diu
+// «Sense publicar» i té les dates com a hipòtesi: és d'Albert aprovar-lo.
+const AVIS_PENDENT = true;
+
 // Adreces de fora de l'app. Una adreça buida amaga el seu enllaç o botó.
 // PENDENT (BUILDER392): la de la política no és publicada enlloc encara, i
 // la beta al navegador només s'ha d'ensenyar quan sigui oberta.
@@ -40,6 +46,21 @@ const T = {
     trenta: 'Tens 30 minuts. Si tanques, hauràs de tornar a començar.',
     desa: 'Desa els 10 codis', siPerds: 'Si perds el mòbil, cada codi et deixa entrar una vegada. Només els ensenyem ara.',
     baixals: "Baixa'ls i continua", copials: "Copia'ls i continua",
+    p4: 'Pas 4 de 4', tria: 'Tria què mirarà',
+    fins3: 'Fins a 3 repositoris públics de GitHub. Només els llegeix: no hi escriu res.',
+    repositori: 'Repositori', propNom: 'propietari/nom', tambe: "També pots enganxar-ne l'enllaç.",
+    afegeixLo: 'Afegeix-lo', treu: 'Treu', de3: (n) => `${n} de 3`, comenca: 'Comença', despres: 'Ho faré després',
+    llegint: 'Fent la primera lectura…', potsTancar: 'Pots tancar. Continuarà sol.', feta: 'Primera lectura feta',
+    q1: 'Quan torno?', a1: 'Demà. Fa una lectura cada dia.',
+    q2: "M'avisareu?", a2: "No. Entra quan vulguis. Hi haurà dies sense res nou, i t'ho dirà.",
+    q3: 'I si falla alguna cosa?', a3: 'És una beta. Escriu a hola@9xadn.com.', vesAvui: 'Ves a Avui',
+    creat: 'El compte ja està creat.', quanTriis: 'Quan triïs un repositori, començarà.', triaUn: "Tria'n un",
+    eForma: "Escriu-lo com propietari/nom. O enganxa l'enllaç de GitHub.",
+    eNoTrobem: (r) => `No trobem ${r}. Revisa el nom. Si és privat, no el podem llegir.`,
+    eJaElTens: 'Aquest ja el tens.', eGitHub: 'GitHub no respon. El teu compte ja està creat. Torna-ho a provar més tard.',
+    senseCap: 'Afegeix un repositori per començar.', ambTres: 'Ja en tens 3, que és el màxim.',
+    comprovant: 'Comprovant els repositoris…',
+    eNoComenca: 'La primera lectura no ha començat. El que has escrit continua aquí. Torna-ho a provar.',
     ple: 'Les 50 places són ocupades', mentrestant: 'Mentrestant, pots provar la beta al navegador, sense compte.',
     llista: "Deixa el correu a la llista d'espera i t'escriurem si n'obrim més.", vesLlista: "Ves a la llista d'espera",
     prova: 'Prova-la al navegador', acabades: "S'han acabat mentre t'apuntaves. No hem creat cap compte i hem esborrat el teu correu.",
@@ -72,6 +93,21 @@ const T = {
     trenta: 'Tienes 30 minutos. Si cierras, tendrás que volver a empezar.',
     desa: 'Guarda los 10 códigos', siPerds: 'Si pierdes el móvil, cada código te deja entrar una vez. Solo los enseñamos ahora.',
     baixals: 'Descargarlos y continuar', copials: 'Copiarlos y continuar',
+    p4: 'Paso 4 de 4', tria: 'Elige qué mirará',
+    fins3: 'Hasta 3 repositorios públicos de GitHub. Solo los lee: no escribe nada en ellos.',
+    repositori: 'Repositorio', propNom: 'propietario/nombre', tambe: 'También puedes pegar el enlace.',
+    afegeixLo: 'Añadirlo', treu: 'Quitar', de3: (n) => `${n} de 3`, comenca: 'Empezar', despres: 'Lo haré después',
+    llegint: 'Haciendo la primera lectura…', potsTancar: 'Puedes cerrar. Seguirá solo.', feta: 'Primera lectura hecha',
+    q1: '¿Cuándo vuelvo?', a1: 'Mañana. Hace una lectura cada día.',
+    q2: '¿Me avisaréis?', a2: 'No. Entra cuando quieras. Habrá días sin nada nuevo, y te lo dirá.',
+    q3: '¿Y si falla algo?', a3: 'Es una beta. Escribe a hola@9xadn.com.', vesAvui: 'Ir a Hoy',
+    creat: 'La cuenta ya está creada.', quanTriis: 'Cuando elijas un repositorio, empezará.', triaUn: 'Elegir uno',
+    eForma: 'Escríbelo como propietario/nombre. O pega el enlace de GitHub.',
+    eNoTrobem: (r) => `No encontramos ${r}. Revisa el nombre. Si es privado, no podemos leerlo.`,
+    eJaElTens: 'Este ya lo tienes.', eGitHub: 'GitHub no responde. Tu cuenta ya está creada. Vuelve a probar más tarde.',
+    senseCap: 'Añade un repositorio para empezar.', ambTres: 'Ya tienes 3, que es el máximo.',
+    comprovant: 'Comprobando los repositorios…',
+    eNoComenca: 'La primera lectura no ha empezado. Lo que has escrito sigue aquí. Vuelve a probar.',
     ple: 'Las 50 plazas están ocupadas', mentrestant: 'Mientras tanto, puedes probar la beta en el navegador, sin cuenta.',
     llista: 'Deja el correo en la lista de espera y te escribiremos si abrimos más.', vesLlista: 'Ir a la lista de espera',
     prova: 'Probarla en el navegador', acabades: 'Se han acabado mientras te apuntabas. No hemos creado ninguna cuenta y hemos borrado tu correo.',
@@ -104,6 +140,21 @@ const T = {
     trenta: "You have 30 minutes. If you close this, you'll need to start again.",
     desa: 'Save your 10 codes', siPerds: 'If you lose your phone, each code lets you in once. We only show them now.',
     baixals: 'Download and continue', copials: 'Copy and continue',
+    p4: 'Step 4 of 4', tria: 'Choose what it looks at',
+    fins3: 'Up to 3 public GitHub repositories. It only reads them: it never writes to them.',
+    repositori: 'Repository', propNom: 'owner/name', tambe: 'You can also paste the link.',
+    afegeixLo: 'Add it', treu: 'Remove', de3: (n) => `${n} of 3`, comenca: 'Start', despres: "I'll do it later",
+    llegint: 'Doing its first reading…', potsTancar: 'You can close this. It will carry on by itself.', feta: 'First reading done',
+    q1: 'When do I come back?', a1: 'Tomorrow. It reads once a day.',
+    q2: 'Will you notify me?', a2: "No. Come in whenever you like. Some days there'll be nothing new, and it will say so.",
+    q3: 'What if something breaks?', a3: "It's a beta. Write to hola@9xadn.com.", vesAvui: 'Go to Today',
+    creat: 'Your account is ready.', quanTriis: 'It will start once you choose a repository.', triaUn: 'Choose one',
+    eForma: 'Write it as owner/name. Or paste the GitHub link.',
+    eNoTrobem: (r) => `We can't find ${r}. Check the name. If it's private, we can't read it.`,
+    eJaElTens: 'You already have this one.', eGitHub: "GitHub isn't responding. Your account is ready. Try again later.",
+    senseCap: 'Add a repository to start.', ambTres: 'You have 3, which is the limit.',
+    comprovant: 'Checking the repositories…',
+    eNoComenca: "The first reading hasn't started. What you typed is still here. Try again.",
     ple: 'All 50 places are taken', mentrestant: 'Meanwhile, you can try the beta in your browser, with no account.',
     llista: "Leave your email on the waiting list and we'll write if we open more.", vesLlista: 'Go to the waiting list',
     prova: 'Try it in your browser', acabades: "They ran out while you were signing up. We haven't created an account, and we've deleted your email address.",
@@ -509,14 +560,145 @@ function codis() {
   const llista = el('ol', { class: 'codis' });
   for (const c of alta.codis) llista.append(el('li', { text: c }));
   const text = alta.codis.join('\n') + '\n';
-  const segueix = () => { alta.codis = []; location.assign('./'); };
+  // Baixar i copiar no canvien de pantalla: si la baixada falla o el
+  // navegador demana confirmació, els codis continuen aquí. «Continua» surt
+  // quan s'ha fet una de les dues coses.
+  const segueix = boto(t.continua, 'b1', () => { alta.codis = []; repos(); });
+  segueix.hidden = true;
+  const fet = () => { segueix.hidden = false; segueix.focus(); };
   pantalla('codis-b', t.desa, '', el('p', { text: t.siPerds }), llista,
     boto(t.baixals, 'b1', () => {
       const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: '9xadn-codis.txt' });
       document.body.append(a); a.click(); a.remove();
-      setTimeout(segueix, 500);
+      fet();
     }),
-    boto(t.copials, 'b2', async () => { try { await navigator.clipboard.writeText(text); segueix(); } catch (e) { /* no s'ha copiat: es queda aquí */ } }));
+    boto(t.copials, 'b2', async () => { try { await navigator.clipboard.writeText(text); fet(); } catch (e) { /* no s'ha copiat: «Continua» no surt */ } }),
+    segueix);
+}
+
+// El pas 4 (B7 a B9 del lliurament 15): triar fins a 3 repositoris públics
+// i néixer. La llista viu a la pàgina: si alguna cosa falla, el que s'ha
+// escrit continua aquí.
+const tria = { repos: [], escrit: '' };
+const MAX_REPOS = 3;
+const REPO = /^[a-z0-9](?:[a-z0-9]|-[a-z0-9]){0,38}\/[a-z0-9._-]{1,100}$/;
+
+// repoDe torna propietari/nom del que la persona ha escrit o enganxat, o
+// ''. Fa el mateix que naixement.Repo, del servidor: una adreça de GitHub
+// pot portar més coses al darrere (/tree/main, ?tab=…, #readme); «a/b/c»
+// sol no és un repositori. El servidor només accepta el que surt d'aquí.
+const DOMINIS = ['https://github.com/', 'https://www.github.com/', 'github.com/', 'www.github.com/'];
+
+function repoDe(s) {
+  s = s.trim().toLowerCase();
+  if (s.length > 200) return '';
+  const d = DOMINIS.find((x) => s.startsWith(x));
+  if (d) {
+    const parts = s.slice(d.length).split(/[?#]/)[0].split('/');
+    if (parts.length < 2) return '';
+    s = parts[0] + '/' + parts[1].replace(/\.git$/, '');
+  }
+  return REPO.test(s) && !/\/\.{1,2}$/.test(s) ? s : '';
+}
+
+async function estatNaixement() {
+  try {
+    const r = await fetch('/api/xen/naixement', { credentials: 'same-origin', cache: 'no-store' });
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* una resposta sense cos */ }
+    return { status: r.status, j };
+  } catch (e) {
+    return { status: 0, j: {} };
+  }
+}
+
+// errorNaixement diu el text d'una sol·licitud que ha acabat sense organisme.
+// GitHub respon igual si el repositori no hi és o és privat, i el text també.
+const errorNaixement = (j) => (j.motiu === 'no_disponible' && j.repo ? t.eNoTrobem(j.repo) : t.eGitHub);
+
+// B7 i B8: la llista, amb els seus errors.
+function repos(missatge) {
+  const llista = el('ul', { class: 'repos' });
+  const quants = el('p', { class: 'note' });
+  const c = camp(t.repositori, { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: t.propNom, maxlength: '200', value: tria.escrit });
+  const afegeix = el('button', { type: 'submit', class: 'b2', text: t.afegeixLo });
+  const form = el('form', { novalidate: '' }, c.caixa, el('p', { class: 'note', text: t.tambe }), afegeix);
+  const ple = el('p', { class: 'note', text: t.ambTres });
+  const comenca = boto(t.comenca, 'b1', () => envia());
+  const despres = boto(t.despres, 'b2', () => { tria.escrit = c.i.value; sense(); });
+  const estat = el('p', { class: 'note', role: 'status', hidden: '' });
+  const p = pantalla('repos-b', t.tria, t.p4, el('p', { text: t.fins3 }), llista, quants, form, ple, estat, comenca, despres);
+  const pinta = () => {
+    llista.replaceChildren();
+    for (const r of tria.repos) {
+      llista.append(el('li', {}, el('span', { text: r }),
+        boto(t.treu, 'enllac', () => { tria.repos = tria.repos.filter((x) => x !== r); p.error(''); pinta(); })));
+    }
+    quants.textContent = t.de3(tria.repos.length);
+    form.hidden = tria.repos.length >= MAX_REPOS;
+    ple.hidden = !form.hidden;
+  };
+  // posa afegeix el que hi ha escrit. Torna false si no ha pogut.
+  const posa = () => {
+    const r = repoDe(c.i.value);
+    if (!r) { p.error(t.eForma); c.i.focus(); return false; }
+    if (tria.repos.includes(r)) { p.error(t.eJaElTens); c.i.focus(); return false; }
+    tria.repos.push(r); tria.repos.sort();
+    c.i.value = ''; tria.escrit = '';
+    p.error(''); pinta();
+    return true;
+  };
+  form.addEventListener('submit', (e) => { e.preventDefault(); posa(); });
+  async function envia() {
+    // El que hi ha escrit i no s'ha afegit també compta, si hi cap.
+    if (c.i.value.trim() && tria.repos.length < MAX_REPOS && !posa()) return;
+    if (!tria.repos.length) { p.error(t.senseCap); c.i.focus(); return; }
+    p.error('');
+    estat.textContent = t.comprovant; estat.hidden = false;
+    const botons = [comenca, despres, afegeix];
+    for (const b of botons) b.disabled = true;
+    const r = await crida('/api/xen/neix', { repos: tria.repos });
+    for (const b of botons) b.disabled = false;
+    estat.hidden = true;
+    if (r.status === 200 || r.j.error === 'preparant') { espera(); return; }
+    if (r.j.error === 'ja_nascut') { location.assign('./'); return; }
+    if (r.status === 401) { location.assign('./'); return; }
+    p.error(r.status === 0 ? t.eXarxa : t.eNoComenca);
+  }
+  pinta();
+  if (missatge) p.error(missatge);
+}
+
+// B9: mentre es prepara, i quan la primera lectura és feta.
+const ESPERA_PAS = 2000; // ms entre dues preguntes de l'estat
+const ESPERA_MAX = 90; // preguntes: tres minuts; després la pantalla es queda i prou
+
+function espera() {
+  pantalla('llegint-b', t.llegint, t.p4, el('p', { text: t.potsTancar }));
+  let n = 0;
+  const mira = async () => {
+    if (!document.querySelector('[data-pantalla="llegint-b"]')) return;
+    const r = await estatNaixement();
+    if (r.status === 401) { location.assign('./'); return; }
+    if (r.status === 200) {
+      if (r.j.estat === 'a_punt') { tria.repos = []; feta(); return; }
+      if (r.j.estat === 'error') { repos(errorNaixement(r.j)); return; }
+      if (r.j.estat === 'sense_repos') { repos(t.eNoComenca); return; }
+    }
+    if (++n < ESPERA_MAX) setTimeout(mira, ESPERA_PAS);
+  };
+  setTimeout(mira, ESPERA_PAS);
+}
+
+function feta() {
+  const dl = el('dl', {});
+  for (const [q, a] of [[t.q1, t.a1], [t.q2, t.a2], [t.q3, t.a3]]) dl.append(el('dt', { text: q }), el('dd', { text: a }));
+  pantalla('feta-b', t.feta, '', dl, enllac(t.vesAvui, './', 'b1'));
+}
+
+// B9 sense cap repositori: el compte hi és, i l'organisme encara no.
+function sense() {
+  pantalla('sense-b', t.creat, '', el('p', { text: t.quanTriis }), boto(t.triaUn, 'b1', () => repos()));
 }
 
 // B10: no queden places. aMig: s'han acabat mentre la persona s'apuntava.
@@ -534,8 +716,20 @@ function aturades() {
     FORA.navegador[l] ? el('p', { text: t.mentrestant }) : null, enllac(t.prova, FORA.navegador[l], 'b2'));
 }
 
+// Qui ja té compte i encara no té organisme arriba amb ?pas=repos, des de
+// l'app. Qui no té sessió torna a l'entrada.
+async function reprenRepos() {
+  const r = await estatNaixement();
+  if (r.status === 401 || (r.status === 200 && r.j.estat === 'a_punt')) { location.replace('./'); return; }
+  if (r.status === 200 && r.j.estat === 'preparant') espera();
+  else if (r.status === 200 && r.j.estat === 'error') repos(errorNaixement(r.j));
+  else if (r.status === 200 && r.j.estat === 'sense_repos') sense();
+  else { const p = pantalla('error-b', '9xADN', ''); p.error(r.status === 0 ? t.eXarxa : t.eIntern); }
+}
+
 // Abans de res: hi ha places? No es demana ni es desa cap dada.
 (async () => {
+  if (new URLSearchParams(location.search).get('pas') === 'repos') { reprenRepos(); return; }
   const r = await crida('/api/alta/estat', {});
   if (r.status === 200 && r.j.altes === 'obertes') avis();
   else if (r.status === 200 && r.j.altes === 'plenes') ple(false);

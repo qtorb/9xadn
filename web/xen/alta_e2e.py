@@ -119,18 +119,112 @@ with sync_playwright() as p:
     assert "Desa els 10 codis" in text and g.locator(".codis li").count() == 10, text
     captura(g, "b6_codis")
     codis = g.locator(".codis li").all_inner_texts()
+    # Baixar no canvia de pantalla: els codis continuen aquí i surt «Continua».
+    segueix = g.get_by_role("button", name="Continua", exact=True)
+    assert not segueix.is_visible(), "«Continua» before the codes were saved"
     with g.expect_download() as d:
         g.get_by_role("button", name="Baixa'ls i continua").click()
     baixat = open(d.value.path(), encoding="utf-8").read()
     assert baixat.split() == codis, baixat
-    # Després, l'app, amb la sessió oberta.
-    g.wait_for_url(url + "/")
-    g.wait_for_selector("#avui:not([hidden])")
+    g.wait_for_timeout(800)
+    assert g.locator(".codis li").all_inner_texts() == codis, "the codes left the screen after the download"
     galetes = {c["name"]: c for c in mobil.cookies()}
     assert "__Host-xen-sessio" in galetes and galetes["__Host-xen-sessio"]["httpOnly"], galetes.keys()
     assert "__Host-alta" not in galetes, "the cookie of the sign-up is still there"
-    assert g.evaluate("() => localStorage.length + sessionStorage.length") == 0
     assert prova("comptes").startswith("mobil@example.org=b0"), prova("comptes")
+    segueix.click()
+
+    # ---- Pas 4: fins a 3 repositoris públics (B7 i B8) ----
+    text = pantalla(g, "repos-b")
+    assert "Pas 4 de 4" in text and "Tria què mirarà" in text and "0 de 3" in text, text
+    assert "Fins a 3 repositoris públics de GitHub. Només els llegeix: no hi escriu res." in text, text
+    assert g.locator(".codis").count() == 0
+    captura(g, "b7_repos")
+    camp = g.get_by_label("Repositori")
+    g.get_by_role("button", name="Comença").click()
+    error(g, "Afegeix un repositori per començar.")
+    for dolent in ["sintetic", "exemple/", "http://github.com/exemple/alfa", "https://example.org/exemple/alfa", "exemple/alfa/issues", "-exemple/alfa", "exemple/.."]:
+        camp.fill(dolent)
+        g.get_by_role("button", name="Afegeix-lo").click()
+        error(g, "Escriu-lo com propietari/nom. O enganxa l'enllaç de GitHub.")
+        assert g.locator(".repos li").count() == 0, dolent
+    # El que la gent enganxa: el mateix que naixement.Repo, del servidor.
+    for enganxat, vol in [("github.com/exemple/alfa", "exemple/alfa"), ("https://www.github.com/Exemple/Alfa/tree/main/docs", "exemple/alfa"),
+                          ("https://github.com/exemple/alfa?tab=readme-ov-file#readme", "exemple/alfa"), ("https://github.com/exemple/alfa.git/", "exemple/alfa"),
+                          ("https://gist.github.com/exemple/alfa", ""), ("https://github.com/exemple", ""), ("https://github.com/exemple/..", ""),
+                          ("https://github.com@example.org/exemple/alfa", ""), ("github.com.example.org/exemple/alfa", "")]:
+        assert g.evaluate("s => repoDe(s)", enganxat) == vol, enganxat
+    camp.fill("https://github.com/Exemple/Beta.git")
+    g.get_by_role("button", name="Afegeix-lo").click()
+    g.wait_for_function("() => document.querySelectorAll('.repos li').length === 1")
+    assert g.locator(".repos li span").all_inner_texts() == ["exemple/beta"]
+    camp.fill("EXEMPLE/beta")
+    g.get_by_role("button", name="Afegeix-lo").click()
+    error(g, "Aquest ja el tens.")
+    captura(g, "b8_repetit")
+    for r in ["exemple/alfa", "exemple/gamma"]:
+        camp.fill(r)
+        camp.press("Enter")
+    g.wait_for_function("() => document.querySelectorAll('.repos li').length === 3")
+    text = g.inner_text("body")
+    assert "3 de 3" in text and "Ja en tens 3, que és el màxim." in text, text
+    assert not camp.is_visible(), "a fourth repository can be written"
+    captura(g, "b8_tres")
+    g.locator(".repos li").filter(has_text="exemple/gamma").get_by_role("button", name="Treu").click()
+    g.wait_for_function("() => document.querySelectorAll('.repos li').length === 2")
+    assert "2 de 3" in g.inner_text("body") and camp.is_visible()
+
+    # Un dels dos no es troba: no neix res, i el text no diu si no hi és o és privat.
+    prova("neix", final='{"estat":"error","repo":"exemple/beta","motiu":"no_disponible"}')
+    g.get_by_role("button", name="Comença").click()
+    text = pantalla(g, "llegint-b")
+    assert "Fent la primera lectura…" in text and "Pots tancar. Continuarà sol." in text, text
+    assert prova("neix") == "exemple/alfa,exemple/beta", prova("neix")
+    captura(g, "b9_llegint")
+    pantalla(g, "repos-b")
+    error(g, "No trobem exemple/beta. Revisa el nom. Si és privat, no el podem llegir.")
+    # El que s'havia triat continua aquí.
+    assert g.locator(".repos li span").all_inner_texts() == ["exemple/alfa", "exemple/beta"]
+    captura(g, "b8_no_trobat")
+    # GitHub no respon.
+    prova("neix", final='{"estat":"error","motiu":"github"}')
+    g.get_by_role("button", name="Comença").click()
+    pantalla(g, "llegint-b")
+    pantalla(g, "repos-b")
+    error(g, "GitHub no respon. El teu compte ja està creat. Torna-ho a provar més tard.")
+    assert g.locator(".repos li").count() == 2
+
+    # «Ho faré després»: el compte hi és, i l'app torna a ensenyar el pas.
+    camp.fill("exemple/a-mig-escriure")
+    g.get_by_role("button", name="Ho faré després").click()
+    text = pantalla(g, "sense-b")
+    assert "El compte ja està creat." in text and "Quan triïs un repositori, començarà." in text, text
+    captura(g, "b9_sense")
+    g.goto(url + "/")
+    g.wait_for_url(url + "/beta?pas=repos")
+    pantalla(g, "sense-b")
+    g.get_by_role("button", name="Tria'n un").click()
+    pantalla(g, "repos-b")
+    assert g.locator(".repos li").count() == 0  # una càrrega nova: la llista era de la pàgina
+    camp = g.get_by_label("Repositori")
+    # El que hi ha escrit i no s'ha afegit també compta en començar.
+    camp.fill("exemple/alfa")
+    prova("neix", final='{"estat":"a_punt","repos":["exemple/alfa"]}')
+    g.get_by_role("button", name="Comença").click()
+    pantalla(g, "llegint-b")
+    assert prova("neix") == "exemple/alfa", prova("neix")
+    text = pantalla(g, "feta-b")
+    for vol in ["Primera lectura feta", "Quan torno?", "Demà. Fa una lectura cada dia.", "M'avisareu?", "I si falla alguna cosa?", "És una beta. Escriu a hola@9xadn.com."]:
+        assert vol in text, (vol, text)
+    captura(g, "b9_feta")
+    g.get_by_role("link", name="Ves a Avui").click()
+    # Després, l'app, amb la sessió oberta. Un repositori que ja no es troba es diu a Avui.
+    g.wait_for_url(url + "/")
+    g.wait_for_selector("#avui:not([hidden])")
+    g.wait_for_function("() => document.querySelector('#avui-cos .warn')")
+    assert g.inner_text("#avui-cos .warn") == "Ja no trobem exemple/alfa. Potser ha canviat de nom o ja no és públic."
+    captura(g, "b8_avui")
+    assert g.evaluate("() => localStorage.length + sessionStorage.length") == 0
 
     # ---- Ordinador, en anglès: el QR ----
     taula = browser.new_context(locale="en-GB", viewport={"width": 1100, "height": 800})
@@ -157,9 +251,17 @@ with sync_playwright() as p:
     g.get_by_label("Code from your authenticator app").fill(prova("totp", secret=secret2))
     g.get_by_role("button", name="Check the code").click()
     pantalla(g, "codis-b")
+    prova("neix", reinicia="1")
+    assert not g.get_by_role("button", name="Continue", exact=True).is_visible()
     g.get_by_role("button", name="Copy and continue").click()
-    g.wait_for_url(url + "/")
     assert len(g.evaluate("() => navigator.clipboard.readText()").split()) == 10
+    assert g.locator(".codis li").count() == 10
+    g.get_by_role("button", name="Continue", exact=True).click()
+    text = pantalla(g, "repos-b")
+    assert "Step 4 of 4" in text and "Choose what it looks at" in text and "0 of 3" in text, text
+    g.get_by_role("button", name="I'll do it later").click()
+    text = pantalla(g, "sense-b")
+    assert "Your account is ready." in text and "It will start once you choose a repository." in text, text
 
     # ---- Sense places: no es demana res ----
     tercer = browser.new_context(**p.devices["Pixel 7"], locale="es-ES")
@@ -180,7 +282,8 @@ with sync_playwright() as p:
 
     assert len(prova("comptes").split(",")) == 2, prova("comptes")
     # Els únics errors de consola són les respostes que la prova ha provocat.
-    esperats = [c for c in consola if "Failed to load resource" in c and ("401" in c or "400" in c)]
-    assert len(consola) == len(esperats) == 3, consola
+    esperats = [c for c in consola if "Failed to load resource" in c and ("401" in c or "400" in c or "409" in c)]
+    # El 409 és l'app que troba el compte sense organisme i torna al pas 4.
+    assert len(consola) == len(esperats) == 4, consola
     browser.close()
 print("ok")

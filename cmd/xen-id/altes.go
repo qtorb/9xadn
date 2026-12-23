@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/qtorb/9xadn/identitat"
+	"github.com/qtorb/9xadn/web"
 )
 
 // The switch of the public sign-ups (B3 of doc 33, point 7) is one small
@@ -42,6 +43,9 @@ func altesFitxer(name string) func() bool {
 	}
 }
 
+// potObrir is web.PotObrir; a test of the switch itself replaces it.
+var potObrir = web.PotObrir
+
 // altes is the command: xen-id altes obre|tanca|estat --fitxer F.
 func altes(verb, name string, stdout, stderr io.Writer) int {
 	switch verb {
@@ -60,6 +64,12 @@ func altes(verb, name string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "altes: tancades")
 		return 0
 	case "obre":
+		// Not while the page of the sign-up shows a notice that is a draft
+		// or has no policy to link to (review of PR 204).
+		if err := potObrir(); err != nil {
+			fmt.Fprintln(stderr, "xen-id: altes: no s'obren:", err)
+			return 1
+		}
 		// Written whole under another name and renamed: the server never
 		// reads half a word. Readable by the server's user, written by
 		// whoever runs the command.

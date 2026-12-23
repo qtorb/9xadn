@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"encoding/base32"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -73,9 +74,74 @@ func TestAltaAlNavegador(t *testing.T) {
 		})
 	}
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	mux.HandleFunc("GET /api/xen/avui", func(w http.ResponseWriter, _ *http.Request) {
+	// The place of the account, as xen-api and its motor would say it (B4):
+	// nothing until the page asks to be born; then «preparing» for the
+	// first two questions and what the script chose after that. SYNTHETIC
+	// repositories; the real routes are tested in cmd/xen-api.
+	var neix struct {
+		sync.Mutex
+		repos     []string
+		preguntes int
+		final     string // the JSON of the state once it is not «preparant»
+		nascut    bool
+	}
+	json200 := func(w http.ResponseWriter, status int, body string) {
 		w.Header().Set("Content-Type", "application/json")
-		io.WriteString(w, `{"versio":1,"estat":"res","data":"2027-01-01","agenda":{"mirat":[],"no_mirat":[]}}`)
+		w.WriteHeader(status)
+		io.WriteString(w, body)
+	}
+	mux.HandleFunc("GET /api/xen/avui", func(w http.ResponseWriter, _ *http.Request) {
+		neix.Lock()
+		defer neix.Unlock()
+		if !neix.nascut {
+			json200(w, 409, `{"error":"sense_organisme"}`)
+			return
+		}
+		json200(w, 200, `{"versio":1,"estat":"res","data":"2027-01-01","agenda":{"mirat":[],"no_mirat":[]}}`)
+	})
+	mux.HandleFunc("POST /api/xen/neix", func(w http.ResponseWriter, q *http.Request) {
+		var in struct {
+			Repos []string `json:"repos"`
+		}
+		if json.NewDecoder(q.Body).Decode(&in) != nil || len(in.Repos) == 0 {
+			json200(w, 400, `{"error":"format"}`)
+			return
+		}
+		neix.Lock()
+		defer neix.Unlock()
+		neix.repos, neix.preguntes = in.Repos, 0
+		json200(w, 200, `{"ok":true}`)
+	})
+	mux.HandleFunc("GET /api/xen/naixement", func(w http.ResponseWriter, _ *http.Request) {
+		neix.Lock()
+		defer neix.Unlock()
+		switch {
+		case neix.nascut:
+			json200(w, 200, `{"estat":"a_punt","repos":["exemple/alfa"],"no_disponibles":["exemple/alfa"]}`)
+		case neix.repos == nil:
+			json200(w, 200, `{"estat":"sense_repos"}`)
+		case neix.preguntes < 1:
+			neix.preguntes++
+			json200(w, 200, `{"estat":"preparant"}`)
+		default:
+			if strings.Contains(neix.final, "a_punt") {
+				neix.nascut = true
+			} else {
+				neix.repos = nil
+			}
+			json200(w, 200, neix.final)
+		}
+	})
+	mux.HandleFunc("GET /prova/neix", func(w http.ResponseWriter, q *http.Request) {
+		neix.Lock()
+		defer neix.Unlock()
+		if f := q.FormValue("final"); f != "" {
+			neix.final = f
+		}
+		if q.FormValue("reinicia") != "" {
+			neix.repos, neix.nascut = nil, false
+		}
+		io.WriteString(w, strings.Join(neix.repos, ","))
 	})
 	mux.Handle("/api/", a.Handler())
 

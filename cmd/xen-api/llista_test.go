@@ -32,11 +32,13 @@ func (m idMap) Compte(_ context.Context, cookie, _ string) (string, string, erro
 // bodies has a well-formed request for every route. A new route without one
 // fails TestThreeXens: no route is left out of the fence by forgetting it.
 var bodies = map[string]string{
-	"/api/xen/avui":     "",
-	"/api/xen/resposta": `{"proposta":7,"resposta":"si"}`,
-	"/api/xen/fet":      `{"proposta":7}`,
-	"/api/xen/represa":  `{}`,
-	"/api/xen/exporta":  "",
+	"/api/xen/avui":      "",
+	"/api/xen/resposta":  `{"proposta":7,"resposta":"si"}`,
+	"/api/xen/fet":       `{"proposta":7}`,
+	"/api/xen/represa":   `{}`,
+	"/api/xen/exporta":   "",
+	"/api/xen/naixement": "",
+	"/api/xen/neix":      `{"repos":["exemple/alfa"]}`,
 }
 
 type threeXens struct {
@@ -58,7 +60,7 @@ func newThree(t *testing.T) *threeXens {
 	x := &threeXens{motors: map[string]*fakeMotor{}, lg: &bytes.Buffer{}}
 	xens := map[string]motor{}
 	for i, ref := range refs {
-		m := &fakeMotor{reply: fmt.Sprintf(`{"ok":true,"vista":{"versio":1,"xen":%d}}`, i+1)}
+		m := &fakeMotor{reply: fmt.Sprintf(`{"ok":true,"vista":{"versio":1,"xen":%d},"naixement":{"estat":"sense_repos"}}`, i+1)}
 		x.motors[ref] = m
 		xens[places[i]] = motorClient{path: m.listen(t)}
 	}

@@ -562,7 +562,7 @@ func TestRutes(t *testing.T) {
 	for _, rt := range rutes {
 		got = append(got, rt.metode+" "+rt.cami)
 	}
-	want := "GET /api/xen/avui|POST /api/xen/resposta|POST /api/xen/fet|POST /api/xen/represa|GET /api/xen/exporta"
+	want := "GET /api/xen/avui|POST /api/xen/resposta|POST /api/xen/fet|POST /api/xen/represa|GET /api/xen/exporta|GET /api/xen/naixement|POST /api/xen/neix"
 	if strings.Join(got, "|") != want {
 		t.Fatalf("routes %v", got)
 	}

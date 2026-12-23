@@ -11,6 +11,8 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -69,6 +71,18 @@ type motorAnswer struct {
 	OK    bool            `json:"ok"`
 	Error string          `json:"error,omitempty"`
 	View  json.RawMessage `json:"vista,omitempty"`
+	// Birth is the answer to the order naixement (B4 of doc 33).
+	Birth *naixementMotor `json:"naixement,omitempty"`
+}
+
+// naixementMotor is where the place of the account is on its way to an
+// organism, as the motor says it. Only these fields pass to the app.
+type naixementMotor struct {
+	Estat         string   `json:"estat"`
+	Repos         []string `json:"repos,omitempty"`
+	Repo          string   `json:"repo,omitempty"`
+	Motiu         string   `json:"motiu,omitempty"`
+	NoDisponibles []string `json:"no_disponibles,omitempty"`
 }
 
 type api struct {
@@ -125,6 +139,8 @@ var rutes = []ruta{
 	{"POST", "/api/xen/fet", (*api).fet},
 	{"POST", "/api/xen/represa", (*api).represa},
 	{"GET", "/api/xen/exporta", (*api).exporta},
+	{"GET", "/api/xen/naixement", (*api).naixement},
+	{"POST", "/api/xen/neix", (*api).neix},
 }
 
 func (a *api) Handler() http.Handler {
@@ -322,8 +338,12 @@ func (a *api) ordre(m motor, r *http.Request, order any) (motorAnswer, error) {
 		return motorAnswer{}, errHTTP{status: http.StatusServiceUnavailable, code: "ocupat"}
 	// sense_organisme: the place of the account is still empty (B1, doc 33).
 	// It is a state of the account, not a failure of the motor.
-	case "no_proposal", "not_paused", "sense_organisme":
+	// ja_nascut and preparant: the place already has an organism, or a
+	// request to be born waits (B4, doc 33).
+	case "no_proposal", "not_paused", "sense_organisme", "ja_nascut", "preparant":
 		return motorAnswer{}, errHTTP{status: http.StatusConflict, code: ans.Error}
+	case "massa_intents":
+		return motorAnswer{}, errHTTP{status: http.StatusTooManyRequests, code: ans.Error}
 	case "bad_answer", "bad_request":
 		return motorAnswer{}, errFormat
 	}
@@ -406,6 +426,85 @@ func (a *api) represa(m motor, r *http.Request) (any, error) {
 	if _, err := a.ordre(m, r, struct {
 		Order string `json:"ordre"`
 	}{"represa"}); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+// naixement says where the place of the account is: sense_repos,
+// preparant, a_punt or error. It asks the motor, which reads its folder.
+func (a *api) naixement(m motor, r *http.Request) (any, error) {
+	if r.URL.RawQuery != "" {
+		return nil, errFormat
+	}
+	ans, err := a.ordre(m, r, struct {
+		Order string `json:"ordre"`
+	}{"naixement"})
+	if err != nil {
+		return nil, err
+	}
+	n := ans.Birth
+	if n == nil {
+		return nil, errors.New("motor: no naixement in the answer")
+	}
+	switch n.Estat {
+	case "sense_repos", "preparant", "a_punt", "error":
+	default:
+		return nil, errors.New("motor: unknown state of the place")
+	}
+	// Only names of repositories and fixed codes pass to the app.
+	for _, list := range [][]string{n.Repos, n.NoDisponibles, {n.Repo}} {
+		for _, x := range list {
+			if x != "" && !esRepo(x) {
+				return nil, errors.New("motor: a name that is not a repository")
+			}
+		}
+	}
+	switch n.Motiu {
+	case "", "no_disponible", "github", "intern":
+	default:
+		return nil, errors.New("motor: unknown reason")
+	}
+	return n, nil
+}
+
+// maxRepos and repoRe are those of adapter/naixement, which this program
+// does not import (it imports no project package, BUILDER233): a test
+// compares the two. The app sends owner/name already canonical; an address
+// or capital letters are a wrong request here.
+const maxRepos = 3
+
+var repoRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9]|-[a-z0-9]){0,38}/[a-z0-9._-]{1,100}$`)
+
+func esRepo(s string) bool {
+	return repoRe.MatchString(s) && !strings.HasSuffix(s, "/.") && !strings.HasSuffix(s, "/..")
+}
+
+// neix asks for the organism of the account to be born with 1 to 3 public
+// repositories, as owner/name. The motor only
+// leaves the request; the answer says it was taken, not that it went well.
+func (a *api) neix(m motor, r *http.Request) (any, error) {
+	var in struct {
+		Repos []string `json:"repos"`
+	}
+	if err := llegeix(r, &in); err != nil {
+		return nil, err
+	}
+	if len(in.Repos) < 1 || len(in.Repos) > maxRepos {
+		return nil, errFormat
+	}
+	repos := slices.Clone(in.Repos)
+	for _, x := range repos {
+		if !esRepo(x) {
+			return nil, errFormat
+		}
+	}
+	slices.Sort(repos)
+	repos = slices.Compact(repos)
+	if _, err := a.ordre(m, r, struct {
+		Order string   `json:"ordre"`
+		Repos []string `json:"repos"`
+	}{"neix", repos}); err != nil {
 		return nil, err
 	}
 	return map[string]bool{"ok": true}, nil

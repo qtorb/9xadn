@@ -65,6 +65,8 @@
       return `Massa intents. Torna-ho a provar d’aquí a ${n} ${n === 1 ? "minut" : "minuts"}.`;
     },
     errXarxa: "No hi ha connexió amb el servidor. Torna-ho a provar.",
+    // Lliurament 15, «B8, a Avui».
+    repoFora: (r) => `Ja no trobem ${r}. Potser ha canviat de nom o ja no és públic.`,
     errOcupat: "L’organisme està fent el cicle. Torna-ho a provar d’aquí a un moment.",
     // Lliurament 13 (pantalla E3):
     preparant: "Preparant el fitxer…",
@@ -749,6 +751,12 @@
       mostra("entrada");
       return;
     }
+    // Un compte de la beta que encara no ha triat repositoris: el pas 4
+    // de l'alta (B4 del doc 33), que és a la seva pàgina.
+    if (r.status === 409 && r.body.error === "sense_organisme") {
+      location.replace("beta?pas=repos");
+      return;
+    }
     if (r.status !== 200) {
       avis(r.status === 503 ? T.errOcupat : T.errXarxa);
       return;
@@ -756,6 +764,14 @@
     vista = r.body;
     pintaAvui(vista);
     pintaAgenda(vista);
+    // Un repositori que ja no es troba es diu com a tal, i no com un dia
+    // sense res (B4, punt 4). Si la pregunta falla, Avui es queda com és.
+    const n = await api("GET", "/api/xen/naixement");
+    if (n.status === 200 && Array.isArray(n.body.no_disponibles)) {
+      for (const repo of n.body.no_disponibles) {
+        $("avui-cos").prepend(el("p", { class: "warn", role: "status" }, T.repoFora(String(repo))));
+      }
+    }
   }
 
   async function inici() {
