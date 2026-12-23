@@ -19,6 +19,8 @@ Base: [doc 20 §0 bis](20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-al
 
 Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap tot, cau pel final de la llista, mai la revisió.
 
+**Decisions d'Albert del 23/12, 07:31 UTC, ja aplicades aquí:** compte i Xen s'esborren junts, en una sola acció; les dades dels provadors no van mai al seu portàtil, i les còpies del servidor no passen de 30 dies; un fitxer de verificació per PR; el registre d'obertures és un procediment i una anotació, no una barrera contra qui té `root`.
+
 **L'ordre `fonts` (E25, doc 30, [PR 146](https://github.com/qtorb/9xadn/pull/146)) i les correccions de les proves i de l'E21 van abans que tot això.**
 
 ## 1. Regles mentre dura la validació (30/12–12/1)
@@ -29,6 +31,8 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 4. **Els vectors, `RulesHash` i `DetectorsHash` passen sense cap canvi**, i el format del registre v2 i de la `9X02` no es toca (CTO13). Si una peça ho necessita, atura-la i digues-ho.
 5. **El Xen #1 continua a `/var/lib/xen`**, amb `xen.service`. No es converteix a la plantilla nova fins després del 13/1, i llavors el registre ha de quedar igual byte a byte.
 6. **PR petites, cap de sensible sense la revisió del CTO i l'etiqueta `seguretat-revisada`.** Els camins nous de root (`deploy/pilot/`) ja hi entren. Si neix un `cmd/` nou que obri, esborri o rebi dades (`xen-obre`, `xen-porta`…), s'afegeix a `security/camins-sensibles.txt` en una PR prèvia: la llista es llegeix de la base.
+
+7. **Un fitxer de verificació per PR,** a `docs/verificacio/` ([com es fa](../verificacio/README.md)). No s'afegeix res més a `VERIFICATION.md`.
 
 ## 2. Les peces
 
@@ -62,6 +66,8 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 6. **Mida.** Avui `xen-api` talla la resposta del motor a 1 MiB, el motor talla la connexió als 10 s i Caddy als 30 s, i només la trajectòria ja pot fer 4 MiB. Cal un límit propi per a aquesta ruta (proposo 32 MiB). Si es passa, l'error és clar; mai un fitxer tallat. Mesura un Xen sintètic de 90 dies i posa la xifra a la PR.
 7. **Com a màxim 6 exportacions per hora i compte.** Cada una queda al registre de seguretat del compte.
 
+**Proposta, sense encarregar:** una pàgina que obri la `.9x` al navegador sense enviar res (punt C5 de Marca, [PR 149](https://github.com/qtorb/9xadn/pull/149)). Sense això, el provador s'emporta el fitxer però només el pot llegir amb `xen-run`. Es fa després de P5, si hi cap.
+
 **Fet vol dir**
 
 - Exportar en un navegador de mòbil emulat, importar en una carpeta buida i `verify` correcte, amb el mateix SHA-256 del registre. Un cop amb el Xen actiu i un altre en pausa.
@@ -70,31 +76,33 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 
 ### P3 · Esborrar compte i Xen (c)
 
-**El compte i el Xen s'esborren junts.** Es demana des de l'app, amb contrasenya i segon factor.
+**El compte i el Xen s'esborren junts, en una sola acció** (Albert, 23/12: «no vull dos camins d'esborrat»). No hi ha cap ordre, ruta ni botó que n'esborri només un. Es demana des de l'app, amb contrasenya i segon factor.
 
 | Dia | Què passa |
 |---|---|
 | **0** | El Xen s'atura: cap cicle més. Es tanquen les sessions i surt un correu amb l'enllaç «No he estat jo». Entrant-hi, el compte només deixa baixar el Xen o aturar l'esborrat |
 | **7** | S'esborra del servidor: carpeta del Xen, usuari, instàncies, credencial, entrada de la llista, compte, obertures (P4) i correus pendents. Surt el correu de confirmació **abans** d'esborrar l'adreça |
-| **21** | Han caducat les últimes còpies que el contenien: la d'OVHcloud (7 dies) i la xifrada dels comptes (14) |
+| **21** | Han caducat les últimes còpies que el contenien: la d'OVHcloud (7 dies) i les xifrades del servidor (14) |
 | **30** | Límit promès. Marge de 9 dies per a la còpia del proveïdor |
 
 1. **Qui esborra.** `xen-id` no pot tocar la carpeta del Xen, i ha de continuar així. `xen-id` marca, i una tasca de root que corre cada hora fa la feina, amb la referència exacta, sense comodins, i comprovant el camí abans. Si es talla a mig fer, la passada següent acaba.
 2. **El Xen #1 i el compte d'Albert no es poden esborrar per aquest camí.**
 3. **No oblidis:** la carpeta `.arxiu/` d'`importa --substitueix`, els fitxers temporals d'exportar i de copiar, el WAL de SQLite i l'espai lliure de la base (`secure_delete` i `VACUUM`).
 4. **Còpies.**
-   - La còpia diària d'avui empaqueta `/var/lib/xen` sencera i es guarda 60 dies. Els Xens dels provadors no hi van (proposat a la CTO30.5 bis, doc 32).
-   - La còpia dels comptes baixa de 30 dies a **14** al portàtil.
-   - La còpia d'OVHcloud és [una de setmanal, i la següent substitueix l'anterior](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) (opció estàndard). Cal confirmar al panell que és la que hi ha. **Conseqüència:** si el disc es perd, un provador pot perdre fins a una setmana de registre.
+   - **El portàtil d'Albert només rep el Xen #1** (Albert, 23/12). La còpia de 60 dies es queda com és, perquè els Xens dels provadors viuen en una altra carpeta. Una prova ha de fallar si l'ordre de l'usuari `copia` pot enviar res d'un provador.
+   - **La còpia dels comptes també hi va avui, i hi portaria els correus dels provadors.** `xen-copia-envia comptes` ha d'enviar només el compte d'Albert, i les entrades de seguretat que són seves.
+   - **Al servidor,** una còpia diària dels comptes i de cada Xen, xifrada amb `age` i guardada **14 dies**. Serveix per a errors i esborrats per accident, no per a una avaria del disc.
+   - La còpia d'OVHcloud és [una de setmanal, i la següent substitueix l'anterior](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) (opció estàndard). Cal confirmar al panell que és la que hi ha. **Conseqüència:** si el disc es perd, un provador pot perdre fins a una setmana de registre. El provador pot exportar quan vulgui.
 5. **Restaurar una còpia no pot ressuscitar ningú.** Les referències esborrades es guarden 30 dies, fora de la base de comptes, i el procediment de restaurar les torna a aplicar abans d'obrir el servei.
 6. **Registre de seguretat: 90 dies.** Les entrades estan encadenades, i esborrar les velles trencaria `VerificaRegistre`. Cal desar un punt d'ancoratge (número i hash de l'última esborrada) i verificar des d'allà. Les entrades d'un compte esborrat hi queden fins als 90 dies, sense l'adreça de correu.
-7. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí.
+7. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí. Les dates d'avís, d'aturada i d'esborrat són configurables: les fixa Albert (MARCA41 i CTO58 v2 en proposen de diferents).
 
 **Fet vol dir**
 
 - Amb rellotge fals, els dies 0, 7, 21 i 30.
 - Després del dia 7, una cerca de l'adreça, la referència, el `XenID` i un text sentinella a tot el disc de la màquina virtual (fitxers i base) no troba res fora del que diuen els punts 5 i 6.
 - Els altres Xens i comptes queden igual byte a byte.
+- Cap fitxer que surti cap al portàtil conté l'adreça, la referència ni el `XenID` d'un provador, tampoc xifrats.
 - Una còpia restaurada del dia 5 no torna a tenir el compte el dia 10.
 
 ### P4 · Obertures d'un registre (d)
@@ -107,7 +115,7 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 6. **On viu.** Registre encadenat, separat del registre del Xen. Es guarda mentre existeix el compte i s'esborra amb ell.
 7. **`xen-local` i `xen-ordres` només serveixen el Xen #1.** Han de refusar qualsevol altre.
 
-**El límit, dit clar:** això no impedeix que qui té `root` obri un registre i esborri el rastre. És un procediment amb detecció, no una barrera, i ni l'avís ni la política no poden prometre més.
+**El límit, dit clar** (confirmat per Albert el 23/12): això no impedeix que qui té `root` obri un registre i esborri el rastre. És un procediment i una anotació, amb una detecció que ajuda, i no una barrera, i ni l'avís ni la política no poden prometre més.
 
 **Fet vol dir:** una prova de cada camí del punt 4, una lectura directa amb `sudo cat` que l'endemà surt com a obertura sense motiu, i un correu que falla i es torna a enviar.
 
@@ -160,7 +168,7 @@ Tot instal·lat en una màquina virtual amb Ubuntu 26.04, des de l'estat `valida
 | Aïllament | Un usuari del sistema per Xen | Un sol usuari `xen` per a tots | Un sol usuari és menys feina, però una falla en un Xen els obre tots |
 | Xifratge de l'exportació | Al navegador | Al servidor | Al servidor és més senzill, però hi passaria la frase |
 | Espera abans d'esborrar | 7 dies | Immediat | L'immediat és més net, però qui robi un compte podria destruir un Xen sense remei |
-| Còpies dels provadors | Només la setmanal d'OVHcloud | Una de diària, xifrada, al portàtil d'Albert | La diària perdria menys dies en una avaria, però portaria dades dels provadors a un ordinador personal. El provador pot exportar quan vulgui |
+| Còpies dels provadors al servidor | Diàries, xifrades, 14 dies | 30 dies | Amb 7 dies d'espera abans d'esborrar, 30 dies de còpia passarien del límit promès |
 | Retenció de les obertures | Mentre hi ha compte | 90 dies | Als 90 dies, el provador ja no podria veure qui va obrir el seu registre |
 | Model extern | Apagat | Encès | Encès dona textos millors, però envia dades del provador a un tercer |
 
@@ -190,5 +198,5 @@ L'ordre d'Albert mana quan dues peces competeixen: jo reviso primer P1, després
 
 1. **El Dl 18/1 depèn de l'auditoria, no del codi.** Del 13/1 al 18/1 hi ha cinc dies per desplegar, auditar, corregir i tornar a comprovar. Només hi cap si l'auditor comença la setmana del 4/1, sobre el codi i un entorn local, perquè el VPS està congelat i no hi ha cap altra màquina.
 2. **Deu PR sensibles, o més, entre Nadal i Reis** demanen que Albert posi etiquetes i fusioni gairebé cada dia. Del 24 al 27/12 Albert no hi és: el Builder hi avança amb les branques obertes i les primeres fusions són el 28 i el 29. Més buits com aquest treuen l'E22 del 12/1. Si s'aprova la P6, són dues o tres PR més.
-3. **«30 dies, còpies incloses»** només és cert quan la còpia dels comptes sigui de 14 dies i es confirmi la d'OVHcloud. El registre de seguretat pot sobreviure fins a 14 dies més dins d'una còpia xifrada, i la política ho ha de dir.
+3. **«30 dies, còpies incloses»** només és cert quan les còpies del servidor siguin de 14 dies i es confirmi la d'OVHcloud. El registre de seguretat pot sobreviure fins a 14 dies més dins d'una còpia xifrada, i la política ho ha de dir.
 4. **Cap obertura sense rastre** no es pot garantir davant de qui té `root` (P4).
