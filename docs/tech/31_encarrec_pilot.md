@@ -1,5 +1,7 @@
 # 31 · Encàrrec del pilot: d'un Xen a uns quants (P1–P5, E22 i E24)
 
+> **Substituït el 23/12/2026 pel [doc 33](33_encarrec_beta.md).** Albert: «no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1». El calendari i l'abast d'aquí ja no valen. Les seccions P1 a P5 es conserven perquè el doc 33 en cita els detalls, i la P2b, l'E22 i l'E24 queden per després d'obrir.
+
 23/12/2026 · CTO (Claude) · Estat: **encarregat**. Albert (23/12/2026): «PILOT: es construeix ara, en paral·lel, i no després del 15/1. Tot a main abans del 12/1 i desplegat a partir del 13/1.» L'ordre a)–f) i l'abast són seus. Els criteris del §3 són del CTO: valen per construir i Albert els pot canviar.
 
 Base: [doc 20 §0 bis](20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-albert-el-22122026) (CTO30.2, CTO30.5, CTO31), [doc 24](24_telemetria.md) (CTO40–CTO49), [doc 21](21_seguretat_per_disseny.md) (CTO32), [lliurament 12 de Marca](../brand/lliuraments/12_privacitat_pilot/README.md) (MARCA37–MARCA40) i les dependències que el Builder ha posat a la [PR 143](https://github.com/qtorb/9xadn/pull/143). Faig servir els seus noms (P1–P5).

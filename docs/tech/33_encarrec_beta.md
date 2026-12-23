@@ -1,0 +1,141 @@
+# 33 · Encàrrec de la beta oberta (obrim el Dl 4/1)
+
+23/12/2026 · CTO (Claude) · Estat: **encarregat**. Albert (23/12/2026, 08:12 UTC): «Canvi de rumb: no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1.» L'abast i les dates límit són seus. El disseny és del CTO: val per construir i Albert el pot canviar.
+
+**Substitueix el calendari i l'abast del [doc 31](31_encarrec_pilot.md).** D'aquell document només valen les parts que aquí es citen. Si es contradiuen, mana aquest.
+
+**L'aposta:** qualsevol persona s'apunta sola, hi posa fins a 3 repos **públics** de GitHub i cada dia veu a l'app què ha trobat el seu organisme. 50 places; després, llista d'espera.
+
+## 0. La llista per obrir, i res més
+
+| Punt d'Albert | Peces |
+|---|---|
+| 1. Un motor per compte | B1, B4, B9 |
+| 2. Alta pública | B3, B4 |
+| 3. Baixar-se l'organisme | B5 |
+| 4. Esborrar, i pantalles dels enllaços dels correus | B6, B7 |
+| 5. BUILDER212, 213 i 214 | B2 |
+| 6. L'E21 desplegada, amb el correu funcionant | Fora d'aquest encàrrec: Albert i el fil de l'E21 |
+
+A més, **B8** és l'ordre que anota i avisa quan s'obre un registre: Albert la manté de la P4. No és un dels sis punts. Si no hi arriba, la beta obre i **ningú obre cap registre de ningú** fins que hi sigui.
+
+**Després d'obrir:** E22, E24, P2b (pàgina per obrir el fitxer), `auditd`, repos privats amb GitHub App, canviar de repos des de l'app, i esborrar les entrades del registre de seguretat als 90 dies (P3, punt 6). Aquesta última té límit: la primera entrada d'un compte de la beta fa 90 dies el **4/4**.
+
+## 1. Les 50 places, creades d'entrada
+
+**Sí: surt més simple i més segur.** L'instal·lador, que corre un sol cop com a root, crea les 50 places. Fer l'alta només vol dir ocupar-ne una de lliure, i cap procés exposat a internet no necessita root.
+
+| | Places creades d'entrada | Crear-les a cada alta |
+|---|---|---|
+| Root durant l'alta | No | Sí, engegat per una petició de fora |
+| Quan pot fallar | A la instal·lació, amb nosaltres davant | De nit, amb una persona esperant |
+| Cost | 50 motors engegats encara que estiguin buits | Només els que calen |
+
+**Com queda una plaça `bNN` (01–50)**
+
+- Usuari propi `xen-bNN`, d'un interval d'UID reservat; carpeta pròpia 0700; `xen-motor@bNN` i `xen@bNN` amb temporitzador. Límits de memòria, processos i disc a la plantilla.
+- El motor arrenca **també amb la plaça buida** i respon `sense_organisme`. Avui no arrenca si el Xen no existeix. El `XenID` el treu de la seva carpeta, no d'una opció.
+- **La llista tancada és plaça → socket, i no canvia mai.** `xen-id` guarda quina plaça té cada compte i la diu amb la sessió; `xen-api` tradueix la plaça amb la llista fixa. Una alta no reinicia res. El navegador no veu ni tria mai la plaça.
+- El compte d'Albert té la plaça especial del Xen #1, amb el motor de sempre.
+- Mesura la memòria amb 50 motors engegats i posa la xifra a la PR. Si passen d'1,5 GB, activa'ls per socket.
+
+**Quan una plaça es buida** (B6), només torna a quedar lliure quan la tasca de neteja ha comprovat que la carpeta és buida.
+
+## 2. Les peces
+
+### B1 · Places i motors
+
+[Doc 31, P1](31_encarrec_pilot.md#p1--un-motor-per-xen-a), punts 4, 5 i 7, i la [PR 156](https://github.com/qtorb/9xadn/pull/156) amb dos canvis:
+
+1. **La llista passa a ser plaça → socket.** Una llista per compte obligaria a escriure un fitxer de root i reiniciar `xen-api` a cada alta.
+2. **`SO_PEERCRED` i `PrivateUsers=yes` no van junts.** El nucli dona l'UID tal com es veu des de l'espai d'usuaris del motor. Amb `PrivateUsers=yes`, l'usuari de `xen-api` hi surt com a `nobody` (65534), i el motor refusaria tothom. La plantilla dels motors va sense `PrivateUsers`. **No s'arregla acceptant el 65534:** seria acceptar qualsevol usuari. Cal la prova amb `systemd` de veritat, amb dos motors i un tercer usuari.
+
+### B2 · Molts comptes a `xen-id` (BUILDER212, 213 i 214)
+
+La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a-un-sol-compte-e), només aquestes tres files, amb les seves proves. I `UnSolCompte` surt del servei.
+
+### B3 · Alta pública
+
+**El camí:** avís → correu → enllaç del correu → contrasenya → TOTP → 10 codis → repos (B4).
+
+1. **Primer el correu.** La persona escriu l'adreça i rep un enllaç d'un sol ús que val 24 hores. Fins aquí no hi ha compte ni plaça ocupada.
+2. **La resposta és sempre la mateixa,** tingui compte o no. Si ja en té, el correu li ho diu. Mateix codi i temps semblant (BUILDER214).
+3. **En obrir l'enllaç** es demanen la declaració de tenir 18 anys o més, la contrasenya i el primer codi TOTP. Es desa la versió de l'avís acceptada i la data. El testimoni surt de la barra d'adreces abans de cap petició.
+4. **El compte neix sencer o no neix.** Compte, TOTP confirmat, 10 codis i plaça, en una sola transacció, després de comprovar el primer codi TOTP. En obrir l'enllaç es reserva una plaça 30 minuts, perquè ningú faci els passos i es trobi que és ple. Dues persones alhora per l'última plaça: una entra i l'altra veu «ple».
+5. **Només la persona veu el TOTP i els codis.** Ni logs, ni correus, ni la consola del servidor.
+6. **Límits:** 5 sol·licituds per hora i IP (l'IPv6, per /64), 3 correus al dia per adreça, i **60 correus d'alta per hora entre tots**, reenviaments inclosos. OVHcloud n'admet uns 200 per hora i la mateixa bústia porta els avisos de seguretat, que no compten ni s'aturen per aquest topall. Un correu que falla no deixa res a mitges.
+7. **L'interruptor.** `xen-id altes obre|tanca|estat`, amb efecte a la petició següent i sense reiniciar res. **Per defecte, tancades**, també després d'instal·lar i si el fitxer falta o no es pot llegir. Tancades vol dir que tampoc no s'acaba cap alta a mitges; els comptes que ja hi són no ho noten. En arribar als 60 correus es tanquen soles fins a l'hora següent, amb un avís a Albert.
+8. **Ple:** la pantalla porta a la llista d'espera que ja hi ha a 9xadn.com. No se'n fa cap de nova. Una sol·licitud amb la beta plena no envia cap correu.
+
+### B4 · Triar repos i néixer
+
+1. **D'1 a 3 repos,** `propietari/nom` o l'adreça de GitHub, validats amb una expressió tancada. No cal que siguin de la persona, perquè són públics.
+2. **El motor no té xarxa i ha de continuar així.** Rep l'ordre `neix`, comprova que la plaça és buida i deixa una sol·licitud a la seva carpeta. Una unitat `.path` de `systemd` engega el procés de la plaça, que sí que pot sortir a GitHub.
+3. **Aquell procés comprova cada repo** (existeix i `private` és fals), crea l'organisme i fa el primer cicle de seguida. Si un repo no hi és o és privat, no crea res i l'app diu quin és i per què. GitHub respon 404 en tots dos casos: el text no pot afirmar quin dels dos és.
+4. **L'app ensenya l'estat:** sense repos, preparant, a punt, o l'error. Un repo que més endavant passa a privat o desapareix surt com a tal, i no com un dia sense res.
+5. **El token:** un de nou, de només repos públics i sense cap permís més, en una credencial xifrada que només llegeix `xen@bNN`. **Mai el del Xen #1.** Una prova del desplegament ha de fallar si el token veu cap repo privat.
+6. **Sense alertes de Dependabot.** GitHub respon 403 als repos d'altres, i avui això quedaria com a font fallida cada dia. A la beta no es demana aquesta ruta, sense tocar els vectors, `RulesHash` ni el Xen #1.
+7. **Hora dels cicles:** repartits entre les 05:00 i les 07:00 UTC, lluny del Xen #1. GitHub compta [5.000 peticions per hora i persona](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), no per token: 50 cicles de 40 en són 2.000 com a màxim, i el Xen #1 surt del mateix compte.
+8. Mode `agenda`, sense sorteig i **sense model extern**.
+
+### B5 · Baixar-se l'organisme
+
+[Doc 31, P2](31_encarrec_pilot.md#p2--exportar-des-de-lapp-b), sencera. La pantalla no pot dir que el fitxer es pugui obrir sense nosaltres: la P2b ve després.
+
+### B6 · Esborrar compte i organisme
+
+[Doc 31, P3](31_encarrec_pilot.md#p3--esborrar-compte-i-xen-c), punts 1 a 5 i 7. Canvis: esborrar vol dir buidar la plaça, no treure l'usuari ni les unitats; i també s'esborren les sol·licituds d'alta d'aquella adreça. La tasca de root corre cada hora i no rep res de fora, només llegeix les marques de `xen-id`.
+
+### B7 · Pantalles dels enllaços dels correus
+
+[Doc 31, P3](31_encarrec_pilot.md#p3--esborrar-compte-i-xen-c), punt 8: restablir la contrasenya, aturar una recuperació o un esborrat, i acabar la recuperació de 7 dies.
+
+### B8 · Anotar i avisar una obertura
+
+[Doc 31, P4](31_encarrec_pilot.md#p4--obertures-dun-registre-d), punts 1 a 4, 6 i 7. Sense el punt 5 (`auditd`).
+
+### B9 · Desplegament i assaig
+
+1. Tot a `deploy/beta/`. `deploy/e21/` no es toca.
+2. **El Xen #1 no canvia de binari.** Avui fa servir `/usr/local/bin/xen-run` i `/usr/local/bin/xen-motor`. Els de la beta van a `/usr/local/lib/xen-beta/`. L'instal·lador compara l'empremta dels del Xen #1 i de les seves unitats abans i després, i es desfà si han canviat.
+3. **`xen-id` i `xen-api` sí que se substitueixen,** perquè són els mateixos per a tothom. Abans, còpia de la base de comptes. El compte d'Albert ha de continuar entrant amb la mateixa contrasenya i el mateix TOTP, i veure el Xen #1.
+4. **Tallafoc:** l'interval d'UID de les places surt només pel 443. Un usuari fora de l'interval, res.
+5. **Un sol guió,** que es pot repetir, que es desfà sol si falla i que acaba amb les altes **tancades**.
+6. **Assaig sencer en una màquina virtual** amb Ubuntu 26.04, des de l'estat real d'avui: tres altes, repos bons i dolents, baixar, esborrar, reiniciar i tornar enrere.
+
+## 3. Calendari
+
+| Dia | Builder | CTO | Albert |
+|---|---|---|---|
+| Dc 23 – Dg 27/12 | Les nou PR obertes, encadenades per carrils (§4). B1 i B2 primer | Reviso cada branca quan és verda | Absent del 24 al 27 |
+| **Dl 28/12** | Correccions | Llista de les que ja es poden fusionar | Etiqueta i fusiona: B1, B2, B5 |
+| **Dt 29/12** | Correccions | Ídem | Etiqueta i fusiona: B3, B4, B7 |
+| **Dc 30/12** | Tot a `main`. Etiqueta git `beta-rc1` | Ídem | Etiqueta i fusiona: B6, B8, B9 |
+| **Dj 31/12** | Atent a l'assaig | Paquet guiat i comprovació | Desplega al VPS. Altes tancades |
+| **Ds 2/1** | Correccions | Comprovo cada pas al servidor | Assaig amb un compte nou |
+| **Dg 3/1** | — | Dic si hi som o el dia nou | — |
+| **Dl 4/1** | — | — | Obrim les altes |
+
+**La revisió independent** (un Claude que no hagi escrit el codi) mira `xen-id`, `xen-api` i l'alta. Comença el **28/12** sobre les branques, i no el 30/12 sobre `main`, perquè quedin dies per corregir. Es tanca sobre el commit desplegat, amb cap troballa alta o crítica oberta.
+
+**Regla d'Albert:** «Si el 3/1 falta un dels sis punts, no obrim i em dius el dia nou; no retallis la llista.»
+
+## 4. Com es treballa sense Albert del 24 al 27
+
+- **PR encadenades dins de cada carril:** cada una surt de la branca de l'anterior. En fusionar amb *merge commit*, com fins ara, la següent conserva els commits revisats i l'etiqueta. Amb *squash* es perdria.
+- **Dos carrils:** motors (B1 → B5 → B4) i comptes (B2 → B3 → B7 → B6). B8 i B9, al final.
+- **Un commit nou treu l'etiqueta.** Per això no s'etiqueta res fins al dia de fusionar, i `main` no es torna a barrejar a una branca revisada si no hi ha conflicte.
+- Un fitxer de verificació per PR, a `docs/verificacio/`. Els `cmd/` nous entren a `security/camins-sensibles.txt` abans de res.
+- Els vectors, `RulesHash`, `DetectorsHash` i els formats del registre i de la `9X02` no canvien.
+
+## 5. Final de la beta
+
+L'últim dia continua sent el **28/2**, que Albert ha triat avui per al pilot: la CTO30.2, que ens deixa llegir els registres, demana una data de final. Baixada fins al 14/3, dia en què s'esborra tot del servidor sense espera; últimes còpies, 28/3; límit, 30/3. L'ordre de tancament no cal per obrir, però sí abans del 14/2, quan surt el primer avís.
+
+## 6. Què no hi cap, o hi va molt just
+
+1. **No hi ha marge.** Nou PR sensibles es fusionen en tres dies, i depenen que Albert hi sigui el 28, el 29 i el 30/12.
+2. **La peça amb més risc de fer tard és B6** (esborrar, amb còpies incloses). Després, B3.
+3. **Una troballa greu el 2/1 mou la data.** Entre l'assaig i l'obertura hi ha un dia.
+4. **«30 dies, còpies incloses»** depèn de la còpia d'OVHcloud, i encara no s'ha confirmat al panell quina opció té el VPS.
+5. **L'avaluació d'impacte no és a la llista d'Albert,** però la CTO30.5 la demana abans de la primera persona de fora. La refà Marca i la signa Albert. No és feina del Builder.
