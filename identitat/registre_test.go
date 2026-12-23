@@ -215,9 +215,9 @@ func TestNoEsPotAmagarUnaEntrada(t *testing.T) {
 		b.s.DemanaRecuperacio(adreca, ipA)
 	}
 	tot, _ := b.m.Registre()
-	// What changed something is written: one wrong password, the recovery
-	// started, and the three resets sent.
-	if n := len(tot) - len(tot0); n != 5 {
+	// What changed something is written: the recovery started and the
+	// three resets sent. The wrong password is counted with the rest.
+	if n := len(tot) - len(tot0); n != 4 {
 		t.Fatalf("3,002 anonymous requests wrote %d entries", n)
 	}
 	b.r.t += 3600

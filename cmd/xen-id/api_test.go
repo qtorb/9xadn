@@ -53,7 +53,7 @@ func nouBanc(t *testing.T) *banc {
 	k, _ := caixa.Nova(make([]byte, 32))
 	r := &rellotgeProva{1798761600}
 	m := fitxer.Nou(t.TempDir())
-	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: m, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, identitat.Config{})
+	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: m, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, config(identitat.Config{}))
 	uri, _, err := s.Alta(adreca, pw)
 	if err != nil {
 		t.Fatal(err)

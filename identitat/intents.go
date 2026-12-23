@@ -9,18 +9,21 @@ import (
 // by where they come from, and never in the account (S4 of the independent
 // review, and BUILDER214):
 //
-//   - by address and IP: the growing wait and the 15-minute lock are of that
-//     pair, so whoever knows an address cannot keep its owner out from
-//     another network;
-//   - by address alone, with a much higher limit, so that many IPs together
-//     are still bounded.
+//   - by address and network: the growing wait and the 15-minute lock are of
+//     that pair, so whoever knows an address cannot keep its owner out from
+//     another network. The network is what Config.Xarxa says of the IP: the
+//     /48 of an IPv6 address, so that one site with its many /64 is one;
+//   - by address alone, with a much higher limit, so that many networks
+//     together are still bounded: a thousand tries an hour are nothing
+//     against a password that passes the rules and a second factor, and
+//     locking an address takes a hundred networks.
 //
 // An address with no account is counted the same way, so it waits and locks
 // the same: the answer does not say whether the account exists. The tables
 // are bounded, lost when the server restarts, and hold no address: the keys
 // are hashes with a salt made when the server starts.
 const (
-	falladesCompteMax = 100 // wrong passwords of one address in an hour, from anywhere
+	falladesCompteMax = 1000 // wrong passwords of one address in an hour, from anywhere
 	intentsMaxDefecte = 20000
 )
 

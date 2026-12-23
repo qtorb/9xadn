@@ -28,6 +28,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"strings"
@@ -199,7 +200,34 @@ func servei(db, clau string, m identitat.Correu, cfg identitat.Config) (*identit
 	if err != nil {
 		return nil, nil, err
 	}
-	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Caixa: k, Rellotge: rellotge{}, Atzar: atzar{}, Hash: argon2id.Nou(), Comunes: contrasenyes.Nova()}, cfg), c, nil
+	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Caixa: k, Rellotge: rellotge{}, Atzar: atzar{}, Hash: argon2id.Nou(), Comunes: contrasenyes.Nova()}, config(cfg)), c, nil
+}
+
+// config is the configuration every xen-id runs with: the wrong passwords
+// of a sign-in are counted by network, not by address (S4).
+func config(cfg identitat.Config) identitat.Config {
+	cfg.Xarxa = xarxaIntents
+	return cfg
+}
+
+// xarxaIntents is the network a client counts as: the /48 of an IPv6
+// address, which is what one site is given, and the address itself for
+// IPv4. It takes what ipDe gives: an IPv4 address or the /64 of an IPv6
+// one. What is neither stays as it came.
+func xarxaIntents(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if p, e := netip.ParsePrefix(ip); err != nil && e == nil {
+		a, err = p.Addr(), nil
+	}
+	if err != nil {
+		return ip
+	}
+	a = a.Unmap().WithZone("")
+	if a.Is4() {
+		return a.String()
+	}
+	p, _ := a.Prefix(48)
+	return p.String()
 }
 
 // alta creates an account. There may be more than one (P1): each address
