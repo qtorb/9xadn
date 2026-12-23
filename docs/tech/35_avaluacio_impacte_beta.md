@@ -10,7 +10,7 @@
 | **B · L'app amb el compte d'Albert** | No. Són les seves dades |
 | **C · Alta oberta amb compte** (23/12, si l'assaig i la revisió acaben bé) | **Sí. És aquest document** |
 
-**Conclusió proposada per a la C:** es pot obrir quan les caselles del §4 estiguin marcades. El risc que queda és mitjà o baix, i no caldria la consulta prèvia a l'AEPD (art. 36 del RGPD). **Avui no es compleix.**
+**Conclusió proposada per a la C:** es pot obrir quan les caselles del §4 estiguin marcades. El risc que queda és mitjà o baix, i no caldria la consulta prèvia a l'AEPD (art. 36 del RGPD). **Només falta la del correu real, que es comprova amb la prova de l'Albert al mòbil.**
 
 ## 1. Per què la fem
 
@@ -40,7 +40,7 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 | # | Què pot passar | Avui | Mesures | Després |
 |---|---|---|---|---|
 | R1 | Algú de 9xADN llegeix un registre sense motiu | Alt | Dos únics motius, amb anotació i avís. L'ordre que ho anota és prevista per al 29/12. Fins que hi sigui, **ningú no obre cap registre**. No és una barrera contra qui té `root` | Mitjà |
-| R2 | Algú entra al servidor i s'endú comptes i registres | Alt | Serveis aïllats, sortida tancada, revisió de seguretat independent sense cap troballa alta oberta. **L'auditoria externa ve després d'obrir** (CTO54 bis). El contingut surt de repos públics; el més delicat és el correu, la IP i qui mira què | Mitjà, **per confirmar amb la revisió** |
+| R2 | Algú entra al servidor i s'endú comptes i registres | Alt | Serveis aïllats, sortida tancada, revisió de seguretat independent sense cap troballa alta oberta. **L'auditoria externa ve després d'obrir** (CTO54 bis). El contingut surt de repos públics; el més delicat és el correu, la IP i qui mira què | Mitjà, confirmat per la revisió |
 | R3 | Algú entra al compte d'un altre | Mitjà | Segon factor obligatori, límit d'intents, recuperació amb avisos | Baix |
 | R4 | Una persona veu dades d'una altra | Alt | Un motor i un usuari del sistema per plaça; la plaça surt de la sessió i no del navegador | Baix |
 | R5 | Queden dades després d'esborrar | Alt | Esborrat únic, amb 7 dies per aturar-lo. Còpies xifrades de 10 dies i, com a molt, 7 més dins de la d'OVHcloud: 25 dies en total. Res al portàtil d'Albert. **Avui encara en queden restes al disc:** mira la nota de sota la taula | Baix |
@@ -53,7 +53,7 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 
 **R5, què queda avui al disc després d'esborrar.** L'assaig del 23/12 ho va trobar llegint el disc sencer. Per veure-ho cal ser administrador del servidor o tenir-ne el disc o la còpia; l'app no ho ensenya a ningú.
 
-- **Restes del que s'ha esborrat,** el correu inclòs, a l'espai lliure, fins que el servidor el reaprofita o el neteja. La neteja completa s'instal·la abans del 29/12, i cap esborrat no s'acaba abans del 30/12. Si no hi és a temps, no s'acaba cap esborrat fins que hi sigui, i si això ens fes passar dels 30 dies promesos, avisem la persona.
+- **Restes del que s'ha esborrat,** el correu inclòs, a l'espai lliure, fins que el servidor el reaprofita o el neteja. La neteja completa s'instal·la abans del 29/12, i cap esborrat no s'acaba abans del 30/12. Si no hi és a temps, el CTO atura la tasca que esborra i no s'acaba cap esborrat fins que hi sigui, i si això ens fes passar dels 30 dies promesos, avisem la persona.
 - **L'identificador de l'organisme,** que és el nom de la seva carpeta, al diari intern del disc, fins que s'hi escriu al damunt. És un valor a l'atzar i, esborrats el compte i les còpies, no porta a ningú.
 - **La referència interna del compte,** 90 dies al registre de seguretat i fins a 14 més dins d'una còpia xifrada, al costat de la IP i sense el correu. És a posta: serveix per investigar un atac.
 
@@ -63,7 +63,7 @@ Amb la neteja instal·lada, el risc és baix i no s'afegeix als que s'accepten a
 
 ## 4. Abans de signar
 
-- [ ] Revisió de seguretat independent, sense cap troballa alta o crítica oberta, i R2 confirmat
+- [x] Revisió de seguretat independent, sense cap troballa alta o crítica oberta, i R2 confirmat com a mitjà ([signatura del revisor](https://github.com/qtorb/9xadn/issues/167#issuecomment-7996408819), 23/12)
 - [x] Dos comptes de prova: cap veu res de l'altre. Assaig del 23/12 en una màquina virtual, [abans](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_03_tanques-sh.log) i [després](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_08_tanques-sh-despres-del-reinici.log) de reiniciar
 - [x] Baixar-se l'organisme i esborrar-ho tot, comprovat a la mateixa màquina virtual ([registre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_09_esborra-sh.log)). El compte i la plaça s'esborren. La cerca al disc sencer hi troba restes: és la nota de l'R5
 - [ ] Correu real de verificació i d'esborrat rebuts en una adreça de fora. El de recuperació surt per la mateixa cua i s'ha provat a l'assaig, no amb un correu real
