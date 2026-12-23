@@ -1,28 +1,13 @@
-# Obrir la beta amb compte
+# Obrir l'alta amb compte: els teus passos
 
-Botó dret sobre el zip → *Extreure-ho tot*. Fes els passos per ordre i quan jo t'ho digui al fil. No toca el teu Xen ni el seu cicle.
+Uns 20 minuts. Comença quan el revisor hagi signat.
 
-## 1. `1-INSTALLA` (uns 10 minuts)
+1. Esborra qualsevol carpeta o zip «9xADN beta» antic. Baixa el zip del fil i, amb el botó dret, *Extreure-ho tot*.
+2. Doble clic a `1-INSTALLA` i enganxa al quadre el token «9xadn token beta» de Proton Pass. El servidor es reinicia sol. Quan surti `BETA INSTAL·LADA`, envia'm una captura de la finestra.
+3. Doble clic a `2-PROVA`. Ha de sortir `JA POTS PROVAR`.
+4. Al mòbil, entra a `app.9xadn.com`, mira que hi ha el teu Xen com sempre, i surt.
+5. Al mòbil, a `app.9xadn.com/beta`, fes un compte nou amb una adreça de Gmail o d'un altre correu de fora, tria un repositori públic i espera que l'organisme estigui a punt. Després, des de Compte, demana esborrar-lo.
+6. Escriu al fil si ha anat bé i, si estàs d'acord amb el [document 35](https://github.com/qtorb/9xadn/blob/claude/doc35-signatura/docs/tech/35_avaluacio_impacte_beta.md): «Sí, es pot obrir. Accepto els riscos R1, R2, R9, R10 i R11.»
+7. Quan t'ho digui, doble clic a `3-OBRE`. Ha de sortir `BETA OBERTA`.
 
-Enganxa al quadre el token «9xadn token beta» de Proton Pass. El servidor es reinicia sol. Ha de sortir `BETA INSTAL·LADA`, i t'ha d'arribar «Avís del servidor: prova ha fallat», que és només una prova.
-
-## 2. `2-PROVA` i el mòbil (uns 15 minuts)
-
-Obre les altes 45 minuts; després es tanquen soles. Ha de sortir `JA POTS PROVAR`.
-
-1. Al mòbil, entra a `app.9xadn.com`: hi has de veure el teu Xen, com sempre. Surt del compte.
-2. Obre `app.9xadn.com/beta` i fes un compte nou **amb una adreça de Gmail** o d'un altre correu de fora. Mira si el codi arriba a la safata d'entrada o al correu brossa.
-3. Tria un repositori públic i espera que l'organisme estigui a punt.
-4. Baixa'l. Després surt, demana una contrasenya nova i mira que t'arribi el correu amb l'enllaç.
-5. Torna a entrar i demana esborrar-ho tot.
-6. Digue'm al fil què has vist, encara que tot hagi anat bé.
-
-## 3. `3-OBRE`
-
-Només quan t'ho digui al fil i hagis dit que sí al document d'impacte. Ha de sortir `BETA OBERTA`.
-
-## Si cal
-
-- `TANCA-ALTES`: ningú més no es pot donar d'alta. Qui ja té compte hi continua entrant.
-- `DESFES`: torna enrere la instal·lació.
-- Si surt `ATURAT`, fes una captura i envia-la al fil.
+**Si surt `ATURAT`,** no ho tornis a provar: envia'm una captura. Si falla la instal·lació, el servidor torna sol a com era. `TANCA-ALTES` tanca les altes i `DESFES` torna enrere.
