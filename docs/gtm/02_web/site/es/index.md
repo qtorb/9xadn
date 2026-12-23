@@ -1,11 +1,13 @@
 Canonical: https://9xadn.com/es/
 Updated: 2026-12-23
 
-# Construimos el organismo que sobrevive a los modelos.
+# Pon en marcha tu propio organismo digital.
 
-Vida artificial que es tuya. No espera órdenes.
+Autónomo, con tu permiso.
 
-[Prueba la beta en el navegador ](https://9xadn.com/beta/)[Beta con cuenta: objetivo, 28 de diciembre. Te aviso cuando abra.](#llista)
+Dale un repositorio público de GitHub. Lo mira en tu navegador y te enseña qué ha encontrado, con la prueba. Solo lee y decide sin ningún LLM. Esta beta todavía no trabaja sola cada día.
+
+[Prueba la beta en el navegador ](https://9xadn.com/beta/?l=es)[Beta con cuenta: objetivo, 28 de diciembre. Te aviso cuando abra.](#llista)
 
 Por qué
 

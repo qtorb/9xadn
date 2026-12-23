@@ -1,11 +1,13 @@
 Canonical: https://9xadn.com/en/
 Updated: 2026-12-23
 
-# We’re building the organism that outlives the models.
+# Start your own digital organism.
 
-Artificial life that’s yours. It doesn’t wait for orders.
+Autonomous, with your permission.
 
-[Try the beta in your browser ](https://9xadn.com/beta/)[Beta with an account: aiming for 28 December. I’ll tell you when it opens.](#llista)
+Give it a public GitHub repository. It looks at it in your browser and shows you what it found, with the evidence. It only reads, and it decides without any LLM. This beta doesn’t work on its own every day yet.
+
+[Try the beta in your browser ](https://9xadn.com/beta/?l=en)[Beta with an account: aiming for 28 December. I’ll tell you when it opens.](#llista)
 
 Why
 

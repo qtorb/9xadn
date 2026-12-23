@@ -52,13 +52,13 @@ def _dins(v, a, b):
 # ---- Comú a les dues fases ----
 COMU = {
 "ca": dict(foot_note="9xADN és un projecte en fase de proves. La imatge i les funcions poden canviar.",
-  home_desc="Vida artificial que és teva. No espera ordres: la seva identitat, memòria, criteri i agenda viuen fora del model. El model és un recanvi, no l’amo. Beta al navegador, sense compte.",
+  home_desc="Autònom, amb el teu permís. Dona-li un repositori públic de GitHub: el mira al teu navegador i t’ensenya què hi ha trobat, amb la prova. Només llegeix i decideix sense cap LLM. Beta oberta.",
   st_note="Les peces amb vora discontínua són en construcció o previstes. Des del 21/12, el primer organisme llegeix GitHub des d’aquest servidor, només en lectura. El servidor també publica l’app, a app.9xadn.com."),
 "es": dict(foot_note="9xADN es un proyecto en fase de pruebas. La imagen y las funciones pueden cambiar.",
-  home_desc="Vida artificial que es tuya. No espera órdenes: su identidad, memoria, criterio y agenda viven fuera del modelo. El modelo es un recambio, no el amo. Beta en el navegador, sin cuenta.",
+  home_desc="Autónomo, con tu permiso. Dale un repositorio público de GitHub: lo mira en tu navegador y te enseña qué ha encontrado, con la prueba. Solo lee y decide sin ningún LLM. Beta abierta.",
   st_note="Las piezas con borde discontinuo están en construcción o previstas. Desde el 21/12, el primer organismo lee GitHub desde este servidor, solo en lectura. El servidor también publica la app, en app.9xadn.com."),
 "en": dict(foot_note="9xADN is a project under test. Its look and features may change.",
-  home_desc="Artificial life that’s yours. It doesn’t wait for orders: its identity, memory, judgement and agenda live outside the model. The model is a spare part, not the owner. Beta in your browser, no account.",
+  home_desc="Autonomous, with your permission. Give it a public GitHub repository: it looks at it in your browser and shows you what it found, with the evidence. It only reads, and it decides without any LLM. Open beta.",
   st_note="Pieces with a dashed border are in progress or planned. Since 21 Dec, the first organism has been reading GitHub from this server, read-only. The server also hosts the app, at app.9xadn.com."),
 }
 PILOT = {"ca": ("Durant el pilot, al servidor de 9xADN", "Al servidor de 9xADN o, a la beta sense compte, al teu navegador"),

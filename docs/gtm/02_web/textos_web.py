@@ -330,11 +330,12 @@ C["en"] = dict(
 # Regla: el que no és al codi i provat porta l'estat al costat. Cap paraula de la llista evitada (MARCA27).
 C["ca"].update(
   badge="Laboratori obert",
-  home_title="9xADN · Construïm l’organisme que sobreviu als models",
+  home_title="9xADN · Posa en marxa el teu propi organisme digital",
   home_desc="Vida artificial que és teva. Un Xen no espera ordres: la seva identitat, memòria, criteri i agenda viuen fora del model. El model és un recanvi, no l’amo. Primera prova pública: desembre de 2026, a Signals.",
   defn="9xADN és un laboratori obert de vida artificial personal. Hi construïm els Xens: organismes digitals que decideixen sols què mirar, guarden la seva identitat, memòria, criteri i agenda fora de qualsevol model d’IA i es guanyen cada grau d’autonomia amb proves. El model és un recanvi, no l’amo. No és biologia sintètica ni un xat d’IA, i encara no és del tot autònom.",
-  h1="Construïm l’organisme que sobreviu als models.",
-  lead="Vida artificial que és teva. No espera ordres.",
+  h1="Posa en marxa el teu propi organisme digital.",
+  lead="Autònom, amb el teu permís.",
+  hn="Dona-li un repositori públic de GitHub. El mira al teu navegador i t’ensenya què hi ha trobat, amb la prova. Només llegeix i decideix sense cap LLM. Aquesta beta encara no treballa sola cada dia.",
   go="Avisa’m quan el pugui provar",
   stl="Primera prova: desembre. La seguirem a Signals.",
   why_k="Per què", why_h="Els agents moren quan canvia el model. Un Xen, no.",
@@ -359,11 +360,12 @@ C["ca"].update(
 )
 C["es"].update(
   badge="Laboratorio abierto",
-  home_title="9xADN · Construimos el organismo que sobrevive a los modelos",
+  home_title="9xADN · Pon en marcha tu propio organismo digital",
   home_desc="Vida artificial que es tuya. Un Xen no espera órdenes: su identidad, memoria, criterio y agenda viven fuera del modelo. El modelo es un recambio, no el amo. Primera prueba pública: diciembre de 2026, en Signals.",
   defn="9xADN es un laboratorio abierto de vida artificial personal. En él construimos los Xens: organismos digitales que deciden solos qué mirar, guardan su identidad, memoria, criterio y agenda fuera de cualquier modelo de IA y se ganan cada grado de autonomía con pruebas. El modelo es un recambio, no el amo. No es biología sintética ni un chat de IA, y aún no es del todo autónomo.",
-  h1="Construimos el organismo que sobrevive a los modelos.",
-  lead="Vida artificial que es tuya. No espera órdenes.",
+  h1="Pon en marcha tu propio organismo digital.",
+  lead="Autónomo, con tu permiso.",
+  hn="Dale un repositorio público de GitHub. Lo mira en tu navegador y te enseña qué ha encontrado, con la prueba. Solo lee y decide sin ningún LLM. Esta beta todavía no trabaja sola cada día.",
   go="Avísame cuando pueda probarlo",
   stl="Primera prueba: diciembre. La seguiremos en Signals.",
   why_k="Por qué", why_h="Los agentes mueren cuando cambia el modelo. Un Xen, no.",
@@ -388,11 +390,12 @@ C["es"].update(
 )
 C["en"].update(
   badge="Open lab",
-  home_title="9xADN · We’re building the organism that outlives the models",
+  home_title="9xADN · Start your own digital organism",
   home_desc="Artificial life that’s yours. A Xen doesn’t wait for orders: its identity, memory, judgement and agenda live outside the model. The model is a spare part, not the owner. First public proof: December 2026, on Signals.",
   defn="9xADN is an open lab for personal artificial life. We build Xens: digital organisms that decide on their own what to look at, keep their identity, memory, judgement and agenda outside any AI model, and earn each step of autonomy with proof. The model is a spare part, not the owner. It isn’t synthetic biology or an AI chat, and it isn’t fully autonomous yet.",
-  h1="We’re building the organism that outlives the models.",
-  lead="Artificial life that’s yours. It doesn’t wait for orders.",
+  h1="Start your own digital organism.",
+  lead="Autonomous, with your permission.",
+  hn="Give it a public GitHub repository. It looks at it in your browser and shows you what it found, with the evidence. It only reads, and it decides without any LLM. This beta doesn’t work on its own every day yet.",
   go="Tell me when I can try it",
   stl="First proof: December. Follow it on Signals.",
   why_k="Why", why_h="Agents die when the model changes. A Xen doesn’t.",

@@ -348,7 +348,7 @@ CHANGE = {
 # Textos de la pàgina
 T = {
     "ca": dict(
-        slug="signals/", nav="Signals", og_alt="9xADN: construïm l’organisme que sobreviu als models. Monograma 9x.",
+        slug="signals/", nav="Signals", og_alt="9xADN: posa en marxa el teu propi organisme digital. Monograma 9x.",
         home_h="Signals", home_p="L’últim que hem après de la recerca o del nostre laboratori sobre vida artificial, i què canvia a 9xADN.", home_go="Tots els senyals",
         title="Signals · 9xADN",
         desc="El que veiem a la recerca i al nostre laboratori sobre vida artificial, i què canvia a 9xADN. Cada senyal amb data i font.",
@@ -370,7 +370,7 @@ T = {
         data="Dades (JSON)",
     ),
     "es": dict(
-        slug="signals/", nav="Signals", og_alt="9xADN: construimos el organismo que sobrevive a los modelos. Monograma 9x.",
+        slug="signals/", nav="Signals", og_alt="9xADN: pon en marcha tu propio organismo digital. Monograma 9x.",
         home_h="Signals", home_p="Lo último que hemos aprendido de la investigación o de nuestro laboratorio sobre vida artificial, y qué cambia en 9xADN.", home_go="Todas las señales",
         title="Signals · 9xADN",
         desc="Lo que vemos en la investigación y en nuestro laboratorio sobre vida artificial, y qué cambia en 9xADN. Cada señal con fecha y fuente.",
@@ -392,7 +392,7 @@ T = {
         data="Datos (JSON)",
     ),
     "en": dict(
-        slug="signals/", nav="Signals", og_alt="9xADN: we’re building the organism that outlives the models. The 9x monogram.",
+        slug="signals/", nav="Signals", og_alt="9xADN: start your own digital organism. The 9x monogram.",
         home_h="Signals", home_p="The latest thing we learned from research or our own lab about artificial life, and what changes at 9xADN.", home_go="All signals",
         title="Signals · 9xADN",
         desc="What we see in research and in our own lab about artificial life, and what changes at 9xADN. Each signal dated and sourced.",

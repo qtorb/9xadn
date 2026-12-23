@@ -6,11 +6,11 @@ const path = require('path'), fs = require('fs');
 
 const OUT = process.argv[2];
 const FONT = 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirname, 'fonts', 'inter-tight.woff2')).toString('base64');
-// Text per compartir: MARCA25 v2 («Els agents moren quan canvia el model. Un organisme, no.» queda per compartir i per a xarxes).
+// Text per compartir: el titular i el lema de la portada (MARCA53).
 const T = {
-  ca: ['Els agents moren quan canvia el model. Un organisme, no.', 'Construïm l’organisme que sobreviu als models. Vida artificial que és teva.'],
-  es: ['Los agentes mueren cuando cambia el modelo. Un organismo, no.', 'Construimos el organismo que sobrevive a los modelos. Vida artificial que es tuya.'],
-  en: ['Agents die when the model changes. An organism doesn’t.', 'We’re building the organism that outlives the models. Artificial life that’s yours.'],
+  ca: ['Posa en marxa el teu propi organisme digital.', 'Autònom, amb el teu permís.'],
+  es: ['Pon en marcha tu propio organismo digital.', 'Autónomo, con tu permiso.'],
+  en: ['Start your own digital organism.', 'Autonomous, with your permission.'],
 };
 const base = `@font-face{font-family:IT;src:url(${FONT}) format("woff2");font-weight:100 900}
 *{margin:0;box-sizing:border-box}body{font-family:IT,sans-serif;font-feature-settings:"ss01"}
