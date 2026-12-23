@@ -2,7 +2,7 @@
 
 23/12/2026 · GTM (Claude) · Estat: **esborrany**. Cap dels dos no es publica fins que l'Albert digui «publica» per a aquell senyal (SIG12).
 
-Dos senyals per a 9xadn.com/{ca,es,en}/signals/: la prova 1, canviar i apagar el model ([doc 28](../tech/28_encarrec_prova_model.md)), i la prova 2, migració ([doc 29](../tech/29_encarrec_prova_migracio.md)). Cada un té el text escrit **abans** de saber el resultat, en tres versions: passa, falla o no val. El camp `resultat` del fitxer diu quina surt. Els buits `{{…}}` s'omplen amb els fitxers de resultats i amb res més (§3).
+Dos senyals per a 9xadn.com/{ca,es,en}/signals/: la prova 1, canviar i apagar el model ([doc 28](../tech/28_encarrec_prova_model.md)), i la prova 2, migració ([doc 29](../tech/29_encarrec_prova_migracio.md)). Cada un té el text escrit **abans** de saber el resultat, en tres versions: passa, falla o no val. La prova 1 en té una més, per si falla sense deixar fitxer (§1.3). El camp `resultat` del fitxer diu quina surt. Els buits `{{…}}` s'omplen amb els fitxers de resultats i amb res més (§3).
 
 ## 0. Abans de publicar
 
@@ -16,7 +16,7 @@ Dos senyals per a 9xadn.com/{ca,es,en}/signals/: la prova 1, canviar i apagar el
 
 Dates de les proves: [PR 144](https://github.com/qtorb/9xadn/pull/144), encara per fusionar el 23/12. La prova 1 es preveu el 23/12, o el 24/12 si falten les claus, i la prova 2, del 23 al 25/12. Són previsions.
 
-**L'E23 no està fet** (comprovat el 23/12 a `main`, 40289ad, i a totes les branques): no hi ha carpeta `signals/`, ni `comprova.py`, ni el generador dels senyals. Mentre no hi sigui, el text omplert es posa a mà com una fitxa de `docs/gtm/02_web/signals.py`, que ja té tots els camps que calen. El text és fix i els buits surten del fitxer, com demana la SIG6.
+**L'E23 no està fet** (comprovat el 23/12 a `main`, 40289ad, i a totes les branques): no hi ha carpeta `signals/`, ni `comprova.py`, ni el generador dels senyals. No té data nova. Mentre no hi sigui, el text omplert es pot posar a mà com una fitxa de `docs/gtm/02_web/signals.py`, que ja té tots els camps que calen. El text és fix i els buits surten del fitxer, com demana la SIG6. Aquesta PR no s'obre fins que l'Albert ho digui.
 
 ## 1. Prova 1 · Canviar i apagar el model
 
@@ -64,9 +64,31 @@ Decisió: D04, presa abans de la prova. Relació: `supports` si passa, `question
 - **What we learn.** Something we took for granted in the design did not hold in the test. We do not know yet whether the fault is in the Xen or in the test itself.
 - **What changes at 9xADN.** Puts in doubt that the model can be swapped today without consequences. The validation does not start until we find the cause. The technical team is looking for it and will repeat the test, and the result will appear here.
 
-### 1.3 Si no val (`resultat` = `invalida`, o no hi ha fitxer)
+### 1.3 Si falla i no hi ha fitxer
 
-Només surt si el dia de publicar encara no s'ha pogut repetir.
+Surt si el programa acaba amb codi 2 i el missatge «R1…R5: el cicle falla». El CTO ho compta com una **fallada de P5**, no com una prova que no val (23/12). No hi ha cap xifra, perquè no hi ha fitxer d'on treure-la. La font és el document del repositori on el CTO registri la fallada, amb el commit.
+
+#### ca
+- **Títol.** Hem provat de canviar i apagar el model, i la prova no ha passat
+- **Què hem vist.** Una còpia del primer Xen havia de fer els mateixos dies sense model, amb models de dos proveïdors, canviant de l’un a l’altre, apagant-lo de cop i amb un model hostil simulat. Són dies de laboratori: les lectures les hem preparat nosaltres, no venen de projectes reals. Sense model, els ha fet tots. En una de les passades següents, un cicle ha fallat i la prova s’ha aturat abans d’acabar. Per això no hi ha fitxer de resultats, i aquí no donem cap xifra.
+- **Què aprenem.** El cicle s’havia de completar passés el que passés amb el model, i no ha estat així. Encara no sabem si l’error és al Xen o a la prova mateixa.
+- **Què canvia a 9xADN.** Posa en dubte que avui el model es pugui canviar sense conseqüències. La validació no comença fins que en trobem la causa. L’equip tècnic la busca i repeteix la prova, i el resultat sortirà aquí.
+
+#### es
+- **Título.** Hemos intentado cambiar y apagar el modelo, y la prueba no ha pasado
+- **Qué hemos visto.** Una copia del primer Xen tenía que hacer los mismos días sin modelo, con modelos de dos proveedores, cambiando de uno a otro, apagándolo de golpe y con un modelo hostil simulado. Son días de laboratorio: las lecturas las hemos preparado nosotros, no vienen de proyectos reales. Sin modelo, los ha hecho todos. En una de las pasadas siguientes, un ciclo ha fallado y la prueba se ha parado antes de acabar. Por eso no hay archivo de resultados, y aquí no damos ninguna cifra.
+- **Qué aprendemos.** El ciclo tenía que completarse pasara lo que pasara con el modelo, y no ha sido así. Aún no sabemos si el error está en el Xen o en la propia prueba.
+- **Qué cambia en 9xADN.** Pone en duda que hoy el modelo se pueda cambiar sin consecuencias. La validación no empieza hasta que encontremos la causa. El equipo técnico la busca y repite la prueba, y el resultado saldrá aquí.
+
+#### en
+- **Title.** We tried to swap the model and switch it off, and the test did not pass
+- **What we saw.** A copy of the first Xen was meant to go through the same days with no model, with models from two providers, swapping between them, cutting the model off, and with a simulated hostile model. These are lab days: we prepared the readings ourselves, and they do not come from real projects. With no model, it completed them all. In one of the later runs a cycle failed, and the test stopped before the end. That is why there is no results file, and we give no figures here.
+- **What we learn.** The cycle was meant to complete whatever happened to the model, and it did not. We do not know yet whether the fault is in the Xen or in the test itself.
+- **What changes at 9xADN.** Puts in doubt that the model can be swapped today without consequences. The validation does not start until we find the cause. The technical team is looking for it and will repeat the test, and the result will appear here.
+
+### 1.4 Si no val (`resultat` = `invalida`, o cap fitxer per un altre motiu)
+
+Inclou un cicle que falla a R0, la passada sense model. Només surt si el dia de publicar encara no s'ha pogut repetir.
 
 #### ca
 - **Títol.** La prova de canviar de model no ha servit, i la repetim
@@ -96,19 +118,19 @@ Decisió: D04, presa abans de la prova. Relació: `supports` si passa, `question
 
 #### ca
 - **Títol.** El primer Xen ha canviat de màquina i ha tornat, idèntic
-- **Què hem vist.** El primer Xen, el de veritat, ha sortit del nostre servidor ({{2.sistema_servidor}}), ha fet un cicle en un portàtil ({{2.sistema_portatil}}) amb lectures de projectes reals, i ha tornat. El registre ha arribat igual, byte a byte, a l’anada (empremta {{2.empremta_anada}}) i a la tornada ({{2.empremta_tornada}}), i conserva sencer tot el d’abans. Mentre era fora, el del servidor estava en pausa. Ha fet un cicle, i només un, cada dia: {{2.dies}}.
+- **Què hem vist.** El primer Xen, el de veritat, ha sortit del nostre servidor ({{2.sistema_servidor}}), ha fet un cicle en un portàtil ({{2.sistema_portatil}}) amb lectures de projectes reals, i ha tornat. El registre ha arribat igual, byte a byte, a l’anada (empremta {{2.empremta_anada}}) i a la tornada ({{2.empremta_tornada}}), i conserva sencer tot el d’abans. Mentre era fora, el del servidor estava en pausa. Ha fet un cicle, i només un, cada dia: {{2.dies}}. A part, i amb dades sintètiques, hem comprovat que el fitxer no porta secrets de la màquina, que un de malmès es rebutja i que es detecta un registre que ha pres un altre camí.
 - **Què aprenem.** La identitat, la memòria i el criteri del Xen no estan lligats a una màquina ni a un sistema operatiu. És una sola migració, feta per nosaltres i entre màquines nostres. No diu si una altra persona ho podria fer sola.
 - **Què canvia a 9xADN.** Confirma que la identitat del Xen és portable. El pas següent és del Builder: que moure un Xen no demani permisos d’administrador.
 
 #### es
 - **Título.** El primer Xen ha cambiado de máquina y ha vuelto, idéntico
-- **Qué hemos visto.** El primer Xen, el de verdad, ha salido de nuestro servidor ({{2.sistema_servidor}}), ha hecho un ciclo en un portátil ({{2.sistema_portatil}}) con lecturas de proyectos reales, y ha vuelto. El registro ha llegado igual, byte a byte, a la ida (huella {{2.empremta_anada}}) y a la vuelta ({{2.empremta_tornada}}), y conserva entero todo lo anterior. Mientras estaba fuera, el del servidor estaba en pausa. Ha hecho un ciclo, y solo uno, cada día: {{2.dies}}.
+- **Qué hemos visto.** El primer Xen, el de verdad, ha salido de nuestro servidor ({{2.sistema_servidor}}), ha hecho un ciclo en un portátil ({{2.sistema_portatil}}) con lecturas de proyectos reales, y ha vuelto. El registro ha llegado igual, byte a byte, a la ida (huella {{2.empremta_anada}}) y a la vuelta ({{2.empremta_tornada}}), y conserva entero todo lo anterior. Mientras estaba fuera, el del servidor estaba en pausa. Ha hecho un ciclo, y solo uno, cada día: {{2.dies}}. Aparte, y con datos sintéticos, hemos comprobado que el archivo no lleva secretos de la máquina, que uno dañado se rechaza y que se detecta un registro que ha tomado otro camino.
 - **Qué aprendemos.** La identidad, la memoria y el criterio del Xen no están atados a una máquina ni a un sistema operativo. Es una sola migración, hecha por nosotros y entre máquinas nuestras. No dice si otra persona podría hacerlo sola.
 - **Qué cambia en 9xADN.** Confirma que la identidad del Xen es portable. El paso siguiente es del Builder: que mover un Xen no pida permisos de administrador.
 
 #### en
 - **Title.** The first Xen moved to another machine and came back, identical
-- **What we saw.** The first Xen, the real one, left our server ({{2.sistema_servidor}}), ran one cycle on a laptop ({{2.sistema_portatil}}) with readings from real projects, and came back. The log arrived the same, byte for byte, on the way out (fingerprint {{2.empremta_anada}}) and on the way back ({{2.empremta_tornada}}), and it keeps everything from before. While it was away, the one on the server was paused. It ran one cycle, and only one, each day: {{2.dies}}.
+- **What we saw.** The first Xen, the real one, left our server ({{2.sistema_servidor}}), ran one cycle on a laptop ({{2.sistema_portatil}}) with readings from real projects, and came back. The log arrived the same, byte for byte, on the way out (fingerprint {{2.empremta_anada}}) and on the way back ({{2.empremta_tornada}}), and it keeps everything from before. While it was away, the one on the server was paused. It ran one cycle, and only one, each day: {{2.dies}}. Separately, and with synthetic data, we checked that the file carries no secrets from the machine, that a damaged one is rejected, and that a log that took a different path is detected.
 - **What we learn.** The Xen’s identity, memory and judgement are not tied to one machine or one operating system. This is a single migration, done by us, between our own machines. It does not tell us whether someone else could do it alone.
 - **What changes at 9xADN.** Confirms that the Xen’s identity is portable. The next step is for the Builder: moving a Xen should not need administrator rights.
 
@@ -116,19 +138,19 @@ Decisió: D04, presa abans de la prova. Relació: `supports` si passa, `question
 
 #### ca
 - **Títol.** Hem mogut el primer Xen a una altra màquina, i la prova no ha passat
-- **Què hem vist.** Volíem que el primer Xen, el de veritat, sortís del nostre servidor, fes un cicle real en un portàtil i tornés sense perdre res. S’han complert {{2.criteris_si}} dels {{2.criteris_avaluats}} criteris avaluats, i calien tots. Què ha fallat: {{2.criteris_fallats}}.
+- **Què hem vist.** Volíem que el primer Xen, el de veritat, sortís del nostre servidor, fes un cicle real en un portàtil i tornés sense perdre res. S’han complert {{2.criteris_si}} dels {{2.criteris_avaluats}} criteris avaluats, i calien tots. Què ha fallat: {{2.criteris_fallats}}. Els criteris sobre secrets, fitxers malmesos i registres que prenen un altre camí es comproven amb dades sintètiques, no amb el Xen de veritat.
 - **Què aprenem.** Encara no podem dir que un Xen es pugui moure de màquina i continuar sent el mateix.
 - **Què canvia a 9xADN.** Posa en dubte que la identitat del Xen sigui portable avui. La validació no comença fins que en trobem la causa. L’equip tècnic la busca i repeteix la prova, i el resultat sortirà aquí.
 
 #### es
 - **Título.** Hemos movido el primer Xen a otra máquina, y la prueba no ha pasado
-- **Qué hemos visto.** Queríamos que el primer Xen, el de verdad, saliera de nuestro servidor, hiciera un ciclo real en un portátil y volviera sin perder nada. Se han cumplido {{2.criteris_si}} de los {{2.criteris_avaluats}} criterios evaluados, y hacían falta todos. Qué ha fallado: {{2.criteris_fallats}}.
+- **Qué hemos visto.** Queríamos que el primer Xen, el de verdad, saliera de nuestro servidor, hiciera un ciclo real en un portátil y volviera sin perder nada. Se han cumplido {{2.criteris_si}} de los {{2.criteris_avaluats}} criterios evaluados, y hacían falta todos. Qué ha fallado: {{2.criteris_fallats}}. Los criterios sobre secretos, archivos dañados y registros que toman otro camino se comprueban con datos sintéticos, no con el Xen de verdad.
 - **Qué aprendemos.** Aún no podemos decir que un Xen se pueda mover de máquina y seguir siendo el mismo.
 - **Qué cambia en 9xADN.** Pone en duda que la identidad del Xen sea portable hoy. La validación no empieza hasta que encontremos la causa. El equipo técnico la busca y repite la prueba, y el resultado saldrá aquí.
 
 #### en
 - **Title.** We moved the first Xen to another machine, and the test did not pass
-- **What we saw.** We wanted the first Xen, the real one, to leave our server, run one real cycle on a laptop and come back without losing anything. It met {{2.criteris_si}} of the {{2.criteris_avaluats}} criteria assessed, and it needed all of them. What failed: {{2.criteris_fallats}}.
+- **What we saw.** We wanted the first Xen, the real one, to leave our server, run one real cycle on a laptop and come back without losing anything. It met {{2.criteris_si}} of the {{2.criteris_avaluats}} criteria assessed, and it needed all of them. What failed: {{2.criteris_fallats}}. The criteria on secrets, damaged files and logs that take a different path are checked with synthetic data, not with the real Xen.
 - **What we learn.** We cannot yet say that a Xen can move to another machine and still be the same one.
 - **What changes at 9xADN.** Puts in doubt that the Xen’s identity is portable today. The validation does not start until we find the cause. The technical team is looking for it and will repeat the test, and the result will appear here.
 
@@ -176,20 +198,20 @@ Els camps són els de `Report` a [`cmd/xen-prova-model/main.go`](../../cmd/xen-p
 
 - **P8** surt sempre com a `no_avaluat`: el comprova el CI. **P9** (el Xen de veritat, intacte) només s'avalua si la prova s'executa amb `--real`. Per això cap text no diu que el Xen de veritat no s'ha tocat.
 - `{{1.crides_fallides}}` no inclou les explicacions que no s'arriben a demanar quan el model és apagat, ni les del model hostil.
-- **Un forat per al CTO:** si un cicle falla a mitja prova (P5), el programa acaba amb «invàlida» i **no escriu cap fitxer**. Una fallada real semblaria una prova que no val. Si no hi ha fitxer, cal mirar el missatge abans de triar la versió 1.3: si diu «el cicle falla», és una fallada. La versió 1.2 necessita el fitxer, així que abans el CTO l'ha d'escriure.
+- **Si un cicle falla a mitja prova,** el programa acaba amb «invàlida» i no escriu cap fitxer. El CTO no canvia el codi ara: a R1–R5 compta com a fallada (versió 1.3) i a R0 com a prova que no val (versió 1.4). Cal mirar el missatge del programa abans de triar.
 
-### 3.2 Prova 2: camps suposats
+### 3.2 Prova 2: camps confirmats pel CTO
 
-`prova-2-migracio.json` no existeix i cap programa no el genera. El doc 29 §4 només diu què porta: commit, SHA-256 dels binaris, els dos sistemes, l'hora UTC de cada pas, els hashos i sí o no de cada criteri. **Tots els noms d'aquesta taula són una proposta meva**, amb la forma de la prova 1. Si el CTO en tria uns altres, només canvia aquesta taula.
+`prova-2-migracio.json` encara no existeix: el faran els guions de la prova. El CTO ha confirmat aquests camps (23/12), i hi afegeix `versio`, `prova`, `binaris`, `hores` i `motius`. Quan surti el fitxer, cal comprovar-los. M6, M7 i M9 s'avaluen a l'assaig amb dades sintètiques, i el camp `avaluat_a` ho diu; el text dels senyals també.
 
-| Buit | Camp suposat |
+| Buit | Camp de `prova-2-migracio.json` |
 |---|---|
 | Quina versió surt | `resultat`: `passa`, `falla` o `invalida` |
 | `{{2.sistema_servidor}}` | `sistemes.servidor`, p. ex. «linux» |
 | `{{2.sistema_portatil}}` | `sistemes.portatil`, p. ex. «windows» |
 | `{{2.empremta_anada}}` | Primers 12 caràcters de `hash.importacio_portatil`, només si és igual a `hash.sortida_servidor` (M1) |
 | `{{2.empremta_tornada}}` | Primers 12 caràcters de `hash.importacio_servidor`, només si és igual a `hash.sortida_portatil` (M2) |
-| `{{2.dies}}` | `dies`: els dies amb un sol cicle (M8), escrits com a data en cada idioma |
+| `{{2.dies}}` | `dies`: els dies amb un sol cicle (M8), en format AAAA-MM-DD; s'escriuen com a data en cada idioma. Previstos: 23, 24 i 25/12 |
 | `{{2.criteris_si}}` | Nombre de `criteris` amb valor `si` |
 | `{{2.criteris_avaluats}}` | Nombre de `criteris` amb valor `si` o `no` |
 | `{{2.criteris_fallats}}` | Les frases del §3.3 dels `criteris` amb valor `no`, separades per «; » |
@@ -197,7 +219,7 @@ Els camps són els de `Report` a [`cmd/xen-prova-model/main.go`](../../cmd/xen-p
 
 ### 3.3 Frases dels criteris que fallen
 
-P0 i M0 no hi són: si fallen, la prova no val i surt la versió 1.3 o 2.3. P8 tampoc: no s'avalua al fitxer.
+P0 i M0 no hi són: si fallen, la prova no val i surt la versió 1.4 o 2.3. P8 tampoc: no s'avalua al fitxer.
 
 | Criteri | ca | es | en |
 |---|---|---|---|
