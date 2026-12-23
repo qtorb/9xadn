@@ -18,6 +18,21 @@ Conseqüència: **no es pot repetir.** Si s'envia i l'entrada no funciona, ja no
 
 **Ordre recomanat el 4/1:** primer el correu i, unes hores després, Hacker News. Hi ha 50 places per ordre d'alta, i qui és a la llista fa més temps que s'espera.
 
+### Es pot dir «avís de places» i mantenir la llista?
+
+**No per als que ja s'hi han apuntat.** És la meva lectura dels textos, sense advocat.
+
+- El que van demanar és «t'avisarem quan el puguis provar», i la política posa el final quan surt aquest avís. El correu del 4/1 és exactament això, se'n digui com se'n digui.
+- Canviar ara la política no allarga el permís que van donar. L'han de tornar a donar ells.
+
+| Qui | Què es pot fer |
+|---|---|
+| **Apuntats abans del canvi de text** | Un sol correu, el del 4/1, amb un enllaç a la llista nova. Qui s'hi apunta hi queda amb el text nou. Qui no fa res, s'esborra |
+| **Apuntats després, amb el text nou publicat** | El que digui el text nou. Poden rebre l'avís de quan hi hagi més places |
+| **Qui no arriba a entrar perquè és ple** | Igual que els primers: s'ha d'apuntar a la llista nova. El silenci no val com a sí |
+
+Si la llista confirmada té menys de 50 persones i el correu surt abans que Hacker News, hi ha lloc per a tothom qui respongui de seguida. El nombre és a MailerLite; no l'he pogut veure.
+
 ## 2. El correu
 
 Remitent: **Albert Garcia Pujadas · 9xADN `<hola@9xadn.com>`**. Respostes a la mateixa adreça. Els `⟦…⟧` s'omplen abans d'enviar. Els números entre parèntesis quadrats, com `[3]`, remeten al §3 i **es treuen** abans d'enviar.
@@ -34,7 +49,7 @@ Em vas demanar que t'avisés quan ho poguessis provar. Avui obro la beta de 9xAD
 
 [Entra a la beta] → ⟦ENLLAÇ D'ENTRADA⟧ [2]
 
-Hi ha 50 places, per ordre d'alta. Si quan hi arribes ja són plenes, a la mateixa pàgina et podràs apuntar a la llista d'espera de la beta. [3]
+Hi ha 50 places, per ordre d'alta. Si quan hi arribes ja són plenes, et podràs apuntar a la llista nova, que és al final d'aquest correu. [3]
 
 QUÈ HI POTS FER
 
@@ -62,7 +77,9 @@ La política completa: ⟦ENLLAÇ A LA POLÍTICA DE LA BETA⟧ [15]
 
 AQUEST ÉS L'ÚLTIM CORREU D'AQUESTA LLISTA
 
-Era per avisar-te, i ja està fet. La teva inscripció s'acaba aquí, també si havies demanat novetats. Demano a MailerLite que esborri les teves dades, cosa que triga com a màxim 30 dies. El que anem aprenent ho publico a https://9xadn.com/ca/signals/
+Era per avisar-te, i ja està fet. La teva inscripció s'acaba aquí, també si havies demanat novetats. Demano a MailerLite que esborri les teves dades, cosa que triga com a màxim 30 dies. Si vols que t'avisi quan hi hagi més places, t'has d'apuntar a la llista nova: aquesta no hi passa sola. ⟦ENLLAÇ A LA LLISTA NOVA⟧ [17]
+
+El que anem aprenent ho publico a https://9xadn.com/ca/signals/
 
 És una beta i fallarà en alguna cosa. Si et passa, respon aquest correu. El llegeixo jo.
 
@@ -81,7 +98,7 @@ Me pediste que te avisara cuando pudieras probarlo. Hoy abro la beta de 9xADN. [
 
 [Entra en la beta] → ⟦ENLACE DE ENTRADA⟧ [2]
 
-Hay 50 plazas, por orden de alta. Si cuando llegues ya están llenas, en la misma página podrás apuntarte a la lista de espera de la beta. [3]
+Hay 50 plazas, por orden de alta. Si cuando llegues ya están llenas, podrás apuntarte a la lista nueva, que está al final de este correo. [3]
 
 QUÉ PUEDES HACER
 
@@ -109,7 +126,9 @@ La política completa: ⟦ENLACE A LA POLÍTICA DE LA BETA⟧ [15]
 
 ESTE ES EL ÚLTIMO CORREO DE ESTA LISTA
 
-Era para avisarte, y ya está hecho. Tu inscripción termina aquí, también si habías pedido novedades. Pido a MailerLite que borre tus datos, lo que tarda como máximo 30 días. Lo que vamos aprendiendo lo publico en https://9xadn.com/es/signals/
+Era para avisarte, y ya está hecho. Tu inscripción termina aquí, también si habías pedido novedades. Pido a MailerLite que borre tus datos, lo que tarda como máximo 30 días. Si quieres que te avise cuando haya más plazas, tienes que apuntarte a la lista nueva: esta no pasa sola. ⟦ENLACE A LA LISTA NUEVA⟧ [17]
+
+Lo que vamos aprendiendo lo publico en https://9xadn.com/es/signals/
 
 Es una beta y fallará en algo. Si te pasa, responde a este correo. Lo leo yo.
 
@@ -128,7 +147,7 @@ You asked me to tell you when you could try it. Today I'm opening the 9xADN beta
 
 [Join the beta] → ⟦SIGN-UP LINK⟧ [2]
 
-There are 50 places, first come, first served. If they're gone when you get there, you can join the beta waiting list on the same page. [3]
+There are 50 places, first come, first served. If they're gone when you get there, you can join the new list, linked at the end of this email. [3]
 
 WHAT YOU CAN DO
 
@@ -156,7 +175,9 @@ The full policy: ⟦LINK TO THE BETA POLICY⟧ [15]
 
 THIS IS THE LAST EMAIL FROM THIS LIST
 
-Its job was to let you know, and that's done. Your sign-up ends here, even if you'd asked for updates. I'm asking MailerLite to delete your data, which takes up to 30 days. I publish what we learn at https://9xadn.com/en/signals/
+Its job was to let you know, and that's done. Your sign-up ends here, even if you'd asked for updates. I'm asking MailerLite to delete your data, which takes up to 30 days. If you want me to tell you when there are more places, you need to join the new list: nobody is moved to it automatically. ⟦LINK TO THE NEW LIST⟧ [17]
+
+I publish what we learn at https://9xadn.com/en/signals/
 
 It's a beta, and something will fail. If it does, reply to this email. I read every reply.
 
@@ -171,7 +192,7 @@ El 23/12 **ningú de fora no pot entrar**: el servei només admet un compte (`Un
 |---|---|---|---|
 | 1 | Avui obro la beta | Pendent de la porta del 3/1: els sis punts | **No s'envia.** Es mou amb l'obertura |
 | 2 | L'enllaç d'entrada | No el sabem | **No s'envia** |
-| 3 | 50 places i llista d'espera a la mateixa pàgina | Decidit; per construir. On s'apunta la gent quan és ple no està escrit enlloc | Dir només «Quan s'omplin, es tanquen les altes» |
+| 3 | 50 places i llista nova | Decidit (BETA-4-1); per construir | Dir només «Quan s'omplin, es tanquen les altes» |
 | 4 | Fins a 3 repos públics | Decidit (CTO55 v2, opció C); per construir | Corregir el nombre |
 | 5 | Les tres coses que troba | **Al codi** (`detect/detect.go`). La quarta, les alertes de dependències, no hi és perquè GitHub no les ensenya a qui no té permís al repo ([doc 32, PR 145](https://github.com/qtorb/9xadn/pull/145)) | Treure la que no funcioni |
 | 6 | Enllaç de prova, sí o no, no escriu res | **Al codi** (`web/xen/xen.js`; `adapter/github` només fa `GET`) | — |
@@ -185,6 +206,7 @@ El 23/12 **ningú de fora no pot entrar**: el servei només admet un compte (`Un
 | 14 | Fi el 28/2/2027 | Decidit per al pilot; el CTO la manté per a la beta (doc 32) | Posar la data de l'avís de privacitat |
 | 15 | Política de la beta | En esborrany per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)); s'ha de refer | **No s'envia** sense aquest enllaç |
 | 16 | App només en català (es i en) | **Cert avui** (`web/xen/`). La traducció no és a cap dels sis punts | Treure-la si l'app surt en els tres idiomes |
+| 17 | Llista nova, amb enllaç propi | Proposada ([PR 161, §5](https://github.com/qtorb/9xadn/pull/161)), sense aprovar. Ha de tenir el text de privacitat nou | Treure aquesta frase i la segona de la [3] |
 
 **Què no hi surt, a propòsit.** El canvi de màquina: la prova 2 està ajornada sense data. El canvi de model: la prova 1 ha passat ([PR 159](https://github.com/qtorb/9xadn/pull/159)), però amb tres dies de laboratori, i explicar-ho bé demana més espai del que té un avís. Va a Signals. Tampoc no hi ha cap xifra de resultats, ni «Xen», que ja no és nom públic (MARCA45).
 
@@ -197,5 +219,6 @@ El 23/12 **ningú de fora no pot entrar**: el servei només admet un compte (`Un
 5. **Prova real** en els tres idiomes, a adreces teves: remitent, enllaços, baixa i que no quedi cap `⟦⟧` ni cap `[n]`.
 6. **Límits del pla gratuït:** 250 persones i 2.500 correus al mes ([03 §1.2](03_llista_espera.md), vist el 19/12). Si la llista hi cap, no cal Comfort: aquest correu no és un butlletí.
 7. **Provar l'enllaç amb un compte nou** just abans, i enviar.
-8. **El mateix dia, tancar el formulari** de 9xadn.com i dels tres formularis de MailerLite, perquè ningú més s'hi apunti a esperar un avís que ja ha sortit ([doc 11, §5](https://github.com/qtorb/9xadn/blob/claude/gtm-web-beta-oberta/docs/gtm/11_web_beta_oberta.md)).
-9. **Esborrar la llista** (*Forget*), com a molt tard perquè hagi acabat el **3/2/2027**. Triga fins a 30 dies: s'ha de demanar el mateix 4/1 o l'endemà. De les baixes només es conserven l'adreça i la data.
+8. **La llista nova va a part:** un grup i un formulari nous a MailerLite, amb el text de privacitat nou ([PR 161, §5](https://github.com/qtorb/9xadn/pull/161)). El mateix dia, els tres formularis vells es tanquen.
+9. **Provar abans una adreça que ja era a la llista vella.** MailerLite no torna a demanar confirmació a una adreça activa ([04 §4](04_privacitat_llista_espera.md)), i sense confirmació no queda constància del permís nou. Si passa això, cal una altra manera de deixar-ne constància abans d'enviar el correu amb l'enllaç.
+10. **Esborrar la llista vella** (*Forget*), menys qui ja s'hagi apuntat a la nova. Triga fins a 30 dies i la política promet 30 dies com a màxim: s'ha de demanar el mateix 4/1 o l'endemà, i ha d'haver acabat el **3/2/2027**. De les baixes només es conserven l'adreça i la data.
