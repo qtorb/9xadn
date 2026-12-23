@@ -1,5 +1,7 @@
 # Avaluació d'impacte del pilot
 
+> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta el 4/1. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
+
 23/12/2026 · Versió 0.2 · Preparada per Marca (Claude), amb la resposta del CTO · **Sense signar.** L'ha de completar i signar l'Albert, com a responsable del tractament, abans que entri el primer provador (CTO30.5).
 
 És una avaluació interna, no una opinió legal. El CTO proposa que valgui aquesta i revisar-ne la part tècnica quan el codi sigui a `main`; ho ha d'aprovar l'Albert (CTO30.5 bis). Parteix de la MARCA41, proposada, i de les recomanacions de la [política](politica_pilot.md#punts-oberts). Si alguna canvia, cal revisar-la.

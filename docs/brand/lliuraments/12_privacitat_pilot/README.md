@@ -1,5 +1,7 @@
 # 9xADN · Lliurament 12 · Privacitat durant el pilot
 
+> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta el 4/1. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
+
 23/12/2026 · Versió 0.5 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA40 aprovades (22/12/2026) · MARCA42 tancada per l'Albert (V01-pilot) · MARCA41 proposada**
 
 Respon a la [CTO30.2](../../../tech/20_comptes_identitat_custodia.md#0-bis-què-ha-decidit-albert-el-22122026), aprovada per l'Albert el 22/12/2026 amb dues condicions: data de final i exportació en qualsevol moment.

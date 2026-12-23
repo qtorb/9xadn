@@ -1,5 +1,7 @@
 # Política de privacitat del pilot
 
+> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta el 4/1. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
+
 23/12/2026 · Versió 0.3, text complet · Marca (Claude), per a revisió de l'Albert · **No publicada.** Amplia l'[avís per al provador](avis_provador.md).
 
 Les marques **[A1]**, **[C1]**… són els únics punts oberts. El text ja porta la recomanació, i la taula del final diu qui ho decideix. Les marques es treuen abans de publicar.

@@ -1,5 +1,7 @@
 # Correus de final del pilot
 
+> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta el 4/1. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
+
 23/12/2026 · Versió 0.2 · Marca (Claude) · **Proposats.** Dates de la MARCA41, pendent de l'Albert. Cap enviament sense la seva ordre.
 
 Remitent: avisos@9xadn.com, pendent de provar. Les respostes van a hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Aquesta és l'única font dels correus de final. Els altres són al [lliurament 13](../13_pantalles_pilot/textos.md).
