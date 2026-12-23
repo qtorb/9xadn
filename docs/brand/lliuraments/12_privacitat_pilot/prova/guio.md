@@ -1,6 +1,6 @@
 # Guió · Prova de l'avís del provador
 
-Versió 0.2 · 23/12/2026 · Uns 15 minuts per persona
+Versió 0.3 · 23/12/2026 · Uns 15 minuts per persona
 
 El text marcat amb una barra es llegeix en veu alta, tal com està. La resta és per a qui condueix.
 
@@ -78,7 +78,7 @@ Ara sí que pots aclarir el que no hagi entès, perquè ningú no se'n vagi amb 
 
 > L'organisme viuria al servidor de 9xADN, i 9xADN el podria llegir. Una persona només l'obriria si l'hi demanes o per arreglar una avaria, i t'avisaria. Te'l podries baixar des de l'app quan volguessis, però baixar-lo no l'esborra del servidor. Quan s'acabi el pilot, t'avisaríem i l'esborraríem en 30 dies com a màxim.
 >
-> Això és un text de prova: no has creat cap compte ni has donat cap dada a l'app. Si coneixes algú que també hagi de fer la prova, no li expliquis què t'he preguntat. Moltes gràcies.
+> Això és un text de prova i encara pot canviar, sobretot les dates. No has creat cap compte ni has donat cap dada a l'app. Si coneixes algú que també hagi de fer la prova, no li expliquis què t'he preguntat. Moltes gràcies.
 
 ## Com es puntua
 

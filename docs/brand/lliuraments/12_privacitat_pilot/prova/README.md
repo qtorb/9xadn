@@ -1,6 +1,6 @@
 # 9xADN · Prova de l'avís del provador
 
-23/12/2026 · Versió 0.2 · Claude (marca, UX i UI) per a l'Albert · Estat: **proposada**. Encara no s'ha fet cap sessió.
+23/12/2026 · Versió 0.3 · Claude (marca, UX i UI) per a l'Albert · Estat: **proposada**. Encara no s'ha fet cap sessió.
 
 Comprova si cinc persones entenen l'[avís](../avis_provador.md) sense ajuda: on viu l'organisme, qui el pot llegir i com se l'emporten.
 
@@ -32,13 +32,17 @@ No són provadors: no creen cap compte, no donen dades a l'app i només miren un
 
 | Resposta correcta (avís 0.4) | Canvia si… |
 |---|---|
-| Viu al servidor de 9xADN | hi ha una altra còpia, per exemple al portàtil de l'Albert |
-| El poden llegir la persona i 9xADN | una part surt cap a un model d'IA extern |
+| Viu al servidor de 9xADN | es desen còpies fora dels servidors de 9xADN. Al portàtil de l'Albert no n'hi haurà cap: ho va decidir el 23/12 |
+| El poden llegir la persona i 9xADN | una part surt cap a un model d'IA extern. El CTO recomana que no; ho ha de decidir l'Albert (CTO30.5 bis) |
 | Una persona de 9xADN només l'obre si l'hi demanes o per una avaria, i t'avisa | canvia la MARCA40 |
 | Es baixa des de l'app, en un fitxer, quan vulguis | l'exportació es construeix d'una altra manera |
 | Al final hi ha avís, descàrrega i esborrat en 30 dies com a màxim | canvien el termini o les dates |
 
-Si en canvia alguna, es corregeixen el guió i el full abans de començar.
+Si el 4/1 encara hi ha un punt pendent de decidir, la pantalla porta el text recomanat. El guió ja diu als participants, al final, que el text pot canviar. No s'ha de dir abans, perquè llegirien amb menys atenció.
+
+S'ha d'afegir a l'avís que una avaria del disc pot fer perdre uns dies de registre. No canvia cap resposta correcta, però allarga el text: si algú no arriba al final, apunta-ho.
+
+Si canvia alguna resposta, es corregeixen el guió i el full abans de començar.
 
 ## Com es decideix
 
