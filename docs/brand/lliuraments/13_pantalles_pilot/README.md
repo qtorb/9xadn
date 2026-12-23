@@ -1,13 +1,22 @@
 # 9xADN · Lliurament 13 · Pantalles del pilot
 
-23/12/2026 · Versió 0.2 (sense «Xen» als textos, MARCA45) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
+23/12/2026 · Versió 0.3 (sense «Xen» als textos, MARCA45; pantalles noves) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
 
 L'Albert (23/12/2026): «Abans del 30/12: textos i pantalles que falten a l'app per al pilot: exportar el Xen, esborrar compte i Xen, avís que algú ha obert el teu registre (MARCA40) i entrada del provador amb l'avís de la MARCA39. Passa-ho al CTO, no al Builder.»
 
-- [Pantalles](pantalles.html), 18 en mòbil, amb estats i errors
-- [Textos](textos.md), tots, amb els quatre correus
+- [Pantalles](pantalles.html), 25 en mòbil, amb estats i errors
+- [Textos](textos.md), tots en català, amb els sis correus
+- [Castellà i anglès](textos_es_en.md), traducció meva, sense revisar per cap altra persona
 
-**CTO: això és material per als teus encàrrecs, no un encàrrec al Builder.** Respon a les pantalles que el [doc 29 del Builder](https://github.com/qtorb/9xadn/pull/143) (PR 143) espera per a P2, P3 i P4. Hi falten l'interruptor de telemetria (T2) i l'avís de final del pilot, que l'Albert no ha demanat aquí.
+**CTO: això és material per als teus encàrrecs, no un encàrrec al Builder.** Respon a les pantalles que el [doc 29 del Builder](https://github.com/qtorb/9xadn/pull/143) (PR 143) espera per a P2, P3, P4 i T2.
+
+**Afegit a la v0.3**, després que l'Albert demanés avançar («que no quedi res parat», 23/12/2026):
+
+| Bloc | Es basa en | Estat |
+|---|---|---|
+| F1–F3 · Obrir el fitxer | MARCA44 | **Hipòtesi.** No s'ha de construir fins que l'Albert l'aprovi |
+| X1–X2 · Final del pilot | MARCA41 | Text a punt; les **dates** no estan aprovades |
+| T1–T2 · Xifres d'ús | MARCA10 | Regla aprovada; pantalles proposades |
 
 ## 1. Què hi ha avui i què falta
 
@@ -59,7 +68,9 @@ Si el compte s'esborra alhora que l'organisme és la **MARCA42**, al lliurament 
 | I si algú amb `root` se salta l'ordre? | L'app diu «cap obertura anotada», no «ningú l'ha obert». No prometem més del que podem demostrar |
 | Quant val la invitació? | 14 dies, un sol ús. En obrir-la es comprova el correu, i no cal un segon correu de verificació |
 | Es pot desfer l'esborrat? | No. Un termini per penedir-se vol dir guardar més temps el que algú ha demanat esborrar |
-| Quant duren les anotacions d'obertura? | Mentre hi hagi compte. Després, el mateix termini que el registre de seguretat |
+| Quant duren les anotacions d'obertura? | S'esborren amb el compte, com diu la política (lliurament 12, v0.4) |
+| On va la pregunta de les xifres d'ús? | A la posada en marxa, després de crear el compte. Mai barrejada amb l'avís: són dos consentiments diferents |
+| Els noms del catàleg es veuen a T2? | Sí, literals. Per això `naixement` i `neix` no hi haurien de sortir (MARCA27): proposo `posada_en_marxa` |
 
 **Calendari:** res d'això toca Avui ni Agenda del Xen #1 durant la validació (30/12–12/1). El fitxer porta el mode de cada cicle: si l'Albert se'l baixés abans del 13/1, trencaria la prova a cegues.
 
@@ -85,6 +96,14 @@ Si el compte s'esborra alhora que l'organisme és la **MARCA42**, al lliurament 
 - La targeta d'Avui es queda fins a «Entesos» o «Mira-ho», també en una altra sessió.
 - El correu i la targeta no diuen res del contingut.
 
+**Obrir el fitxer** (si s'aprova la MARCA44)
+- Funciona sense compte i amb la xarxa tallada un cop carregada la pàgina.
+- Tot el que ve del fitxer es mostra com a text, mai com a HTML: els títols vénen de tercers.
+
+**Final del pilot i xifres**
+- Les dates surten d'un sol lloc al servidor. Baixar funciona fins a l'últim minut del 28/3.
+- Sense un sí, no s'envia res. Apagar l'interruptor buida la cua.
+
 **Accessibilitat**
 - Botons i files de 44 px o més, camps de 16 px, focus visible en turquesa.
 - Els errors s'anuncien (`role="alert"`) i diuen què ha passat, no només amb color. El vermell no es fa servir.
@@ -93,7 +112,6 @@ Si el compte s'esborra alhora que l'organisme és la **MARCA42**, al lliurament 
 ## 6. Què no hi ha
 
 - **Què mirarà l'organisme d'un provador.** Està ajornat (CTO55), i per això P5 acaba a «posada en marxa» sense dibuixar-la.
-- **L'avís de final del pilot.** Pot reutilitzar E1 i els textos de D1 quan hi hagi data.
 - **Posar el fitxer un altre cop en marxa.** Les pantalles no prometen que es pugui fer.
 
 ## Tancament

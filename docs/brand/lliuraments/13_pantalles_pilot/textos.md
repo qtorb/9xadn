@@ -1,6 +1,6 @@
 # Textos de les pantalles del pilot
 
-23/12/2026 · Versió 0.2 · Marca (Claude), per al CTO · Estat: **proposat**. En català. El castellà i l'anglès es fan quan no quedi cap camp pendent.
+23/12/2026 · Versió 0.3 · Marca (Claude), per al CTO · Estat: **proposat**. En català. El castellà i l'anglès són a [textos_es_en.md](textos_es_en.md).
 
 **Nom (MARCA45, 23/12/2026):** cap text diu «Xen». Es diu «el teu organisme». En castellà, «tu organismo»; en anglès, «your organism».
 
@@ -46,6 +46,7 @@ Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[
 | C1 | Títol | El teu compte |
 | C1 | Fila | Baixa el teu organisme · En un fitxer, quan vulguis |
 | C1 | Fila | Qui ha obert el teu registre · 1 vegada / N vegades / Cap obertura anotada |
+| C1 | Fila | Xifres d'ús · Apagades / Enceses |
 | C1 | Fila | On viu el teu organisme · L'avís que vas llegir en entrar |
 | C1 | Fila | Política de privacitat · La del pilot |
 | C1 | Botó i enllaç | Surt · Esborra l'organisme i el compte |
@@ -67,6 +68,51 @@ Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[
 | E3 | Frases diferents | Les dues frases no coincideixen. |
 | E3 | Ocupat | L'organisme està fent el cicle. Torna-ho a provar d'aquí a un moment. |
 | E3 | Falla | El fitxer no s'ha pogut crear. Al servidor no ha canviat res. Torna-ho a provar. |
+
+## Obrir el fitxer (hipòtesi: MARCA44, sense aprovar)
+
+Pàgina pública, sense compte. Quan s'aprovi, E2 «Per obrir-lo» diu: «Et caldrà la frase. L'obres a 9xadn.com/obre.» (adreça proposada).
+
+| Pantalla | Element | Text |
+|---|---|---|
+| F1 | Títol i text | Obre el teu fitxer · Llegeix el registre del teu organisme sense compte i sense nosaltres. |
+| F1 | Fitxer | Tria el fitxer / Tria un altre fitxer |
+| F1 | Camp | Frase del fitxer. Ajuda: «La que vas triar en baixar-lo.» |
+| F1 | Nota i botó | El fitxer i la frase no surten d'aquest navegador. · Obre'l |
+| F2 | Títol | El registre del teu organisme |
+| F2 | Resum | Del 18/01 al 20/01/2027 · 3 cicles |
+| F2 | Files | Res nou · Ha mirat 2 projectes / 1 troballa · Hi vas respondre: Sí / Font fallida · No va poder llegir 1 projecte |
+| F2 | Botons | Desa'l en text · Tanca'l |
+| F3 | Mentre s'obre | Obrint el fitxer… |
+| F3 | No s'obre | El fitxer no s'ha pogut obrir. Revisa la frase. Si és la bona, el fitxer pot estar malmès: torna'l a baixar si encara pots. |
+| F3 | No és nostre | Aquest fitxer no és de 9xADN. Busca'n un que acabi en .9x. |
+| F3 | Abans de desar en text | El text no va xifrat. El podrà llegir qui tingui el fitxer. |
+
+## Final del pilot (dates de la MARCA41, sense aprovar)
+
+| Pantalla | Element | Text |
+|---|---|---|
+| X1 | Targeta a Avui | El pilot s'acaba el 14 de març [PENDENT]. Tens fins al 28 de març [PENDENT] per baixar el teu organisme. Després l'esborrarem. |
+| X1 | Botons | Baixa'l · Entesos |
+| X2 | Títol i text | El pilot s'ha acabat · Gràcies per provar-ho. El teu organisme està aturat. |
+| X2 | Fins al 28 de març [PENDENT] | El pots baixar en un fitxer. |
+| X2 | Després | L'esborrem del servidor, amb el compte. |
+| X2 | El 13 d'abril [PENDENT], com a molt tard | Cap còpia enlloc. Fins llavors, tècnicament encara el podem llegir. |
+| X2 | Botons | Baixa el teu organisme · Esborra-ho tot ara |
+
+## Xifres d'ús (MARCA10)
+
+| Pantalla | Element | Text |
+|---|---|---|
+| T1 | Títol | Ens deixes comptar com es fa servir? |
+| T1 | Text | Comptem passos i retorns. Mai què mira el teu organisme ni què troba. |
+| T1 | Comptem | Si obres l'app, com a molt un cop al dia · Si respons una troballa, i si dius sí o no · Si baixes el teu organisme |
+| T1 | No comptem | Els teus projectes ni el text de cap troballa · El teu correu ni cap identificador |
+| T1 | Nota i botons | Ho pots canviar sempre, a Compte. · Sí, compteu-ho · No |
+| T2 | Títol i interruptor | Xifres d'ús · Compteu com faig servir l'app |
+| T2 | Nota | Si ho apagues, s'esborra el que encara no hem enviat. |
+| T2 | Cua | Què enviarem avui · És el missatge literal. «Cohort» és la setmana en què vas començar. |
+| T2 | Apagat | Ara no enviem res. |
 
 ## Esborrar l'organisme i el compte
 
@@ -146,3 +192,15 @@ Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del cont
 > Hem esborrat el teu organisme, el seu registre, el compte i les còpies. Després d'aquest correu esborrem també la teva adreça.
 >
 > Els fitxers que et vas baixar són teus.
+
+**Dues setmanes abans del final.** Assumpte: «El pilot s'acaba el 14 de març» [PENDENT: dates]
+
+> El 14 de març el teu organisme farà l'últim cicle.
+>
+> El pots baixar des de l'app, a Compte, fins al 28 de març. Després l'esborrarem del servidor, amb el teu compte. El 13 d'abril, com a molt tard, no en quedarà cap còpia.
+
+**L'endemà del final.** Assumpte: «El pilot s'ha acabat»
+
+> Gràcies per provar-ho. El teu organisme està aturat.
+>
+> El pots baixar des de l'app, a Compte, fins al 28 de març [PENDENT]. Després ja no podrem recuperar-lo.
