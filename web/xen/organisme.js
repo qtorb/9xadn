@@ -131,9 +131,9 @@ window.Organisme = (() => {
         c.s = Math.max(c.s, Math.sin(t) * r);
         c.n = Math.max(c.n, -Math.sin(t) * r);
       }
-      // A l'ordinador, l'anell de «no l'he pogut llegir» no toca cap text.
-      if (p.fallida && costat) for (const k of ["e", "o", "s", "n"]) c[k] += 48;
-      return { ...p, ...c, pas: e, alt: gran ? 58 : 52, ample: Math.max(p.nom.length * (gran ? 10.2 : 8), p.que.length * (gran ? 8.6 : 7.1)) + 58 };
+      // L'anell de «sense llegir» no toca cap text ni surt de la pantalla.
+      if (p.fallida) for (const k of ["e", "o", "s", "n"]) c[k] += costat ? 48 : 30;
+      return { ...p, ...c, pas: e, alt: gran ? 58 : 52, ample: (p.text || 0) + 54 };
     });
   }
 
@@ -144,10 +144,9 @@ window.Organisme = (() => {
   // colloca busca l'escala més gran en què tot hi cap. La de la pregunta va al
   // costat de la pregunta (a baix al mòbil, a la dreta a l'ordinador) i les
   // altres, de gran a petita, on queden més lliures.
-  function colloca(pr, f, W, H, guia, costat, frase) {
-    const retols = Boolean(frase);
+  function colloca(pr, f, W, H, guia, costat, frase, retols) {
     const sola = pr.length === 1, marge = sola ? (costat ? 0 : -W * 0.03) : costat ? 40 : 14, max = costat ? 12.4 : 8;
-    const dalt = costat ? 72 : frase ? 52 : 14; // a l'ordinador, el menú passa per damunt
+    const dalt = costat ? 72 : retols ? 52 : 14; // a l'ordinador, el menú passa per damunt
     // On va la frase de dalt: cap empremta ni cap etiqueta no hi passa.
     const text = frase && { x: frase[0] / 2, y: frase[2] + frase[1] / 2, w: frase[0], h: frase[1] };
     const toquen = (a, b) => {
@@ -164,7 +163,11 @@ window.Organisme = (() => {
       ps = mides(pr, f, e, costat, costat && H > 500);
       const cap = (p) => {
         const c = retols ? caixa(p) : { x: W / 2, y: H / 2, w: 0, h: 0 };
-        if (text && (aprop(text, p.x, p.y) < p.R * 1.2 + 4 || (c.y - c.h / 2 < text.y + text.h / 2 + 8 && c.x - c.w / 2 < text.w))) return false;
+        if (!retols && text && !costat) {
+          const x = text.w, y = text.y + text.h / 2, t = Math.atan2(y - p.y, x - p.x);
+          if (Math.hypot(x - p.x, y - p.y) < radi(f, p.R, t) + 12) return false;
+        }
+        if (retols && text && (aprop(text, p.x, p.y) < p.R * 1.2 + 4 || (c.y - c.h / 2 < text.y + text.h / 2 + 8 && c.x - c.w / 2 < text.w))) return false;
         return c.x - c.w / 2 >= 8 && c.x + c.w / 2 <= W - 8 && c.y + c.h / 2 <= H - 6 &&
           p.x - p.o >= marge && p.x + p.e <= W - marge && p.y - p.n >= dalt && p.y + p.s <= H - (sola && !costat ? 0 : 8);
       };
@@ -172,9 +175,9 @@ window.Organisme = (() => {
       if (sola) {
         const p = ps[0];
         p.x = (W + p.o - p.e) / 2;
-        const peu = retols ? caixa({ ...p, x: 0, y: 0 }).h + 12 : 0;
-        p.y = (H + dalt - (retols ? 40 : 0) + p.n - p.s) / 2;
-        if (cap(p)) return ps;
+        p.y = retols && !costat ? H - p.s - (p.s > 60 ? 40 : 66) : (H + dalt - (retols ? 40 : 0) + p.n - p.s) / 2;
+        // Al mòbil es pot apartar una mica del botó de tornar.
+        for (const x0 = p.x; p.x <= x0 + (costat ? 0 : 36); p.x += 6) if (cap(p)) return ps;
         continue;
       }
       const posades = [];
@@ -224,7 +227,15 @@ window.Organisme = (() => {
   // dia: 0 és avui. guia és l'índex del projecte de la pregunta, o -1. costat
   // diu si la pregunta és a la dreta (i no a sota). toca(i) rep el que es toca.
   function pinta(arrel, dades, W, H, costat, toca) {
-    const f = contorn(dades.trets), ps = colloca(dades.projectes, f, W, H, dades.guia, costat, dades.sola ? null : dades.frase);
+    const mida = (classe, t) => {
+      const e = svg("text", { class: classe }, t);
+      arrel.append(e);
+      const w = e.getComputedTextLength();
+      e.remove();
+      return w;
+    };
+    const pr = dades.projectes.map((p) => ({ ...p, text: Math.ceil(Math.max(mida("nom", p.nom), mida("que", p.que))) }));
+    const f = contorn(dades.trets), ps = colloca(pr, f, W, H, dades.guia, costat, dades.frase, !dades.sola);
     if (!ps) return false;
     const gran = costat ? 1.5 : 1, fora = [];
     membrana(ps, f, costat ? [74, 42] : [40, 24], costat ? 80 : 54).forEach((d, i) => fora.push(svg("path", { class: `mem m${i}`, d })));
