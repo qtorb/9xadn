@@ -123,7 +123,7 @@ func TestNeixAlNavegador(t *testing.T) {
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.Handle("/api/xen/", a.Handler())
 	// xen-id, only what the app asks: a sign-in that always opens sessio-1.
-	mux.HandleFunc("POST /api/entrada", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, `{"repte":"r"}`) })
+	mux.HandleFunc("POST /api/entrada", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, `{"repte":"r","segon":"correu"}`) })
 	mux.HandleFunc("POST /api/entrada/segon", func(w http.ResponseWriter, _ *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: galeta, Value: "sessio-1", Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 		io.WriteString(w, `{}`)
