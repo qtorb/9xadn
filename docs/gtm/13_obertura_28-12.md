@@ -102,7 +102,7 @@ Els textos ja estan fets. Diuen que l'organisme es pot baixar i esborrar: si s'o
 | 4 | Correu «ja pots entrar» a la llista (§3.2) | Albert |
 | 5 | LinkedIn i X (§3.1) | Albert |
 
-Abans cal: la portada ([PR 166](https://github.com/qtorb/9xadn/pull/166)) i la política (PR 149) a `main`, i el grup nou de MailerLite (§3.3).
+Abans cal: la portada ([PR 166](https://github.com/qtorb/9xadn/pull/166)) i la política (PR 149) a `main`, i el grup nou de MailerLite (§3.3). Per obrir el 24/12 a la tarda, tot això ha de ser a punt el 24/12 al migdia.
 
 ```sh
 FASE=oberta OBERTURA=AAAA-MM-DD PROVA1=1 ML_GRUP_PLACES=… ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… \
@@ -162,11 +162,12 @@ Per a X, només el primer paràgraf i l'enllaç.
 | Dia | Què | Condició |
 |---|---|---|
 | **Dc 23/12** | **Beta al navegador:** web, LinkedIn i X | OK de l'Albert als textos |
-| Quan funcioni | Alta amb compte: web, correu, LinkedIn i X | §3 sencer |
+| **Dj 24/12, tarda** | Objectiu intern: s'obre l'alta amb compte. Web i correu | §3 sencer. Si falla una peça, es mou |
+| Dt 29/12 | LinkedIn i X de l'alta amb compte | Alta oberta |
 | Ds 26/12 | Resultat de la prova del model a Signals | «Publica» de l'Albert |
 | Dl 4/1 | Show HN, escrit per l'Albert (GTM14-HN) | Alguna cosa oberta per provar. `9xadn.com/beta` ja serveix: no demana compte ni té límit de places |
 
-Si l'alta s'obre el 28/12, no l'anunciaria aquell dia: és el dels Sants Innocents i pot semblar una broma.
+L'Albert ha triat obrir l'alta el 24/12 a la tarda, amb la llista sencera. **La web i les xarxes no diuen aquesta data.** Recomano deixar les xarxes per al dt 29/12: el 24 i el 25 les llegirà poca gent, i el 28 és el dia dels Sants Innocents. El correu sí que pot sortir el mateix dia que s'obri.
 
 ## 5. Què passa amb les altres PR
 
