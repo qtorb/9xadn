@@ -4,6 +4,9 @@ Dades SINTÈTIQUES. El crida la prova TestNeixAlNavegador, de cmd/xen-api, que
 serveix la pàgina i les rutes de xen-api de veritat, i fa de procés de la plaça.
 Ús: neix_e2e.py URL
 """
+import csv
+import json
+import re
 import time
 import os
 import sys
@@ -179,17 +182,82 @@ with sync_playwright() as p:
     # projecte hi és. El text de la font és text, i cap enllaç surt de GitHub.
     prova("sap")
     g.reload()
-    g.locator("#avui .fitxa", has_text="sintetic/alfa").wait_for()
-    text = g.inner_text("#avui")
-    for frase in ("1 cosa per fer", "trobada el 01/01", "Llegit ahir", "2 commits en 7 dies, l’últim ahir", "CI: <b>tests</b> passa", "3 issues oberts",
-                  "Des de la lectura del 31/12", "1 commit nou", "Fa 13 dies que no es mou", "Demà el torno a mirar."):
-        assert frase in text, (frase, text)
-    assert text.count("<img src=x onerror=alert(1)>") == 2 and g.locator("#avui img, #avui .fitxa b b").count() == 0
-    assert all(h.startswith("https://github.com/") for h in g.locator("#avui a").evaluate_all("as => as.map(a => a.href)"))
+    empremta = g.get_by_role("button", name="alfa: per decidir")
+    empremta.wait_for()
+
+    def avui_net(frases, imatges):
+        text = g.inner_text("#avui")
+        for frase in frases:
+            assert frase in text, (frase, text)
+        assert text.count("<img src=x onerror=alert(1)>") == imatges and g.locator("#avui img, #avui b b").count() == 0
+        assert all(h.startswith("https://github.com/") for h in g.locator("#avui a").evaluate_all("as => as.map(a => a.href)"))
+        for ample in (320, 412):
+            g.set_viewport_size({"width": ample, "height": 839})
+            assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Avui scrolls sideways at {ample}"
+
+    avui_net(("El teu organisme mira alfa.", "La PR 4 no es mou des del 20/12", "trobada el 01/01"), 1)
+    captura(g, "avui_sap")
+    # Tocar el projecte l'acosta, amb adreça pròpia, i enrere torna a Avui.
+    empremta.press("Enter")
+    g.get_by_role("heading", name="alfa", exact=True).wait_for()
+    assert g.url.endswith("#projecte-1"), g.url
+    g.locator("summary", has_text="Tots els detalls").click()
+    avui_net(("<b>tests</b>", "funciona", "Llegit ahir", "2 commits en 7 dies, l’últim ahir", "3 issues oberts",
+              "Des de la lectura del 31/12", "1 commit nou", "Fa 13 dies que no es mou"), 1)
+    captura(g, "avui_projecte")
+    g.go_back()
+    empremta.wait_for()
+    assert "#" not in g.url and g.evaluate("document.activeElement.getAttribute('aria-label')") == "alfa: per decidir"
+    empremta.press("Enter")
+    g.get_by_role("heading", name="alfa", exact=True).wait_for()
+    g.keyboard.press("Escape")
+    empremta.wait_for()
+    # Les fitxes: les mateixes dades, i un CSV on cap text de fora és fórmula.
+    dolents = {}
+    dolent = '=HYPERLINK("https://exemple.test";"x")\r\n(a\\b'
+
+    def avui_dolent(ruta):
+        r = ruta.fetch()
+        v = r.json()
+        f = v["fitxes"][0]
+        dolents["repo"] = f["repo"]
+        altra = json.loads(json.dumps(f))
+        altra["repo"] = "zeta/alfa"
+        v["fitxes"].append(altra)
+        t = json.loads(json.dumps(v["troballes"][0]))
+        t["repo"], t["seq"] = "zeta/alfa", 999
+        t["titol"] = dolent
+        v["troballes"][0]["titol"] = "\t@SUM(1)"
+        v["troballes"].append(t)
+        ruta.fulfill(response=r, json=v)
+    g.route("**/api/xen/avui", avui_dolent)
+    g.reload()
+    g.get_by_role("button", name="Fitxes", exact=True).click()
+    assert g.url.endswith("#fitxes"), g.url
+    # Dos projectes amb el mateix nom porten el propietari, cada un la seva fitxa.
+    assert sorted(g.locator(".targeta h2").all_inner_texts()) == sorted([dolents["repo"], "zeta/alfa"])
+    captura(g, "avui_fitxes")
     for ample in (320, 412):
         g.set_viewport_size({"width": ample, "height": 839})
-        assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Avui scrolls sideways at {ample}"
-    captura(g, "avui_sap")
+        assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Fitxes scrolls sideways at {ample}"
+    with g.expect_download() as d:
+        g.get_by_role("button", name="Baixa les fitxes en CSV").click()
+    with open(d.value.path(), encoding="utf-8-sig", newline="") as fh:
+        files = list(csv.reader(fh, delimiter=";"))
+    assert len(files) == 3 and len({len(x) for x in files}) == 1, files
+    assert not [c for x in files for c in x if re.match(r"\s*[=+\-@]", c) or re.search(r"[\t\r\n]", c)], files
+    assert any(c.startswith("'@SUM(1)") for c in files[1]) and "'" + dolent.replace("\r\n", " ") in files[2], files
+    # El PDF és la impressió del navegador: s'obre i no porta res que s'executi.
+    paper = g.pdf(format="A4", print_background=True)
+    assert paper.startswith(b"%PDF") and not re.search(rb"/(JavaScript|JS|Launch|SubmitForm|EmbeddedFile)\b", paper)
+    assert not re.search(rb"/URI \((?!https://github\.com/)", paper), re.findall(rb"/URI \([^)]*", paper)
+    g.unroute("**/api/xen/avui")
+    g.reload()
+    g.locator(".targeta").wait_for()
+    g.get_by_role("button", name="Gràfic", exact=True).click()
+    empremta.wait_for()
+    assert "#" not in g.url, g.url
+    g.locator("summary", has_text="Per què?").click()
     # Una resposta diu què passarà.
     g.route("**/api/xen/resposta", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))
     g.get_by_role("button", name="No m’ho tornis a dir en 30 dies").click()
