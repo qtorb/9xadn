@@ -77,7 +77,7 @@ var domain = map[string][]string{
 func TestArchitecture(t *testing.T) {
 	pkgs := imports(t)
 	for _, need := range []string{"explore", "app", "adapter/fixture", "adapter/journal/memory", "adapter/journal/files", "adapter/clock/fixed", "cmd/xen-run", "core", "lab/graph", "cmd/xen-lab-graph", "adapter/wikidata", "adapter/record", "cmd/xen-record", "font", "adapter/github", "projectes", "detect", "identitat", "cmd/xen-id", "adapter/correu/smtp", "adapter/comptes/sqlite", "vista", "cmd/xen-motor", "cmd/xen-api",
-		"model", "adapter/model/porta", "adapter/model/cap", "adapter/model/anthropic", "adapter/model/mistral", "adapter/model/socket", "cmd/xen-explica", "cmd/xen-prova-model", "perimetre", "brot"} {
+		"model", "adapter/model/porta", "adapter/model/cap", "adapter/model/anthropic", "adapter/model/mistral", "adapter/model/socket", "cmd/xen-explica", "cmd/xen-prova-model", "perimetre", "brot", "adapter/bustia", "adapter/notifica"} {
 		if _, ok := pkgs[need]; !ok {
 			t.Fatalf("package %s not found", need)
 		}
@@ -98,8 +98,11 @@ func TestArchitecture(t *testing.T) {
 			// 3. An adapter imports the ports and the journal types (explore, font,
 			// projectes) or the account domain (identitat, E18), never app, detect
 			// or another adapter. The adapters of the model (E16) import the port
-			// model, and anthropic and mistral their one door, porta.
+			// model, and anthropic and mistral their one door, porta. The adapters of
+			// the personal perimeter and of the brots import those two pure domains
+			// (perimetre, brot).
 			case strings.HasPrefix(dir, "adapter/") && internal && own != "explore" && own != "font" && own != "projectes" && own != "identitat" && own != "model" &&
+				own != "perimetre" && own != "brot" &&
 				!(own == "adapter/model/porta" && (dir == "adapter/model/anthropic" || dir == "adapter/model/mistral")):
 				t.Errorf("%s imports %s", dir, p)
 			// 5. core (Life v1) knows nothing of the project.
@@ -258,7 +261,10 @@ func TestArchitecture(t *testing.T) {
 				// E16: the door to the providers, the two ends of the socket of
 				// xen-explica, and the test program with its fake providers on loopback.
 				dir != "adapter/model/porta" && dir != "adapter/model/socket" && dir != "cmd/xen-explica" && dir != "cmd/xen-prova-model" &&
-				dir != "cmd/xen-navegador" && dir != "cmd/xen-navegador/motor" {
+				dir != "cmd/xen-navegador" && dir != "cmd/xen-navegador/motor" &&
+				// Protocol de Brots .9x (PR 3): the remote approval notifier (ntfy or a
+				// webhook, HTTPS only). No cmd composes it yet.
+				dir != "adapter/notifica" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}
