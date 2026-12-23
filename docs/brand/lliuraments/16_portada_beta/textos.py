@@ -1,10 +1,10 @@
 """Textos de la portada de la beta (ca/es/en). Font única: genera.py en fa les pàgines i textos.md.
 
 Regles: MARCA25 v2 (títol i lema), MARCA27 (paraules), MARCA45 («organisme», mai «Xen»), MARCA46 (9xADN).
-[C1]…[C5] són les condicions que ha de confirmar el CTO abans de publicar (README, §3).
+[C4]…[C6] són les condicions que falten abans de publicar (README, §3).
 """
 APP = "https://app.9xadn.com/"  # «Entra»
-ALTA = APP + "beta"  # [C1] adreça de l'alta: PROPOSADA (PR 158), la fixa el CTO
+ALTA = APP + "beta"  # adreça de l'alta, confirmada pel CTO el 23/12/2026 (doc 33, B3)
 
 T = {
 "ca": dict(
@@ -56,7 +56,7 @@ T = {
   proof_a="Mira la prueba en Signals",
   bf_h="Antes de entrar",
   bf=[("Tu organismo vive en nuestro servidor, y podemos leerlo", "No está en tu móvil ni en tu ordenador."),
-      ("Aún no ha pasado ninguna auditoría externa", "Es una beta y puede fallar."),
+      ("Aún no ha pasado ninguna auditoría externa", "Es una beta: puede fallar, y parte de la app aún está solo en catalán."),
       ("Puede pasar días sin encontrar nada", "Cuando no hay nada, no se lo inventa."),
       ("Ningún modelo de IA externo", "Decide con reglas. Lo que lee no se envía a ningún modelo.")],
   priv="Privacidad de la beta",
@@ -83,7 +83,7 @@ T = {
   proof_a="See the proof on Signals",
   bf_h="Before you join",
   bf=[("Your organism lives on our server, and we can read it", "It isn’t on your phone or your computer."),
-      ("No external audit yet", "It’s a beta, and it can fail."),
+      ("No external audit yet", "It’s a beta: it can fail, and part of the app is still only in Catalan."),
       ("It may go days without finding anything", "When there’s nothing, it doesn’t make things up."),
       ("No external AI model", "It decides with rules. What it reads isn’t sent to any model.")],
   priv="Beta privacy",

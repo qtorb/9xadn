@@ -39,7 +39,7 @@ Generat amb `genera.py` des de [textos.py](textos.py): no l'editis a mà. El cas
 | Avís: punts | El teu organisme viu al nostre servidor, i el podem llegir | Tu organismo vive en nuestro servidor, y podemos leerlo | Your organism lives on our server, and we can read it |
 |  | No és al teu mòbil ni al teu ordinador. | No está en tu móvil ni en tu ordenador. | It isn’t on your phone or your computer. |
 |  | Encara no ha passat cap auditoria externa | Aún no ha pasado ninguna auditoría externa | No external audit yet |
-|  | És una beta i pot fallar. | Es una beta y puede fallar. | It’s a beta, and it can fail. |
+|  | És una beta i pot fallar. | Es una beta: puede fallar, y parte de la app aún está solo en catalán. | It’s a beta: it can fail, and part of the app is still only in Catalan. |
 |  | Pot passar dies sense trobar res | Puede pasar días sin encontrar nada | It may go days without finding anything |
 |  | Quan no hi ha res, no s’ho inventa. | Cuando no hay nada, no se lo inventa. | When there’s nothing, it doesn’t make things up. |
 |  | Cap model d’IA extern | Ningún modelo de IA externo | No external AI model |
