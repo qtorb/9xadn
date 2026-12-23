@@ -1,0 +1,22 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina2_10_bretxa-sh.log
+######## bretxa.sh
+  estat: obertes
+  compte 1: 10 codis; plaça b01
+  BÉ · abans, altes: altes: obertes · 0 s
+  BÉ · abans, la web: 200 · 1 s
+  BÉ · altes: altes: tancades · 1 s
+  BÉ · accés de fora: 000 · 2 s
+  BÉ · el Xen #1 continua programat: active · 2 s
+  Sessions tancades: 1, de 1 comptes.
+  BÉ · sessions tancades: sí · 4 s
+  BÉ · ja no en queda cap: sí · 6 s
+  BÉ · la base verifica: sí · 6 s
+  BÉ · torna la web: 200 · 13 s
+  BÉ · tornen les altes: altes: obertes · 21 s
+  BÉ · i es deixen tancades: altes: tancades · 21 s
+bretxa: 0
+  avui 1: 401 {'error': 'sessio'}
+TOT-P
+TOT-AP
+
+[exited with code 0]
