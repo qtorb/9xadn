@@ -43,16 +43,17 @@ El sí de l'Albert ha de dir: «Sí, es pot obrir. Accepto els riscos R1, R2, R3
 1. **Mirar el primer dia:** altes, organismes nascuts, correus que no surten, serveis fallats. Sense obrir cap registre.
 2. **[PR 241](https://github.com/qtorb/9xadn/pull/241):** un compte no pot gastar més de 10 dels 60 codis de cada hora (S35). Avui, tres comptes els poden gastar tots.
 3. **Tornar a programar els esborrats després de restaurar** i la **B8** (anotar i avisar cada obertura d'un registre). Tenen data i encara cap PR. La primera la fa el fil «Esborrar el compte de la beta»; la B8, «Simplificar el alta con cuenta» ↪. **Fins que la primera hi sigui, ningú no confirma esborrats pendents després de restaurar.**
-4. **Segona part de la S34**, el rastre dels comptes esborrats al disc: [pegat](fora/s34-part2-comptes.patch) i [disseny](fora/proposta-s34-part2.md).
-5. **Retocs d'Avui:** [PR 244](https://github.com/qtorb/9xadn/pull/244).
-6. **«Com va»:** dades a la [PR 242](https://github.com/qtorb/9xadn/pull/242), esbossos a la PR 244 ([dades reals](fora/avui-real/com-va-dades.md)).
-7. **Objectiu per projecte i lectura diària de tots.** Proposta a la PR 242, `docs/builder/57`.
-8. **Proves que deixen de sortir a la llista de GitHub:** [pegat](fora/0001-ci-amagat.patch). Compte amb el límit: el pitjor cas són 4.300 de les 5.000 peticions per hora ↪.
-9. **Pausar i canviar de projectes** des de Compte, i activar-hi l'app de codis.
-10. **Organisme a casa** ([PR 211](https://github.com/qtorb/9xadn/pull/211)), quan l'hagi revisat el CTO.
-11. **Documents de marca:** PR 206, 221 i 238.
+4. **Còpia xifrada fora del servidor** amb la clau de `xen-id` i els comptes. Avui no n'hi ha cap ([05](05_configuracio_i_servidor.md#còpies)).
+5. **Segona part de la S34**, el rastre dels comptes esborrats al disc: [pegat](fora/s34-part2-comptes.patch) i [disseny](fora/proposta-s34-part2.md).
+6. **Retocs d'Avui:** [PR 244](https://github.com/qtorb/9xadn/pull/244).
+7. **«Com va»:** dades a la [PR 242](https://github.com/qtorb/9xadn/pull/242), esbossos a la PR 244 ([dades reals](fora/avui-real/com-va-dades.md)).
+8. **Objectiu per projecte i lectura diària de tots.** Proposta a la PR 242, `docs/builder/57`.
+9. **Proves que deixen de sortir a la llista de GitHub:** [pegat](fora/0001-ci-amagat.patch). Compte amb el límit: el pitjor cas són 4.300 de les 5.000 peticions per hora ↪.
+10. **Pausar i canviar de projectes** des de Compte, i activar-hi l'app de codis.
+11. **Organisme a casa** ([PR 211](https://github.com/qtorb/9xadn/pull/211)), quan l'hagi revisat el CTO.
+12. **Documents de marca:** PR 206, 221 i 238.
 
-Si jo dirigís, després dels punts amb data posaria **6 i 7 davant de tot**: són la resposta al que l'Albert va preguntar.
+Si jo dirigís, després dels punts amb data posaria **7 i 8 davant de tot**: són la resposta al que l'Albert va preguntar.
 
 ## Dates que no es poden passar
 
@@ -80,5 +81,5 @@ També caduquen els dos tokens de GitHub. El del Xen #1 dura 90 dies (CTO51). **
 4. Si s'ha provat de restaurar una còpia, i quan.
 5. Si el servidor té swap, si el disc accepta `fstrim` i quant espai lliure hi queda.
 6. On són les etiquetes `beta-rc1` i `beta-rc2`: a GitHub no n'hi ha cap ✔.
-7. Si alguna imatge d'OVHcloud té la clau de `xen-id` i els comptes, i què es fa si no n'hi ha cap ([05](05_configuracio_i_servidor.md#còpies)).
+7. Quin dia surt la pròxima imatge d'OVHcloud.
 8. Una llista dels registres DNS, de fora del proveïdor.

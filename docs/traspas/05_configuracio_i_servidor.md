@@ -115,6 +115,11 @@ Comprovat amb DNS públic el 23/12 a les 17:27.
 
 ⚠️ **Si el servidor es perd, dels comptes i organismes de la gent només queda la còpia d'OVHcloud,** de fins a 7 dies enrere. I si es perd també el compte d'OVHcloud, res. Portar una còpia xifrada a un altre lloc ho arreglaria, però xoca amb una decisió de privacitat (al portàtil, només el compte de l'Albert): l'ha de plantejar el CTO. El risc consta al document 35.
 
-⚠️ **Obert: la clau de `xen-id` no és a les nostres còpies.** Si es perd el servidor, només hi és en una imatge d'OVHcloud feta després de crear-la. L'única que hi ha és del 21/12 i, pel que sabem, la rc1 es va instal·lar el 23/12: **avui probablement cap imatge no té ni la clau ni cap compte.** El CTO ho està comprovant i ha de decidir què se'n fa. També vol posar la clau a les còpies després d'obrir, juntament amb la prova de les còpies, que també està pendent.
+⚠️ **Risc obert, acceptat pel CTO per obrir ↪:** la clau de `xen-id` és del 22/12 i l'única imatge d'OVHcloud és del 21/12. Fins a la imatge setmanal següent, **cap còpia de fora del servidor no té ni la clau ni cap compte de la beta.**
+
+- Si es perdés el disc aquests dies, la gent s'hauria de tornar a apuntar, i l'entrada de l'Albert es refaria des del servidor.
+- El Xen #1 no hi perd res: la seva còpia xifrada surt cada dia.
+- **Arranjament, després d'obrir:** la clau i els comptes en una còpia xifrada fora del servidor, dissenyada amb el revisor independent i sense que cap dada de la gent arribi a l'ordinador de l'Albert.
+- Mentrestant, mira al panell quan surt la imatge nova i apunta-ho aquí.
 
 No he trobat cap registre d'una restauració sencera provada. **Pendent del CTO.**
