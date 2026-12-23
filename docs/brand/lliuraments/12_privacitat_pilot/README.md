@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 12 · Privacitat durant el pilot
 
-> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta el 4/1. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
+> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
 
 23/12/2026 · Versió 0.5 · Claude (marca, UX i UI) per a l'Albert · Estat: **MARCA37–MARCA40 aprovades (22/12/2026) · MARCA42 tancada per l'Albert (V01-pilot) · MARCA41 proposada**
 
@@ -11,7 +11,7 @@ Respon a la [CTO30.2](../../../tech/20_comptes_identitat_custodia.md#0-bis-què-
 - [Política de privacitat del pilot](politica_pilot.md), text complet amb els punts oberts marcats
 - En castellà: [avís](avis_es.html) i [política](politica_piloto_es.md). En anglès: [avís](avis_en.html) i [política](pilot_policy_en.md)
 - [Avaluació d'impacte](avaluacio_impacte.md), sense signar, i [registre d'activitats](registre_activitats.md)
-- [Correus de final del pilot](correus_final.md), en els tres idiomes
+- Correus de final: ara són els de la beta, al [lliurament 14](../14_privacitat_beta/correus_final.md)
 - [Resposta del CTO](resposta_cto.md) als punts C1–C5 (23/12/2026)
 
 ## 1. MARCA37 · Com queda la MARCA11 durant el pilot

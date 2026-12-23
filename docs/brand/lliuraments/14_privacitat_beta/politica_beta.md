@@ -1,10 +1,10 @@
 # Política de privacitat de la beta
 
-23/12/2026 · Versió 0.1, text complet · Marca (Claude) · **No publicada.** Traduccions: [castellà](politica_beta_es.md) i [anglès](beta_policy_en.md). Les marques **[B1]**, **[B2]**… són els punts del [README](README.md#2-què-ha-de-confirmar-el-cto) i es treuen abans de publicar.
+23/12/2026 · Versió 0.2, text complet · Marca (Claude) · **No publicada.** Traduccions: [castellà](politica_beta_es.md) i [anglès](beta_policy_en.md). Les marques **[B1]**, **[B5]** i **[B6]** són els punts oberts del [README](README.md#2-punts-oberts) i es treuen abans de publicar.
 
 ---
 
-## Privacitat durant la beta de 9xADN
+## Privacitat de la beta amb compte
 
 Soc l'Albert Garcia Pujadas, responsable del tractament de les teves dades com a persona. Em pots escriure a [hola@9xadn.com](mailto:hola@9xadn.com). Quan dic «nosaltres», parlo de 9xADN.
 
@@ -15,6 +15,8 @@ El teu organisme és el programa de 9xADN que mira els repositoris que tries i a
 - El teu organisme viu al nostre servidor i el podem llegir.
 - Només mira repositoris públics de GitHub.
 - Encara no hi ha hagut cap auditoria externa de seguretat.
+
+**Si no vols que el puguem llegir,** fes servir la [beta al navegador](https://9xadn.com/beta). No demana compte, i el registre es queda al teu navegador i no ens arriba.
 
 ### Quines dades tenim
 
@@ -35,7 +37,7 @@ El programa el llegeix cada dia per fer el cicle. Una persona només l'obre en d
 1. **Quan tu ho demanes.**
 2. **Per arreglar una avaria.**
 
-Cada vegada anotem qui l'ha obert, quan i per què, i t'escrivim. **[B4]** És un compromís nostre, no una barrera tècnica: qui administra el servidor podria llegir-lo sense deixar-ne rastre.
+Cada vegada anotem qui l'ha obert, quan i per què, i t'avisem. És un compromís nostre, no una barrera tècnica: qui administra el servidor podria llegir-lo sense deixar-ne rastre.
 
 ### Per a què fem servir les dades
 
@@ -50,7 +52,7 @@ No venem les dades ni les fem servir per a publicitat. A l'app no hi ha cap eina
 
 - **OVHcloud** allotja el servidor, que és a Estrasburg (França). També en fa una còpia de seguretat. **[B6]**
 - **[PENDENT: proveïdor de correu]** envia els correus del compte. Hi passen la teva adreça i el text del correu. **[B5]**
-- **GitHub** rep les peticions del nostre servidor per llegir els repositoris. No li diem qui ets. **[B7]**
+- **GitHub** rep les peticions del nostre servidor per llegir els repositoris. No li diem qui ets.
 
 El teu organisme no envia res a cap model d'IA.
 
@@ -58,22 +60,22 @@ El teu organisme no envia res a cap model d'IA.
 
 | Què | Fins quan |
 |---|---|
-| **El teu organisme i el seu registre** | La beta s'acaba el **28 de febrer de 2027**. T'avisarem per correu el 14 de febrer. Després del dia 28 l'organisme ja no farà cap cicle, i el 14 de març l'esborrarem del servidor. **[B1]** |
+| **El teu organisme i el seu registre** | La beta s'acaba el **28 de febrer de 2027**. T'avisarem per correu el 14 de febrer. Després del dia 28 l'organisme ja no farà cap cicle. El podràs baixar fins al 14 de març, i aquell dia l'esborrarem del servidor. **[B1]** |
 | **El teu compte i les anotacions de quan hem obert el registre** | S'esborren alhora que l'organisme. |
 | **Tot això, també a les còpies de seguretat** | Esborrat com a molt tard el **30 de març de 2027**. Fins llavors, encara ho podem llegir. **[B1]** |
-| **Les entrades i els canvis del compte** | 90 dies, i fins a 14 més dins d'una còpia xifrada. Si el compte s'esborra abans, hi queden sense el teu correu, però amb l'adreça IP. **[B3]** |
+| **Les entrades i els canvis del compte** | 90 dies, i fins a 14 més dins d'una còpia xifrada. Si el compte s'esborra abans, hi queden sense el teu correu, però amb l'adreça IP. |
 
 Si volguéssim allargar la beta, t'ho preguntaríem abans. Si no dius que sí, es mantenen aquestes dates.
 
 ### Què pots fer
 
-- **Tenir-ne una còpia.** Escriu a hola@9xadn.com i te la farem arribar. Per preparar-la, haurem d'obrir el teu registre. **[B2]**
-- **Esborrar-ho tot.** Escriu a hola@9xadn.com des del correu del teu compte. Esborrarem alhora l'organisme i el compte, en 30 dies com a màxim, amb les còpies incloses. **[B3]**
-- **Demanar accés, rectificació, supressió, limitació o portabilitat** de les teves dades, o oposar-te que les tractem, a la mateixa adreça. Et respondrem en un mes com a màxim.
+- **Baixar el teu organisme** en un fitxer xifrat, des de l'app i quan vulguis. Baixar-lo no esborra el que hi ha al servidor. Encara no hi ha cap pàgina per obrir el fitxer: de moment només el pots guardar.
+- **Esborrar-ho tot** des de l'app. L'organisme s'atura de seguida, i tens 7 dies per aturar l'esborrat. Després esborrem del servidor l'organisme i el compte alhora. En total triga 30 dies com a màxim, amb les còpies incloses.
+- **Demanar accés, rectificació, supressió, limitació o portabilitat** de les teves dades, o oposar-te que les tractem, a hola@9xadn.com. Et respondrem en un mes com a màxim.
 - **Reclamar** davant l'[Agència Espanyola de Protecció de Dades](https://www.aepd.es/).
 
 ### Què pot fallar
 
-- **Pots perdre l'accés.** Desa els 10 codis fora del mòbil. Si perds la contrasenya, el mòbil i els codis, potser no podràs recuperar el compte. **[B8]**
-- **Es pot perdre registre.** Si s'avaria el disc del servidor, es poden perdre fins a uns 7 dies. **[B6]**
+- **Pots perdre l'accés.** Desa els 10 codis fora del mòbil. Si perds la contrasenya, el mòbil i els codis, recuperes el compte en 7 dies, o en 14 si hi ha moltes sol·licituds alhora. Mentrestant t'avisem per correu, i ho pots aturar si no ho has demanat tu.
+- **Es pot perdre registre.** Si s'avaria el disc del servidor, es poden perdre fins a uns 7 dies. Baixa'l de tant en tant. **[B6]**
 - **Hi pot haver un incident de seguretat.** Si et pot perjudicar, t'ho direm tan aviat com puguem: què ha passat, quines dades afecta i què pots fer.

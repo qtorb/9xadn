@@ -1,10 +1,10 @@
 # Beta privacy policy
 
-23/12/2026 · Version 0.1 · Translation of the [Catalan version](politica_beta.md), which is the reference · **Not published.** The marks [B1], [B2]… are removed before publishing.
+23/12/2026 · Version 0.2 · Translation of the [Catalan version](politica_beta.md), which is the reference · **Not published.** The marks [B1], [B5] and [B6] are removed before publishing.
 
 ---
 
-## Privacy during the 9xADN beta
+## Privacy in the beta with an account
 
 I'm Albert Garcia Pujadas, and I am the controller of your data, as an individual. You can write to me at [hola@9xadn.com](mailto:hola@9xadn.com). When I say "we", I mean 9xADN.
 
@@ -15,6 +15,8 @@ Your organism is the 9xADN program that looks at the repositories you choose and
 - Your organism lives on our server and we can read it.
 - It only looks at public GitHub repositories.
 - There has been no external security audit yet.
+
+**If you don't want us to be able to read it,** use the [beta in your browser](https://9xadn.com/beta). It needs no account, and the log stays in your browser and never reaches us.
 
 ### What data we have
 
@@ -35,7 +37,7 @@ The program reads it every day to run its cycle. A person opens it in only two c
 1. **When you ask us to.**
 2. **To fix a fault.**
 
-Each time, we record who opened it, when and why, and we write to you. **[B4]** This is a commitment, not a technical barrier: whoever administers the server could read it without leaving a trace.
+Each time, we record who opened it, when and why, and we tell you. This is a commitment, not a technical barrier: whoever administers the server could read it without leaving a trace.
 
 ### What we use the data for
 
@@ -50,7 +52,7 @@ We don't sell the data or use it for advertising. The app has no tool that measu
 
 - **OVHcloud** hosts the server, which is in Strasbourg (France). It also makes a backup of it. **[B6]**
 - **[PENDING: email provider]** sends account emails. It handles your address and the text of the email. **[B5]**
-- **GitHub** receives our server's requests to read the repositories. We don't tell it who you are. **[B7]**
+- **GitHub** receives our server's requests to read the repositories. We don't tell it who you are.
 
 Your organism sends nothing to any AI model.
 
@@ -58,22 +60,22 @@ Your organism sends nothing to any AI model.
 
 | What | Until when |
 |---|---|
-| **Your organism and its log** | The beta ends on **28 February 2027**. We will email you on 14 February. After the 28th the organism will run no more cycles, and on 14 March we will delete it from the server. **[B1]** |
+| **Your organism and its log** | The beta ends on **28 February 2027**. We will email you on 14 February. After the 28th the organism will run no more cycles. You can download it until 14 March, and on that day we will delete it from the server. **[B1]** |
 | **Your account and the record of when we opened the log** | Deleted together with the organism. |
 | **All of this, including in the backups** | Deleted by **30 March 2027** at the latest. Until then, we can still read it. **[B1]** |
-| **Account sign-ins and changes** | 90 days, and up to 14 more inside an encrypted backup. If the account is deleted earlier, they are kept without your email but with the IP address. **[B3]** |
+| **Account sign-ins and changes** | 90 days, and up to 14 more inside an encrypted backup. If the account is deleted earlier, they are kept without your email but with the IP address. |
 
 If we wanted to extend the beta, we would ask you first. Unless you say yes, these dates stand.
 
 ### What you can do
 
-- **Get a copy.** Write to hola@9xadn.com and we will get it to you. To prepare it, we will have to open your log. **[B2]**
-- **Delete everything.** Write to hola@9xadn.com from your account's email address. We will delete the organism and the account together, within 30 days at most, backups included. **[B3]**
-- **Ask for access, correction, deletion, restriction or portability** of your data, or object to our processing it, at the same address. We will answer within one month.
+- **Download your organism** as an encrypted file, from the app and whenever you want. Downloading it doesn't delete what is on the server. There is no page to open the file yet: for now you can only keep it.
+- **Delete everything** from the app. The organism stops straight away, and you have 7 days to stop the deletion. After that we delete the organism and the account from the server together. In total it takes 30 days at most, backups included.
+- **Ask for access, correction, deletion, restriction or portability** of your data, or object to our processing it, at hola@9xadn.com. We will answer within one month.
 - **Complain** to the [Spanish Data Protection Agency](https://www.aepd.es/).
 
 ### What can go wrong
 
-- **You can lose access.** Keep the 10 codes somewhere other than your phone. If you lose your password, your phone and your codes, you may not be able to recover your account. **[B8]**
-- **Part of the log can be lost.** If the server's disk fails, up to about 7 days can be lost. **[B6]**
+- **You can lose access.** Keep the 10 codes somewhere other than your phone. If you lose your password, your phone and your codes, you get your account back in 7 days, or in 14 if there are many requests at once. Meanwhile we notify you by email, and you can stop it if it wasn't you who asked.
+- **Part of the log can be lost.** If the server's disk fails, up to about 7 days can be lost. Download it from time to time. **[B6]**
 - **There can be a security incident.** If it could harm you, we will tell you as soon as we can: what happened, what data it affects and what you can do.

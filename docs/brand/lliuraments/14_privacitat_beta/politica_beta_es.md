@@ -1,10 +1,10 @@
 # Política de privacidad de la beta
 
-23/12/2026 · Versión 0.1 · Traducción de la [versión catalana](politica_beta.md), que es la de referencia · **No publicada.** Las marcas [B1], [B2]… se quitan antes de publicar.
+23/12/2026 · Versión 0.2 · Traducción de la [versión catalana](politica_beta.md), que es la de referencia · **No publicada.** Las marcas [B1], [B5] y [B6] se quitan antes de publicar.
 
 ---
 
-## Privacidad durante la beta de 9xADN
+## Privacidad de la beta con cuenta
 
 Soy Albert Garcia Pujadas, responsable del tratamiento de tus datos como persona. Puedes escribirme a [hola@9xadn.com](mailto:hola@9xadn.com). Cuando digo «nosotros», hablo de 9xADN.
 
@@ -15,6 +15,8 @@ Tu organismo es el programa de 9xADN que mira los repositorios que eliges y anot
 - Tu organismo vive en nuestro servidor y podemos leerlo.
 - Solo mira repositorios públicos de GitHub.
 - Todavía no ha habido ninguna auditoría externa de seguridad.
+
+**Si no quieres que podamos leerlo,** usa la [beta en el navegador](https://9xadn.com/beta). No pide cuenta, y el registro se queda en tu navegador y no nos llega.
 
 ### Qué datos tenemos
 
@@ -35,7 +37,7 @@ El programa lo lee cada día para hacer el ciclo. Una persona solo lo abre en do
 1. **Cuando tú lo pides.**
 2. **Para arreglar una avería.**
 
-Cada vez anotamos quién lo ha abierto, cuándo y por qué, y te escribimos. **[B4]** Es un compromiso nuestro, no una barrera técnica: quien administra el servidor podría leerlo sin dejar rastro.
+Cada vez anotamos quién lo ha abierto, cuándo y por qué, y te avisamos. Es un compromiso nuestro, no una barrera técnica: quien administra el servidor podría leerlo sin dejar rastro.
 
 ### Para qué usamos los datos
 
@@ -50,7 +52,7 @@ No vendemos los datos ni los usamos para publicidad. En la app no hay ninguna he
 
 - **OVHcloud** aloja el servidor, que está en Estrasburgo (Francia). También hace una copia de seguridad. **[B6]**
 - **[PENDIENTE: proveedor de correo]** envía los correos de la cuenta. Por ahí pasan tu dirección y el texto del correo. **[B5]**
-- **GitHub** recibe las peticiones de nuestro servidor para leer los repositorios. No le decimos quién eres. **[B7]**
+- **GitHub** recibe las peticiones de nuestro servidor para leer los repositorios. No le decimos quién eres.
 
 Tu organismo no envía nada a ningún modelo de IA.
 
@@ -58,22 +60,22 @@ Tu organismo no envía nada a ningún modelo de IA.
 
 | Qué | Hasta cuándo |
 |---|---|
-| **Tu organismo y su registro** | La beta termina el **28 de febrero de 2027**. Te avisaremos por correo el 14 de febrero. Después del día 28 el organismo ya no hará ningún ciclo, y el 14 de marzo lo borraremos del servidor. **[B1]** |
+| **Tu organismo y su registro** | La beta termina el **28 de febrero de 2027**. Te avisaremos por correo el 14 de febrero. Después del día 28 el organismo ya no hará ningún ciclo. Podrás descargarlo hasta el 14 de marzo, y ese día lo borraremos del servidor. **[B1]** |
 | **Tu cuenta y las anotaciones de cuándo hemos abierto el registro** | Se borran a la vez que el organismo. |
 | **Todo esto, también en las copias de seguridad** | Borrado como muy tarde el **30 de marzo de 2027**. Hasta entonces, todavía podemos leerlo. **[B1]** |
-| **Las entradas y los cambios de la cuenta** | 90 días, y hasta 14 más dentro de una copia cifrada. Si la cuenta se borra antes, quedan sin tu correo, pero con la dirección IP. **[B3]** |
+| **Las entradas y los cambios de la cuenta** | 90 días, y hasta 14 más dentro de una copia cifrada. Si la cuenta se borra antes, quedan sin tu correo, pero con la dirección IP. |
 
 Si quisiéramos alargar la beta, te lo preguntaríamos antes. Si no dices que sí, se mantienen estas fechas.
 
 ### Qué puedes hacer
 
-- **Tener una copia.** Escribe a hola@9xadn.com y te la haremos llegar. Para prepararla, tendremos que abrir tu registro. **[B2]**
-- **Borrarlo todo.** Escribe a hola@9xadn.com desde el correo de tu cuenta. Borraremos a la vez el organismo y la cuenta, en 30 días como máximo, con las copias incluidas. **[B3]**
-- **Pedir acceso, rectificación, supresión, limitación o portabilidad** de tus datos, u oponerte a que los tratemos, en la misma dirección. Te responderemos en un mes como máximo.
+- **Descargar tu organismo** en un archivo cifrado, desde la app y cuando quieras. Descargarlo no borra lo que hay en el servidor. Todavía no hay ninguna página para abrir el archivo: de momento solo puedes guardarlo.
+- **Borrarlo todo** desde la app. El organismo se detiene enseguida, y tienes 7 días para parar el borrado. Después borramos del servidor el organismo y la cuenta a la vez. En total tarda 30 días como máximo, con las copias incluidas.
+- **Pedir acceso, rectificación, supresión, limitación o portabilidad** de tus datos, u oponerte a que los tratemos, en hola@9xadn.com. Te responderemos en un mes como máximo.
 - **Reclamar** ante la [Agencia Española de Protección de Datos](https://www.aepd.es/).
 
 ### Qué puede fallar
 
-- **Puedes perder el acceso.** Guarda los 10 códigos fuera del móvil. Si pierdes la contraseña, el móvil y los códigos, quizá no puedas recuperar la cuenta. **[B8]**
-- **Se puede perder registro.** Si se avería el disco del servidor, se pueden perder hasta unos 7 días. **[B6]**
+- **Puedes perder el acceso.** Guarda los 10 códigos fuera del móvil. Si pierdes la contraseña, el móvil y los códigos, recuperas la cuenta en 7 días, o en 14 si hay muchas solicitudes a la vez. Mientras tanto te avisamos por correo, y puedes pararlo si no lo has pedido tú.
+- **Se puede perder registro.** Si se avería el disco del servidor, se pueden perder hasta unos 7 días. Descárgalo de vez en cuando. **[B6]**
 - **Puede haber un incidente de seguridad.** Si te puede perjudicar, te lo diremos en cuanto podamos: qué ha pasado, qué datos afecta y qué puedes hacer.

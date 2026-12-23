@@ -1,6 +1,6 @@
 # Avís per al provador
 
-> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta el 4/1. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
+> **Substituït el 23/12/2026.** L'Albert canvia el pilot per una beta oberta. Val el [lliurament 14](../14_privacitat_beta/README.md). Les dates d'aquí ja no serveixen.
 
 23/12/2026 · Versió 0.5, text complet · Aprovat per l'Albert (MARCA39 i MARCA40), tret de les dates (MARCA41) i de la frase nova sobre les avaries, que demana el CTO · **Encara no es pot ensenyar a cap provador real.** Les condicions són al [README](README.md#3-què-ha-de-passar-abans-del-primer-provador).
 
