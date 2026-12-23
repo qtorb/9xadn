@@ -73,7 +73,7 @@ function pinta() {
   if (!e.membres.length) buit(M, "Encara no n'hi ha cap.");
   for (const m of [...e.membres].sort((a, b) => (a.mare ? 1 : 0) - (b.mare ? 1 : 0) || (a.estat === "retirat") - (b.estat === "retirat"))) {
     const n = el("article", "it" + (m.mare ? " fill" : "")), cap = el("div", "cap");
-    cap.append(el("span", "", "Viu a " + on(m.habitat)), el("span", "", { actiu: "Actiu", pausat: "En pausa", retirat: "Retirat" }[m.estat] || m.estat));
+    cap.append(el("span", "", m.habitat && m.habitat.length ? "Viu a " + [].concat(m.habitat).map(on).join(", ") : "Cobreix tot el territori"), el("span", "", { actiu: "Actiu", pausat: "En pausa", retirat: "Retirat" }[m.estat] || m.estat));
     n.append(cap, el("h3", "", m.nom)); if (m.criteri) n.append(el("p", "", m.criteri));
     const d = [m.maquina, m.model, m.ultim && "últim cop " + quan(m.ultim), m.estat === "actiu" && m.seguent && "torna " + quan(m.seguent)].filter(Boolean).join(" · ");
     if (d) n.append(el("p", "s", d));
@@ -91,13 +91,12 @@ function pinta() {
   if (!e.territori.length) buit(T, "Encara no ha explorat res.");
   for (const t of [...e.territori].sort((a, b) => rang[a.porta] - rang[b.porta] || String(a.nom).localeCompare(b.nom))) {
     const n = el("article", "it"), cap = el("div", "cap"), actua = t.porta === "oberta" && t.permis === "actuar";
-    cap.append(el("span", "", t.tipus), el("span", "", t.porta === "oberta" ? (actua ? "Hi pot actuar" : "Només hi llegeix") : t.porta === "tancada" ? "Porta tancada" : "Trobat: decideix tu"));
+    cap.append(el("span", "", t.tipus), el("span", "", t.porta === "oberta" ? (actua ? "Hi pot actuar" : t.public ? "Públic: només hi llegeix" : "Només hi llegeix") : t.porta === "tancada" ? "Porta tancada" : "Trobat: decideix tu"));
     const h = el("h3"), a = enllac(t.url, t.nom); h.append(a || t.nom); n.append(cap, h); if (t.motiu) n.append(el("p", "s", t.motiu));
     const l = el("div", "links"), p = pendent(["porta", "permis"], t.id);
     if (p) l.append(el("span", "s", "Canvi demanat"));
     else {
-      if (t.porta !== "oberta") l.append(boto("Obre la porta", () => ordre("porta", t.id, { porta: "oberta" }, "eg")));
-      else l.append(boto(actua ? "Que només llegeixi" : "Deixa'l actuar", () => ordre("permis", t.id, { permis: actua ? "llegir" : "actuar" }, "eg")));
+      if (t.porta !== "oberta") l.append(boto(t.public === false ? "Obre i deixa'l actuar" : "Obre la porta", () => ordre("porta", t.id, { porta: "oberta" }, "eg")));
       if (t.porta !== "tancada") l.append(boto("Tanca", () => ordre("porta", t.id, { porta: "tancada" }, "eg")));
     }
     n.append(l); T.append(n);
