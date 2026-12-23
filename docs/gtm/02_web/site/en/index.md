@@ -77,8 +77,6 @@ The December proof
 
 - 23 Dec — Done: the beta opens. It runs in your browser, with one public repository and no account.
 
-- 26 Dec — Model proof: we publish the result on Signals. We ran it on 23 Dec, with three days of lab data.
-
 - Now — Under way: beta with an account. An organism that works on its own every day, with 50 places and public repositories only.
 
 The migration proof is postponed, with no date yet. If a date moves, we’ll say so here.
@@ -95,11 +93,11 @@ The lab
 
 What we learn from all organisms belongs to everyone, on Signals.
 
-## Signal of the day
+## Latest signal
 
 The latest thing we learned from research or our own lab about artificial life, and what changes at 9xADN.
 
-- 2026-12-21 — Swapping the model: ARTEX, Letta and the organism — Weekly comparison · weak · ARTEX: security analyses · Letta: official docs, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta FAQ](https://docs.letta.com/reference/faq) What we sawARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped. It had created an open file format to move them (.af), but removed it from its products in 2026. Your organism, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was.What we learnSwapping the model is no merit in itself. What counts is what is kept and what cannot move: permissions, sources and budget. We propose to the CTO adding this to the 24 December test: if a model refuses, the organism stays silent and logs it, and never looks for another to do the same thing.What changes at 9xADN — Puts to the test — D04 Portable identity, optional and replaceable AI. — The decision had already been made. — Corrected on 2026-12-22. — We said Letta has an open file format to move agents. It removed it from its products in 2026.
+- 2026-12-21 — Swapping the model: ARTEX, Letta and the organism — Weekly comparison · weak · ARTEX: security analyses · Letta: official docs, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta FAQ](https://docs.letta.com/reference/faq) What we sawARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped. It had created an open file format to move them (.af), but removed it from its products in 2026. Your organism, today, decides with no AI model at all. We ran the test of switching its model off or swapping it on 23 December, in the lab. Until we publish the result, we don’t claim that a swap leaves every permission where it was.What we learnSwapping the model is no merit in itself. What counts is what is kept and what cannot move: permissions, sources and budget. We proposed to the CTO adding this to the model test: if a model refuses, the organism stays silent and logs it, and never looks for another to do the same thing.What changes at 9xADN — Puts to the test — D04 Portable identity, optional and replaceable AI. — The decision had already been made. — Corrected on 2026-12-23. — 22 Dec: we said Letta has an open file format to move agents; it removed it from its products in 2026. 23 Dec: we said the model test was on 24 Dec; we ran it on 23 Dec, in the lab, and the result isn’t published yet.
 
 [All signals ](https://9xadn.com/en/signals/)
 

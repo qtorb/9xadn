@@ -16,23 +16,28 @@ const (
 )
 
 // ErrContrasenya is a password the policy refuses; the message says why.
-type ErrContrasenya struct{ Motiu string }
+type ErrContrasenya struct {
+	Motiu string
+	// Tipus is a fixed code of the reason, for the app to say it in its
+	// language: invalida, curta, llarga or comuna.
+	Tipus string
+}
 
 func (e ErrContrasenya) Error() string { return "identitat: contrasenya refusada: " + e.Motiu }
 
 // ComprovaContrasenya applies the policy.
 func ComprovaContrasenya(c string, comunes Comunes) error {
 	if !utf8.ValidString(c) {
-		return ErrContrasenya{"no és text vàlid"}
+		return ErrContrasenya{"no és text vàlid", "invalida"}
 	}
 	n := utf8.RuneCountInString(c)
 	switch {
 	case n < contrasenyaMin:
-		return ErrContrasenya{"massa curta (mínim 12 caràcters)"}
+		return ErrContrasenya{"massa curta (mínim 12 caràcters)", "curta"}
 	case n > contrasenyaMax:
-		return ErrContrasenya{"massa llarga (màxim 128 caràcters)"}
+		return ErrContrasenya{"massa llarga (màxim 128 caràcters)", "llarga"}
 	case comunes.Comuna(strings.ToLower(c)):
-		return ErrContrasenya{"és a la llista de contrasenyes comunes"}
+		return ErrContrasenya{"és a la llista de contrasenyes comunes", "comuna"}
 	}
 	return nil
 }

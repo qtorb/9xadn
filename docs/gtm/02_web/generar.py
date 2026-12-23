@@ -14,6 +14,7 @@ textos_llista.py; textos de les pàgines a textos_web.py.
 
 Fases de la beta amb compte (textos_beta.py, ../13_obertura_28-12.md):
   FASE=abans   (per defecte) l'alta encara no és oberta.
+  FASE=proves  no anuncia la beta (GTM23).
   FASE=oberta  l'alta és oberta. Demana la portada (PR 166) i la política (PR 149) al repo, el grup
                nou de MailerLite (ML_GRUP_PLACES) i, si la prova 1 ja és a Signals, PROVA1=1.
                PLENES=1 quan s'omplin les 50 places. ESBORRANY=1, només per mirar-la en local.
@@ -35,7 +36,7 @@ if not all(ML.values()):
 G_AVIS, G_NOVETATS = "207375708761097556", "207382516270630396"
 FASE = os.environ.get("FASE", "abans")
 PLENES, PROVA1, ESBORRANY = (os.environ.get(k) == "1" for k in ("PLENES", "PROVA1", "ESBORRANY"))
-if FASE not in ("abans", "oberta"): sys.exit("FASE ha de ser «abans» o «oberta»")
+if FASE not in ("abans", "proves", "oberta"): sys.exit("FASE ha de ser «abans», «proves» o «oberta»")
 if FASE == "oberta":
     G_AVIS = os.environ.get("ML_GRUP_PLACES", "").strip()
     if not G_AVIS and not ESBORRANY: sys.exit("Falta ML_GRUP_PLACES: després d'obrir, la llista vella s'acaba i cal un grup nou")
@@ -411,9 +412,9 @@ def svg_hex(c):
 <polygon class="ring" points="220,100 324,160 324,280 220,340 116,280 116,160"/><polygon class="core" points="220,150 281,185 281,255 220,290 159,255 159,185"/>
 <text class="rl" x="220" y="132" text-anchor="middle">{x[0]}</text><text class="rl" x="220" y="322" text-anchor="middle">{x[1]}</text>
 <text class="ct" x="220" y="218" text-anchor="middle">{x[2]}</text><text class="cs" x="220" y="238" text-anchor="middle">{x[3]}</text><text class="cs" x="220" y="254" text-anchor="middle">{x[4]}</text>
-<line class="ln d" x1="220" y1="100" x2="220" y2="60"/><line class="ln d" x1="324" y1="160" x2="336" y2="153"/><line class="ln d" x1="324" y1="280" x2="336" y2="287"/><line class="ln" x1="220" y1="340" x2="220" y2="380"/><line class="ln" x1="116" y1="280" x2="104" y2="287"/><line class="ln" x1="116" y1="160" x2="104" y2="153"/>
-<rect class="pd" x="158" y="12" width="124" height="48" rx="24"/><text class="nt" x="220" y="34" text-anchor="middle">{x[5]}</text><text class="ns" x="220" y="49" text-anchor="middle">{x[6]}</text>
-<rect class="pd" x="320" y="104" width="118" height="48" rx="24"/><text class="nt" x="379" y="126" text-anchor="middle">{x[7]}</text><text class="ns" x="379" y="141" text-anchor="middle">{x[8]}</text>
+<line class="ln" x1="220" y1="100" x2="220" y2="60"/><line class="ln" x1="324" y1="160" x2="336" y2="153"/><line class="ln d" x1="324" y1="280" x2="336" y2="287"/><line class="ln" x1="220" y1="340" x2="220" y2="380"/><line class="ln" x1="116" y1="280" x2="104" y2="287"/><line class="ln" x1="116" y1="160" x2="104" y2="153"/>
+<rect class="pf" x="158" y="12" width="124" height="48" rx="24"/><text class="nt" x="220" y="34" text-anchor="middle">{x[5]}</text><text class="ns" x="220" y="49" text-anchor="middle">{x[6]}</text>
+<rect class="pf" x="320" y="104" width="118" height="48" rx="24"/><text class="nt" x="379" y="126" text-anchor="middle">{x[7]}</text><text class="ns" x="379" y="141" text-anchor="middle">{x[8]}</text>
 <rect class="pp" x="320" y="288" width="118" height="48" rx="24"/><text class="nt" x="379" y="310" text-anchor="middle">{x[9]}</text><text class="ns" x="379" y="325" text-anchor="middle">{x[10]}</text>
 <rect class="pf" x="158" y="380" width="124" height="48" rx="24"/><text class="nt" x="220" y="402" text-anchor="middle">{x[11]}</text><text class="ns" x="220" y="417" text-anchor="middle">{x[12]}</text>
 <rect class="pf" x="2" y="288" width="118" height="48" rx="24"/><text class="nt" x="61" y="310" text-anchor="middle">{x[13]}</text><text class="ns" x="61" y="325" text-anchor="middle">{x[14]}</text>
@@ -513,7 +514,7 @@ def home(l):
 <h1>{E(c["h1"])}</h1>
 <p class="lead">{E(c["lead"])}</p>
 <p class="hn">{E(c["hn"])}</p>
-<div class="acts"><a class="go" href="{BETA}?l={l}">{E(c["go"])} {ARROW}</a><a class="stl" href="#llista">{E(c["stl"])}</a></div>
+<div class="acts"><a class="go" href="{"#llista" if FASE == "proves" else f"{BETA}?l={l}"}">{E(c["go"])} {ARROW}</a><a class="stl" href="{path("status", l) if FASE == "proves" else "#llista"}">{E(c["stl"])}</a></div>
 </div></div></header>
 <main>
 <section class="band vs"><div class="wrap">
@@ -615,7 +616,7 @@ def status(l):
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("status", l, c["badge"])}
 <div id="c"><h1>{E(c["status_h1"])}</h1><p class="lead" style="margin-top:24px">{E(c["status_lead"])}</p>
-<div class="acts"><a class="go" href="{TB.alta(l) if FASE == "oberta" else BETA}">{E(c["go"])} {ARROW}</a></div>
+<div class="acts"><a class="go" href="{TB.alta(l) if FASE == "oberta" else "#llista" if FASE == "proves" else BETA}">{E(c["go"])} {ARROW}</a></div>
 <p class="gnote" style="margin-top:24px">{E(c["status_updated"])} <time datetime="{pdate("status")}">{fdate(pdate("status"), l)}</time></p></div>
 </div></header>
 <main>
@@ -761,7 +762,7 @@ def home_obs(l):
     e = next(x for x in sorted_ev() if x["solid"] != "pendent")
     item = sig_item(e, l).replace(f'id="{e["id"]}"', "")
     return f'''<section class="band sig-h"><div class="wrap">
-<h2>Signal of the day</h2><p class="lead">{E(t["home_p"])}</p>
+<h2>{ {"ca": "L’últim senyal", "es": "La última señal", "en": "Latest signal"}[l]}</h2><p class="lead">{E(t["home_p"])}</p>
 <ol class="sigs">{item}</ol>
 <a class="more" href="{path("obs", l)}">{E(t["home_go"])} {ARROW}</a>
 </div></section>'''
@@ -910,7 +911,7 @@ for p, l in sitemap:
     alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url(p, x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{xdef(p)}"/>'
     sm.append(f"<url><loc>{url(p, l)}</loc><lastmod>{pdate(p)}</lastmod>{alts}</url>")
 r_alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url("home", x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}/"/>'
-sm.insert(2, f"<url><loc>{BASE}/</loc><lastmod>{DATE}</lastmod>{r_alts}</url>")
+sm.insert(2, f"<url><loc>{BASE}/</loc><lastmod>{pdate("home")}</lastmod>{r_alts}</url>")
 sm.append("</urlset>")
 open(os.path.join(OUT, "sitemap.xml"), "w").write("\n".join(sm) + "\n")
 
@@ -924,14 +925,14 @@ open(os.path.join(OUT, "dades", "signals.json"), "w").write(json.dumps(obs_json(
 # no és una còpia de /ca/, i així no contradiu la redirecció.
 ralts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url("home", x)}">' for x in LANGS) + f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
 rlangs = "".join(f'<p lang="{x}"><a class="go" href="/{x}/" hreflang="{x}">{E(C[x]["name"])} {ARROW}</a><br>{E(C[x]["h1"])} {E(C[x]["defn"])}</p>' for x in LANGS)
-rld = {"@context": "https://schema.org", "@graph": [FOUNDER, ORG, SITE, {"@type": "WebPage", "@id": BASE + "/", "url": BASE + "/", "name": "9xADN", "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": DATE}]}
+rld = {"@context": "https://schema.org", "@graph": [FOUNDER, ORG, SITE, {"@type": "WebPage", "@id": BASE + "/", "url": BASE + "/", "name": "9xADN", "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": pdate("home")}]}
 open(os.path.join(OUT, "index.html"), "w").write(f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <script>{ROOT_JS}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>9xADN · Vida artificial · Artificial life</title>
+<title>9xADN · Vida artificial personal · Personal artificial life</title>
 <meta name="description" content="{E(C["en"]["home_desc"])}">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <link rel="canonical" href="{BASE}/">
