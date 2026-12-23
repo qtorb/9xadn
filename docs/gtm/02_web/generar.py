@@ -680,6 +680,10 @@ def home_oberta(l):
     h = llegeix("16_portada_beta", l + ".html")
     title, desc = (html.unescape(re.search(x, h)[1]) for x in (r"<title>(.*?)</title>", r'name="description" content="(.*?)"'))
     cos = h[h.index("<body>") + 6:h.index("</body>")]
+    # Títol i lema, els de la portada vigent (textos_web.py): si l'Albert en canvia un, canvia a les dues fases.
+    title = C[l]["home_title"]
+    cos, n = re.subn(r"<h1>.*?</h1>", lambda m: f"<h1>{E(C[l]['h1'])}</h1>", cos, count=1); assert n == 1
+    cos, n = re.subn(r'<p class="lead">.*?</p>', lambda m: '<p class="lead">' + " ".join(f"<span>{E(x)}</span>" for x in re.split(r"(?<=[.]) ", C[l]["lead"])) + "</p>", cos, count=1); assert n == 1
     for x in LANGS: cos = cos.replace(f'href="{x}.html"', f'href="/{x}/"')
     cos = cos.replace(f'href="{url("privacy", l)}">', f'href="{url("beta_priv", l)}">', 1)  # l'enllaç de «Abans d'entrar»
     if not PROVA1:  # C4: sense el senyal publicat, el paràgraf i l'enllaç de la prova surten
