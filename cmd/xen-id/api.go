@@ -338,7 +338,7 @@ func (a *api) error(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, identitat.ErrTestimoni):
 		escriu(w, http.StatusBadRequest, map[string]string{"error": "enllac"})
 	case errors.As(err, &pw):
-		escriu(w, http.StatusBadRequest, map[string]string{"error": "contrasenya", "motiu": pw.Motiu})
+		escriu(w, http.StatusBadRequest, map[string]string{"error": "contrasenya", "motiu": pw.Motiu, "tipus": pw.Tipus})
 	case errors.Is(err, identitat.ErrEstat):
 		escriu(w, http.StatusConflict, map[string]string{"error": "estat"})
 	case errors.As(err, &mida):

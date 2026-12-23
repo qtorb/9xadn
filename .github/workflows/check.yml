@@ -30,6 +30,7 @@ jobs:
       - run: go test ./adapter/ninex -run '^$' -fuzz FuzzOpen -fuzztime 5s -fuzzminimizetime 50x
       - run: go test ./projectes -run '^$' -fuzz FuzzParse -fuzztime 5s -fuzzminimizetime 50x
       - run: node adapter/ninex/web/check.mjs
+      - run: node web/xen/qr_check.mjs
       - run: go run explore/testdata/graph/gen.go | cmp - explore/testdata/graph/synthetic-v1.json
       - run: go run explore/testdata/graph/gen-v2.go | cmp - explore/testdata/graph/synthetic-v2.json
       - run: go run explore/testdata/graph/gen-v2.go -v3 | cmp - explore/testdata/graph/synthetic-v3.json
@@ -48,6 +49,8 @@ jobs:
           XEN_E2E=1 go test -count=1 -run TestBaixaAlNavegador .
           # B7: the links of the mails of the account, in the same browser.
           XEN_E2E=1 go test -count=1 -run TestEnllacosAlNavegador ./cmd/xen-id
+          # B3: the sign-up of the beta, in a mobile browser and a desktop one.
+          XEN_E2E=1 go test -count=1 -run TestAltaAlNavegador ./cmd/xen-id
           go run ./cmd/xen -out "$RUNNER_TEMP/year"
           python3 cmd/xen/browser.py "$RUNNER_TEMP/year.html"
       # govulncheck moved to the seguretat workflow (E11, CTO32.3).
