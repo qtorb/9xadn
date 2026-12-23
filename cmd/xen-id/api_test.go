@@ -360,7 +360,7 @@ func TestRutes(t *testing.T) {
 		got = append(got, r.metode+" "+r.cami)
 	}
 	want := []string{
-		"POST /api/entrada", "POST /api/entrada/segon", "POST /api/sortida", "GET /api/estat", "GET /api/registre",
+		"POST /api/entrada", "POST /api/entrada/segon", "POST /api/sortida", "GET /api/estat", "GET /api/registre", "POST /api/exportacio",
 		"POST /api/contrasenya", "POST /api/codis", "POST /api/totp", "POST /api/totp/confirma", "POST /api/diferida",
 		"POST /api/restabliment", "POST /api/restabliment/fi",
 		"POST /api/recuperacio", "POST /api/recuperacio/atura", "POST /api/recuperacio/confirma", "POST /api/recuperacio/completa",
