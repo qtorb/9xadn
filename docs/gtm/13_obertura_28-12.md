@@ -6,9 +6,9 @@
 > - El resultat de la prova del model no surt a Signals el 26/12.
 > - **Totes les dates d'aquest document queden anul·lades.** Els textos es guarden com a esborranys i s'han de tornar a comprovar abans de fer-los servir.
 >
-> La web continua dient que la beta al navegador és oberta. L'Albert ha de decidir si es queda així. Les dues versions són a `generar.py`: `FASE=abans` (l'anuncia) i `FASE=proves` (no l'anuncia ni hi enllaça). Cap promet res per al 26/12.
+> **La web sí que continua anunciant la beta al navegador com a oberta.** Ho ha decidit l'Albert el mateix dia. Es genera amb `FASE=abans`. La [PR 4 de 9xadn-web](https://github.com/qtorb/9xadn-web/pull/4) en va treure la promesa del 26/12 i és publicada des del 23/12 a les 12:04. `FASE=proves`, que no l'anuncia, queda guardada per si cal.
 >
-> Si tria `FASE=proves`, a 9xadn-web s'ha d'afegir `<meta name="robots" content="noindex">` al `<head>` de `beta/index.html`, que no surt del generador, i treure-ho el dia que obri. `robots.txt` no ha de bloquejar `/beta/`: si ho fes, els cercadors no veurien l'ordre.
+> Si algun dia es fa servir `FASE=proves`, s'ha d'afegir `<meta name="robots" content="noindex">` al `<head>` de `beta/index.html` de 9xadn-web, que no surt del generador, i treure-ho quan obri. `robots.txt` no ha de bloquejar `/beta/`: si ho fes, els cercadors no veurien l'ordre.
 
 23/12/2026, segona versió · Claude (fil de l'Advisor) per a l'Albert, el GTM i el CTO · Estat: **per revisar**. No s'ha enviat ni programat res.
 
