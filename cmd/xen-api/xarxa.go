@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // escoltaA opens where xen-api listens, as xen-id does (E21b, BUILDER248):
@@ -100,4 +101,48 @@ func unixTransport(path string) *http.Transport {
 		MaxIdleConns:    4,
 		IdleConnTimeout: 60e9,
 	}
+}
+
+// multBloc is how many times the limit of one address a whole /48 gets.
+const multBloc = 4
+
+// compta returns the counter of key in t for the minute of ara, making room
+// when the table is full: first by dropping the minutes that are over, and
+// then the oldest one. A full table never refuses a new client (S2 of the
+// independent review): it forgets the client it has not seen for longest.
+func compta(t map[string]*comptador, key string, ara time.Time, max int) *comptador {
+	c := t[key]
+	if c != nil && ara.Sub(c.inici) < time.Minute {
+		return c
+	}
+	if c == nil && len(t) >= max {
+		var vella string
+		var quan time.Time
+		for k, v := range t {
+			if ara.Sub(v.inici) >= time.Minute {
+				delete(t, k)
+			} else if vella == "" || v.inici.Before(quan) {
+				vella, quan = k, v.inici
+			}
+		}
+		if len(t) >= max {
+			delete(t, vella)
+		}
+	}
+	c = &comptador{inici: ara}
+	t[key] = c
+	return c
+}
+
+// bloc is the /48 of an IPv6 key of clauIP, or "" for an IPv4 address.
+func bloc(clau string) string {
+	pre, ok := strings.CutSuffix(clau, "/64")
+	if !ok {
+		return ""
+	}
+	ip := net.ParseIP(pre)
+	if ip == nil {
+		return ""
+	}
+	return ip.Mask(net.CIDRMask(48, 128)).String() + "/48"
 }
