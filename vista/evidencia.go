@@ -25,7 +25,7 @@ func Evidences(t projectes.Trajectory, store projectes.Store, day int) []Evidenc
 		if e.Kind != projectes.KindProposal || e.Day != day {
 			continue
 		}
-		ev := model.Evidence{Detector: e.Detector, Kind: finding(e, store).Kind, Node: e.Node, Fields: map[string]string{}}
+		ev := model.Evidence{Detector: e.Detector, Kind: finding(e, store, false).Kind, Node: e.Node, Fields: map[string]string{}}
 		for k, v := range e.Fields {
 			ev.Fields[k] = v
 		}

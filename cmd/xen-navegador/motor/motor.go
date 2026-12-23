@@ -10,7 +10,6 @@ package motor
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -183,7 +182,7 @@ func (f *fontVigilada) Get(ctx context.Context, q font.Request) (font.Response, 
 	resp, err := f.next.Get(ctx, q)
 	if err == nil {
 		if q.Path == f.base+"/actions/runs" {
-			resp.Body = sensDinamics(resp.Body)
+			resp.Body = github.SensDinamics(resp.Body)
 		}
 		return resp, nil
 	}
@@ -207,33 +206,6 @@ func (f *fontVigilada) Get(ctx context.Context, q font.Request) (font.Response, 
 		f.fallides = append(f.fallides, what)
 	}
 	return resp, err
-}
-
-// sensDinamics takes out the runs GitHub makes by itself (Dependabot updates,
-// Pages: their workflow is under dynamic/, not in the repository). They are not
-// the CI of the project, and the detector would propose them as a CI in red.
-func sensDinamics(body []byte) []byte {
-	var l struct {
-		Runs []json.RawMessage `json:"workflow_runs"`
-	}
-	if json.Unmarshal(body, &l) != nil {
-		return body
-	}
-	keep := []json.RawMessage{}
-	for _, r := range l.Runs {
-		var x struct {
-			Path string `json:"path"`
-		}
-		if json.Unmarshal(r, &x) == nil && strings.HasPrefix(x.Path, "dynamic/") {
-			continue
-		}
-		keep = append(keep, r)
-	}
-	out, err := json.Marshal(map[string]any{"workflow_runs": keep})
-	if err != nil {
-		return body
-	}
-	return out
 }
 
 // capcaleres asks fetch to refuse redirects and send no cookies (in a browser

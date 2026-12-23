@@ -9,7 +9,7 @@ package main
 //	tick --data DIR --beta  each day: the cycle of the one organism of DIR.
 //
 // Both read api.github.com with the token of the beta (public repositories
-// only), in agenda, with no draw, no external model and no Dependabot route.
+// only), the first cycle in llista and the others in agenda, with no draw, no external model and no Dependabot route.
 
 import (
 	"context"
@@ -167,9 +167,9 @@ func neixBeta(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, d
 		return acaba("", naixement.MotiuIntern)
 	}
 	fmt.Fprintf(stdout, "organisme creat amb %d fonts\n", len(t.Sources))
-	// The first reading, now and not tomorrow. If it fails the organism is
+	// The first reading, of all of them, now and not tomorrow. If it fails the organism is
 	// there all the same, and the cycle of every day will read.
-	c := cicleBeta(ctx, stdout, stderr, j, data, f, e.clock(), t.XenID, repos, false)
+	c := cicleBeta(ctx, stdout, stderr, j, data, f, e.clock(), t.XenID, repos, projectes.ModeList, false)
 	if r := acaba("", ""); r != 0 {
 		return r
 	}
@@ -208,10 +208,13 @@ func tickBeta(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, d
 	if err != nil {
 		return code(stderr, "font_unavailable", "")
 	}
-	return cicleBeta(ctx, stdout, stderr, j, data, f, e.clock(), id, repos, true)
+	return cicleBeta(ctx, stdout, stderr, j, data, f, e.clock(), id, repos, projectes.ModeAgenda, true)
 }
 
-// cicleBeta is one cycle of a place: agenda, no draw, no alerts. With
+// cicleBeta is one cycle of a place, with no draw and no alerts. The first
+// one is a llista: the person has just chosen up to 3 repositories and sees
+// all of them read, not one (as the beta of the browser does). From the second
+// on it is an agenda, and the organism chooses. With
 // comprovar (S28), before the first request of the cycle each repository
 // must still be there and public; one that is not, or that GitHub does not
 // answer for, is closed for this cycle and nothing under it is asked. The
@@ -219,13 +222,13 @@ func tickBeta(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, d
 // repositories GitHub no longer shows are noted for the app, so a
 // repository that went private or away is said as such and not as a day
 // with nothing.
-func cicleBeta(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, data string, f font.Font, clock explore.Clock, xenID string, repos []string, comprovar bool) int {
+func cicleBeta(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, data string, f font.Font, clock explore.Clock, xenID string, repos []string, mode string, comprovar bool) int {
 	o := &observa{f: f, llista: repos, repos: map[string]bool{}, estat: map[string]bool{}, tancats: map[string]string{}, comprovat: !comprovar}
 	for _, r := range repos {
 		o.repos["/repos/"+r] = true
 	}
 	day := clock.Today()
-	res, err := app.CicleProjectes(ctx, j, o, clock, xenID, projectes.ModeAgenda, app.SenseAlertes())
+	res, err := app.CicleProjectes(ctx, j, o, clock, xenID, mode, app.SenseAlertes())
 	if err != nil {
 		return failV2(stderr, err)
 	}
@@ -307,6 +310,11 @@ func (o *observa) Get(ctx context.Context, r font.Request) (font.Response, error
 		o.mu.Lock()
 		o.estat[r.Path] = o.estat[r.Path] || noDisponible(err)
 		o.mu.Unlock()
+	}
+	// The runs GitHub makes by itself are not the CI of the project, as in
+	// the beta of the browser.
+	if err == nil && r.Path == "/repos/"+repoDe(r.Path)+"/actions/runs" {
+		resp.Body = github.SensDinamics(resp.Body)
 	}
 	return resp, err
 }
