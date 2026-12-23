@@ -49,7 +49,7 @@ Tampoc no surten les pantalles de final del pilot (X1, X2): la beta encara no t�
 
 **La regla de no tocar el VPS arriba fins al 12/1.** El doc 31 (§1) no hi deixa desplegar res durant la validació, i la beta obre el dia 4. El CTO ha de dir com conviuen, o on viu la beta.
 
-**La llista d'espera ha de continuar oberta.** B10 hi envia qui es queda sense plaça i promet: «t'escriurem si n'obrim més». La llista es va fer per avisar del llançament. Cal comprovar que el seu text de privacitat també cobreix aquest avís.
+**La llista d'espera ha de continuar oberta.** B10 hi envia qui es queda sense plaça i promet: «t'escriurem si n'obrim més». La llista es va fer per avisar del llançament. Cal comprovar que el seu text de privacitat també cobreix aquest avís. B10 porta a `9xadn.com/ca/estat/#llista`, `/es/estado/#llista` o `/en/status/#llista`. El text d'aquestes pàgines encara diu «Xen» i parla de 10 persones: s'ha de canviar abans d'obrir (GTM).
 
 ## 4. Què demano al CTO
 
@@ -62,7 +62,7 @@ Tampoc no surten les pantalles de final del pilot (X1, X2): la beta encara no t�
 | Es pot començar amb zero repositoris? | Sí, amb «Ho faré després». L'app ensenya B7 cada cop que entra, fins que n'hi ha un |
 | Quan és la primera lectura? | L'endemà. B9 ho diu amb traç discontinu fins que es confirmi |
 | Cal un captcha? | No d'entrada: seria un tercer que veu la IP. Límit per IP i per adreça, i les places només s'ocupen amb el correu confirmat |
-| On viu l'alta? | `app.9xadn.com/beta`. El botó de la portada hi va directe. La portada és estàtica i no sap quantes places queden: ho diu l'app |
+| On viu l'alta? | `app.9xadn.com/beta`. El botó de la portada (PR 166) hi va directe, amb l'idioma: `?l=ca`, `es` o `en`. La portada és estàtica i no sap quantes places queden: ho diu l'app |
 
 Les respostes del lliurament 13 (§4) sobre baixar, esborrar i obertures continuen valent.
 
