@@ -287,7 +287,7 @@ func TestBetaEsborra(t *testing.T) {
 			t.Errorf("install-beta.sh: no %q", w)
 		}
 	}
-	atura, base := strings.Index(inst, "\nsystemctl stop xen-beta-esborra.path"), strings.Index(inst, "xen-id copia --db /var/lib/xen-id/comptes.db --out /var/lib/xen-id/copia-beta.db")
+	atura, base := strings.Index(inst, "\nsystemctl stop xen-beta-esborra.path"), strings.Index(inst, "xen-id copia --db /var/lib/xen-id/comptes.db --out \"$clar/copia-beta.db\"")
 	if atura < 0 || base < atura {
 		t.Errorf("the task still runs when the accounts are copied: %d %d", atura, base)
 	}
@@ -338,5 +338,22 @@ func TestCapUserRoot(t *testing.T) {
 	})
 	if err != nil || units < 15 {
 		t.Fatalf("%d units: %v", units, err)
+	}
+}
+
+// S34: the copies in clear of the accounts are made in memory, in a folder
+// that systemd removes however the service ends, and never go to the swap.
+func TestBetaCopiesEnMemoria(t *testing.T) {
+	conf := deployFile(t, "beta/xen-id-copia-beta.conf")
+	for _, w := range []string{"\nRuntimeDirectory=xen-beta-copia\n", "\nRuntimeDirectoryMode=0700\n", "\nMemorySwapMax=0\n"} {
+		if !strings.Contains(conf, w) {
+			t.Errorf("xen-id-copia-beta.conf: no %q", w)
+		}
+	}
+	for _, f := range []string{"beta/install-beta.sh", "beta/xen-beta-copia"} {
+		s := deployFile(t, f)
+		if strings.Contains(s, "--out /var/") || strings.Contains(s, `--out "$id/`) {
+			t.Errorf("%s: a copy in clear on the disk", f)
+		}
 	}
 }

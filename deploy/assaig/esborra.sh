@@ -140,7 +140,24 @@ disc=$(lsblk -no pkname "$(findmnt -no SOURCE /)" | head -n 1)
 al_disc() { # COM VOL: quantes vegades hi és cada cosa de 71
 	sync
 	echo 3 >/proc/sys/vm/drop_caches
-	LC_ALL=C grep -aoF -e "$adreca" -e "$r71" -e "$x71" -e "$x72" "/dev/$disc" | sort | uniq -c >/run/b6-disc
+	# A trossos, saltant els que són tot zeros: per a grep, una zona a zeros és una
+	# sola línia de gigues, i es queda sense memòria.
+	python3 - "/dev/$disc" "$adreca" "$r71" "$x71" "$x72" >/run/b6-disc <<'E'
+import sys
+que = [x.encode() for x in sys.argv[2:]]
+n, zeros, cua = dict.fromkeys(que, 0), bytes(1 << 22), b""
+with open(sys.argv[1], "rb", buffering=0) as d:
+    while b := d.read(len(zeros)):
+        if b == zeros:
+            cua = b""
+            continue
+        for q in que:  # amb la cua del tros d'abans, per si en queda partit
+            n[q] += (cua[len(cua) - min(len(cua), len(q) - 1):] + b).count(q)
+        cua = b[-100:]
+for q in que:  # el que no hi és no surt: així la comprovació de 72 vol dir alguna cosa
+    if n[q]:
+        print(n[q], q.decode())
+E
 	for x in "adreça:$adreca" "referència:$r71" "organisme:$x71"; do
 		n=$(awk -v x="${x#*:}" '$2 == x {print $1}' /run/b6-disc)
 		if [ -n "$2" ]; then vol "$1, ${x%%:*}" "$2" "${n:-0}"; else echo "  $1, ${x%%:*}: ${n:-0}"; fi
