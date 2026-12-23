@@ -93,12 +93,13 @@ func nouBancE(t *testing.T) (b *bancE, sessio string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uri, err := b.s.AltaCodi(tk, codiDe(t, b.banc, nova), pw2, ip)
-	if err != nil {
+	if sessio, err = b.s.AltaCodi(tk, codiDe(t, b.banc, nova), pw2, ip); err != nil {
 		t.Fatal(err)
 	}
-	b.secret = secretDe(t, uri)
-	if sessio, _, err = b.s.AltaTOTP(tk, b.codi(), ip); err != nil {
+	// With the authenticator app on: the account that has only the codes by
+	// mail is in TestEsborratCorreu.
+	b.secret, _ = activaTOTP(t, b.banc, sessio, nova)
+	if sessio, err = b.entraNova(); err != nil {
 		t.Fatal(err)
 	}
 	b.correus()
@@ -608,7 +609,7 @@ func restaurat(t *testing.T, dia5 bool) {
 func TestEsborratSensePort(t *testing.T) {
 	cfg, _ := obert("b01")
 	b := nouBanc(t, cfg)
-	ses, _ := neix(t, b, nova, ip)
+	ses := neix(t, b, nova, ip)
 	if _, _, err := b.s.DemanaEsborrat(ses, pw2, "000000", ip); !errors.Is(err, identitat.ErrSenseEsborrats) {
 		t.Fatal(err)
 	}

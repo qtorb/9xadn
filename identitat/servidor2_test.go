@@ -143,7 +143,7 @@ func TestRestablimentsRitme(t *testing.T) {
 	}
 }
 
-// S19: three accounts a day from one network, counting the places it keeps.
+// S19: three accounts a day from one network.
 func TestAltaTresPerXarxa(t *testing.T) {
 	cfg, _ := obert("b01", "b02", "b03", "b04", "b05", "b06")
 	cfg.Xarxa = xarxa24
@@ -153,14 +153,13 @@ func TestAltaTresPerXarxa(t *testing.T) {
 		neix(t, b, fmt.Sprintf("u%d@example.org", i), fmt.Sprintf("203.0.113.%d", i+1))
 		b.r.t += 1800
 	}
-	// Two born and one place kept: the fourth waits before its second step.
+	// The third is born, and the fourth waits.
 	t3, err := b.s.AltaDemana("u3@example.org", avisV, "ca", true, "", "203.0.113.3")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c3 := codiDe(t, b, "u3@example.org")
-	uri3, err := b.s.AltaCodi(t3, c3, pw2, "203.0.113.3")
-	if err != nil {
+	if _, err := b.s.AltaCodi(t3, c3, pw2, "203.0.113.3"); err != nil {
 		t.Fatalf("third of the network: %v", err)
 	}
 	t4, _ := b.s.AltaDemana("u4@example.org", avisV, "ca", true, "", "203.0.113.4")
@@ -168,13 +167,6 @@ func TestAltaTresPerXarxa(t *testing.T) {
 	var e identitat.ErrEspera
 	if _, err := b.s.AltaCodi(t4, c4, pw2, "203.0.113.4"); !errors.As(err, &e) || e.Fins != t0+86400 {
 		t.Fatalf("fourth of the network: %v, want a wait until %d", err, t0+86400)
-	}
-	if _, _, err := b.s.AltaTOTP(t3, identitat.CodiTOTP(secretDe(t, uri3), b.r.t), "203.0.113.3"); err != nil {
-		t.Fatal(err)
-	}
-	// The code was good and is not spent: but the network has its three.
-	if _, err := b.s.AltaCodi(t4, c4, pw2, "203.0.113.4"); !errors.As(err, &e) {
-		t.Fatalf("fourth, with three born: %v", err)
 	}
 	// Another network is not stopped by it.
 	neix(t, b, "v@example.org", "203.0.114.1")
@@ -216,7 +208,7 @@ func TestAltaAvisPlaces(t *testing.T) {
 func TestPlacaSobreviuAUnaVersioAntiga(t *testing.T) {
 	cfg, _ := obert("xen1", "b01", "b02")
 	b := nouBanc(t, cfg)
-	anna, _ := neix(t, b, "anna@example.org", "192.0.2.10")
+	anna := neix(t, b, "anna@example.org", "192.0.2.10")
 	c, err := b.m.Llegeix("anna@example.org")
 	if err != nil || c.Placa != "b01" {
 		t.Fatalf("Anna: %q %v", c.Placa, err)
@@ -230,7 +222,7 @@ func TestPlacaSobreviuAUnaVersioAntiga(t *testing.T) {
 	if v, err := b.s.Sessio(anna); err != nil || v.Placa != "b01" {
 		t.Fatalf("Anna after the older version: %+v %v", v, err)
 	}
-	bernat, _ := neix(t, b, "bernat@example.org", "198.51.100.10")
+	bernat := neix(t, b, "bernat@example.org", "198.51.100.10")
 	if v, err := b.s.Sessio(bernat); err != nil || v.Placa != "b02" {
 		t.Fatalf("Bernat: %+v %v", v, err)
 	}

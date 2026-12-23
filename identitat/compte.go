@@ -11,7 +11,8 @@ type Compte struct {
 
 	// Placa is the place a public sign-up took (B3 of doc 33); "" for an
 	// account made by the administrator. Major is when the person declared
-	// to be 18 or older, and Avis the version of the notice they had read.
+	// to be 18 or older, and Avis the version of the
+	// privacy policy in place then (of the notice they read, before rc2).
 	Placa string `json:",omitempty"`
 	Major int64  `json:",omitempty"`
 	Avis  string `json:",omitempty"`
@@ -19,6 +20,15 @@ type Compte struct {
 	Sal     []byte
 	Hash    []byte
 	HashNom string
+
+	// Segon is SegonCorreu in an account whose second factor is a code by
+	// mail. An account with a TOTP is one with a TOTP, whatever this says;
+	// with neither, it does not open (segonDe).
+	Segon string `json:",omitempty"`
+	// CodiCorreu is the code by mail that waits, and CodisCorreu when the
+	// ones of the last day were sent.
+	CodiCorreu  *CodiCorreu `json:",omitempty"`
+	CodisCorreu []int64     `json:",omitempty"`
 
 	TOTP    []byte // sealed secret
 	TOTPPas int64  // last time step accepted: no code is accepted twice
@@ -127,6 +137,7 @@ type Vista struct {
 	Compte        string // Compte.Ref: xen-api serves a Xen only to its own account
 	Placa         string `json:",omitempty"` // the place of the account, which xen-api maps to its motor
 	Correu        string
+	Segon         string // SegonTOTP or SegonCorreu
 	CodisRestants int
 	Diferida      bool
 	Recuperacio   int64 // end of a delayed recovery in progress, or 0

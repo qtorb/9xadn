@@ -1,22 +1,21 @@
-// Alta de la beta (B3 i B4 del doc 33). Pantalles i textos del lliurament 15
-// de Marca; l'avís és el del lliurament 14. L'alta són quatre crides, totes
-// POST al mateix origen: /api/alta/estat, /api/alta, /api/alta/codi i
-// /api/alta/totp. Triar els repositoris (#repos), amb la sessió oberta, en
-// són tres de xen-api: /api/xen/naixement, /api/xen/neix i /api/xen/avui.
+// Alta de la beta (B3 i B4 del doc 33, amb l'alta curta del doc 53). Són tres
+// passos: el compte, el codi del correu i els repositoris. Les crides
+// de l'alta són tres, totes POST al mateix origen: /api/alta/estat, /api/alta i /api/alta/codi.
+// Triar els repositoris (#repos), amb la sessió oberta, en són tres de
+// xen-api: /api/xen/naixement, /api/xen/neix i /api/xen/avui.
 //
-// Res no es desa al navegador: ni la contrasenya, ni la clau de l'app
-// d'autenticació, ni els 10 codis. Viuen en variables d'aquesta pàgina i
-// se'n van en tancar-la. La contrasenya viatja una sola vegada, amb el codi
-// del correu.
-import { qrSVG } from './qr.mjs';
+// Res no es desa al navegador, tampoc la contrasenya: viu en una variable
+// d'aquesta pàgina i se'n va en tancar-la. Viatja una sola vegada, amb el codi
+// del correu. Si el mòbil torna a carregar la pàgina mentre la persona mira el
+// correu, l'adreça diu #codi i la contrasenya es torna a demanar.
 
-// La versió de l'avís que s'ensenya i que el servidor anota amb el compte.
-const AVIS_VERSIO = '0.3';
+// La versió de la política de privacitat vigent, que el servidor anota amb el
+// compte. A l'alta no hi ha cap avís (Albert, 23/12): només l'enllaç.
+const POLITICA_VERSIO = 'politica-0.5';
 
 // Adreces de fora de l'app. Una adreça buida amaga el seu enllaç o botó.
 // Sense la de la política no es pot obrir l'alta: ho mira TestBetaPolitica.
 const FORA = {
-  portada: { ca: 'https://9xadn.com/ca/', es: 'https://9xadn.com/es/', en: 'https://9xadn.com/en/' },
   llista: { ca: 'https://9xadn.com/ca/estat/#llista', es: 'https://9xadn.com/es/estado/#llista', en: 'https://9xadn.com/en/status/#llista' },
   politica: { ca: 'https://9xadn.com/ca/privacitat/beta/', es: 'https://9xadn.com/es/privacidad/beta/', en: 'https://9xadn.com/en/privacy/beta/' },
   navegador: { ca: 'https://9xadn.com/beta', es: 'https://9xadn.com/beta', en: 'https://9xadn.com/beta' },
@@ -27,292 +26,118 @@ const temps = (n, m1, m, h1, h) => (n < 60 ? `${n} ${n === 1 ? m1 : m}` : `${Mat
 
 const T = {
   ca: {
-    llegit: 'Ho he llegit, continua', araNo: 'Ara no',
-    p1: 'Pas 1 de 4', crea: 'Crea el teu compte', correu: 'Correu', contrasenya: 'Contrasenya',
-    dotze: '12 caràcters o més. Una frase llarga va bé.', major: 'Tinc 18 anys o més.',
-    politica: 'Política de privacitat de la beta', continua: 'Continua', jaTens: 'Ja tens compte? Entra',
-    p2: 'Pas 2 de 4', mira: 'Mira el correu',
-    enviat: (a) => `Hem enviat un codi de 6 xifres a ${a}. Val 15 minuts.`,
-    codiCorreu: 'Codi del correu', comprova: 'Comprova el codi', brossa: 'No arriba? Mira el correu brossa.',
-    tresAlDia: 'Com a màxim enviem 3 correus al dia a cada adreça. Si no arriba en uns minuts, torna-ho a provar demà.',
+    legal: ['Albert Garcia Pujadas tracta les teves dades per fer funcionar el teu organisme i protegir el compte.', 'Privacitat i drets', 'En continuar, declares que tens 18 anys o més.'],
+    finsA3: 'Fins a 3 projectes públics de GitHub.', forma: 'propietari/nom o enllaç', cadaDia: 'Torna demà: fa una lectura cada dia.',
+    aturades: "Ara mateix no s'hi pot apuntar ningú", aviat: "Obrirem l'alta aviat.", prova: 'Prova la beta sense compte',
+    crea: 'Crea el teu compte', que: "9xADN mira cada dia els projectes de GitHub que triïs i et diu què val la pena fer-hi.",
+    mostra: 'Mostra', amaga: 'Amaga',
+    enviatSense: 'Hem enviat un codi de 6 xifres al teu correu.', brossa: 'No arriba? Mira el correu brossa.',
+    enviatAltre: "N'hem enviat un altre. Només val l'últim. En podem enviar 3 al dia.", tornaPw: 'Torna a escriure la contrasenya',
+    eCodiVell: "Aquest codi ja no val. Toca «Envia'n un altre».", eCodiVellSense: 'Aquest codi ja no val. Torna a començar.', comenca2: 'Torna a començar',
+    eNoSe: "S'ha tallat la connexió i no sabem si el compte s'ha creat. Prova d'entrar. Si no pots, torna a començar.",
+    p1: 'Pas 1 de 3', correu: 'Correu', contrasenya: 'Contrasenya',
+    dotze: '12 caràcters o més.',
+    continua: 'Continua', jaTens: 'Ja tens compte? Entra',
+    p2: 'Pas 2 de 3', mira: 'Mira el correu',
+    enviat: (a) => `Hem enviat un codi de 6 xifres a ${a}.`,
+    codiCorreu: 'Codi del correu',
     unAltre: "Envia'n un altre", canvia: "Canvia l'adreça",
-    p3: 'Pas 3 de 4', protegeix: 'Protegeix el compte',
-    caldra: "Per entrar et caldrà també un codi d'una app d'autenticació.",
-    afegeix: "Afegeix 9xADN a l'app", copiaClau: 'Copia la clau', codiApp: "Codi de l'app d'autenticació",
-    capApp: "No tens cap app d'aquestes? A l'iPhone, Contrasenyes ja en fa. A l'Android, pots instal·lar Google Authenticator.",
-    escaneja: "Escaneja el QR amb una app d'autenticació.",
-    trenta: 'Tens 30 minuts. Si tanques, hauràs de tornar a començar.',
-    desa: 'Desa els 10 codis', siPerds: 'Si perds el mòbil, cada codi et deixa entrar una vegada. Només els ensenyem ara.',
-    baixals: "Baixa'ls", copials: "Copia'ls",
-    ple: 'Les 50 places són ocupades', mentrestant: 'Mentrestant, pots provar la beta al navegador, sense compte.',
+    ple: 'Les 50 places són ocupades',
     llista: "Deixa el correu a la llista d'espera i t'escriurem si n'obrim més.", vesLlista: "Ves a la llista d'espera",
-    prova: 'Prova-la al navegador', acabades: "S'han acabat mentre t'apuntaves. No hem creat cap compte i hem esborrat el teu correu.",
-    aturades: 'Hem aturat les altes una estona', mesTard: 'Torna-ho a provar més tard. No hem desat cap dada teva.',
+    acabades: "S'han acabat mentre t'apuntaves. No hem creat cap compte i hem esborrat el teu correu.",
     eCorreu: 'Aquest correu no sembla complet.', eCurta: 'En calen 12 caràcters o més.', eMenor: "La beta és només per a majors d'edat.",
-    eCodi: "El codi no coincideix. Revisa'l o demana'n un altre.", eCodiVell: "Aquest codi ja no val. Demana'n un altre.",
-    eApp: 'El codi no coincideix. Espera el següent i torna-ho a provar.', eXarxa: 'No hi ha connexió. Torna-ho a provar quan en tinguis.',
-    p4: 'Pas 4 de 4', tria: 'Tria què mirarà', finsA3: 'Fins a 3 repositoris públics de GitHub. Només els llegeix: no hi escriu res.',
-    repositori: 'Repositori', forma: 'propietari/nom', enganxa: "També pots enganxar-ne l'enllaç.",
-    afegeixlo: 'Afegeix-lo', treu: 'Treu', deTres: (n) => `${n} de 3`, comenca: 'Comença', despres: 'Ho faré després',
+    eCodi: "El codi no coincideix. Revisa'l o demana'n un altre.",
+    eXarxa: 'No hi ha connexió. Torna-ho a provar quan en tinguis.',
+    p4: 'Pas 3 de 3', tria: 'Tria què mirarà',
+    repositori: 'Repositori',
+    afegeixlo: 'Afegeix-lo', treu: 'Treu', comenca: 'Comença', despres: 'Ho faré després',
     comprovant: 'Comprovant els repositoris…', llegint: 'Fent la primera lectura…', potsTancar: 'Pots tancar. Continuarà sol.',
     feta: 'Primera lectura feta', vesAvui: 'Ves a Avui',
-    quan: 'Quan torno?', quanR: 'Demà. Fa una lectura cada dia.',
-    avisareu: "M'avisareu?", avisareuR: "No. Entra quan vulguis. Hi haurà dies sense res nou, i t'ho dirà.",
-    falla: 'I si falla alguna cosa?', fallaR: 'És una beta. Escriu a hola@9xadn.com.',
     eForma: "Escriu-lo com propietari/nom. O enganxa l'enllaç de GitHub.", eRepetit: 'Aquest ja el tens.', eTres: 'Ja en tens 3, que és el màxim.',
     eCap: 'Afegeix un repositori per començar.', eNoTrobat: (r) => `No trobem ${r}. Revisa el nom. Si és privat, no el podem llegir.`,
     eGitHub: 'GitHub no respon. El teu compte ja està creat. Torna-ho a provar més tard.',
     eNoComenca: 'La primera lectura no ha començat. El que has escrit continua aquí. Torna-ho a provar.',
-    copiat: 'Copiat.', eCopia: "No s'ha pogut copiar. Selecciona el text i copia'l.", altraPw: 'Tria una altra contrasenya',
     eEspera: (n) => `Massa intents. Torna-ho a provar d'aquí a ${temps(n, 'minut', 'minuts', 'hora', 'hores')}.`,
     eOcupat: "Ara mateix hi ha molta gent. Torna-ho a provar d'aquí a un minut.",
-    eAltaVella: 'Aquesta alta ja no val. No hem creat cap compte. Torna a començar.',
     eComuna: "Aquesta contrasenya és massa coneguda. Tria'n una altra. El codi encara val.",
     eLlarga: 'Fes-la de 128 caràcters o menys.', eIntern: 'Alguna cosa ha fallat al servidor. Torna-ho a provar.',
-    eNoSe: "No sabem si el compte s'ha creat. Prova d'entrar. Si no pots, torna a començar.",
   },
   es: {
-    llegit: 'He leído esto, continuar', araNo: 'Ahora no',
-    p1: 'Paso 1 de 4', crea: 'Crea tu cuenta', correu: 'Correo', contrasenya: 'Contraseña',
-    dotze: '12 caracteres o más. Una frase larga va bien.', major: 'Tengo 18 años o más.',
-    politica: 'Política de privacidad de la beta', continua: 'Continuar', jaTens: '¿Ya tienes cuenta? Entra',
-    p2: 'Paso 2 de 4', mira: 'Mira el correo',
-    enviat: (a) => `Hemos enviado un código de 6 cifras a ${a}. Vale 15 minutos.`,
-    codiCorreu: 'Código del correo', comprova: 'Comprobar el código', brossa: '¿No llega? Mira el correo no deseado.',
-    tresAlDia: 'Como máximo enviamos 3 correos al día a cada dirección. Si no llega en unos minutos, vuelve a probar mañana.',
+    legal: ['Albert Garcia Pujadas trata tus datos para hacer funcionar tu organismo y proteger la cuenta.', 'Privacidad y derechos', 'Al continuar, declaras que tienes 18 años o más.'],
+    finsA3: 'Hasta 3 proyectos públicos de GitHub.', forma: 'propietario/nombre o enlace', cadaDia: 'Vuelve mañana: hace una lectura cada día.',
+    aturades: 'Ahora mismo no se puede apuntar nadie', aviat: 'Abriremos las altas pronto.', prova: 'Prueba la beta sin cuenta',
+    crea: 'Crea tu cuenta', que: '9xADN mira cada día los proyectos de GitHub que elijas y te dice qué vale la pena hacer en ellos.',
+    mostra: 'Mostrar', amaga: 'Ocultar',
+    enviatSense: 'Hemos enviado un código de 6 cifras a tu correo.', brossa: '¿No llega? Mira el correo no deseado.',
+    enviatAltre: 'Hemos enviado otro. Solo vale el último. Podemos enviar 3 al día.', tornaPw: 'Vuelve a escribir la contraseña',
+    eCodiVell: 'Este código ya no vale. Toca «Enviar otro».', eCodiVellSense: 'Este código ya no vale. Vuelve a empezar.', comenca2: 'Volver a empezar',
+    eNoSe: 'Se ha cortado la conexión y no sabemos si la cuenta se ha creado. Prueba a entrar. Si no puedes, vuelve a empezar.',
+    p1: 'Paso 1 de 3', correu: 'Correo', contrasenya: 'Contraseña',
+    dotze: '12 caracteres o más.',
+    continua: 'Continuar', jaTens: '¿Ya tienes cuenta? Entra',
+    p2: 'Paso 2 de 3', mira: 'Mira el correo',
+    enviat: (a) => `Hemos enviado un código de 6 cifras a ${a}.`,
+    codiCorreu: 'Código del correo',
     unAltre: 'Enviar otro', canvia: 'Cambiar la dirección',
-    p3: 'Paso 3 de 4', protegeix: 'Protege la cuenta',
-    caldra: 'Para entrar necesitarás también un código de una app de autenticación.',
-    afegeix: 'Añadir 9xADN a la app', copiaClau: 'Copiar la clave', codiApp: 'Código de la app de autenticación',
-    capApp: '¿No tienes ninguna? En el iPhone, Contraseñas ya los crea. En Android, puedes instalar Google Authenticator.',
-    escaneja: 'Escanea el QR con una app de autenticación.',
-    trenta: 'Tienes 30 minutos. Si cierras, tendrás que volver a empezar.',
-    desa: 'Guarda los 10 códigos', siPerds: 'Si pierdes el móvil, cada código te deja entrar una vez. Solo los enseñamos ahora.',
-    baixals: 'Descargarlos', copials: 'Copiarlos',
-    ple: 'Las 50 plazas están ocupadas', mentrestant: 'Mientras tanto, puedes probar la beta en el navegador, sin cuenta.',
+    ple: 'Las 50 plazas están ocupadas',
     llista: 'Deja el correo en la lista de espera y te escribiremos si abrimos más.', vesLlista: 'Ir a la lista de espera',
-    prova: 'Probarla en el navegador', acabades: 'Se han acabado mientras te apuntabas. No hemos creado ninguna cuenta y hemos borrado tu correo.',
-    aturades: 'Hemos parado las altas un rato', mesTard: 'Vuelve a probar más tarde. No hemos guardado ningún dato tuyo.',
+    acabades: 'Se han acabado mientras te apuntabas. No hemos creado ninguna cuenta y hemos borrado tu correo.',
     eCorreu: 'Este correo no parece completo.', eCurta: 'Tiene que tener 12 caracteres o más.', eMenor: 'La beta es solo para mayores de edad.',
-    eCodi: 'El código no coincide. Revísalo o pide otro.', eCodiVell: 'Este código ya no vale. Pide otro.',
-    eApp: 'El código no coincide. Espera al siguiente y vuelve a probar.', eXarxa: 'No hay conexión. Vuelve a probar cuando la tengas.',
-    p4: 'Paso 4 de 4', tria: 'Elige qué mirará', finsA3: 'Hasta 3 repositorios públicos de GitHub. Solo los lee: no escribe nada en ellos.',
-    repositori: 'Repositorio', forma: 'propietario/nombre', enganxa: 'También puedes pegar el enlace.',
-    afegeixlo: 'Añadirlo', treu: 'Quitar', deTres: (n) => `${n} de 3`, comenca: 'Empezar', despres: 'Lo haré después',
+    eCodi: 'El código no coincide. Revísalo o pide otro.',
+    eXarxa: 'No hay conexión. Vuelve a probar cuando la tengas.',
+    p4: 'Paso 3 de 3', tria: 'Elige qué mirará',
+    repositori: 'Repositorio',
+    afegeixlo: 'Añadirlo', treu: 'Quitar', comenca: 'Empezar', despres: 'Lo haré después',
     comprovant: 'Comprobando los repositorios…', llegint: 'Haciendo la primera lectura…', potsTancar: 'Puedes cerrar. Seguirá solo.',
     feta: 'Primera lectura hecha', vesAvui: 'Ir a Hoy',
-    quan: '¿Cuándo vuelvo?', quanR: 'Mañana. Hace una lectura cada día.',
-    avisareu: '¿Me avisaréis?', avisareuR: 'No. Entra cuando quieras. Habrá días sin nada nuevo, y te lo dirá.',
-    falla: '¿Y si falla algo?', fallaR: 'Es una beta. Escribe a hola@9xadn.com.',
     eForma: 'Escríbelo como propietario/nombre. O pega el enlace de GitHub.', eRepetit: 'Este ya lo tienes.', eTres: 'Ya tienes 3, que es el máximo.',
     eCap: 'Añade un repositorio para empezar.', eNoTrobat: (r) => `No encontramos ${r}. Revisa el nombre. Si es privado, no podemos leerlo.`,
     eGitHub: 'GitHub no responde. Tu cuenta ya está creada. Vuelve a probar más tarde.',
     eNoComenca: 'La primera lectura no ha empezado. Lo que has escrito sigue aquí. Vuelve a probar.',
-    copiat: 'Copiado.', eCopia: 'No se ha podido copiar. Selecciona el texto y cópialo.', altraPw: 'Elige otra contraseña',
     eEspera: (n) => `Demasiados intentos. Vuelve a probar dentro de ${temps(n, 'minuto', 'minutos', 'hora', 'horas')}.`,
     eOcupat: 'Ahora mismo hay mucha gente. Vuelve a probar dentro de un minuto.',
-    eAltaVella: 'Esta alta ya no vale. No hemos creado ninguna cuenta. Vuelve a empezar.',
     eComuna: 'Esta contraseña es demasiado conocida. Elige otra. El código todavía vale.',
     eLlarga: 'Que tenga 128 caracteres o menos.', eIntern: 'Algo ha fallado en el servidor. Vuelve a probar.',
-    eNoSe: 'No sabemos si la cuenta se ha creado. Prueba a entrar. Si no puedes, vuelve a empezar.',
   },
   en: {
-    llegit: "I've read this, continue", araNo: 'Not now',
-    p1: 'Step 1 of 4', crea: 'Create your account', correu: 'Email', contrasenya: 'Password',
-    dotze: '12 characters or more. A long phrase works well.', major: "I'm 18 or older.",
-    politica: 'Beta privacy policy', continua: 'Continue', jaTens: 'Already have an account? Sign in',
-    p2: 'Step 2 of 4', mira: 'Check your email',
-    enviat: (a) => `We've sent a 6-digit code to ${a}. It's valid for 15 minutes.`,
-    codiCorreu: 'Code from the email', comprova: 'Check the code', brossa: 'Nothing there? Check your spam folder.',
-    tresAlDia: "We send at most 3 emails a day to each address. If it doesn't arrive in a few minutes, try again tomorrow.",
+    legal: ['Albert Garcia Pujadas processes your data to run your organism and protect your account.', 'Privacy and your rights', "By continuing, you declare that you're 18 or older."],
+    finsA3: 'Up to 3 public GitHub projects.', forma: 'owner/name or link', cadaDia: 'Come back tomorrow: it reads once a day.',
+    aturades: 'Nobody can sign up right now', aviat: "We'll open sign-ups soon.", prova: 'Try the beta without an account',
+    crea: 'Create your account', que: "Every day, 9xADN looks at the GitHub projects you choose and tells you what's worth doing in them.",
+    mostra: 'Show', amaga: 'Hide',
+    enviatSense: "We've sent a 6-digit code to your email.", brossa: 'Nothing there? Check your spam folder.',
+    enviatAltre: "We've sent another one. Only the latest works. We can send 3 a day.", tornaPw: 'Type your password again',
+    eCodiVell: 'That code no longer works. Tap “Send another”.', eCodiVellSense: 'That code no longer works. Start again.', comenca2: 'Start again',
+    eNoSe: "The connection dropped and we don't know if your account was created. Try signing in. If you can't, start again.",
+    p1: 'Step 1 of 3', correu: 'Email', contrasenya: 'Password',
+    dotze: '12 characters or more.',
+    continua: 'Continue', jaTens: 'Already have an account? Sign in',
+    p2: 'Step 2 of 3', mira: 'Check your email',
+    enviat: (a) => `We've sent a 6-digit code to ${a}.`,
+    codiCorreu: 'Code from the email',
     unAltre: 'Send another', canvia: 'Change the address',
-    p3: 'Step 3 of 4', protegeix: 'Protect your account',
-    caldra: "To sign in, you'll also need a code from an authenticator app.",
-    afegeix: 'Add 9xADN to the app', copiaClau: 'Copy the key', codiApp: 'Code from your authenticator app',
-    capApp: "Don't have one? On iPhone, the Passwords app can do it. On Android, you can install Google Authenticator.",
-    escaneja: 'Scan the QR code with an authenticator app.',
-    trenta: "You have 30 minutes. If you close this, you'll need to start again.",
-    desa: 'Save your 10 codes', siPerds: 'If you lose your phone, each code lets you in once. We only show them now.',
-    baixals: 'Download them', copials: 'Copy them',
-    ple: 'All 50 places are taken', mentrestant: 'Meanwhile, you can try the beta in your browser, with no account.',
+    ple: 'All 50 places are taken',
     llista: "Leave your email on the waiting list and we'll write if we open more.", vesLlista: 'Go to the waiting list',
-    prova: 'Try it in your browser', acabades: "They ran out while you were signing up. We haven't created an account, and we've deleted your email address.",
-    aturades: "We've paused sign-ups for a while", mesTard: "Try again later. We haven't kept any of your data.",
+    acabades: "They ran out while you were signing up. We haven't created an account, and we've deleted your email address.",
     eCorreu: "This email address doesn't look complete.", eCurta: 'It needs 12 characters or more.', eMenor: 'The beta is for adults only.',
-    eCodi: "That code doesn't match. Check it or ask for another.", eCodiVell: 'That code no longer works. Ask for another.',
-    eApp: "That code doesn't match. Wait for the next one and try again.", eXarxa: "You're offline. Try again when you're connected.",
-    p4: 'Step 4 of 4', tria: 'Choose what it looks at', finsA3: 'Up to 3 public GitHub repositories. It only reads them: it never writes to them.',
-    repositori: 'Repository', forma: 'owner/name', enganxa: 'You can also paste the link.',
-    afegeixlo: 'Add it', treu: 'Remove', deTres: (n) => `${n} of 3`, comenca: 'Start', despres: "I'll do it later",
+    eCodi: "That code doesn't match. Check it or ask for another.",
+    eXarxa: "You're offline. Try again when you're connected.",
+    p4: 'Step 3 of 3', tria: 'Choose what it looks at',
+    repositori: 'Repository',
+    afegeixlo: 'Add it', treu: 'Remove', comenca: 'Start', despres: "I'll do it later",
     comprovant: 'Checking the repositories…', llegint: 'Doing its first reading…', potsTancar: 'You can close this. It will carry on by itself.',
     feta: 'First reading done', vesAvui: 'Go to Today',
-    quan: 'When do I come back?', quanR: 'Tomorrow. It reads once a day.',
-    avisareu: 'Will you notify me?', avisareuR: "No. Come in whenever you like. Some days there'll be nothing new, and it will say so.",
-    falla: 'What if something breaks?', fallaR: "It's a beta. Write to hola@9xadn.com.",
     eForma: 'Write it as owner/name. Or paste the GitHub link.', eRepetit: 'You already have this one.', eTres: 'You have 3, which is the limit.',
     eCap: 'Add a repository to start.', eNoTrobat: (r) => `We can't find ${r}. Check the name. If it's private, we can't read it.`,
     eGitHub: "GitHub isn't responding. Your account is ready. Try again later.",
     eNoComenca: "The first reading hasn't started. What you typed is still here. Try again.",
-    copiat: 'Copied.', eCopia: "It couldn't be copied. Select the text and copy it.", altraPw: 'Choose another password',
     eEspera: (n) => `Too many attempts. Try again in ${temps(n, 'minute', 'minutes', 'hour', 'hours')}.`,
     eOcupat: "It's busy right now. Try again in a minute.",
-    eAltaVella: "This sign-up is no longer valid. We haven't created an account. Start again.",
     eComuna: 'This password is too common. Choose another one. Your code still works.',
     eLlarga: 'Make it 128 characters or fewer.', eIntern: 'Something went wrong on our server. Try again.',
-    eNoSe: "We don't know if your account was created. Try signing in. If you can't, start again.",
   },
 };
-
 // L'avís de B1: lliurament 14, versió 0.3 (PR 216).
-const AVIS = {
- "ca": {
-  "h1": "On viu el teu organisme durant la beta",
-  "key": "El teu organisme de 9xADN viu al nostre servidor, i el podem llegir.",
-  "files": [
-   [
-    "Què mira",
-    [
-     "Fins a 3 repositoris públics de GitHub que tries tu. No et demanem accés al teu compte de GitHub."
-    ]
-   ],
-   [
-    "Qui el pot llegir",
-    [
-     "Tu i nosaltres. El registre diu què ha mirat, què ha trobat i què li has respost. Una persona només l’obrirà si ens ho demanes o per arreglar una avaria. Cada vegada ho anotarem i t’avisarem. No envia res a cap model d’IA."
-    ]
-   ],
-   [
-    "És una beta",
-    [
-     "Pot fallar, i encara no hi ha hagut cap auditoria externa de seguretat. Si s’avaria el servidor, es poden perdre fins a uns 7 dies de registre, o tot si la còpia també falla."
-    ]
-   ],
-   [
-    "Fins quan",
-    [
-     "Fins al 28 de febrer de 2027. T’avisarem el 14 de febrer. El 30 de març, com a molt tard, haurem esborrat l’organisme, el compte i les còpies."
-    ]
-   ],
-   [
-    "Baixar-lo o esborrar-lo",
-    [
-     "Des de l’app, quan vulguis. Es baixa en un fitxer xifrat que, de moment, només pots guardar. Esborrar-ho tot triga 30 dies com a màxim."
-    ]
-   ],
-   [
-    "Si no vols que el puguem llegir",
-    [
-     "Fes servir la ",
-     {
-      "a": "beta al navegador",
-      "href": "https://9xadn.com/beta"
-     },
-     ". No demana compte, i el registre no ens arriba."
-    ]
-   ]
-  ],
-  "peu": "Responsable de les dades: Albert Garcia Pujadas, hola@9xadn.com",
-  "politica": "Política de privacitat completa"
- },
- "es": {
-  "h1": "Dónde vive tu organismo durante la beta",
-  "key": "Tu organismo de 9xADN vive en nuestro servidor, y podemos leerlo.",
-  "files": [
-   [
-    "Qué mira",
-    [
-     "Hasta 3 repositorios públicos de GitHub que eliges tú. No te pedimos acceso a tu cuenta de GitHub."
-    ]
-   ],
-   [
-    "Quién puede leerlo",
-    [
-     "Tú y nosotros. El registro dice qué ha mirado, qué ha encontrado y qué le has respondido. Una persona solo lo abrirá si nos lo pides o para arreglar una avería. Cada vez lo anotaremos y te avisaremos. No envía nada a ningún modelo de IA."
-    ]
-   ],
-   [
-    "Es una beta",
-    [
-     "Puede fallar, y todavía no ha habido ninguna auditoría externa de seguridad. Si se avería el servidor, se pueden perder hasta unos 7 días de registro, o todo si la copia también falla."
-    ]
-   ],
-   [
-    "Hasta cuándo",
-    [
-     "Hasta el 28 de febrero de 2027. Te avisaremos el 14 de febrero. El 30 de marzo, como muy tarde, habremos borrado el organismo, la cuenta y las copias."
-    ]
-   ],
-   [
-    "Descargarlo o borrarlo",
-    [
-     "Desde la app, cuando quieras. Se descarga en un archivo cifrado que, de momento, solo puedes guardar. Borrarlo todo tarda 30 días como máximo."
-    ]
-   ],
-   [
-    "Si no quieres que podamos leerlo",
-    [
-     "Usa la ",
-     {
-      "a": "beta en el navegador",
-      "href": "https://9xadn.com/beta"
-     },
-     ". No pide cuenta, y el registro no nos llega."
-    ]
-   ]
-  ],
-  "peu": "Responsable de los datos: Albert Garcia Pujadas, hola@9xadn.com",
-  "politica": "Política de privacidad completa"
- },
- "en": {
-  "h1": "Where your organism lives during the beta",
-  "key": "Your 9xADN organism lives on our server, and we can read it.",
-  "files": [
-   [
-    "What it looks at",
-    [
-     "Up to 3 public GitHub repositories that you choose. We don’t ask for access to your GitHub account."
-    ]
-   ],
-   [
-    "Who can read it",
-    [
-     "You and us. The log says what it looked at, what it found and what you answered. A person will only open it if you ask us to or to fix a fault. Each time, we will record it and tell you. It sends nothing to any AI model."
-    ]
-   ],
-   [
-    "It’s a beta",
-    [
-     "It can fail, and there has been no external security audit yet. If the server breaks down, up to about 7 days of the log can be lost, or all of it if the backup fails too."
-    ]
-   ],
-   [
-    "Until when",
-    [
-     "Until 28 February 2027. We will tell you on 14 February. By 30 March at the latest, we will have deleted the organism, your account and the backups."
-    ]
-   ],
-   [
-    "Download it or delete it",
-    [
-     "From the app, whenever you want. It downloads as an encrypted file that, for now, you can only keep. Deleting everything takes 30 days at most."
-    ]
-   ],
-   [
-    "If you don’t want us to be able to read it",
-    [
-     "Use the ",
-     {
-      "a": "beta in your browser",
-      "href": "https://9xadn.com/beta"
-     },
-     ". It needs no account, and the log never reaches us."
-    ]
-   ]
-  ],
-  "peu": "Data controller: Albert Garcia Pujadas, hola@9xadn.com",
-  "politica": "Full privacy policy"
- }
-};
 
 const l = ['ca', 'es', 'en'].includes(new URLSearchParams(location.search).get('l')) ? new URLSearchParams(location.search).get('l') : 'ca';
 const t = T[l];
@@ -320,7 +145,7 @@ document.documentElement.lang = l;
 const arrel = document.getElementById('alta');
 
 // L'estat de l'alta, només en memòria.
-const alta = { correu: '', contrasenya: '', uri: '', codis: [], repos: [] };
+const alta = { correu: '', contrasenya: '', repos: [] };
 
 function el(tag, attrs, ...fills) {
   const e = document.createElement(tag);
@@ -350,7 +175,32 @@ function camp(etiqueta, attrs) {
   const i = el('input', { class: 'inp', ...attrs });
   return { caixa: el('label', { class: 'fld', text: etiqueta }, i), i };
 }
-const campCodi = (etiqueta) => camp(etiqueta, { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', pattern: '[0-9]{6}', required: '' });
+
+// campPw és un camp de contrasenya amb el botó que l'ensenya.
+function campPw(etiqueta, attrs) {
+  const c = camp(etiqueta, { type: 'password', autocomplete: 'new-password', required: '', maxlength: '200', ...attrs });
+  const b = boto(t.mostra, 'enllac veu', () => {
+    const veu = c.i.type === 'password';
+    c.i.type = veu ? 'text' : 'password';
+    b.textContent = veu ? t.amaga : t.mostra;
+  });
+  return { caixa: el('div', { class: 'ambveu' }, c.caixa, b), i: c.i };
+}
+
+// campCodi accepta el codi escrit, enganxat amb espais o text, o posat pel
+// mòbil. Amb les 6 xifres crida ple: no cal tocar cap botó.
+function campCodi(etiqueta, ple) {
+  const c = camp(etiqueta, { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', required: '' });
+  c.i.classList.add('codi6');
+  let ultim = '';
+  c.i.addEventListener('input', () => {
+    const v = c.i.value.replace(/\D/g, '').slice(0, 6);
+    if (v !== c.i.value) c.i.value = v;
+    if (v.length === 6 && v !== ultim) ple();
+    ultim = v;
+  });
+  return c;
+}
 
 // crida fa un POST, o un GET si no hi ha cos, i torna {status, j}. status 0:
 // no hi ha hagut resposta.
@@ -386,33 +236,23 @@ function ocupa(botons, fn) {
   };
 }
 
-// B1: l'avís. No es demana res abans de llegir-lo.
-function avis() {
-  const a = AVIS[l];
-  const dl = el('dl');
-  for (const [dt, dd] of a.files) {
-    const d = el('dd');
-    for (const s of dd) {
-      if (typeof s === 'string') d.append(s);
-      else d.append(el('a', { href: s.href, text: s.a }));
-    }
-    dl.append(el('div', null, el('dt', { text: dt }), d));
-  }
-  const p = pantalla('avis-b', a.h1, '', el('p', { class: 'clau-b', text: a.key }), dl,
-    boto(t.llegit, 'b1', compte), enllac(t.araNo, FORA.portada[l], 'b2'),
-    el('p', { class: 'note', text: a.peu }), enllac(a.politica, FORA.politica[l]));
-  return p;
-}
+// fragment canvia el que diu l'adreça, sense tornar a carregar res.
+const fragment = (h) => history.replaceState(null, '', location.pathname + location.search + h);
 
-// B2: correu, contrasenya i 18 anys.
+// legal és el mínim de privacitat del pas 1 (text del revisor, doc 53), en
+// lletra petita i abans del botó: s'ha de poder llegir abans de tocar-lo. Per treure'l, n'hi ha prou amb no cridar-la.
+const legal = () => el('p', { class: 'legal' }, `${t.legal[0]} `, el('a', { href: FORA.politica[l], text: t.legal[1] }), `. ${t.legal[2]}`);
+
+// Pas 1: correu i contrasenya.
 function compte(missatge) {
-  const c = camp(t.correu, { type: 'email', autocomplete: 'username', inputmode: 'email', required: '', value: alta.correu });
-  const pw = camp(t.contrasenya, { type: 'password', autocomplete: 'new-password', required: '', minlength: '12', maxlength: '128' });
-  const major = el('input', { type: 'checkbox', id: 'major' });
+  fragment('');
+  const c = camp(t.correu, { type: 'email', autocomplete: 'username', inputmode: 'email', autocapitalize: 'none', required: '', value: alta.correu });
+  const pw = campPw(t.contrasenya, { minlength: '12' });
+  pw.i.value = alta.contrasenya;
   const envia = el('button', { type: 'submit', class: 'b1', text: t.continua });
   const f = el('form', { class: 'pas', novalidate: '' }, c.caixa, pw.caixa, el('p', { class: 'note', text: t.dotze }),
-    el('label', { class: 'tria' }, major, el('span', { text: t.major })), enllac(t.politica, FORA.politica[l]), envia);
-  const p = pantalla('compte-b', t.crea, t.p1, f, enllac(t.jaTens, './'));
+    legal(), envia);
+  const p = pantalla('compte-b', t.crea, t.p1, el('p', { text: t.que }), f, enllac(t.jaTens, './', 'enllac mig'));
   if (typeof missatge === 'string') p.error(missatge);
   f.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -420,7 +260,6 @@ function compte(missatge) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correu)) { p.error(t.eCorreu); c.i.focus(); return; }
     if ([...pw.i.value].length < 12) { p.error(t.eCurta); pw.i.focus(); return; }
     if ([...pw.i.value].length > 128) { p.error(t.eLlarga); pw.i.focus(); return; }
-    if (!major.checked) { p.error(t.eMenor); major.focus(); return; }
     ocupa([envia], async () => {
       alta.correu = correu; alta.contrasenya = pw.i.value;
       const text = await demana();
@@ -432,110 +271,83 @@ function compte(missatge) {
 // demana comença l'alta o demana un altre codi. null: el correu ha sortit
 // (o això diu el servidor, que respon igual hi hagi compte o no).
 async function demana() {
-  const r = await crida('/api/alta', { correu: alta.correu, avis: AVIS_VERSIO, l, major: true });
+  const r = await crida('/api/alta', { correu: alta.correu, avis: POLITICA_VERSIO, l, major: true });
   if (r.status === 200) return null;
   if (r.j.error === 'correu') return t.eCorreu;
   if (r.j.error === 'menor') return t.eMenor;
   return comu(r, true);
 }
 
-// B3: el codi del correu. La contrasenya hi viatja, i si és massa coneguda
-// es canvia aquí mateix, sense gastar el codi.
+// espera deixa el botó apagat uns segons, i ho diu: qui toca de seguida
+// gastaria els pocs correus que es poden enviar.
+function espera(b, text) {
+  let n = 20;
+  const pinta = () => {
+    b.disabled = n > 0;
+    b.textContent = n > 0 ? `${text} (${n})` : text;
+    if (n-- > 0) setTimeout(() => b.isConnected && pinta(), 1000);
+  };
+  pinta();
+}
+
+// Pas 2: el codi del correu. La contrasenya hi viatja, i si és massa coneguda
+// es canvia aquí mateix, sense gastar el codi. Sense contrasenya, la pàgina
+// s'ha tornat a carregar: es demana un altre cop.
 function codi() {
-  const c = campCodi(t.codiCorreu);
-  const pw = camp(t.altraPw, { type: 'password', autocomplete: 'new-password', minlength: '12', maxlength: '128' });
-  pw.caixa.hidden = true;
-  const envia = el('button', { type: 'submit', class: 'b1', text: t.comprova });
-  const altre = boto(t.unAltre, 'enllac', null), canvia = boto(t.canvia, 'enllac', () => compte());
+  fragment('#codi');
+  const represa = !alta.contrasenya;
+  const c = campCodi(t.codiCorreu, () => { if (pw.caixa.hidden) f.requestSubmit(); });
+  const pw = campPw(represa ? t.tornaPw : t.contrasenya, { minlength: '12' });
+  pw.caixa.hidden = !represa;
+  const envia = el('button', { type: 'submit', class: 'b1', text: t.continua });
+  const altre = represa ? null : boto(t.unAltre, 'b2', null);
   const f = el('form', { class: 'pas', novalidate: '' }, c.caixa, pw.caixa, envia);
-  const p = pantalla('codi-b', t.mira, t.p2, el('p', { text: t.enviat(alta.correu) }), f,
-    el('p', { class: 'note', text: t.brossa }), el('p', { class: 'note', text: t.tresAlDia }), altre, canvia);
-  altre.addEventListener('click', ocupa([altre, envia], async () => {
-    const text = await demana();
-    if (text === null) { p.error(''); c.i.value = ''; c.i.focus(); } else if (text) p.error(text);
-  }));
-  f.addEventListener('submit', (e) => {
+  const dit = el('p', { role: 'status', text: represa ? t.enviatSense : t.enviat(alta.correu) });
+  const p = pantalla('codi-b', t.mira, t.p2, dit, f, el('p', { class: 'note', text: t.brossa }), altre,
+    boto(represa ? t.comenca2 : t.canvia, 'enllac mig', () => compte()));
+  c.i.focus();
+  if (altre) {
+    espera(altre, t.unAltre);
+    altre.addEventListener('click', async () => {
+      altre.disabled = envia.disabled = true;
+      const text = await demana();
+      envia.disabled = false;
+      if (text === null) { p.error(''); dit.textContent = t.enviatAltre; c.i.value = ''; c.i.focus(); espera(altre, t.unAltre); return; }
+      altre.disabled = false;
+      if (text) p.error(text);
+    });
+  }
+  let enviant = false;
+  f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!/^[0-9]{6}$/.test(c.i.value.trim())) { p.error(t.eCodi); c.i.focus(); return; }
+    if (enviant) return;
+    if (!/^[0-9]{6}$/.test(c.i.value)) { p.error(t.eCodi); c.i.focus(); return; }
     if (!pw.caixa.hidden) {
       if ([...pw.i.value].length < 12) { p.error(t.eCurta); pw.i.focus(); return; }
       alta.contrasenya = pw.i.value;
     }
-    ocupa([envia, altre], async () => {
-      const r = await crida('/api/alta/codi', { codi: c.i.value.trim(), contrasenya: alta.contrasenya });
-      if (r.status === 200 && r.j.totp) { alta.uri = r.j.totp; alta.contrasenya = ''; app(); return; }
-      switch (r.j.error) {
-        case 'codi': p.error(t.eCodi); c.i.focus(); return;
-        case 'alta_caducada': p.error(t.eCodiVell); return;
-        case 'contrasenya':
-          pw.caixa.hidden = false; pw.i.value = '';
-          p.error(r.j.tipus === 'llarga' ? t.eLlarga : r.j.tipus === 'curta' ? t.eCurta : t.eComuna);
-          pw.i.focus();
-          return;
-      }
-      const text = comu(r, true);
-      if (text) p.error(text);
-    })();
+    enviant = envia.disabled = true;
+    const r = await crida('/api/alta/codi', { codi: c.i.value, contrasenya: alta.contrasenya });
+    enviant = envia.disabled = false;
+    // El compte ja hi és, amb la sessió oberta.
+    if (r.status === 200) { alta.contrasenya = ''; fragment('#repos'); repos(); return; }
+    if (r.status === 0) {
+      p.error(navigator.onLine === false ? t.eXarxa : t.eNoSe);
+      if (navigator.onLine !== false && !p.cos.querySelector('a')) p.cos.append(enllac(t.jaTens, './', 'enllac mig'));
+      return;
+    }
+    switch (r.j.error) {
+      case 'codi': p.error(t.eCodi); c.i.select(); return;
+      case 'alta_caducada': p.error(represa ? t.eCodiVellSense : t.eCodiVell); return;
+      case 'contrasenya':
+        pw.caixa.hidden = false; pw.i.value = '';
+        p.error(r.j.tipus === 'llarga' ? t.eLlarga : r.j.tipus === 'curta' ? t.eCurta : t.eComuna);
+        pw.i.focus();
+        return;
+    }
+    const text = comu(r, true);
+    if (text) p.error(text);
   });
-}
-
-// B4 (mòbil) i B5 (ordinador): l'app d'autenticació.
-function app() {
-  // Mobile by what the browser says it is, not by its pointer: a laptop
-  // with a touch screen scans the QR with a phone.
-  const mobil = navigator.userAgentData ? navigator.userAgentData.mobile : /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
-  let secret = '';
-  try { secret = new URL(alta.uri).searchParams.get('secret') || ''; } catch (e) { /* es queda buida */ }
-  const c = campCodi(t.codiApp);
-  const envia = el('button', { type: 'submit', class: 'b1', text: t.comprova });
-  const copia = boto(t.copiaClau, 'b2', async () => { try { await navigator.clipboard.writeText(secret); } catch (e) { clau.hidden = false; } });
-  const clau = el('p', { class: 'clau', text: secret, hidden: '' });
-  const f = el('form', { class: 'pas', novalidate: '' }, c.caixa, envia);
-  const dalt = mobil
-    ? [el('p', { text: t.caldra }), enllac(t.afegeix, alta.uri, 'b1'), copia, clau]
-    : [el('p', { text: t.escaneja }), qrSVG(alta.uri), copia, clau];
-  const p = pantalla(mobil ? 'app-b' : 'qr-b', t.protegeix, t.p3, ...dalt, f,
-    mobil ? el('p', { class: 'note', text: t.capApp }) : null, el('p', { class: 'note', text: t.trenta }));
-  f.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!/^[0-9]{6}$/.test(c.i.value.trim())) { p.error(t.eApp); c.i.focus(); return; }
-    ocupa([envia], async () => {
-      const r = await crida('/api/alta/totp', { codi: c.i.value.trim() });
-      if (r.status === 200 && Array.isArray(r.j.codis)) { alta.uri = ''; alta.codis = r.j.codis; codis(); return; }
-      if (r.status === 0) { p.error(t.eNoSe); p.cos.append(enllac(t.jaTens, './')); return; }
-      if (r.j.error === 'codi') { p.error(t.eApp); c.i.value = ''; c.i.focus(); return; }
-      if (r.j.error === 'alta_caducada') { alta.uri = ''; compte(t.eAltaVella); return; }
-      const text = comu(r, true);
-      if (text) p.error(text);
-    })();
-  });
-}
-
-// B6: els 10 codis, que només s'ensenyen ara. Baixar-los o copiar-los no
-// canvia de pantalla: una baixada pot fallar, o el mòbil la pot demanar abans.
-// Després surt «Continua», que és l'única manera d'anar endavant.
-function codis() {
-  const llista = el('ol', { class: 'codis' });
-  for (const c of alta.codis) llista.append(el('li', { text: c }));
-  const text = alta.codis.join('\n') + '\n';
-  const segueix = boto(t.continua, 'b1', () => {
-    alta.codis = [];
-    // Si es torna a carregar la pàgina, continua per aquí.
-    history.replaceState(null, '', location.pathname + location.search + '#repos');
-    repos();
-  });
-  segueix.hidden = true;
-  const dit = el('p', { class: 'note', role: 'status' });
-  const p = pantalla('codis-b', t.desa, '', el('p', { text: t.siPerds }), llista,
-    boto(t.baixals, 'b2', () => {
-      const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: '9xadn-codis.txt' });
-      document.body.append(a); a.click(); a.remove();
-      p.error(''); segueix.hidden = false;
-    }),
-    boto(t.copials, 'b2', async () => {
-      try { await navigator.clipboard.writeText(text); } catch (e) { p.error(t.eCopia); segueix.hidden = false; return; }
-      p.error(''); dit.textContent = t.copiat; segueix.hidden = false;
-    }), dit, segueix);
 }
 
 // repoDe torna propietari/nom del que la persona ha escrit o enganxat: el
@@ -558,16 +370,14 @@ const alApp = () => location.assign('./');
 function repos(missatge) {
   const c = camp(t.repositori, { type: 'text', placeholder: t.forma, inputmode: 'url', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', maxlength: '300' });
   const llista = el('div', { class: 'triats' });
-  const compte = el('p', { class: 'note', role: 'status' });
   const afegir = el('button', { type: 'submit', class: 'b2', text: t.afegeixlo });
-  const f = el('form', { class: 'pas', novalidate: '' }, c.caixa, el('p', { class: 'note', text: t.enganxa }), afegir);
+  const f = el('form', { class: 'pas', novalidate: '' }, c.caixa, afegir);
   const pinta = () => {
     llista.replaceChildren(...alta.repos.map((r) => {
       const treu = boto(t.treu, 'enllac', () => { alta.repos = alta.repos.filter((x) => x !== r); pinta(); p.error(''); c.i.focus(); });
       treu.setAttribute('aria-label', `${t.treu} ${r}`);
       return el('div', { class: 'triat' }, el('b', { text: r }), treu);
     }));
-    compte.textContent = t.deTres(alta.repos.length);
   };
   // afegeix posa a la llista el que hi ha escrit. Torna si es pot continuar.
   const afegeix = () => {
@@ -579,7 +389,7 @@ function repos(missatge) {
     return !e;
   };
   const comenca = boto(t.comenca, 'b1', null);
-  const p = pantalla('repos-b', t.tria, t.p4, el('p', { text: t.finsA3 }), f, llista, compte, comenca, boto(t.despres, 'enllac', alApp));
+  const p = pantalla('repos-b', t.tria, t.p4, el('p', { text: t.finsA3 }), f, llista, comenca, boto(t.despres, 'enllac', alApp));
   pinta();
   if (typeof missatge === 'string') p.error(missatge);
   f.addEventListener('submit', (e) => { e.preventDefault(); afegeix(); });
@@ -634,31 +444,27 @@ async function prepara() {
 
 // B9: la primera lectura ja és feta.
 function feta() {
-  const dl = el('dl');
-  for (const [q, r] of [[t.quan, t.quanR], [t.avisareu, t.avisareuR], [t.falla, t.fallaR]]) dl.append(el('div', null, el('dt', { text: q }), el('dd', { text: r })));
-  pantalla('feta-b', t.feta, '', dl, boto(t.vesAvui, 'b1', alApp));
+  pantalla('feta-b', t.feta, '', el('p', { text: t.cadaDia }), boto(t.vesAvui, 'b1', alApp));
 }
 
 // B10: no queden places. aMig: s'han acabat mentre la persona s'apuntava.
 function ple(aMig) {
-  alta.contrasenya = ''; alta.uri = '';
+  alta.contrasenya = '';
   pantalla('ple-b', t.ple, '', aMig ? el('p', { text: t.acabades }) : null,
-    FORA.navegador[l] ? el('p', { text: t.mentrestant }) : null, el('p', { text: t.llista }),
-    enllac(t.vesLlista, FORA.llista[l], 'b1'), enllac(t.prova, FORA.navegador[l], 'b2'), enllac(t.jaTens, './'));
+    el('p', { text: t.llista }),
+    enllac(t.vesLlista, FORA.llista[l], 'b1'), enllac(t.prova, FORA.navegador[l], 'b2'), enllac(t.jaTens, './', 'enllac mig'));
 }
 
-// B12: les altes són aturades.
+// B12: les altes són tancades, abans d'obrir o quan s'aturen.
 function aturades() {
-  alta.contrasenya = ''; alta.uri = '';
-  pantalla('aturades-b', t.aturades, '', el('p', { text: t.mesTard }),
-    FORA.navegador[l] ? el('p', { text: t.mentrestant }) : null, enllac(t.prova, FORA.navegador[l], 'b2'));
+  alta.contrasenya = '';
+  pantalla('aturades-b', t.aturades, '', el('p', { text: t.aviat }), enllac(t.prova, FORA.navegador[l], 'b1'), enllac(t.jaTens, './', 'enllac mig'));
 }
 
-// En sortir de la pàgina no hi queda res: ni els codis, ni la clau, ni la
-// contrasenya. Si el navegador la recupera amb «Enrere», torna a començar (S26).
+// En sortir de la pàgina no hi queda res, tampoc la contrasenya. Si el navegador la recupera amb «Enrere», torna a començar (S26).
 addEventListener('pagehide', () => {
   arrel.replaceChildren();
-  Object.assign(alta, { correu: '', contrasenya: '', uri: '', codis: [], repos: [] });
+  Object.assign(alta, { correu: '', contrasenya: '', repos: [] });
 });
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
@@ -674,7 +480,7 @@ addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   }
   // Abans de res: hi ha places? No es demana ni es desa cap dada.
   const r = await crida('/api/alta/estat', {});
-  if (r.status === 200 && r.j.altes === 'obertes') avis();
+  if (r.status === 200 && r.j.altes === 'obertes') { if (location.hash === '#codi') codi(); else compte(); }
   else if (r.status === 200 && r.j.altes === 'plenes') ple(false);
   else if (r.status === 200 || r.j.error === 'altes_tancades') aturades();
   else { const p = pantalla('error-b', '9xADN', ''); p.error(comu(r, false)); }

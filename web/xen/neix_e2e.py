@@ -62,9 +62,8 @@ with sync_playwright() as p:
     def entra(g):
         g.fill("#correu", "nom@example.org")
         g.fill("#contrasenya", "frase sintètica llarga")
-        for i in range(6):
-            g.locator("#otp input").nth(i).fill("1")
         g.locator("#f-entrada [type=submit]").click()
+        g.fill("#e-codi", "111111")
 
     mobil = browser.new_context(**p.devices["Pixel 7"], locale="ca-ES")
     # Sense sessió, triar els repositoris porta a l'entrada. En entrar, qui
@@ -73,8 +72,8 @@ with sync_playwright() as p:
     g.locator("#entrada").wait_for()
     entra(g)
     text = pantalla(g, "repos-b")
-    assert "Pas 4 de 4" in text and "Tria què mirarà" in text and "0 de 3" in text, text
-    assert "Fins a 3 repositoris públics de GitHub. Només els llegeix: no hi escriu res." in text, text
+    assert "Pas 3 de 3" in text and "Tria què mirarà" in text, text
+    assert "Fins a 3 projectes públics de GitHub." in text, text
 
     camp, afegeix, comenca = g.get_by_label("Repositori"), g.get_by_role("button", name="Afegeix-lo"), g.get_by_role("button", name="Comença")
     comenca.click()
@@ -102,13 +101,11 @@ with sync_playwright() as p:
     error(g, "Aquest ja el tens.")
     camp.fill("sintetic/tres")
     afegeix.click()
-    assert "3 de 3" in g.inner_text("body")
     camp.fill("sintetic/quatre")
     afegeix.click()
     error(g, "Ja en tens 3, que és el màxim.")
     g.get_by_role("button", name="Treu sintetic/tres").click()
     camp.fill("")
-    assert "2 de 3" in g.inner_text("body")
     captura(g, "b7_repos")
     assert prova("demanats") == "[]"
 
@@ -163,7 +160,7 @@ with sync_playwright() as p:
     assert g.locator('[data-pantalla="llegint-b"]').count() == 1
     prova("llegeix")
     text = pantalla(g, "feta-b")
-    for frase in ("Primera lectura feta", "Demà. Fa una lectura cada dia.", "És una beta. Escriu a hola@9xadn.com."):
+    for frase in ("Primera lectura feta", "Torna demà: fa una lectura cada dia."):
         assert frase in text, text
     captura(g, "b9_feta")
     altra.locator("#avui", has_text="Avui no hi ha res.").wait_for()

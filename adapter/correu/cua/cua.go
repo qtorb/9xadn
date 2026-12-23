@@ -64,6 +64,11 @@ var curtes = map[string]time.Duration{
 	// for 15 minutes, and the other answers the same request.
 	"alta_codi":     15 * time.Minute,
 	"alta_ja_hi_ha": 15 * time.Minute,
+	// The reset of an account without an authenticator app, and its codes
+	// by mail (docs/builder/53): good for 30 and for 10 minutes.
+	"restabliment_correu": 30 * time.Minute,
+	"codi_entrada":        10 * time.Minute,
+	"codi_totp":           10 * time.Minute,
 }
 
 // Vida is how long a mail of this template may wait to be sent.

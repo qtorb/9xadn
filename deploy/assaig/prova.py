@@ -4,7 +4,8 @@ root, per HTTPS i a través de Caddy. Adreces i contrasenyes SINTÈTIQUES.
 
   prova.py alta N        alta pública de provaN@assaig.test; desa la sessió
   prova.py u             el compte d'administració entra i veu el Xen #1
-  prova.py entra N       el compte N entra amb contrasenya i TOTP; diu la plaça
+  prova.py entra N       el compte N entra, amb el segon factor que li toca; diu la plaça
+  prova.py app N         activa l'app de codis (TOTP) al compte N
   prova.py tancada       una alta amb les altes tancades: 503
   prova.py admin         el compte d'administració entra, i prou
   prova.py avui N        què respon l'app al compte N
@@ -54,6 +55,33 @@ def totp(uri, pas=0):
     return "%06d" % ((struct.unpack(">I", h[i:i + 4])[0] & 0x7FFFFFFF) % 10**6)
 
 
+def ultim(a):
+    return max(glob.glob(f"{D}/bustia/*-{a}"), default="")
+
+
+def cos_correu(f):
+    import email
+    return email.message_from_file(open(f, newline="")).get_payload(decode=True).decode()
+
+
+def espera_correu(a, abans, que, segons=90):
+    """El primer correu per a la bústia a que arriba després d'abans i on hi ha que."""
+    for _ in range(segons):
+        for f in sorted(glob.glob(f"{D}/bustia/*-{a}")):
+            m = f > abans and re.search(que, cos_correu(f))
+            if m:
+                return m[0]
+        time.sleep(1)
+    sys.exit(f"FALLA: no arriba cap correu amb {que}")
+
+
+XIFRES = r"\b\d{6}\b"
+
+
+def te_app(n):
+    return os.path.exists(f"{D}/totp-{n}")
+
+
 def cal(que, r, codi=200):
     if r[0] != codi:
         sys.exit(f"FALLA {que}: {r}")
@@ -64,28 +92,42 @@ def alta(n):
     a = f"prova{n}@assaig.test"
     j, o = obre(n)
     print("  estat:", cal("estat", fes(o, "/api/alta/estat", {}))["altes"])
+    abans = ultim(a)
     cal("alta", fes(o, "/api/alta", {"correu": a, "avis": "2026-12-23", "l": "ca", "major": True}))
-    for _ in range(60):
-        f = sorted(glob.glob(f"{D}/bustia/*-{a}"))
-        m = f and re.search(r"\r?\n\r?\n(\d{6}) ", open(f[-1], newline="").read())
-        if m:
-            break
-        time.sleep(1)
-    else:
-        sys.exit("FALLA: no arriba el correu del codi")
-    uri = cal("codi", fes(o, "/api/alta/codi", {"codi": m[1], "contrasenya": PW + n}))["totp"]
+    r = cal("codi", fes(o, "/api/alta/codi", {"codi": espera_correu(a, abans, XIFRES), "contrasenya": PW + n}))
+    if r != {"ok": True}:
+        sys.exit(f"FALLA codi: {sorted(r)}")
+    j.save(ignore_discard=True)
+    e = cal("sessio", fes(o, "/api/estat"))
+    print(f"  compte {n}: segon factor {e.get('Segon')}; plaça {e.get('Placa')}")
+
+
+def codi_app(n, o):
+    """El codi del correu que demana activar l'app, amb la sessió oberta."""
+    a = f"prova{n}@assaig.test"
+    abans = ultim(a)
+    cal("codi del correu", fes(o, "/api/codi", {}))
+    return espera_correu(a, abans, XIFRES)
+
+
+def app(n):
+    j, o = obre(n)
+    uri = cal("totp", fes(o, "/api/totp", {"contrasenya": PW + n, "codi": codi_app(n, o)}))["uri"]
+    codis = cal("totp confirma", fes(o, "/api/totp/confirma", {"codi": totp(uri)}))["codis"]
     with open(f"{D}/totp-{n}", "w") as f:
         f.write(uri)
-    codis = cal("totp", fes(o, "/api/alta/totp", {"codi": totp(uri)}))["codis"]
-    j.save(ignore_discard=True)
-    print(f"  compte {n}: {len(codis)} codis; plaça {cal('sessio', fes(o, '/api/estat')).get('Placa')}")
+    print(f"  compte {n}: app activada, {len(codis)} codis; la sessió d'abans: {fes(o, '/api/estat')[0]}")
 
 
 def segon(nom, correu, pw, uri):
     j, o = obre(nom)
     for pas in (0, 1):
+        abans = ultim(correu)
         r = cal("entrada", fes(o, "/api/entrada", {"correu": correu, "contrasenya": pw}))
-        x = fes(o, "/api/entrada/segon", {"repte": r["repte"], "codi": totp(uri, pas)})
+        vol = "totp" if uri else "correu"
+        if r.get("segon", "totp") != vol:  # rc1 no en deia cap
+            sys.exit(f"FALLA: el segon factor és {r.get('segon')} i havia de ser {vol}")
+        x = fes(o, "/api/entrada/segon", {"repte": r["repte"], "codi": totp(uri, pas) if uri else espera_correu(correu, abans, XIFRES)})
         if x[0] == 200:
             break
         if pas == 0:
@@ -105,9 +147,13 @@ def admin():
     print("  el compte d'administració entra")
 
 
+def persona(n):
+    return segon(n, f"prova{n}@assaig.test", PW + n, open(f"{D}/totp-{n}").read() if te_app(n) else None)
+
+
 def entra(n):
-    e = segon(n, f"prova{n}@assaig.test", PW + n, open(f"{D}/totp-{n}").read())
-    print(f"  entra {n}: bé; plaça {e.get('Placa')}")
+    e = persona(n)
+    print(f"  entra {n}: bé; plaça {e.get('Placa')}; segon factor {e.get('Segon', 'totp')}")
 
 
 def tancada():
@@ -132,12 +178,11 @@ def exporta(n):
 
 
 def esborra(n):
-    segon(n, f"prova{n}@assaig.test", PW + n, open(f"{D}/totp-{n}").read())
+    persona(n)
     _, o = obre(n)
-    uri = open(f"{D}/totp-{n}").read()
-    for _ in range(4):  # un codi només val un cop
-        r = fes(o, "/api/esborrat", {"contrasenya": PW + n, "codi": totp(uri, 1)})
-        if r[0] != 401:
+    for _ in range(4):  # un codi de l'app només val un cop
+        r = fes(o, "/api/esborrat", {"contrasenya": PW + n, "codi": totp(open(f"{D}/totp-{n}").read(), 1) if te_app(n) else ""})
+        if r[0] != 401 or not te_app(n):
             break
         time.sleep(20)
     print(f"  esborra {n}: {r}")
@@ -167,4 +212,5 @@ def fora(n):
     print(f"  entra {n}: {fes(o, '/api/entrada', {'correu': f'prova{n}@assaig.test', 'contrasenya': PW + n})}")
 
 
-globals()[sys.argv[1]](*sys.argv[2:])
+if __name__ == "__main__":
+    globals()[sys.argv[1]](*sys.argv[2:])
