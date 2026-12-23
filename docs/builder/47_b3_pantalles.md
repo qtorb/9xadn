@@ -23,6 +23,8 @@ El pas 4 (triar repositoris, B7 a B9 de Marca) és la peça B4 del doc 33 i no �
 
 **El QR** el fa `qr.mjs`, sense cap dependència: l'adreça `otpauth://` porta la clau i no ha de sortir de la pàgina. Coincideix mòdul per mòdul amb la biblioteca `qrcode` de Python en 198 casos; 22 queden com a vectors a `qr_check.mjs`, que corre al CI.
 
+El dibuix també és a `qr.mjs` (`qrSVG`), perquè es pugui cridar des de `xen.js` amb `import('./qr.mjs')`: el CTO el vol també a la pantalla R4.
+
 **Al servidor**, un sol canvi: quan refusa una contrasenya, `xen-id` hi afegeix `tipus` (`curta`, `llarga`, `comuna` o `invalida`), perquè l'app pugui dir-ho en el seu idioma. `motiu` es queda com era.
 
 ## Cal abans d'obrir, i no és meu

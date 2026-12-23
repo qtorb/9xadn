@@ -4,7 +4,9 @@
 // address never leaves the page.
 //
 // qr(text) returns {n, m}: the side in modules and the modules, row by
-// row, 1 for dark. It throws if the text does not fit.
+// row, 1 for dark. It throws if the text does not fit. qrSVG(text) draws
+// it: an <svg class="qr"> element, for any page of the app. From a script
+// that is not a module: const { qrSVG } = await import('./qr.mjs').
 
 const BLOCS = [null, // [ec codewords per block, [blocks, data codewords]...], level M
   [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]],
@@ -166,4 +168,24 @@ export function qr(text, mask) {
     if (p < min) { min = p; millor = q; }
   }
   return millor;
+}
+
+// qrSVG draws the code of a text as an SVG element with one square per dark
+// module. The quiet zone is left to the style of the page (.qr).
+export function qrSVG(text) {
+  const { n, m } = qr(text);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+  svg.setAttribute('class', 'qr');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'QR');
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!m[r * n + c]) continue;
+    const q = document.createElementNS(NS, 'rect');
+    q.setAttribute('x', c); q.setAttribute('y', r); q.setAttribute('width', 1); q.setAttribute('height', 1);
+    svg.append(q);
+  }
+  return svg;
 }

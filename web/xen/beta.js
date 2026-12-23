@@ -6,7 +6,7 @@
 // d'autenticació, ni els 10 codis. Viuen en variables d'aquesta pàgina i
 // se'n van en tancar-la. La contrasenya viatja una sola vegada, amb el codi
 // del correu.
-import { qr } from './qr.mjs';
+import { qrSVG } from './qr.mjs';
 
 // La versió de l'avís que s'ensenya i que el servidor anota amb el compte.
 const AVIS_VERSIO = '0.2';
@@ -472,24 +472,6 @@ function codi() {
   });
 }
 
-function dibuixaQR(text) {
-  const { n, m } = qr(text);
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-  svg.setAttribute('class', 'qr');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'QR');
-  svg.setAttribute('shape-rendering', 'crispEdges');
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    if (!m[r * n + c]) continue;
-    const q = document.createElementNS(NS, 'rect');
-    q.setAttribute('x', c); q.setAttribute('y', r); q.setAttribute('width', 1); q.setAttribute('height', 1);
-    svg.append(q);
-  }
-  return svg;
-}
-
 // B4 (mòbil) i B5 (ordinador): l'app d'autenticació.
 function app() {
   // Mobile by what the browser says it is, not by its pointer: a laptop
@@ -504,7 +486,7 @@ function app() {
   const f = el('form', { class: 'pas', novalidate: '' }, c.caixa, envia);
   const dalt = mobil
     ? [el('p', { text: t.caldra }), enllac(t.afegeix, alta.uri, 'b1'), copia, clau]
-    : [el('p', { text: t.escaneja }), dibuixaQR(alta.uri), copia, clau];
+    : [el('p', { text: t.escaneja }), qrSVG(alta.uri), copia, clau];
   const p = pantalla(mobil ? 'app-b' : 'qr-b', t.protegeix, t.p3, ...dalt, f,
     mobil ? el('p', { class: 'note', text: t.capApp }) : null, el('p', { class: 'note', text: t.trenta }));
   f.addEventListener('submit', (e) => {
