@@ -7,6 +7,8 @@ I’m Albert Garcia Pujadas, the data controller. You can reach me at [hola@9xad
 
 What happens when you visit the site? GitHub Pages hosts this site and logs your IP address for security purposes. I haven’t installed any analytics tools on the site. The site sets no cookies and uses no tracking tools.
 
+What about the beta (9xadn.com/beta)? Your browser requests the data directly from GitHub, which sees your IP address and the repo you look at. The organism’s log stays in this browser and never reaches me. You can delete it whenever you like with the button on the page.
+
 What will you receive? I need your email address to send you a confirmation link. Once you confirm, you’ll receive a welcome email, and I’ll let you know when you can try a Xen. If you’ve asked for updates, you’ll also hear from me at most once a month until launch.
 
 What data do I use? With your consent, I use your email address, the language of the form and your preferences to send the messages you requested. The sign-up and confirmation dates and the IP address used to confirm are recorded as evidence of your request.

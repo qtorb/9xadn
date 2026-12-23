@@ -33,6 +33,30 @@ func TestAppXen(t *testing.T) {
 		"El teu Xen està en pausa",
 		"Torna’l a posar en marxa",
 		"Avui he mirat",
+		// Delivery 13 of Marca: screens C1, E1, E2 and E3.
+		"El teu compte",
+		"Baixa el teu organisme",
+		"En un fitxer, quan vulguis",
+		"En un fitxer que és teu. Aquí l’organisme continua igual, també si està en pausa.",
+		"Què ha mirat, què ha trobat i què li has respost",
+		"El seu criteri inicial",
+		"El teu compte i els accessos a les fonts",
+		"Frase per protegir el fitxer",
+		"12 caràcters o més. Que no sigui la contrasenya del compte.",
+		"Repeteix la frase",
+		"Guarda bé la frase. Sense la frase, el fitxer no s’obre. No te la podrem recuperar.",
+		"Baixa el fitxer",
+		"Comprova que tens el fitxer",
+		"Mira a la carpeta de baixades",
+		"Et caldrà la frase.",
+		"Continua al seu lloc, i encara el podem llegir.",
+		"Ja el tinc",
+		"Torna’l a baixar",
+		"Preparant el fitxer…",
+		"En calen 12 caràcters o més.",
+		"Les dues frases no coincideixen.",
+		"L’organisme està fent el cicle. Torna-ho a provar d’aquí a un moment.",
+		"El fitxer no s’ha pogut crear. Al servidor no ha canviat res. Torna-ho a provar.",
 	} {
 		if !strings.Contains(all, text) {
 			t.Errorf("fixed text missing: %q", text)
@@ -59,7 +83,9 @@ func TestAppXen(t *testing.T) {
 	for _, m := range regexp.MustCompile(`"(/api/[a-z/]+)"`).FindAllStringSubmatch(js, -1) {
 		paths[m[1]] = true
 	}
-	want := []string{"/api/entrada", "/api/entrada/segon", "/api/estat", "/api/recuperacio", "/api/sortida", "/api/xen/avui", "/api/xen/fet", "/api/xen/represa", "/api/xen/resposta"}
+	// B5: and it reads the organism through one more, exporta, to seal it in
+	// the browser (doc 31, P2).
+	want := []string{"/api/entrada", "/api/entrada/segon", "/api/estat", "/api/recuperacio", "/api/sortida", "/api/xen/avui", "/api/xen/exporta", "/api/xen/fet", "/api/xen/represa", "/api/xen/resposta"}
 	if len(paths) != len(want) {
 		t.Errorf("paths %v, want %v", paths, want)
 	}

@@ -16,6 +16,9 @@ type Compte struct {
 	TOTP    []byte // sealed secret
 	TOTPPas int64  // last time step accepted: no code is accepted twice
 	TOTPNou []byte // sealed secret waiting for its first code (change of TOTP)
+	// TOTPNouFins is when the waiting secret stops being good (S9 of the
+	// independent review). A secret with no date, from before, is not good.
+	TOTPNouFins int64 `json:",omitempty"`
 
 	CodiSal []byte
 	Codis   []Codi
@@ -25,7 +28,10 @@ type Compte struct {
 	Fallades      []int64 // wrong passwords in the last hour
 	FalladesSegon []int64 // wrong second factors in the last hour: a right password keeps them
 	BloquejatFins int64
-	Repte         *Testimoni // between the password and the second factor
+	// AvisBloqueig is when the last mail about a locked sign-in went out:
+	// at most one a day (S4).
+	AvisBloqueig int64      `json:",omitempty"`
+	Repte        *Testimoni // between the password and the second factor
 
 	Restabliments []int64 // reset mails sent, last hour
 	Restabliment  *Testimoni
@@ -34,6 +40,31 @@ type Compte struct {
 	Recuperacio   *Recuperacio
 	Recuperacions []int64 // requests, last 30 days
 	RecBloqFins   int64   // no new request before this
+}
+
+// Testimonis lists the hash of every token of the account: sessions, the
+// challenge between the two factors, and the links of a reset and of a
+// recovery. It is what an adapter indexes for Comptes.PerTestimoni.
+func (c *Compte) Testimonis() [][]byte {
+	var hs [][]byte
+	add := func(h []byte) {
+		if len(h) != 0 {
+			hs = append(hs, h)
+		}
+	}
+	for _, x := range c.Sessions {
+		add(x.Hash)
+	}
+	add(hashDe(c.Repte))
+	add(hashDe(c.Restabliment))
+	if r := c.Recuperacio; r != nil {
+		for _, h := range r.Atura {
+			add(h)
+		}
+		add(r.Confirma)
+		add(hashDe(r.Allibera))
+	}
+	return hs
 }
 
 // Codi is one recovery code.

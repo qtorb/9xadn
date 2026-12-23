@@ -1,10 +1,13 @@
 package identitat
 
 import (
+	"cmp"
 	"encoding/hex"
 	"errors"
+	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
 // Times and limits (doc 20 §1 and §4.3, doc 21 §4.3 and §4.5), in seconds.
@@ -47,21 +50,118 @@ type Ports struct {
 
 // Config sets what is not a fixed rule.
 type Config struct {
-	UnSolCompte bool   // v0.1: one account only (CTO54.2)
-	FreLlindar  int    // delayed-recovery requests in 24 h, over all accounts, that turn the brake on; 0: never
-	Alerta      string // address the brake alert goes to (Albert)
+	FreLlindar int    // delayed-recovery requests in 24 h, over all accounts, that turn the brake on; 0: never
+	Alerta     string // address the brake alert goes to (Albert)
+	// Xarxa says which network an IP counts as for the wrong passwords of
+	// a sign-in: xen-id gives the /48 of an IPv6 address. nil: the IP itself.
+	Xarxa func(ip string) string
 }
 
-// Servei holds the use cases. Every call takes the lock: one account server,
-// few accounts, and the slow hash is bounded by its adapter anyway.
+func (s *Servei) xarxa(ip string) string {
+	if s.cfg.Xarxa == nil {
+		return ip
+	}
+	return s.cfg.Xarxa(ip)
+}
+
+// Servei holds the use cases. Every call takes the lock of its one account,
+// and no other (BUILDER213, B2 of doc 33): what one person does, slow hash
+// included, never makes another one wait. Twenty tries at once on one
+// account run one after the other, so they count as twenty. The security
+// log, which all accounts share, has its own short lock.
 type Servei struct {
-	mu  sync.Mutex
-	p   Ports
-	cfg Config
+	panys   panys
+	reg     sync.Mutex   // the chain of the security log: read the last, add the next
+	lentes  atomic.Int32 // slow hashes of sign-ins running or waiting
+	desc    repetits
+	int     intents
+	intOnce sync.Once
+	p       Ports
+	cfg     Config
 }
 
 // Nou builds the service.
 func Nou(p Ports, cfg Config) *Servei { return &Servei{p: p, cfg: cfg} }
+
+// lentesMax bounds the slow hashes of sign-ins running or waiting at once.
+// Over it, a sign-in is refused at once with ErrSaturat instead of joining a
+// queue that would only grow (S1 of the independent review).
+const lentesMax = 20
+
+// ErrSaturat means too many sign-ins are being checked right now.
+var ErrSaturat = errors.New("identitat: massa entrades alhora")
+
+// panys gives one lock per account, made when asked for and dropped when
+// nobody holds or waits for it.
+type panys struct {
+	mu sync.Mutex
+	m  map[string]*pany
+}
+
+type pany struct {
+	mu sync.Mutex
+	n  int // holders and waiters
+}
+
+// agafa locks the account id and returns the function that unlocks it.
+func (p *panys) agafa(id string) func() {
+	p.mu.Lock()
+	if p.m == nil {
+		p.m = map[string]*pany{}
+	}
+	x := p.m[id]
+	if x == nil {
+		x = &pany{}
+		p.m[id] = x
+	}
+	x.n++
+	p.mu.Unlock()
+	x.mu.Lock()
+	return func() {
+		x.mu.Unlock()
+		p.mu.Lock()
+		if x.n--; x.n == 0 {
+			delete(p.m, id)
+		}
+		p.mu.Unlock()
+	}
+}
+
+func capPany() {}
+
+// panyAdreca locks the account of an address, whether it exists or not: an
+// unknown address waits and works the same as a known one (BUILDER214).
+func (s *Servei) panyAdreca(correu string) func() {
+	id, err := NormalitzaCorreu(correu)
+	if err != nil {
+		return capPany
+	}
+	return s.panys.agafa(id)
+}
+
+// panyTestimoni locks the account that holds the token t. The caller looks
+// the token up again once locked: what it read before the lock may be old.
+// A token of no account locks nothing, and the caller then finds none.
+func (s *Servei) panyTestimoni(t string) func() {
+	if !esTestimoni(t) {
+		return capPany
+	}
+	c, err := s.p.Comptes.PerTestimoni(hashTestimoni(t))
+	if err != nil {
+		return capPany
+	}
+	return s.panys.agafa(c.Id)
+}
+
+// deriva is the slow hash of a sign-in, with a bound on how many run or wait.
+func (s *Servei) deriva(contrasenya string, sal []byte) ([]byte, error) {
+	if s.lentes.Add(1) > lentesMax {
+		s.lentes.Add(-1)
+		return nil, ErrSaturat
+	}
+	defer s.lentes.Add(-1)
+	return s.p.Hash.Deriva([]byte(contrasenya), sal), nil
+}
 
 func adTOTP(c *Compte) []byte { return []byte("9xadn/totp/" + c.Ref) }
 
@@ -72,10 +172,23 @@ func recents(ts []int64, des int64) []int64 {
 
 // anota appends one step to the security log, chained to the last one.
 func (s *Servei) anota(tipus string, c *Compte, ip, resultat string) error {
-	e := Entrada{Ara: s.p.Rellotge.Ara(), Tipus: tipus, IP: ip, Resultat: resultat}
+	return s.anotaN(tipus, c, ip, resultat, 0)
+}
+
+// anotaN is anota for an entry that stands for vegades requests.
+func (s *Servei) anotaN(tipus string, c *Compte, ip, resultat string, vegades int) error {
+	ref := ""
 	if c != nil {
-		e.Compte = c.Ref
+		ref = c.Ref
 	}
+	return s.anotaRef(tipus, ref, ip, resultat, vegades)
+}
+
+// anotaRef is anotaN by the reference of the account ("": none).
+func (s *Servei) anotaRef(tipus, ref, ip, resultat string, vegades int) error {
+	s.reg.Lock()
+	defer s.reg.Unlock()
+	e := Entrada{Ara: s.p.Rellotge.Ara(), Tipus: tipus, Compte: ref, IP: ip, Resultat: resultat, Vegades: vegades}
 	d, ok, err := s.p.Comptes.Darrera()
 	if err != nil {
 		return err
@@ -107,8 +220,9 @@ func (s *Servei) posaContrasenya(c *Compte, contrasenya string) {
 }
 
 // fals spends the same work as a real check, for an address with no account.
-func (s *Servei) fals(contrasenya string) {
-	s.p.Hash.Deriva([]byte(contrasenya), make([]byte, 16))
+func (s *Servei) fals(contrasenya string) error {
+	_, err := s.deriva(contrasenya, make([]byte, 16))
+	return err
 }
 
 func (s *Servei) nousCodis(c *Compte) []string {
@@ -133,8 +247,7 @@ func (s *Servei) nouSecret(c *Compte) ([]byte, []byte, error) {
 // recovery codes. In v0.1 it is an administration command, not a web page:
 // there is no sign-up open to the public (BUILDER205).
 func (s *Servei) Alta(correu, contrasenya string) (string, []string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyAdreca(correu)()
 	id, err := NormalitzaCorreu(correu)
 	if err != nil {
 		return "", nil, err
@@ -142,12 +255,10 @@ func (s *Servei) Alta(correu, contrasenya string) (string, []string, error) {
 	if err := ComprovaContrasenya(contrasenya, s.p.Comunes); err != nil {
 		return "", nil, err
 	}
-	ids, err := s.p.Comptes.Ids()
-	if err != nil {
-		return "", nil, err
-	}
-	if slices.Contains(ids, id) || s.cfg.UnSolCompte && len(ids) > 0 {
+	if _, err := s.p.Comptes.Llegeix(id); err == nil {
 		return "", nil, ErrJaHiHa
+	} else if !errors.Is(err, ErrNoTrobat) {
+		return "", nil, err
 	}
 	c := Compte{Id: id, Correu: id, Ref: hex.EncodeToString(s.p.Atzar.Llegeix(8)), Diferida: true}
 	s.posaContrasenya(&c, contrasenya)
@@ -252,32 +363,87 @@ func (s *Servei) avisCodi(c *Compte, usat bool) {
 // second factor, ErrCredencial (the same for an unknown address) or
 // ErrEspera. The wait is checked before the slow hash.
 func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyAdreca(correu)()
 	ara := s.p.Rellotge.Ara()
 	id, err := NormalitzaCorreu(correu)
 	if err != nil {
-		s.fals(contrasenya)
+		if err := s.fals(contrasenya); err != nil {
+			return "", err
+		}
 		return "", ErrCredencial
 	}
+	// From here on an address with an account and one without follow the
+	// same steps (BUILDER214): the account is read, the wait is looked up
+	// in memory, one slow hash is made, and a wrong password is counted.
 	c, err := s.p.Comptes.Llegeix(id)
-	if errors.Is(err, ErrNoTrobat) {
-		s.fals(contrasenya)
-		return "", errors.Join(ErrCredencial, s.anota("contrasenya", nil, ip, "desconegut"))
-	} else if err != nil {
+	hiEs := err == nil
+	if err != nil && !errors.Is(err, ErrNoTrobat) {
 		return "", err
 	}
-	if f := espera(&c, ara); f > 0 {
-		return "", errors.Join(ErrEspera{f}, s.anota("contrasenya", &c, ip, "espera"))
+	// No request without a session or a right password writes an entry of
+	// its own: one per account, kind and hour, with the count. The only one
+	// that goes alone, with its IP, is the lock that sends the mail of the day.
+	nota := func(res string) error {
+		if !hiEs {
+			return s.desconegut("contrasenya")
+		}
+		return s.repetida("contrasenya", &c, res)
 	}
-	if !igual(s.p.Hash.Deriva([]byte(contrasenya), c.Sal), c.Hash) {
-		res := s.fallada(&c, ara)
-		return "", errors.Join(ErrCredencial, s.desa(&c, "contrasenya", ip, res))
+	on := s.xarxa(ip)
+	if f := s.intents().espera(id, on, ara); f > 0 {
+		return "", errors.Join(ErrEspera{f}, nota("espera"))
 	}
-	c.Fallades = nil
+	// The lock of the second factor is the account's own: it comes after a
+	// right password, which already says that the account is there.
+	if hiEs && ara < c.BloquejatFins {
+		return "", errors.Join(ErrEspera{c.BloquejatFins}, nota("espera"))
+	}
+	bona := false
+	if hiEs {
+		h, err := s.deriva(contrasenya, c.Sal)
+		if err != nil {
+			return "", err
+		}
+		bona = igual(h, c.Hash)
+	} else if err := s.fals(contrasenya); err != nil {
+		return "", err
+	}
+	if !bona {
+		parell, adreca := s.intents().falla(id, on, ara)
+		if !hiEs {
+			return "", errors.Join(ErrCredencial, nota(""))
+		}
+		if !parell && !adreca {
+			return "", errors.Join(ErrCredencial, nota("contrasenya"))
+		}
+		// One mail a day at most says that sign-in was locked: whoever
+		// knows the address must not be able to fill its mailbox.
+		res := "bloqueig"
+		if ara >= c.AvisBloqueig+dia {
+			if err := s.envia("avis_bloqueig", c.Correu, nil); err != nil {
+				res = "bloqueig, correu fallat"
+			} else {
+				c.AvisBloqueig = ara
+				return "", errors.Join(ErrCredencial, s.desa(&c, "contrasenya", ip, res))
+			}
+		}
+		return "", errors.Join(ErrCredencial, nota(res))
+	}
+	s.intents().encerta(id, on)
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Repte = &Testimoni{Hash: h, Fins: ara + repteVida}
 	return t, s.desa(&c, "contrasenya", ip, "ok")
+}
+
+// intents returns the table of wrong passwords, made at its first use.
+func (s *Servei) intents() *intents {
+	s.intOnce.Do(func() {
+		s.int.sal = s.p.Atzar.Llegeix(32)
+		if s.int.max == 0 {
+			s.int.max = intentsMaxDefecte
+		}
+	})
+	return &s.int
 }
 
 // perTestimoni finds the account whose token, chosen by camp, is t.
@@ -286,20 +452,18 @@ func (s *Servei) perTestimoni(t string, camp func(*Compte) []byte) (Compte, erro
 		return Compte{}, ErrTestimoni
 	}
 	h := hashTestimoni(t)
-	ids, err := s.p.Comptes.Ids()
-	if err != nil {
+	c, err := s.p.Comptes.PerTestimoni(h)
+	if errors.Is(err, ErrNoTrobat) {
+		return Compte{}, ErrTestimoni
+	} else if err != nil {
 		return Compte{}, err
 	}
-	for _, id := range ids {
-		c, err := s.p.Comptes.Llegeix(id)
-		if err != nil {
-			return Compte{}, err
-		}
-		if igual(camp(&c), h) {
-			return c, nil
-		}
+	// The index says which account holds the hash, not as what: a session
+	// token is not a reset link.
+	if !igual(camp(&c), h) {
+		return Compte{}, ErrTestimoni
 	}
-	return Compte{}, ErrTestimoni
+	return c, nil
 }
 
 func hashDe(t *Testimoni) []byte {
@@ -328,8 +492,7 @@ func viva(x Sessio, ara int64) bool {
 // opens a session. Five wrong codes send the person back to the password.
 // Signing in stops a delayed recovery in progress (doc 20 §10.4).
 func (s *Servei) SegonFactor(repte, codi, ip string) (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(repte)()
 	ara := s.p.Rellotge.Ara()
 	c, err := s.perTestimoni(repte, func(c *Compte) []byte { return hashDe(c.Repte) })
 	if err != nil {
@@ -407,8 +570,7 @@ func (s *Servei) perSessio(t string, ara int64) (Compte, error) {
 
 // Sessio says whose a session is, for the app and for xen-api.
 func (s *Servei) Sessio(t string) (Vista, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	c, err := s.perSessio(t, s.p.Rellotge.Ara())
 	if err != nil {
 		return Vista{}, err
@@ -431,8 +593,7 @@ func vista(c *Compte) Vista {
 
 // Surt closes one session.
 func (s *Servei) Surt(t, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	c, err := s.perSessio(t, s.p.Rellotge.Ara())
 	if err != nil {
 		return err
@@ -448,7 +609,11 @@ func (s *Servei) reautentica(c *Compte, contrasenya, codi string, ara int64) (bo
 	if f := espera(c, ara); f > 0 {
 		return false, "espera", ErrEspera{f}
 	}
-	if !igual(s.p.Hash.Deriva([]byte(contrasenya), c.Sal), c.Hash) {
+	h, err := s.deriva(contrasenya, c.Sal)
+	if err != nil {
+		return false, "", err
+	}
+	if !igual(h, c.Hash) {
 		return false, s.fallada(c, ara), ErrCredencial
 	}
 	usat, ok, err := s.segon(c, codi, ara)
@@ -456,7 +621,10 @@ func (s *Servei) reautentica(c *Compte, contrasenya, codi string, ara int64) (bo
 		return false, "", err
 	}
 	if !ok {
-		return false, s.fallada(c, ara), ErrCredencial
+		// A wrong second factor is counted where a right password does not
+		// clear it (S5 of the independent review): with a session and the
+		// password, the TOTP could be tried without end.
+		return false, s.falladaSegon(c, ara), ErrCredencial
 	}
 	c.Fallades = nil
 	return usat, "ok", nil
@@ -491,8 +659,7 @@ func (s *Servei) canvi(t, contrasenya, codi, ip, tipus string, f func(c *Compte,
 
 // CanviaContrasenya sets a new password, closes every session and warns by mail.
 func (s *Servei) CanviaContrasenya(t, actual, codi, nova, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	if err := ComprovaContrasenya(nova, s.p.Comunes); err != nil {
 		return err
 	}
@@ -507,8 +674,7 @@ func (s *Servei) CanviaContrasenya(t, actual, codi, nova, ip string) error {
 // RegeneraCodis replaces the ten recovery codes, closes every session and
 // warns by mail. The new codes are returned once.
 func (s *Servei) RegeneraCodis(t, contrasenya, codi, ip string) ([]string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	var codis []string
 	err := s.canvi(t, contrasenya, codi, ip, "codis_nous", func(c *Compte, _ int64) error {
 		codis = s.nousCodis(c)
@@ -522,12 +688,11 @@ func (s *Servei) RegeneraCodis(t, contrasenya, codi, ip string) ([]string, error
 // NouTOTP prepares a new TOTP secret; it replaces the old one only when
 // ConfirmaTOTP gets a code from it.
 func (s *Servei) NouTOTP(t, contrasenya, codi, ip string) (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	var uri string
-	err := s.canvi(t, contrasenya, codi, ip, "totp_preparat", func(c *Compte, _ int64) error {
+	err := s.canvi(t, contrasenya, codi, ip, "totp_preparat", func(c *Compte, ara int64) error {
 		secret, segell, err := s.nouSecret(c)
-		c.TOTPNou, uri = segell, URI(c.Correu, secret)
+		c.TOTPNou, c.TOTPNouFins, uri = segell, ara+totpNouVida, URI(c.Correu, secret)
 		return err
 	})
 	return uri, err
@@ -536,14 +701,13 @@ func (s *Servei) NouTOTP(t, contrasenya, codi, ip string) (string, error) {
 // ConfirmaTOTP switches to the prepared secret, closes every session and
 // warns by mail.
 func (s *Servei) ConfirmaTOTP(t, codiNou, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	ara := s.p.Rellotge.Ara()
 	c, err := s.perSessio(t, ara)
 	if err != nil {
 		return err
 	}
-	if c.TOTPNou == nil {
+	if c.TOTPNou == nil || ara >= c.TOTPNouFins {
 		return ErrEstat
 	}
 	secret, err := s.p.Caixa.Obre(c.TOTPNou, adTOTP(&c))
@@ -554,7 +718,7 @@ func (s *Servei) ConfirmaTOTP(t, codiNou, ip string) error {
 	if !ok {
 		return errors.Join(ErrCredencial, s.anota("totp_canviat", &c, ip, "fallat"))
 	}
-	c.TOTP, c.TOTPPas, c.TOTPNou, c.Sessions = c.TOTPNou, p, nil, nil
+	c.TOTP, c.TOTPPas, c.TOTPNou, c.TOTPNouFins, c.Sessions = c.TOTPNou, p, nil, 0, nil
 	if err := s.desa(&c, "totp_canviat", ip, "ok"); err != nil {
 		return err
 	}
@@ -565,8 +729,7 @@ func (s *Servei) ConfirmaTOTP(t, codiNou, ip string) error {
 // Diferida turns the delayed recovery on or off (doc 20 §10.6). Turning it
 // off stops one in progress.
 func (s *Servei) Diferida(t string, activa bool, contrasenya, codi, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	tipus := "diferida_desactivada"
 	if activa {
 		tipus = "diferida_activada"
@@ -583,24 +746,85 @@ func (s *Servei) Diferida(t string, activa bool, contrasenya, codi, ip string) e
 
 // Registre gives the owner the steps of the security log about the account.
 func (s *Servei) Registre(t string) ([]Entrada, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(t)()
 	c, err := s.perSessio(t, s.p.Rellotge.Ara())
 	if err != nil {
 		return nil, err
 	}
-	r, err := s.p.Comptes.Registre()
-	if err != nil {
-		return nil, err
+	return s.p.Comptes.RegistreDe(c.Ref, RegistreMax)
+}
+
+// totpNouVida is how long a secret prepared for a change of TOTP waits for
+// its first code.
+const totpNouVida = 30 * minut
+
+// RegistreMax is how many entries of the security log an account is shown:
+// its last ones.
+const RegistreMax = 200
+
+// repetits counts, in the hour they come, the requests that anyone can
+// send without a session and that change nothing: the tries against
+// addresses with no account, and the ones against an account that only get
+// «wait», «limit» or «already running» for an answer. They are written to
+// the log as one entry per account, kind and result when the hour is over.
+// One entry each would let the log grow without end (S3), and would let
+// whoever knows an address push the real entries of its owner out of the
+// 200 the owner is shown (CTO review of PR 181).
+type repetits struct {
+	mu   sync.Mutex
+	hora int64
+	n    map[repetit]int
+}
+
+type repetit struct{ ref, tipus, resultat string }
+
+// desconegut counts one request of kind tipus against an unknown address.
+func (s *Servei) desconegut(tipus string) error {
+	return s.repeteix(repetit{"", tipus, "desconegut"})
+}
+
+// repetida counts one request against the account c that changed nothing.
+func (s *Servei) repetida(tipus string, c *Compte, resultat string) error {
+	return s.repeteix(repetit{c.Ref, tipus, resultat})
+}
+
+func (s *Servei) repeteix(r repetit) error {
+	ara := s.p.Rellotge.Ara()
+	err := s.buidaDesconeguts(ara)
+	s.desc.mu.Lock()
+	defer s.desc.mu.Unlock()
+	if s.desc.n == nil {
+		s.desc.n = map[repetit]int{}
 	}
-	return slices.DeleteFunc(r, func(e Entrada) bool { return e.Compte != c.Ref }), nil
+	s.desc.hora = ara / hora
+	s.desc.n[r]++
+	return err
+}
+
+// buidaDesconeguts writes the counts of an hour that is over.
+func (s *Servei) buidaDesconeguts(ara int64) error {
+	s.desc.mu.Lock()
+	if len(s.desc.n) == 0 || s.desc.hora == ara/hora {
+		s.desc.mu.Unlock()
+		return nil
+	}
+	n := s.desc.n
+	s.desc.n = nil
+	s.desc.mu.Unlock()
+	claus := slices.SortedFunc(maps.Keys(n), func(a, b repetit) int {
+		return cmp.Or(cmp.Compare(a.ref, b.ref), cmp.Compare(a.tipus, b.tipus), cmp.Compare(a.resultat, b.resultat))
+	})
+	var errs []error
+	for _, k := range claus {
+		errs = append(errs, s.anotaRef(k.tipus, k.ref, "", k.resultat, n[k]))
+	}
+	return errors.Join(errs...)
 }
 
 // DemanaRestabliment sends a reset link, valid 30 minutes and once, at most
 // three an hour. It answers the same whether the account exists or not.
 func (s *Servei) DemanaRestabliment(correu, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyAdreca(correu)()
 	ara := s.p.Rellotge.Ara()
 	id, err := NormalitzaCorreu(correu)
 	if err != nil {
@@ -608,12 +832,12 @@ func (s *Servei) DemanaRestabliment(correu, ip string) error {
 	}
 	c, err := s.p.Comptes.Llegeix(id)
 	if errors.Is(err, ErrNoTrobat) {
-		return s.anota("restabliment_demanat", nil, ip, "desconegut")
+		return s.desconegut("restabliment_demanat")
 	} else if err != nil {
 		return err
 	}
 	if c.Restabliments = recents(c.Restabliments, ara-hora); len(c.Restabliments) >= restablimentsHora {
-		return s.desa(&c, "restabliment_demanat", ip, "limit")
+		return s.repetida("restabliment_demanat", &c, "limit")
 	}
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Restabliment = &Testimoni{Hash: h, Fins: ara + restablimentVida}
@@ -628,8 +852,7 @@ func (s *Servei) DemanaRestabliment(correu, ip string) error {
 // Restableix sets a new password from the link and a second factor: the
 // mail alone never opens the account (doc 20 §1.3).
 func (s *Servei) Restableix(testimoni, codi, nova, ip string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.panyTestimoni(testimoni)()
 	ara := s.p.Rellotge.Ara()
 	c, err := s.perTestimoni(testimoni, func(c *Compte) []byte { return hashDe(c.Restabliment) })
 	if err != nil {

@@ -18,8 +18,13 @@ type Entrada struct {
 	Compte   string // Compte.Ref, or "" when there is no account
 	IP       string
 	Resultat string
-	Prev     string
-	Hash     string
+	// Vegades is how many requests the entry stands for, when it is more
+	// than one: the tries against addresses with no account are written as
+	// one entry per kind and hour, not one per request (S3 of the
+	// independent review). Left out when zero, so older entries keep their hash.
+	Vegades int `json:",omitempty"`
+	Prev    string
+	Hash    string
 }
 
 // hashEntrada is SHA-256 over the canonical JSON of the entry without Hash.
