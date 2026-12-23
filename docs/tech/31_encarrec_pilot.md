@@ -95,7 +95,9 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
    - La còpia d'OVHcloud és [una de setmanal, i la següent substitueix l'anterior](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) (opció estàndard). Cal confirmar al panell que és la que hi ha. **Conseqüència:** si el disc es perd, un provador pot perdre fins a una setmana de registre. El provador pot exportar quan vulgui.
 5. **Restaurar una còpia no pot ressuscitar ningú.** Les referències esborrades es guarden 30 dies, fora de la base de comptes, i el procediment de restaurar les torna a aplicar abans d'obrir el servei.
 6. **Registre de seguretat: 90 dies.** Les entrades estan encadenades, i esborrar les velles trencaria `VerificaRegistre`. Cal desar un punt d'ancoratge (número i hash de l'última esborrada) i verificar des d'allà. Les entrades d'un compte esborrat hi queden fins als 90 dies, sense l'adreça de correu.
-7. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí. Les dates d'avís, d'aturada i d'esborrat són configurables: les fixa Albert (MARCA41 i CTO58 v2 en proposen de diferents).
+7. **Clau del servidor.** La còpia dels comptes no porta la clau de `xen-id`, i és correcte (doc 21 §4.4). Però sense la clau, en un VPS nou els secrets TOTP no es poden obrir i cap provador podria entrar. Cal una còpia de la clau a part: xifrada amb `age` cap a la clau pública d'Albert, feta una sola vegada i cada cop que canviï, i desada lluny de les còpies de la base. No conté dades de cap provador, i per això pot anar al portàtil d'Albert. L'ordre no l'ha d'ensenyar mai en clar.
+8. **Pantalles dels enllaços dels correus.** L'app no té cap pantalla per a `#restabliment=`, `#atura=` i `#confirma=` (doc 25 del Builder, punts oberts). Sense elles, cap provador pot recuperar la contrasenya ni aturar una recuperació que no ha demanat, i l'avís promet totes dues coses. Hi entren aquestes tres i la d'aturar un esborrat. El testimoni surt de la barra d'adreces abans de fer cap petició. El disseny és de Marca.
+9. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí. Les dates d'avís, d'aturada i d'esborrat són configurables: les fixa Albert (MARCA41 i CTO58 v2 en proposen de diferents).
 
 **Fet vol dir**
 
@@ -103,6 +105,8 @@ Les dates són objectius meus. L'únic límit d'Albert és el 12/1. Si no hi cap
 - Després del dia 7, una cerca de l'adreça, la referència, el `XenID` i un text sentinella a tot el disc de la màquina virtual (fitxers i base) no troba res fora del que diuen els punts 5 i 6.
 - Els altres Xens i comptes queden igual byte a byte.
 - Cap fitxer que surti cap al portàtil conté l'adreça, la referència ni el `XenID` d'un provador, tampoc xifrats.
+- En una màquina virtual neta, amb la còpia dels comptes i la de la clau, un compte sintètic hi entra amb el seu TOTP. Amb la còpia dels comptes sola, no.
+- El restabliment i la recuperació de 7 dies, sencers des de l'enllaç del correu, en un navegador de mòbil emulat.
 - Una còpia restaurada del dia 5 no torna a tenir el compte el dia 10.
 
 ### P4 · Obertures d'un registre (d)
@@ -187,7 +191,7 @@ L'ordre d'Albert mana quan dues peces competeixen: jo reviso primer P1, després
 
 | Què | Qui | Què bloqueja |
 |---|---|---|
-| Pantalles i textos: exportar, esborrar, obertures, interruptor; correus nous | Marca, abans del 30/12 | La part visible de P1–P4 i la T2. El servidor es pot fer sense |
+| Pantalles i textos: enllaços dels correus (restablir, aturar, confirmar), exportar, esborrar, obertures, interruptor; correus nous | Marca, abans del 30/12 | La part visible de P1–P4 i la T2. El servidor es pot fer sense |
 | CTO55 v2 i CTO59 v2 ([PR 145](https://github.com/qtorb/9xadn/pull/145)) | Albert, millor abans del 28/12 | P6, i per tant el primer provador |
 | Proveïdor de correu | CTO, amb l'E21 | Invitacions i avisos reals |
 | Data de fi del pilot (proposta: Dg 28/2, CTO58 v2) | Albert | L'avís, i per tant qualsevol invitació |
