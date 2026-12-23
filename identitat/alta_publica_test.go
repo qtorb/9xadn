@@ -7,6 +7,11 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/qtorb/9xadn/adapter/argon2id"
+	"github.com/qtorb/9xadn/adapter/caixa"
+	"github.com/qtorb/9xadn/adapter/comptes/memoria"
+	"github.com/qtorb/9xadn/adapter/contrasenyes"
+	"github.com/qtorb/9xadn/adapter/correu/fitxer"
 	"github.com/qtorb/9xadn/identitat"
 )
 
@@ -16,8 +21,7 @@ const avisV = "2026-12-23"
 
 func obert(places ...string) (identitat.Config, *bool) {
 	on := true
-	return identitat.Config{Places: places, Altes: func() bool { return on }, Alerta: "alerta@example.org",
-		Xarxa: func(ip string) string { return ip[:strings.LastIndexByte(ip, '.')] }}, &on
+	return identitat.Config{Places: places, Altes: func() bool { return on }, Alerta: "alerta@example.org"}, &on
 }
 
 // codiDe gives the code of the last sign-up mail sent to the address.
@@ -522,21 +526,32 @@ func TestAltaLimits(t *testing.T) {
 // networks are behind.
 func TestAltaTopallDeCorreus(t *testing.T) {
 	cfg, _ := obert("b01", "b02")
+	cfg.Xarxa = xarxa24
 	b := nouBanc(t, cfg)
 	b.r.t += 600 // ten minutes into the hour
 	b.correus()
-	for i := range 60 {
-		// 30 addresses in 3 networks, two requests each.
-		ipn := fmt.Sprintf("203.0.%d.%d", i%3, i%30)
+	// Someone asks for a code before the cap, and someone else already
+	// has a place kept.
+	tAbans, _ := b.s.AltaDemana("abans@example.org", avisV, "ca", true, "", "198.51.100.1")
+	cAbans := codiDe(t, b, "abans@example.org")
+	tRes, _ := b.s.AltaDemana("reserva@example.org", avisV, "ca", true, "", "198.51.101.1")
+	uriRes, err := b.s.AltaCodi(tRes, codiDe(t, b, "reserva@example.org"), pw2, "198.51.101.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.correus()
+	for i := range 58 {
+		// 58 addresses in 20 networks, three requests a network at most.
+		ipn := fmt.Sprintf("203.0.%d.%d", i%20, i%3+1)
 		if _, err := b.s.AltaDemana(fmt.Sprintf("t%d@example.org", i), avisV, "ca", true, "", ipn); err != nil {
 			t.Fatalf("request %d: %v", i+1, err)
 		}
 	}
 	ms := b.correus()
-	if len(ms) != 61 || ms[60].Plantilla != "avis_altes" || ms[60].A != "alerta@example.org" {
+	if len(ms) != 59 || ms[58].Plantilla != "avis_altes" || ms[58].A != "alerta@example.org" {
 		t.Fatalf("%d mails, last %+v", len(ms), ms[len(ms)-1])
 	}
-	if v := ms[60].Vars; v["correus"] != "60" || v["ips"] != "30" || v["xarxes"] != "3" {
+	if v := ms[58].Vars; v["correus"] != "60" || v["ips"] != "60" || v["xarxes"] != "22" {
 		t.Fatalf("alert: %v", v)
 	}
 	if es := entrades(t, b, "altes_tancades", "ok"); len(es) != 1 || es[0].Vegades != 60 || es[0].IP != "" || es[0].Compte != "" {
@@ -547,6 +562,14 @@ func TestAltaTopallDeCorreus(t *testing.T) {
 	}
 	if _, err := b.s.AltaDemana("t61@example.org", avisV, "ca", true, "", "192.0.2.200"); !errors.Is(err, identitat.ErrAltesTancades) {
 		t.Fatalf("request 61: %v", err)
+	}
+	// The cap stops mails, not the sign-ups that have theirs: the code that
+	// went out before is good, and the place kept ends in an account.
+	if _, err := b.s.AltaCodi(tAbans, cAbans, pw2, "198.51.100.1"); err != nil {
+		t.Fatalf("a code sent before the cap: %v", err)
+	}
+	if _, _, err := b.s.AltaTOTP(tRes, identitat.CodiTOTP(secretDe(t, uriRes), b.r.t), "198.51.101.1"); err != nil {
+		t.Fatalf("a place kept before the cap: %v", err)
 	}
 	// The mails about security are not stopped by this cap.
 	if err := b.s.DemanaRestabliment(adreca, ip); err != nil {
@@ -591,6 +614,79 @@ func TestAltaUnAltreCodi(t *testing.T) {
 	}
 }
 
+func xarxa24(ip string) string { return ip[:strings.LastIndexByte(ip, '.')] }
+
+// The limits «per IP» are per network: other addresses of one network do
+// not get five more requests nor two more places kept.
+func TestAltaLimitsPerXarxa(t *testing.T) {
+	cfg, _ := obert("b01", "b02", "b03", "b04")
+	cfg.Xarxa = xarxa24
+	b := nouBanc(t, cfg)
+	var tks, codis []string
+	for i := range 5 {
+		a := fmt.Sprintf("x%d@example.org", i)
+		tk, err := b.s.AltaDemana(a, avisV, "ca", true, "", fmt.Sprintf("203.0.113.%d", i+1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		tks, codis = append(tks, tk), append(codis, codiDe(t, b, a))
+	}
+	var e identitat.ErrEspera
+	if _, err := b.s.AltaDemana("x6@example.org", avisV, "ca", true, "", "203.0.113.200"); !errors.As(err, &e) {
+		t.Fatalf("sixth request of a network, from a new address: %v", err)
+	}
+	if _, err := b.s.AltaDemana("x6@example.org", avisV, "ca", true, "", "203.0.114.1"); err != nil {
+		t.Fatalf("another network: %v", err)
+	}
+	for i := range 2 {
+		if _, err := b.s.AltaCodi(tks[i], codis[i], pw2, fmt.Sprintf("203.0.113.%d", i+1)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := b.s.AltaCodi(tks[2], codis[2], pw2, "203.0.113.77"); !errors.As(err, &e) {
+		t.Fatalf("third place kept for a network, from a new address: %v", err)
+	}
+}
+
+// No public sign-up ever gets a place that is not b01 to b99: with the
+// place of the Xen #1 on the list and no account holding it, it is not free.
+func TestAltaMaiElXen1(t *testing.T) {
+	for p, vol := range map[string]bool{"b01": true, "b99": true, "b00": false, "b1": false, "b001": false, "xen1": false, "a01": false, "b0a": false, "": false, "B01": false} {
+		if identitat.PlacaAlta(p) != vol {
+			t.Errorf("PlacaAlta(%q) = %v", p, !vol)
+		}
+	}
+	cfg, _ := obert("xen1", "a01", "b00", "b02")
+	b := nouBanc(t, cfg)
+	neix(t, b, "u1@example.org", "192.0.2.1")
+	if c, _ := b.m.Llegeix("u1@example.org"); c.Placa != "b02" {
+		t.Fatalf("place given: %q", c.Placa)
+	}
+	if e, _ := b.s.AltesEstat(); e != identitat.AltesPlenes {
+		t.Fatalf("with only the place of the Xen #1 left: %q", e)
+	}
+	b.correus()
+	if _, err := b.s.AltaDemana("u2@example.org", avisV, "ca", true, "", "192.0.2.2"); !errors.Is(err, identitat.ErrPle) {
+		t.Fatalf("request with only the place of the Xen #1 left: %v", err)
+	}
+	if ms := b.correus(); len(ms) != 0 {
+		t.Fatalf("%d mails", len(ms))
+	}
+}
+
+// trencat fails every entry of the log after the account is stored.
+type trencat struct {
+	identitat.Comptes
+	falla bool
+}
+
+func (x *trencat) Afegeix(e identitat.Entrada) error {
+	if x.falla {
+		return errors.New("registre: disc ple (SINTÈTIC)")
+	}
+	return x.Comptes.Afegeix(e)
+}
+
 func TestBustia(t *testing.T) {
 	for in, want := range map[string]string{
 		"nom@example.org": "nom@example.org", "nom+a@example.org": "nom@example.org", "nom+a+b@example.org": "nom@example.org",
@@ -599,5 +695,36 @@ func TestBustia(t *testing.T) {
 		if got := identitat.Bustia(in); got != want {
 			t.Errorf("Bustia(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// Once the account is stored the person gets the session and the ten
+// codes, even if the entry of the log cannot be written: the codes are
+// shown only once, and an error here would lose them for good.
+func TestAltaRegistreFalla(t *testing.T) {
+	cfg, _ := obert("b01")
+	k, err := caixa.Nova(make([]byte, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, m, cor := &rellotge{inici}, &trencat{Comptes: memoria.Nou()}, fitxer.Nou(t.TempDir())
+	s := identitat.Nou(identitat.Ports{Comptes: m, Correu: cor, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, cfg)
+	tk, err := s.AltaDemana("nova@example.org", avisV, "ca", true, "", ip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, _ := cor.Tots()
+	uri, err := s.AltaCodi(tk, all[len(all)-1].Vars["codi"], pw2, ip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.falla = true
+	ses, codis, err := s.AltaTOTP(tk, identitat.CodiTOTP(secretDe(t, uri), r.t), ip)
+	if err != nil || len(codis) != 10 || ses == "" {
+		t.Fatalf("birth with the log failing: %v, %d codes", err, len(codis))
+	}
+	m.falla = false
+	if v, err := s.Sessio(ses); err != nil || v.Placa != "b01" {
+		t.Fatalf("session: %+v %v", v, err)
 	}
 }

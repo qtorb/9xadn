@@ -1,3 +1,5 @@
+//go:build !js
+
 package main
 
 import (
@@ -292,6 +294,12 @@ func TestPlaces(t *testing.T) {
 	got, err := llegeixPlaces(f)
 	if err != nil || fmt.Sprint(got) != "[b01 b02 b03]" {
 		t.Fatalf("places: %v %v", got, err)
+	}
+	// The list of xen-api holds the place of the Xen #1 too: it is read,
+	// and never kept as a place of a sign-up.
+	os.WriteFile(f, []byte("xen1 /run/xen-motor/motor.sock\nb01 /run/xen-motor/b01.sock\nb00\nc07\nb99\n"), 0o644)
+	if got, err := llegeixPlaces(f); err != nil || fmt.Sprint(got) != "[b01 b99]" {
+		t.Fatalf("places with the Xen #1 on the list: %v %v", got, err)
 	}
 	for name, cos := range map[string]string{
 		"repeated": "b01\nb01\n", "upper": "B01\n", "long": "b01234567\n", "digit first": "1b\n", "path": "../b01\n", "dash": "b-1\n",
