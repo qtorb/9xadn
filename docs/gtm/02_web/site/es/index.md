@@ -11,13 +11,13 @@ Dale un repositorio público de GitHub. Lo mira en tu navegador y te enseña qu�
 
 Por qué
 
-## Los agentes mueren cuando cambia el modelo. Un organismo, no.
+## Un agente depende del modelo o de la plataforma. Un organismo no debe hacerlo.
 
 No damos vida a los agentes: construimos el organismo que sobrevive a los modelos.
 
 ### Un agente
 
-Vive dentro del modelo o de la plataforma. Cuando cambian, empieza de cero.
+Suele vivir dentro de una plataforma. Algunos ya conservan la memoria cuando cambia el modelo; el criterio y las decisiones todavía los pone el modelo.
 
 ### Un organismo
 

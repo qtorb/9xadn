@@ -18,7 +18,7 @@ Hi ha dues obertures, i cada una té els seus textos:
 | # | Pas | Qui |
 |---|---|---|
 | 1 | Provar `9xadn.com/beta` en un telèfon real. No s'ha fet | Albert |
-| 2 | Publicar els canvis de la web: «Beta oberta des del 23 de desembre», sense la data del 28 | Claude, amb l'OK de l'Albert |
+| 2 | Web: «Beta oberta des del 23 de desembre», sense la data del 28 | **Fet** el 23/12 a les 11:07 ([PR 3](https://github.com/qtorb/9xadn-web/pull/3)) |
 | 3 | LinkedIn i X, amb els textos d'aquí sota | Albert |
 
 **No enviaria avui el correu a la llista d'espera.** La política només en permet un, i tanca la llista. Val més guardar-lo per a l'alta amb compte.
@@ -30,46 +30,46 @@ Els textos són esborranys: l'Albert els reescriu i els publica. Cap serveix per
 **Castellano**
 > Hoy abro la beta de 9xADN.
 >
-> Le das un repositorio público de GitHub y tu organismo lo mira en tu navegador. Si encuentra una PR parada, un CI que falla o un issue que se ha quedado viejo, te lo dice con el enlace para comprobarlo. Si no hay nada, también te lo dice.
+> Le das un repositorio público de GitHub y tu organismo lo mira en tu navegador. Si encuentra una PR parada, un CI que falla o un issue que habla de un archivo que ha cambiado después, te lo dice con el enlace para comprobarlo. Si no hay nada, también te lo dice.
 >
 > Solo lee, y decide con reglas, sin ningún modelo de IA. No hace falta cuenta, y el registro se queda en tu navegador.
 >
-> Lo que todavía no hace: trabajar solo cada día. Eso llegará con la beta con cuenta, que estamos terminando.
+> Dos límites: GitHub solo deja hacer unas 60 consultas por hora sin cuenta, así que en una hora da para pocos repositorios. Y todavía no trabaja solo cada día. Eso llegará con la beta con cuenta, que estamos terminando.
 >
 > Pruébala y dime en qué falla: https://9xadn.com/es/
 
 **Català**
 > Avui obro la beta de 9xADN.
 >
-> Li dones un repositori públic de GitHub i el teu organisme el mira al teu navegador. Si troba una PR encallada, un CI que falla o un issue que s'ha quedat vell, t'ho diu amb l'enllaç per comprovar-ho. Si no hi ha res, també t'ho diu.
+> Li dones un repositori públic de GitHub i el teu organisme el mira al teu navegador. Si troba una PR encallada, un CI que falla o un issue que parla d'un fitxer que ha canviat després, t'ho diu amb l'enllaç per comprovar-ho. Si no hi ha res, també t'ho diu.
 >
 > Només llegeix, i decideix amb regles, sense cap model d'IA. No cal compte, i el registre es queda al teu navegador.
 >
-> El que encara no fa: treballar sol cada dia. Això arribarà amb la beta amb compte, que estem acabant.
+> Dos límits: GitHub només deixa fer unes 60 consultes per hora sense compte, i per això en una hora dona per a pocs repositoris. I encara no treballa sol cada dia. Això arribarà amb la beta amb compte, que estem acabant.
 >
 > Prova-la i digue'm en què falla: https://9xadn.com/ca/
 
 **English**
 > Today I'm opening the 9xADN beta.
 >
-> Give it a public GitHub repository and your organism looks at it in your browser. If it finds a stuck PR, failing CI or an issue that has gone stale, it tells you, with the link to check it. If there's nothing, it says so.
+> Give it a public GitHub repository and your organism looks at it in your browser. If it finds a stuck PR, failing CI or an issue that mentions a file that has changed since, it tells you, with the link to check it. If there's nothing, it says so.
 >
 > It only reads, and it decides with rules, not an AI model. No account needed, and the log stays in your browser.
 >
-> What it doesn't do yet: work on its own every day. That comes with the beta with an account, which we're finishing.
+> Two limits: without an account, GitHub only allows about 60 requests an hour, so an hour covers just a few repositories. And it doesn't work on its own every day yet. That comes with the beta with an account, which we're finishing.
 >
 > Try it and tell me where it breaks: https://9xadn.com/en/
 
 ### X
 
 **Castellano**
-> Hoy abro la beta de 9xADN. Le das un repo público de GitHub, lo mira en tu navegador y te dice qué está parado, con el enlace. Solo lee, sin modelo de IA y sin cuenta. Todavía no trabaja solo cada día. Dime en qué falla: https://9xadn.com/es/
+> Hoy abro la beta de 9xADN. Le das un repo público de GitHub, lo mira en tu navegador y te avisa si hay una PR parada o un CI que falla, con el enlace. Solo lee, sin modelo de IA y sin cuenta. Todavía no trabaja solo cada día. Dime en qué falla: https://9xadn.com/es/
 
 **Català**
-> Avui obro la beta de 9xADN. Li dones un repo públic de GitHub, el mira al teu navegador i et diu què està encallat, amb l'enllaç. Només llegeix, sense model d'IA i sense compte. Encara no treballa sol cada dia. Digue'm en què falla: https://9xadn.com/ca/
+> Avui obro la beta de 9xADN. Li dones un repo públic de GitHub, el mira al teu navegador i t'avisa d'una PR encallada o un CI que falla, amb l'enllaç. Només llegeix, sense model d'IA i sense compte. Encara no treballa sol cada dia. Digue'm en què falla: https://9xadn.com/ca/
 
 **English**
-> Today I'm opening the 9xADN beta. Give it a public GitHub repo: it looks at it in your browser and tells you what's stuck, with the link. Read-only, no AI model, no account. It doesn't work on its own every day yet. Tell me where it breaks: https://9xadn.com/en/
+> Today I'm opening the 9xADN beta. Give it a public GitHub repo: it checks it in your browser and flags a stuck PR or failing CI, with the link. Read-only, no AI model, no account. It doesn't work on its own every day yet. Tell me where it breaks: https://9xadn.com/en/
 
 ## 2. Què falta per obrir l'alta amb compte
 
@@ -102,7 +102,7 @@ Els textos ja estan fets. Diuen que l'organisme es pot baixar i esborrar: si s'o
 | 4 | Correu «ja pots entrar» a la llista (§3.2) | Albert |
 | 5 | LinkedIn i X (§3.1) | Albert |
 
-Abans cal: la portada ([PR 166](https://github.com/qtorb/9xadn/pull/166)) i la política (PR 149) a `main`, i el grup nou de MailerLite (§3.3).
+Abans cal: la portada ([PR 166](https://github.com/qtorb/9xadn/pull/166)) i la política (PR 149) a `main`, i el grup nou de MailerLite (§3.3). Per obrir el 24/12 a la tarda, tot això ha de ser a punt el 24/12 al migdia.
 
 ```sh
 FASE=oberta OBERTURA=AAAA-MM-DD PROVA1=1 ML_GRUP_PLACES=… ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… \
@@ -114,6 +114,8 @@ S'atura si falta la data, la portada, la política o el grup nou. `PROVA1=1`, no
 **Una contradicció per resoldre abans.** La GTM18 diu que es compten tres xifres de tothom i que l'avís ho diu. La política de la PR 149 diu que l'app no mesura l'ús. Recomano obrir comptant només les altes, que ja són a la base de comptes.
 
 ### 3.1 LinkedIn i X
+
+**Prohibit abans d'obrir:** «els mira cada dia» només és cert amb el compte.
 
 Per a X, només el primer paràgraf i l'enllaç.
 
@@ -162,11 +164,12 @@ Per a X, només el primer paràgraf i l'enllaç.
 | Dia | Què | Condició |
 |---|---|---|
 | **Dc 23/12** | **Beta al navegador:** web, LinkedIn i X | OK de l'Albert als textos |
-| Quan funcioni | Alta amb compte: web, correu, LinkedIn i X | §3 sencer |
+| **Dj 24/12, tarda** | Objectiu intern: s'obre l'alta amb compte. Web i correu | §3 sencer. Si falla una peça, es mou |
+| Dt 29/12 | LinkedIn i X de l'alta amb compte | Alta oberta |
 | Ds 26/12 | Resultat de la prova del model a Signals | «Publica» de l'Albert |
-| Dl 4/1 | Show HN, escrit per l'Albert (GTM14-HN) | Alguna cosa oberta per provar. `9xadn.com/beta` ja serveix: no demana compte ni té límit de places |
+| Dl 4/1 | Show HN, escrit per l'Albert (GTM14-HN) | Alguna cosa oberta per provar. `9xadn.com/beta` ja serveix: no demana compte ni té límit de places. Sí que hi ha el límit de GitHub: 60 consultes per hora i IP, i cada repositori en gasta de 6 a 13 (mesurat pel GTM); s'ha de dir al text |
 
-Si l'alta s'obre el 28/12, no l'anunciaria aquell dia: és el dels Sants Innocents i pot semblar una broma.
+L'Albert ha triat obrir l'alta el 24/12 a la tarda, amb la llista sencera. **La web i les xarxes no diuen aquesta data.** Recomano deixar les xarxes per al dt 29/12: el 24 i el 25 les llegirà poca gent, i el 28 és el dia dels Sants Innocents. El correu sí que pot sortir el mateix dia que s'obri.
 
 ## 5. Què passa amb les altres PR
 

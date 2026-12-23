@@ -11,13 +11,13 @@ Dona-li un repositori públic de GitHub. El mira al teu navegador i t’ensenya 
 
 Per què
 
-## Els agents moren quan canvia el model. Un organisme, no.
+## Un agent depèn del model o de la plataforma. Un organisme no ho ha de fer.
 
 No donem vida als agents: construïm l’organisme que sobreviu als models.
 
 ### Un agent
 
-Viu dins del model o de la plataforma. Quan canvien, comença de zero.
+Sol viure dins d’una plataforma. Alguns ja conserven la memòria quan canvia el model; el criteri i les decisions encara els posa el model.
 
 ### Un organisme
 
