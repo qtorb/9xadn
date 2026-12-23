@@ -49,7 +49,6 @@ for n in 71 72 73; do
 	sh "$here/neix.sh" "$b" exemple/un
 	systemctl start "xen@$b.service"
 	eval "x$n=$(ls $v/$b | grep -E '^[0-9a-f-]{36}$')"
-	eval "r$n=$(id compte --correu prova$n@assaig.test)"
 done
 xen-id altes tanca --fitxer /etc/xen-run/altes >/dev/null
 systemctl start xen-id-copia.service
@@ -58,6 +57,9 @@ echo "== dia 0: es demana"
 for n in 71 72 73; do p esborra $n; done
 passa 20
 vol "feines" "pausa $b71 pausa $b72 pausa $b73" "$(feines)"
+# La referència surt d'aquí: demanar-la per l'adreça la deixaria al registre.
+r71=$(id feines | awk -v b="$b71" '$2 == b {print $3}')
+r73=$(id feines | awk -v b="$b73" '$2 == b {print $3}')
 vol "la tasca, cridada per xen-id" success "$(systemctl show -P Result $t.service)"
 journalctl -u $t.service -o cat --since -3min | grep pausa | sed 's/^/  /'
 a=$(sha256sum "$v/$b71/$x71/trajectory.json")
@@ -133,20 +135,34 @@ systemctl start xen-id-copia.service
 vol "la còpia diària" success "$(systemctl show -P Result xen-id-copia.service)"
 vol "còpies de més de 10 dies" 0 "$(find /var/lib/xen-beta-copies -name '*.age' -mtime +10 | wc -l)"
 vol "referències de 71 i 73 desades" 0 "$(cat /var/lib/xen-id/esborrats/* 2>/dev/null | grep -c "$r71\|$r73")"
-echo "== què en queda als fitxers"
-sync
-for x in "prova71@assaig.test" "$r71" "$x71"; do
-	echo "  $(echo "$x" | cut -c1-8)…: $(grep -rlaF -- "$x" /etc /home /opt /root /srv /tmp /usr/local /var 2>/dev/null | tr '\n' ' ')"
-done
-echo "== què en queda a tot el disc, també als blocs lliures"
-fstrim -v / 2>&1 | sed 's/^/  /'
-sync
-echo 3 >/proc/sys/vm/drop_caches
+adreca=prova71@; adreca=${adreca}assaig.test # sencera no pot ser en aquest fitxer
 disc=$(lsblk -no pkname "$(findmnt -no SOURCE /)" | head -n 1)
-for x in "prova71@assaig.test" "$r71" "$x71"; do
-	vol "$(echo "$x" | cut -c1-8)… al disc" 0 "$(LC_ALL=C grep -aoF -- "$x" "/dev/$disc" | wc -l)"
+al_disc() { # COM VOL: quantes vegades hi és cada cosa de 71
+	sync
+	echo 3 >/proc/sys/vm/drop_caches
+	LC_ALL=C grep -aoF -e "$adreca" -e "$r71" -e "$x71" -e "$x72" "/dev/$disc" | sort | uniq -c >/run/b6-disc
+	for x in "adreça:$adreca" "referència:$r71" "organisme:$x71"; do
+		n=$(awk -v x="${x#*:}" '$2 == x {print $1}' /run/b6-disc)
+		if [ -n "$2" ]; then vol "$1, ${x%%:*}" "$2" "${n:-0}"; else echo "  $1, ${x%%:*}: ${n:-0}"; fi
+	done
+	vol "i la cerca troba el que sí que hi és (72)" sí "$(grep -qF "$x72" /run/b6-disc && echo sí || echo no)"
+}
+echo "== què en queda als fitxers"
+for x in "adreça:$adreca" "referència:$r71" "organisme:$x71"; do
+	echo "  ${x%%:*}: $(grep -rlaF --exclude=xens.img -- "${x#*:}" /etc /home /opt /root /srv /tmp /usr/local /var 2>/dev/null | tr '\n' ' ')"
 done
-vol "l'aparell troba el que sí que hi és (72)" sí "$([ "$(LC_ALL=C grep -aoF -- "$x72" "/dev/$disc" | wc -l)" -gt 0 ] && echo sí || echo no)"
+for x in "$adreca" "$r71" "$x71"; do journalctl --no-pager -o verbose | grep -F -- "$x" | grep -o '^ *[A-Z_]*=.\{0,60\}' | sort | uniq -c | sort -rn | head -n 4 | sed "s/$x/…/; s/^/  registre: /"; done
+for x in "adreça:$adreca" "referència:$r71" "organisme:$x71"; do
+	vol "al registre (journalctl, tots els camps), ${x%%:*}" 0 "$(journalctl --no-pager -a -o verbose | grep -cF -- "${x#*:}")"
+	vol "a /var/log, també als .gz, ${x%%:*}" 0 "$(find /var/log -type f ! -path '*/journal/*' -exec zgrep -aF -- "${x#*:}" {} + | wc -l)"
+done
+vol "i journalctl troba el que sí que hi és" sí "$(journalctl --no-pager -a -o verbose | grep -qF "xen@$b71.service" && echo sí || echo no)"
+echo "== què en queda a tot el disc, també als blocs lliures"
+al_disc "abans del fstrim" ""
+fstrim -v / 2>&1 | sed 's/^/  /' # el que fa fstrim.timer cada setmana
+al_disc "després del fstrim" 0
+echo "  fstrim del disc dels comptes, amb l'aïllament de la tasca: $(systemd-run --quiet --wait --pipe -p ProtectSystem=strict -p "ReadWritePaths=/var/lib/xens /var/lib/xen-id" -p PrivateDevices=yes -p NoNewPrivileges=yes -p ProtectKernelTunables=yes fstrim -v /var/lib/xen-id 2>&1)"
+systemctl is-enabled fstrim.timer | sed 's/^/  fstrim.timer: /'
 systemctl --failed --no-legend --plain | sed 's/^/  fallida: /'
 umount /opt/assaig/bustia
 systemctl restart assaig-smtp

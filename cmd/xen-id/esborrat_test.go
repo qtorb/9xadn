@@ -781,7 +781,8 @@ func TestEsborraGrup(t *testing.T) {
 	if id == "" || tasca != id {
 		t.Errorf("group of xen-id %q, of the task %q", id, tasca)
 	}
-	if u := valor("beta/xen-beta-esborra.service", "User"); u != "root" {
+	// Root by default, never written: TestCapUserRoot of cmd/xen-run says why.
+	if u := valor("beta/xen-beta-esborra.service", "User"); u != "" {
 		t.Errorf("user of the task %q", u)
 	}
 }
