@@ -25,7 +25,7 @@ L'AEPD la demana en la majoria de casos que compleixen dos criteris o més de la
 | **Dades** | Correu, contrasenya protegida, segon factor, IP i esdeveniments de seguretat, repos triats, registre de l'organisme, respostes i anotacions d'obertura |
 | **Què no es desa** | Codi, text dels issues, comentaris i noms dels autors (CTO65). Cap credencial de GitHub de ningú |
 | **Per a què i amb quina base** | Fer funcionar el servei que la persona demana (contracte). Protegir els comptes (interès legítim). Res més: ni telemetria, ni publicitat, ni model d'IA extern |
-| **On** | Servidor d'OVHcloud a Estrasburg. Els correus, també per OVHcloud. **Per confirmar:** on desa OVHcloud la seva còpia |
+| **On** | Servidor d'OVHcloud a Estrasburg. Els correus, també per OVHcloud. OVHcloud en fa una còpia sencera cada setmana (opció Standard, vista al panell el 23/12), sense cap instantània manual. Segons la seva [guia](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) i la [pàgina del producte](https://www.ovhcloud.com/en-ie/vps/vps-backup/), n'hi ha una de sola, es guarda una setmana i és al mateix centre de dades. **Per confirmar al panell:** que només en surti una |
 | **Quant de temps** | Fins al 28/2/2027. Baixada fins al 14/3, dia en què s'esborra del servidor. Cap còpia després del 30/3. Seguretat, 90 dies i fins a 14 més dins d'una còpia xifrada |
 | **Qui hi accedeix** | El programa, cada dia. Una persona, només a petició o per una avaria (MARCA40) |
 
@@ -60,7 +60,8 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 - [ ] Baixar-se l'organisme i esborrar-ho tot, comprovat al servidor
 - [ ] Correu real de verificació i de recuperació rebut
 - [x] Avís i política de la beta publicats, sense camps pendents ni promeses que encara no hi siguin (pàgina per obrir el fitxer, xifres d'ús): [9xadn.com](https://9xadn.com), PR 216, en tres idiomes
-- [ ] Acord d'encarregat d'OVHcloud desat per l'Albert, i on i quants dies guarda la còpia automàtica del servidor
+- [ ] Acord d'encarregat d'OVHcloud desat per l'Albert
+- [ ] La còpia automàtica del servidor és setmanal i n'hi ha una de sola
 - [ ] Interruptor de les altes i [procediment de bretxes](../ops/04_bretxes.md) provats un cop
 
 ## 5. Quan s'ha de tornar a mirar
