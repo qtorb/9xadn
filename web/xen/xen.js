@@ -1011,6 +1011,7 @@
 
   const ample = window.matchMedia("(min-width:900px),(min-width:640px) and (max-height:500px)");
   let tocat = null; // repo que es mira de prop
+  let noHiCap = false; // el dibuix no cap a la finestra, i es veuen les fitxes
   let dibuixat = ""; // el que hi ha dibuixat, per no refer-lo si no canvia
 
   // nomCurt treu el propietari, si cap altre projecte no es diu igual.
@@ -1047,8 +1048,15 @@
 
   function dibuixa(v, q) {
     const fs = llegides(v).filter((f) => !tocat || f.repo === tocat);
-    const lloc = $("org-lloc"), W = Math.round(lloc.clientWidth), H = Math.round(lloc.clientHeight), dalt = $(tocat ? "b-prop" : "avui-dt");
-    if (!W || !H) return;
+    const lloc = $("org-lloc"), dalt = $(tocat ? "b-prop" : "avui-dt"), alt = lloc.style.minHeight, baixat = window.scrollY;
+    // La mida és la que dona la pantalla, sense l'alçada afegida d'un altre cop.
+    lloc.style.minHeight = "";
+    const W = Math.round(lloc.clientWidth), H = Math.round(lloc.clientHeight);
+    const alcada = (h) => {
+      lloc.style.minHeight = h;
+      if (h && window.scrollY !== baixat) window.scrollTo(0, baixat);
+    };
+    if (!W || !H) return alcada(alt);
     const llarg = W < 380 ? 15 : 20;
     const dades = {
       trets: v.trets,
@@ -1066,7 +1074,7 @@
       })),
     };
     const clau = JSON.stringify([dades, W, H, ample.matches]);
-    if (clau === dibuixat) return;
+    if (clau === dibuixat) return alcada(alt);
     // Un canvi de mida refà el dibuix sense tornar-lo a fer créixer.
     const mateix = dibuixat && JSON.stringify(JSON.parse(dibuixat)[0]) === JSON.stringify(dades);
     $("org").classList.toggle("rapid", Boolean(dibuixat));
@@ -1075,12 +1083,17 @@
     const focus = dibuixat && i >= 0 ? JSON.parse(dibuixat)[0].projectes[i].diu : "";
     dibuixat = clau;
     $("org").classList.toggle("quiet", Boolean(mateix) || v.estat === "pausa");
-    if (!window.Organisme.pinta($("org"), dades, W, H, ample.matches, (i) => acosta(fs[i].repo))) {
-      // Una pantalla massa petita per al dibuix: les fitxes.
+    // Si no hi cap, el dibuix creix cap avall i la pàgina es desplaça.
+    let h = H;
+    while (h <= H + 720 && !window.Organisme.pinta($("org"), dades, W, h, ample.matches, (i) => acosta(fs[i].repo))) h += 40;
+    if (h > H + 720) {
+      // Una finestra on no hi cap res: les fitxes, sense un botó que no faria res.
       pintaFitxes(v);
-      $("modes").hidden = true;
+      $("modes").hidden = noHiCap = true;
       return;
     }
+    noHiCap = false;
+    alcada(h > H ? `${h}px` : "");
     const j = dades.projectes.findIndex((x) => x.diu === focus);
     if (j >= 0) $("org").querySelectorAll(".empremta")[j].focus({ preventScroll: true });
     if (q && tocat === q.repo) $("org").querySelector(".empremta").classList.add("troballa");
@@ -1227,7 +1240,7 @@
   const enFitxes = () => mode && !tocat;
 
   function pintaModes(fitxes) {
-    $("modes").hidden = $("avui").hidden || !vista || Boolean(tocat) || !dibuixable(vista);
+    $("modes").hidden = $("avui").hidden || !vista || Boolean(tocat) || noHiCap || !dibuixable(vista);
     $("m-grafic").setAttribute("aria-pressed", String(!fitxes));
     $("m-fitxes").setAttribute("aria-pressed", String(fitxes));
   }
@@ -1372,9 +1385,9 @@
     if (vista && $("avui").classList.contains("graella")) document.title = `9xADN fitxes ${vista.data}`;
   });
   window.addEventListener("afterprint", () => (document.title = "9xADN"));
-  // Si no hi cabia i ara sí (girar el mòbil), torna el dibuix.
-  window.addEventListener("resize", () => vista && !mode && $("avui").classList.contains("graella") && pintaAvui(vista));
-  ample.addEventListener("change", () => vista && $("avui").classList.contains("graella") && pintaAvui(vista, true));
+  // Si no hi cabia i ara sí, torna el dibuix.
+  window.addEventListener("resize", () => noHiCap && vista && pintaAvui(vista));
+  ample.addEventListener("change", () => vista && !noHiCap && $("avui").classList.contains("graella") && pintaAvui(vista, true));
 
   function pintaDibuix(v) {
     const fs = llegides(v), ttl = $("avui-ttl"), dt = $("avui-dt"), p = pendents(v);
@@ -1446,6 +1459,7 @@
 
   function pintaAvui(v, fitxes = enFitxes()) {
     const viu = dibuixable(v);
+    noHiCap = false;
     pintaModes(fitxes);
     $("avui").classList.remove("graella");
     if (viu && fitxes) return pintaFitxes(v);

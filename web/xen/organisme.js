@@ -133,7 +133,7 @@ window.Organisme = (() => {
       }
       // L'anell de «sense llegir» no toca cap text ni surt de la pantalla.
       if (p.fallida) for (const k of ["e", "o", "s", "n"]) c[k] += costat ? 48 : 30;
-      return { ...p, ...c, pas: e, alt: gran ? 58 : 52, ample: (p.text || 0) + 54 };
+      return { ...p, ...c, fins: R + (p.fallida ? (costat ? 44 : 28) : 0), pas: e, alt: gran ? 58 : 52, ample: (p.text || 0) + 54 };
     });
   }
 
@@ -151,23 +151,25 @@ window.Organisme = (() => {
     const text = frase && { x: frase[0] / 2, y: frase[2] + frase[1] / 2, w: frase[0], h: frase[1] };
     const toquen = (a, b) => {
       const t = Math.atan2(b.y - a.y, b.x - a.x), d = Math.hypot(b.x - a.x, b.y - a.y);
-      if (d < radi(f, a.R, t) + radi(f, b.R, t + Math.PI) + 12) return true;
+      if (d < radi(f, a.fins, t) + radi(f, b.fins, t + Math.PI) + 12) return true;
       if (!retols) return false;
       // L'etiqueta tampoc no pot tocar res de l'altra.
       const [p, q] = [caixa(a), caixa(b)];
-      return aprop(p, b.x, b.y) < b.R * 1.12 + 6 || aprop(q, a.x, a.y) < a.R * 1.12 + 6 ||
+      return aprop(p, b.x, b.y) < b.fins * 1.12 + 6 || aprop(q, a.x, a.y) < a.fins * 1.12 + 6 ||
         (Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 8 && Math.abs(p.y - q.y) < (p.h + q.h) / 2 + 8);
     };
     let ps;
-    for (let e = max; e >= 0.4; e *= 0.95) {
+    // Amb molts canvis, l'escala més petita és la que encara deixa l'empremta dins l'ample.
+    const min = Math.min(0.4, W * 0.12 / Math.max(1, ...pr.map((p) => p.dies.reduce((a, d) => a + d.n, 0))));
+    for (let e = max; e >= min; e *= 0.95) {
       ps = mides(pr, f, e, costat, costat && H > 500);
       const cap = (p) => {
         const c = retols ? caixa(p) : { x: W / 2, y: H / 2, w: 0, h: 0 };
         if (!retols && text && !costat) {
           const x = text.w, y = text.y + text.h / 2, t = Math.atan2(y - p.y, x - p.x);
-          if (Math.hypot(x - p.x, y - p.y) < radi(f, p.R, t) + 12) return false;
+          if (Math.hypot(x - p.x, y - p.y) < radi(f, p.fins, t) + 12) return false;
         }
-        if (retols && text && (aprop(text, p.x, p.y) < p.R * 1.2 + 4 || (c.y - c.h / 2 < text.y + text.h / 2 + 8 && c.x - c.w / 2 < text.w))) return false;
+        if (retols && text && (aprop(text, p.x, p.y) < p.fins * 1.2 + 4 || (c.y - c.h / 2 < text.y + text.h / 2 + 8 && c.x - c.w / 2 < text.w))) return false;
         return c.x - c.w / 2 >= 8 && c.x + c.w / 2 <= W - 8 && c.y + c.h / 2 <= H - 6 &&
           p.x - p.o >= marge && p.x + p.e <= W - marge && p.y - p.n >= dalt && p.y + p.s <= H - (sola && !costat ? 0 : 8);
       };
@@ -182,7 +184,7 @@ window.Organisme = (() => {
       }
       const posades = [];
       if (g) {
-        g.x = costat ? W - g.e - 40 : Math.max(g.o + 32, caixa({ ...g, x: 0, y: 0 }).w / 2 + 12);
+        g.x = costat ? W - Math.max(g.e + 40, g.ample / 2 + 12) : Math.max(g.o + 32, caixa({ ...g, x: 0, y: 0 }).w / 2 + 12);
         g.y = costat ? Math.min(H - g.s - 70, Math.max(H * 0.5, g.n + dalt)) : H - g.s - (g.s > 60 ? 44 : 66);
         if (!cap(g)) continue;
         posades.push(g);

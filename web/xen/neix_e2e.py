@@ -258,6 +258,44 @@ with sync_playwright() as p:
     assert paper.startswith(b"%PDF") and not re.search(rb"/(JavaScript|JS|Launch|SubmitForm|EmbeddedFile)\b", paper)
     assert not re.search(rb"/URI \((?!https://github\.com/)", paper), re.findall(rb"/URI \([^)]*", paper)
     g.unroute("**/api/xen/avui")
+    # El dibuix hi cap sempre: tres projectes quiets, o molt actius i sense
+    # llegir, amb noms llargs, en mòbils baixos. I una finestra que s'encongeix
+    # un moment no deixa Avui a les fitxes.
+    for n, falla in ((0, False), (90, True)):
+        def avui_tres(ruta):
+            r = ruta.fetch()
+            v = r.json()
+            f, t = v["fitxes"][0], v["troballes"][0]
+            v["fitxes"] = [{**f, "repo": f"exemple/{nom}", "activitat": [{**d, "n": n} for d in f["activitat"]]}
+                           for nom in ("un", "servidor-de-notificacions", "documentacio-tecnica")]
+            v["troballes"] = [{**t, "repo": "exemple/un"}]
+            v["fallides"] = [{**x, "repo": y["repo"]} for y in v["fitxes"] for x in [{"font": "x"}]] if falla else []
+            ruta.fulfill(response=r, json=v)
+        g.route("**/api/xen/avui", avui_tres)
+        for mida in ((320, 568), (360, 640), (390, 664), (412, 839), (1440, 900)):
+            g.set_viewport_size({"width": mida[0], "height": mida[1]})
+            g.goto(url + "/")
+            g.reload()
+            g.locator("#org .etiqueta").nth(2).wait_for()
+            g.set_viewport_size({"width": 4, "height": 4})
+            g.locator("#avui.graella").wait_for(state="attached")
+            assert g.locator("#modes").get_attribute("hidden") is not None, "a button that does nothing"
+            g.set_viewport_size({"width": mida[0], "height": mida[1]})
+            g.locator("#org .etiqueta").nth(2).wait_for()
+            assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Avui scrolls sideways at {mida}"
+            alt = "document.querySelector('#org-lloc').clientHeight"
+            abans = g.evaluate(alt)
+            g.get_by_role("button", name="Agenda", exact=True).click()
+            g.wait_for_function(f"{alt} === 0")
+            g.get_by_role("button", name="Avui", exact=True).click()
+            g.wait_for_function(f"{alt} > 0")
+            g.wait_for_timeout(100)
+            assert g.evaluate(alt) == abans, f"Avui came back with another height at {mida}"
+        captura(g, f"avui_tres_{n}")
+        g.unroute("**/api/xen/avui")
+    g.set_viewport_size({"width": 412, "height": 839})
+    g.goto(url + "/#fitxes")
+    g.reload()
     g.reload()
     g.locator(".targeta").wait_for()
     g.get_by_role("button", name="Gràfic", exact=True).click()

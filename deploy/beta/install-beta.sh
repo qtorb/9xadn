@@ -171,7 +171,7 @@ gestionats() {
 		"$unitats/xen-beta-esborra.service" "$unitats/xen-beta-esborra.path" "$unitats/xen-beta-esborra.timer" \
 		"$unitats/xen-beta.slice" "$unitats/var-lib-xens.mount" \
 		"$unitats/xen-api.service.d/beta.conf" "$unitats/xen-id.service.d/beta.conf" \
-		"$unitats/xen-correu.service" "$unitats/xen-avis@.service.d/beta.conf" \
+		"$unitats/xen-correu.service" "$unitats/xen-avis@.service.d/beta.conf" "$unitats/caddy.service.d/beta.conf" \
 		"$unitats/xen-id-copia.service.d/beta.conf" "$unitats/xen-id-copia.timer.d/beta.conf" \
 		/etc/xen-run/beta.env /etc/xen-run/places.llista /etc/xen-run/places-motors.llista \
 		/etc/xen-run/xen-sortida.d/beta.nft /etc/caddy/Caddyfile /srv/xen-web/app
@@ -249,7 +249,7 @@ for s in xen-api xen-id; do
 	install -d -m 0755 -o root -g root "$unitats/$s.service.d"
 	install -m 0644 -o root -g root "$here/$s-beta.conf" "$unitats/$s.service.d/beta.conf"
 done
-for x in xen-avis@.service:xen-avis-beta.conf xen-id-copia.service:xen-id-copia-beta.conf xen-id-copia.timer:xen-id-copia-timer-beta.conf; do
+for x in xen-avis@.service:xen-avis-beta.conf caddy.service:xen-caddy-beta.conf xen-id-copia.service:xen-id-copia-beta.conf xen-id-copia.timer:xen-id-copia-timer-beta.conf; do
 	install -d -m 0755 -o root -g root "$unitats/${x%%:*}.d"
 	install -m 0644 -o root -g root "$here/${x#*:}" "$unitats/${x%%:*}.d/beta.conf"
 done
