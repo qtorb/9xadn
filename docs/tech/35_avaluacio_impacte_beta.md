@@ -1,6 +1,6 @@
 # 35 · Avaluació d'impacte de la beta amb compte
 
-23/12/2026 · Versió 0.3 · CTO (Claude), a partir de la que Marca va escriure per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)) · **Sense signar.** L'ha de signar l'Albert, com a responsable del tractament, abans d'obrir l'alta amb compte (CTO30.5). És una avaluació interna, no una opinió legal.
+23/12/2026 · Versió 0.4, per a l'alta curta (beta-rc2) · CTO (Claude), a partir de la que Marca va escriure per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)) · **Sense signar.** L'ha de signar l'Albert, com a responsable del tractament, abans d'obrir l'alta amb compte (CTO30.5). És una avaluació interna, no una opinió legal.
 
 ## 0. Què cobreix
 
@@ -8,9 +8,9 @@
 |---|---|
 | **A · Al navegador** (23/12), sense compte ni servidor | **No la veig necessària.** El registre es queda al navegador i no ens arriba. GitHub rep la IP i el repo directament de la persona, i també allotja la pàgina. Si s'hi afegeix telemetria, un formulari o un servidor intermediari, s'ha de tornar a mirar |
 | **B · L'app amb el compte d'Albert** | No. Són les seves dades |
-| **C · Alta oberta amb compte** (23/12, si l'assaig i la revisió acaben bé) | **Sí. És aquest document** |
+| **C · Alta oberta amb compte** (quan l'assaig i la revisió de beta-rc2 acabin bé) | **Sí. És aquest document** |
 
-**Conclusió proposada per a la C:** es pot obrir quan les caselles del §4 estiguin marcades. El risc que queda és mitjà o baix, i no caldria la consulta prèvia a l'AEPD (art. 36 del RGPD). **Només falta la del correu real, que es comprova amb la prova de l'Albert al mòbil.**
+**Conclusió proposada per a la C:** es pot obrir quan les caselles del §4 estiguin marcades. El risc que queda és mitjà o baix, i no caldria la consulta prèvia a l'AEPD (art. 36 del RGPD). **Queden obertes les de beta-rc2:** l'alta ha canviat el 23/12 (correu, contrasenya i un codi al correu, sense app de codis obligatòria) i la signatura del revisor sobre beta-rc1 no hi val.
 
 ## 1. Per què la fem
 
@@ -22,7 +22,7 @@ L'AEPD la demana en la majoria de casos que compleixen dos criteris o més de la
 |---|---|
 | **Responsable** | Albert Garcia Pujadas, com a persona · hola@9xadn.com |
 | **Persones** | Qui obre un compte, amb 18 anys o més. També tercers, si surten en un títol o en un nom de fitxer d'un repo públic |
-| **Dades** | Correu, contrasenya protegida, segon factor, IP i esdeveniments de seguretat, repos triats, registre de l'organisme, respostes i anotacions d'obertura |
+| **Dades** | Correu, contrasenya protegida, el codi que enviem al correu (protegit, i val 10 minuts), clau de l'app de codis si la persona l'activa, IP i esdeveniments de seguretat, repos triats, registre de l'organisme, respostes i anotacions d'obertura |
 | **Què no es desa** | Codi, text dels issues, comentaris i noms dels autors (CTO65). Cap credencial de GitHub de ningú |
 | **Per a què i amb quina base** | Fer funcionar el servei que la persona demana (contracte). Protegir els comptes (interès legítim). Res més: ni telemetria, ni publicitat, ni model d'IA extern |
 | **On** | Servidor d'OVHcloud a Estrasburg. Els correus, també per OVHcloud. OVHcloud en fa una còpia sencera cada setmana (opció Standard, vista al panell el 23/12), sense cap instantània manual. Segons la seva [guia](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) i la [pàgina del producte](https://www.ovhcloud.com/en-ie/vps/vps-backup/), n'hi ha una de sola, es guarda una setmana i és al mateix centre de dades. Al panell n'hi surt una, del 21/12 |
@@ -41,7 +41,7 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 |---|---|---|---|---|
 | R1 | Algú de 9xADN llegeix un registre sense motiu | Alt | Dos únics motius, amb anotació i avís. L'ordre que ho anota és prevista per al 29/12. Fins que hi sigui, **ningú no obre cap registre**. No és una barrera contra qui té `root` | Mitjà |
 | R2 | Algú entra al servidor i s'endú comptes i registres | Alt | Serveis aïllats, sortida tancada, revisió de seguretat independent sense cap troballa alta oberta. **L'auditoria externa ve després d'obrir** (CTO54 bis). El contingut surt de repos públics; el més delicat és el correu, la IP i qui mira què | Mitjà, confirmat per la revisió |
-| R3 | Algú entra al compte d'un altre | Mitjà | Segon factor obligatori, límit d'intents, recuperació amb avisos | Baix |
+| R3 | Algú entra al compte d'un altre | Alt | Cada entrada demana la contrasenya i un codi enviat al correu. Límit d'intents i avisos. L'app de codis és opcional. **Qui controli el correu d'algú pot canviar-ne la contrasenya i entrar**, llevat que tingui l'app activada. Decisió de l'Albert del 23/12, perquè l'alta sigui fàcil: només hi ha dades de repos públics | Mitjà |
 | R4 | Una persona veu dades d'una altra | Alt | Un motor i un usuari del sistema per plaça; la plaça surt de la sessió i no del navegador | Baix |
 | R5 | Queden dades després d'esborrar | Alt | Esborrat únic, amb 7 dies per aturar-lo. Còpies xifrades de 10 dies i, com a molt, 7 més dins de la d'OVHcloud: 25 dies en total. Res al portàtil d'Albert. **Avui encara en queden restes al disc:** mira la nota de sota la taula | Baix |
 | R6 | El registre revela interessos o feina | Mitjà | Només repos públics, dades mínimes, avís clar | Baix |
@@ -65,11 +65,12 @@ Amb les dues parts instal·lades, el risc és baix i no s'afegeix als que s'acce
 
 ## 4. Abans de signar
 
-- [x] Revisió de seguretat independent, sense cap troballa alta o crítica oberta, i R2 confirmat com a mitjà ([signatura del revisor](https://github.com/qtorb/9xadn/issues/167#issuecomment-7996408819), 23/12)
-- [x] Dos comptes de prova: cap veu res de l'altre. Assaig del 23/12 en una màquina virtual, [abans](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_03_tanques-sh.log) i [després](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_08_tanques-sh-despres-del-reinici.log) de reiniciar
+- [ ] Revisió de seguretat independent de **beta-rc2**, sense cap troballa alta o crítica oberta, i R2 i R3 confirmats com a mitjans. La de beta-rc1 es va [signar el 23/12](https://github.com/qtorb/9xadn/issues/167#issuecomment-7996408819) i val per al que no canvia
+- [ ] Assaig de beta-rc2 en una màquina virtual: actualització des de beta-rc1 amb comptes creats, alta sencera i entrada amb els dos sistemes
+- [x] Amb beta-rc1, i no canvia: dos comptes de prova: cap veu res de l'altre. Assaig del 23/12 en una màquina virtual, [abans](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_03_tanques-sh.log) i [després](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_08_tanques-sh-despres-del-reinici.log) de reiniciar
 - [x] Baixar-se l'organisme i esborrar-ho tot, comprovat a la mateixa màquina virtual ([registre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_09_esborra-sh.log)). El compte i la plaça s'esborren. La cerca al disc sencer hi troba restes: és la nota de l'R5
-- [ ] Correu real de verificació i d'esborrat rebuts en una adreça de fora. El de recuperació surt per la mateixa cua i s'ha provat a l'assaig, no amb un correu real
-- [x] Avís i política de la beta publicats, sense camps pendents ni promeses que encara no hi siguin (pàgina per obrir el fitxer, xifres d'ús): [9xadn.com](https://9xadn.com), PR 216, en tres idiomes
+- [ ] Codi de l'alta rebut en una adreça real de fora (la prova de l'Albert al mòbil). Els altres correus surten per la mateixa cua i es proven a l'assaig
+- [ ] Avís i política posats al dia amb l'alta curta: ja no diuen que calgui l'app de codis ni desar els 10 codis (els va publicar la PR 216, en tres idiomes)
 - [x] Acord d'encarregat d'OVHcloud desat (23/12). El fitxer és la versió 7.0 de la filial irlandesa, perquè l'enllaç que va donar el CTO era el d'aquella pàgina. L'acord forma part del contracte d'OVHcloud. El CTO substituirà el fitxer pel de la filial del contracte de l'Albert
 - [x] La còpia automàtica del servidor és la setmanal, n'hi ha una de sola i cap instantània manual (panell d'OVHcloud, 23/12)
 - [x] [Interruptor de les altes](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina2_03_vps-sh-obertura.log) i [procediment de bretxes](../ops/04_bretxes.md) provats un cop, a l'assaig ([simulacre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina2_10_bretxa-sh.log): 21 segons)
@@ -84,5 +85,5 @@ Repos privats (GitHub App), model extern, telemetria, més de 50 places, allarga
 |---|---|
 | Responsable | Albert Garcia Pujadas |
 | Decisió | ☐ Es pot obrir · ☐ Encara no |
-| Accepto com a mitjans els riscos R1, R2, R9, R10 i R11 | ☐ Sí · ☐ No |
+| Accepto com a mitjans els riscos R1, R2, R3, R9, R10 i R11 | ☐ Sí · ☐ No |
 | Data | |
