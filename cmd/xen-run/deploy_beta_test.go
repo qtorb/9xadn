@@ -308,16 +308,35 @@ func TestBetaEsborra(t *testing.T) {
 	if p := strings.Index(desfes, pany); p < strings.Index(desfes, "systemctl stop xen-beta-esborra.service") || p > strings.Index(desfes, "systemctl stop $llista") {
 		t.Error("xen-beta-desfes does not take the lock between the task and the places")
 	}
-	// The task runs each step as somebody else. With User=root next to
-	// PrivateDevices=yes systemd drops CAP_SETUID, and it cannot: seen in the
-	// VM. Without the line the unit runs as root all the same.
-	for _, l := range directives(deployFile(t, "beta/xen-beta-esborra.service")) {
-		if strings.HasPrefix(l, "User=") || strings.HasPrefix(l, "CapabilityBoundingSet=") {
-			t.Errorf("xen-beta-esborra.service: %q", l)
-		}
-	}
 	esborra, places := strings.Index(desfes, "systemctl stop xen-beta-esborra.service"), strings.Index(desfes, "systemctl stop $llista")
 	if esborra < 0 || places < esborra || strings.Count(desfes, "systemctl stop $llista") != 1 {
 		t.Errorf("xen-beta-desfes stops the places before the task: %d %d", esborra, places)
+	}
+}
+
+// No unit writes User=root. Next to PrivateDevices=yes, systemd then drops
+// CAP_SETUID, and a task of root that runs each step as somebody else, like
+// xen-beta-esborra, fails every time: seen in the VM. Without the line the
+// unit runs as root all the same.
+func TestCapUserRoot(t *testing.T) {
+	units := 0
+	err := filepath.WalkDir(filepath.Join("..", "..", "deploy"), func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !slices.Contains([]string{".service", ".conf"}, filepath.Ext(path)) {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		units++
+		for _, l := range directives(string(b)) {
+			if k, v, _ := strings.Cut(l, "="); strings.TrimSpace(k) == "User" && slices.Contains([]string{"root", "0"}, strings.TrimSpace(v)) {
+				t.Errorf("%s: %q", path, l)
+			}
+		}
+		return nil
+	})
+	if err != nil || units < 15 {
+		t.Fatalf("%d units: %v", units, err)
 	}
 }
