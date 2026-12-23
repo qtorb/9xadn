@@ -73,7 +73,7 @@ func TestBetaUnits(t *testing.T) {
 		"User=xen-%i", "Group=xen-%i", "Requires=xen-sortida.service", "ReadWritePaths=/var/lib/xens/%i", "UMask=0077",
 		"RequiresMountsFor=/var/lib/xens/%i", "Slice=xen-beta.slice", "MemoryMax=768M", "MemorySwapMax=0", "CPUQuota=100%", "TasksMax=64",
 		"ExecStart=/usr/local/lib/xen-beta/xen-cicle /var/lib/xens/%i",
-		"LoadCredentialEncrypted=github-token:/etc/credstore.encrypted/xen-beta-github")
+		"LoadCredentialEncrypted=github-beta:/etc/credstore.encrypted/xen-beta-github")
 	// Neither unit runs a program of the Xen #1, nor sees its folder, the
 	// accounts or the other places; only the cycle has the token.
 	for name, text := range map[string]string{"xen@.service": cycle, "xen-motor@.service": motor} {
@@ -81,7 +81,7 @@ func TestBetaUnits(t *testing.T) {
 		if strings.Contains(d, "/usr/local/bin") || strings.Contains(d, "PrivateUsers=no") {
 			t.Errorf("%s runs a program of the Xen #1 or loses its fence", name)
 		}
-		if strings.Contains(d, "github-token") != (name == "xen@.service") {
+		if strings.Contains(d, "github-beta") != (name == "xen@.service") {
 			t.Errorf("%s: the token goes to the cycle only", name)
 		}
 		if !strings.Contains(d, "InaccessiblePaths=-/var/lib/xen -/var/lib/xen-id ") || strings.Count(d, "ReadWritePaths=") != 1 {

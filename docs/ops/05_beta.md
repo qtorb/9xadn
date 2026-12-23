@@ -115,6 +115,7 @@ La còpia que arriba al portàtil (`comptes-latest.db.age`) té un sol compte, i
 
 ## 8. Què no fa
 
+- **Fins que la B4 sigui a `main`, els cicles llegeixen sense el token.** La credencial ja es desa amb el nom que la B4 espera (`github-beta`); el `xen-run` d'ara busca l'altre.
 - **No crea organismes ni n'esborra.** Triar repos (B4) i esborrar (B6) porten les seves pròpies unitats. B6 ha de treure també les còpies de la plaça, que porten el nom (`bNN-…`); la base sencera caduca als 14 dies.
 - **Una còpia sencera del VPS** (les automàtiques d'OVHcloud) porta la credencial del correu i la clau de `systemd` que l'obre. S'ha de saber qui les pot baixar.
 - **Si `xen-correu` no funciona**, el seu propi avís també espera a la cua fins que torni.

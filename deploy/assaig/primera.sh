@@ -13,6 +13,8 @@ foto() {
 	systemctl show -P MainPID xen-motor.service
 	systemctl --failed --no-legend --plain
 }
+# El token de la beta, desat com ho fa token-beta.ps1.
+printf 'github_pat_SINTETICbeta' | systemd-creds encrypt --name=github-beta - /etc/credstore.encrypted/xen-beta-github
 foto >/run/foto-abans
 echo "== un token que veu un repo privat"
 touch /opt/assaig/estat/privat

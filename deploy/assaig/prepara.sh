@@ -121,6 +121,5 @@ systemctl restart caddy
 systemctl start xen.service
 
 # El que demana la beta: el token i un repo privat per comprovar-lo.
-printf 'github_pat_SINTETICbeta' | systemd-creds encrypt --name=github-token - /etc/credstore.encrypted/xen-beta-github
 echo albert/privat >/etc/xen-run/beta-privats
 echo "servidor sintètic a punt: $(systemctl is-active xen-motor xen-id xen-api caddy xen-sortida | tr '\n' ' ')"

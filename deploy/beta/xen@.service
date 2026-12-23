@@ -22,7 +22,7 @@ Type=oneshot
 User=xen-%i
 Group=xen-%i
 Slice=xen-beta.slice
-LoadCredentialEncrypted=github-token:/etc/credstore.encrypted/xen-beta-github
+LoadCredentialEncrypted=github-beta:/etc/credstore.encrypted/xen-beta-github
 Environment=GOMEMLIMIT=640MiB
 ExecStartPre=/bin/sh -c 'u=$(id -u) && [ "$u" -ge 60101 ] && [ "$u" -le 60150 ]'
 ExecStart=/usr/local/lib/xen-beta/xen-cicle /var/lib/xens/%i

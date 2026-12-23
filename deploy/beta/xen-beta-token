@@ -19,7 +19,7 @@ falla() { echo "xen-beta-token: $*" >&2; exit 1; }
 umask 077
 tmp=$(mktemp -d /run/xen-beta-token.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
-systemd-creds decrypt --name=github-token "$cred" "$tmp/t"
+systemd-creds decrypt --name=github-beta "$cred" "$tmp/t"
 token=$(tr -d '\r\n' <"$tmp/t")
 case "$token" in
 "" | *[!A-Za-z0-9_]*) falla "el token no té la forma d'un token de GitHub" ;;

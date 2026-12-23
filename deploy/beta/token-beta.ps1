@@ -13,7 +13,7 @@ if ($t -notmatch '^github_pat_[A-Za-z0-9_]{20,}$') {
     exit 1
 }
 # tr treu el final de linia que hi afegeix PowerShell.
-$t | ssh $Servidor "tr -d '\r\n' | sudo systemd-creds encrypt --name=github-token - /etc/credstore.encrypted/xen-beta-github"
+$t | ssh $Servidor "tr -d '\r\n' | sudo systemd-creds encrypt --name=github-beta - /etc/credstore.encrypted/xen-beta-github"
 $codi = $LASTEXITCODE
 Remove-Variable t, c
 if ($codi -ne 0) { Write-Host 'NO s''ha desat: el servidor ha respost amb un error.'; exit 1 }
