@@ -9,27 +9,27 @@ Arquitectura hexagonal (ports i adaptadors). El nucli no sap d’on venen les da
 
 ## Un dia d’un organisme, en set passos
 
-Un cop al dia l’organisme es desperta, mira on era i fa uns quants salts per un mapa públic d’idees. Ningú li diu on anar. El que trobi, o el que no trobi, queda escrit.
+Un cop al dia l’organisme es desperta, mira on era i tria en què es fixa dels repositoris de GitHub que tu li has donat. Ningú li diu on mirar. El que trobi, o el que no trobi, queda escrit.
 
 - 1 — cicle al dia, a hora fixa — Si el servidor estava apagat, el cicle es fa en tornar i queda marcat com a recuperat.
 
-- 60 — peticions com a màxim per cicle — Un pressupost petit i fix: respecta les fonts públiques i obliga l’organisme a triar.
+- 40 — peticions com a màxim per cicle — Un pressupost petit i fix: respecta GitHub i obliga l’organisme a triar on mira.
 
-- 0 — decisions preses per una IA — El salt el tria el nucli amb regles escrites. Avui l’organisme funciona sense cap model d’IA.
+- 0 — decisions preses per una IA — On mira i què proposa ho decideix el nucli amb regles escrites. Avui l’organisme funciona sense cap model d’IA.
 
 - Es desperta — Un temporitzador del sistema el posa en marxa. El rellotge només el llegeix la capa de fora; el nucli rep el dia com una dada. — systemd — port Rellotge
 
-- Recorda on era — Llegeix el seu registre i el reprodueix des del principi: quins temes ha visitat, com ha canviat i què li queda de pressupost. — port Registre — Replay
+- Recorda on era — Llegeix el seu registre i el reprodueix des del principi: què ha mirat, què ha proposat, què li has respost i què li queda de pressupost. — port Registre — Replay
 
-- Diu què necessita veure — El nucli no surt a buscar res. Diu quines entitats necessita, i la capa de fora les demana a Wikidata en lots, amb les relacions que entren i les que surten. — Need — Wikidata API — port Graf
+- Diu què necessita veure — El nucli no surt a buscar res. Diu què vol mirar, i la capa de fora ho llegeix de l’API de GitHub, només amb lectures: el repositori, les execucions de CI, els commits, les PR, els issues i les alertes de dependències. Del text dels issues només en treu els noms de fitxers que hi surten. No desa mai aquest text, els comentaris ni el codi dels canvis. — Need — GitHub API (GET) — port Font
 
-- Tria el salt següent — Primer descarta el soroll: llistes, desambiguacions, temes massa genèrics com «país» o «any» i nodes connectats a tot. Després puntua els candidats amb unes regles versionades que pesen diferent segons el criteri inicial de cada organisme. Si hi ha empat, decideix una llavor fixa, no l’atzar del moment. — Step — porta de qualitat — regles versionades
+- Tria on mira — Té una agenda pròpia: decideix què torna a mirar i què deixa estar. Puntua els candidats amb unes regles versionades que pesen diferent segons el criteri inicial de cada organisme. Si hi ha empat, decideix una llavor fixa, no l’atzar del moment. — Step — porta de qualitat — regles versionades
 
-- Decideix com acaba el cicle — Troballa — un tema que passa les condicions, amb tot el camí — Segueix — un salt més, si queda pressupost — Sense troballa — avui no ha trobat res que valgui la pena, i ho diu — Font fallida — no ha pogut consultar la font, i ho diu diferent
+- Decideix com acaba el cicle — Proposta — un dels quatre detectors salta, amb la prova; com a molt tres per cicle — Segueix — mira una cosa més, si queda pressupost — Sense troballa — avui no ha trobat res que valgui la pena, i ho diu — Font fallida — no ha pogut consultar la font, i ho diu diferent
 
-- Ho escriu al registre — Afegeix la decisió i les observacions que ha fet servir. Mai sobreescriu: cada escriptura comprova la versió anterior. Si hi ha troballa, hi posa el títol, el resum i l’enllaç de Wikipedia amb la seva llicència. — port Registre — port Pàgines
+- Ho escriu al registre — Afegeix la decisió i les observacions que ha fet servir. Mai sobreescriu: cada escriptura comprova la versió anterior. Si hi ha una proposta, hi posa quin detector l’ha feta i on és, amb l’enllaç a GitHub com a prova. — port Registre — port Pàgines
 
-- Tu hi dius la teva — «Segueix», «guarda», «per aquí no» o «ja ho sabia». La resposta també va al registre i pesa en els cicles següents. L’endemà l’organisme torna al pas 1.
+- Tu hi dius la teva — «Sí», «ara no» o «soroll». La resposta també va al registre i pesa en els cicles següents. L’endemà l’organisme torna al pas 1.
 
 ## Per què te’n pots fiar
 
@@ -37,19 +37,19 @@ La confiança no es demana: es construeix amb mecanismes que es poden comprovar.
 
 ### Es pot reproduir, byte a byte
 
-Mateix registre, mateixes observacions i mateixa llavor donen exactament el mateix recorregut. El registre guarda el que l’organisme va veure, així que reproduir-lo no necessita xarxa encara que Wikidata hagi canviat.
+Mateix registre, mateixes observacions i mateixa llavor donen exactament el mateix recorregut. El registre guarda el que l’organisme va veure, així que reproduir-lo no necessita xarxa encara que el repositori hagi canviat.
 
 Una ordre de verificació torna a fer tot el recorregut des de zero i el compara amb el registre.
 
-### Cada salt té un perquè
+### Cada proposta té un perquè
 
-Les relacions surten d’una llista tancada de tipus de Wikidata, cadascun amb una frase: «és un tipus de», «forma part de», «va influir en». No hi ha caixes negres entre un tema i el següent.
+Les propostes surten de quatre detectors fixos: la CI de la branca principal en vermell un dia o més, una alerta de dependència alta o crítica oberta dos dies o més, una PR sense moviment set dies o més i un issue que cita un fitxer que ha canviat després. Si no en salta cap, ho diu. La beta al navegador no pot llegir les alertes: cal permís del propietari.
 
-Les regles tenen versió i empremta: si canvien, el registre ho sap.
+Les regles i els detectors tenen versió i empremta: si canvien, el registre ho sap.
 
 ### La IA no hi mana
 
-L’organisme funciona sense IA. Si algun dia n’hi ha, només redactarà el text d’una troballa a partir del camí. El que escrigui queda marcat com a presentació i mai torna al nucli com a fet.
+L’organisme funciona sense IA. Si algun dia n’hi ha, només redactarà el text d’una proposta a partir de la prova. El que escrigui queda marcat com a presentació i mai torna al nucli com a fet.
 
 El port de redacció és substituïble i per defecte és una plantilla sense IA.
 
@@ -59,11 +59,11 @@ A la beta amb compte, l’organisme viurà al servidor de 9xADN i en podrem lleg
 
 L’alta amb compte encara no és oberta. Quan obri: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia.
 
-### Fonts públiques, tractades amb respecte
+### Només llegeix el que tu li dones
 
-L’organisme només consultarà Wikidata i Wikipedia. Dirà qui és a cada petició, amb un contacte del projecte, i no passarà mai de 60 peticions per cicle. Cada troballa porta la font i la llicència.
+L’organisme només llegeix els repositoris de GitHub de la seva llista, i només amb lectures: no escriu, no comenta i no executa res. No passa mai de 40 peticions per cicle, i cada proposta porta l’enllaç a la seva font.
 
-El connector, en construcció, es negarà a connectar amb cap altre servidor, i una prova ho comprovarà.
+Si una font no és a la llista de permeses, el cicle no la llegeix.
 
 ### L’arquitectura es vigila sola
 
@@ -73,7 +73,7 @@ arch_test.go, go test -race, fuzzing, Playwright i govulncheck a cada canvi.
 
 ## L’stack, de dalt a baix
 
-El mateix nucli en Go corre a tres llocs: al mòbil (compilat a WebAssembly), al servidor de proves i al laboratori de simulació. Pocs components, i cap que no tingui un ús avui.
+El mateix nucli en Go corre a tres llocs: al navegador (compilat a WebAssembly, és el que fa servir la beta), al servidor de proves i al laboratori de simulació. Pocs components, i cap que no tingui un ús avui.
 
 ### On viu l’organisme
 
@@ -93,11 +93,11 @@ Al servidor de 9xADN o, a la beta sense compte, al teu navegador
 
 IndexedDB (navegador)fitxers locals (servidor)WebCrypto AES-256-GCMcòpia .9x.9x v2 per blocs
 
-### Fonts del món
+### Fonts
 
-Dades públiques i obertes
+Els repositoris que tu tries
 
-Wikidata (CC0)Wikipedia (CC BY-SA)graf sintètic de provesIA opcional i substituïble
+GitHub, només lecturabanc de Wikidata (laboratori)graf sintètic de provesIA opcional i substituïble
 
 ### Servidor de la prova
 

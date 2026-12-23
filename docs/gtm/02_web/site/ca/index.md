@@ -77,8 +77,6 @@ La prova de desembre
 
 - 23/12 — Fet: s’obre la beta. Funciona al navegador, amb un repositori públic i sense compte.
 
-- 26/12 — Prova del model: en publiquem el resultat a Signals. La vam fer el 23/12, amb tres dies de laboratori.
-
 - Ara — En marxa: beta amb compte. Un organisme que treballa sol cada dia, amb 50 places i només repositoris públics.
 
 La prova de migració està ajornada, encara sense data. Si una data es mou, ho direm aquí.
@@ -95,11 +93,11 @@ El laboratori
 
 El que aprenem de tots els organismes és de tots, a Signals.
 
-## Signal of the day
+## L’últim senyal
 
 L’últim que hem après de la recerca o del nostre laboratori sobre vida artificial, i què canvia a 9xADN.
 
-- 21/12/2026 — Canviar de model: ARTEX, Letta i l’organisme — Comparativa de la setmana · feble · ARTEX: anàlisis de seguretat · Letta: documentació oficial, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta FAQ](https://docs.letta.com/reference/faq) Què hem vistARTEX, un marc d’agents d’IA de codi obert reutilitzat en atacs el 2026, no porta model propi: segons les anàlisis publicades, quan un model es nega a fer una cosa, en fa servir un altre. Letta fa agents que conserven la memòria quan es canvia de model. Havia creat un format de fitxer obert per moure’ls (.af), però el 2026 el va retirar dels seus productes. El teu organisme, avui, decideix sense cap model d’IA. La prova d’apagar-li o canviar-li el model és el 24/12, i encara no hem provat que el canvi no li mogui cap permís.Què aprenemCanviar de model no és cap mèrit per si sol. El que compta és què es conserva i què no es pot moure: permisos, fonts i pressupost. Proposem al CTO afegir-ho a la prova del 24/12: si un model es nega, l’organisme calla i ho registra, i mai en busca un altre per fer el mateix.Què canvia a 9xADN — Ho posa a prova — D04 Identitat portable, IA voluntària i substituïble. — La decisió ja estava presa abans. — Corregit el 22/12/2026. — Dèiem que Letta té un format de fitxer obert per moure agents. El va retirar dels seus productes el 2026.
+- 21/12/2026 — Canviar de model: ARTEX, Letta i l’organisme — Comparativa de la setmana · feble · ARTEX: anàlisis de seguretat · Letta: documentació oficial, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta FAQ](https://docs.letta.com/reference/faq) Què hem vistARTEX, un marc d’agents d’IA de codi obert reutilitzat en atacs el 2026, no porta model propi: segons les anàlisis publicades, quan un model es nega a fer una cosa, en fa servir un altre. Letta fa agents que conserven la memòria quan es canvia de model. Havia creat un format de fitxer obert per moure’ls (.af), però el 2026 el va retirar dels seus productes. El teu organisme, avui, decideix sense cap model d’IA. La prova d’apagar-li o canviar-li el model la vam fer el 23/12, en laboratori. Fins que no en publiquem el resultat, no diem que el canvi no li mogui cap permís.Què aprenemCanviar de model no és cap mèrit per si sol. El que compta és què es conserva i què no es pot moure: permisos, fonts i pressupost. Vam proposar al CTO afegir-ho a la prova del model: si un model es nega, l’organisme calla i ho registra, i mai en busca un altre per fer el mateix.Què canvia a 9xADN — Ho posa a prova — D04 Identitat portable, IA voluntària i substituïble. — La decisió ja estava presa abans. — Corregit el 23/12/2026. — 22/12: dèiem que Letta té un format de fitxer obert per moure agents; el va retirar dels seus productes el 2026. 23/12: dèiem que la prova del model era el 24/12; la vam fer el 23/12, en laboratori, i el resultat encara no és publicat.
 
 [Tots els senyals ](https://9xadn.com/ca/signals/)
 

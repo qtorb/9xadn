@@ -35,7 +35,7 @@ Actualizado el 23/12/2026
 
 - Cuentas con 2FA y app en el móvil — La app ya está en app.9xadn.com, de momento solo para la cuenta de Albert. Falta el alta abierta
 
-- Prueba del modelo — Hecha el 23/12 con dos modelos reales y tres días de laboratorio. El resultado sale en Signals el 26/12
+- Prueba del modelo — Hecha el 23/12 con dos modelos reales y tres días de laboratorio. El resultado saldrá en Signals, aún sin fecha
 
 - Archivo portable — Podrás descargarlo cuando esté la beta con cuenta. La prueba de migración, del servidor a un portátil y vuelta, está aplazada y aún no tiene fecha
 
@@ -71,7 +71,7 @@ Actualizado el 23/12/2026
 
 - Que trabaje solo, día tras día — Lo hace desde el 21/12. Queremos ver si aguanta semanas.
 
-- Que sobreviva al modelo — Lo cambiamos y lo apagamos el 23/12, en una prueba de laboratorio. El resultado sale en Signals el 26/12.
+- Que sobreviva al modelo — Lo cambiamos y lo apagamos el 23/12, en una prueba de laboratorio. El resultado saldrá en Signals, aún sin fecha.
 
 - Que te lo lleves — El archivo portable aún no existe.
 
