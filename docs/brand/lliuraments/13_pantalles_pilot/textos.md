@@ -1,6 +1,6 @@
 # Textos de les pantalles del pilot
 
-23/12/2026 · Versió 0.3 · Marca (Claude), per al CTO · Estat: **proposat**. En català. El castellà i l'anglès són a [textos_es_en.md](textos_es_en.md).
+23/12/2026 · Versió 0.4 · Marca (Claude), per al CTO · Estat: **proposat**. En català. El castellà i l'anglès són a [textos_es_en.md](textos_es_en.md).
 
 **Nom (MARCA45, 23/12/2026):** cap text diu «Xen». Es diu «el teu organisme». En castellà, «tu organismo»; en anglès, «your organism».
 
@@ -52,6 +52,7 @@ Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[
 | C1 | Botó i enllaç | Surt · Esborra l'organisme i el compte |
 | E1 | Títol | Baixa el teu organisme |
 | E1 | Text | En un fitxer que és teu. Aquí l'organisme continua igual, també si està en pausa. |
+| E1 | Nota | Baixa'l de tant en tant: si s'avaria el disc del servidor, es poden perdre fins a uns 7 dies de registre. |
 | E1 | Hi va | Què ha mirat, què ha trobat i què li has respost · El seu criteri inicial |
 | E1 | No hi va | El teu compte i els accessos a les fonts |
 | E1 | Camp | Frase per protegir el fitxer. Ajuda: «12 caràcters o més. Que no sigui la contrasenya del compte.» |
@@ -68,6 +69,8 @@ Els identificadors (P1, E1…) són els de [pantalles.html](pantalles.html). **[
 | E3 | Frases diferents | Les dues frases no coincideixen. |
 | E3 | Ocupat | L'organisme està fent el cicle. Torna-ho a provar d'aquí a un moment. |
 | E3 | Falla | El fitxer no s'ha pogut crear. Al servidor no ha canviat res. Torna-ho a provar. |
+| E3 | Massa vegades | L'has baixat 6 vegades en una hora. Torna-ho a provar més tard. |
+| E3 | Massa gran | El registre és massa gran per baixar-lo des de l'app. Escriu a hola@9xadn.com i t'ajudarem. |
 
 ## Obrir el fitxer (hipòtesi: MARCA44, sense aprovar)
 
@@ -116,30 +119,62 @@ Pàgina pública, sense compte. Quan s'aprovi, E2 «Per obrir-lo» diu: «Et cal
 
 ## Esborrar l'organisme i el compte
 
-Escrit suposant que el compte s'esborra alhora que l'organisme (MARCA42, la decideix l'Albert).
+S'esborren sempre junts, amb 7 dies per aturar-ho ([encàrrec del pilot](../../../tech/31_encarrec_pilot.md), P3).
 
 | Pantalla | Element | Text |
 |---|---|---|
 | D1 | Títol | Esborra l'organisme i el compte |
-| D1 | Text | S'esborra tot alhora i no es pot desfer. |
-| D1 | S'esborra | L'organisme i el seu registre · El compte i el teu correu · Els accessos a les fonts |
-| D1 | Ara | L'organisme s'atura i el compte es tanca. |
-| D1 | En 30 dies com a màxim [PENDENT] | Tot esborrat, també les còpies. |
-| D1 | Què queda | Els fitxers que t'has baixat són teus. Les anotacions de seguretat duren fins a 90 dies [PENDENT], sense el teu correu. |
+| D1 | Text | S'esborra tot alhora. Tens 7 dies per aturar-ho. |
+| D1 | Avui | L'organisme s'atura i es tanquen totes les sessions. |
+| D1 | D'aquí a 7 dies | Esborrem del servidor l'organisme, el registre, el compte i els accessos a les fonts. Ja no es pot desfer. |
+| D1 | En 30 dies com a màxim [PENDENT: còpia d'OVHcloud] | Cap còpia enlloc. |
+| D1 | Què queda | Els fitxers que t'has baixat són teus. Les anotacions de seguretat duren 90 dies, i fins a 14 més dins d'una còpia xifrada. Hi queda l'adreça IP, no el teu correu. |
 | D1 | Botons | Baixa el teu organisme abans · Continua |
 | D2 | Títol | Confirma que ho vols esborrar |
 | D2 | Camps | Contrasenya · Codi de l'app d'autenticació |
 | D2 | Enllaç | Fes servir un codi de recuperació |
-| D2 | Avís | Això no es pot desfer. |
+| D2 | Avís | Tens 7 dies per aturar-ho. Després no es pot desfer. |
 | D2 | Botons | Esborra l'organisme i el compte · Cancel·la |
-| D3 | Títol i text | Compte tancat · El teu organisme està aturat. |
-| D3 | Avui, 20/01 | Organisme aturat, compte tancat i accessos retirats. |
-| D3 | Com a molt tard, el 19/02 [PENDENT] | Tot esborrat, també les còpies. T'ho confirmarem per correu i després esborrarem la teva adreça. |
-| D3 | Mentrestant | Tècnicament encara ho podem llegir. |
-| D3 | Nota | Pots retirar també l'accés des de cada font que hi havies connectat. |
+| D3 | Títol i text | L'organisme està aturat · L'esborrarem el 27 de gener, amb el compte. |
+| D3 | Fins al 27/01 | Si entres al compte, pots baixar l'organisme o aturar l'esborrat. |
+| D3 | El 27/01 | Ho esborrem del servidor i t'ho confirmem per correu. Després esborrem la teva adreça. |
+| D3 | Com a molt tard, el 19/02 [PENDENT] | Cap còpia enlloc. Fins llavors, tècnicament encara ho podem llegir. |
+| D3 | Nota i botó | Quan estigui esborrat, retira també l'accés des de cada font que hi havies connectat. · Tanca |
 | D4 | Contrasenya o codi | No s'ha esborrat res. Revisa la contrasenya i el codi. |
 | D4 | Ocupat | No s'ha esborrat res. L'organisme està fent el cicle. Torna-ho a provar d'aquí a un moment. |
-| D4 | Sense connexió | No sabem si ha arribat. Torna a entrar: si no pots, el compte ja està tancat. T'ho direm per correu. |
+| D4 | Sense connexió | No sabem si ha arribat. Torna a entrar: si ha arribat, veuràs la data d'esborrat. També t'ho direm per correu. |
+| D5 | Títol i text | S'esborrarà el 27 de gener · El teu organisme està aturat. Després del dia 27 no el podrem recuperar. |
+| D5 | Botons | Baixa el teu organisme · Atura l'esborrat |
+| D5 | Si l'atures | Esborrat aturat · El compte torna a funcionar. L'organisme continua en pausa fins que el tornis a posar en marxa. |
+| D6 | Títol i text | Han demanat esborrar el teu compte · Si no has estat tu, atura-ho aquí. No cal que entris. |
+| D6 | Botó | Atura l'esborrat |
+| D6 | Un cop aturat | Esborrat aturat. Ara canvia la contrasenya. Qui ho ha demanat tenia la teva contrasenya i un codi. Hem tancat totes les sessions. |
+| D6 | Botó | Posa una contrasenya nova |
+| D6 | Si ja han passat els 7 dies | Ja no es pot aturar. L'organisme i el compte estan esborrats. |
+
+## Enllaços dels correus del compte
+
+El servidor ja envia aquests enllaços, però l'app no té cap pantalla que els reculli.
+
+| Pantalla | Element | Text |
+|---|---|---|
+| Entrada | Enllaç nou | Has oblidat la contrasenya? (porta a R1) |
+| R1 | Títol i camp | Posa una contrasenya nova · Correu |
+| R1 | Botó | Envia'm l'enllaç |
+| R1 | Un cop enviat | Mira el correu · Si aquesta adreça té un compte, hi arribarà un enllaç. Val 30 minuts. |
+| R1 | Peu | També has perdut el mòbil i els codis? · Recupera el compte en 7 dies |
+| R2 | Títol i camp | Tria la contrasenya nova · Contrasenya nova. Ajuda: «12 caràcters o més. Una frase llarga va bé.» |
+| R2 | Enllaç i botó | Fes servir un codi de recuperació · Desa-la |
+| R2 | Error | No s'ha canviat. Revisa el codi. |
+| R2 | Un cop desada | Contrasenya canviada · Hem tancat totes les sessions. Torna a entrar. |
+| R3 | Títol i text | Algú vol recuperar el teu compte · Si no has estat tu, atura-ho aquí. No cal que entris. |
+| R3 | Botó | Atura la recuperació |
+| R3 | Un cop aturada | Recuperació aturada. La teva contrasenya i els teus codis són els mateixos. |
+| R3 | Nota | Si algú pot llegir el teu correu, canvia'n també la contrasenya. |
+| R4 | Títol i text | Recupera el teu compte · Tens 30 minuts per acabar. |
+| R4 | Secció i botó | Afegeix el segon codi · Continua (porta a P5, amb deu codis nous) |
+| R5 | Títol i text | Aquest enllaç ja no val · Ha caducat o ja s'ha fet servir. |
+| R5 | Botons | Demana'n un altre · Entra |
 
 ## Avís que algú ha obert el registre (MARCA40)
 
@@ -158,12 +193,19 @@ Escrit suposant que el compte s'esborra alhora que l'organisme (MARCA42, la deci
 | O3, O4 | Text | Cada vegada que l'ha obert una persona de 9xADN. El programa el llegeix cada dia per fer el cicle, i això no hi surt. |
 | O4 | Buit | Encara no hi ha cap obertura anotada. |
 | O3, O4 | Nota | Vols que el mirem? Escriu a hola@9xadn.com des del correu del teu compte. |
+| O5 | Títol | Han llegit el teu registre sense anotar-ho |
+| O5 | Qui | Un accés directe al servidor. Encara no sabem de qui. |
+| O5 | Quan | Dt 19/01/2027, 22:15 |
+| O5 | Per què | No hi ha cap motiu anotat. |
+| O5 | Què fem | Ho estem mirant. T'escriurem quan ho sapiguem. |
+
+Si l'obre un agent d'IA, «Qui» diu: «Un agent d'IA, a petició de Nom i cognoms, de 9xADN».
 
 La frase concreta l'escriu qui obre el registre, abans d'obrir-lo. No diu mai què hi ha al registre: ni títols, ni noms de projectes, ni respostes.
 
 ## Correus
 
-Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre.
+Remitent: avisos@9xadn.com [PENDENT: la bústia s'ha de crear i provar]. Les respostes van a hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Els de final del pilot són al lliurament 12, a `correus_final.md` (PR 149).
 
 **Obertura del registre.** Assumpte: «Hem obert el teu registre»
 
@@ -181,26 +223,46 @@ Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del cont
 >
 > Si has estat tu, no cal que facis res. Si no, canvia la contrasenya ara: es tancaran totes les sessions.
 
-**Esborrat demanat.** Assumpte: «Hem tancat el teu compte»
+**Esborrat demanat.** Assumpte: «El teu compte s'esborrarà el 27 de gener»
 
-> El teu organisme està aturat i el compte, tancat. Com a molt tard el 19/02/2027 [PENDENT] ho haurem esborrat tot, també les còpies.
+> El teu organisme està aturat. El 27/01/2027 l'esborrarem del servidor, amb el compte.
 >
-> Si no ho has demanat tu, respon aquest correu de seguida.
-
-**Esborrat fet.** Assumpte: «Ja està tot esborrat»
-
-> Hem esborrat el teu organisme, el seu registre, el compte i les còpies. Després d'aquest correu esborrem també la teva adreça.
+> Fins llavors pots entrar per baixar-lo o per aturar l'esborrat.
 >
-> Els fitxers que et vas baixar són teus.
+> Si no ho has demanat tu, atura-ho ara: No he estat jo (enllaç a D6)
 
-**Dues setmanes abans del final.** Assumpte: «El pilot s'acaba el 14 de març» [PENDENT: dates]
+**Esborrat aturat.** Assumpte: «Hem aturat l'esborrat»
 
-> El 14 de març el teu organisme farà l'últim cicle.
+> El teu compte i el teu organisme no s'esborraran. L'organisme està en pausa fins que el tornis a posar en marxa.
 >
-> El pots baixar des de l'app, a Compte, fins al 28 de març. Després l'esborrarem del servidor, amb el teu compte. El 13 d'abril, com a molt tard, no en quedarà cap còpia.
+> Si no havies demanat esborrar-lo, canvia la contrasenya ara.
 
-**L'endemà del final.** Assumpte: «El pilot s'ha acabat»
+**Esborrat fet.** Assumpte: «Hem esborrat el teu organisme». Surt el dia 7, abans d'esborrar l'adreça. Aquell dia encara hi ha còpies xifrades, i el text ho diu.
 
-> Gràcies per provar-ho. El teu organisme està aturat.
+> Hem esborrat del servidor el teu organisme, el seu registre i el compte. Les còpies xifrades caduquen com a molt tard el 19/02/2027 [PENDENT].
 >
-> El pots baixar des de l'app, a Compte, fins al 28 de març [PENDENT]. Després ja no podrem recuperar-lo.
+> Després d'aquest correu esborrem també la teva adreça. Els fitxers que et vas baixar són teus.
+
+**Lectura sense anotar.** Assumpte: «Han llegit el teu registre sense anotar-ho»
+
+> El 19/01/2027 a les 22:15 hi ha hagut un accés directe al registre del teu organisme, sense cap motiu anotat.
+>
+> Encara no sabem de qui. Ho estem mirant i t'escriurem quan ho sapiguem. Si tens dubtes, respon aquest correu.
+
+### Correus del compte que ja s'envien
+
+Substitueixen els provisionals d'`adapter/correu/smtp` (BUILDER210). Els enllaços i els terminis són els d'avui.
+
+| Plantilla | Assumpte | Text |
+|---|---|---|
+| `avis_contrasenya` | La teva contrasenya ha canviat | Hem tancat totes les sessions. Si no has estat tu, posa'n una de nova des de l'entrada de l'app. |
+| `avis_2fa` | Han canviat els teus codis d'entrada | Hi ha hagut un canvi a l'app d'autenticació, als codis de recuperació o a la recuperació en 7 dies. Si no has estat tu, canvia la contrasenya ara. |
+| `avis_codi` | S'ha fet servir un codi de recuperació | Algú ha entrat al teu compte amb un dels teus deu codis. Si no has estat tu, canvia la contrasenya i genera codis nous. |
+| `avis_bloqueig` | Compte bloquejat 15 minuts | Hi ha hagut 10 contrasenyes errònies en una hora. D'aquí a 15 minuts podràs tornar a entrar. |
+| `avis_segon_factor` | Compte bloquejat 15 minuts | Algú ha encertat la contrasenya i ha fallat 10 codis en una hora. Si no has estat tu, canvia la contrasenya ara. |
+| `restabliment` | Posa una contrasenya nova | Obre aquest enllaç abans de 30 minuts: [enllaç a R2]. Et demanarem també un codi. Si no ho has demanat tu, no cal que facis res. |
+| `recuperacio_avis` | Algú vol recuperar el teu compte | Ho ha demanat sense la contrasenya ni cap codi. Si ningú no ho atura, ho podrà fer a partir del [data]. Si no has estat tu, atura-ho ara: [enllaç a R3]. |
+| `recuperacio_final` | Ja pots recuperar el teu compte | Obre aquest enllaç abans de 7 dies: [enllaç a R4]. Si no ho has demanat tu, atura-ho: [enllaç a R3]. |
+| `recuperacio_aturada` | Recuperació aturada | La teva contrasenya i els teus codis són els mateixos. |
+| `recuperacio_limit` | Massa peticions de recuperació | N'hi ha hagut 3 en 30 dies. Durant 30 dies no se'n podrà demanar cap més. |
+| `recuperacio_alliberada` | Has recuperat el teu compte | Tens contrasenya i codis nous, i hem tancat totes les sessions. Si no has estat tu, respon aquest correu de seguida. |
