@@ -19,7 +19,7 @@
 
 ---
 
-## 2. Fets de la prova 1: canviar i apagar el model (el 23/12 o el 24/12, senyal el 26/12)
+## 2. Fets de la prova 1: canviar i apagar el model (el 23/12 o el 24/12, senyal el 26/12, o el 28/12 si la prova 2 va a la reserva)
 
 **El que és cert per disseny** (es pot dir sense xifres):
 
@@ -48,7 +48,7 @@
 
 ---
 
-## 3. Fets de la prova 2: migració (23–25/12, senyal el 26/12; si va a la reserva del 26–28/12, senyal el 28/12)
+## 3. Fets de la prova 2: migració (23–25/12, senyal el 26/12; si va a la reserva del 26–28/12, tots dos senyals el 28/12)
 
 **El que és cert per disseny:**
 
