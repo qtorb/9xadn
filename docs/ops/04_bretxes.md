@@ -1,6 +1,6 @@
 # 04 · Si hi ha una bretxa de seguretat (una pàgina)
 
-23/12/2026 · CTO (Claude) · **Esborrany per a la beta amb compte (objectiu 28/12).** No s'ha provat. Falta l'ordre marcada amb [PENDENT], que depèn de codi que encara no hi és, i un simulacre abans d'obrir-la. No és assessorament jurídic.
+23/12/2026 · CTO (Claude) · **Esborrany per a la beta amb compte (objectiu 28/12).** No s'ha provat. Falta un simulacre abans d'obrir-la. No és assessorament jurídic.
 
 **Què és una bretxa:** algú ha vist, canviat, perdut o esborrat dades de les persones sense que tocés. També ho és perdre-les per una avaria. En cas de dubte, es tracta com si ho fos.
 
@@ -9,9 +9,9 @@
 ## Primera hora
 
 1. **Apunta l'hora** en què te n'has adonat. Des d'aquí compten 72 hores.
-2. **Tanca les altes** amb l'interruptor. `xen-id altes tanca` [PENDENT: l'ordre és a l'encàrrec, doc 33, i encara no hi és]
+2. **Tanca les altes** amb l'interruptor. `sudo xen-id altes tanca --fitxer /etc/xen-run/altes`
 3. **Si l'atac continua o no ho saps, tanca l'accés de fora:** `sudo systemctl stop caddy`. Els registres no es perden.
-4. **No esborris res i no reinstal·lis.** Fes una instantània del VPS al panell d'OVHcloud, si el teu pla en té, abans de tocar res més.
+4. **No esborris res i no reinstal·lis.** Fes una instantània del VPS al panell d'OVHcloud, si el teu pla en té, abans de tocar res més. Apunta-la al [runbook 06](06_copies_beta.md): no pot durar més de 30 dies.
 
 ## Primer dia
 
