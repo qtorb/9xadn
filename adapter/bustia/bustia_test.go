@@ -384,3 +384,270 @@ func TestDosNodes(t *testing.T) {
 		t.Fatalf("aturada: %s", aturat.Manifest.Estat)
 	}
 }
+
+type segelladorProva struct {
+	local  string
+	xpriv  []byte
+	edpriv []byte
+	tots   map[string]ninex.NodeConfiant
+}
+
+func (s segelladorProva) Segella(_ context.Context, raw []byte) ([]byte, error) {
+	var ids []string
+	for id := range s.tots {
+		ids = append(ids, id)
+	}
+	f, err := ninex.NewNode(map[string][]byte{"colonia/estat.json": raw}, s.tots[ids[0]].X25519, rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ids[1:] {
+		if err := f.AddNode(s.tots[id].X25519, rand.Reader); err != nil {
+			return nil, err
+		}
+	}
+	sealed, err := f.Seal(rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	return ninex.Sign(sealed, s.edpriv)
+}
+
+func (s segelladorProva) Obre(_ context.Context, raw []byte) (string, []byte, error) {
+	for id, k := range s.tots {
+		if err := ninex.Verify(raw, k.Ed25519); err != nil {
+			continue
+		}
+		f, err := ninex.OpenNode(raw, s.xpriv)
+		if err != nil {
+			return "", nil, err
+		}
+		pla, ok := f.Blocks["colonia/estat.json"]
+		if !ok || len(f.Blocks) != 1 {
+			return "", nil, bustia.ErrEstatNoValid
+		}
+		return id, pla, nil
+	}
+	return "", nil, ninex.ErrSignature
+}
+
+func TestEstatPerNodeConcurrenciaSensePerdues(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	bA, err := bustia.Obre(dir, bustia.AmbNode(portatil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bA.Tanca()
+	bB, err := bustia.Obre(dir, bustia.AmbNode(vps))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bB.Tanca()
+
+	// Dos nodes escriuen concurrentment a la mateixa bústia sense trepitjar-se.
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		e, _ := perimetre.NouEstat(ownerFP, perimetre.PressupostDefecte())
+		_ = e.AfegeixDesti(perimetre.Desti{ID: portatil, Classe: perimetre.ClasseDispositiu, Propietari: ownerFP, Autoritzat: true, AfegitDia: dia0})
+		for i := 0; i < 15; i++ {
+			_ = e.RegistraConeixement(perimetre.NodeConegut{DestiID: portatil, ResumEstat: fmt.Sprintf("portatil-%d", i), VistDia: dia0 + i, Actiu: true})
+			e.Avalua(perimetre.Peticio{CucID: "cuc-a", Tipus: perimetre.TipusExplora, DestiID: portatil, Dia: dia0, Cicle: i + 1, Dispositiu: perimetre.EstatDispositiu{BateriaPct: -1}})
+			if err := bA.Desa(ctx, e); err != nil {
+				t.Errorf("Desa A: %v", err)
+				return
+			}
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		e, _ := perimetre.NouEstat(ownerFP, perimetre.PressupostDefecte())
+		_ = e.AfegeixDesti(perimetre.Desti{ID: vps, Classe: perimetre.ClasseNuvolPersonal, Propietari: ownerFP, Autoritzat: true, AfegitDia: dia0})
+		for i := 0; i < 15; i++ {
+			_ = e.RegistraConeixement(perimetre.NodeConegut{DestiID: vps, ResumEstat: fmt.Sprintf("vps-%d", i), VistDia: dia0 + i, Actiu: true})
+			e.Avalua(perimetre.Peticio{CucID: "cuc-b", Tipus: perimetre.TipusExplora, DestiID: vps, Dia: dia0, Cicle: i + 1, Dispositiu: perimetre.EstatDispositiu{BateriaPct: -1}})
+			if err := bB.Desa(ctx, e); err != nil {
+				t.Errorf("Desa B: %v", err)
+				return
+			}
+		}
+	}()
+	wg.Wait()
+
+	// Ambdós nodes veuen la fusió completa i idèntica, amb cadena verificada.
+	gotA, err := bA.Carrega(ctx, ownerFP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotB, err := bB.Carrega(ctx, ownerFP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(gotA, gotB) {
+		t.Fatalf("els dos nodes no convergeixen al mateix estat")
+	}
+	if err := perimetre.VerificaCadena(gotA.Registre); err != nil {
+		t.Fatalf("cadena fusionada invàlida: %v", err)
+	}
+	if len(gotA.Perimetre.Destins) != 2 || len(gotA.Coneixement) != 2 || len(gotA.Registre) != 30 {
+		t.Fatalf("s'han perdut canvis: destins=%d coneix=%d reg=%d", len(gotA.Perimetre.Destins), len(gotA.Coneixement), len(gotA.Registre))
+	}
+	if gotA.Coneixement[portatil].ResumEstat != "portatil-14" || gotA.Coneixement[vps].ResumEstat != "vps-14" {
+		t.Fatalf("coneixement inesperat: %+v", gotA.Coneixement)
+	}
+}
+
+func TestEstatSegellat9xOpacitatIRebuigAlteracio(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+
+	xprivA, xpubA, _ := ninex.GenerateNodeKey(rand.Reader)
+	eprivA, epubA, _ := ninex.GenerateSigner(rand.Reader)
+	xprivB, xpubB, _ := ninex.GenerateNodeKey(rand.Reader)
+	eprivB, epubB, _ := ninex.GenerateSigner(rand.Reader)
+	xprivC, xpubC, _ := ninex.GenerateNodeKey(rand.Reader)
+	eprivC, epubC, _ := ninex.GenerateSigner(rand.Reader)
+
+	confiats := map[string]ninex.NodeConfiant{
+		portatil: {X25519: xpubA, Ed25519: epubA},
+		vps:      {X25519: xpubB, Ed25519: epubB},
+	}
+	segA := segelladorProva{local: portatil, xpriv: xprivA, edpriv: eprivA, tots: confiats}
+	segB := segelladorProva{local: vps, xpriv: xprivB, edpriv: eprivB, tots: confiats}
+
+	// Validacions d'opcions d'Obre.
+	if _, err := bustia.Obre(dir, bustia.AmbSegellador(segA)); !errors.Is(err, bustia.ErrIDNoValid) {
+		t.Fatalf("segellador sense node hauria de fallar: %v", err)
+	}
+	if _, err := bustia.Obre(dir, bustia.AmbNode("../mal")); !errors.Is(err, bustia.ErrIDNoValid) {
+		t.Fatalf("node no vàlid hauria de fallar: %v", err)
+	}
+
+	bA, err := bustia.Obre(dir, bustia.AmbNode(portatil), bustia.AmbSegellador(segA))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bA.Tanca()
+	bB, err := bustia.Obre(dir, bustia.AmbNode(vps), bustia.AmbSegellador(segB))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bB.Tanca()
+
+	// Node A desa estat amb coneixement confidencial.
+	eA, _ := perimetre.NouEstat(ownerFP, perimetre.PressupostDefecte())
+	_ = eA.AfegeixDesti(perimetre.Desti{ID: portatil, Classe: perimetre.ClasseDispositiu, Propietari: ownerFP, Autoritzat: true, AfegitDia: dia0})
+	_ = eA.RegistraConeixement(perimetre.NodeConegut{DestiID: portatil, ResumEstat: "informe-privat-confidencial", VistDia: dia0, Actiu: true})
+	if err := bA.Desa(ctx, eA); err != nil {
+		t.Fatal(err)
+	}
+
+	// Node B llegeix, afegeix el seu destí, i desa el seu fitxer .9x.
+	eB, err := bB.Carrega(ctx, ownerFP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = eB.AfegeixDesti(perimetre.Desti{ID: vps, Classe: perimetre.ClasseNuvolPersonal, Propietari: ownerFP, Autoritzat: true, AfegitDia: dia0})
+	if err := bB.Desa(ctx, eB); err != nil {
+		t.Fatal(err)
+	}
+
+	// Comprova opacitat total a disc: cap .json, només dos .9x sense text en clar.
+	var fitxers9x []string
+	_ = filepath.WalkDir(filepath.Join(dir, "estat"), func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if strings.HasSuffix(p, ".json") {
+			t.Errorf("fitxer JSON en clar a estat/: %s", p)
+		}
+		if strings.HasSuffix(p, ".9x") {
+			fitxers9x = append(fitxers9x, p)
+			raw, _ := os.ReadFile(p)
+			for _, prohibit := range []string{ownerFP, "informe-privat-confidencial", "macbook", "estrasburg", "perimetre", "propietari"} {
+				if bytes.Contains(raw, []byte(prohibit)) {
+					t.Errorf("text en clar %q trobat a %s", prohibit, p)
+				}
+			}
+		}
+		return nil
+	})
+	if len(fitxers9x) != 2 {
+		t.Fatalf("esperats 2 fitxers .9x a estat/, obtinguts %d", len(fitxers9x))
+	}
+
+	// Aturada a A i represa a B: la versió Lamport fa guanyar la represa.
+	_ = eA.ResolAprovacio(perimetre.DecisioHumana{Propietari: ownerFP, Accio: perimetre.DecisioAturaTot}, dia0)
+	if err := bA.Desa(ctx, eA); err != nil {
+		t.Fatal(err)
+	}
+	eB2, err := bB.Carrega(ctx, ownerFP)
+	if err != nil || !eB2.Perimetre.Aturat {
+		t.Fatalf("B hauria de veure aturada: %v", err)
+	}
+	if err := eB2.Repren(ownerFP, dia0); err != nil {
+		t.Fatal(err)
+	}
+	if err := bB.Desa(ctx, eB2); err != nil {
+		t.Fatal(err)
+	}
+	eA2, err := bA.Carrega(ctx, ownerFP)
+	if err != nil || eA2.Perimetre.Aturat {
+		t.Fatalf("A hauria de veure la represa de B: aturat=%v err=%v", eA2 != nil && eA2.Perimetre.Aturat, err)
+	}
+
+	// Alteració d'1 bit d'un fitxer .9x -> rebutjat en llegir.
+	orig0, err := os.ReadFile(fitxers9x[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	alterat := bytes.Clone(orig0)
+	alterat[len(alterat)-1] ^= 0x01
+	if err := os.WriteFile(fitxers9x[0], alterat, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bA.Carrega(ctx, ownerFP); !errors.Is(err, bustia.ErrEstatNoValid) {
+		t.Fatalf("fitxer .9x alterat acceptat: %v", err)
+	}
+	// Restaura orig0.
+	if err := os.WriteFile(fitxers9x[0], orig0, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Substitució entre nodes (copiar fitxer signat d'un node al nom de l'altre) -> rebutjat.
+	orig1, _ := os.ReadFile(fitxers9x[1])
+	if err := os.WriteFile(fitxers9x[1], orig0, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bA.Carrega(ctx, ownerFP); !errors.Is(err, bustia.ErrEstatNoValid) {
+		t.Fatalf("substitució de node acceptada: %v", err)
+	}
+	if err := os.WriteFile(fitxers9x[1], orig1, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Fitxer signat per un tercer desconegut -> rebutjat.
+	segC := segelladorProva{
+		local:  "dispositiu:intrus",
+		xpriv:  xprivC,
+		edpriv: eprivC,
+		tots: map[string]ninex.NodeConfiant{
+			portatil:            {X25519: xpubA, Ed25519: epubA},
+			"dispositiu:intrus": {X25519: xpubC, Ed25519: epubC},
+		},
+	}
+	bC, err := bustia.Obre(dir, bustia.AmbNode("dispositiu:intrus"), bustia.AmbSegellador(segC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bC.Tanca()
+	eC, _ := perimetre.NouEstat(ownerFP, perimetre.PressupostDefecte())
+	if err := bC.Desa(ctx, eC); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bA.Carrega(ctx, ownerFP); !errors.Is(err, bustia.ErrEstatNoValid) {
+		t.Fatalf("signant desconegut acceptat: %v", err)
+	}
+}
