@@ -31,7 +31,7 @@ $null = Xen "resume --data `"$Dades`" --xen $id"
 if ($Gravacio) { $r = Xen "cycle --data `"$Dades`" --xen $id --day $DiaGravacio --gravacio `"$Gravacio`" --mode agenda" }
 else {
     New-Item -ItemType Directory -Force $Creds | Out-Null
-    [IO.File]::WriteAllText((Join-Path $Creds 'github'), (Llegeix 'token'), $Utf8)
+    [IO.File]::WriteAllText((Join-Path $Creds 'github-token'), (Llegeix 'token'), $Utf8)
     try {
         $r = Corre $X "tick --data `"$Dades`" --xen $id --permet github:qtorb/9xadn --permet github:qtorb/rosmarops-web --mode agenda" '' @{ CREDENTIALS_DIRECTORY = $Creds }
     }
@@ -65,7 +65,8 @@ Be 'el Xen ha tornat al VPS'
 if (-not $Gravacio) {                                                                                # pas 12, abans d'esborrar el token
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $t = Llegeix 'token'
-    $x = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'https://api.github.com/credentials/revoke' -ContentType 'application/json' -Headers @{ 'User-Agent' = 'xen-prova' } -Body (@{ credentials = @($t) } | ConvertTo-Json)
+    try { $null = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'https://api.github.com/credentials/revoke' -ContentType 'application/json' -Headers @{ 'User-Agent' = 'xen-prova' } -Body (@{ credentials = @($t) } | ConvertTo-Json) }
+    catch { Write-Host 'AVÍS: la petició de revocar el token ha fallat' }
     $viu = $true
     for ($k = 0; $k -lt 10 -and $viu; $k++) {
         Start-Sleep -Seconds 6

@@ -52,8 +52,11 @@ pausa)
 	sudo -n tee /etc/systemd/system/xen-prova2-guarda.service >/dev/null <<-S
 		[Unit]
 		Description=9xADN prova 2: reprendre el Xen si no ha tornat
+		StartLimitIntervalSec=0
 		[Service]
 		Type=oneshot
+		Restart=on-failure
+		RestartSec=15min
 		ExecStart=/bin/bash $L/guarda.sh
 	S
 	sudo -n tee /etc/systemd/system/xen-prova2-guarda.timer >/dev/null <<-S
@@ -83,7 +86,7 @@ estat)
 	[ "$(camp 'en pausa' <<<"$i")" = sí ] || atura "M5: el Xen del VPS no és en pausa"
 	be "el Xen del VPS és en pausa i igual que a la sortida"
 	if [ "${2:-}" = servei ]; then
-		sudo -n journalctl -u xen.service --since "$(avui) 03:59:00 UTC" --no-pager -o cat | grep -q "Xen en pausa: cap lectura, cap cicle" || atura "M5: el servei de les 04:00 UTC no diu que era en pausa"
+		sudo -n journalctl -u xen.service --since "$(avui) 03:59:00 UTC" --no-pager -o cat | grep "Xen en pausa: cap lectura, cap cicle" >/dev/null || atura "M5: el servei de les 04:00 UTC no diu que era en pausa"
 		be "M5: el servei de les 04:00 UTC no ha llegit res"
 	fi
 	;;
@@ -103,7 +106,7 @@ torna)
 	printf '%s\n' "$F" | xen importa --data $NOU/buida/dades --in $NOU/sortida.9x >/dev/null || atura "M3: la còpia de sortida no s'importa"
 	[ "$(id_de $NOU/buida/dades | camp registre)" = "$(camp registre < "$D/sortida")" ] || atura "M3: hash diferent"
 	be "M3: es reprodueix de zero al VPS"
-	printf '%s\n' "$F" | xen identitat --data $NOU/dades --xen "$XEN_ID" --conte $NOU/sortida.9x | grep -q 'prefix exacte: sí' || atura "M4: el registre vell no és prefix del nou"
+	printf '%s\n' "$F" | xen identitat --data $NOU/dades --xen "$XEN_ID" --conte $NOU/sortida.9x | grep 'prefix exacte: sí' >/dev/null || atura "M4: el registre vell no és prefix del nou"
 	[ "$(camp capçalera <<<"$i")" = "$(camp capçalera < "$D/sortida")" ] || atura "M4: capçalera diferent"
 	be "M4: mateixa identitat, memòria sencera"
 	unset F
@@ -153,7 +156,7 @@ final)
 	h=$(( $(date -u +%s) / 86400 ))
 	[ "$a" = "$((h - 2)) $((h - 1)) $h " ] || atura "M8: els tres últims cicles no són els d'abans-d'ahir, ahir i avui"
 	be "M8: un cicle, i només un, cada un dels tres dies"
-	xen identitat --data "$XEN_DATA" --xen "$XEN_ID" --conte "$VELL/$XEN_ID/trajectory.json" | grep -q 'prefix exacte: sí' || atura "M4: el registre vell no és prefix"
+	xen identitat --data "$XEN_DATA" --xen "$XEN_ID" --conte "$VELL/$XEN_ID/trajectory.json" | grep 'prefix exacte: sí' >/dev/null || atura "M4: el registre vell no és prefix"
 	[ "$(id_de "$XEN_DATA" | camp capçalera)" = "$(camp capçalera < "$D/sortida")" ] || atura "M4: capçalera diferent"
 	be "M4: el mateix Xen, amb tota la memòria"
 	xen verify --data "$XEN_DATA" --xen "$XEN_ID" >/dev/null || atura "M3: verify falla"

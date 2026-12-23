@@ -8,6 +8,7 @@ $Utf8 = New-Object System.Text.UTF8Encoding $false
 function Be($t) { Write-Host "BÉ   $t   [$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))]" }
 function Atura($t) { Write-Host "ATURAT: $t"; exit 1 }
 function Desa([string]$nom, [string]$valor) {
+    New-Item -ItemType Directory -Force $Secrets | Out-Null
     # Xifrat per Windows (DPAPI) amb l'usuari d'Albert: un altre usuari o un altre ordinador no ho poden obrir.
     ConvertTo-SecureString $valor -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -Encoding ascii (Join-Path $Secrets $nom)
 }
