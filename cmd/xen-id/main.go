@@ -199,7 +199,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "placa":
 		// b01–b99 are the places of the public sign-ups (B9): only a sign-up
 		// takes one.
-		if *compteRef == "" || !nomPlaca(*placa) || placaDAlta(*placa) {
+		if *compteRef == "" || !nomPlaca(*placa) || identitat.PlacaAlta(*placa) {
 			break
 		}
 		return posaPlaca(*db, *compteRef, *placa, stdout, stderr)
@@ -567,10 +567,6 @@ func posaPlaca(db, ref, placa string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "el compte té la plaça %s\n", placa)
 	return 0
-}
-
-func placaDAlta(p string) bool {
-	return len(p) == 3 && p[0] == 'b' && p[1] >= '0' && p[1] <= '9' && p[2] >= '0' && p[2] <= '9'
 }
 
 // places prints one line for each account, with its place or "-": what the
