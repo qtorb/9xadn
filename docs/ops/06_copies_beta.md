@@ -40,10 +40,11 @@
 La llista de comptes esborrats no surt del servidor. Per això, després de restaurar una còpia, no se sap què va demanar cadascú des d'aquell dia.
 
 1. **Només una còpia de 7 dies o menys.** Apunta de quin dia i de quina hora és.
-2. **Tanca abans d'engegar res més:** `sudo rm -f /etc/xen-run/altes` i `sudo systemctl stop caddy`.
+2. **El primer que es fa quan el servidor respon** (una imatge restaurada arrenca amb tot en marxa): `sudo rm -f /etc/xen-run/altes` i `sudo systemctl stop caddy`.
 3. **Els esborrats pendents no s'executen sols.** La tasca que esborra (peça B6) s'atura si la seva última passada és de fa més de 3 hores, i avisa. **No la confirmis després de restaurar:** algú podria haver aturat el seu esborrat després de la còpia. L'ordre que els torna a programar, amb un correu nou per aturar-ho i 3 dies de marge, ha de ser a `main` el 29/12/2026. El primer esborrat no pot vèncer abans del 30/12.
-4. **Escriu a tots els comptes** abans d'obrir: de quin dia és la còpia, que el que van demanar després s'ha perdut, i que qui hagués demanat esborrar el compte o aturar-ho ho torni a fer.
-5. **És una bretxa:** s'han perdut dades. Segueix també el [runbook 04](04_bretxes.md).
-6. Obre: `sudo systemctl start caddy` i, quan tot estigui comprovat, les altes (runbook 05 §5).
+4. **Tanca totes les sessions** (runbook 04, pas 5). Una còpia fa tornar les contrasenyes i les sessions d'aquell dia, també les robades que algú ja havia canviat. Tornen igualment el token de GitHub i la contrasenya de la bústia: si s'havien canviat des d'aleshores, torna a posar els nous.
+5. **Escriu a tots els comptes** abans d'obrir: de quin dia és la còpia, que el que van demanar després s'ha perdut, i que qui hagués demanat esborrar el compte o aturar-ho ho torni a fer. També qui hagués canviat la contrasenya o l'app d'autenticació.
+6. **És una bretxa:** s'han perdut dades. Segueix també el [runbook 04](04_bretxes.md).
+7. Obre: `sudo systemctl start caddy` i, quan tot estigui comprovat, les altes (runbook 05 §5).
 
 Si el servidor ha estat aturat més de 3 hores **sense restaurar res**, la tasca també s'espera. Aleshores sí que es pot confirmar, perquè no s'ha perdut cap petició.
