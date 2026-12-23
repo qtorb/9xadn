@@ -1,5 +1,7 @@
 # Verificación local · Individu
 
+> **Històric.** Des del 23/12/2026, cada PR escriu la seva verificació en un fitxer propi a [docs/verificacio/](docs/verificacio/README.md). Aquí no s'hi afegeix res més.
+
 Linux amd64, Go 1.25.5, Node 24.22.3, npm 11.19.1, Python 3.12, Playwright 1.62.0, Chromium 156.0.8078.79. Fixtures sintéticos.
 
 | Estado | Comando o prueba | Evidencia |
