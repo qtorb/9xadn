@@ -10,6 +10,8 @@
 # - Primer ho comprova tot. Si falta res, no toca res.
 # - Si falla a mig fer, es desfà sol (xen-beta-desfes) i torna a comprovar el
 #   Xen #1.
+# - Cap plaça no canvia de mans (S22): si una plaça té res a dins i cap compte
+#   no la té, no s'instal·la.
 # - El Xen #1 no canvia: ni els seus binaris, ni les seves unitats, ni el seu
 #   motor, que no es reinicia. Es compara abans i després.
 # - Acaba sempre amb les altes tancades. No les obre mai.
@@ -59,7 +61,7 @@ for d in deploy web-xen; do
 	done
 done
 
-for o in setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds; do
+for o in age setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds openssl; do
 	command -v "$o" >/dev/null || falla "falta l'ordre $o (runbook 05 §1)"
 done
 modprobe quota_v2 2>/dev/null || falla "aquest nucli no té quotes de disc (mòdul quota_v2, runbook 05 §1)"
@@ -68,6 +70,8 @@ for u in xen-motor xen-id xen-api caddy xen-sortida; do
 done
 ! systemctl is-active --quiet xen.service || falla "el Xen #1 fa el seu cicle ara mateix: torna-ho a provar d'aquí a uns minuts"
 [ -e /etc/credstore.encrypted/xen-id-smtp ] || falla "falta la credencial xen-id-smtp"
+id copia >/dev/null 2>&1 || falla "falta l'usuari copia (runbook 01 §7)"
+[ -f "$unitats/xen-id-copia.service" ] && [ -f "$unitats/xen-avis@.service" ] || falla "falten unitats de l'E21"
 for g in xenapi xenid; do id "$g" >/dev/null 2>&1 || falla "falta l'usuari $g"; done
 valor() { sed -n "s/^$1=//p" /etc/xen-run/e21.env | tail -n 1; }
 host=$(valor XEN_HOST)
@@ -82,6 +86,10 @@ case "$compte" in
 esac
 [ ${#compte} -eq 16 ] || falla "XEN_COMPTE no és una referència de compte (xen-id compte)"
 [ -f /var/lib/xen-id/comptes.db ] || falla "falta la base de comptes"
+case "$(valor AGE_DESTINATARI)" in
+age1*) ;;
+*) falla "AGE_DESTINATARI ha de ser una clau pública age1..." ;;
+esac
 [ -S /run/xen-motor/motor.sock ] || falla "el motor del Xen #1 no té el socket"
 
 # Cada UID de l'interval és lliure o ja és de la seva plaça.
@@ -100,6 +108,30 @@ if [ ! -e "$imatge" ]; then
 	[ "$lliure" -ge $((mida_mib + 4096)) ] || falla "calen $((mida_mib + 4096)) MiB lliures a /var/lib i n'hi ha $lliure"
 fi
 sh "$here/xen-beta-token"
+
+# places BINARI: la plaça de cada compte, una per línia («-» si no en té cap).
+# Mira una còpia, feta amb el binari instal·lat: aquí encara no es toca la base.
+# El binari nou s'ha de poder executar com a xenid, i la carpeta d'Albert no.
+eina=$(mktemp -d /run/xen-beta.XXXXXX)
+idb=/var/lib/xen-id/copia-beta.db
+neteja_eina() { rm -rf "$eina" "$idb" "$idb-wal" "$idb-shm"; }
+trap neteja_eina EXIT
+chmod 0755 "$eina"
+install -m 0755 "$bindir/xen-id" "$eina/xen-id"
+places_de() {
+	rm -f "$idb" "$idb-wal" "$idb-shm"
+	runuser -u xenid -- /usr/local/bin/xen-id copia --db /var/lib/xen-id/comptes.db --out "$idb" >/dev/null &&
+		runuser -u xenid -- "$1" places --db "$idb"
+}
+ocupades=$(places_de "$eina/xen-id") || falla "no es pot llegir quines places són ocupades"
+# Amb algú més que Albert, el xen-id instal·lat ha de conèixer les places: és on
+# es torna si això falla. Un que no les coneix les ha pogut esborrar (S22).
+if [ "$(echo "$ocupades" | wc -l)" -gt 1 ] || echo "$ocupades" | grep -q '^b'; then
+	places_de /usr/local/bin/xen-id >/dev/null 2>&1 ||
+		falla "hi ha comptes de més i el xen-id instal·lat no coneix les places: mira-ho abans de continuar (runbook 05 §6)"
+fi
+neteja_eina
+trap - EXIT
 diu "comprovacions fetes"
 
 # --- 2. Còpia per desfer -----------------------------------------------------
@@ -124,10 +156,12 @@ mkdir -m 0700 "$copia"
 : >"$copia/hi-ha"
 gestionats() {
 	printf '%s\n' /usr/local/bin/xen-id /usr/local/bin/xen-api "$lib" \
-		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes \
+		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia \
 		"$unitats/xen-motor@.service" "$unitats/xen@.service" "$unitats/xen@.timer" \
 		"$unitats/xen-beta.slice" "$unitats/var-lib-xens.mount" \
 		"$unitats/xen-api.service.d/beta.conf" "$unitats/xen-id.service.d/beta.conf" \
+		"$unitats/xen-correu.service" "$unitats/xen-avis@.service.d/beta.conf" \
+		"$unitats/xen-id-copia.service.d/beta.conf" "$unitats/xen-id-copia.timer.d/beta.conf" \
 		/etc/xen-run/beta.env /etc/xen-run/places.llista /etc/xen-run/places-motors.llista \
 		/etc/xen-run/xen-sortida.d/beta.nft /etc/caddy/Caddyfile /srv/xen-web/app
 	for p in $places; do echo "$unitats/xen@$p.timer.d"; done
@@ -168,8 +202,19 @@ for p in $places; do
 	uid=$((uid_base + ${n#0}))
 	getent group "xen-$p" >/dev/null || groupadd --gid "$uid" "xen-$p"
 	id "xen-$p" >/dev/null 2>&1 ||
-		useradd --uid "$uid" --gid "$uid" --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin "xen-$p"
+		useradd -K UID_MIN=60101 -K UID_MAX=60150 --uid "$uid" --gid "$uid" --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin "xen-$p"
 done
+
+# S23: qui envia els correus, i la cua que comparteix amb xen-id. La clau de la
+# cua és només seva: la de xen-id també xifra els TOTP.
+getent group xencorreu >/dev/null || groupadd --system xencorreu
+id xencorreu >/dev/null 2>&1 ||
+	useradd --system --gid xencorreu --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin xencorreu
+install -d -m 2770 -o xenid -g xencorreu /var/lib/xen-cua
+if [ ! -e /etc/credstore.encrypted/xen-cua-clau ]; then
+	openssl rand -hex 32 | systemd-creds encrypt --name=cua-clau - /etc/credstore.encrypted/xen-cua-clau
+fi
+install -d -m 0700 -o root -g root /var/lib/xen-beta-copies
 
 if [ ! -e "$imatge" ]; then
 	diu "volum de les places: $mida_mib MiB"
@@ -180,10 +225,14 @@ if [ ! -e "$imatge" ]; then
 fi
 
 unitat() { install -m 0644 -o root -g root "$here/$1" "$unitats/$1"; }
-for u in xen-motor@.service xen@.service xen@.timer xen-beta.slice var-lib-xens.mount; do unitat "$u"; done
+for u in xen-motor@.service xen@.service xen@.timer xen-beta.slice var-lib-xens.mount xen-correu.service; do unitat "$u"; done
 for s in xen-api xen-id; do
 	install -d -m 0755 -o root -g root "$unitats/$s.service.d"
 	install -m 0644 -o root -g root "$here/$s-beta.conf" "$unitats/$s.service.d/beta.conf"
+done
+for x in xen-avis@.service:xen-avis-beta.conf xen-id-copia.service:xen-id-copia-beta.conf xen-id-copia.timer:xen-id-copia-timer-beta.conf; do
+	install -d -m 0755 -o root -g root "$unitats/${x%%:*}.d"
+	install -m 0644 -o root -g root "$here/${x#*:}" "$unitats/${x%%:*}.d/beta.conf"
 done
 i=0
 for p in $places; do
@@ -201,7 +250,16 @@ chmod 0711 "$volum"
 quotaon -pu "$volum" 2>/dev/null | grep -q 'is on' || falla "les quotes del volum no estan engegades"
 for p in $places; do
 	install -d -m 0700 -o "xen-$p" -g "xen-$p" "$volum/$p"
-	setquota -u "xen-$p" "$quota_kib" "$quota_kib" "$quota_fitxers" "$quota_fitxers" "$volum"
+	# setquota avisa de cada muntatge que no pot mirar (les credencials de
+	# systemd): només s'ensenya si falla.
+	avisos=$(setquota -u "xen-$p" "$quota_kib" "$quota_kib" "$quota_fitxers" "$quota_fitxers" "$volum" 2>&1) || falla "quota de $p: $avisos"
+done
+
+# S22: el motor serveix el que troba a la carpeta. Si una plaça té res a dins i
+# no és de cap compte, una alta la donaria a una altra persona.
+for p in $places; do
+	[ -z "$(ls -A "$volum/$p")" ] || echo "$ocupades" | grep -qx "$p" ||
+		falla "la plaça $p té dades i no és de cap compte: no es pot donar a ningú (runbook 05 §6)"
 done
 
 # --- 4. Binaris de les places, llistes i tallafoc ----------------------------
@@ -209,7 +267,7 @@ done
 install -d -m 0755 -o root -g root "$lib"
 for b in xen-run xen-motor; do install -m 0755 -o root -g root "$bindir/$b" "$lib/$b"; done
 install -m 0755 -o root -g root "$here/xen-cicle" "$lib/xen-cicle"
-for s in xen-beta-token xen-beta-desfes; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
+for s in xen-beta-token xen-beta-desfes xen-beta-copia; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
 
 printf '# UID de xenapi: cada motor de plaça només respon a aquest usuari.\nXEN_API_UID=%s\n' "$(id -u xenapi)" >/etc/xen-run/beta.env
 {
@@ -259,7 +317,10 @@ mv /srv/xen-web/app.nou /srv/xen-web/app
 # --- 7. Engegar i comprovar --------------------------------------------------
 
 systemctl daemon-reload
+systemctl enable --quiet xen-correu.service
+systemctl restart xen-correu.service
 systemctl start xen-id.service
+if systemctl is-active --quiet xen-id-copia.timer; then systemctl restart xen-id-copia.timer; fi
 motors=$(for p in $places; do echo "xen-motor@$p.service"; done)
 horaris=$(for p in $places; do echo "xen@$p.timer"; done)
 systemctl enable --quiet $motors $horaris
@@ -293,6 +354,7 @@ api_demana_sessio() {
 }
 prova "els 50 motors funcionen" motors_a_punt
 prova "xen-id respon i les altes són tancades" altes_tancades
+prova "xen-correu funciona" systemctl is-active --quiet xen-correu.service
 prova "xen-api respon i demana sessió" api_demana_sessio
 prova "Caddy funciona" systemctl is-active --quiet caddy.service
 # Una plaça no arriba a cap servei del mateix servidor: Caddy hi escolta.
@@ -300,6 +362,9 @@ if runuser -u xen-b01 -- timeout 5 bash -c '</dev/tcp/127.0.0.1/443' 2>/dev/null
 	falla "el tallafoc deixa entrar una plaça als serveis locals"
 fi
 diu "el tallafoc de les places: bé"
+# S24: la còpia d'avui ja és la nova, i la del portàtil no porta ningú més.
+systemctl start xen-id-copia.service || falla "la còpia diària no funciona"
+diu "la còpia diària: bé"
 [ ! -e "$altes" ] || falla "les altes no són tancades"
 if [ "$(xen1)" != "$abans_xen1" ]; then falla "el Xen #1 ha canviat"; fi
 diu "el Xen #1 és com abans: binaris, unitats i motor"

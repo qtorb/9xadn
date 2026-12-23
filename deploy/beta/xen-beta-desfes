@@ -1,27 +1,46 @@
 #!/bin/sh
 # 9xADN · desfà install-beta.sh (doc 33, B9 punt 5).
 #
-#   sudo /usr/local/sbin/xen-beta-desfes          torna a l'estat d'abans de la beta
+#   sudo /usr/local/sbin/xen-beta-desfes          torna enrere
 #   sh xen-beta-desfes CÒPIA                      el que fa install-beta.sh si falla
 #
-# Tanca les altes, atura les places i torna els fitxers d'abans. No esborra cap
-# organisme ni cap compte: el volum de les places queda sencer, i tornar a
-# instal·lar la beta els torna a servir. No toca res del Xen #1.
+# Primer tanca les altes. Després (S22):
+# - Si només hi ha el compte d'Albert, torna els fitxers d'abans de la beta.
+# - Si hi ha algú més, o no ho pot saber, NO torna cap binari: un xen-id que no
+#   coneix les places les esborra dels comptes, i la plaça d'una persona, amb el
+#   seu organisme, aniria a una altra. Només atura les places. Tornar a
+#   instal·lar la beta les engega.
+# No esborra cap organisme ni cap compte, i no toca res del Xen #1.
 set -u
 copia=${1:-/var/lib/xen-beta/abans}
 mal=0
 avisa() { echo "xen-beta-desfes: $*" >&2; mal=1; }
 
 [ "$(id -u)" -eq 0 ] || { echo "xen-beta-desfes: cal sudo" >&2; exit 1; }
-[ -f "$copia/fitxers.tar" ] && [ -f "$copia/nous" ] || { echo "xen-beta-desfes: no hi ha cap còpia a $copia" >&2; exit 1; }
 places=$(seq -f 'b%02g' 1 50)
-
 rm -f /etc/xen-run/altes
-systemctl stop xen-api.service xen-id.service
 llista=$(for p in $places; do echo "xen@$p.timer xen@$p.service xen-motor@$p.service"; done)
+
+algu() { # hi ha algú més que Albert, o no se sap?
+	l=$(runuser -u xenid -- /usr/local/bin/xen-id places --db /var/lib/xen-id/comptes.db) || return 0
+	[ "$(echo "$l" | wc -l)" -gt 1 ] || echo "$l" | grep -q '^b'
+}
+# Amb CÒPIA, install-beta.sh ja ha comprovat que el xen-id d'abans val.
+if [ $# -eq 0 ] && algu; then
+	systemctl stop $llista 2>/dev/null
+	systemctl disable --quiet $(for p in $places; do echo "xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
+	systemctl reset-failed $llista 2>/dev/null
+	systemctl start xen-id.service xen-api.service caddy.service || avisa "xen-id, xen-api o Caddy no s'han engegat"
+	[ "$mal" -eq 0 ] && echo "xen-beta-desfes: hi ha places ocupades. Altes tancades i places aturades; xen-id i l'app es queden. Reinstal·lar la beta les engega."
+	exit "$mal"
+fi
+
+[ -f "$copia/fitxers.tar" ] && [ -f "$copia/nous" ] || { echo "xen-beta-desfes: no hi ha cap còpia a $copia" >&2; exit 1; }
+systemctl stop xen-api.service xen-id.service xen-correu.service 2>/dev/null
 systemctl stop $llista 2>/dev/null
 if [ ! -e "$copia/amb-places" ]; then
 	systemctl disable --quiet $(for p in $places; do echo "xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
+	systemctl disable --quiet xen-correu.service 2>/dev/null
 	systemctl disable --quiet --now var-lib-xens.mount 2>/dev/null
 	systemctl reset-failed $llista 2>/dev/null
 fi
@@ -47,6 +66,8 @@ nft -f /etc/xen-run/xen-sortida.nft || avisa "el tallafoc no s'ha recarregat"
 if [ -e "$copia/amb-places" ]; then
 	systemctl start var-lib-xens.mount $(for p in $places; do echo "xen-motor@$p.service xen@$p.timer"; done) || avisa "les places no s'han engegat"
 fi
+if [ -e /etc/systemd/system/xen-correu.service ]; then systemctl start xen-correu.service || avisa "xen-correu no s'ha engegat"; else rm -f /var/lib/xen-cua/*.correu; fi
+if systemctl is-enabled --quiet xen-id-copia.timer; then systemctl restart xen-id-copia.timer; fi
 systemctl start xen-id.service xen-api.service || avisa "xen-id o xen-api no s'han engegat"
 systemctl restart caddy.service || avisa "Caddy no s'ha engegat"
 for u in xen-id xen-api caddy xen-motor xen-sortida; do

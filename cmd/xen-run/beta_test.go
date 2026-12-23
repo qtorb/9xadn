@@ -100,7 +100,7 @@ func TestBetaUnits(t *testing.T) {
 	wants(t, "var-lib-xens.mount", deployFile(t, "beta/var-lib-xens.mount"), "Options=loop,usrquota,nosuid,nodev,noexec")
 }
 
-// xen-id of the beta is the one of E21 plus the queue (S12), the switch and
+// xen-id of the beta is the one of E21 plus the queue (S12), less the mailbox (S23), the switch and
 // the places; and nothing of deploy/beta opens the sign-ups.
 func TestBetaComptes(t *testing.T) {
 	exec := func(text string) string {
@@ -112,9 +112,30 @@ func TestBetaComptes(t *testing.T) {
 		}
 		return last
 	}
-	was, is := exec(deployFile(t, "e21/xen-id.service")), exec(deployFile(t, "beta/xen-id-beta.conf"))
-	if was == "" || is != was+" --cua-dir /var/lib/xen-id/cua --altes /etc/xen-run/altes --places /etc/xen-run/places.llista" {
+	const smtp = " --smtp-host ${SMTP_HOST} --smtp-usuari ${SMTP_USUARI} --smtp-contrasenya %d/smtp --de ${SMTP_DE}"
+	conf := deployFile(t, "beta/xen-id-beta.conf")
+	was, is := exec(deployFile(t, "e21/xen-id.service")), exec(conf)
+	if want := strings.Replace(was, smtp, "", 1); want == was || is != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau --altes /etc/xen-run/altes --places /etc/xen-run/places.llista" {
 		t.Errorf("xen-id: %q", is)
+	}
+	// S23: only xen-correu has the password of the mailbox, and only it
+	// reaches a network; it has nothing of the accounts.
+	avis := deployFile(t, "beta/xen-avis-beta.conf")
+	if want := strings.Replace(exec(deployFile(t, "e21/xen-avis@.service")), smtp, "", 1); exec(avis) != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau" {
+		t.Errorf("xen-avis@: %q", exec(avis))
+	}
+	for name, text := range map[string]string{"xen-id-beta.conf": conf, "xen-avis-beta.conf": avis} {
+		if d := strings.ToLower(strings.Join(directives(text), "\n")); strings.Contains(d, "smtp") {
+			t.Errorf("%s has something of the mailbox", name)
+		}
+		wants(t, name, text, "LoadCredentialEncrypted=", "PrivateNetwork=yes", "IPAddressDeny=any", "RestrictAddressFamilies=", "RestrictAddressFamilies=AF_UNIX")
+	}
+	mail := deployFile(t, "beta/xen-correu.service")
+	wants(t, "xen-correu.service", mail, hardening(t, deployFile(t, "e21/xen-id.service"))...)
+	wants(t, "xen-correu.service", mail, "User=xencorreu", "Group=xencorreu", "Requires=xen-sortida.service", "ReadWritePaths=/var/lib/xen-cua",
+		"ExecStart=/usr/local/bin/xen-id correu --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau --origen ${XEN_ORIGEN}"+smtp)
+	if d := strings.Join(directives(mail), "\n"); strings.Contains(d, "xen-id-clau") || strings.Contains(d, "comptes.db") || !strings.Contains(d, " -/var/lib/xen-id ") {
+		t.Error("xen-correu.service sees the accounts")
 	}
 	files, err := os.ReadDir(filepath.Join("..", "..", "deploy", "beta"))
 	if err != nil {
@@ -136,7 +157,7 @@ func TestBetaComptes(t *testing.T) {
 }
 
 // The firewall, the cycle and the installer name the same 50 users. Every
-// rule names the interval: a packet of the kernel has no user, and a rule
+// rule names its users: a packet of the kernel has no user, and a rule
 // without it would drop the network of the whole server.
 func TestBetaFirewall(t *testing.T) {
 	d := directives(deployFile(t, "beta/xen-sortida-beta.nft"))
@@ -148,6 +169,12 @@ func TestBetaFirewall(t *testing.T) {
 		`meta skuid 60101-60150 oifname "lo" counter drop`,
 		"meta skuid 60101-60150 tcp dport 443 accept",
 		"meta skuid 60101-60150 counter drop",
+		`meta skuid "xencorreu" oifname "lo" ip daddr 127.0.0.53 udp dport 53 accept`,
+		`meta skuid "xencorreu" oifname "lo" ip daddr 127.0.0.53 tcp dport 53 accept`,
+		`meta skuid "xencorreu" oifname "lo" counter drop`,
+		`meta skuid "xencorreu" tcp dport 587 accept`,
+		`meta skuid "xencorreu" counter drop`,
+		`meta skuid "xenid" counter drop`,
 		"}",
 	}
 	if !slices.Equal(d, want) {

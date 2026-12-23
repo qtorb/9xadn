@@ -13,6 +13,8 @@
 //	xen-id compte   --db F                              prints the reference of the account, for xen-api --compte
 //	xen-id placa    --db F --compte REF --placa NOM     gives an account made with alta its place (B9)
 //	xen-id copia    --db F --out F                      a consistent copy while the server runs (E21)
+//	xen-id places   --db F                              prints the place of each account, or -, and nothing else of it
+//	xen-id correu   --cua-dir D --cua-clau F --origen URL [mail flags]  sends the mails that xen-id left in a shared queue
 //	xen-id avisa    --servei UNIT --alerta A [mail flags]  mails that a unit failed (E21)
 //
 // There is no command, and no route, that releases a recovery or shortens
@@ -21,6 +23,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -63,7 +66,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | places --db F | copia --db F [--compte REF] --out F | correu --cua-dir D --cua-clau F --origen URL (--correu-dir D | --smtp-host H …) | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -99,9 +102,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	nom := fl.String("servei", "", "avisa: the unit that failed")
 	altesF := fl.String("altes", "", "serveix: the file of the switch of public sign-ups (xen-id altes); none: closed")
 	compteRef := fl.String("compte", "", "placa: reference of the account (xen-id compte)")
+	cuaClau := fl.String("cua-clau", "", "key file of a queue shared with xen-id correu, which sends the mails; never the one of --clau")
 	placa := fl.String("placa", "", "placa: the place the account gets; never one of --places")
 	placesF := fl.String("places", "", "serveix: the file with the places a sign-up may take, one per line")
-	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa") {
+	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa" || cmd == "correu") {
 		fmt.Fprintln(stderr, us)
 		return 2
 	}
@@ -119,17 +123,65 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return smtp.Nou(smtp.Config{Host: *host, Port: *port, Usuari: *usuari, Contrasenya: strings.TrimSpace(string(pw)), De: *de, Origen: origen}), 0
 	}
+	// comparteix opens the queue between two programs (S23). m is the mail
+	// that really sends, or nil for who only puts mails in.
+	comparteix := func(m identitat.Correu, log func(string)) (*cua.Cua, int) {
+		k, err := caixa.DelFitxer(*cuaClau)
+		if err != nil {
+			return nil, falla(stderr, "cua_clau", err)
+		}
+		q, err := cua.NovaCompartida(*cuaDir, k, m, log)
+		if err != nil {
+			return nil, falla(stderr, "cua", err)
+		}
+		return q, 0
+	}
+	// With --cua-clau, serveix and avisa have no mail of their own.
+	nomesCua := *cuaClau != "" && *cuaDir != "" && *dir == "" && *host == ""
 	switch cmd {
 	case "copia":
 		if *out == "" {
 			break
 		}
-		return copia(*db, *out, stdout, stderr)
-	case "avisa":
-		if *alerta == "" || !nomServei(*nom) || (*dir == "") == (*host == "") {
+		return copia(*db, *compteRef, *out, stdout, stderr)
+	case "places":
+		return places(*db, stdout, stderr)
+	case "correu":
+		if *cuaDir == "" || *cuaClau == "" || *origen == "" || (*dir == "") == (*host == "") {
 			break
 		}
-		m, codi := correuDe("")
+		m, codi := correuDe(*origen)
+		if m == nil {
+			if codi == 2 {
+				break
+			}
+			return codi
+		}
+		lg := log.New(stderr, "xen-correu ", log.LstdFlags|log.LUTC)
+		q, codi := comparteix(m, func(l string) { lg.Print(l) })
+		if q == nil {
+			return codi
+		}
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
+		lg.Printf("envia els correus de la cua (%d en espera)", q.Pendents())
+		q.Treballa(ctx)
+		return 0
+	case "avisa":
+		if *alerta == "" || !nomServei(*nom) || !nomesCua && ((*dir == "") == (*host == "") || *cuaClau != "") {
+			break
+		}
+		var m identitat.Correu
+		codi := 0
+		if nomesCua {
+			q, codi := comparteix(nil, nil)
+			if q == nil {
+				return codi
+			}
+			m = q
+		} else {
+			m, codi = correuDe("")
+		}
 		if m == nil {
 			if codi == 2 {
 				break
@@ -145,7 +197,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "compte":
 		return compte(*db, *correu, stdout, stderr)
 	case "placa":
-		if *compteRef == "" || !nomPlaca(*placa) {
+		// b01–b99 are the places of the public sign-ups (B9): only a sign-up
+		// takes one.
+		if *compteRef == "" || !nomPlaca(*placa) || placaDAlta(*placa) {
 			break
 		}
 		return posaPlaca(*db, *compteRef, *placa, stdout, stderr)
@@ -160,7 +214,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return tancaSessions(*db, *clau, stdout, stderr)
 	case "serveix":
-		if *clau == "" || *origen == "" || (*dir == "") == (*host == "") {
+		if *clau == "" || *origen == "" || !nomesCua && ((*dir == "") == (*host == "") || *cuaClau != "") {
 			break
 		}
 		// A real mail server is never talked to inside a request: how long the
@@ -170,8 +224,16 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "xen-id: --smtp-host demana --cua-dir: els correus no s'envien mai dins d'una petició")
 			return 2
 		}
-		m, codi := correuDe(*origen)
-		if m == nil {
+		var m identitat.Correu
+		var codi int
+		dirCua := *cuaDir
+		if nomesCua {
+			q, codi := comparteix(nil, nil)
+			if q == nil {
+				return codi
+			}
+			m, dirCua = q, "" // xen-id correu is the one that sends
+		} else if m, codi = correuDe(*origen); m == nil {
 			if codi == 2 {
 				break
 			}
@@ -188,7 +250,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 			cfg.Places, cfg.Altes = places, altesFitxer(*altesF)
 		}
-		return serveix(*db, *clau, *origen, *escolta, *cuaDir, m, cfg, stderr)
+		return serveix(*db, *clau, *origen, *escolta, dirCua, m, cfg, stderr)
 	}
 	fmt.Fprintln(stderr, us)
 	return 2
@@ -210,13 +272,19 @@ func nomServei(n string) bool {
 
 // copia writes a consistent copy of the database while xen-id keeps
 // serving (E21b). The daily copy encrypts it with age at once.
-func copia(db, out string, stdout, stderr io.Writer) int {
+// With ref, only that account and its own entries of the log go in (S24).
+func copia(db, ref, out string, stdout, stderr io.Writer) int {
 	c, err := sqlite.Obre(db)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
 	defer c.Tanca()
-	if err := c.Copia(out); err != nil {
+	if ref != "" {
+		err = c.CopiaCompte(out, ref)
+	} else {
+		err = c.Copia(out)
+	}
+	if err != nil {
 		return falla(stderr, "copia", err)
 	}
 	fmt.Fprintln(stdout, "còpia feta")
@@ -403,7 +471,7 @@ func serveix(db, clau, origen, escolta, cuaDir string, m identitat.Correu, cfg i
 			return falla(stderr, "cua", err)
 		}
 		m = q
-	} else {
+	} else if _, ok := m.(*cua.Cua); !ok {
 		lg.Print("sense --cua-dir: cada correu s'envia dins de la petició que el demana")
 	}
 	s, c, err := servei(db, clau, m, cfg)
@@ -498,5 +566,35 @@ func posaPlaca(db, ref, placa string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	fmt.Fprintf(stdout, "el compte té la plaça %s\n", placa)
+	return 0
+}
+
+func placaDAlta(p string) bool {
+	return len(p) == 3 && p[0] == 'b' && p[1] >= '0' && p[1] <= '9' && p[2] >= '0' && p[2] <= '9'
+}
+
+// places prints one line for each account, with its place or "-": what the
+// installer needs to know before it touches anything (S22). It says no
+// address and no reference.
+func places(db string, stdout, stderr io.Writer) int {
+	if _, err := os.Stat(db); err != nil {
+		return falla(stderr, "obre", errors.New("la base no hi és"))
+	}
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	ids, err := c.Ids()
+	if err != nil {
+		return falla(stderr, "places", err)
+	}
+	for _, id := range ids {
+		k, err := c.Llegeix(id)
+		if err != nil {
+			return falla(stderr, "places", err)
+		}
+		fmt.Fprintln(stdout, cmp.Or(k.Placa, "-"))
+	}
 	return 0
 }
