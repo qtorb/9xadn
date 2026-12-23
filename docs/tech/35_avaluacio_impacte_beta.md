@@ -1,6 +1,6 @@
 # 35 · Avaluació d'impacte de la beta amb compte
 
-23/12/2026 · Versió 0.2 · CTO (Claude), a partir de la que Marca va escriure per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)) · **Sense signar.** L'ha de signar l'Albert, com a responsable del tractament, abans d'obrir l'alta amb compte (CTO30.5). És una avaluació interna, no una opinió legal.
+23/12/2026 · Versió 0.3 · CTO (Claude), a partir de la que Marca va escriure per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)) · **Sense signar.** L'ha de signar l'Albert, com a responsable del tractament, abans d'obrir l'alta amb compte (CTO30.5). És una avaluació interna, no una opinió legal.
 
 ## 0. Què cobreix
 
@@ -43,13 +43,21 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 | R2 | Algú entra al servidor i s'endú comptes i registres | Alt | Serveis aïllats, sortida tancada, revisió de seguretat independent sense cap troballa alta oberta. **L'auditoria externa ve després d'obrir** (CTO54 bis). El contingut surt de repos públics; el més delicat és el correu, la IP i qui mira què | Mitjà, **per confirmar amb la revisió** |
 | R3 | Algú entra al compte d'un altre | Mitjà | Segon factor obligatori, límit d'intents, recuperació amb avisos | Baix |
 | R4 | Una persona veu dades d'una altra | Alt | Un motor i un usuari del sistema per plaça; la plaça surt de la sessió i no del navegador | Baix |
-| R5 | Queden dades després d'esborrar | Alt | Esborrat únic, amb 7 dies per aturar-lo. Còpies xifrades de 10 dies i, com a molt, 7 més dins de la d'OVHcloud: 25 dies en total. Res al portàtil d'Albert. Si el disc del servidor no admet alliberar els blocs esborrats (ho diu l'instal·lador), cal sobreescriure'ls abans del 29/12: el primer esborrat no s'acaba abans del 30/12 | Baix |
+| R5 | Queden dades després d'esborrar | Alt | Esborrat únic, amb 7 dies per aturar-lo. Còpies xifrades de 10 dies i, com a molt, 7 més dins de la d'OVHcloud: 25 dies en total. Res al portàtil d'Albert. **Avui encara en queden restes al disc:** mira la nota de sota la taula | Baix |
 | R6 | El registre revela interessos o feina | Mitjà | Només repos públics, dades mínimes, avís clar | Baix |
 | R7 | Surten dades de tercers | Mitjà | Ja són públiques; no es desen autors ni comentaris | Baix |
 | R8 | L'alta oberta s'utilitza per molestar algú o saturar el correu | Alt | Correu verificat, límits per IP i adreça, topall de correus i interruptor | Baix |
 | R9 | La persona no entén que podem llegir el registre | Mitjà | L'avís ho diu a la primera frase. **Ningú no l'ha provat encara** | Mitjà |
 | R10 | Una avaria fa perdre fins a uns 7 dies de registre | Mitjà | L'avís ho diu; la persona es pot baixar l'organisme | Mitjà |
 | R11 | S'hi apunta un menor | Mitjà | Declaració de majoria d'edat. No es comprova | Mitjà |
+
+**R5, què queda avui al disc després d'esborrar.** L'assaig del 23/12 ho va trobar llegint el disc sencer. Per veure-ho cal ser administrador del servidor o tenir-ne el disc o la còpia; l'app no ho ensenya a ningú.
+
+- **Restes del que s'ha esborrat,** el correu inclòs, a l'espai lliure, fins que el servidor el reaprofita o el neteja. La neteja completa s'instal·la abans del 29/12, i cap esborrat no s'acaba abans del 30/12. Si no hi és a temps, no s'acaba cap esborrat fins que hi sigui, i si això ens fes passar dels 30 dies promesos, avisem la persona.
+- **L'identificador de l'organisme,** que és el nom de la seva carpeta, al diari intern del disc, fins que s'hi escriu al damunt. És un valor a l'atzar i, esborrats el compte i les còpies, no porta a ningú.
+- **La referència interna del compte,** 90 dies al registre de seguretat i fins a 14 més dins d'una còpia xifrada, al costat de la IP i sense el correu. És a posta: serveix per investigar un atac.
+
+Amb la neteja instal·lada, el risc és baix i no s'afegeix als que s'accepten a la signatura.
 
 **Què la podria aturar:** si la revisió de seguretat deixa el R2 en alt, no es pot signar. Caldria corregir-ho o consultar l'AEPD abans d'obrir, i la consulta pot durar vuit setmanes o més.
 
