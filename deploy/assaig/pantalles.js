@@ -246,6 +246,31 @@ async function main() {
     await g.waitForTimeout(500)
     await foto('avui_ordinador')
     if (!await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) throw new Error("es desplaça de costat a l'ordinador")
+  } else if (fase === 'mides') { // Gràfic o Fitxes, en mòbils petits, amb projectes quiets i molt actius
+    await g.goto(url + '/')
+    await entra()
+    await g.locator('#b-compte').waitFor()
+    const v = await g.evaluate(async () => (await fetch('/api/xen/avui')).json())
+    const setmana = [[0, 9, 14, 2, 21, 6, 12], [3, 0, 8, 17, 5, 11, 4], [12, 7, 0, 0, 9, 23, 15]]
+    const casos = { 'com ve del servidor': x => x, 'setmana molt activa': x => { x.fitxes.forEach((f, i) => f.activitat.forEach((d, j) => { d.n = setmana[i % 3][j]; d.sencer = true })); return x } }
+    casos['setmana molt activa i noms llargs'] = x => JSON.parse(JSON.stringify(casos['setmana molt activa'](x)).replaceAll('exemple/un', 'exemple/servidor-de-comandes').replaceAll('exemple/dos', 'exemple/web-de-la-botiga-nova').replaceAll('exemple/tres', 'exemple/dades-i-informes-anuals'))
+    let actual = x => x
+    await g.route('**/api/xen/avui', r => r.fulfill({ json: actual(JSON.parse(JSON.stringify(v))) }))
+    let mals = 0
+    for (const [w, h] of [[390, 664], [375, 667], [360, 640], [412, 839]]) for (const [nom, f] of Object.entries(casos)) {
+      actual = f
+      await g.setViewportSize({ width: w, height: h })
+      await g.reload()
+      await g.locator('#modes').waitFor()
+      await g.waitForTimeout(1500)
+      const dibuix = await g.locator('#org-lloc svg#org').isVisible(), noms = await g.locator('#org .etiqueta').count()
+      const ample = await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+      const bo = dibuix && noms === 3 && ample
+      mals += !bo && w >= 375
+      console.log(`  ${bo ? 'bé' : w >= 375 ? 'MAL' : 'nota'}: ${w} × ${h}, ${nom}: ${dibuix ? 'Gràfic, amb ' + noms + ' etiquetes' : 'Fitxes'}${ample ? '' : ', i es desplaça de costat'}`)
+      await foto(`mida_${w}_${Object.keys(casos).indexOf(nom)}`)
+    }
+    if (mals) throw new Error(mals + ' mides sense dibuix')
   } else if (fase === 'contrasenya') {
     await g.goto(url + '/')
     await toca('Has oblidat la contrasenya?')

@@ -1,10 +1,31 @@
 # Registres de l'assaig de `beta-rc2`
 
-**Fet el que es demanava per signar; continua amb desfer el paquet i instal·lar des de zero.** 23/12/2026, màquines virtuals sense internet i amb dades sintètiques. Els registres són sencers: el que falla no es treu. L'assaig comença a cada màquina des de `beta-rc1` amb tres comptes que ja hi eren, tots amb l'app de codis.
+**El paquet que compta ara és `22d33de`, i és el de la secció següent. Queda en curs instal·lar des de zero.** 23/12/2026, màquines virtuals sense internet i amb dades sintètiques. Els registres són sencers: el que falla no es treu. L'assaig comença a cada màquina des de `beta-rc1` amb tres comptes que ja hi eren, tots amb l'app de codis.
 
 - Codi de les màquines 1 a 3: `e031e9b`. Fins a `cf05cdb` només canvia una línia d'una prova, i els quatre programes surten iguals byte per byte.
-- **Paquet definitiu:** `e9ea6933b921f5b4cb0e4acf7ea5247c2d73fa21`. `beta.tar.gz` `e8fb8bbf1543b3b864a5462185e0263635854251b322429bee2701848fb53f97`, `beta-vps.sh` `43fe2c4e5f725ccdb4f09cec906da0bd65f74d5d45974aafe5d3da241ffdde3d`. Refet aquí, amb el mateix resultat. Contra `cf05cdb` només hi canvien `web/` (PR 240) i tres fitxers de `deploy/beta` (PR 245). Els quatre programes, sense el segell del commit, són iguals byte per byte.
+- **Paquet `e9ea693`** (als registres i més avall, «el paquet definitiu»; signat, i substituït per `22d33de`): `e9ea6933b921f5b4cb0e4acf7ea5247c2d73fa21`. `beta.tar.gz` `e8fb8bbf1543b3b864a5462185e0263635854251b322429bee2701848fb53f97`, `beta-vps.sh` `43fe2c4e5f725ccdb4f09cec906da0bd65f74d5d45974aafe5d3da241ffdde3d`. Refet aquí, amb el mateix resultat. Contra `cf05cdb` només hi canvien `web/` (PR 240) i tres fitxers de `deploy/beta` (PR 245). Els quatre programes, sense el segell del commit, són iguals byte per byte.
 - Guions: `deploy/assaig/`.
+
+## El paquet `22d33de`: el dibuix que cap en mòbils petits
+
+Commit `22d33def7132abc8a173a118fa96d86e160aac68` (PR 247). `beta.tar.gz` `709de26064706f99e8c1722294fa15dda4d880286840400ca64546e7376456da`, `beta-vps.sh` `8c295278d7f0657b72b930f67e27b62149f4fa1eccd29f4ed8439fe72fdd4201`. Refet aquí, amb el mateix resultat. Contra `e9ea693` només hi canvien `organisme.js` i `xen.js`: `deploy/` és idèntic i no canvia cap fitxer de Go. Els quatre programes només es diferencien pel segell del commit.
+
+Una passada a cada màquina, sense cap línia vermella: `curta-web.sh`.
+
+| | Des d'`e9ea693` | Des de `beta-rc1` |
+|---|---|---|
+| Registre | `paquet_22d33de_des_de_e9ea693.log` | `paquet_22d33de_des_de_rc1.log` |
+| Actualitzar amb un doble clic | surt 0, en 332 s | surt 0, en 362 s |
+| `revisa` | 0 | 0 |
+| Comptes, organismes, token i Xen #1 | iguals; el servidor no es reinicia | iguals; el servidor no es reinicia |
+| Instal·lat contra el paquet | igual | igual |
+| Alta nova, i entrada amb el codi del correu | bé (compte 82) | bé (compte 83) |
+| Avui, 3 projectes, en Gràfic i en Fitxes; CSV i impressió | bé | bé |
+| Gràfic a 390 × 664, 375 × 667, 360 × 640 i 412 × 839 | bé | bé |
+
+A cada mida es prova amb les dades del servidor, amb una setmana molt activa, i amb una setmana molt activa i noms llargs. Les dues últimes es posen a la resposta que rep el navegador, perquè els projectes de prova són massa tranquils. **Amb `e9ea693` la mateixa prova falla en 5 de les 9 que compten** (`avui_mides_e9ea693.log`): veu, doncs, el defecte que el paquet nou corregeix. El navegador és un Chromium amb la mida posada, no un iPhone.
+
+La màquina de rc1 havia engegat amb Caddy, `chrony`, `udisks2` i `networkd-dispatcher` fallats, perquè n'engegaven dues alhora; s'han engegat a mà abans de l'actualització. És el cas de «El reinici que ha fallat», més avall, i rc1 encara no té la correcció de la PR 245.
 
 | Registre | Què hi ha |
 |---|---|
@@ -19,6 +40,7 @@
 
 ## Línies en vermell que són dels guions
 
+- Màquina 1, després de desfer i tornar a rc1 i a rc2, `FALLA entrada: 401` dels comptes 4 i 5: el 4 no existeix en aquesta màquina, com s'explica a sota. El 5 entra amb el codi del correu, i sota rc1, que no el coneix, només en rep un repte; en tornar a rc2 l'entrada li és refusada. **És un límit conegut de tornar a rc1 amb altes fetes amb rc2**, i per això, un cop obert, la tornada és un rc2 corregit. Els comptes 1, 2 i 3 entren sempre.
 - Màquina 2, primera `pantalles.js, alta`: el guió ha intentat obrir les altes quan el GitHub fals encara s'engegava. `xen-beta-obre` s'hi ha negat perquè la política no responia, que és el que ha de fer. Es repeteix a la mateixa màquina i passa.
 - Màquina 1, `FALLA estat: (502, 502)`: el guió ha demanat l'alta del compte 4 just després de reiniciar `xen-id`. El compte 4, doncs, no existeix en aquesta màquina, i les seves entrades de més avall fallen per això; el compte 5 fa el mateix paper.
 - Màquina 2, `curta.py`, «i no s'envia cap codi: esperava 4 i és 5»: el cinquè correu del compte 22 és l'avís «Canvi en el segon factor del teu compte», que surt en activar l'app i ha arribat mentre es comptava. No porta cap codi: s'ha mirat la bústia (`maquina2_correus_compte22.log`). Ara el guió només compta els correus amb un codi.

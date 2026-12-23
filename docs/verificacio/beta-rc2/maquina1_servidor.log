@@ -224,3 +224,62 @@ FALLA entrada: (401, {'error': 'credencials'})
   avui u: 200 ['agenda', 'cec', 'cicle', 'data']
   alta amb les altes tancades: (503, {'error': 'altes_tancades'})
 ######## DESFES del paquet nou, amb gent
+xen-beta-desfes: hi ha places ocupades. Altes tancades i places aturades; xen-id i l'app es queden. Reinstal·lar la beta les engega. Els esborrats demanats esperen fins llavors.
+   BÉ   fet
+desfes: 0
+  entra 1: bé; plaça b01; segon factor totp
+FALLA entrada: (401, {'error': 'credencials'})
+######## el paquet de rc1 a sobre, encara que no toca
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 49 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+installa rc1: 0
+  entra 1: bé; plaça b01; segon factor totp
+  entra 4: (401, {'error': 'credencials'})
+  entra 5: (200, {'repte': 'FcWXgh_5WVS4zmEuX-s9kFqRz4wn_VR2lKZXkBgcSsA'})
+######## i rc2 un altre cop
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 52 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+installa rc2: 0
+  entra 1: bé; plaça b01; segon factor totp
+  entra 2: bé; plaça b02; segon factor totp
+  entra 3: bé; plaça b03; segon factor totp
+FALLA entrada: (401, {'error': 'credencials'})
+FALLA entrada: (401, {'error': 'credencials'})
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+TOT-A

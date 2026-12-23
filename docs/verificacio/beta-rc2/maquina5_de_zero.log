@@ -1,0 +1,123 @@
+CA 200
+######## primera.sh
+Credential secret file '/var/lib/systemd/credential.secret' is not located on encrypted media, using anyway.
+== el token del Xen #1 en lloc del de la beta
+Credential secret file '/var/lib/systemd/credential.secret' is not located on encrypted media, using anyway.
+xen-beta-token: és el token del Xen #1: cal el de la beta
+  res no ha canviat
+== un token que veu un repo privat
+xen-beta-token: el token veu repos privats
+  res no ha canviat
+== un binari alterat
+install-beta.sh: el SHA-256 de xen-id no coincideix: no s'instal·la res
+  res no ha canviat
+== falla al final: xen-api no s'engega
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+install-beta.sh: xen-api respon i demana sessió
+install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: fet. Les altes són tancades.
+install-beta.sh: el Xen #1 és com abans
+  tot és com abans
+  el compte d'administració entra
+  registre de seguretat sencer: 4 entrades
+primera: 0
+######## vps.sh installa
+-- estat
+TOKEN-NO
+   sortida 0
+-- installa, sense token
+   BÉ   programes del servidor a punt
+   MAL  falta el token de GitHub de la beta
+   sortida 1
+-- installa, un que no té la forma
+   BÉ   programes del servidor a punt
+   MAL  això no té la forma d'un token fine-grained. No he canviat res
+   sortida 1
+-- installa, el del Xen #1
+   BÉ   programes del servidor a punt
+xen-beta-token: és el token del Xen #1: cal el de la beta
+   MAL  aquest token no serveix (el motiu és a dalt). El que hi havia no ha canviat
+   sortida 1
+   desat: cap o un altre
+-- installa, un que veu un repo privat
+   BÉ   programes del servidor a punt
+xen-beta-token: el token veu repos privats
+   MAL  aquest token no serveix (el motiu és a dalt). El que hi havia no ha canviat
+   sortida 1
+-- installa, un de clàssic amb permisos
+   BÉ   programes del servidor a punt
+xen-beta-token: és un token clàssic amb permisos: cal un de només repos públics i sense cap permís
+   MAL  aquest token no serveix (el motiu és a dalt). El que hi havia no ha canviat
+   sortida 1
+   res no s'ha instal·lat
+-- installa, el bo
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 4 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+   sortida 0
+   desat: el de la beta
+-- estat
+TOKEN-SI
+   sortida 0
+-- installa, una segona vegada, amb una línia buida
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+   sortida 0
+-- installa, el del Xen #1, amb la beta en marxa
+   BÉ   programes del servidor a punt
+xen-beta-token: és el token del Xen #1: cal el de la beta
+   MAL  aquest token no serveix (el motiu és a dalt). El que hi havia no ha canviat
+   sortida 1
+   desat: el de la beta
+-- installa, un altre cop el bo
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+   sortida 0
+   desat: el de la beta
+-- comprova
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 473.3 MiB (496271360 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   avís de prova a la cua: t'ha d'arribar un correu
+   BÉ   les altes són tancades
+   BÉ   cap servei fallat
+   sortida 0
+vps installa: 0
+######## vps.sh obertura
+-- prova
+curl: (6) Could not resolve host: 9xadn.com
+xen-beta-obre: la política de privacitat (ca) no respon 200: https://9xadn.com/ca/privacitat/beta/
+curl: (6) Could not resolve host: 9xadn.com
+xen-beta-obre: la política de privacitat (es) no respon 200: https://9xadn.com/es/privacidad/beta/
+curl: (6) Could not resolve host: 9xadn.com
+xen-beta-obre: la política de privacitat (en) no respon 200: https://9xadn.com/en/privacy/beta/
+xen-beta-obre: les altes NO s'han obert
+   MAL  no s'ha obert (el motiu és a dalt)
+   sortida 1
+-- (es posa una política sintètica a l'app)
+-- prova

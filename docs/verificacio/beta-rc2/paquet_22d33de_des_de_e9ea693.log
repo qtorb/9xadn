@@ -1,0 +1,158 @@
+######## el paquet
+8c295278d7f0657b72b930f67e27b62149f4fa1eccd29f4ed8439fe72fdd4201  nou/doble/beta-vps.sh
+709de26064706f99e8c1722294fa15dda4d880286840400ca64546e7376456da  nou/doble/beta.tar.gz
+######## actualitza.sh
+== abans
+  comptes: b01 b02 b03 b04 b05 x1 
+== GitHub no respon quan es mira el token
+  bé: ho diu, i no demana cap token: beta.ps1 s'atura (TOKEN-FALLA)
+== un doble clic a 1-ACTUALITZA-I-PROVA
+  bé: estat: hi ha token, i no obre cap quadre (TOKEN-SI)
+-- installa
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 57 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+  bé: installa (0)
+  bé: les altes, tancades (altes: tancades)
+-- revisa
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 15.8 GiB (16929095680 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   les altes són tancades
+   BÉ   cap servei fallat
+  bé: revisa (0)
+-- prova
+altes: obertes
+   BÉ   altes obertes fins a les 19:56. Es tanquen soles
+  bé: prova (0)
+  ha trigat 332 segons en aquesta màquina, que és lenta
+== després
+  bé: els mateixos comptes i places (b01 b02 b03 b04 b05 x1 )
+  bé: els organismes són iguals, byte a byte (sí)
+  bé: el token desat és el mateix fitxer (sí)
+  bé: el Xen #1 és com abans, i el motor no s'ha reiniciat (sí)
+  bé: el servidor no s'ha reiniciat (sí)
+  bé: les altes, obertes (altes: obertes)
+  entra 1: bé; plaça b01; segon factor totp
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 1: 200, 3 blocs, {'51134342-39fd-4429-a50f-a0b54cb9a52c'}
+  entra 2: bé; plaça b02; segon factor totp
+  avui 2: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 2: 200, 3 blocs, {'6f50b009-10e6-4b10-97f5-93ad9557c3f9'}
+  entra 3: bé; plaça b03; segon factor totp
+  avui 3: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 3: 200, 3 blocs, {'ec8eeea5-8677-488f-b317-23ad43f1696d'}
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: cap servei fallat ()
+  bé: el token no surt al registre (0)
+actualitza: 0
+######## el que hi ha instal·lat és el del paquet
+paquet: 0
+  bé: el fitxer de Caddy
+######## pantalles.js, alta
+  bé: Inter Tight: resposta 200, carregada, i és la del text
+  bé: un codi que no és: El codi no coincideix. Revisa'l o demana'n un altre.
+  bé: el compte ha nascut amb el codi del correu, sense app ni codis de recuperació
+  bé: primera lectura feta, 30 s des de la primera pantalla
+  bé: Avui, el primer dia: El CI de la branca principal falla des del 21/12 La primera de 2. A un Mira la prova Sí, obre GitHub No L’avís ja és escrit. L’envies tu. Per què? Més d’avui El teu organisme mira 3 projectes. dos per decidir tres res avui un falla
+  bé: contrasenya dolenta: No has pogut entrar. Revisa el correu i la contrasenya.
+  bé: segon pas: 9x Mira el correu Hem enviat un codi de 6 xifres a prova82@assaig.test. Codi del correu Entra No arriba? Mira el correu brossa. Envia’n un altre (5) Torna enrer
+  bé: després d'«Envia'n un altre», el d'abans ja no val
+  bé: entra amb el nou i veu el seu organisme
+  bé: cap error de la pàgina
+pantalles, alta: 0
+######## pantalles.js, avui
+  bé: Inter Tight: resposta 200, carregada, i és la del text
+  bé: gràfic: El CI de la branca principal falla des del 21/12 La primera de 2. A un Mira la prova Sí, obre GitHub No L’avís ja és escrit. L’envies tu. Per què? Més d’avui El teu organisme mira 3 projectes. dos per decidir tres res avui un falla
+  bé: un projecte: Avui un Dilluns, 1 canvi. Des de llavors, cap. Cada línia és un canvi. 0 dj 0 dv 0 ds 0 dg 1 dl 0 dt 0 avui «=HYPERLINK("https://exemple.test";"x"), 'y' +1 (a) ) \ <img src=x onerror=alert(1)> · proves» falla Mira la prova PR oberta 1 Issues oberts 1 Tots els detalls
+  bé: enrere torna a Avui
+  bé: CSV: baixat com a 9xadn-fitxes-2026-12-23.csv, des de blob:https://app.assaig.localhost/eae5f1; errors i peticions a fora: 0
+  bé: PDF: la pantalla demana imprimir un cop, i imprès; errors i peticions a fora: 0
+  bé: res desat al dispositiu
+  bé: recarregat, continua a Fitxes, per l'adreça
+  bé: fitxes: 3 projectes, 2 per decidir PDF CSV un El CI de la branca principal falla des del 21/12 Mira la prova 0 canvis avui 1 PR oberta 0 de 1 comprovacions bé Sí, obre GitHub No L’avís ja és escrit. L’envies tu. Per què? dos L'issue 7 cita web/index.html, que ha canviat =HYPERLINK("https://exemple.test";"x"), 'y' +1 (a) ) \ <img src=x onerror=alert(1)> · El formulari de web/index.html no desa l'adreça Mir
+  bé: cap error de la pàgina
+pantalles, avui: 0
+######## baixats.py
+  CSV, sencer:
+    "projecte";"data_lectura";"estat";"troballa";"prova";"canvis_avui";"canvis_avui_complet";"comprovacions_be";"comprovacions_total";"pr_obertes";"issues"
+    "exemple/dos";"2026-12-23";"per decidir";"L'issue 7 cita web/index.html, que ha canviat";"https://github.com/exemple/dos/issues/7 https://github.com/exemple/dos/commit/000000000000";"0";"sí";"1";"1";"0";"2"
+    "exemple/tres";"2026-12-23";"res avui";"";"";"0";"sí";"1";"1";"2";"0"
+    "exemple/un";"2026-12-23";"falla";"'=HYPERLINK(""https://exemple.test"";""x""), 'y' +1 (a) ) \ <img src=x onerror=alert(1)>";"https://github.com/exemple/un/actions/runs/27000 https://github.com/exemple/un/actions/runs/27001 https://github.com/exemple/un/actions/runs/27002";"0";"sí";"0";"1";"1";"1"
+  bé: totes les files tenen les mateixes columnes (4 files, columnes [11], separador ';')
+  bé: el títol hostil hi és (1)
+  bé: sencer dins d'una sola cel·la: cometes, parèntesis i barra (['\'=HYPERLINK("https://exemple.test";"x"), \'y\' +1 (a) ) \\ <img src=x onerror=alert(1)>'])
+  bé: cap cel·la no comença com una fórmula ([])
+  bé: és un PDF (105597 bytes)
+  bé: un lector estricte l'obre (1 pàgines)
+  bé: pdftotext l'obre sense cap avís
+  PDF, el text:
+    9x                                                                                                           El teu organisme
+                                                                                                         23 de desembre del 2026
+    3 projectes, 2 per decidir
+                                              exemple/un
+                                              =HYPERLINK("https://exemple.test";"x"), 'y' +1 (a) ) \ <img src=x
+                                              onerror=alert(1)>
+                                              https://github.com/exemple/un/actions/runs/27000
+                                              https://github.com/exemple/un/actions/runs/27001
+                                              https://github.com/exemple/un/actions/runs/27002
+                                              0                                    1                                0 de 1
+                                              canvis avui                          PR oberta                        comprovacions bé
+                                              0             0            0             0         1          0            0
+                                              dj 17         dv 18        ds 19         dg 20     dl 21      dt 22        dc 23
+                                              exemple/dos
+                                              L'issue 7 cita web/index.html, que ha canviat
+                                              https://github.com/exemple/dos/issues/7
+                                              https://github.com/exemple/dos/commit/000000000000
+                                              0                                     0                                 1 de 1
+                                              canvis avui                           PR obertes                        comprovació bé
+                                              0             0            0             0         1          0            0
+                                              dj 17         dv 18        ds 19         dg 20     dl 21      dt 22        dc 23
+                                              exemple/tres
+                                              Sense canvis des de dilluns
+                                              0                                     2                                 1 de 1
+                                              canvis avui                           PR obertes                        comprovació bé
+                                              0             0            0             0         1          0            0
+                                              dj 17         dv 18        ds 19         dg 20     dl 21      dt 22        dc 23
+    Cada línia del dibuix és un canvi. «–» i «+» marquen dies que no s’han llegit sencers.
+  bé: el títol hostil hi surt com a text
+  bé: no porta cap acció ni cap guió ([])
+  bé: els enllaços del PDF només van a GitHub (0)
+baixats: 0
+######## pantalles.js, mides
+  bé: 390 × 664, com ve del servidor: Gràfic, amb 3 etiquetes
+  bé: 390 × 664, setmana molt activa: Gràfic, amb 3 etiquetes
+  bé: 390 × 664, setmana molt activa i noms llargs: Gràfic, amb 3 etiquetes
+  bé: 375 × 667, com ve del servidor: Gràfic, amb 3 etiquetes
+  bé: 375 × 667, setmana molt activa: Gràfic, amb 3 etiquetes
+  bé: 375 × 667, setmana molt activa i noms llargs: Gràfic, amb 3 etiquetes
+  bé: 360 × 640, com ve del servidor: Gràfic, amb 3 etiquetes
+  bé: 360 × 640, setmana molt activa: Gràfic, amb 3 etiquetes
+  bé: 360 × 640, setmana molt activa i noms llargs: Gràfic, amb 3 etiquetes
+  bé: 412 × 839, com ve del servidor: Gràfic, amb 3 etiquetes
+  bé: 412 × 839, setmana molt activa: Gràfic, amb 3 etiquetes
+  bé: 412 × 839, setmana molt activa i noms llargs: Gràfic, amb 3 etiquetes
+  bé: cap error de la pàgina
+pantalles, mides: 0
+TOT-G
