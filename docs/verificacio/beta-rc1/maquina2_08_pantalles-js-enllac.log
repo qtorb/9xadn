@@ -1,0 +1,22 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina2_08_pantalles-js-enllac.log
+######## pantalles.js, enllac
+  bé: aturat amb l'enllaç del correu
+  bé: el mateix enllaç, un altre cop: ja no val
+  bé: entra, i el torna a demanar
+  bé: cap error de la pàgina
+pantalles, enllac: 0
+  correu: El teu codi de 9xADN
+  correu: El teu compte s'esborrarà el 30/12/2026
+  correu: S'ha demanat una còpia del teu organisme
+  correu: Hem aturat l'esborrat
+  correu: El teu compte s'esborrarà el 30/12/2026
+  correu: Hem aturat l'esborrat
+  correu: El teu compte s'esborrarà el 30/12/2026
+== +7 dies i 1 hora
+Confirmat. Els esborrats pendents continuen a la passada següent.
+success
+Starting xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren...
+b01: buida
+xen-beta-esborra.service: Deactivated successfully.
+Finished xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren.
+xen-beta-esborra.service: Consumed 11.889s CPU time over 16.528s wall clock time, 4.8M memory peak.
