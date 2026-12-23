@@ -105,6 +105,31 @@
     potsTancar: "Pots tancar. Continuarà sol.",
     jaNo: (r) => `Ja no trobem ${r}.`,
     jaNoMes: "Potser ha canviat de nom o ja no és públic.",
+    // Lliurament 13, D1 a D6, amb els canvis i la D7 del 15. Cada parella és
+    // [amb organisme, només compte].
+    esborra: ["Esborra l’organisme i el compte", "Esborra el compte"],
+    d1Text: ["S’esborra tot alhora. Tens 7 dies per aturar-ho.", "Encara no tens cap organisme. Tens 7 dies per aturar-ho."],
+    d1Avui: ["L’organisme s’atura i es tanquen totes les sessions.", "Es tanquen totes les sessions."],
+    d1Set: ["Esborrem del servidor l’organisme, el registre, el compte i la llista de repositoris. Ja no es pot desfer.",
+      "Esborrem el compte del servidor. Ja no es pot desfer."],
+    d3Ttl: ["L’organisme està aturat", "Hem tancat totes les sessions"],
+    d3Text: [(d) => `L’esborrarem ${d}, amb el compte.`, (d) => `Esborrarem el compte ${d}.`],
+    d3Fins: ["Si entres al compte, pots baixar l’organisme o aturar l’esborrat.", "Si entres al compte, pots aturar l’esborrat."],
+    d3Dia: ["Ho esborrem del servidor i t’ho confirmem per correu. Després esborrem la teva adreça.",
+      "L’esborrem del servidor i t’ho confirmem per correu. Després esborrem la teva adreça."],
+    d3Copies: (d) => `Com a molt tard, ${d}`,
+    noEsborrat: "No s’ha esborrat res.",
+    d4Codi: "Revisa la contrasenya i el codi.",
+    d4Res: "No sabem si ha arribat.",
+    d4ResMes: "Torna a entrar: si ha arribat, veuràs la data d’esborrat. També t’ho direm per correu.",
+    d5Ttl: (d) => `S’esborrarà ${d}`,
+    d5Text: [(n) => `El teu organisme està aturat. Després del dia ${n} no el podrem recuperar.`, (n) => `Després del dia ${n} no podrem recuperar el compte.`],
+    d5Fet: ["El compte torna a funcionar. L’organisme continua en pausa fins que el tornis a posar en marxa.", "El compte torna a funcionar."],
+    // Propostes per a Marca (B6, no són a cap lliurament):
+    noDisponible: "Ara no es pot esborrar des de l’app. Escriu a hola@9xadn.com.",
+    protegit: "Aquest compte no es pot esborrar des de l’app.",
+    noAturable: "Ja no es pot aturar",
+    esborrant: "S’està esborrant tot. T’ho confirmarem per correu.",
     recuperaEnviat: "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.",
   };
 
@@ -155,7 +180,7 @@
         b = await r.json();
       } catch {}
       // El motor diu «ocupat» mentre el tick té el bloqueig: dos intents més.
-      if (r.status === 503 && intent < 2) {
+      if (r.status === 503 && b.error !== "no_disponible" && intent < 2) {
         const s = Math.min(10, Math.max(1, parseInt(r.headers.get("Retry-After") || "5", 10) || 5));
         await new Promise((ok) => setTimeout(ok, s * 1000));
         continue;
@@ -272,8 +297,8 @@
   let allibera = ""; // el de l'últim pas de la recuperació, 30 minuts
   let codisNous = [];
 
-  const SECCIONS = ["r1", "r2", "r2-fet", "r3", "r3-fet", "r4", "p5", "r5"];
-  const ENLLACOS = { restabliment: "r2", atura: "r3", confirma: "r4" };
+  const SECCIONS = ["r1", "r2", "r2-fet", "r3", "r3-fet", "r4", "p5", "d3", "d6", "d6-fet", "d6-no", "r5"];
+  const ENLLACOS = { restabliment: "r2", atura: "r3", confirma: "r4", esborrat: "d6" };
 
   function text(id, t) {
     $(id).textContent = t || "";
@@ -284,7 +309,7 @@
   function oblida() {
     testimoni = allibera = "";
     codisNous = [];
-    for (const id of ["f-r1", "f-r2", "f-r4"]) $(id).reset();
+    for (const id of ["f-r1", "f-r2", "f-r4", "f-esborra"]) $(id).reset();
     $("p5-codis").replaceChildren();
     $("p5-desats").checked = false;
     $("b-p5").disabled = true;
@@ -294,8 +319,9 @@
     $("r4-inici").hidden = false;
     $("f-r4").hidden = true;
     $("r1-fet").hidden = true;
-    for (const id of ["r1-error", "r2-error", "r3-error", "r4-inici-error", "r4-error"]) text(id, "");
+    for (const id of ["r1-error", "r2-error", "r3-error", "r4-inici-error", "r4-error", "d2-error", "d5-error", "d6-error"]) text(id, "");
     tipusCodi(false);
+    tipusEsborra(false);
   }
 
   function seccio(nom) {
@@ -307,13 +333,13 @@
   // agafaEnllac llegeix l'enllaç, el treu de la barra i ensenya la seva
   // pantalla. Diu si n'hi havia cap.
   function agafaEnllac() {
-    const m = /^#(restabliment|atura|confirma)=(.*)$/.exec(location.hash);
+    const m = /^#(restabliment|atura|confirma|esborrat)=(.*)$/.exec(location.hash);
     if (!m) return false;
     history.replaceState(null, "", location.pathname + location.search);
     surtDeBaixa();
     oblida();
     if (!/^[A-Za-z0-9_-]{43}$/.test(m[2])) {
-      seccio("r5");
+      seccio(m[1] === "esborrat" ? "d6-no" : "r5");
       return true;
     }
     testimoni = m[2];
@@ -497,7 +523,138 @@
   async function repassa() {
     if (document.visibilityState !== "visible" || $("app").hidden) return;
     const r = await api("GET", "/api/estat");
-    if (r.status === 200) pintaR6(r.body.Recuperacio);
+    if (r.status !== 200 || $("app").hidden) return;
+    pintaR6(r.body.Recuperacio);
+    // L'esborrat es pot haver demanat, o aturat, des d'un altre lloc.
+    if (!r.body.Esborrat !== !pendent) await inici();
+  }
+
+  // ---- Esborrar el compte (doc 31, P3; pantalles D1 a D7) ----
+
+  // pendent és cert mentre hi ha un esborrat demanat: llavors D5 ocupa el
+  // lloc d'Avui i d'Agenda, i només es pot baixar, aturar-lo o sortir.
+  let pendent = false;
+  // nomesCompte és 1 si la persona no ha triat cap repositori, i 0 si no se
+  // sap: és la posició de cada text.
+  let nomesCompte = 0;
+  let baixaVe = "compte"; // on es torna després de baixar
+
+  const deData = (s) => new Date(s * 1000);
+  const llarga = (s) => deData(s).toLocaleDateString("ca", { day: "numeric", month: "long" });
+  const curta2 = (s) => deData(s).toLocaleDateString("ca", { day: "2-digit", month: "2-digit" });
+  // En català, l'1 i l'11 porten apòstrof.
+  const ambArticle = (s, d) => ([1, 11].includes(deData(s).getDate()) ? "l’" : "el ") + d;
+  const elDia = (s) => ambArticle(s, llarga(s));
+
+  function pintaEsborra() {
+    const i = nomesCompte;
+    $("b-esborra").textContent = $("b-d2").textContent = $("esborra-ttl").textContent = T.esborra[i];
+    $("esborra-text").textContent = T.d1Text[i];
+    $("esborra-avui").textContent = T.d1Avui[i];
+    $("esborra-7").textContent = T.d1Set[i];
+    for (const id of ["b-baixa", "b-esborra-baixa", "esborra-fitxers", "b-d5-baixa"]) $(id).hidden = !!i;
+  }
+
+  let esborraRec = false;
+  function tipusEsborra(rec) {
+    esborraRec = rec;
+    $("d2-codi").value = "";
+    $("d2-codi").inputMode = rec ? "text" : "numeric";
+    $("d2-codi").autocomplete = rec ? "off" : "one-time-code";
+    $("d2-codi-nom").textContent = rec ? T.codiRec : T.codiApp;
+    $("b-d2-canvia").textContent = rec ? T.ambApp : T.ambRec;
+  }
+
+  // errorEsborra diu sempre si s'ha esborrat alguna cosa o no (D4).
+  function errorEsborra(cap, mes) {
+    $("d2-error").replaceChildren(el("b", {}, cap), mes || "");
+    $("d2-error").hidden = !cap;
+  }
+
+  async function esborra() {
+    const contrasenya = $("d2-contrasenya").value;
+    const codi = net($("d2-codi").value);
+    if (!contrasenya || (esborraRec ? !codi : !/^\d{6}$/.test(codi))) return errorEsborra(T.noEsborrat, T.d4Codi);
+    errorEsborra("");
+    const r = await api("POST", "/api/esborrat", { contrasenya, codi });
+    const e = r.body.error;
+    if (r.status === 200) {
+      const i = nomesCompte;
+      const { fi, copies } = r.body;
+      oblidaVista();
+      pestanya("avui");
+      oblida();
+      $("d3-ttl").textContent = T.d3Ttl[i];
+      $("d3-text").textContent = T.d3Text[i](elDia(fi));
+      $("d3-fins").textContent = `Fins ${ambArticle(fi, curta2(fi)).replace(/^el /, "al ").replace(/^l’/, "a l’")}`;
+      $("d3-fins-text").textContent = T.d3Fins[i];
+      $("d3-dia").textContent = ambArticle(fi, curta2(fi)).replace(/^./, (c) => c.toUpperCase());
+      $("d3-dia-text").textContent = T.d3Dia[i];
+      $("d3-copies").textContent = T.d3Copies(ambArticle(copies, curta2(copies)));
+      seccio("d3");
+      return;
+    }
+    // Ja n'hi havia un de demanat, o la sessió s'ha tancat: qui ho sap és
+    // l'estat del compte.
+    if (e === "estat" || e === "sessio") {
+      oblida();
+      return inici();
+    }
+    if (e === "credencials") return errorEsborra(T.noEsborrat, T.d4Codi);
+    if (r.status === 429) return errorEsborra(T.noEsborrat, errorDe(r));
+    if (e === "ocupat") return errorEsborra(T.noEsborrat, T.ocupat);
+    if (e === "no_disponible") return errorEsborra(T.noEsborrat, T.noDisponible);
+    if (e === "protegit") return errorEsborra(T.noEsborrat, T.protegit);
+    // Sense resposta, o amb una que no és de l'API, pot haver arribat o no.
+    errorEsborra(T.d4Res, T.d4ResMes);
+  }
+
+  // pintaD5 rep el dia, en segons, en què s'esborrarà. Si no se sap si hi ha
+  // organisme, en parla: baixar-lo no s'ha d'amagar mai per error.
+  async function pintaD5(fi) {
+    pendent = true;
+    oblidaVista();
+    const r = await api("GET", "/api/xen/naixement");
+    nomesCompte = r.status === 200 && (r.body.estat === "sense_repos" || r.body.estat === "error") ? 1 : 0;
+    pintaEsborra();
+    $("b-d5").hidden = false;
+    $("d5-ttl").textContent = T.d5Ttl(elDia(fi));
+    $("d5-text").textContent = T.d5Text[nomesCompte](deData(fi).getDate());
+    text("d5-error", "");
+    // El dia 7 el servidor ja no contesta cap d'aquestes rutes.
+    if (r.status === 409) pintaEsborrant();
+    pestanya("d5");
+    mostra("app");
+  }
+
+  // pintaEsborrant treu els botons de D5: ja no es pot baixar ni aturar.
+  function pintaEsborrant() {
+    $("d5-ttl").textContent = T.noAturable;
+    $("d5-text").textContent = T.esborrant;
+    $("b-d5-baixa").hidden = $("b-d5").hidden = true;
+  }
+
+  async function aturaEsborrat() {
+    text("d5-error", "");
+    const r = await api("POST", "/api/esborrat/atura", {});
+    if (r.status === 200) {
+      $("d5-fet-text").textContent = T.d5Fet[nomesCompte];
+      pestanya("d5-fet");
+    } else if (r.status === 401 || r.body.error === "estat") {
+      // Ja no hi ha sessió, ja s'ha aturat des d'un altre lloc, o ja és tard.
+      await inici();
+      if (pendent && r.status !== 401) pintaEsborrant();
+    } else if (r.body.error === "enllac") pintaEsborrant();
+    else text("d5-error", errorDe(r, T.noDesat));
+  }
+
+  async function aturaEsborratEnllac() {
+    text("d6-error", "");
+    const r = await api("POST", "/api/esborrat/atura", { testimoni });
+    if (r.status === 200 || r.body.error === "enllac") {
+      oblida();
+      seccio(r.status === 200 ? "d6-fet" : "d6-no");
+    } else text("d6-error", errorDe(r, T.noDesat));
   }
 
   // ---- Avui ----
@@ -733,9 +890,14 @@
 
   // ---- Navegació ----
 
-  const PANTALLES = ["avui", "agenda", "compte", "baixa", "baixat"];
+  const PANTALLES = ["avui", "agenda", "compte", "baixa", "baixat", "esborra", "esborra2", "d5", "d5-fet"];
 
   function pestanya(nom) {
+    if (nom === "baixa") baixaVe = pendent ? "d5" : $("esborra").hidden ? "compte" : "esborra";
+    // Amb un esborrat demanat no hi ha Avui, ni Agenda, ni Compte.
+    $("pestanyes").hidden = $("b-compte").hidden = pendent;
+    // La contrasenya no es queda al formulari.
+    if (nom !== "esborra2") $("f-esborra").reset(), tipusEsborra(false), errorEsborra("");
     // Sortir de les pantalles de baixar oblida la frase i el fitxer.
     if (nom !== "baixa" && nom !== "baixat") surtDeBaixa();
     if (nom === "baixa") esborraFrases(), estatBaixa();
@@ -779,6 +941,8 @@
     }
     const preparant = (r.body.estat === "preparant" || r.body.estat === "a_punt");
     senseRepos = !preparant;
+    nomesCompte = senseRepos ? 1 : 0;
+    pintaEsborra();
     esperant = preparant;
     vista = null;
     $("avui-dt").textContent = "";
@@ -809,6 +973,14 @@
       mostra("entrada");
       return;
     }
+    // S'ha demanat des d'un altre lloc mentre l'app era oberta.
+    if (r.status === 409 && r.body.error === "esborrat") {
+      const e = await api("GET", "/api/estat");
+      if (e.status === 401) mostra("entrada");
+      else if (e.status === 200 && e.body.Esborrat) await pintaD5(e.body.Esborrat);
+      else avis(T.errXarxa);
+      return;
+    }
     if (r.status === 409 && r.body.error === "sense_organisme") {
       await pintaBuit();
       return;
@@ -819,6 +991,8 @@
       return;
     }
     vista = r.body;
+    nomesCompte = 0;
+    pintaEsborra();
     esperant = esperant && vista.estat === "sense_cicle";
     if (esperant) tornaHi();
     pintaAvui(vista);
@@ -834,32 +1008,59 @@
       return;
     }
     pintaR6(r.body.Recuperacio);
+    if (r.body.Esborrat) {
+      await pintaD5(r.body.Esborrat);
+      return;
+    }
+    if (pendent) {
+      pendent = false;
+      pestanya("avui");
+    }
     mostra("app");
     await carrega();
   }
 
-  async function surt() {
-    await api("POST", "/api/sortida", {});
+  // oblidaVista treu d'Avui i d'Agenda tot el que hi havia de l'organisme.
+  function oblidaVista() {
     clearTimeout(carrega.t);
-    esperant = false;
+    esperant = senseRepos = false;
     vista = null;
     $("avui-cos").replaceChildren();
     $("agenda-cos").replaceChildren();
+  }
+
+  async function surt() {
+    await api("POST", "/api/sortida", {});
+    oblidaVista();
+    pendent = false;
     pestanya("avui");
     mostra("entrada");
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     preparaOtp();
+    pintaEsborra();
     $("f-entrada").addEventListener("submit", entra);
     $("b-recupera").addEventListener("click", () => recupera($("correu")));
     $("b-surt").addEventListener("click", surt);
     $("b-compte").addEventListener("click", () => pestanya("compte"));
     $("b-baixa").addEventListener("click", () => pestanya("baixa"));
     $("f-baixa").addEventListener("submit", baixa);
-    $("b-baixat-fet").addEventListener("click", () => pestanya("compte"));
+    $("b-baixat-fet").addEventListener("click", () => pestanya(baixaVe));
+    $("b-esborra").addEventListener("click", () => pestanya("esborra"));
+    $("b-esborra-baixa").addEventListener("click", () => pestanya("baixa"));
+    $("b-esborra-segueix").addEventListener("click", () => pestanya("esborra2"));
+    for (const id of ["b-esborra-no", "b-d2-no"]) $(id).addEventListener("click", () => pestanya("compte"));
+    $("b-d2-canvia").addEventListener("click", () => tipusEsborra(!esborraRec));
+    $("f-esborra").addEventListener("submit", enviar(esborra));
+    $("b-d5-baixa").addEventListener("click", () => pestanya("baixa"));
+    $("b-d5").addEventListener("click", () => unCop($("b-d5"), aturaEsborrat));
+    $("b-d5-surt").addEventListener("click", surt);
+    $("b-d6").addEventListener("click", () => unCop($("b-d6"), aturaEsborratEnllac));
+    $("b-d6-fet").addEventListener("click", () => seccio("r1"));
     $("b-baixat-torna").addEventListener("click", () => fitxer && desa(fitxer));
     window.addEventListener("pagehide", surtDeBaixa);
+    window.addEventListener("pagehide", () => $("f-esborra").reset());
     $("t-avui").addEventListener("click", () => pestanya("avui"));
     $("t-agenda").addEventListener("click", () => pestanya("agenda"));
     $("b-e-canvia").addEventListener("click", () => tipusEntrada(!entraRec));

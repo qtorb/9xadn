@@ -102,7 +102,7 @@ func TestAppXen(t *testing.T) {
 	}
 	// B5: and it reads the organism through one more, exporta, to seal it in
 	// the browser (doc 31, P2).
-	want := []string{"/api/entrada", "/api/entrada/segon", "/api/estat", "/api/recuperacio", "/api/recuperacio/atura", "/api/recuperacio/completa", "/api/recuperacio/confirma", "/api/restabliment", "/api/restabliment/fi", "/api/sortida", "/api/xen/avui", "/api/xen/exporta", "/api/xen/fet", "/api/xen/naixement", "/api/xen/represa", "/api/xen/resposta"}
+	want := []string{"/api/entrada", "/api/entrada/segon", "/api/esborrat", "/api/esborrat/atura", "/api/estat", "/api/recuperacio", "/api/recuperacio/atura", "/api/recuperacio/completa", "/api/recuperacio/confirma", "/api/restabliment", "/api/restabliment/fi", "/api/sortida", "/api/xen/avui", "/api/xen/exporta", "/api/xen/fet", "/api/xen/naixement", "/api/xen/represa", "/api/xen/resposta"}
 	if len(paths) != len(want) {
 		t.Errorf("paths %v, want %v", paths, want)
 	}

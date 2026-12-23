@@ -589,6 +589,8 @@ function repos(missatge) {
     if (!alta.repos.length) { p.error(t.eCap); c.i.focus(); return; }
     const r = await crida('/api/xen/neix', { repos: alta.repos });
     if (r.status === 200 || r.j.error === 'preparant' || r.j.error === 'ja_nascut') { prepara(); return; }
+    // Hi ha un esborrat demanat: l'app ho explica.
+    if (r.j.error === 'esborrat') { location.replace('./'); return; }
     if (r.status === 401) { alApp(); return; }
     p.error(r.status === 0 ? t.eXarxa
       : r.status === 429 ? t.eEspera(Math.max(1, Math.ceil((r.espera || 60) / 60)))
@@ -664,7 +666,7 @@ addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   // Qui ja té compte i ve a triar els repositoris.
   if (location.hash === '#repos') {
     const r = await crida('/api/xen/naixement');
-    if (r.status === 401 || r.status === 403 || (r.status === 200 && r.j.estat === 'a_punt')) { location.replace('./'); return; }
+    if (r.status === 401 || r.status === 403 || r.status === 409 || (r.status === 200 && r.j.estat === 'a_punt')) { location.replace('./'); return; }
     if (r.status === 200 && r.j.estat === 'preparant') prepara();
     else if (r.status === 200 && r.j.estat === 'error') repos(errorNaixement(r.j));
     else repos(r.status === 200 ? '' : r.status === 0 ? t.eXarxa : r.status === 503 ? t.eOcupat : t.eIntern);

@@ -11,6 +11,9 @@ import urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+sys.dont_write_bytecode = True  # cap __pycache__ al repositori
+import esborrat_e2e
+
 url, correu, pw, secret, codi_rec, codi_rec2 = sys.argv[1:]
 PW2, PW3, PW4 = "segona frase sintètica llarga", "tercera frase sintètica llarga", "quarta frase sintètica llarga"
 CAPTURES = os.getenv("XEN_CAPTURES")
@@ -307,4 +310,6 @@ with sync_playwright() as p:
     assert g.evaluate("Object.keys(localStorage).length + Object.keys(sessionStorage).length") == 0
     assert "Xen" not in g.locator("body").inner_text(), "a visible text says «Xen»"
     assert errors == [], errors
+    # Les pantalles d'esborrar el compte (B6), amb una API de prova.
+    esborrat_e2e.prova(p, browser, url)
     browser.close()
