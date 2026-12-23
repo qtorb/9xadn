@@ -1,9 +1,8 @@
 /* Alta de la beta: només el que xen.css no té. */
 #alta .cos{padding-top:22px}
-.avis-b dl{margin:0;display:flex;flex-direction:column;gap:10px}
-.avis-b dt{font-weight:600;font-size:14px}
-.avis-b dd{margin:0;font-size:14px;color:var(--soft)}
-.avis-b mark{background:none;color:inherit;font-weight:600}
+.avis-b dl,.feta-b dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.avis-b dt,.feta-b dt{font-weight:600;font-size:14px}
+.avis-b dd,.feta-b dd{margin:0;font-size:14px;color:var(--soft)}
 .clau-b{font-size:20px;font-weight:700;letter-spacing:-.02em}
 .tria{display:flex;gap:10px;align-items:flex-start;font-size:15px;min-height:44px}
 .tria input{width:22px;height:22px;margin:2px 0 0;flex:none}
@@ -12,3 +11,7 @@
 .qr rect{fill:#000}
 .codis{list-style:none;margin:0;padding:14px;border-radius:14px;background:var(--fog);display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font:600 16px/1.5 ui-monospace,Menlo,Consolas,monospace}
 .pasn{font-size:13px;color:var(--soft);font-weight:600}
+.triats:empty{display:none}
+.triat{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line)}
+.triat b{font-size:15px;overflow-wrap:anywhere}
+.triat .enllac{flex:none}

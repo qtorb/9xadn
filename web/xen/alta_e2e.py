@@ -47,6 +47,8 @@ with sync_playwright() as p:
 
 
     def nova(ctx, cami):
+        # xen-api no hi és: la seva prova és neix_e2e.py.
+        ctx.route("**/api/xen/naixement", lambda r: r.fulfill(json={"estat": "a_punt", "repos": ["sintetic/alfa"]}))
         g = ctx.new_page()
         g.on("console", lambda m: consola.append(m.text) if m.type == "error" else None)
         g.on("pageerror", lambda e: consola.append(str(e)))
@@ -57,7 +59,8 @@ with sync_playwright() as p:
     mobil = browser.new_context(**p.devices["Pixel 7"], locale="ca-ES", accept_downloads=True)
     g = nova(mobil, "/beta?l=ca")
     text = pantalla(g, "avis-b")
-    assert "On viu el teu organisme durant la beta" in text and "28 de febrer de 2027" in text, text
+    assert "On viu el teu organisme durant la beta" in text and "28 de febrer de 2027" in text and "o tot si la còpia també falla" in text, text
+    assert g.get_by_role("link", name="Política de privacitat completa").get_attribute("href") == "https://9xadn.com/ca/privacitat/beta/"
     assert g.locator("input").count() == 0, "the notice asks for something"
     captura(g, "b1_avis")
     g.get_by_role("button", name="Ho he llegit, continua").click()
@@ -120,9 +123,17 @@ with sync_playwright() as p:
     captura(g, "b6_codis")
     codis = g.locator(".codis li").all_inner_texts()
     with g.expect_download() as d:
-        g.get_by_role("button", name="Baixa'ls i continua").click()
+        assert g.get_by_role("button", name="Continua").count() == 0, "it goes on before the codes are kept"
+        g.get_by_role("button", name="Baixa'ls").click()
     baixat = open(d.value.path(), encoding="utf-8").read()
     assert baixat.split() == codis, baixat
+    # Baixar-los no els treu de la pantalla: només «Continua».
+    g.wait_for_timeout(1000)
+    assert g.locator(".codis li").all_inner_texts() == codis, "the codes went away by themselves"
+    g.get_by_role("button", name="Continua").click()
+    pantalla(g, "repos-b")
+    assert codis[0] not in g.content(), "the codes stayed in the page"
+    g.get_by_role("button", name="Ho faré després").click()
     # Després, l'app, amb la sessió oberta.
     g.wait_for_url(url + "/")
     g.wait_for_selector("#avui:not([hidden])")
@@ -157,9 +168,23 @@ with sync_playwright() as p:
     g.get_by_label("Code from your authenticator app").fill(prova("totp", secret=secret2))
     g.get_by_role("button", name="Check the code").click()
     pantalla(g, "codis-b")
-    g.get_by_role("button", name="Copy and continue").click()
-    g.wait_for_url(url + "/")
-    assert len(g.evaluate("() => navigator.clipboard.readText()").split()) == 10
+    codis = g.locator(".codis li").all_inner_texts()
+    g.get_by_role("button", name="Copy them").click()
+    g.get_by_role("button", name="Continue").wait_for()
+    assert g.evaluate("() => navigator.clipboard.readText()").split() == codis
+    # S26: en marxar i tornar enrere, els codis ja no hi són.
+    # Chromium sense finestra no sempre desa la pàgina: els dos moments es
+    # proven també un per un.
+    g.evaluate("() => { window.vella = true; dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); }")
+    assert codis[0] not in g.content(), "the codes stay on the page when it goes away"
+    g.evaluate("() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+    g.wait_for_function("() => !window.vella")
+    pantalla(g, "ple-b")
+    g.goto(url + "/")
+    g.wait_for_selector("#avui:not([hidden])")
+    g.go_back()
+    pantalla(g, "ple-b")
+    assert codis[0] not in g.content(), "«Back» shows the codes again"
 
     # ---- Sense places: no es demana res ----
     tercer = browser.new_context(**p.devices["Pixel 7"], locale="es-ES")

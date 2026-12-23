@@ -11,6 +11,8 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -69,6 +71,7 @@ type motorAnswer struct {
 	OK    bool            `json:"ok"`
 	Error string          `json:"error,omitempty"`
 	View  json.RawMessage `json:"vista,omitempty"`
+	Birth json.RawMessage `json:"naixement,omitempty"`
 }
 
 type api struct {
@@ -125,6 +128,8 @@ var rutes = []ruta{
 	{"POST", "/api/xen/fet", (*api).fet},
 	{"POST", "/api/xen/represa", (*api).represa},
 	{"GET", "/api/xen/exporta", (*api).exporta},
+	{"GET", "/api/xen/naixement", (*api).naixement},
+	{"POST", "/api/xen/neix", (*api).neix},
 }
 
 func (a *api) Handler() http.Handler {
@@ -304,13 +309,19 @@ func llegeix(r *http.Request, v any) error {
 	return nil
 }
 
-// ordre sends an order and maps the motor's code to an answer.
-func (a *api) ordre(m motor, r *http.Request, order any) (motorAnswer, error) {
+// ordre sends an order and maps the motor's code to an answer. propis are
+// the codes that only this order may get, with their answers.
+func (a *api) ordre(m motor, r *http.Request, order any, propis ...errHTTP) (motorAnswer, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), motorTemps)
 	defer cancel()
 	ans, err := m.Send(ctx, order)
 	if err != nil {
 		return motorAnswer{}, err
+	}
+	for _, e := range propis {
+		if ans.Error == e.code {
+			return motorAnswer{}, e
+		}
 	}
 	switch ans.Error {
 	case "":
@@ -406,6 +417,86 @@ func (a *api) represa(m motor, r *http.Request) (any, error) {
 	if _, err := a.ordre(m, r, struct {
 		Order string `json:"ordre"`
 	}{"represa"}); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+// errRefusada is the no of a motor that does not take the orders of a place
+// of the beta: the one of Xen #1, or a folder that it cannot trust.
+var errRefusada = errHTTP{status: http.StatusForbidden, code: "refused"}
+
+// naixement says where the place of the session is on its way to an
+// organism (B4, doc 33): sense_repos, preparant, a_punt or error, as the
+// motor wrote it.
+func (a *api) naixement(m motor, r *http.Request) (any, error) {
+	if len(r.URL.Query()) != 0 {
+		return nil, errFormat
+	}
+	ans, err := a.ordre(m, r, struct {
+		Order string `json:"ordre"`
+	}{"naixement"}, errRefusada)
+	if err != nil {
+		return nil, err
+	}
+	if len(ans.Birth) == 0 {
+		return nil, errors.New("motor: no naixement")
+	}
+	return ans.Birth, nil
+}
+
+// repoRe is the closed form of a repository, owner/name in lowercase: the
+// one of adapter/naixement, which this command cannot import (BUILDER233).
+// TestReposNets passes the same table through both.
+var repoRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9]|-[a-z0-9]){0,38}/[a-z0-9._-]{1,100}$`)
+
+// reposNets returns the canonical list, in lowercase, sorted and none twice,
+// or nil if it is not 1 to 3 names owner/name. It takes no address: the
+// screen turns what a person pastes into a name.
+func reposNets(list []string) []string {
+	var out []string
+	for _, s := range list {
+		s = strings.ToLower(s)
+		_, nom, _ := strings.Cut(s, "/")
+		if !repoRe.MatchString(s) || nom == "." || nom == ".." {
+			return nil
+		}
+		out = append(out, s)
+	}
+	slices.Sort(out)
+	out = slices.Compact(out)
+	if len(out) > 3 {
+		return nil
+	}
+	return out
+}
+
+// neix asks for the organism of the place of the session, with 1 to 3
+// public repositories. The list goes to the motor in its canonical form,
+// and the motor checks it again. An ok means that the request is left, not
+// that the organism is there: naixement says how it goes.
+func (a *api) neix(m motor, r *http.Request) (any, error) {
+	var in struct {
+		Repos []string `json:"repos"`
+	}
+	if err := llegeix(r, &in); err != nil {
+		return nil, err
+	}
+	repos := reposNets(in.Repos)
+	if repos == nil {
+		return nil, errFormat
+	}
+	// The motor counts the requests of a place by UTC day.
+	ara := a.ara().UTC()
+	dema := time.Date(ara.Year(), ara.Month(), ara.Day()+1, 0, 0, 0, 0, time.UTC)
+	if _, err := a.ordre(m, r, struct {
+		Order string   `json:"ordre"`
+		Repos []string `json:"repos"`
+	}{"neix", repos}, errRefusada,
+		errHTTP{status: http.StatusConflict, code: "ja_nascut"},
+		errHTTP{status: http.StatusConflict, code: "preparant"},
+		errHTTP{status: http.StatusTooManyRequests, code: "massa_intents", espera: int(dema.Sub(ara)/time.Second) + 1},
+	); err != nil {
 		return nil, err
 	}
 	return map[string]bool{"ok": true}, nil

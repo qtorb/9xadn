@@ -62,7 +62,8 @@
     errEntrada: "No has pogut entrar. Revisa el correu, la contrasenya i el codi.",
     errEspera: (s) => {
       const n = Math.max(1, Math.ceil(s / 60));
-      return `Massa intents. Torna-ho a provar d’aquí a ${n} ${n === 1 ? "minut" : "minuts"}.`;
+      const h = Math.ceil(n / 60);
+      return `Massa intents. Torna-ho a provar d’aquí a ${n < 60 ? `${n} ${n === 1 ? "minut" : "minuts"}` : `${h} ${h === 1 ? "hora" : "hores"}`}.`;
     },
     errXarxa: "No hi ha connexió amb el servidor. Torna-ho a provar.",
     errOcupat: "L’organisme està fent el cicle. Torna-ho a provar d’aquí a un moment.",
@@ -96,6 +97,14 @@
     ambApp: "Fes servir el codi de l’app",
     correuFalta: "Escriu el correu del teu compte.",
     noCopiat: "No s’ha pogut copiar. Selecciona el text i copia’l.",
+    // Lliurament 15, B8 i B9:
+    creat: "El compte ja està creat.",
+    quanTriis: "Quan triïs un repositori, començarà.",
+    triaUn: "Tria’n un",
+    comprovant: "Comprovant els repositoris…",
+    potsTancar: "Pots tancar. Continuarà sol.",
+    jaNo: (r) => `Ja no trobem ${r}.`,
+    jaNoMes: "Potser ha canviat de nom o ja no és públic.",
     recuperaEnviat: "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.",
   };
 
@@ -229,6 +238,8 @@
         $("f-entrada").reset();
         tipusEntrada(false);
         await inici();
+        // Qui encara no ha triat cap repositori hi va de seguida.
+        if (senseRepos) triaRepos();
         return;
       }
       if (r.status === 0) errorEntrada(T.errXarxa);
@@ -743,19 +754,76 @@
     if (pantalla === "entrada") $("correu").focus();
   }
 
-  async function carrega() {
-    const r = await api("GET", "/api/xen/avui");
+  // ---- Una plaça sense organisme (B4 del doc 33) ----
+
+  let senseRepos = false;
+  // esperant és cert des que es veu que els repositoris es comproven fins que
+  // hi ha la primera lectura: mentrestant, Avui es torna a demanar cada 5 s,
+  // també si una de les peticions falla.
+  let esperant = false;
+  const tornaHi = () => { carrega.t = setTimeout(() => $("app").hidden || carrega(), 5000); };
+  const triaRepos = () => location.assign("beta?l=ca#repos");
+
+  // pintaBuit ensenya Avui i Agenda quan encara no hi ha organisme: triar els
+  // repositoris, o esperar que es comprovin els que ja s'han triat.
+  async function pintaBuit() {
+    const r = await api("GET", "/api/xen/naixement");
     if (r.status === 401) {
       mostra("entrada");
       return;
     }
     if (r.status !== 200) {
-      avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+      if (esperant) tornaHi();
+      else avis(r.status === 503 ? T.errOcupat : T.errXarxa);
+      return;
+    }
+    const preparant = (r.body.estat === "preparant" || r.body.estat === "a_punt");
+    senseRepos = !preparant;
+    esperant = preparant;
+    vista = null;
+    $("avui-dt").textContent = "";
+    $("avui-ttl").hidden = true;
+    $("avui-cos").replaceChildren(...(preparant
+      ? [el("div", { class: "nil", role: "status" }, el("b", {}, T.comprovant), el("p", { class: "note" }, T.potsTancar))]
+      : [el("div", { class: "nil" }, el("b", {}, T.creat), el("p", { class: "note" }, T.quanTriis)),
+        el("button", { type: "button", class: "b1", on: { click: triaRepos } }, T.triaUn)]));
+    $("agenda-dt").textContent = "Agenda";
+    $("agenda-cos").replaceChildren(el("div", { class: "nil" }, el("p", { class: "note" }, T.senseAgenda)));
+    if (preparant) tornaHi();
+  }
+
+  // jaNoHiSon avisa a dalt d'Avui dels repositoris que l'última lectura no ha
+  // trobat. Si no es pot saber, no diu res.
+  async function jaNoHiSon(v) {
+    const r = await api("GET", "/api/xen/naixement");
+    if (r.status !== 200 || vista !== v || !Array.isArray(r.body.no_disponibles)) return;
+    $("avui-cos").prepend(...r.body.no_disponibles.map((x) =>
+      el("div", { class: "warn", role: "status" }, el("b", {}, T.jaNo(x)), T.jaNoMes)));
+  }
+
+  async function carrega() {
+    clearTimeout(carrega.t);
+    senseRepos = false;
+    const r = await api("GET", "/api/xen/avui");
+    if (r.status === 401) {
+      mostra("entrada");
+      return;
+    }
+    if (r.status === 409 && r.body.error === "sense_organisme") {
+      await pintaBuit();
+      return;
+    }
+    if (r.status !== 200) {
+      if (esperant) tornaHi();
+      else avis(r.status === 503 ? T.errOcupat : T.errXarxa);
       return;
     }
     vista = r.body;
+    esperant = esperant && vista.estat === "sense_cicle";
+    if (esperant) tornaHi();
     pintaAvui(vista);
     pintaAgenda(vista);
+    await jaNoHiSon(vista);
   }
 
   async function inici() {
@@ -772,6 +840,8 @@
 
   async function surt() {
     await api("POST", "/api/sortida", {});
+    clearTimeout(carrega.t);
+    esperant = false;
     vista = null;
     $("avui-cos").replaceChildren();
     $("agenda-cos").replaceChildren();

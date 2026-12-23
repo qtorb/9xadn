@@ -24,6 +24,8 @@ with sync_playwright() as pw:
         sent.append(r.url + "\n" + (r.post_data or "") + "\n" + "\n".join(f"{k}: {v}" for k, v in r.headers.items()))
 
     p.on("request", seen)
+    # El servidor d'aquesta prova no té la ruta de la B4: aquí l'organisme ja hi és.
+    p.route("**/api/xen/naixement", lambda r: r.fulfill(json={"estat": "a_punt", "repos": ["sintetic/alfa"]}))
     p.goto(url)
     p.get_by_role("button", name="Compte").click()
     p.get_by_role("heading", name="El teu compte").wait_for()

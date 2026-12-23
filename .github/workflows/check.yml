@@ -51,6 +51,8 @@ jobs:
           XEN_E2E=1 go test -count=1 -run TestEnllacosAlNavegador ./cmd/xen-id
           # B3: the sign-up of the beta, in a mobile browser and a desktop one.
           XEN_E2E=1 go test -count=1 -run TestAltaAlNavegador ./cmd/xen-id
+          # B4: choosing the repositories and the first reading, in both.
+          XEN_E2E=1 go test -count=1 -run TestNeixAlNavegador ./cmd/xen-api
           go run ./cmd/xen -out "$RUNNER_TEMP/year"
           python3 cmd/xen/browser.py "$RUNNER_TEMP/year.html"
       # govulncheck moved to the seguretat workflow (E11, CTO32.3).
