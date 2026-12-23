@@ -5,6 +5,7 @@ package main
 //	xen-run crea     --graph projectes --font github:OWNER/REPO [--font …]
 //	xen-run cycle    --xen ID --day N --gravacio FILE (--mode agenda|llista | --sorteig FILE)
 //	xen-run tick     --xen ID --permet github:OWNER/REPO [--permet …] (--mode agenda|llista | --sorteig FILE)
+//	xen-run fonts    --xen ID --font github:OWNER/REPO [--font …]   (the whole new list, E25)
 //	xen-run resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll
 //	xen-run fet      --xen ID --proposta SEQ
 //	xen-run sorteig  --xen ID --inici AAAA-MM-DD --out FILE
@@ -55,7 +56,7 @@ func (f *many) Set(v string) error { *f = append(*f, v); return nil }
 // that v1 does not know.
 func isProjectes(cmd string, args []string) bool {
 	switch cmd {
-	case "resposta", "fet", "sorteig", "vista", "explica":
+	case "resposta", "fet", "sorteig", "vista", "explica", "fonts":
 		return true
 	}
 	for _, a := range args {
@@ -76,6 +77,7 @@ func isProjectes(cmd string, args []string) bool {
 
 const projectesUsage = "xen-run: usage (crea --graph projectes --font github:OWNER/REPO … | " +
 	"cycle --xen ID --day N --gravacio FILE --mode M|--sorteig FILE [--empremta FILE] | tick --xen ID --permet github:OWNER/REPO … --mode M|--sorteig FILE [--empremta FILE] | " +
+	"fonts --xen ID --font github:OWNER/REPO … (the whole new list; refused from 2026-12-30 to 2027-01-12 UTC) | " +
 	"resposta --xen ID --proposta SEQ --resposta si|no_ara|soroll | fet --xen ID --proposta SEQ | sorteig --xen ID --inici AAAA-MM-DD --out FILE | verify --xen ID --sorteig FILE [--empremta FILE] | show --xen ID --sorteig FILE [--empremta FILE] | vista --xen ID [--day N] [--sorteig FILE [--empremta FILE]] | explica --xen ID --socket PATH [--day N] [--espera D])"
 
 func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr io.Writer, e env) int {
@@ -91,6 +93,10 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	case "crea":
 		fl.StringVar(&graph, "graph", "", "projectes")
 		fl.Var(&src, "font", "github:OWNER/REPO, repeated")
+	case "fonts":
+		// The whole command line: no day, no draw, no way around the dates.
+		fl.StringVar(&xenID, "xen", "", "XenID")
+		fl.Var(&src, "font", "github:OWNER/REPO, repeated: the whole new list")
 	case "cycle", "tick", "verify", "show", "resposta", "fet", "sorteig", "vista", "explica":
 		fl.StringVar(&xenID, "xen", "", "XenID")
 	}
@@ -126,6 +132,8 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 	switch cmd {
 	case "crea":
 		bad = bad || graph != projectes.GraphProjectes || len(src) == 0
+	case "fonts":
+		bad = bad || len(src) == 0 || xenID == ""
 	case "cycle":
 		bad = bad || day < 1 || rec == "" || (mode == "" && draw == "")
 	case "tick":
@@ -183,6 +191,19 @@ func projectesCmd(ctx context.Context, cmd string, args []string, stdout, stderr
 			return failV2(stderr, err)
 		}
 		fmt.Fprintf(stdout, "encàrrec de la proposta #%d marcat com a fet\n", ref)
+	case "fonts":
+		// Read only until the use case decides: it refuses by its own dates
+		// (app.FreezeFirst, app.FreezeLast) before writing anything.
+		before, after, changed, err := app.CanviarFontsV2(j, e.clock(), xenID, src)
+		if err != nil {
+			return failV2(stderr, err)
+		}
+		fmt.Fprintf(stdout, "fonts abans: %s\n", strings.Join(before, " "))
+		if !changed {
+			fmt.Fprintln(stdout, "fonts després: les mateixes; no s'ha escrit res")
+			return 0
+		}
+		fmt.Fprintf(stdout, "fonts després: %s\n", strings.Join(after, " "))
 	case "sorteig":
 		return makeDraw(stdout, stderr, j, xenID, projectes.Day(start+"T00:00:00Z"), out)
 	case "verify":
@@ -280,7 +301,8 @@ func runCycle(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, f
 // source of the Xen is in the list the service allows (the second fence;
 // the first is the token, limited to the same repositories).
 func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xenID string, allow []string, mode string, draw drawFiles, e env) int {
-	t, _, _, err := j.LoadV2(xenID)
+	// The sources in force: the ones of crea until a fonts event (E25).
+	sources, err := app.FontsV2(j, xenID)
 	if err != nil {
 		return failV2(stderr, err)
 	}
@@ -289,7 +311,7 @@ func tickV2(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, xen
 		allowed[strings.ToLower(a)] = true
 	}
 	var repos []string
-	for _, s := range t.Sources {
+	for _, s := range sources {
 		if !allowed[s] {
 			return failV2(stderr, errNotAllowed)
 		}
@@ -454,6 +476,11 @@ func verifyV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw dra
 		if seq, _ := projectes.CheckDraw(t, d); seq != 0 {
 			return code(stderr, "verify_mismatch", fmt.Sprintf("seq %d: mode fora del sorteig", seq))
 		}
+		// The sources do not change within the 14 days (E25): a fonts event
+		// written there by any program fails the verdict.
+		if seq := projectes.CheckDrawSources(t, d); seq != 0 {
+			return code(stderr, "verify_mismatch", fmt.Sprintf("seq %d: fonts dins dels 14 dies del sorteig", seq))
+		}
 		blind = today < d.Start+projectes.DrawDays
 	}
 	if blind {
@@ -507,6 +534,8 @@ func showV2(stdout, stderr io.Writer, j *files.Journal, xenID string, draw drawF
 				fs = append(fs, k+"="+e.Fields[k])
 			}
 			fmt.Fprintf(stdout, "  #%d %s %s %s · %s\n", e.Seq, e.Detector, e.Node, strings.Join(fs, " "), e.Marker)
+		case projectes.KindSources:
+			fmt.Fprintf(stdout, "#%d fonts: %s\n", e.Seq, strings.Join(e.Sources, " "))
 		case projectes.KindNothing:
 			fmt.Fprintf(stdout, "  #%d sense_troballa %s\n", e.Seq, e.Reason)
 		case projectes.KindAnswer:
@@ -528,6 +557,10 @@ func failV2(stderr io.Writer, err error) int {
 	switch {
 	case errors.Is(err, app.ErrNoSources):
 		return code(stderr, "bad_font", "github:OWNER/REPO, 1 to 20")
+	case errors.Is(err, app.ErrSourcesFrozen):
+		return code(stderr, "fonts_congelades", "the sources do not change from 2026-12-30 to 2027-01-12 (UTC)")
+	case errors.Is(err, app.ErrNoCycleYet):
+		return code(stderr, "registre_buit", "a Xen that has written nothing is made again with crea")
 	case errors.Is(err, app.ErrUnknownDetectors):
 		return code(stderr, "unknown_detectors", "")
 	case errors.Is(err, app.ErrNoProposal):

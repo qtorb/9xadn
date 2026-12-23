@@ -94,6 +94,17 @@ func CheckDraw(t Trajectory, d Draw) (int, error) {
 	return 0, nil
 }
 
+// CheckDrawSources reports the first fonts event of t within the days of the
+// draw (seq), or 0: the sources do not change during the validation (E25).
+func CheckDrawSources(t Trajectory, d Draw) int {
+	for _, e := range t.Events {
+		if _, ok := d.ModeOn(e.Day); ok && e.Kind == KindSources {
+			return e.Seq
+		}
+	}
+	return 0
+}
+
 // The empremta of the draw (CTO62 bis): until it is revealed, only the
 // SHA-256 of the exact bytes of sorteig.json is public. The file of the
 // empremta is one line in the format of sha256sum, so that sha256sum -c

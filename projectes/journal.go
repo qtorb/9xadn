@@ -65,14 +65,37 @@ func Create(xenID string, dna []int, sources []string, detectorsHash string) (Tr
 		Engine: Engine{Version: EngineVersion, RulesHash: RulesHash(), DetectorsHash: detectorsHash},
 		Graph:  GraphProjectes, Sources: src, Anchors: []Anchor{}, Events: []Event{},
 	}
-	for _, s := range src {
-		id := SourceRepo(s)
-		t.Anchors = append(t.Anchors, Anchor{Seq: 1, ID: id, Text: strings.TrimPrefix(id, "gh:"), By: "person"})
-	}
+	t.Anchors = Anchors(src, nil)
 	if _, err := Validate(t, Store{}); err != nil {
 		return Trajectory{}, err
 	}
 	return t, nil
+}
+
+// Anchors derives the anchors of a journal from the sources it was made with
+// and its events (E25): one per repo of sources, with seq 1, and one per repo
+// that a fonts event brings in for the first time, with the seq of that
+// event. A repo that leaves keeps its anchor, and gets no other if it comes
+// back. It is the only place where anchors are made: Create, the journal
+// adapter and Validate all call it.
+func Anchors(sources []string, events []Event) []Anchor {
+	out := []Anchor{}
+	seen := map[string]bool{}
+	add := func(src []string, seq int) {
+		for _, id := range repos(src) {
+			if id != "" && !seen[id] {
+				seen[id] = true
+				out = append(out, Anchor{Seq: seq, ID: id, Text: strings.TrimPrefix(id, "gh:"), By: "person"})
+			}
+		}
+	}
+	add(sources, 1)
+	for _, e := range events {
+		if e.Kind == KindSources {
+			add(e.Sources, e.Seq)
+		}
+	}
+	return out
 }
 
 // Encode returns the canonical JSON of a journal.
@@ -350,6 +373,11 @@ func Validate(t Trajectory, store Store) (State, error) {
 	}
 	if err := checkAnchors(t, s.Sources, inForce); err != nil {
 		return State{}, err
+	}
+	// The header changes in one way only (E25): a fonts event adds the anchor
+	// of each repo it brings in. Any other anchor is refused.
+	if !slices.Equal(t.Anchors, Anchors(t.Sources, t.Events)) {
+		return State{}, invalid("anchors are not the ones of the sources and the fonts events")
 	}
 	return s, nil
 }
