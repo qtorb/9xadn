@@ -13,40 +13,54 @@
 <meta name="theme-color" content="#073a36" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="Beta · 9xADN"><meta property="og:image" content="https://9xadn.com/og/ca.png">
 <link rel="stylesheet" href="/estil.css">
-<link rel="stylesheet" href="beta.css">
+<link rel="stylesheet" href="beta.css?v=2">
 <script src="wasm_exec.js" defer></script>
-<script src="textos.js" defer></script>
-<script src="beta.js" defer></script>
+<script src="textos.js?v=2" defer></script>
+<script src="beta.js?v=2" defer></script>
 </head>
 <body>
 <!-- Beta pública: tot passa al navegador. Cap text de GitHub entra com a HTML: sempre textContent. -->
 <header class="hero band"><div class="wrap">
 <div class="top"><a class="brand" id="inici" href="/ca/" aria-label="9xADN"><span class="m" aria-hidden="true">9<i>x</i></span><span>9xADN</span></a><span class="badge">Beta</span>
 <nav class="menu" aria-label="9xADN"><a data-t="menuCom" data-href="com"></a><a data-t="menuEstat" data-href="estat"></a><span class="sp"></span><button type="button" class="lg" data-l="ca" aria-label="Català">CA</button><button type="button" class="lg" data-l="es" aria-label="Español">ES</button><button type="button" class="lg" data-l="en" aria-label="English">EN</button></nav></div>
-<h1 data-t="titol"></h1>
-<p class="lead b-lead" data-t="lead"></p>
-<form id="f" class="b-form" novalidate>
+<h1 data-p="inici" data-t="titol"></h1>
+<p class="lead b-lead" data-p="inici" data-t="lead"></p>
+<form id="f" class="b-form" data-p="inici" novalidate>
 <label for="repo" data-t="etiqueta"></label>
 <div class="b-camp"><input id="repo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" maxlength="200" placeholder="propietari/repositori"><button class="go" type="submit" id="b-mira" data-t="mira"></button></div>
 </form>
 <p id="estat" class="b-estat" role="status" aria-live="polite"></p>
+<div id="ajuda" class="b-ajuda"></div>
 <button type="button" class="go" id="b-recarrega" data-t="recarrega" hidden></button>
-<p class="gnote b-cert" data-t="cert"></p>
+<div id="projectes" class="b-projectes" hidden><h2 id="p-ttl" data-t="jaMirats"></h2><div id="p-llista"></div><p id="p-nota" data-t="jaMiratsNota"></p></div>
+<p class="gnote b-cert" data-p="inici" data-t="cert"></p>
 </div></header>
 <main>
-<section class="band" id="resultat" tabindex="-1" aria-labelledby="r-ttl" hidden><div class="wrap b-wrap">
+<section class="band b-res" id="resultat" aria-labelledby="r-ttl" data-p="resultat exemple illegible" hidden><div class="wrap b-wrap">
+<div class="b-exemple" data-p="exemple" hidden><b data-t="exempleReal"></b><span id="e-text"></span></div>
 <p class="b-dt" id="r-dt"></p>
-<h2 id="r-ttl"></h2>
+<h2 id="r-ttl" tabindex="-1"></h2>
+<div data-p="resultat"><p class="b-llegit" id="r-ja" data-t="ja"></p><button type="button" class="b1 b-gran" id="b-continua" data-t="continua"></button></div>
+<div data-p="resultat exemple"><div id="r-comprovat" class="b-comprovat"></div>
+<div id="r-troballes" class="b-llista"></div></div>
+<div id="r-avisos" data-p="resultat"></div>
+<div class="b-seguent">
+<button type="button" class="b1" id="b-altre" data-p="resultat illegible" data-t="altre"></button>
+<button type="button" class="b2" id="b-exemple" data-p="resultat" data-t="exemple"></button>
+<button type="button" class="b1" id="b-teu" data-p="exemple" data-t="teu"></button>
+<button type="button" class="b2" id="b-torna" data-p="exemple" data-t="tornar"></button>
+</div>
+<div data-p="resultat"><p class="b-nota" id="r-nota" data-t="nota"></p>
+<p class="b-enllac" id="r-llista"><a data-t="avisam" data-href="llista"></a></p>
+<details class="b-detall"><summary data-t="mirat"></summary>
 <p class="b-llegit" id="r-llegit"></p>
-<div id="r-troballes" class="b-llista"></div>
-<div id="r-avisos"></div>
+<p class="b-llegit" id="r-deps" data-t="alertes"></p>
 <div id="r-cami"></div>
-<h3 class="b-h3" id="m-ttl" data-t="mirat"></h3>
 <div id="r-mirat"></div>
-<div class="b-peu"><p id="r-dema"></p><button type="button" class="go" id="b-continua" data-t="continua" hidden></button>
-<button type="button" class="b-esborra" id="b-esborra" data-t="esborra"></button></div>
+</details></div>
+<div class="b-peu" data-p="resultat illegible"><button type="button" class="b-esborra" id="b-esborra-un"></button><button type="button" class="b-esborra" id="b-esborra"></button></div>
 </div></section>
-<section class="band fog"><div class="wrap b-wrap">
+<section class="band fog" data-p="inici"><div class="wrap b-wrap">
 <h2 data-t="comTtl"></h2>
 <ul class="b-com"><li data-t="com1"></li><li data-t="com2"></li><li data-t="com3"></li><li data-t="com4"></li></ul>
 </div></section>

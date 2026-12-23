@@ -38,12 +38,17 @@
 
   // ---- Idioma ----
   const PAGINES = {
-    ca: { inici: "/ca/", com: "/ca/com-funciona/", estat: "/ca/estat/", priv: "/ca/privacitat/" },
-    es: { inici: "/es/", com: "/es/como-funciona/", estat: "/es/estado/", priv: "/es/privacidad/" },
-    en: { inici: "/en/", com: "/en/how-it-works/", estat: "/en/status/", priv: "/en/privacy/" },
+    ca: { inici: "/ca/", com: "/ca/com-funciona/", estat: "/ca/estat/", priv: "/ca/privacitat/", llista: "/ca/#llista" },
+    es: { inici: "/es/", com: "/es/como-funciona/", estat: "/es/estado/", priv: "/es/privacidad/", llista: "/es/#llista" },
+    en: { inici: "/en/", com: "/en/how-it-works/", estat: "/en/status/", priv: "/en/privacy/", llista: "/en/#llista" },
   };
   let lang = "en", T = TEXTOS.en;
-  let ocupat = false, desat = null, vista = null, missatge = null, sensePersistir = false, canviat = false;
+  // desats: el registre de cada projecte. vista és el resultat obert; exemple,
+  // l'exemple obert, que no és cap registre. pantalla: «inici» (el camp),
+  // «resultat», «exemple» o «illegible» (un registre que no es pot llegir).
+  const desats = new Map();
+  let ocupat = false, vista = null, exemple = null, pantalla = "inici", triat = null;
+  let missatge = null, ajuda = null, copia = null, sensePersistir = false, canviat = false;
 
   function triaIdioma() {
     const q = new URLSearchParams(location.search).get("l");
@@ -64,21 +69,31 @@
     for (const n of document.querySelectorAll("[data-l]")) n.setAttribute("aria-pressed", String(n.dataset.l === l));
     $("inici").href = PAGINES[l].inici;
     $("repo").placeholder = T.ph;
-    diu(missatge);
-    if (vista) pinta();
+    diu(missatge, ajuda);
+    mostraPantalla();
   }
 
-  // diu escriu l'estat; el missatge és una funció perquè canviï amb l'idioma.
-  function diu(f) {
+  // diu escriu l'estat i, a sota, com continuar. Tots dos són funcions perquè
+  // canviïn amb l'idioma.
+  function diu(f, g) {
     missatge = f;
+    ajuda = g || null;
     $("estat").textContent = f ? f() : "";
+    $("ajuda").replaceChildren(...(ajuda ? ajuda() : []).filter(Boolean));
   }
-  function diuError(codi, reset) {
-    diu(() => {
-      if (codi !== "limit") return T.err[codi] || T.err.intern;
-      const d = new Date(Number(reset) * 1000);
-      return T.err.limit(reset && !Number.isNaN(d.getTime()) ? d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) : "");
-    });
+  const botoExemple = () => (pantalla === "exemple" ? null : el("button", { type: "button", class: "b2", click: obreExemple }, T.exemple));
+  const USUARI = /^[a-z0-9][a-z0-9-]{0,38}$/i;
+  function diuError(codi, reset, escrit) {
+    if (codi === "repo" && USUARI.test(escrit || "")) {
+      diu(() => T.err.usuari(escrit), () => [
+        el("p", {}, T.noRecordes, " ", enllac(`https://github.com/${escrit}?tab=repositories`, T.obreProjectes(escrit))), botoExemple()]);
+      return;
+    }
+    const d = new Date(Number(reset) * 1000);
+    const hora = () => (reset && !Number.isNaN(d.getTime()) ? d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) : "");
+    const sota = { limit: () => T.limitSota, no_trobat: () => T.privatSota }[codi];
+    diu(() => (codi === "limit" ? T.err.limit(hora()) : T.err[codi] || T.err.intern),
+      () => [sota ? el("p", {}, sota()) : null, codi === "pestanya" || codi === "exemple" ? null : botoExemple()]);
   }
 
   // ---- Registre, a l'IndexedDB ----
@@ -103,17 +118,31 @@
       d.close();
     }
   }
-  const llegeix = () => magatzem("readonly", (s) => s.get("actual"));
+  // Una clau per projecte, «r:propietari/projecte», i «ultim» amb l'últim obert.
+  // «actual» és la clau de la primera versió, amb un sol registre.
+  async function llegeix() {
+    const claus = await magatzem("readonly", (s) => s.getAllKeys());
+    const valors = await magatzem("readonly", (s) => s.getAll());
+    const x = { ultim: null, vell: null };
+    claus.forEach((k, i) => {
+      if (k === "ultim") x.ultim = valors[i];
+      else if (k === "actual") x.vell = valors[i];
+      else if (String(k).startsWith("r:")) desats.set(k.slice(2), valors[i]);
+    });
+    return x;
+  }
   // desa escriu només si el registre desat encara és el que tenia aquesta
   // pestanya: si una altra l'ha canviat o esborrat, no el trepitja i torna false.
-  async function desa(x) {
+  async function desa(repo, x) {
     let igual = sensePersistir;
     try {
       await magatzem("readwrite", (s) => {
-        const r = s.get("actual");
+        const r = s.get("r:" + repo);
         r.onsuccess = () => {
-          igual ||= (r.result || null) === desat;
-          if (igual) s.put(x, "actual");
+          igual ||= (r.result || null) === (desats.get(repo) || null);
+          if (!igual) return;
+          s.put(x, "r:" + repo);
+          s.put(repo, "ultim");
         };
         return r;
       });
@@ -122,7 +151,7 @@
     } catch {
       sensePersistir = true;
     }
-    desat = x;
+    desats.set(repo, x);
     return true;
   }
 
@@ -174,18 +203,20 @@
       diu(text);
       const r = JSON.parse(await m[nom](...args));
       if (r.error) {
-        diuError(r.error, r.reset);
+        diuError(r.error, r.reset, nom === "comenca" ? args[0] : "");
         return false;
       }
-      if (persisteix && !(await desa(r.desat))) {
+      if (persisteix && !(await desa(r.vista.repo, r.desat))) {
         canviat = true;
-        diu(() => T.err.pestanya);
+        diuError("pestanya");
         $("b-recarrega").hidden = false;
         return false;
       }
       vista = r.vista;
+      copia = null;
+      pantalla = "resultat";
       diu(null);
-      pinta();
+      mostraPantalla();
       return true;
     } catch {
       diuError("intern");
@@ -212,17 +243,23 @@
   }
 
   async function respon(f, r) {
-    const fet = await crida("respon", [desat, f.seq, r], null, true);
-    if (fet) $("resultat").focus({ preventScroll: true });
+    const fet = await crida("respon", [desats.get(vista.repo), f.seq, r], null, true);
+    if (fet) $("r-ttl").focus({ preventScroll: true });
+    else aLaVista();
     return fet;
   }
+
+  // «Copiat» surt a la targeta, al costat del que s'ha tocat.
+  const avisCopia = (f) => (copia && copia.seq === f.seq ? el("p", { class: "b-nota", role: "status" }, copia.be ? T.copiat : T.noCopiat) : null);
 
   function troballa(f, i) {
     const [titol, why, tipus] = textTroballa(f);
     const links = (f.enllacos || []).filter(github);
     let accio;
-    if (f.resposta) {
-      accio = el("span", { class: "b-chip" }, f.resposta === "si" ? T.respSi : T.respNo);
+    if (exemple) {
+      accio = null; // no és un projecte de qui el mira: ni «Sí» ni «No»
+    } else if (f.resposta) {
+      accio = [el("span", { class: "b-chip" }, f.resposta === "si" ? T.respSi : T.respNo), avisCopia(f)];
     } else {
       const text = [why, "", `${T.prova}`, ...links, "", T.preparat].join("\n");
       const issue = f.plantilla === "issue";
@@ -235,7 +272,9 @@
         }
         let copiat = true;
         try { await navigator.clipboard.writeText(`${vista.repo}: ${titol}.\n${text}`); } catch { copiat = false; }
-        if (await respon(f, "si")) diu(() => (copiat ? T.copiat : T.noCopiat));
+        if (!(await respon(f, "si"))) return;
+        copia = { seq: f.seq, be: copiat };
+        pinta();
       } }, issue ? T.siIssue : T.siCopia);
       accio = [el("div", { class: "b-yn" }, si, el("button", { type: "button", class: "b2", click: () => respon(f, "no_ara") }, T.no)),
         issue ? el("p", { class: "b-nota" }, T.notaIssue) : null];
@@ -262,22 +301,123 @@
     }
   }
 
+  // ---- Què ha comprovat, quan no hi ha troballes ----
+  // Cada frase només diu el que el cicle ha llegit, amb els llindars dels
+  // detectors (detect.TableV1: PR 7 dies, CI 1 dia, issues 7 dies). Les
+  // condicions són les del lliurament 17 de Marca. Retorna [icona, tema, text].
+  const ha = (v, x) => v.fallides.includes(x);
+  function comprovat(v) {
+    const avui = Date.parse(v.dia + "T00:00:00Z") / 864e5;
+    const de = (t) => v.mirat.filter((x) => x.tipus === t && x.atrs);
+    return [
+      ["PR", ...compPR(v, de("pr"), avui)],
+      ["CI", ...compCI(v, de("run"), avui)],
+      ["Issues", ...compIssues(v, de("issue").filter((x) => x.atrs.open === 1).length)],
+      [T.dependencies, "–", T.noDependencies],
+    ];
+  }
+  function compPR(v, totes, avui) {
+    if (ha(v, "pulls")) return ["!", T.cNoLlegides];
+    const obertes = totes.filter((x) => x.atrs.open === 1);
+    const prs = obertes.filter((x) => x.atrs.draft === 0);
+    const esborranys = prs.length < obertes.length;
+    const quietes = prs.filter((x) => avui - x.atrs.updated_day >= 7);
+    if (quietes.length === 1) return ["!", T.cPR1quieta(quietes[0].ref, dataDia(quietes[0].atrs.updated_day))];
+    if (quietes.length) return ["!", T.cPRquietes(quietes.length)];
+    const plena = totes.length >= 30; // una pàgina: n'hi pot haver més
+    if (!prs.length && !plena) return ["–", esborranys ? T.cPResborranys : T.cPRcap];
+    const text = plena ? T.cPR30 : prs.length === 1 ? T.cPR1 : T.cPRs(prs.length);
+    return ["✓", esborranys ? `${text} ${T.cSenseEsborranys}` : text];
+  }
+  function compCI(v, runs, avui) {
+    if (ha(v, "actions")) return ["!", T.cNoLlegit];
+    const fluxos = new Map();
+    for (const x of runs) {
+      if (x.atrs.default_branch !== 1 || !(x.atrs.conclusion <= 3)) continue;
+      fluxos.set(x.atrs.workflow, [...(fluxos.get(x.atrs.workflow) || []), x]);
+    }
+    if (!fluxos.size) return ["–", T.cCIcap];
+    let falla = false, dAbans = false;
+    for (const f of fluxos.values()) {
+      f.sort((a, b) => b.atrs.created_day - a.atrs.created_day || Number(b.ref) - Number(a.ref));
+      const fi = f.findIndex((x) => x.atrs.conclusion !== 1);
+      const seguides = fi < 0 ? f : f.slice(0, fi);
+      if (!seguides.length) continue;
+      falla = true;
+      if (avui - seguides.at(-1).atrs.created_day >= 1) dAbans = true;
+    }
+    if (dAbans) return ["!", T.cCIfalla];
+    if (falla) return ["!", v.avui ? T.cCIavui : T.cCIaquellDia(data(v.dia))];
+    return ["✓", fluxos.size === 1 ? T.cCI1 : T.cCIs(fluxos.size)];
+  }
+  function compIssues(v, n) {
+    if (ha(v, "issues") || ha(v, "commits")) return ["!", T.cIssuesNo];
+    if (!n) return ["–", T.cIssuesCap];
+    if (v.cicle > 1) return ["–", T.cIssuesRes(n)];
+    return ["✓", n === 1 ? T.cIssue1 : T.cIssues(n)];
+  }
+  const CLASSE = { "✓": "be", "!": "ull", "–": "res" };
+  const linia = ([tema, icona, text]) => el("div", {}, el("span", { class: "b-ic " + CLASSE[icona], "aria-hidden": "true" }, icona), el("div", {}, el("b", {}, tema), el("p", {}, text)));
+  function titol(v) {
+    if (v.troballes.length) return T.ttlTroballes(v.troballes.length);
+    if (["pulls", "actions", "issues", "commits"].some((x) => ha(v, x))) return T.ttlPart;
+    return v.cicle > 1 ? T.ttlResDeNou : T.ttlRes;
+  }
+
+  // ---- Pantalles ----
+  function mostraPantalla() {
+    const inici = pantalla === "inici";
+    for (const n of document.querySelectorAll("[data-p]")) n.hidden = !n.dataset.p.split(" ").includes(pantalla);
+    document.querySelector(".hero").classList.toggle("curt", !inici);
+    pintaProjectes();
+    if (pantalla === "resultat" || pantalla === "exemple") pinta();
+    if (pantalla === "illegible") {
+      $("r-dt").textContent = triat || "";
+      $("r-ttl").textContent = T.ttlIllegible;
+    }
+    desarma();
+  }
+  // aLaVista porta l'estat a la pantalla: en un mòbil pot quedar amunt.
+  const suau = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  const aLaVista = () => $("estat").scrollIntoView({ behavior: suau(), block: "center" });
+  function alTitol() {
+    window.scrollTo(0, 0);
+    $("r-ttl").focus({ preventScroll: true });
+  }
+
+  function pintaProjectes() {
+    const noms = pantalla === "exemple" ? [] : [...desats.keys()].sort();
+    const inici = pantalla === "inici";
+    // Amb un sol projecte obert, el seu nom ja és a sobre del títol.
+    const cal = inici ? noms.length > 0 : noms.length > 1;
+    $("projectes").hidden = !cal;
+    $("p-ttl").hidden = $("p-nota").hidden = !inici;
+    $("p-llista").replaceChildren(...(cal ? noms : []).map((repo) =>
+      el("button", { type: "button", class: "b-proj", "aria-pressed": inici ? null : String(repo === triat), click: () => obre(repo) }, repo)));
+  }
+
   const ORDRE = { pr: 0, issue: 1, run: 2, commit: 3, alert: 4 };
   function pinta() {
-    const v = vista;
-    $("resultat").hidden = false;
-    $("r-dt").textContent = T.dt(v.repo, data(v.dia), v.cicle);
-    $("r-ttl").textContent = v.troballes.length ? T.ttlTroballes(v.troballes.length) : T.ttlRes;
-    $("r-llegit").textContent = T.llegit(v.llegit, v.peticions);
+    const v = exemple || vista;
+    const buit = !v.troballes.length;
+    $("e-text").textContent = exemple ? T.exempleDe(v.repo, data(v.dia)) : "";
+    $("r-dt").textContent = exemple ? "" : v.cicle > 1 ? T.dt(v.repo, data(v.dia), v.cicle) : `${v.repo} · ${data(v.dia)}`;
+    $("r-ttl").textContent = titol(v);
+    $("r-comprovat").replaceChildren(...(buit ? comprovat(v).map(linia) : []));
     $("r-troballes").replaceChildren(...v.troballes.map(troballa));
+    if (exemple) return;
 
     const altres = v.fallides.filter((x) => x !== "dependabot");
     $("r-avisos").replaceChildren(...[
-      altres.length ? T.fallida(altres.join(", ")) : null,
-      v.fallides.includes("dependabot") ? T.alertes : null,
+      !buit && altres.length ? T.fallida(altres.join(", ")) : null,
       sensePersistir ? T.noDesat : null,
     ].filter(Boolean).map((t) => el("p", { class: "b-avis" }, t)));
+    $("r-ja").hidden = $("b-continua").hidden = v.avui;
+    $("r-nota").hidden = !v.avui || sensePersistir;
+    $("b-exemple").hidden = $("r-llista").hidden = !buit;
 
+    $("r-llegit").textContent = T.llegit(v.llegit, v.peticions);
+    $("r-deps").hidden = buit;
     const cami = $("r-cami");
     cami.replaceChildren();
     if (v.passos.length) {
@@ -293,39 +433,115 @@
       .map((y) => fila(y.x));
     if (files.length) llista($("r-mirat"), files);
     else $("r-mirat").replaceChildren(el("p", { class: "b-llegit" }, T.res));
+  }
 
-    $("r-dema").textContent = v.avui ? T.dema : T.ja;
-    $("b-continua").hidden = v.avui;
-    desarma();
+  // neteja escriu el nom com NetejaRepo del motor, que és qui decideix; aquí
+  // només serveix per saber si aquest projecte ja té registre.
+  const neteja = (s) => s.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/^github\.com\//, "").split(/[?#]/)[0].split("/").filter(Boolean).slice(0, 2).join("/").replace(/\.git$/, "");
+
+  // obre ensenya un projecte ja mirat, sense cap petició a GitHub.
+  async function obre(repo) {
+    if (ocupat || canviat) return;
+    if (await crida("mostra", [desats.get(repo)], null, false)) {
+      triat = repo;
+      mostraPantalla();
+      alTitol();
+      if (!sensePersistir) magatzem("readwrite", (s) => s.put(repo, "ultim")).catch(() => {});
+    } else if (motorP) {
+      // El motor va, però el registre no es pot llegir: s'ha de poder esborrar.
+      triat = repo;
+      vista = null;
+      pantalla = "illegible";
+      mostraPantalla();
+    }
+  }
+
+  function altre() {
+    if (ocupat) return;
+    exemple = null;
+    pantalla = "inici";
+    $("repo").value = "";
+    diu(null);
+    mostraPantalla();
+    window.scrollTo(0, 0);
+    $("repo").focus({ preventScroll: true });
+  }
+
+  // ---- Exemple ----
+  // exemple.json és la vista que el motor va donar per a un projecte públic,
+  // sense les llistes (passos i mirat), que l'exemple no ensenya
+  // (vegeu build.sh): no gasta peticions, no necessita el motor i no s'escriu a
+  // cap registre.
+  let abans = "inici";
+  async function obreExemple() {
+    if (ocupat) return;
+    let v;
+    try {
+      const dins = $("exemple-json");
+      v = dins ? JSON.parse(dins.textContent) : await fetch("exemple.json", { credentials: "omit" }).then((r) => {
+        if (!r.ok) throw new Error("exemple");
+        return r.json();
+      });
+    } catch {
+      diuError("exemple");
+      aLaVista();
+      return;
+    }
+    if (ocupat) return;
+    if (pantalla !== "exemple") abans = pantalla;
+    exemple = v;
+    pantalla = "exemple";
+    $("estat").hidden = $("ajuda").hidden = true; // hi torna a ser en sortir-ne
+    mostraPantalla();
+    alTitol();
+  }
+  function tancaExemple() {
+    exemple = null;
+    pantalla = abans;
+    $("estat").hidden = $("ajuda").hidden = false;
+    mostraPantalla();
+    window.scrollTo(0, 0);
+    if (pantalla === "inici") $("repo").focus({ preventScroll: true });
+    else $("r-ttl").focus({ preventScroll: true });
   }
 
   // ---- Esborrar: dos tocs, sense diàleg ----
-  let armat = 0;
+  let armat = null, rellotge = 0;
   function desarma() {
-    clearTimeout(armat);
-    armat = 0;
-    $("b-esborra").textContent = T.esborra;
+    clearTimeout(rellotge);
+    armat = null;
+    $("b-esborra-un").hidden = desats.size < 2;
+    $("b-esborra-un").textContent = T.esborraUn;
+    $("b-esborra").textContent = desats.size < 2 ? T.esborraSol : T.esborra;
   }
-  async function esborra() {
+  async function esborra(e) {
+    const boto = e.currentTarget, un = boto.id === "b-esborra-un";
     if (ocupat) return;
-    if (!armat) {
-      $("b-esborra").textContent = T.confirma;
-      armat = setTimeout(desarma, 6000);
+    if (armat !== boto) {
+      desarma();
+      armat = boto;
+      boto.textContent = un ? T.confirmaUn(triat) : T.confirma;
+      rellotge = setTimeout(desarma, 6000);
       return;
     }
-    desarma();
+    const repo = triat;
     try {
-      await magatzem("readwrite", (s) => s.clear());
+      await magatzem("readwrite", (s) => (un ? s.delete("r:" + repo) : s.clear()));
     } catch {
+      desarma();
       diuError("intern");
+      aLaVista();
       return;
     }
-    desat = vista = null;
-    $("resultat").hidden = true;
-    $("f").hidden = false;
-    $("repo").value = "";
-    diu(() => T.esborrat);
-    $("repo").focus();
+    if (canviat) {
+      location.reload();
+      return;
+    }
+    if (un) desats.delete(repo);
+    else desats.clear();
+    vista = triat = null;
+    altre();
+    diu(() => (un ? T.esborratUn(repo) : T.esborrat));
   }
 
   async function comenca(e) {
@@ -336,11 +552,33 @@
       $("repo").focus();
       return;
     }
-    if (await crida("comenca", [repo], () => T.mirant(repo), true)) {
-      $("f").hidden = true; // un organisme, un repositori
-      $("resultat").scrollIntoView({ behavior: "smooth" });
-      $("resultat").focus({ preventScroll: true });
+    const n = neteja(repo);
+    if (desats.has(n)) {
+      await obre(n);
+      return;
     }
+    if (await crida("comenca", [repo], () => T.mirant(repo), true)) {
+      triat = vista.repo;
+      mostraPantalla();
+      alTitol();
+    }
+  }
+
+  // migra passa el registre únic de la primera versió a la seva clau.
+  async function migra(vell) {
+    if (!(await crida("mostra", [vell], null, false))) return;
+    const repo = vista.repo;
+    if (!desats.has(repo)) desats.set(repo, vell);
+    try {
+      await magatzem("readwrite", (s) => {
+        s.put(desats.get(repo), "r:" + repo);
+        s.put(repo, "ultim");
+        return s.delete("actual");
+      });
+    } catch {
+      sensePersistir = true;
+    }
+    triat = repo;
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -350,20 +588,32 @@
       posaIdioma(b.dataset.l);
     });
     $("f").addEventListener("submit", comenca);
-    $("b-continua").addEventListener("click", () => crida("continua", [desat], () => T.mirant(vista.repo), true));
-    $("b-esborra").addEventListener("click", esborra);
+    $("b-continua").addEventListener("click", async () => {
+      if (await crida("continua", [desats.get(vista.repo)], () => T.mirant(vista.repo), true)) alTitol();
+      else aLaVista();
+    });
+    $("b-altre").addEventListener("click", altre);
+    $("b-teu").addEventListener("click", () => {
+      const eraInici = abans === "inici"; // el que havia escrit es queda al camp
+      tancaExemple();
+      if (!eraInici) altre();
+    });
+    $("b-exemple").addEventListener("click", obreExemple);
+    $("b-torna").addEventListener("click", tancaExemple);
+    for (const id of ["b-esborra", "b-esborra-un"]) $(id).addEventListener("click", esborra);
     $("b-recarrega").addEventListener("click", () => location.reload());
-    try { desat = (await llegeix()) || null; } catch { sensePersistir = true; }
-    if (desat) {
-      $("f").hidden = true;
-      if (!(await crida("mostra", [desat], null, false))) {
-        // Un registre que no es pot llegir s'ha de poder esborrar.
-        $("resultat").hidden = false;
-        for (const id of ["r-dt", "r-ttl", "r-llegit", "m-ttl", "r-dema"]) $(id).textContent = "";
-        $("b-continua").hidden = true;
-      }
-    } else {
-      motor().catch(() => {}); // es va baixant mentre la persona escriu
+    let x = { ultim: null, vell: null };
+    try { x = await llegeix(); } catch { sensePersistir = true; }
+    if (x.vell) {
+      await migra(x.vell);
+      if (!vista && motorP) {
+        pantalla = "illegible";
+        mostraPantalla();
+      } else if (vista) mostraPantalla();
+      return;
     }
+    const primer = desats.has(x.ultim) ? x.ultim : [...desats.keys()][0];
+    if (primer) await obre(primer);
+    else motor().catch(() => {}); // es va baixant mentre la persona escriu
   });
 })();

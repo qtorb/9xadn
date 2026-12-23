@@ -1,0 +1,36 @@
+{
+ "repo": "qtorb/rosmarops",
+ "cicle": 1,
+ "dia": "2026-12-23",
+ "avui": true,
+ "mode": "llista",
+ "peticions": 11,
+ "llegit": {
+  "issues": 0,
+  "pr": 14,
+  "execucions": 30,
+  "alertes": 0,
+  "commits": 30
+ },
+ "fallides": [
+  "dependabot"
+ ],
+ "troballes": [
+  {
+   "seq": 13,
+   "detector": "ci_vermell",
+   "camps": {
+    "last_run": "gh:qtorb/rosmarops/run/51169792832",
+    "since_day": "20809",
+    "workflow": "397972333"
+   },
+   "titol": "release",
+   "enllacos": [
+    "https://github.com/qtorb/rosmarops/actions/runs/51169792832"
+   ],
+   "plantilla": "issue"
+  }
+ ],
+ "passos": [],
+ "mirat": []
+}
