@@ -64,7 +64,7 @@ La invitació t'arriba per la llista d'espera, que té la seva [pròpia polític
 | **El teu organisme i el seu registre** | El pilot s'acaba el **14 de març de 2027**. T'avisarem l'1 de març. Després del dia 14 l'organisme ja no farà cap cicle, i el podràs baixar fins al 28 de març. **[A1]** |
 | **El teu compte i les anotacions de quan hem obert el registre** | S'esborren alhora que l'organisme. **[A2]** |
 | **Tot això, també a les còpies de seguretat** | Esborrat com a molt tard el **13 d'abril de 2027**, 30 dies després del final. Fins que no ho esborrem, encara ho podem llegir. **[A1] [C4]** |
-| **Les entrades i els canvis del compte** | 90 dies |
+| **Les entrades i els canvis del compte** | 90 dies. Si el compte s'esborra abans, hi queden sense el teu correu. **[C4]** |
 | **Les xifres d'ús, que no diuen qui ets** | 13 mesos |
 
 Si vols plegar abans, pots esborrar l'organisme i el compte des de l'app. Triga 30 dies com a màxim, amb les còpies incloses. Si no confirmes el correu en crear el compte, l'esborrem al cap de 7 dies.
@@ -94,7 +94,7 @@ Si hi ha un incident de seguretat que et pot perjudicar, t'ho direm tan aviat co
 | **C1** | CTO | Quines fonts pot connectar un provador | Només GitHub en lectura, com el Xen #1 ([doc 26](../../../tech/26_diari_v2_projectes.md)). Qualsevol altra font obliga a canviar el text |
 | **C2** | CTO, i l'Albert contracta | Proveïdor de correu | Scaleway Transactional Email: dades a França, port 587 amb STARTTLS, com demana l'E21, i 300 correus al mes gratuïts. Guarda les adreces mentre el domini és actiu: en tancar el pilot cal demanar-ne l'esborrat. Abans de contractar, revisar-ne la llista de subencarregats |
 | **C3** | CTO | Model extern durant el pilot | Cap. La CTO68 ja el deixa fora del servidor fins després del 13/1 |
-| **C4** | CTO | Còpies dels organismes dels provadors | Cap còpia al portàtil de l'Albert, que avui les guarda 60 dies. Còpies pròpies de 14 dies com a màxim, xifrades. Esborrar del servidor el 28/3 deixa marge per al 13/4 |
+| **C4** | CTO | Còpies dels organismes dels provadors | Cap còpia al portàtil de l'Albert, que avui les guarda 60 dies. Tampoc la còpia xifrada dels comptes, que hi dura 30. Còpies pròpies de 14 dies com a màxim, xifrades. En esborrar un compte, treure el correu del registre de seguretat. Esborrar del servidor el 28/3 deixa marge per al 13/4 |
 | **C5** | CTO | Com obre el provador el fitxer que es baixa | Una pàgina que l'obri al navegador, sense enviar res al servidor. El fitxer `.9x` va xifrat amb una frase, i avui només l'obre `xen-run`, que els provadors no tenen. Sense això, es poden endur el fitxer però no llegir-lo |
 
 ## Què ha de funcionar abans de publicar-la
@@ -106,7 +106,7 @@ Si hi ha un incident de seguretat que et pot perjudicar, t'ho direm tan aviat co
 | Esborrar l'organisme i el compte, i el tancament del pilot | Per construir |
 | Anotar cada obertura i avisar-ne el provador (MARCA40) | Per construir. També per a les ordres directes al servidor |
 | Interruptor i comptadors d'ús | Per construir (E22) |
-| Avaluació d'impacte (CTO30.5) | Pendent. L'ha de signar l'Albert |
+| Avaluació d'impacte (CTO30.5) | [Escrita](avaluacio_impacte.md). L'ha de signar l'Albert quan les mesures funcionin |
 
 ## Fonts
 

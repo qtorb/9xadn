@@ -50,6 +50,6 @@ Responsable de les dades: Albert Garcia Pujadas, hola@9xadn.com · [Política de
 | Te l'emportes quan vulguis, també en pausa | CTO30.2, condició 2 | **Falta construir-ho** (BUILDER228 i BUILDER234) |
 | Recuperes el compte en 7 dies | CTO31 | Construït (E18), amb dues excepcions que són a la [política](politica_pilot.md#si-perds-laccés-o-hi-ha-un-problema) |
 
-La versió en castellà i en anglès es fa quan l'Albert hagi tancat les dates.
+Traduccions: [castellà](avis_es.html) i [anglès](avis_en.html), amb les mateixes dates proposades.
 
 Les marques **[A1]**, **[A2]** i **[C4]** són les de la [política](politica_pilot.md#punts-oberts) i es treuen abans d'ensenyar l'avís.

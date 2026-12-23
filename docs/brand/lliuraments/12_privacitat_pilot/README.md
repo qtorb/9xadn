@@ -7,6 +7,10 @@ Respon a la [CTO30.2](../../../tech/20_comptes_identitat_custodia.md#0-bis-què-
 - [Avís per al provador](avis_provador.md), el text sencer
 - [Pantalla de l'avís](avis.html), en mòbil
 - [Política de privacitat del pilot](politica_pilot.md), text complet amb els punts oberts marcats
+- En castellà: [avís](avis_es.html) i [política](politica_piloto_es.md). En anglès: [avís](avis_en.html) i [política](pilot_policy_en.md)
+- [Avaluació d'impacte](avaluacio_impacte.md), sense signar, i [registre d'activitats](registre_activitats.md)
+- [Correus de final del pilot](correus_final.md), en els tres idiomes
+- [Missatge per al CTO](missatge_cto.md), amb els punts C1–C5
 
 ## 1. MARCA37 · Com queda la MARCA11 durant el pilot
 
