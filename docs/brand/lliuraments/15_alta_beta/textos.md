@@ -161,6 +161,9 @@ La resta de textos (C1, D, E, O, R) són els del [lliurament 13](../13_pantalles
 | C2 | Els repositoris que mira | Los repositorios que mira | The repositories it looks at |
 | C2 | Encara no es poden canviar des de l'app. Escriu a hola@9xadn.com des del correu del teu compte. | Todavía no se pueden cambiar desde la app. Escribe a hola@9xadn.com desde el correo de tu cuenta. | You can't change them in the app yet. Write to hola@9xadn.com from your account's email address. |
 | C2 | Escriu-nos | Escríbenos | Write to us |
+| R4, a l'ordinador, sobre el QR | Escaneja el QR amb una app d'autenticació i escriu el codi de 6 xifres. | Escanea el QR con una app de autenticación y escribe el código de 6 cifras. | Scan the QR code with an authenticator app and enter the 6-digit code. |
+| R4, a l'ordinador, sobre la clau | No el pots escanejar? Afegeix aquesta clau a l'app. | ¿No puedes escanearlo? Añade esta clave a la app. | Can't scan it? Add this key to the app. |
+| R4, al mòbil o si no surt el QR | Afegeix aquesta clau a una app d'autenticació i escriu el codi de 6 xifres. | Añade esta clave a una app de autenticación y escribe el código de 6 cifras. | Add this key to an authenticator app and enter the 6-digit code. |
 | R6 | Algú vol recuperar el teu compte | Alguien quiere recuperar tu cuenta | Someone wants to recover your account |
 | R6 | Si no has estat tu, atura-ho abans del 27 de gener. I canvia la contrasenya del teu correu. | Si no has sido tú, páralo antes del 27 de enero. Y cambia la contraseña de tu correo. | If it wasn't you, stop it before 27 January. And change your email password. |
 | R6 | Atura la recuperació | Parar la recuperación | Stop the recovery |
