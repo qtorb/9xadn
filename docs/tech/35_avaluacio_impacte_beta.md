@@ -47,7 +47,7 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 | R6 | El registre revela interessos o feina | Mitjà | Només repos públics, dades mínimes, política clara | Baix |
 | R7 | Surten dades de tercers | Mitjà | Ja són públiques; no es desen autors ni comentaris | Baix |
 | R8 | L'alta oberta s'utilitza per molestar algú o saturar el correu | Alt | Correu verificat, límits per IP i adreça, topall de correus i interruptor | Baix |
-| R9 | La persona no entén que podem llegir el registre | Mitjà | Ho diu la política de privacitat, enllaçada al primer pas, abans de crear el compte. **L'alta mateixa no ho diu:** decisió de l'Albert del 23/12, perquè sigui simple. Qui no obri l'enllaç no ho sabrà. Només hi ha dades de repos públics | Mitjà |
+| R9 | La persona no entén que podem llegir el registre | Mitjà | Ho diu la política de privacitat, enllaçada al primer pas, sobre el botó, amb qui és el responsable i per a què són les dades. El revisor el [confirma com a mitjà](https://github.com/qtorb/9xadn/issues/167#issuecomment-7998389826). **L'alta mateixa no ho diu:** decisió de l'Albert del 23/12, perquè sigui simple. Qui no obri l'enllaç no ho sabrà. Només hi ha dades de repos públics | Mitjà |
 | R10 | Una avaria fa perdre fins a uns 7 dies de registre | Mitjà | La política ho diu; la persona es pot baixar l'organisme | Mitjà |
 | R11 | S'hi apunta un menor | Mitjà | Declaració de majoria d'edat. No es comprova | Mitjà |
 
@@ -65,7 +65,7 @@ Amb les dues parts instal·lades, el risc és baix i no s'afegeix als que s'acce
 
 ## 4. Abans de signar
 
-- [ ] Revisió de seguretat independent de **beta-rc2**, sense cap troballa alta o crítica oberta, i R2 i R3 confirmats com a mitjans. La de beta-rc1 es va [signar el 23/12](https://github.com/qtorb/9xadn/issues/167#issuecomment-7996408819) i val per al que no canvia
+- [ ] Revisió de seguretat independent de **beta-rc2**, sense cap troballa alta o crítica oberta, i R2 i R3 confirmats com a mitjans. La de beta-rc1 es va [signar el 23/12](https://github.com/qtorb/9xadn/issues/167#issuecomment-7996408819) i val només per a aquell commit
 - [ ] Assaig de beta-rc2 en una màquina virtual: actualització des de beta-rc1 amb comptes creats, alta sencera i entrada amb els dos sistemes
 - [x] Amb beta-rc1, i no canvia: dos comptes de prova: cap veu res de l'altre. Assaig del 23/12 en una màquina virtual, [abans](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_03_tanques-sh.log) i [després](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_08_tanques-sh-despres-del-reinici.log) de reiniciar
 - [x] Baixar-se l'organisme i esborrar-ho tot, comprovat a la mateixa màquina virtual ([registre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_09_esborra-sh.log)). El compte i la plaça s'esborren. La cerca al disc sencer hi troba restes: és la nota de l'R5
