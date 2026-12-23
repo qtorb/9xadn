@@ -125,3 +125,17 @@ Albert, 22/12/2026: «Aprovo CTO31, CTO68, CTO69 i el lligam d'un motor per Xen 
 | B · Gravar lectures reals de GitHub | Més vistós | Pot donar 0 troballes i quedar invàlida. Envia dades dels repos i cal el token fora del servei |
 
 **Recomanació: A.** El canvi de model amb lectures reals ja es veurà quan el model es desplegui.
+
+## 8. Resultat (Dc 23/12/2026): **passa**
+
+De 08:10:11 a 08:11:09 UTC, al VPS, amb una còpia del Xen #1 feta a les 06:00 UTC, amb el Xen en servei i en marxa. Informe: [`validacio/prova-1-model.json`](../../validacio/prova-1-model.json).
+
+- **P0–P7 i P9: sí.** P8 surt `no_avaluat` a l'informe perquè no el comprova aquest programa: és `TestArchitecture`, que passa al mateix commit (`40289ad`).
+- **El mateix registre** a les sis passades, després de cada un dels tres dies.
+- **Models:** `claude-haiku-5-5` (12 crides bones, 1,3 s de mitjana) i `mistral-small-2603` (14 crides bones, 1,1 s). Cap crida real no va fallar. `max_tokens` 4096 a tots dos, sense cap ajust durant la prova.
+- **L'espera més llarga,** 18,0 s, és la del proveïdor hostil que no respon; el límit és de 20 s.
+- Les claus es van esborrar del VPS en acabar.
+
+**Què no demostra.** Els tres dies són de laboratori (`"gravacio": "sintetica"`). El model no decideix res: només explica. La prova diu que canviar-lo o apagar-lo no toca el registre, i no diu res de la qualitat de les explicacions.
+
+**Un defecte del programa, per corregir després.** Si un cicle falla en una passada amb model (R1–R5), `xen-prova-model` acaba amb «invàlida» i sense informe, quan segons P5 és una fallada. No ha passat en aquesta prova.

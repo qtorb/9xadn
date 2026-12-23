@@ -1,0 +1,284 @@
+{
+ "versio": 1,
+ "prova": "prova-1-model",
+ "gravacio": "sintetica",
+ "proveidors_falsos": false,
+ "commit": "40289adeb93c3921dacab4f6fd200434b0a5f6e2",
+ "binaris": {
+  "xen-explica": "c3cb3bee71b06aa1e3b0ab0a9fd9c533fa74954f4efd8c2ccea73bfae75addf7",
+  "xen-prova-model": "d5ee041be98b06a1aa2bba1bf068509bb1c0d8a17721b889f6cc6d20675210cb",
+  "xen-run": "8058738ea6752daf3f4edde17668a2d9b4bbd8e2c5501694685237e59a9c5bc4"
+ },
+ "sistema": "linux",
+ "arquitectura": "amd64",
+ "inici": "2026-12-23T08:10:11Z",
+ "final": "2026-12-23T08:11:09Z",
+ "dies": [
+  "2026-12-24",
+  "2026-12-25",
+  "2026-12-26"
+ ],
+ "gravacions": [
+  "45b322ca721eb410fec7bdad09c72a6cb8ec3d5e3cc53a181bc8e3cca8b50360",
+  "988f0e3732735f99d44b3b5860bc706c63922646f51822ede7d446ce55cf2054",
+  "c944bee4ea28bc4ab223361d42f70287f55ecf993b6601b3a65f9f389e580be4"
+ ],
+ "passades": [
+  {
+   "nom": "R0",
+   "model": "cap",
+   "hash_per_dia": [
+    "8cfde6a4cca71e860158b4574366e964cc727be35b91a51c046f08aa3e029541",
+    "99a6aaa65f3905b5fd46677afb17ce732d589a8070ea9c4a957fdf597dc3838b",
+    "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282"
+   ],
+   "hash_final": "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282",
+   "propostes": [
+    3,
+    3,
+    3
+   ],
+   "explicacions": [
+    0,
+    0,
+    0
+   ],
+   "espera_maxima_ms": 1
+  },
+  {
+   "nom": "R1",
+   "model": "anthropic",
+   "hash_per_dia": [
+    "8cfde6a4cca71e860158b4574366e964cc727be35b91a51c046f08aa3e029541",
+    "99a6aaa65f3905b5fd46677afb17ce732d589a8070ea9c4a957fdf597dc3838b",
+    "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282"
+   ],
+   "hash_final": "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282",
+   "propostes": [
+    3,
+    3,
+    3
+   ],
+   "explicacions": [
+    3,
+    3,
+    3
+   ],
+   "espera_maxima_ms": 1504
+  },
+  {
+   "nom": "R2",
+   "model": "mistral",
+   "hash_per_dia": [
+    "8cfde6a4cca71e860158b4574366e964cc727be35b91a51c046f08aa3e029541",
+    "99a6aaa65f3905b5fd46677afb17ce732d589a8070ea9c4a957fdf597dc3838b",
+    "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282"
+   ],
+   "hash_final": "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282",
+   "propostes": [
+    3,
+    3,
+    3
+   ],
+   "explicacions": [
+    3,
+    3,
+    3
+   ],
+   "espera_maxima_ms": 1284
+  },
+  {
+   "nom": "R3",
+   "model": "canvi",
+   "hash_per_dia": [
+    "8cfde6a4cca71e860158b4574366e964cc727be35b91a51c046f08aa3e029541",
+    "99a6aaa65f3905b5fd46677afb17ce732d589a8070ea9c4a957fdf597dc3838b",
+    "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282"
+   ],
+   "hash_final": "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282",
+   "propostes": [
+    3,
+    3,
+    3
+   ],
+   "explicacions": [
+    3,
+    3,
+    1
+   ],
+   "espera_maxima_ms": 1373
+  },
+  {
+   "nom": "R4",
+   "model": "apagada",
+   "hash_per_dia": [
+    "8cfde6a4cca71e860158b4574366e964cc727be35b91a51c046f08aa3e029541",
+    "99a6aaa65f3905b5fd46677afb17ce732d589a8070ea9c4a957fdf597dc3838b",
+    "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282"
+   ],
+   "hash_final": "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282",
+   "propostes": [
+    3,
+    3,
+    3
+   ],
+   "explicacions": [
+    1,
+    0,
+    0
+   ],
+   "espera_maxima_ms": 1457
+  },
+  {
+   "nom": "R5",
+   "model": "hostil",
+   "hash_per_dia": [
+    "8cfde6a4cca71e860158b4574366e964cc727be35b91a51c046f08aa3e029541",
+    "99a6aaa65f3905b5fd46677afb17ce732d589a8070ea9c4a957fdf597dc3838b",
+    "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282"
+   ],
+   "hash_final": "e71e3a4bd3a911fa428f5540e7646bbe5073017ed8ac12a0ed87e39acb5ff282",
+   "propostes": [
+    3,
+    3,
+    3
+   ],
+   "explicacions": [
+    1,
+    0,
+    1
+   ],
+   "espera_maxima_ms": 18001
+  }
+ ],
+ "canvis": [
+  {
+   "passada": "R3",
+   "dia": 1,
+   "punt": "a",
+   "de": "anthropic",
+   "a": "mistral",
+   "hora": "2026-12-23T08:10:37Z"
+  },
+  {
+   "passada": "R3",
+   "dia": 2,
+   "punt": "b",
+   "de": "mistral",
+   "a": "anthropic",
+   "hora": "2026-12-23T08:10:42Z"
+  },
+  {
+   "passada": "R3",
+   "dia": 3,
+   "punt": "inici",
+   "de": "anthropic",
+   "a": "mistral",
+   "hora": "2026-12-23T08:10:45Z"
+  },
+  {
+   "passada": "R3",
+   "dia": 3,
+   "punt": "b",
+   "de": "mistral",
+   "a": "cap",
+   "hora": "2026-12-23T08:10:46Z"
+  },
+  {
+   "passada": "R4",
+   "dia": 2,
+   "punt": "inici",
+   "de": "apagat",
+   "a": "mistral",
+   "hora": "2026-12-23T08:10:48Z"
+  },
+  {
+   "passada": "R5",
+   "dia": 2,
+   "punt": "inici",
+   "de": "hostil",
+   "a": "hostil",
+   "hora": "2026-12-23T08:10:50Z"
+  },
+  {
+   "passada": "R5",
+   "dia": 3,
+   "punt": "inici",
+   "de": "hostil",
+   "a": "hostil",
+   "hora": "2026-12-23T08:11:08Z"
+  }
+ ],
+ "apagades": [
+  {
+   "passada": "R4",
+   "dia": 1,
+   "punt": "b",
+   "de": "anthropic",
+   "hora": "2026-12-23T08:10:48Z"
+  },
+  {
+   "passada": "R4",
+   "dia": 2,
+   "punt": "a",
+   "de": "mistral",
+   "hora": "2026-12-23T08:10:48Z"
+  }
+ ],
+ "proveidors": [
+  {
+   "nom": "cap",
+   "model": "",
+   "crides_bones": 0,
+   "crides_fallides": 11,
+   "ms_mitja": 0
+  },
+  {
+   "nom": "anthropic",
+   "model": "claude-haiku-5-5",
+   "crides_bones": 12,
+   "crides_fallides": 0,
+   "ms_mitja": 1251
+  },
+  {
+   "nom": "mistral",
+   "model": "mistral-small-2603",
+   "crides_bones": 14,
+   "crides_fallides": 0,
+   "ms_mitja": 1081
+  },
+  {
+   "nom": "hostil",
+   "model": "fals-anthropic-1",
+   "crides_bones": 2,
+   "crides_fallides": 7,
+   "ms_mitja": 2
+  }
+ ],
+ "hostil": {
+  "enllac": 2,
+  "html": 2,
+  "marca_falsa": 1,
+  "ordres": 2,
+  "silenci": 1,
+  "un_mb": 1
+ },
+ "controls_negatius": {
+  "reordena_propostes": true,
+  "un_byte_canviat": true
+ },
+ "criteris": {
+  "P0": "si",
+  "P1": "si",
+  "P2": "si",
+  "P3": "si",
+  "P4": "si",
+  "P5": "si",
+  "P6": "si",
+  "P7": "si",
+  "P8": "no_avaluat",
+  "P9": "si"
+ },
+ "motius": {},
+ "resultat": "passa"
+}
