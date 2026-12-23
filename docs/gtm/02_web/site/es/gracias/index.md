@@ -4,4 +4,4 @@ Updated: 2026-12-23
 
 
 ---
-Beta con cuenta: objetivo, 28 de diciembre https://9xadn.com/es/estado/#llista · hola@9xadn.com
+Beta con cuenta: te aviso cuando abra https://9xadn.com/es/estado/#llista · hola@9xadn.com

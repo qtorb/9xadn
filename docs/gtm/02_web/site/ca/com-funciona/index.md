@@ -57,7 +57,7 @@ El port de redacció és substituïble i per defecte és una plantilla sense IA.
 
 A la beta amb compte, l’organisme viurà al servidor de 9xADN i en podrem llegir el registre. Te’l podràs endur en un fitxer quan vulguis: encara ho estem construint, i no obrirem sense això.
 
-Encara no és obert a tothom: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia.
+L’alta amb compte encara no és oberta. Quan obri: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia.
 
 ### Fonts públiques, tractades amb respecte
 
@@ -110,4 +110,4 @@ Les peces amb vora discontínua són en construcció o previstes. Des del 21/12,
 Basat en el codi i els documents tècnics del repositori de 9xADN (motor d’exploració, arquitectura hexagonal, desplegament al servidor i disseny de l’app), a desembre de 2026. Les xifres del Lab són de dades sintètiques i mostren capacitat tècnica, no valor per a les persones.
 
 ---
-Beta amb compte: objectiu, 28 de desembre https://9xadn.com/ca/com-funciona/#llista · hola@9xadn.com
+Beta amb compte: t’aviso quan obri https://9xadn.com/ca/com-funciona/#llista · hola@9xadn.com

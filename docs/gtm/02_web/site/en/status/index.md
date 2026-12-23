@@ -3,7 +3,7 @@ Updated: 2026-12-23
 
 # What’s real today and what’s next
 
-We’d rather say it plainly. Since 21 December, the first organism has been working every day on our server, choosing what to look at in two real projects. As of the 22nd, it hadn’t found anything to propose. Since the 23rd, you can try one in your browser, no account needed. The beta with an account comes next.
+We’d rather say it plainly. Since 21 December, the first organism has been working every day on our server, choosing what to look at in two real projects. As of the 22nd, it hadn’t found anything to propose. Since the 23rd, the beta has been open: you can try one in your browser, no account needed. The beta with an account comes next.
 
 [Try the beta in your browser ](https://9xadn.com/beta/)
 
@@ -11,7 +11,7 @@ Updated on 2026-12-23
 
 ## Done (9)
 
-- Beta in your browser — Since 23 Dec, at 9xadn.com/beta: one public repository, no account. The log stays in your browser, and it doesn’t work on its own every day yet
+- Open beta, in your browser — Since 23 Dec, at 9xadn.com/beta: one public repository, no account. The log stays in your browser, and it doesn’t work on its own every day yet
 
 - The first organism, every day — Since 21 Dec it has chosen what to look at in qtorb/9xadn and qtorb/rosmarops-web, read-only
 
@@ -31,7 +31,7 @@ Updated on 2026-12-23
 
 ## In progress (4)
 
-- Beta with an account — Goal, 28 Dec: 50 places, up to 3 public repositories and an organism that works on its own every day. It won’t open if any security piece is missing
+- Beta with an account — We’re finishing it: 50 places, up to 3 public repositories and an organism that works on its own every day. It won’t open if any security piece is missing
 
 - Accounts with 2FA and mobile app — The app is already at app.9xadn.com, for now only for Albert’s account. Open sign-up is still missing
 
@@ -43,9 +43,9 @@ Updated on 2026-12-23
 
 - 14-day validation — 30 Dec to 12 Jan, blind, on Albert’s projects
 
-- External security audit — To be done while the beta is open. There hasn’t been one yet
+- External security audit — To be done once the beta with an account is open. There hasn’t been one yet
 
-- Optional model — Swappable; it only explains, never decides. The beta won’t have one
+- Optional model — Swappable; it only explains, never decides. The beta doesn’t have one
 
 ## What an organism doesn’t do
 
@@ -80,4 +80,4 @@ Updated on 2026-12-23
 [How an organism works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-Beta with an account: aiming for 28 December https://9xadn.com/en/status/#llista · hola@9xadn.com
+Beta with an account: I’ll tell you when it opens https://9xadn.com/en/status/#llista · hola@9xadn.com

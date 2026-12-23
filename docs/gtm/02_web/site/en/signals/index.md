@@ -56,4 +56,4 @@ Updated on 2026-12-22 · Draft, not yet reviewed
 [Data (JSON) ](https://9xadn.com/dades/signals.json)
 
 ---
-Beta with an account: aiming for 28 December https://9xadn.com/en/signals/#llista · hola@9xadn.com
+Beta with an account: I’ll tell you when it opens https://9xadn.com/en/signals/#llista · hola@9xadn.com

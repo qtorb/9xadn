@@ -3,7 +3,7 @@ Updated: 2026-12-23
 
 # Qué es real hoy y qué viene
 
-Preferimos decirlo claro. Desde el 21 de diciembre, el primer organismo trabaja cada día en nuestro servidor y elige qué mira de dos proyectos reales. Hasta el día 22 no había encontrado nada que proponer. Desde el 23, puedes probar uno en el navegador, sin cuenta. Ahora viene la beta con cuenta.
+Preferimos decirlo claro. Desde el 21 de diciembre, el primer organismo trabaja cada día en nuestro servidor y elige qué mira de dos proyectos reales. Hasta el día 22 no había encontrado nada que proponer. Desde el 23, la beta está abierta: puedes probar uno en el navegador, sin cuenta. Ahora viene la beta con cuenta.
 
 [Prueba la beta en el navegador ](https://9xadn.com/beta/)
 
@@ -11,7 +11,7 @@ Actualizado el 23/12/2026
 
 ## Hecho (9)
 
-- Beta en el navegador — Desde el 23/12, en 9xadn.com/beta: un repositorio público, sin cuenta. El registro se queda en tu navegador y todavía no trabaja solo cada día
+- Beta abierta, en el navegador — Desde el 23/12, en 9xadn.com/beta: un repositorio público, sin cuenta. El registro se queda en tu navegador y todavía no trabaja solo cada día
 
 - El primer organismo, cada día — Desde el 21/12, elige qué mira de qtorb/9xadn y qtorb/rosmarops-web, solo en lectura
 
@@ -31,7 +31,7 @@ Actualizado el 23/12/2026
 
 ## En construcción (4)
 
-- Beta con cuenta — Objetivo, 28/12: 50 plazas, hasta 3 repositorios públicos y un organismo que trabaja solo cada día. No abrirá si falta alguna pieza de seguridad
+- Beta con cuenta — La estamos terminando: 50 plazas, hasta 3 repositorios públicos y un organismo que trabaja solo cada día. No abrirá si falta alguna pieza de seguridad
 
 - Cuentas con 2FA y app en el móvil — La app ya está en app.9xadn.com, de momento solo para la cuenta de Albert. Falta el alta abierta
 
@@ -43,9 +43,9 @@ Actualizado el 23/12/2026
 
 - Validación de 14 días — Del 30/12 al 12/1, a ciegas, sobre los proyectos de Albert
 
-- Auditoría externa de seguridad — Se hará con la beta abierta. Todavía no se ha hecho ninguna
+- Auditoría externa de seguridad — Se hará cuando la beta con cuenta esté abierta. Todavía no se ha hecho ninguna
 
-- Modelo opcional — Sustituible; solo explica, nunca decide. En la beta no habrá ninguno
+- Modelo opcional — Sustituible; solo explica, nunca decide. En la beta no hay ninguno
 
 ## Lo que el organismo no hace
 
@@ -80,4 +80,4 @@ Actualizado el 23/12/2026
 [Cómo funciona un organismo por dentro ](https://9xadn.com/es/como-funciona/)
 
 ---
-Beta con cuenta: objetivo, 28 de diciembre https://9xadn.com/es/estado/#llista · hola@9xadn.com
+Beta con cuenta: te aviso cuando abra https://9xadn.com/es/estado/#llista · hola@9xadn.com

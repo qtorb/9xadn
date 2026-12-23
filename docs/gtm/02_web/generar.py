@@ -43,7 +43,8 @@ TB.aplica(C, FORM, PRIV, OB, FASE, PLENES)
 BASE = "https://9xadn.com"
 DATE = "2026-12-20"
 # Data de la darrera revisió de cada pàgina; les que no hi són (privacitat, gràcies) porten DATE.
-_D = TB.OBJECTIU if FASE == "oberta" else TB.REVISAT
+if FASE == "oberta" and not re.fullmatch(r"\d{4}-\d\d-\d\d", TB.OBERTURA): sys.exit("Falta OBERTURA=AAAA-MM-DD, el dia que s'obre l'alta")
+_D = TB.OBERTURA if FASE == "oberta" else TB.REVISAT
 PAGE_DATE = {k: _D for k in ("home", "how", "status", "privacy", "thanks", "beta_priv")}
 def pdate(p): return OB.UPDATED if p == "obs" else PAGE_DATE.get(p, DATE)
 LANGS = ["ca", "es", "en"]

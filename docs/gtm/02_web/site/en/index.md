@@ -7,7 +7,7 @@ Autonomous, with your permission.
 
 Give it a public GitHub repository. It looks at it in your browser and shows you what it found, with the evidence. It only reads, and it decides without any LLM. This beta doesn’t work on its own every day yet.
 
-[Try the beta in your browser ](https://9xadn.com/beta/?l=en)[Beta with an account: aiming for 28 December. I’ll tell you when it opens.](#llista)
+[Try the beta in your browser ](https://9xadn.com/beta/?l=en)[Beta open since 23 December. With an account, not yet: it opens once it’s tested.](#llista)
 
 Why
 
@@ -75,11 +75,11 @@ The December proof
 
 - 21 Dec — Done: the first organism starts working every day on qtorb/9xadn and qtorb/rosmarops-web, read-only.
 
-- 23 Dec — Done: beta in your browser, with one public repository and no account.
+- 23 Dec — Done: the beta opens. It runs in your browser, with one public repository and no account.
 
 - 26 Dec — Model proof: we publish the result on Signals. We ran it on 23 Dec, with three days of lab data.
 
-- 28 Dec — Goal: beta with an account. An organism that works on its own every day, with 50 places and public repositories only.
+- Now — Under way: beta with an account. An organism that works on its own every day, with 50 places and public repositories only.
 
 The migration proof is postponed, with no date yet. If a date moves, we’ll say so here.
 
@@ -114,4 +114,4 @@ Designed this way from day one.
 [How an organism works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-Beta with an account: aiming for 28 December https://9xadn.com/en/#llista · hola@9xadn.com
+Beta with an account: I’ll tell you when it opens https://9xadn.com/en/#llista · hola@9xadn.com

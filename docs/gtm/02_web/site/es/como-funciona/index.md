@@ -57,7 +57,7 @@ El puerto de redacción es sustituible y por defecto es una plantilla sin IA.
 
 En la beta con cuenta, el organismo vivirá en el servidor de 9xADN y podremos leer su registro. Podrás llevártelo en un archivo cuando quieras: aún lo estamos construyendo, y no abriremos sin eso.
 
-Aún no está abierto a todo el mundo: cuentas con verificación en dos pasos (2FA) y recuperación de la contraseña desde el primer día.
+El alta con cuenta aún no está abierta. Cuando abra: cuentas con verificación en dos pasos (2FA) y recuperación de la contraseña desde el primer día.
 
 ### Fuentes públicas, tratadas con respeto
 
@@ -110,4 +110,4 @@ Las piezas con borde discontinuo están en construcción o previstas. Desde el 2
 Basado en el código y los documentos técnicos del repositorio de 9xADN (motor de exploración, arquitectura hexagonal, despliegue en el servidor y diseño de la app), en diciembre de 2026. Las cifras del Lab son de datos sintéticos y muestran capacidad técnica, no valor para las personas.
 
 ---
-Beta con cuenta: objetivo, 28 de diciembre https://9xadn.com/es/como-funciona/#llista · hola@9xadn.com
+Beta con cuenta: te aviso cuando abra https://9xadn.com/es/como-funciona/#llista · hola@9xadn.com

@@ -57,7 +57,7 @@ The drafting port is swappable and defaults to a template with no AI.
 
 In the beta with an account, your organism will live on 9xADN’s server and we will be able to read its log. You’ll be able to take it with you as a file whenever you like: we’re still building that, and we won’t open without it.
 
-Not open to everyone yet: accounts with two-step verification (2FA) and password recovery from day one.
+Sign-up with an account isn’t open yet. When it opens: accounts with two-step verification (2FA) and password recovery from day one.
 
 ### Public sources, treated with respect
 
@@ -110,4 +110,4 @@ Pieces with a dashed border are in progress or planned. Since 21 Dec, the first 
 Based on the code and technical documents in the 9xADN repository (exploration engine, hexagonal architecture, server deployment and app design), as of December 2026. Lab figures come from synthetic data and show technical capability, not value for people.
 
 ---
-Beta with an account: aiming for 28 December https://9xadn.com/en/how-it-works/#llista · hola@9xadn.com
+Beta with an account: I’ll tell you when it opens https://9xadn.com/en/how-it-works/#llista · hola@9xadn.com

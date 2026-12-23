@@ -3,7 +3,7 @@ Updated: 2026-12-23
 
 # Què és real avui i què ve
 
-Preferim dir-ho clar. Des del 21 de desembre, el primer organisme treballa cada dia al nostre servidor i tria què mira de dos projectes reals. Fins al dia 22 no hi havia trobat res per proposar. Des del 23, en pots provar un al navegador, sense compte. Ara ve la beta amb compte.
+Preferim dir-ho clar. Des del 21 de desembre, el primer organisme treballa cada dia al nostre servidor i tria què mira de dos projectes reals. Fins al dia 22 no hi havia trobat res per proposar. Des del 23, la beta és oberta: en pots provar un al navegador, sense compte. Ara ve la beta amb compte.
 
 [Prova la beta al navegador ](https://9xadn.com/beta/)
 
@@ -11,7 +11,7 @@ Actualitzat el 23/12/2026
 
 ## Fet (9)
 
-- Beta al navegador — Des del 23/12, a 9xadn.com/beta: un repositori públic, sense compte. El registre es queda al teu navegador i encara no treballa sol cada dia
+- Beta oberta, al navegador — Des del 23/12, a 9xadn.com/beta: un repositori públic, sense compte. El registre es queda al teu navegador i encara no treballa sol cada dia
 
 - El primer organisme, cada dia — Des del 21/12, tria què mira de qtorb/9xadn i qtorb/rosmarops-web, només en lectura
 
@@ -31,7 +31,7 @@ Actualitzat el 23/12/2026
 
 ## En construcció (4)
 
-- Beta amb compte — Objectiu, 28/12: 50 places, fins a 3 repositoris públics i un organisme que treballa sol cada dia. No obrirà si hi falta cap peça de seguretat
+- Beta amb compte — L’estem acabant: 50 places, fins a 3 repositoris públics i un organisme que treballa sol cada dia. No obrirà si hi falta cap peça de seguretat
 
 - Comptes amb 2FA i app al mòbil — L’app ja és a app.9xadn.com, de moment només per al compte de l’Albert. Falta l’alta oberta
 
@@ -43,9 +43,9 @@ Actualitzat el 23/12/2026
 
 - Validació de 14 dies — Del 30/12 al 12/1, a cegues, sobre els projectes de l’Albert
 
-- Auditoria externa de seguretat — Es farà amb la beta oberta. Encara no se n’ha fet cap
+- Auditoria externa de seguretat — Es farà quan la beta amb compte sigui oberta. Encara no se n’ha fet cap
 
-- Model opcional — Substituïble; només explica, mai decideix. A la beta no n’hi haurà cap
+- Model opcional — Substituïble; només explica, mai decideix. A la beta no n’hi ha cap
 
 ## El que l’organisme no fa
 
@@ -80,4 +80,4 @@ Actualitzat el 23/12/2026
 [Com funciona un organisme per dins ](https://9xadn.com/ca/com-funciona/)
 
 ---
-Beta amb compte: objectiu, 28 de desembre https://9xadn.com/ca/estat/#llista · hola@9xadn.com
+Beta amb compte: t’aviso quan obri https://9xadn.com/ca/estat/#llista · hola@9xadn.com

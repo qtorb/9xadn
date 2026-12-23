@@ -7,7 +7,7 @@ Autònom, amb el teu permís.
 
 Dona-li un repositori públic de GitHub. El mira al teu navegador i t’ensenya què hi ha trobat, amb la prova. Només llegeix i decideix sense cap LLM. Aquesta beta encara no treballa sola cada dia.
 
-[Prova la beta al navegador ](https://9xadn.com/beta/?l=ca)[Beta amb compte: objectiu, 28 de desembre. T’aviso quan obri.](#llista)
+[Prova la beta al navegador ](https://9xadn.com/beta/?l=ca)[Beta oberta des del 23 de desembre. Amb compte, encara no: obrirà quan estigui provada.](#llista)
 
 Per què
 
@@ -75,11 +75,11 @@ La prova de desembre
 
 - 21/12 — Fet: el primer organisme comença a treballar cada dia sobre qtorb/9xadn i qtorb/rosmarops-web, només en lectura.
 
-- 23/12 — Fet: beta al navegador, amb un repositori públic i sense compte.
+- 23/12 — Fet: s’obre la beta. Funciona al navegador, amb un repositori públic i sense compte.
 
 - 26/12 — Prova del model: en publiquem el resultat a Signals. La vam fer el 23/12, amb tres dies de laboratori.
 
-- 28/12 — Objectiu: beta amb compte. Un organisme que treballa sol cada dia, amb 50 places i només repositoris públics.
+- Ara — En marxa: beta amb compte. Un organisme que treballa sol cada dia, amb 50 places i només repositoris públics.
 
 La prova de migració està ajornada, encara sense data. Si una data es mou, ho direm aquí.
 
@@ -114,4 +114,4 @@ Dissenyat així des del primer dia.
 [Com funciona un organisme per dins ](https://9xadn.com/ca/com-funciona/)
 
 ---
-Beta amb compte: objectiu, 28 de desembre https://9xadn.com/ca/#llista · hola@9xadn.com
+Beta amb compte: t’aviso quan obri https://9xadn.com/ca/#llista · hola@9xadn.com

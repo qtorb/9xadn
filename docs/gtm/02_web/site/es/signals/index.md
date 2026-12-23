@@ -56,4 +56,4 @@ Actualizado el 22/12/2026 · Borrador, pendiente de revisar
 [Datos (JSON) ](https://9xadn.com/dades/signals.json)
 
 ---
-Beta con cuenta: objetivo, 28 de diciembre https://9xadn.com/es/signals/#llista · hola@9xadn.com
+Beta con cuenta: te aviso cuando abra https://9xadn.com/es/signals/#llista · hola@9xadn.com

@@ -56,4 +56,4 @@ Actualitzat el 22/12/2026 · Esborrany, pendent de revisar
 [Dades (JSON) ](https://9xadn.com/dades/signals.json)
 
 ---
-Beta amb compte: objectiu, 28 de desembre https://9xadn.com/ca/signals/#llista · hola@9xadn.com
+Beta amb compte: t’aviso quan obri https://9xadn.com/ca/signals/#llista · hola@9xadn.com

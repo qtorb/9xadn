@@ -24,4 +24,4 @@ En esa misma dirección puedes solicitar acceso, rectificación, supresión, lim
 2026-12-23
 
 ---
-Beta con cuenta: objetivo, 28 de diciembre https://9xadn.com/es/#llista · hola@9xadn.com
+Beta con cuenta: te aviso cuando abra https://9xadn.com/es/#llista · hola@9xadn.com

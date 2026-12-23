@@ -3,15 +3,16 @@
 FASE=abans   (per defecte) el que és cert mentre l'alta amb compte no és oberta. Es pot publicar ja.
 FASE=oberta  el dia que l'alta respongui i s'hagi provat amb un compte nou, i no abans.
 
-Si la data es mou, canvia OBJECTIU i torna a generar. Pla i condicions: ../13_obertura_28-12.md
+La fase «abans» no promet cap data per a l'alta amb compte (GTM21). La fase «oberta» agafa el dia d'OBERTURA=AAAA-MM-DD. Pla i condicions: ../13_obertura_28-12.md
 """
-import re
+import os, re
 
-OBJECTIU = "2026-12-28"   # dia que es vol obrir l'alta amb compte (BETA-AVUI, GTM19)
+OBERTURA = os.environ.get("OBERTURA", "")   # dia que s'obre de veritat l'alta amb compte; només FASE=oberta
 REVISAT = "2026-12-23"    # darrera revisió dels textos de la fase «abans»
 _M = {"ca": {12: "de desembre", 1: "de gener", 2: "de febrer"}, "es": {12: "de diciembre", 1: "de enero", 2: "de febrero"}, "en": {12: "December", 1: "January", 2: "February"}}
 
-def dia(l, d=OBJECTIU, curt=False):
+def dia(l, d=None, curt=False):
+    d = d or OBERTURA or REVISAT
     _, m, dd = (int(x) for x in d.split("-"))
     if curt: return f"{dd} {_M['en'][m][:3]}" if l == "en" else f"{dd}/{m}"
     return f"{dd} {_M[l][m]}"
@@ -67,71 +68,70 @@ PILOT = {"ca": ("Durant el pilot, al servidor de 9xADN", "Al servidor de 9xADN o
 
 # ---- FASE «abans» ----
 def abans(l):
-    D, d = dia(l), dia(l, curt=True)
     return {
 "ca": dict(
-  go="Prova la beta al navegador", stl=f"Beta amb compte: objectiu, {D}. T’aviso quan obri.",
+  go="Prova la beta al navegador", stl="Beta oberta des del 23 de desembre. Amb compte, encara no: obrirà quan estigui provada.",
   cal=[("21/12", "Fet: el primer organisme comença a treballar cada dia sobre qtorb/9xadn i qtorb/rosmarops-web, només en lectura."),
-       ("23/12", "Fet: beta al navegador, amb un repositori públic i sense compte."),
+       ("23/12", "Fet: s’obre la beta. Funciona al navegador, amb un repositori públic i sense compte."),
        ("26/12", "Prova del model: en publiquem el resultat a Signals. La vam fer el 23/12, amb tres dies de laboratori."),
-       (d, "Objectiu: beta amb compte. Un organisme que treballa sol cada dia, amb 50 places i només repositoris públics.")],
+       ("Ara", "En marxa: beta amb compte. Un organisme que treballa sol cada dia, amb 50 places i només repositoris públics.")],
   cal_note="La prova de migració està ajornada, encara sense data. Si una data es mou, ho direm aquí.",
-  cta_h=f"Beta amb compte: objectiu, {D}",
+  cta_h="Beta amb compte: t’aviso quan obri",
   cta_p="Hi haurà 50 places i només llegirà repositoris públics de GitHub. Obrirà quan estigui a punt i provada. Deixa el correu i t’avisaré quan la puguis provar.",
-  status_lead="Preferim dir-ho clar. Des del 21 de desembre, el primer organisme treballa cada dia al nostre servidor i tria què mira de dos projectes reals. Fins al dia 22 no hi havia trobat res per proposar. Des del 23, en pots provar un al navegador, sense compte. Ara ve la beta amb compte.",
-  f_nova=[("Beta al navegador", "Des del 23/12, a 9xadn.com/beta: un repositori públic, sense compte. El registre es queda al teu navegador i encara no treballa sol cada dia")],
-  e=[("Beta amb compte", f"Objectiu, {d}: 50 places, fins a 3 repositoris públics i un organisme que treballa sol cada dia. No obrirà si hi falta cap peça de seguretat"),
+  status_lead="Preferim dir-ho clar. Des del 21 de desembre, el primer organisme treballa cada dia al nostre servidor i tria què mira de dos projectes reals. Fins al dia 22 no hi havia trobat res per proposar. Des del 23, la beta és oberta: en pots provar un al navegador, sense compte. Ara ve la beta amb compte.",
+  f_nova=[("Beta oberta, al navegador", "Des del 23/12, a 9xadn.com/beta: un repositori públic, sense compte. El registre es queda al teu navegador i encara no treballa sol cada dia")],
+  e=[("Beta amb compte", f"L’estem acabant: 50 places, fins a 3 repositoris públics i un organisme que treballa sol cada dia. No obrirà si hi falta cap peça de seguretat"),
      ("Comptes amb 2FA i app al mòbil", "L’app ja és a app.9xadn.com, de moment només per al compte de l’Albert. Falta l’alta oberta"),
      ("Prova del model", "Feta el 23/12 amb dos models reals i tres dies de laboratori. El resultat surt a Signals el 26/12"),
      ("Fitxer portable", "El pots baixar quan hi hagi la beta amb compte. La prova de migració, del servidor a un portàtil i tornada, està ajornada i encara no té data")],
   p=[("Validació de 14 dies", "Del 30/12 al 12/1, a cegues, sobre els projectes de l’Albert"),
-     ("Auditoria externa de seguretat", "Es farà amb la beta oberta. Encara no se n’ha fet cap"),
-     ("Model opcional", "Substituïble; només explica, mai decideix. A la beta no n’hi haurà cap")],
+     ("Auditoria externa de seguretat", "Es farà quan la beta amb compte sigui oberta. Encara no se n’ha fet cap"),
+     ("Model opcional", "Substituïble; només explica, mai decideix. A la beta no n’hi ha cap")],
   try_model="El vam canviar i apagar el 23/12, en una prova de laboratori. El resultat surt a Signals el 26/12.",
   tuyo="A la beta amb compte, l’organisme viurà al servidor de 9xADN i en podrem llegir el registre. Te’l podràs endur en un fitxer quan vulguis: encara ho estem construint, i no obrirem sense això.",
-  tuyo2="Encara no és obert a tothom: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia."),
+  tuyo2="L’alta amb compte encara no és oberta. Quan obri: comptes amb verificació en dos passos (2FA) i recuperació de la contrasenya des del primer dia."),
 "es": dict(
-  go="Prueba la beta en el navegador", stl=f"Beta con cuenta: objetivo, {D}. Te aviso cuando abra.",
+  go="Prueba la beta en el navegador", stl="Beta abierta desde el 23 de diciembre. Con cuenta, todavía no: abrirá cuando esté probada.",
   cal=[("21/12", "Hecho: el primer organismo empieza a trabajar cada día sobre qtorb/9xadn y qtorb/rosmarops-web, solo en lectura."),
-       ("23/12", "Hecho: beta en el navegador, con un repositorio público y sin cuenta."),
+       ("23/12", "Hecho: se abre la beta. Funciona en el navegador, con un repositorio público y sin cuenta."),
        ("26/12", "Prueba del modelo: publicamos el resultado en Signals. La hicimos el 23/12, con tres días de laboratorio."),
-       (d, "Objetivo: beta con cuenta. Un organismo que trabaja solo cada día, con 50 plazas y solo repositorios públicos.")],
+       ("Ahora", "En marcha: beta con cuenta. Un organismo que trabaja solo cada día, con 50 plazas y solo repositorios públicos.")],
   cal_note="La prueba de migración está aplazada, aún sin fecha. Si una fecha se mueve, lo diremos aquí.",
-  cta_h=f"Beta con cuenta: objetivo, {D}",
+  cta_h="Beta con cuenta: te aviso cuando abra",
   cta_p="Habrá 50 plazas y solo leerá repositorios públicos de GitHub. Abrirá cuando esté lista y probada. Deja tu correo y te avisaré cuando puedas probarla.",
-  status_lead="Preferimos decirlo claro. Desde el 21 de diciembre, el primer organismo trabaja cada día en nuestro servidor y elige qué mira de dos proyectos reales. Hasta el día 22 no había encontrado nada que proponer. Desde el 23, puedes probar uno en el navegador, sin cuenta. Ahora viene la beta con cuenta.",
-  f_nova=[("Beta en el navegador", "Desde el 23/12, en 9xadn.com/beta: un repositorio público, sin cuenta. El registro se queda en tu navegador y todavía no trabaja solo cada día")],
-  e=[("Beta con cuenta", f"Objetivo, {d}: 50 plazas, hasta 3 repositorios públicos y un organismo que trabaja solo cada día. No abrirá si falta alguna pieza de seguridad"),
+  status_lead="Preferimos decirlo claro. Desde el 21 de diciembre, el primer organismo trabaja cada día en nuestro servidor y elige qué mira de dos proyectos reales. Hasta el día 22 no había encontrado nada que proponer. Desde el 23, la beta está abierta: puedes probar uno en el navegador, sin cuenta. Ahora viene la beta con cuenta.",
+  f_nova=[("Beta abierta, en el navegador", "Desde el 23/12, en 9xadn.com/beta: un repositorio público, sin cuenta. El registro se queda en tu navegador y todavía no trabaja solo cada día")],
+  e=[("Beta con cuenta", f"La estamos terminando: 50 plazas, hasta 3 repositorios públicos y un organismo que trabaja solo cada día. No abrirá si falta alguna pieza de seguridad"),
      ("Cuentas con 2FA y app en el móvil", "La app ya está en app.9xadn.com, de momento solo para la cuenta de Albert. Falta el alta abierta"),
      ("Prueba del modelo", "Hecha el 23/12 con dos modelos reales y tres días de laboratorio. El resultado sale en Signals el 26/12"),
      ("Archivo portable", "Podrás descargarlo cuando esté la beta con cuenta. La prueba de migración, del servidor a un portátil y vuelta, está aplazada y aún no tiene fecha")],
   p=[("Validación de 14 días", "Del 30/12 al 12/1, a ciegas, sobre los proyectos de Albert"),
-     ("Auditoría externa de seguridad", "Se hará con la beta abierta. Todavía no se ha hecho ninguna"),
-     ("Modelo opcional", "Sustituible; solo explica, nunca decide. En la beta no habrá ninguno")],
+     ("Auditoría externa de seguridad", "Se hará cuando la beta con cuenta esté abierta. Todavía no se ha hecho ninguna"),
+     ("Modelo opcional", "Sustituible; solo explica, nunca decide. En la beta no hay ninguno")],
   try_model="Lo cambiamos y lo apagamos el 23/12, en una prueba de laboratorio. El resultado sale en Signals el 26/12.",
   tuyo="En la beta con cuenta, el organismo vivirá en el servidor de 9xADN y podremos leer su registro. Podrás llevártelo en un archivo cuando quieras: aún lo estamos construyendo, y no abriremos sin eso.",
-  tuyo2="Aún no está abierto a todo el mundo: cuentas con verificación en dos pasos (2FA) y recuperación de la contraseña desde el primer día."),
+  tuyo2="El alta con cuenta aún no está abierta. Cuando abra: cuentas con verificación en dos pasos (2FA) y recuperación de la contraseña desde el primer día."),
 "en": dict(
-  go="Try the beta in your browser", stl=f"Beta with an account: aiming for {D}. I’ll tell you when it opens.",
+  go="Try the beta in your browser", stl="Beta open since 23 December. With an account, not yet: it opens once it’s tested.",
   cal=[("21 Dec", "Done: the first organism starts working every day on qtorb/9xadn and qtorb/rosmarops-web, read-only."),
-       ("23 Dec", "Done: beta in your browser, with one public repository and no account."),
+       ("23 Dec", "Done: the beta opens. It runs in your browser, with one public repository and no account."),
        ("26 Dec", "Model proof: we publish the result on Signals. We ran it on 23 Dec, with three days of lab data."),
-       (d, "Goal: beta with an account. An organism that works on its own every day, with 50 places and public repositories only.")],
+       ("Now", "Under way: beta with an account. An organism that works on its own every day, with 50 places and public repositories only.")],
   cal_note="The migration proof is postponed, with no date yet. If a date moves, we’ll say so here.",
-  cta_h=f"Beta with an account: aiming for {D}",
+  cta_h="Beta with an account: I’ll tell you when it opens",
   cta_p="There will be 50 places, and it will only read public GitHub repositories. It opens once it’s ready and tested. Leave your email and I’ll tell you when you can try it.",
-  status_lead="We’d rather say it plainly. Since 21 December, the first organism has been working every day on our server, choosing what to look at in two real projects. As of the 22nd, it hadn’t found anything to propose. Since the 23rd, you can try one in your browser, no account needed. The beta with an account comes next.",
-  f_nova=[("Beta in your browser", "Since 23 Dec, at 9xadn.com/beta: one public repository, no account. The log stays in your browser, and it doesn’t work on its own every day yet")],
-  e=[("Beta with an account", f"Goal, {d}: 50 places, up to 3 public repositories and an organism that works on its own every day. It won’t open if any security piece is missing"),
+  status_lead="We’d rather say it plainly. Since 21 December, the first organism has been working every day on our server, choosing what to look at in two real projects. As of the 22nd, it hadn’t found anything to propose. Since the 23rd, the beta has been open: you can try one in your browser, no account needed. The beta with an account comes next.",
+  f_nova=[("Open beta, in your browser", "Since 23 Dec, at 9xadn.com/beta: one public repository, no account. The log stays in your browser, and it doesn’t work on its own every day yet")],
+  e=[("Beta with an account", f"We’re finishing it: 50 places, up to 3 public repositories and an organism that works on its own every day. It won’t open if any security piece is missing"),
      ("Accounts with 2FA and mobile app", "The app is already at app.9xadn.com, for now only for Albert’s account. Open sign-up is still missing"),
      ("Model proof", "Run on 23 Dec with two real models and three days of lab data. The result goes up on Signals on 26 Dec"),
      ("Portable file", "You’ll be able to download it once the beta with an account is here. The migration proof, from the server to a laptop and back, is postponed with no date yet")],
   p=[("14-day validation", "30 Dec to 12 Jan, blind, on Albert’s projects"),
-     ("External security audit", "To be done while the beta is open. There hasn’t been one yet"),
-     ("Optional model", "Swappable; it only explains, never decides. The beta won’t have one")],
+     ("External security audit", "To be done once the beta with an account is open. There hasn’t been one yet"),
+     ("Optional model", "Swappable; it only explains, never decides. The beta doesn’t have one")],
   try_model="We swapped it and switched it off on 23 Dec, in a lab test. The result goes up on Signals on 26 Dec.",
   tuyo="In the beta with an account, your organism will live on 9xADN’s server and we will be able to read its log. You’ll be able to take it with you as a file whenever you like: we’re still building that, and we won’t open without it.",
-  tuyo2="Not open to everyone yet: accounts with two-step verification (2FA) and password recovery from day one."),
+  tuyo2="Sign-up with an account isn’t open yet. When it opens: accounts with two-step verification (2FA) and password recovery from day one."),
 }[l]
 
 # ---- FASE «oberta» (la portada és la MARCA52, de la PR 166) ----
@@ -215,7 +215,7 @@ LLISTA = {
 }
 
 LLMS = {
-"abans": lambda: f"""What is real today, 23 Dec 2026 (see the status page, the source of truth, dated): a core that decides with explainable, versioned rules and no AI model, a replayable activity log, the first organism running every day since 21 Dec on our EU server, read-only, and a browser beta at https://9xadn.com/beta/ (one public GitHub repository, no account; the log stays in the visitor's browser and it does not work on its own every day). The app at app.9xadn.com is only for the founder's account. Dated plan (planned, not done): 26 Dec, result of the model proof on Signals; {dia("en")}, goal for opening the beta with an account (50 places, up to 3 public GitHub repositories, the organism lives on our server and we can read it); 30 Dec to 12 Jan, a 14-day blind validation. Postponed, no date: the migration proof. No external security audit yet.""",
+"abans": lambda: f"""What is real today, 23 Dec 2026 (see the status page, the source of truth, dated): a core that decides with explainable, versioned rules and no AI model, a replayable activity log, the first organism running every day since 21 Dec on our EU server, read-only, and an open beta in the browser since 23 Dec at https://9xadn.com/beta/ (one public GitHub repository, no account; the log stays in the visitor's browser and it does not work on its own every day). The app at app.9xadn.com is only for the founder's account. Dated plan (planned, not done): 26 Dec, result of the model proof on Signals; the beta with an account, in progress and not open yet, no date (50 places, up to 3 public GitHub repositories, the organism lives on our server and we can read it); 30 Dec to 12 Jan, a 14-day blind validation. Postponed, no date: the migration proof. No external security audit yet.""",
 "oberta": lambda: f"""What is real today (see the status page, the source of truth, dated): the beta with an account is open since {dia("en")} 2026 at https://app.9xadn.com/beta (50 places, up to 3 public GitHub repositories, read-only, no external AI model). The organism lives on our EU server and we can read it. You can download it as an encrypted file and delete it; there is no page to open that file yet. A browser beta without an account is at https://9xadn.com/beta/. Not proven: moving an organism to another machine and carrying on. No external security audit yet.""",
 }
 LLMS_ESTAT = {"abans": "Beta in the browser, no account. Beta with an account not open yet: waiting list.", "oberta": "Open beta with an account, 50 places, public GitHub repositories only."}
