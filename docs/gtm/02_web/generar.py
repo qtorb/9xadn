@@ -761,7 +761,7 @@ def home_obs(l):
     e = next(x for x in sorted_ev() if x["solid"] != "pendent")
     item = sig_item(e, l).replace(f'id="{e["id"]}"', "")
     return f'''<section class="band sig-h"><div class="wrap">
-<h2>Signal of the day</h2><p class="lead">{E(t["home_p"])}</p>
+<h2>{ {"ca": "L’últim senyal", "es": "La última señal", "en": "Latest signal"}[l]}</h2><p class="lead">{E(t["home_p"])}</p>
 <ol class="sigs">{item}</ol>
 <a class="more" href="{path("obs", l)}">{E(t["home_go"])} {ARROW}</a>
 </div></section>'''
@@ -910,7 +910,7 @@ for p, l in sitemap:
     alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url(p, x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{xdef(p)}"/>'
     sm.append(f"<url><loc>{url(p, l)}</loc><lastmod>{pdate(p)}</lastmod>{alts}</url>")
 r_alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{url("home", x)}"/>' for x in LANGS) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}/"/>'
-sm.insert(2, f"<url><loc>{BASE}/</loc><lastmod>{DATE}</lastmod>{r_alts}</url>")
+sm.insert(2, f"<url><loc>{BASE}/</loc><lastmod>{pdate("home")}</lastmod>{r_alts}</url>")
 sm.append("</urlset>")
 open(os.path.join(OUT, "sitemap.xml"), "w").write("\n".join(sm) + "\n")
 
@@ -924,14 +924,14 @@ open(os.path.join(OUT, "dades", "signals.json"), "w").write(json.dumps(obs_json(
 # no és una còpia de /ca/, i així no contradiu la redirecció.
 ralts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url("home", x)}">' for x in LANGS) + f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
 rlangs = "".join(f'<p lang="{x}"><a class="go" href="/{x}/" hreflang="{x}">{E(C[x]["name"])} {ARROW}</a><br>{E(C[x]["h1"])} {E(C[x]["defn"])}</p>' for x in LANGS)
-rld = {"@context": "https://schema.org", "@graph": [FOUNDER, ORG, SITE, {"@type": "WebPage", "@id": BASE + "/", "url": BASE + "/", "name": "9xADN", "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": DATE}]}
+rld = {"@context": "https://schema.org", "@graph": [FOUNDER, ORG, SITE, {"@type": "WebPage", "@id": BASE + "/", "url": BASE + "/", "name": "9xADN", "isPartOf": {"@id": BASE + "/#site"}, "about": ALIFE, "dateModified": pdate("home")}]}
 open(os.path.join(OUT, "index.html"), "w").write(f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <script>{ROOT_JS}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>9xADN · Vida artificial · Artificial life</title>
+<title>9xADN · Vida artificial personal · Personal artificial life</title>
 <meta name="description" content="{E(C["en"]["home_desc"])}">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <link rel="canonical" href="{BASE}/">
