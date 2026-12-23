@@ -1,5 +1,5 @@
 Canonical: https://9xadn.com/ca/privacitat/
-Updated: 2026-12-20
+Updated: 2026-12-23
 
 # Privacitat de la llista d’espera de 9xADN
 
@@ -9,7 +9,7 @@ Què passa quan visites el web? GitHub Pages allotja aquest web i registra la te
 
 I a la beta (9xadn.com/beta)? El teu navegador demana les dades directament a GitHub, que veu la teva adreça IP i el repo que mires. El registre de l’organisme es queda en aquest navegador i no m’arriba. El pots esborrar quan vulguis amb el botó de la pàgina.
 
-Què rebràs si t’hi apuntes? Necessito el teu correu per enviar-te un enllaç de confirmació. Si confirmes l’alta, rebràs una benvinguda i t’avisaré quan puguis provar un Xen. Si ho has demanat, també rebràs novetats de 9xADN fins al llançament, com a màxim un cop al mes.
+Què rebràs si t’hi apuntes? Necessito el teu correu per enviar-te un enllaç de confirmació. Si confirmes l’alta, rebràs una benvinguda i t’avisaré quan puguis provar un organisme. Si ho has demanat, també rebràs novetats de 9xADN fins al llançament, com a màxim un cop al mes.
 
 Quines dades faig servir? Amb el teu consentiment, faig servir el correu, l’idioma del formulari i la teva tria per enviar-te els missatges que has demanat. Per acreditar l’alta, es registren les dates de sol·licitud i confirmació i l’adreça IP de confirmació.
 
@@ -21,7 +21,7 @@ Com pots canviar d’opinió? Pots retirar el consentiment en qualsevol moment a
 
 A la mateixa adreça pots demanar accés, rectificació, supressió, limitació i portabilitat de les dades o oposar-te al tractament quan correspongui. També pots reclamar davant l’[Agència Espanyola de Protecció de Dades](https://www.aepd.es/).
 
-2026-12-20
+2026-12-23
 
 ---
-Primer, 10 persones amb projectes vius https://9xadn.com/ca/#llista · hola@9xadn.com
+Beta amb compte: objectiu, 28 de desembre https://9xadn.com/ca/#llista · hola@9xadn.com

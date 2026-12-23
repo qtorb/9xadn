@@ -1,7 +1,7 @@
 Canonical: https://9xadn.com/es/gracias/
-Updated: 2026-12-20
+Updated: 2026-12-23
 
 
 
 ---
-Primero, 10 personas con proyectos vivos https://9xadn.com/es/gracias/#llista · hola@9xadn.com
+Beta con cuenta: objetivo, 28 de diciembre https://9xadn.com/es/estado/#llista · hola@9xadn.com

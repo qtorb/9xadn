@@ -11,6 +11,12 @@ triar l'idioma). Font Inter Tight allotjada al mateix domini. Cap galeta.
 Formulari de la llista d'espera (GTM9/GTM10): cal definir les tres adreces de
 MailerLite (ML_ACTION_CA, ML_ACTION_ES, ML_ACTION_EN). Textos aprovats a
 textos_llista.py; textos de les pàgines a textos_web.py.
+
+Fases de la beta amb compte (textos_beta.py, ../13_obertura_28-12.md):
+  FASE=abans   (per defecte) l'alta encara no és oberta.
+  FASE=oberta  l'alta és oberta. Demana la portada (PR 166) i la política (PR 149) al repo, el grup
+               nou de MailerLite (ML_GRUP_PLACES) i, si la prova 1 ja és a Signals, PROVA1=1.
+               PLENES=1 quan s'omplin les 50 places. ESBORRANY=1, només per mirar-la en local.
 """
 import html, json, math, os, re, shutil, sys
 from html.parser import HTMLParser
@@ -20,22 +26,33 @@ sys.path.insert(0, HERE)
 from textos_web import C
 from textos_llista import FORM, PRIV
 import signals as OB
+import textos_beta as TB
 
 OUT = sys.argv[1]
 ML = {l: os.environ.get("ML_ACTION_" + l.upper(), "").strip() for l in ("ca", "es", "en")}
 if not all(ML.values()):
     sys.exit("Falten ML_ACTION_CA, ML_ACTION_ES o ML_ACTION_EN")
 G_AVIS, G_NOVETATS = "207375708761097556", "207382516270630396"
+FASE = os.environ.get("FASE", "abans")
+PLENES, PROVA1, ESBORRANY = (os.environ.get(k) == "1" for k in ("PLENES", "PROVA1", "ESBORRANY"))
+if FASE not in ("abans", "oberta"): sys.exit("FASE ha de ser «abans» o «oberta»")
+if FASE == "oberta":
+    G_AVIS = os.environ.get("ML_GRUP_PLACES", "").strip()
+    if not G_AVIS and not ESBORRANY: sys.exit("Falta ML_GRUP_PLACES: després d'obrir, la llista vella s'acaba i cal un grup nou")
+TB.aplica(C, FORM, PRIV, OB, FASE, PLENES)
 BASE = "https://9xadn.com"
 DATE = "2026-12-20"
 # Data de la darrera revisió de cada pàgina; les que no hi són (privacitat, gràcies) porten DATE.
-PAGE_DATE = {"home": "2026-12-22", "how": "2026-12-22", "status": "2026-12-22"}
+_D = TB.OBJECTIU if FASE == "oberta" else TB.REVISAT
+PAGE_DATE = {k: _D for k in ("home", "how", "status", "privacy", "thanks", "beta_priv")}
 def pdate(p): return OB.UPDATED if p == "obs" else PAGE_DATE.get(p, DATE)
 LANGS = ["ca", "es", "en"]
+BETA = "/beta/"
 SLUG = {"home": {"ca": "", "es": "", "en": ""},
         "how": {"ca": "com-funciona/", "es": "como-funciona/", "en": "how-it-works/"},
         "status": {"ca": "estat/", "es": "estado/", "en": "status/"},
         "privacy": {"ca": "privacitat/", "es": "privacidad/", "en": "privacy/"},
+        "beta_priv": {"ca": "privacitat/beta/", "es": "privacidad/beta/", "en": "privacy/beta/"},
         "thanks": {"ca": "gracies/", "es": "gracias/", "en": "thanks/"},
         "obs": {l: OB.T[l]["slug"] for l in ("ca", "es", "en")}}
 PH = {"ca": "nom@exemple.com", "es": "nombre@ejemplo.com", "en": "name@example.com"}
@@ -197,6 +214,7 @@ code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:an
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .row input{flex:1 1 15rem;min-height:54px;font:inherit;font-size:18px;padding:0 20px;border:2px solid #0b0b0b;border-radius:999px;background:#fff;color:#0b0b0b}
 .row .go{margin-top:0;flex:none}
+@media(max-width:360px){.row .go{padding:0 18px;font-size:16px}}
 .chk{display:flex;gap:12px;align-items:flex-start;margin-top:16px;font-size:16px;cursor:pointer}
 .chk input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#0b0b0b}
 .fine{font-size:14px;margin-top:14px;opacity:.85;line-height:1.5}
@@ -275,6 +293,7 @@ html:has(.nav){scroll-padding-top:80px}
 .fn{font-size:14px;color:var(--soft);margin-top:clamp(32px,5vw,56px);padding-top:18px;border-top:1px solid var(--fog)}
 .prose{max-width:42em;font-size:18px}.prose p{margin-top:18px}.prose strong{display:block;font-size:21px;letter-spacing:-.015em;margin-top:36px;margin-bottom:-8px}
 .prose p:first-child{margin-top:0}
+.pol h2{font-size:clamp(24px,3vw,32px);margin-top:44px}.pol li{margin-top:10px}.pol table{border-collapse:collapse;margin-top:18px;font-size:16px}.pol th,.pol td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--ghost)}
 /* signals */
 .sigs{list-style:none;margin:0;padding:0}
 .sig{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 28px;padding:32px 0;border-top:1px solid var(--fog)}
@@ -406,12 +425,14 @@ def topbar(p, l, badge):
         cur = ' aria-current="page"' if k == p else ""
         return f'<a href="{path(k, l)}"{cur}>{E(label)}</a>'
     langs = "".join(f'<a class="lg" href="{path(p, x)}" hreflang="{x}" lang="{x}" title="{C[x]["name"]}"><span class="vh">{C[x]["name"]}</span><span aria-hidden="true">{x.upper()}</span></a>' for x in LANGS if x != l)
-    cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p not in ("privacy", "thanks") else ""
+    cta = f'<a class="pill" href="#llista">{E(c["nav_cta"])}</a>' if p not in ("privacy", "thanks", "beta_priv") else ""
     return f'''<div class="top"><a class="brand" href="{path("home", l)}" aria-label="9xADN">{MONO}<span>9xADN</span></a><span class="badge">{E(badge)}</span>
 <nav class="menu" aria-label="9xADN">{nl("how", c["nav_how"])}{nl("obs", OB.T[l]["nav"])}{nl("status", c["nav_status"])}<span class="sp"></span>{langs}{cta}</nav></div>'''
 
 def form_band(l):
     c, f = C[l], FORM[l]
+    nov = f'''<label class="chk"><input type="checkbox" name="groups[]" value="{G_NOVETATS}"><span>{E(f["f_n"])}</span></label>
+''' if f["f_n"] else ""
     return f'''<section class="cta band" id="llista" aria-labelledby="llista-t">
 <div class="wrap"><div class="cgrid">{MONO}<div>
 <h2 id="llista-t">{E(c["cta_h"])}</h2>
@@ -420,8 +441,7 @@ def form_band(l):
 <label class="e" for="ml-em">{E(f["f_l"])}</label>
 <div class="row"><input id="ml-em" type="email" name="fields[email]" required autocomplete="email" inputmode="email" placeholder="{PH[l]}"><button class="go" type="submit">{E(f["f_b"])} {ARROW}</button></div>
 <input type="hidden" name="fields[idioma]" value="{l}"><input type="hidden" name="groups[]" value="{G_AVIS}">
-<label class="chk"><input type="checkbox" name="groups[]" value="{G_NOVETATS}"><span>{E(f["f_n"])}</span></label>
-<p class="fine">{f["f_priv"]}</p>
+{nov}<p class="fine">{f["f_priv"]}</p>
 <input type="hidden" name="ml-submit" value="1"><input type="hidden" name="anticsrf" value="true">
 </form>
 <p id="ml-st" class="st" role="status" aria-live="polite" tabindex="-1"></p>
@@ -441,7 +461,7 @@ def footer(l):
 def shell(p, l, title, desc, body, ld):
     alts = "".join(f'<link rel="alternate" hreflang="{x}" href="{url(p, x)}">' for x in LANGS)
     alts += f'<link rel="alternate" hreflang="x-default" href="{xdef(p)}">'
-    robots = "noindex,follow" if p in ("privacy", "thanks") else "index,follow,max-snippet:-1,max-image-preview:large"
+    robots = "noindex,follow" if p in ("privacy", "thanks", "beta_priv") else "index,follow,max-snippet:-1,max-image-preview:large"
     return f'''<!doctype html>
 <html lang="{l}">
 <head>
@@ -491,7 +511,7 @@ def home(l):
 <div class="hx" id="c">
 <h1>{E(c["h1"])}</h1>
 <p class="lead">{E(c["lead"])}</p>
-<div class="acts"><a class="go" href="#llista">{E(c["go"])} {ARROW}</a><a class="stl" href="{path("obs", l)}">{E(c["stl"])}</a></div>
+<div class="acts"><a class="go" href="{BETA}">{E(c["go"])} {ARROW}</a><a class="stl" href="#llista">{E(c["stl"])}</a></div>
 </div></div></header>
 <main>
 <section class="band vs"><div class="wrap">
@@ -593,7 +613,8 @@ def status(l):
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("status", l, c["badge"])}
 <div id="c"><h1>{E(c["status_h1"])}</h1><p class="lead" style="margin-top:24px">{E(c["status_lead"])}</p>
-<p class="gnote">{E(c["status_updated"])} <time datetime="{pdate("status")}">{fdate(pdate("status"), l)}</time></p></div>
+<div class="acts"><a class="go" href="{TB.alta(l) if FASE == "oberta" else BETA}">{E(c["go"])} {ARROW}</a></div>
+<p class="gnote" style="margin-top:24px">{E(c["status_updated"])} <time datetime="{pdate("status")}">{fdate(pdate("status"), l)}</time></p></div>
 </div></header>
 <main>
 <section class="band"><div class="wrap">
@@ -618,7 +639,7 @@ def privacy(l):
 </div></header>
 <main><section class="band"><div class="wrap"><div class="prose">
 {txt}
-<p class="fn"><time datetime="{DATE}">{DATE}</time></p>
+<p class="fn"><time datetime="{pdate("privacy")}">{pdate("privacy")}</time></p>
 </div></div></section></main>'''
     return shell("privacy", l, title, desc, body, ld_page("privacy", l, title, desc))
 
@@ -634,7 +655,7 @@ THX = {
         "A welcome email is on its way. If you can’t see it, check your spam folder.", "In the meantime, take a look"),
 }
 def thanks(l):
-    c = C[l]; title, desc, badge, h1, lead, note, more = THX[l]
+    c = C[l]; title, desc, badge, h1, lead, note, more = TB.gracies(THX[l], l, FASE)
     links = "".join(f'<a class="go" style="margin:0 12px 12px 0" href="{path(k, l)}">{E(n)} {ARROW}</a>' for k, n in (("how", c["nav_how"]), ("obs", OB.T[l]["nav"]), ("status", c["nav_status"])))
     body = f'''<header class="hero band" style="min-height:min(100vh,900px)"><div class="wrap">
 {topbar("thanks", l, badge)}
@@ -646,6 +667,60 @@ def thanks(l):
 <div style="margin-top:4px">{links}</div>
 </div></div></div></header>'''
     return shell("thanks", l, title, desc, body, ld_page("thanks", l, title, desc))
+
+# ---- Portada i política del dia que s'obri (FASE=oberta) ----
+MARCA = os.path.join(HERE, "..", "..", "brand", "lliuraments")
+def llegeix(*tros):
+    f = os.path.join(MARCA, *tros)
+    if not os.path.exists(f): sys.exit(f"FASE=oberta: falta {os.path.normpath(f)}. Ha de ser a main (PR 166, portada; PR 149, política)")
+    return open(f, encoding="utf-8").read()
+
+def home_oberta(l):
+    """La portada de la MARCA52 tal com és al lliurament 16, amb la capçalera del lloc i sense el que encara no és cert."""
+    h = llegeix("16_portada_beta", l + ".html")
+    title, desc = (html.unescape(re.search(x, h)[1]) for x in (r"<title>(.*?)</title>", r'name="description" content="(.*?)"'))
+    cos = h[h.index("<body>") + 6:h.index("</body>")]
+    for x in LANGS: cos = cos.replace(f'href="{x}.html"', f'href="/{x}/"')
+    cos = cos.replace(f'href="{url("privacy", l)}">', f'href="{url("beta_priv", l)}">', 1)  # l'enllaç de «Abans d'entrar»
+    if not PROVA1:  # C4: sense el senyal publicat, el paràgraf i l'enllaç de la prova surten
+        cos, n = re.subn(r'<p class="proof">.*?</p><a href=.*?</a>', "", cos, flags=re.S); assert n == 1
+    if PLENES:
+        cos, n = re.subn(r'(<div class="band under"><div class="w"><p>).*?</p>', lambda m: m[1] + E(TB.PLE[l]) + f' <a href="{path("status", l)}#llista">{E(FORM[l]["f_b"])}</a></p>', cos); assert n == 1
+    pagina = shell("home", l, title, desc, "", ld_page("home", l, title, desc))
+    cap = re.sub(r'<link rel="stylesheet" href="/estil.css[^>]*>', '<link rel="stylesheet" href="/portada.css">', pagina[:pagina.index("<body>")])
+    return cap + "<body>" + cos + "</body>\n</html>\n"
+
+def md_html(t):
+    """Markdown de la política (títols, llistes, taules, negreta i enllaços) a HTML."""
+    def inl(x):
+        x = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', E(x, quote=False))
+        return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", x)
+    out = []
+    for b in re.split(r"\n\s*\n", t.strip()):
+        ls = b.split("\n")
+        if b.startswith("### "): out.append(f"<h2>{inl(b[4:])}</h2>")
+        elif ls[0].startswith("|"):
+            f = [[inl(c.strip()) for c in x.strip().strip("|").split("|")] for x in ls if not re.match(r"^\|[-| :]+\|$", x)]
+            out.append("<table><tr>" + "".join(f"<th>{c}</th>" for c in f[0]) + "</tr>" + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in f[1:]) + "</table>")
+        elif re.match(r"(- |\d+\. )", ls[0]):
+            tag = "ul" if ls[0].startswith("- ") else "ol"
+            out.append(f"<{tag}>" + "".join(f"<li>{inl(re.sub(r'^(- |[0-9]+[.] )', '', x))}</li>" for x in ls) + f"</{tag}>")
+        else: out.append(f"<p>{inl(' '.join(ls))}</p>")
+    return "\n".join(out)
+
+def beta_priv(l):
+    t = llegeix("14_privacitat_beta", {"ca": "politica_beta.md", "es": "politica_beta_es.md", "en": "beta_policy_en.md"}[l]).split("\n---\n", 1)[1].strip()
+    if re.search(r"\[B\d\]|PENDENT|PENDIENTE|PENDING", t) and not ESBORRANY: sys.exit(f"La política de la beta ({l}) encara té marques per resoldre")
+    h1, cos = t.split("\n", 1); h1 = h1.lstrip("# ").strip()
+    body = f'''<header class="hero band"><div class="wrap">
+{topbar("beta_priv", l, C[l]["priv_badge"])}
+<div id="c"><h1 style="max-width:14em">{E(h1)}</h1></div>
+</div></header>
+<main><section class="band"><div class="wrap"><div class="prose pol">
+{md_html(cos)}
+<p class="fn"><time datetime="{pdate("beta_priv")}">{pdate("beta_priv")}</time></p>
+</div></div></section></main>'''
+    return shell("beta_priv", l, h1 + " · 9xADN", h1, body, ld_page("beta_priv", l, h1 + " · 9xADN", h1))
 
 # ---- Signals ----
 def fdate(d, l):
@@ -791,8 +866,11 @@ def to_md(page_html, p, l):
         ln = re.sub(r"^(## .+?) (\d+)$", r"\1 (\2)", ln)
         if lines and lines[-1] == ln: continue
         lines.append(ln)
+    if p == "home" and FASE == "oberta":
+        t1, t2 = (html.unescape(re.sub("<[^>]+>", "", re.search(x, page_html)[1])) for x in (r"<h1>(.*?)</h1>", r'<p class="lead">(.*?)</p>'))
+        lines = [f"# {t1}", t2, f"[{C[l]['go']}]({TB.alta(l)})"] + lines
     head = f"Canonical: {url(p, l)}\nUpdated: {pdate(p)}\n\n"
-    tail = f"\n\n---\n{C[l]['cta_h']} {BASE}{path(p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
+    tail = f"\n\n---\n{C[l]['cta_h']} {BASE}{path('status' if FASE == 'oberta' or p == 'thanks' else p if p != 'privacy' else 'home', l)}#llista · hola@9xadn.com\n"
     return head + "\n\n".join(lines) + tail
 
 # ---- escriptura ----
@@ -807,17 +885,19 @@ import hashlib, base64
 _ic = os.path.join(OUT, "icon-192.png")
 if os.path.exists(_ic):
     open(os.path.join(OUT, "icon.svg"), "w").write('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 192 192"><image width="192" height="192" xlink:href="data:image/png;base64,' + base64.b64encode(open(_ic, "rb").read()).decode() + '"/></svg>\n')
+if FASE == "oberta":
+    open(os.path.join(OUT, "portada.css"), "w").write(llegeix("16_portada_beta", "portada.css").replace("url(inter-tight.woff2)", "url(/fonts/inter-tight.woff2)"))
 CSSV = hashlib.sha256(CSS.encode()).hexdigest()[:8]
 open(os.path.join(OUT, "estil.css"), "w").write(CSS + "\n")
 
 sitemap = []
 for l in LANGS:
-    for p, fn in (("home", home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy), ("thanks", thanks)):
+    for p, fn in (("home", home_oberta if FASE == "oberta" else home), ("how", how), ("obs", observatory), ("status", status), ("privacy", privacy), ("thanks", thanks)) + ((("beta_priv", beta_priv),) if FASE == "oberta" else ()):
         d = os.path.join(OUT, l, SLUG[p][l]); os.makedirs(d, exist_ok=True)
         h = fn(l)
         open(os.path.join(d, "index.html"), "w").write(h)
         open(os.path.join(d, "index.md"), "w").write(to_md(h, p, l))
-        if p not in ("privacy", "thanks"): sitemap.append((p, l))
+        if p not in ("privacy", "thanks", "beta_priv"): sitemap.append((p, l))
 
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
 for p, l in sitemap:
@@ -879,20 +959,20 @@ open(os.path.join(OUT, "404.html"), "w").write(f'''<!doctype html>
 # llms.txt
 open(os.path.join(OUT, "llms.txt"), "w").write(f"""# 9xADN
 
-> We're building the organism that outlives the models. 9xADN is an open lab for personal artificial life («vida artificial personal»). A Xen is a digital organism that doesn't wait for orders: it decides on its own what to look at, and its identity, memory, judgement and agenda live outside any AI model. The model is a spare part, not the owner. Read-only by design: it doesn't write, send or run anything and never gets into your accounts. Private test since December 2026: no public app yet. Waiting list open.
+> We're building the organism that outlives the models. 9xADN is an open lab for personal artificial life («vida artificial personal»). A 9xADN organism is a digital organism that doesn't wait for orders: it decides on its own what to look at, and its identity, memory, judgement and agenda live outside any AI model. The model is a spare part, not the owner. Read-only by design: it doesn't write, send or run anything and never gets into your accounts. {TB.LLMS_ESTAT[FASE]}
 
 Definition: {C["en"]["defn"]}
 
-Thesis, not a claim yet: today's agents live inside the model or the platform and start from zero when either changes; a Xen keeps its life outside the model. Two layers: the Xen is the product and it is yours; 9xADN is the open lab, and what we learn from all Xens belongs to everyone (published on Signals).
+Thesis, not a claim yet: today's agents live inside the model or the platform and start from zero when either changes; an organism keeps its life outside the model. Two layers: the organism is the product and it is yours; 9xADN is the open lab, and what we learn from all organisms belongs to everyone (published on Signals).
 
-What is real today, 22 Dec 2026 (see the status page, the source of truth, dated): a core that decides with explainable, versioned rules and no AI model, a replayable activity log, and the first Xen running every day since 21 Dec on our EU server, choosing what to look at in two real repositories, read-only (qtorb/9xadn and qtorb/rosmarops-web); it hasn't found anything to propose yet. Built but not deployed or proven yet: accounts with 2FA, the mobile app, and the program for the model proof. Dated plan (planned, not done): 24 Dec, model proof (swap the model and switch it off midway without losing judgement); migration proof, postponed with no date yet (move the Xen from the server to a laptop and back, verified byte for byte); 28 Dec, the model proof published on Signals, pass or fail; 29 Dec, accounts and mobile app on the server; 30 Dec to 12 Jan, a 14-day blind validation. The portable file you take with you does not exist yet. Planned: a pilot with 10 people, where the Xen lives on our server and we can read it, and an optional swappable model that only explains.
+{TB.LLMS[FASE]()}
 
 Every page has a Markdown twin at the same URL plus `index.md`.
 
 ## Start here
 
-- [What a Xen is]({BASE}/en/index.md): the organism that outlives the models, four pillars with their status, the December proof with dates, two layers
-- [How a Xen works inside]({BASE}/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
+- [What an organism is]({BASE}/en/index.md): the organism that outlives the models, what works today and what doesn't
+- [How an organism works inside]({BASE}/en/how-it-works/index.md): hexagonal architecture, daily cycle in seven steps, why you can trust it, the stack
 - [Signals]({BASE}/en/signals/index.md): what we see in research and in our own lab about artificial life, and what changes at 9xADN, dated and sourced; data at {BASE}/dades/signals.json (CC BY 4.0)
 - [What is real today]({BASE}/en/status/index.md): done, in progress and planned, dated
 
@@ -908,3 +988,7 @@ Every page has a Markdown twin at the same URL plus `index.md`.
 - Contact: hola@9xadn.com
 """)
 print("OK", OUT)
+
+# MARCA45: cap text públic diu «Xen». Es comprova sobre el que s'ha escrit, no sobre la font.
+_mal = [os.path.relpath(os.path.join(d, f), OUT) for d, _, fs in os.walk(OUT) for f in fs if f.endswith((".html", ".md", ".txt", ".json")) and re.search(r"\bXens?\b", open(os.path.join(d, f), encoding="utf-8").read())]
+if _mal: sys.exit("MARCA45: encara surt «Xen» a " + ", ".join(sorted(_mal)))

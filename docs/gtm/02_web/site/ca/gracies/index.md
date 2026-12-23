@@ -1,7 +1,7 @@
 Canonical: https://9xadn.com/ca/gracies/
-Updated: 2026-12-20
+Updated: 2026-12-23
 
 
 
 ---
-Primer, 10 persones amb projectes vius https://9xadn.com/ca/gracies/#llista · hola@9xadn.com
+Beta amb compte: objectiu, 28 de desembre https://9xadn.com/ca/estat/#llista · hola@9xadn.com

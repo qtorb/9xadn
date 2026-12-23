@@ -138,6 +138,7 @@ code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:an
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .row input{flex:1 1 15rem;min-height:54px;font:inherit;font-size:18px;padding:0 20px;border:2px solid #0b0b0b;border-radius:999px;background:#fff;color:#0b0b0b}
 .row .go{margin-top:0;flex:none}
+@media(max-width:360px){.row .go{padding:0 18px;font-size:16px}}
 .chk{display:flex;gap:12px;align-items:flex-start;margin-top:16px;font-size:16px;cursor:pointer}
 .chk input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#0b0b0b}
 .fine{font-size:14px;margin-top:14px;opacity:.85;line-height:1.5}
@@ -216,6 +217,7 @@ html:has(.nav){scroll-padding-top:80px}
 .fn{font-size:14px;color:var(--soft);margin-top:clamp(32px,5vw,56px);padding-top:18px;border-top:1px solid var(--fog)}
 .prose{max-width:42em;font-size:18px}.prose p{margin-top:18px}.prose strong{display:block;font-size:21px;letter-spacing:-.015em;margin-top:36px;margin-bottom:-8px}
 .prose p:first-child{margin-top:0}
+.pol h2{font-size:clamp(24px,3vw,32px);margin-top:44px}.pol li{margin-top:10px}.pol table{border-collapse:collapse;margin-top:18px;font-size:16px}.pol th,.pol td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--ghost)}
 /* signals */
 .sigs{list-style:none;margin:0;padding:0}
 .sig{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 28px;padding:32px 0;border-top:1px solid var(--fog)}

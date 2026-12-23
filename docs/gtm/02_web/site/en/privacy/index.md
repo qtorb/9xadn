@@ -1,5 +1,5 @@
 Canonical: https://9xadn.com/en/privacy/
-Updated: 2026-12-20
+Updated: 2026-12-23
 
 # Privacy notice — 9xADN waiting list
 
@@ -9,7 +9,7 @@ What happens when you visit the site? GitHub Pages hosts this site and logs your
 
 What about the beta (9xadn.com/beta)? Your browser requests the data directly from GitHub, which sees your IP address and the repo you look at. The organism’s log stays in this browser and never reaches me. You can delete it whenever you like with the button on the page.
 
-What will you receive? I need your email address to send you a confirmation link. Once you confirm, you’ll receive a welcome email, and I’ll let you know when you can try a Xen. If you’ve asked for updates, you’ll also hear from me at most once a month until launch.
+What will you receive? I need your email address to send you a confirmation link. Once you confirm, you’ll receive a welcome email, and I’ll let you know when you can try an organism. If you’ve asked for updates, you’ll also hear from me at most once a month until launch.
 
 What data do I use? With your consent, I use your email address, the language of the form and your preferences to send the messages you requested. The sign-up and confirmation dates and the IP address used to confirm are recorded as evidence of your request.
 
@@ -21,7 +21,7 @@ How can you change your mind? You can withdraw consent at any time using the uns
 
 You can also contact me at that address to request access, correction, erasure, restriction or portability of your data, or to object to processing where applicable. You may lodge a complaint with the [Spanish Data Protection Agency](https://www.aepd.es/).
 
-2026-12-20
+2026-12-23
 
 ---
-First, 10 people with live projects https://9xadn.com/en/#llista · hola@9xadn.com
+Beta with an account: aiming for 28 December https://9xadn.com/en/#llista · hola@9xadn.com

@@ -1,5 +1,5 @@
 Canonical: https://9xadn.com/es/privacidad/
-Updated: 2026-12-20
+Updated: 2026-12-23
 
 # Privacidad de la lista de espera de 9xADN
 
@@ -9,7 +9,7 @@ Soy Albert Garcia Pujadas, responsable del tratamiento de tus datos. Puedes escr
 
 ¿Y en la beta (9xadn.com/beta)? Tu navegador pide los datos directamente a GitHub, que ve tu dirección IP y el repo que miras. El registro del organismo se queda en este navegador y no me llega. Puedes borrarlo cuando quieras con el botón de la página.
 
-¿Qué recibirás si te apuntas? Necesito tu correo para enviarte un enlace de confirmación. Si confirmas el alta, recibirás una bienvenida y te avisaré cuando puedas probar un Xen. Si lo has pedido, también recibirás novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.
+¿Qué recibirás si te apuntas? Necesito tu correo para enviarte un enlace de confirmación. Si confirmas el alta, recibirás una bienvenida y te avisaré cuando puedas probar un organismo. Si lo has pedido, también recibirás novedades de 9xADN hasta el lanzamiento, como máximo una vez al mes.
 
 ¿Qué datos utilizo? Con tu consentimiento, uso el correo, el idioma del formulario y tu elección para enviarte los mensajes que has solicitado. Para acreditar el alta, se registran las fechas de solicitud y confirmación y la dirección IP de confirmación.
 
@@ -21,7 +21,7 @@ Soy Albert Garcia Pujadas, responsable del tratamiento de tus datos. Puedes escr
 
 En esa misma dirección puedes solicitar acceso, rectificación, supresión, limitación y portabilidad de tus datos u oponerte al tratamiento cuando corresponda. También puedes reclamar ante la [Agencia Española de Protección de Datos](https://www.aepd.es/).
 
-2026-12-20
+2026-12-23
 
 ---
-Primero, 10 personas con proyectos vivos https://9xadn.com/es/#llista · hola@9xadn.com
+Beta con cuenta: objetivo, 28 de diciembre https://9xadn.com/es/#llista · hola@9xadn.com

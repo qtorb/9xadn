@@ -37,6 +37,14 @@ Amb les tres adreces dels formularis de MailerLite, afegeix la llista d'espera i
 ML_ACTION_CA=… ML_ACTION_ES=… ML_ACTION_EN=… python3 docs/gtm/02_web/generar.py docs/gtm/02_web/site
 ```
 
+## Fases de la beta amb compte
+
+Els textos que depenen de si l'alta és oberta són a `textos_beta.py`. `FASE=abans` (per defecte) es pot publicar mentre no ho sigui; `FASE=oberta`, només el dia que obri. La data és `OBJECTIU`. Condicions i ordres: [13_obertura_28-12.md](../13_obertura_28-12.md).
+
+`generar.py` canvia «Xen» per «organisme» en tots els textos públics (MARCA45) i falla si en queda cap.
+
+Publicar vol dir copiar `site/` a `qtorb/9xadn-web`, **sense tocar-hi `beta/`**, que no surt d'aquest generador. Un canvi a `main` d'aquell repo surt a 9xadn.com tot sol.
+
 ## Signals
 
 Pàgina `/ca/signals/`, `/es/signals/`, `/en/signals/` (el nom és el mateix en els tres idiomes), i dades a `/dades/signals.json` (CC BY 4.0). Llista amb data, el més nou primer; cada senyal té tres línies: què hem vist, què en traiem i què canvia a 9xADN. No és un blog. La cadena automàtica i les regles SIG1–SIG12 són a [06_signals.md](../06_signals.md).
