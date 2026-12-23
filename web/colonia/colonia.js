@@ -62,7 +62,7 @@ function model() {
   for (const f of E.fets.filter(ACTE)) {
     const casa = troba(repo(f.url)); if (casa) casa.marques.push(f);
     // Un pont: les proves d'un sol fet surten de projectes diferents.
-    if (!casa) continue;
+    if (!casa || f.desfer === "fet") continue;
     const vist = new Set([casa.g]);
     for (const u of f.proves || []) { const l = troba(repo(u)); if (l && !vist.has(l.g)) { vist.add(l.g); ponts.push({ f, a: casa, b: l }); } }
   }

@@ -129,7 +129,7 @@ func (a *app) order(w http.ResponseWriter, r *http.Request, o order) (reply, boo
 	case code == "busy" || code == "stale":
 		w.Header().Set("Retry-After", "5")
 		write(w, http.StatusServiceUnavailable, map[string]string{"error": "ocupat"})
-	case code == "no_proposal" || code == "not_paused" || code == "no_colony":
+	case code == "no_proposal" || code == "not_paused" || code == "no_colony" || code == "sense_colonia":
 		write(w, http.StatusConflict, map[string]string{"error": code})
 	default:
 		fmt.Fprintf(a.log, "xen-local: %s: %s\n", o.Name, code)
