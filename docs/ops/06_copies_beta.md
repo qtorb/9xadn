@@ -17,7 +17,7 @@
 
 | Còpia | Quant dura | Porta dades de la gent? |
 |---|---|---|
-| Automàtica d'OVHcloud, de tot el disc | 7 dies: opció Standard, setmanal, segons la [guia](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps). Vist al panell el 23/12: una de sola, del 21/12. **No s'ha de passar a Premium** sense refer els terminis d'aquest document | Sí, i també les còpies xifrades de sota |
+| Automàtica d'OVHcloud, de tot el disc | 7 dies: opció Standard, setmanal, segons la [guia](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps). Vist al panell el 23/12: una de sola, del 21/12, tot i que el panell diu «todos los días». Comptem amb la setmanal, que és la pitjor per recuperar i per esborrar. **No s'ha de passar a Premium** sense refer els terminis d'aquest document | Sí, i també les còpies xifrades de sota |
 | `/var/lib/xen-beta-copies`, xifrada, al servidor | 10 dies, i fins a un més fins que passa la neteja | Sí |
 | La del portàtil d'Albert | 60 dies | No: només el seu compte i el Xen #1 |
 
