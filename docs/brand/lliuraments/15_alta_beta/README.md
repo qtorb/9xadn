@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 15 · Alta i pantalles de la beta
 
-23/12/2026 · Versió 0.2 (encaixada amb l'encàrrec del CTO) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
+23/12/2026 · Versió 0.3 (encaixada amb el doc 33 i amb la PR 194) · Claude (marca, UX i UI), **per al CTO** · Estat: **proposat**, pendent de l'OK de l'Albert
 
 L'Albert (23/12/2026): «beta oberta el Dl 4/1, en lloc del pilot amb provadors. 50 places i només repos públics de GitHub.» I per abans del 28/12: «pantalles i textos de l'alta oberta: avís, correu, contrasenya, TOTP, triar fins a 3 repos públics, i «no queden places». Mòbil primer, el mínim de passos.»
 
@@ -32,7 +32,7 @@ Substitueix l'entrada per invitació del [lliurament 13](../13_pantalles_pilot/R
 |---|---|
 | Alta, places i repositoris (B1–B4) | B1–B12. Imprescindible |
 | Baixar (B5) | E1–E3. Imprescindible |
-| Esborrar (B6) | D1–D6. Imprescindible |
+| Esborrar (B6) | D1–D6, i D7 per a qui encara no ha triat cap repositori. Imprescindible |
 | Enllaços dels correus (B7) | R1–R5, i R6 dins de l'app. Imprescindible |
 | Obertures (B8) | O1–O4. Si no hi és, la fila de Compte no surt i ningú no obre cap registre |
 | Canviar de repositoris | Després d'obrir. C2 diu que es demani per correu |
@@ -40,6 +40,15 @@ Substitueix l'entrada per invitació del [lliurament 13](../13_pantalles_pilot/R
 | Final de la beta (X1, X2) | Cal abans del 14/2, quan sortiria el primer avís. Les dates (28/2, 14/3 i 30/3) són **pendents** (MARCA47): l'Albert va triar el 28/2 per al pilot i no l'ha confirmat per a la beta. Els correus de final són al lliurament 14, a `correus_final.md` |
 
 ## 3. Què queda pendent
+
+**Per al CTO, trobat llegint la PR 194 i `main` (sense executar res):**
+
+- **Els correus del compte només surten en català.** L'alta sap la llengua, però el compte no la desa. Els textos en castellà i anglès ja hi són.
+- **`motiu` de la contrasenya és una frase en català,** i l'app no la pot traduir. Cal un codi fix.
+- **Si la resposta del pas 3 es perd, el compte existeix i ningú no ha vist els 10 codis.** Pot entrar amb l'app d'autenticació, i `/api/codis` ja en fa de nous, però cap pantalla hi arriba. Proposo una fila a Compte per després d'obrir.
+- **L'app diu «Torna-ho a provar» quan el registre és massa gran** (413 `massa_gran`). El text bo és a E3.
+
+**La resta:**
 
 - **Que l'Albert signi l'avaluació d'impacte** (doc 35, PR 145). Sense la signatura no s'obren les altes.
 - **El proveïdor de correu:** OVHcloud si passa la prova, i si no, Brevo.
@@ -71,6 +80,7 @@ He tret l'avís de «fa 30 dies que no s'hi mou res»: demanava una comprovació
 - B7 accepta `propietari/nom` i l'enllaç sencer de GitHub. No en deixa afegir un quart.
 - Si es tanca abans d'acabar el pas 3, no queda cap compte. A partir del pas 4, en entrar es torna a B7.
 - Si falla un repositori en tocar «Comença», els altres continuen escrits i es veu quin ha fallat.
+- «Massa coneguda» surt al pas 2, amb el camp per canviar-la a la mateixa pantalla. No gasta cap intent del codi.
 - R6 surt a dalt de tot mentre hi ha una recuperació en marxa, i no té «Entesos».
 - Compte només ensenya files que funcionen. Cap text no diu «Xen» ni «pilot».
 - Accessibilitat: la del lliurament 13 (§5).

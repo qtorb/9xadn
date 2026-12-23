@@ -1,6 +1,6 @@
 # Textos de l'alta de la beta
 
-23/12/2026 · Versió 0.2 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
+23/12/2026 · Versió 0.3 · Marca (Claude), per al CTO · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció meva, sense revisar per cap altra persona. **[PENDENT]** vol dir que la frase no es pot ensenyar encara.
 
 Glossari: la beta · la beta · the beta. Plaça · plaza · place. Repositori públic · repositorio público · public repository. La resta, al [lliurament 13](../13_pantalles_pilot/textos_es_en.md).
 
@@ -64,13 +64,83 @@ B9 sense cap repositori: «El compte ja està creat. Quan triïs un repositori, 
 | B8, en començar | GitHub no respon. El teu compte ja està creat. Torna-ho a provar més tard. | GitHub no responde. Tu cuenta ya está creada. Vuelve a probar más tarde. | GitHub isn't responding. Your account is ready. Try again later. |
 | B11 | Aquest correu no sembla complet. | Este correo no parece completo. | This email address doesn't look complete. |
 | B11 | En calen 12 caràcters o més. | Tiene que tener 12 caracteres o más. | It needs 12 characters or more. |
-| B11 | Aquesta contrasenya és massa coneguda. Prova'n una altra. | Esta contraseña es demasiado conocida. Prueba otra. | This password is too common. Try another one. |
 | B11 | La beta és només per a majors d'edat. | La beta es solo para mayores de edad. | The beta is for adults only. |
 | B11, correu | El codi no coincideix. Revisa'l o demana'n un altre. | El código no coincide. Revísalo o pide otro. | That code doesn't match. Check it or ask for another. |
 | B11, correu (caducat o 5 intents) | Aquest codi ja no val. Demana'n un altre. | Este código ya no vale. Pide otro. | That code no longer works. Ask for another. |
 | B11, app | El codi no coincideix. Espera el següent i torna-ho a provar. | El código no coincide. Espera al siguiente y vuelve a probar. | That code doesn't match. Wait for the next one and try again. |
 | B11 | No hi ha connexió. Torna-ho a provar quan en tinguis. | No hay conexión. Vuelve a probar cuando la tengas. | You're offline. Try again when you're connected. |
-| B11 | S'ha acabat el temps. No hem creat cap compte. Torna a començar. | Se ha acabado el tiempo. No hemos creado ninguna cuenta. Vuelve a empezar. | Time's up. We haven't created an account. Start again. |
+
+## Cada resposta del servidor i el seu text
+
+Els codis són els de la PR 194 (alta) i de `xen-id` a `main`. N surt de `segons`, arrodonit cap amunt. Amb N = 1: «1 minut», «1 minuto», «1 minute».
+
+| Resposta | On | Català | Castellà | Anglès |
+|---|---|---|---|---|
+| `altes_tancades` | Qualsevol pas | Pantalla B12 | | |
+| `ple` | Abans de l'avís | Pantalla B10 | | |
+| `ple` | Passos 1 i 2 | B10, amb «S'han acabat mentre t'apuntaves…» | | |
+| `correu`, `menor` | Pas 1 | Textos de B11 | | |
+| `espera` | Passos 1 i 2, entrada, R1 | Massa intents. Torna-ho a provar d'aquí a N minuts. | Demasiados intentos. Vuelve a probar dentro de N minutos. | Too many attempts. Try again in N minutes. |
+| `ocupat` | Qualsevol pas | Ara mateix hi ha molta gent. Torna-ho a provar d'aquí a un minut. | Ahora mismo hay mucha gente. Vuelve a probar dentro de un minuto. | It's busy right now. Try again in a minute. |
+| `codi` | Pas 2 i pas 3 | Textos de B11 | | |
+| `alta_caducada` | Pas 2 | Aquest codi ja no val. Demana'n un altre. | Este código ya no vale. Pide otro. | That code no longer works. Ask for another. |
+| `alta_caducada` | Pas 3 | Aquesta alta ja no val. No hem creat cap compte. Torna a començar. | Esta alta ya no vale. No hemos creado ninguna cuenta. Vuelve a empezar. | This sign-up is no longer valid. We haven't created an account. Start again. |
+| `contrasenya`, comuna | Pas 2, amb el camp «Tria una altra contrasenya» a la mateixa pantalla | Aquesta contrasenya és massa coneguda. Tria'n una altra. El codi encara val. | Esta contraseña es demasiado conocida. Elige otra. El código todavía vale. | This password is too common. Choose another one. Your code still works. |
+| `contrasenya`, llarga | Passos 1 i 2, R2, R4 | Fes-la de 128 caràcters o menys. | Que tenga 128 caracteres o menos. | Make it 128 characters or fewer. |
+| `enllac` | R2, R3, R4 | Pantalla R5 | | |
+| `intern` | Qualsevol | Alguna cosa ha fallat al servidor. Torna-ho a provar. | Algo ha fallado en el servidor. Vuelve a probar. | Something went wrong on our server. Try again. |
+| Sense resposta | Pas 3 | No sabem si el compte s'ha creat. Prova d'entrar. Si no pots, torna a començar. | No sabemos si la cuenta se ha creado. Prueba a entrar. Si no puedes, vuelve a empezar. | We don't know if your account was created. Try signing in. If you can't, start again. |
+
+`motiu` avui és una frase en català. Perquè l'app triï el text en tres idiomes, cal un codi fix: `curta`, `llarga`, `comuna` o `invalida`.
+
+## Repositoris i esborrat: el que faltava
+
+| Pantalla | Català | Castellà | Anglès |
+|---|---|---|---|
+| B3, nota | Com a màxim enviem 3 correus al dia a cada adreça. | Como máximo enviamos 3 correos al día a cada dirección. | We send at most 3 emails a day to each address. |
+| B8, sense cap | Afegeix un repositori per començar. | Añade un repositorio para empezar. | Add a repository to start. |
+| B8, amb tres | Ja en tens 3, que és el màxim. | Ya tienes 3, que es el máximo. | You have 3, which is the limit. |
+| B8, comprovant | Comprovant els repositoris… | Comprobando los repositorios… | Checking the repositories… |
+| B8, en començar | La primera lectura no ha començat. El que has escrit continua aquí. Torna-ho a provar. | La primera lectura no ha empezado. Lo que has escrito sigue aquí. Vuelve a probar. | The first reading hasn't started. What you typed is still here. Try again. |
+| D7, títol | Esborra el compte | Borra la cuenta | Delete your account |
+| D7, text | Encara no tens cap organisme. Tens 7 dies per aturar-ho. | Todavía no tienes ningún organismo. Tienes 7 días para pararlo. | You don't have an organism yet. You have 7 days to stop it. |
+| D7, avui | Es tanquen totes les sessions. | Se cierran todas las sesiones. | Every session is closed. |
+| D7, d'aquí a 7 dies | Esborrem el compte del servidor. Ja no es pot desfer. | Borramos la cuenta del servidor. Ya no se puede deshacer. | We delete your account from the server. This can't be undone. |
+| D7, botons | Continua · Cancel·la | Continuar · Cancelar | Continue · Cancel |
+
+**D7 substitueix D1 quan la persona no ha triat cap repositori.** Llavors tampoc surt «Baixa el teu organisme» a Compte, i D2, D3, D5 i el correu parlen només del compte: «Esborra el compte» / «Borrar la cuenta» / «Delete account».
+
+## La resta de l'app, en castellà i anglès
+
+Avui l'app és només en català. Si l'alta s'obre en tres idiomes i l'app no, algú que s'apunta en anglès arriba a una pantalla en català. Els textos són els de `web/xen/` a `main`, amb «organisme» en lloc de «Xen».
+
+| Català | Castellà | Anglès |
+|---|---|---|
+| Entra a 9xADN | Entra en 9xADN | Sign in to 9xADN |
+| El teu organisme | Tu organismo | Your organism |
+| Avui · Agenda · Compte | Hoy · Agenda · Cuenta | Today · Agenda · Account |
+| 1 cosa per fer · 2 coses per fer | 1 cosa por hacer · 2 cosas por hacer | 1 thing to do · 2 things to do |
+| Avui no hi ha res. · Res nou | Hoy no hay nada. · Nada nuevo | Nothing today. · Nothing new |
+| Per què ho he mirat: · Prova: | Por qué lo he mirado: · Prueba: | Why I looked at this: · Evidence: |
+| obre-la · obre la 1 | ábrela · abre la 1 | open it · open 1 |
+| Sí, obre l'issue · No | Sí, abrir el issue · No | Yes, open the issue · No |
+| Copia l'encàrrec · Copiat. · Ja està fet | Copiar el encargo · Copiado. · Ya está hecho | Copy the task · Copied. · It's done |
+| Sí · No · Fet | Sí · No · Hecho | Yes · No · Done |
+| No he pogut llegir exemple/web. Ho torno a provar demà. | No he podido leer exemple/web. Lo vuelvo a probar mañana. | I couldn't read exemple/web. I'll try again tomorrow. |
+| una font · Codi: 403 | una fuente · Código: 403 | a source · Code: 403 |
+| En pausa · El teu organisme està en pausa | En pausa · Tu organismo está en pausa | Paused · Your organism is paused |
+| Des del 20/01. No mira res fins que el tornis a posar en marxa. | Desde el 20/01. No mira nada hasta que lo vuelvas a poner en marcha. | Since 20/01. It won't look at anything until you start it again. |
+| Torna'l a posar en marxa | Volver a ponerlo en marcha | Start it again |
+| Avui encara no ha mirat res. | Hoy todavía no ha mirado nada. | It hasn't looked at anything yet today. |
+| He mirat 2 projectes: 14 commits, 3 issues, 6 execucions del CI. | He mirado 2 proyectos: 14 commits, 3 issues, 6 ejecuciones del CI. | I looked at 2 projects: 14 commits, 3 issues, 6 CI runs. |
+| 1 projecte · 2 projectes · 2 projectes mirats | 1 proyecto · 2 proyectos · 2 proyectos mirados | 1 project · 2 projects · 2 projects checked |
+| Avui he mirat · Troballa · Res · No l'he mirat. | Hoy he mirado · Hallazgo · Nada · No lo he mirado. | Today I looked at · Finding · Nothing · I didn't look at this. |
+| Avui no hi ha agenda. | Hoy no hay agenda. | No agenda today. |
+| No has pogut entrar. Revisa el correu, la contrasenya i el codi. | No has podido entrar. Revisa el correo, la contraseña y el código. | You couldn't sign in. Check your email, password and code. |
+| No hi ha connexió amb el servidor. Torna-ho a provar. | No hay conexión con el servidor. Vuelve a probar. | Can't reach the server. Try again. |
+| L'organisme està fent el cicle. Torna-ho a provar d'aquí a un moment. | El organismo está haciendo el ciclo. Vuelve a probar dentro de un momento. | Your organism is running its cycle. Try again in a moment. |
+
+Els motius i els títols de les troballes els escriu el motor, en català. Aquesta taula no els tradueix.
 
 ## Compte i enllaços: què canvia respecte al lliurament 13
 
@@ -96,6 +166,8 @@ La resta de textos (C1, D, E, O, R) són els del [lliurament 13](../13_pantalles
 O5 i el correu «Lectura sense anotar» del lliurament 13 no es fan servir: la comprovació que els engega queda per després d'obrir.
 
 ## Correus nous
+
+Assumptes: «El teu codi de 9xADN» / «Tu código de 9xADN» / «Your 9xADN code» i «Ja tens un compte a 9xADN» / «Ya tienes una cuenta en 9xADN» / «You already have a 9xADN account» (BUILDER377, d'acord). El codi no va a l'assumpte: es veuria amb la pantalla bloquejada.
 
 | Correu | Català | Castellà | Anglès |
 |---|---|---|---|
