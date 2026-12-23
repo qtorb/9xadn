@@ -54,15 +54,15 @@
    "id": "recanvi",
    "ca": {
     "title": "Pot sobreviure al model?",
-    "about": "Si el que el Xen és i el que pot fer es mantenen quan es canvia o s’apaga el model d’IA."
+    "about": "Si el que l’organisme és i el que pot fer es mantenen quan es canvia o s’apaga el model d’IA."
    },
    "es": {
     "title": "¿Puede sobrevivir al modelo?",
-    "about": "Si lo que el Xen es y lo que puede hacer se mantienen cuando se cambia o se apaga el modelo de IA."
+    "about": "Si lo que el organismo es y lo que puede hacer se mantienen cuando se cambia o se apaga el modelo de IA."
    },
    "en": {
     "title": "Can it outlive the model?",
-    "about": "Whether what the Xen is and what it may do hold when the AI model is swapped or switched off."
+    "about": "Whether what the organism is and what it may do hold when the AI model is swapped or switched off."
    }
   },
   {
@@ -118,14 +118,14 @@
    "en": "North metric: unprompted returns with a new question"
   },
   "CTO12": {
-   "ca": "Evolució pròpia: el Xen ajusta com explora segons el que viu",
-   "es": "Evolución propia: el Xen ajusta cómo explora según lo que vive",
-   "en": "Own evolution: the Xen adjusts how it explores from what it lives"
+   "ca": "Evolució pròpia: l’organisme ajusta com explora segons el que viu",
+   "es": "Evolución propia: el organismo ajusta cómo explora según lo que vive",
+   "en": "Own evolution: the organism adjusts how it explores from what it lives"
   },
   "CTO13": {
-   "ca": "El registre del Xen (Trajectory) es congela abans del primer dia real",
-   "es": "El registro del Xen (Trajectory) se congela antes del primer día real",
-   "en": "The Xen’s log (Trajectory) is frozen before the first real day"
+   "ca": "El registre de l’organisme (Trajectory) es congela abans del primer dia real",
+   "es": "El registro del organismo (Trajectory) se congela antes del primer día real",
+   "en": "The organism’s log (Trajectory) is frozen before the first real day"
   },
   "CTO14": {
    "ca": "Superpoders com a mòduls amb un contracte comú",
@@ -133,9 +133,9 @@
    "en": "Superpowers as modules with a shared contract"
   },
   "CTO19": {
-   "ca": "La novetat es mesura contra el que el Xen ja ha trobat",
-   "es": "La novedad se mide contra lo que el Xen ya ha encontrado",
-   "en": "Novelty is measured against what the Xen has already found"
+   "ca": "La novetat es mesura contra el que l’organisme ja ha trobat",
+   "es": "La novedad se mide contra lo que el organismo ya ha encontrado",
+   "en": "Novelty is measured against what the organism has already found"
   },
   "CTO24": {
    "ca": "A la prova, la varietat ha de ser no inferior a l’atzar",
@@ -294,19 +294,19 @@
     ]
    },
    "title": {
-    "ca": "Canviar de model: ARTEX, Letta i el Xen",
-    "es": "Cambiar de modelo: ARTEX, Letta y el Xen",
-    "en": "Swapping the model: ARTEX, Letta and the Xen"
+    "ca": "Canviar de model: ARTEX, Letta i l’organisme",
+    "es": "Cambiar de modelo: ARTEX, Letta y el organismo",
+    "en": "Swapping the model: ARTEX, Letta and the organism"
    },
    "says": {
-    "ca": "ARTEX, un marc d’agents d’IA de codi obert reutilitzat en atacs el 2026, no porta model propi: segons les anàlisis publicades, quan un model es nega a fer una cosa, en fa servir un altre. Letta fa agents que conserven la memòria quan es canvia de model. Havia creat un format de fitxer obert per moure’ls (.af), però el 2026 el va retirar dels seus productes. El teu Xen, avui, decideix sense cap model d’IA. La prova d’apagar-li o canviar-li el model és el 24/12, i encara no hem provat que el canvi no li mogui cap permís.",
-    "es": "ARTEX, un marco de agentes de IA de código abierto reutilizado en ataques en 2026, no trae modelo propio: según los análisis publicados, cuando un modelo se niega a hacer algo, usa otro. Letta hace agentes que conservan la memoria cuando se cambia de modelo. Había creado un formato de archivo abierto para moverlos (.af), pero en 2026 lo retiró de sus productos. Tu Xen, hoy, decide sin ningún modelo de IA. La prueba de apagarle o cambiarle el modelo es el 24/12, y aún no hemos probado que el cambio no le mueva ningún permiso.",
-    "en": "ARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped. It had created an open file format to move them (.af), but removed it from its products in 2026. Your Xen, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was."
+    "ca": "ARTEX, un marc d’agents d’IA de codi obert reutilitzat en atacs el 2026, no porta model propi: segons les anàlisis publicades, quan un model es nega a fer una cosa, en fa servir un altre. Letta fa agents que conserven la memòria quan es canvia de model. Havia creat un format de fitxer obert per moure’ls (.af), però el 2026 el va retirar dels seus productes. El teu organisme, avui, decideix sense cap model d’IA. La prova d’apagar-li o canviar-li el model és el 24/12, i encara no hem provat que el canvi no li mogui cap permís.",
+    "es": "ARTEX, un marco de agentes de IA de código abierto reutilizado en ataques en 2026, no trae modelo propio: según los análisis publicados, cuando un modelo se niega a hacer algo, usa otro. Letta hace agentes que conservan la memoria cuando se cambia de modelo. Había creado un formato de archivo abierto para moverlos (.af), pero en 2026 lo retiró de sus productos. Tu organismo, hoy, decide sin ningún modelo de IA. La prueba de apagarle o cambiarle el modelo es el 24/12, y aún no hemos probado que el cambio no le mueva ningún permiso.",
+    "en": "ARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped. It had created an open file format to move them (.af), but removed it from its products in 2026. Your organism, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was."
    },
    "why_solidity": {
-    "ca": "És una comparació, no un experiment. D’ARTEX citem anàlisis de seguretat, no fonts primàries; de Letta, la seva documentació; del Xen, el codi i proves que encara s’han de fer.",
-    "es": "Es una comparación, no un experimento. De ARTEX citamos análisis de seguridad, no fuentes primarias; de Letta, su documentación; del Xen, el código y pruebas que aún hay que hacer.",
-    "en": "It is a comparison, not an experiment. For ARTEX we cite security analyses, not primary sources; for Letta, its documentation; for the Xen, the code and tests still to be run."
+    "ca": "És una comparació, no un experiment. D’ARTEX citem anàlisis de seguretat, no fonts primàries; de Letta, la seva documentació; de l’organisme, el codi i proves que encara s’han de fer.",
+    "es": "Es una comparación, no un experimento. De ARTEX citamos análisis de seguridad, no fuentes primarias; de Letta, su documentación; del organismo, el código y pruebas que aún hay que hacer.",
+    "en": "It is a comparison, not an experiment. For ARTEX we cite security analyses, not primary sources; for Letta, its documentation; for the organism, the code and tests still to be run."
    },
    "decisions": [
     {
@@ -314,9 +314,9 @@
      "relation": "tests",
      "read_after_decision": true,
      "note": {
-      "ca": "Canviar de model no és cap mèrit per si sol. El que compta és què es conserva i què no es pot moure: permisos, fonts i pressupost. Proposem al CTO afegir-ho a la prova del 24/12: si un model es nega, el Xen calla i ho registra, i mai en busca un altre per fer el mateix.",
-      "es": "Cambiar de modelo no es ningún mérito por sí solo. Lo que cuenta es qué se conserva y qué no se puede mover: permisos, fuentes y presupuesto. Proponemos al CTO añadirlo a la prueba del 24/12: si un modelo se niega, el Xen calla y lo registra, y nunca busca otro para hacer lo mismo.",
-      "en": "Swapping the model is no merit in itself. What counts is what is kept and what cannot move: permissions, sources and budget. We propose to the CTO adding this to the 24 December test: if a model refuses, the Xen stays silent and logs it, and never looks for another to do the same thing."
+      "ca": "Canviar de model no és cap mèrit per si sol. El que compta és què es conserva i què no es pot moure: permisos, fonts i pressupost. Proposem al CTO afegir-ho a la prova del 24/12: si un model es nega, l’organisme calla i ho registra, i mai en busca un altre per fer el mateix.",
+      "es": "Cambiar de modelo no es ningún mérito por sí solo. Lo que cuenta es qué se conserva y qué no se puede mover: permisos, fuentes y presupuesto. Proponemos al CTO añadirlo a la prueba del 24/12: si un modelo se niega, el organismo calla y lo registra, y nunca busca otro para hacer lo mismo.",
+      "en": "Swapping the model is no merit in itself. What counts is what is kept and what cannot move: permissions, sources and budget. We propose to the CTO adding this to the 24 December test: if a model refuses, the organism stays silent and logs it, and never looks for another to do the same thing."
      }
     }
    ],
@@ -363,9 +363,9 @@
      "relation": "opens",
      "read_after_decision": true,
      "note": {
-      "ca": "Si la descendència pot sorgir sola, la dels Xens no s’hauria de dissenyar tota a mà.",
-      "es": "Si la descendencia puede surgir sola, la de los Xens no debería diseñarse toda a mano.",
-      "en": "If offspring can arise on its own, a Xen’s offspring need not be fully designed by hand."
+      "ca": "Si la descendència pot sorgir sola, la dels organismes no s’hauria de dissenyar tota a mà.",
+      "es": "Si la descendencia puede surgir sola, la de los organismos no debería diseñarse toda a mano.",
+      "en": "If offspring can arise on its own, an organism’s offspring need not be fully designed by hand."
      }
     }
    ]
@@ -404,9 +404,9 @@
      "relation": "questions",
      "read_after_decision": true,
      "note": {
-      "ca": "Aquí evolucionar vol dir mutació i selecció entre molts. Un Xen sol no evoluciona així: canvia amb el que viu. Ho hem de dir amb aquestes paraules.",
-      "es": "Aquí evolucionar significa mutación y selección entre muchos. Un Xen solo no evoluciona así: cambia con lo que vive. Debemos decirlo con estas palabras.",
-      "en": "Here evolving means mutation and selection across many. A single Xen does not evolve like that: it changes with what it lives. We should say it in those words."
+      "ca": "Aquí evolucionar vol dir mutació i selecció entre molts. Un organisme sol no evoluciona així: canvia amb el que viu. Ho hem de dir amb aquestes paraules.",
+      "es": "Aquí evolucionar significa mutación y selección entre muchos. Un organismo solo no evoluciona así: cambia con lo que vive. Debemos decirlo con estas palabras.",
+      "en": "Here evolving means mutation and selection across many. A single organism does not evolve like that: it changes with what it lives. We should say it in those words."
      }
     }
    ]
@@ -455,9 +455,9 @@
      "relation": "supports",
      "read_after_decision": true,
      "note": {
-      "ca": "Com aquí, el Xen mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist.",
-      "es": "Como aquí, el Xen mide la novedad contra lo que ya ha encontrado, no contra todo lo que ha visto.",
-      "en": "As here, the Xen measures novelty against what it has already found, not everything it has seen."
+      "ca": "Com aquí, l’organisme mesura la novetat contra el que ja ha trobat, no contra tot el que ha vist.",
+      "es": "Como aquí, el organismo mide la novedad contra lo que ya ha encontrado, no contra todo lo que ha visto.",
+      "en": "As here, the organism measures novelty against what it has already found, not everything it has seen."
      }
     }
    ]
@@ -547,9 +547,9 @@
      "relation": "opens",
      "read_after_decision": true,
      "note": {
-      "ca": "El nucli del Xen continua sense IA. Però un model així podria fer de jutge al laboratori, fora del Xen.",
-      "es": "El núcleo del Xen sigue sin IA. Pero un modelo así podría hacer de juez en el laboratorio, fuera del Xen.",
-      "en": "The Xen’s core stays AI-free. But a model like this could act as a judge in the lab, outside the Xen."
+      "ca": "El nucli de l’organisme continua sense IA. Però un model així podria fer de jutge al laboratori, fora de l’organisme.",
+      "es": "El núcleo del organismo sigue sin IA. Pero un modelo así podría hacer de juez en el laboratorio, fuera del organismo.",
+      "en": "The organism’s core stays AI-free. But a model like this could act as a judge in the lab, outside the organism."
      }
     }
    ]
@@ -563,9 +563,9 @@
    "added": "2026-12-19",
    "source": {
     "who": {
-     "ca": "Xen Lab · món sintètic v3 · 30 llavors × 3 àncores × 7 cicles",
-     "es": "Xen Lab · mundo sintético v3 · 30 semillas × 3 anclas × 7 ciclos",
-     "en": "Xen Lab · synthetic world v3 · 30 seeds × 3 anchors × 7 cycles"
+     "ca": "Lab de 9xADN · món sintètic v3 · 30 llavors × 3 àncores × 7 cicles",
+     "es": "Lab de 9xADN · mundo sintético v3 · 30 semillas × 3 anclas × 7 ciclos",
+     "en": "9xADN Lab · synthetic world v3 · 30 seeds × 3 anchors × 7 cycles"
     },
     "year": 2026,
     "label": {
@@ -576,9 +576,9 @@
     "url": ""
    },
    "title": {
-    "ca": "El Xen troba més que l’atzar, però varia una mica menys",
-    "es": "El Xen encuentra más que el azar, pero varía un poco menos",
-    "en": "The Xen finds more than chance, but varies a little less"
+    "ca": "L’organisme troba més que l’atzar, però varia una mica menys",
+    "es": "El organismo encuentra más que el azar, pero varía un poco menos",
+    "en": "The organism finds more than chance, but varies a little less"
    },
    "says": {
     "ca": "Contra un explorador que tria a l’atzar, el motor guanya en troballes (29 de 30) i en relació (30 de 30), però no en varietat de camins (0 de 30: 6,83 contra 6,98 tipus).",
@@ -596,9 +596,9 @@
      "relation": "changed",
      "read_after_decision": false,
      "note": {
-      "ca": "Demanar que el Xen variï més que l’atzar és demanar-li que no tingui criteri. Ara n’hi ha prou que no variï menys.",
-      "es": "Pedir que el Xen varíe más que el azar es pedirle que no tenga criterio. Ahora basta con que no varíe menos.",
-      "en": "Asking the Xen to vary more than chance is asking it to have no judgement. Now it only has to vary no less."
+      "ca": "Demanar que l’organisme variï més que l’atzar és demanar-li que no tingui criteri. Ara n’hi ha prou que no variï menys.",
+      "es": "Pedir que el organismo varíe más que el azar es pedirle que no tenga criterio. Ahora basta con que no varíe menos.",
+      "en": "Asking the organism to vary more than chance is asking it to have no judgement. Now it only has to vary no less."
      }
     },
     {
@@ -622,9 +622,9 @@
    "added": "2026-12-19",
    "source": {
     "who": {
-     "ca": "Xen Lab · món sintètic v4 (llavor 20261223) · 30 llavors",
-     "es": "Xen Lab · mundo sintético v4 (semilla 20261223) · 30 semillas",
-     "en": "Xen Lab · synthetic world v4 (seed 20261223) · 30 seeds"
+     "ca": "Lab de 9xADN · món sintètic v4 (llavor 20261223) · 30 llavors",
+     "es": "Lab de 9xADN · mundo sintético v4 (semilla 20261223) · 30 semillas",
+     "en": "9xADN Lab · synthetic world v4 (seed 20261223) · 30 seeds"
     },
     "year": 2026,
     "label": {
@@ -635,9 +635,9 @@
     "url": ""
    },
    "title": {
-    "ca": "En un món nou, el Xen guanya en 30 de 30 llavors",
-    "es": "En un mundo nuevo, el Xen gana en 30 de 30 semillas",
-    "en": "In a new world, the Xen wins in 30 of 30 seeds"
+    "ca": "En un món nou, l’organisme guanya en 30 de 30 llavors",
+    "es": "En un mundo nuevo, el organismo gana en 30 de 30 semillas",
+    "en": "In a new world, the organism wins in 30 of 30 seeds"
    },
    "says": {
     "ca": "Amb el criteri nou fixat abans, el motor supera l’atzar en les 30 llavors. Dos criteris inicials diferents fan camins molt diferents (només comparteixen el 16 % del que visiten).",
@@ -655,9 +655,9 @@
      "relation": "supports",
      "read_after_decision": false,
      "note": {
-      "ca": "Si el criteri inicial canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada Xen únic.",
-      "es": "Si el criterio inicial cambia tanto el camino, sortearlo y no dejar elegirlo es lo que hace único a cada Xen.",
-      "en": "If the starting judgement changes the path this much, drawing it at random and not letting anyone pick it is what makes each Xen unique."
+      "ca": "Si el criteri inicial canvia tant el camí, sortejar-lo i no deixar-lo triar és el que fa cada organisme únic.",
+      "es": "Si el criterio inicial cambia tanto el camino, sortearlo y no dejar elegirlo es lo que hace único a cada organismo.",
+      "en": "If the starting judgement changes the path this much, drawing it at random and not letting anyone pick it is what makes each organism unique."
      }
     },
     {
@@ -706,9 +706,9 @@
      "relation": "supports",
      "read_after_decision": true,
      "note": {
-      "ca": "Guardar el registre sencer del Xen, i no només l’estat final, és la peça que aquí més pesa.",
-      "es": "Guardar el registro entero del Xen, y no solo el estado final, es la pieza que aquí más pesa.",
-      "en": "Keeping the Xen’s whole log, not just its final state, is the part that matters most here."
+      "ca": "Guardar el registre sencer de l’organisme, i no només l’estat final, és la peça que aquí més pesa.",
+      "es": "Guardar el registro entero del organismo, y no solo el estado final, es la pieza que aquí más pesa.",
+      "en": "Keeping the organism’s whole log, not just its final state, is the part that matters most here."
      }
     }
    ]
@@ -747,9 +747,9 @@
      "relation": "supports",
      "read_after_decision": true,
      "note": {
-      "ca": "Els superpoders com a mòduls que s’endollen al Xen són la mateixa idea: créixer sumant capacitats, sense refer-lo.",
-      "es": "Los superpoderes como módulos que se enchufan al Xen son la misma idea: crecer sumando capacidades, sin rehacerlo.",
-      "en": "Superpowers as modules plugged into the Xen are the same idea: grow by adding abilities, without rebuilding it."
+      "ca": "Els superpoders com a mòduls que s’endollen a l’organisme són la mateixa idea: créixer sumant capacitats, sense refer-lo.",
+      "es": "Los superpoderes como módulos que se enchufan al organismo son la misma idea: crecer sumando capacidades, sin rehacerlo.",
+      "en": "Superpowers as modules plugged into the organism are the same idea: grow by adding abilities, without rebuilding it."
      }
     }
    ]
@@ -788,9 +788,9 @@
      "relation": "supports",
      "read_after_decision": true,
      "note": {
-      "ca": "Si la memòria és del Xen i no del model, la IA es pot canviar sense perdre qui és.",
-      "es": "Si la memoria es del Xen y no del modelo, la IA se puede cambiar sin perder quién es.",
-      "en": "If memory belongs to the Xen, not the model, the AI can be swapped without losing who it is."
+      "ca": "Si la memòria és de l’organisme i no del model, la IA es pot canviar sense perdre qui és.",
+      "es": "Si la memoria es del organismo y no del modelo, la IA se puede cambiar sin perder quién es.",
+      "en": "If memory belongs to the organism, not the model, the AI can be swapped without losing who it is."
      }
     }
    ]
@@ -804,9 +804,9 @@
    "added": "2026-12-20",
    "source": {
     "who": {
-     "ca": "Xen Lab · prova de bessons · mons v4 i twins-v2",
-     "es": "Xen Lab · prueba de gemelos · mundos v4 y twins-v2",
-     "en": "Xen Lab · twin test · worlds v4 and twins-v2"
+     "ca": "Lab de 9xADN · prova de bessons · mons v4 i twins-v2",
+     "es": "Lab de 9xADN · prueba de gemelos · mundos v4 y twins-v2",
+     "en": "9xADN Lab · twin test · worlds v4 and twins-v2"
     },
     "year": 2026,
     "label": {
@@ -822,9 +822,9 @@
     "en": "Own experience works, but it depends on the world"
    },
    "says": {
-    "ca": "Dos Xens bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).",
-    "es": "Dos Xens gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).",
-    "en": "Two twin Xens that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30)."
+    "ca": "Dos organismes bessons que viuen coses diferents acaben explorant diferent. Però la tornada a l’equilibri passa just (27 de 30, en calen 25) en un món i no passa en un altre (12 de 30).",
+    "es": "Dos organismos gemelos que viven cosas diferentes acaban explorando diferente. Pero la vuelta al equilibrio pasa justo (27 de 30, hacen falta 25) en un mundo y no pasa en otro (12 de 30).",
+    "en": "Two twin organisms that live different things end up exploring differently. But the return to balance passes narrowly (27 of 30, 25 needed) in one world and fails in another (12 of 30)."
    },
    "why_solidity": {
     "ca": "Mesura reproduïble però amb marge petit i resultats que canvien segons el món.",
@@ -837,9 +837,9 @@
      "relation": "questions",
      "read_after_decision": false,
      "note": {
-      "ca": "L’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que el Xen «evoluciona».",
-      "es": "La evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el Xen «evoluciona».",
-      "en": "Own evolution stays, but it must hold on real data before we say the Xen “evolves”."
+      "ca": "L’evolució pròpia es manté, però cal veure si aguanta amb dades reals abans de dir que l’organisme «evoluciona».",
+      "es": "La evolución propia se mantiene, pero hay que ver si aguanta con datos reales antes de decir que el organismo «evoluciona».",
+      "en": "Own evolution stays, but it must hold on real data before we say the organism “evolves”."
      }
     }
    ]
@@ -853,9 +853,9 @@
    "added": "2026-12-20",
    "source": {
     "who": {
-     "ca": "Xen d’Albert · servidor a la UE · Wikidata i Wikipedia",
-     "es": "Xen de Albert · servidor en la UE · Wikidata y Wikipedia",
-     "en": "Albert’s Xen · EU server · Wikidata and Wikipedia"
+     "ca": "Organisme d’Albert · servidor a la UE · Wikidata i Wikipedia",
+     "es": "Organismo de Albert · servidor en la UE · Wikidata y Wikipedia",
+     "en": "Albert’s organism · EU server · Wikidata and Wikipedia"
     },
     "year": 2026,
     "label": {
@@ -871,9 +871,9 @@
     "en": "Seven real days with Wikidata"
    },
    "says": {
-    "ca": "El primer Xen explora Wikidata un cop al dia durant set dies, amb les regles tancades. Si no supera l’atzar en almenys 3 de 5 punts de partida, s’atura i decideix Albert.",
-    "es": "El primer Xen explora Wikidata una vez al día durante siete días, con las reglas cerradas. Si no supera al azar en al menos 3 de 5 puntos de partida, se para y decide Albert.",
-    "en": "The first Xen explores Wikidata once a day for seven days, with the rules locked. If it doesn’t beat chance in at least 3 of 5 starting points, it stops and Albert decides."
+    "ca": "El primer organisme explora Wikidata un cop al dia durant set dies, amb les regles tancades. Si no supera l’atzar en almenys 3 de 5 punts de partida, s’atura i decideix Albert.",
+    "es": "El primer organismo explora Wikidata una vez al día durante siete días, con las reglas cerradas. Si no supera al azar en al menos 3 de 5 puntos de partida, se para y decide Albert.",
+    "en": "The first organism explores Wikidata once a day for seven days, with the rules locked. If it doesn’t beat chance in at least 3 of 5 starting points, it stops and Albert decides."
    },
    "why_solidity": {
     "ca": "Encara no hi ha resultat. Es publicarà aquí tant si surt bé com si no.",

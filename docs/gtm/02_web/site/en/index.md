@@ -1,15 +1,17 @@
 Canonical: https://9xadn.com/en/
-Updated: 2026-12-22
+Updated: 2026-12-23
 
-# We’re building the organism that outlives the models.
+# Start your own digital organism.
 
-Artificial life that’s yours. It doesn’t wait for orders.
+Autonomous, with your permission.
 
-[Tell me when I can try it ](#llista)[First proof: December. Follow it on Signals.](https://9xadn.com/en/signals/)
+Give it a public GitHub repository. It looks at it in your browser and shows you what it found, with the evidence. It only reads, and it decides without any LLM. This beta doesn’t work on its own every day yet.
+
+[Try the beta in your browser ](https://9xadn.com/beta/?l=en)[Beta open since 23 December. With an account, not yet: it opens once it’s tested.](#llista)
 
 Why
 
-## Agents die when the model changes. A Xen doesn’t.
+## Agents die when the model changes. An organism doesn’t.
 
 We don’t bring agents to life: we build the organism that outlives the models.
 
@@ -17,11 +19,11 @@ We don’t bring agents to life: we build the organism that outlives the models.
 
 Lives inside the model or the platform. When they change, it starts from zero.
 
-### A Xen
+### An organism
 
 Identity, memory, judgement and agenda live outside the model. The model is a spare part, not the owner.
 
-9xADN is an open lab for personal artificial life. We build Xens: digital organisms that decide on their own what to look at, keep their identity, memory, judgement and agenda outside any AI model, and earn each step of autonomy with proof. The model is a spare part, not the owner. It isn’t synthetic biology or an AI chat, and it isn’t fully autonomous yet.
+9xADN is an open lab for personal artificial life. We build digital organisms that decide on their own what to look at, keep their identity, memory, judgement and agenda outside any AI model, and earn each step of autonomy with proof. The model is a spare part, not the owner. It isn’t synthetic biology or an AI chat, and it isn’t fully autonomous yet.
 
 This is the thesis we’re testing this December.
 
@@ -29,7 +31,7 @@ Today, for real
 
 ## What it did today
 
-Example of a Xen’s log:
+Example of an organism’s log:
 
 - 06:00 — I looked at qtorb/9xadn because a PR was merged yesterday.
 
@@ -37,7 +39,7 @@ Example of a Xen’s log:
 
 - 06:05 — Issues: nothing today.
 
-Example. Xen #1 has been working every day since 21 Dec; we haven’t published its real log yet.
+Example. The first organism has been working every day since 21 Dec; we haven’t published its real log yet.
 
 Four pillars, each with its proof
 
@@ -71,19 +73,19 @@ The December proof
 
 ## With dates, not adjectives
 
-- 21 Dec — Done: Xen #1 starts working every day on qtorb/9xadn and qtorb/rosmarops-web, read-only.
+- 21 Dec — Done: the first organism starts working every day on qtorb/9xadn and qtorb/rosmarops-web, read-only.
 
-- 24 Dec — Model proof: we swap the model and switch it off midway. The judgement must not be lost.
+- 23 Dec — Done: the beta opens. It runs in your browser, with one public repository and no account.
 
-- 26–27 Dec — Migration proof: the Xen moves to another machine and carries on, verified byte for byte.
+- 26 Dec — Model proof: we publish the result on Signals. We ran it on 23 Dec, with three days of lab data.
 
-- 28 Dec — We publish both proofs on Signals, whether they pass or not.
+- Now — Under way: beta with an account. An organism that works on its own every day, with 50 places and public repositories only.
 
-The rest is planned. If a date moves, we’ll say so here.
+The migration proof is postponed, with no date yet. If a date moves, we’ll say so here.
 
 The product
 
-## Your Xen is yours
+## Your organism is yours
 
 It will live on your projects, read-only.
 
@@ -91,13 +93,13 @@ The lab
 
 ## 9xADN is open
 
-What we learn from all Xens belongs to everyone, on Signals.
+What we learn from all organisms belongs to everyone, on Signals.
 
 ## Signal of the day
 
 The latest thing we learned from research or our own lab about artificial life, and what changes at 9xADN.
 
-- 2026-12-21 — Swapping the model: ARTEX, Letta and the Xen — Weekly comparison · weak · ARTEX: security analyses · Letta: official docs, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta FAQ](https://docs.letta.com/reference/faq) What we sawARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped. It had created an open file format to move them (.af), but removed it from its products in 2026. Your Xen, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was.What we learnSwapping the model is no merit in itself. What counts is what is kept and what cannot move: permissions, sources and budget. We propose to the CTO adding this to the 24 December test: if a model refuses, the Xen stays silent and logs it, and never looks for another to do the same thing.What changes at 9xADN — Puts to the test — D04 Portable identity, optional and replaceable AI. — The decision had already been made. — Corrected on 2026-12-22. — We said Letta has an open file format to move agents. It removed it from its products in 2026.
+- 2026-12-21 — Swapping the model: ARTEX, Letta and the organism — Weekly comparison · weak · ARTEX: security analyses · Letta: official docs, 2026 · [Akin Gump, 1/12/2026](https://www.akingump.com/en/insights/alerts/the-agentic-era-of-cyber-risk-what-artex-means-for-your-organization) · [Sophos](https://www.sophos.com/en-us/cybersecurity-explained/what-is-artex) · [Letta FAQ](https://docs.letta.com/reference/faq) What we sawARTEX, an open-source AI agent framework reused in attacks in 2026, ships no model of its own: according to published analyses, when one model refuses to do something, it uses another. Letta builds agents that keep their memory when the model is swapped. It had created an open file format to move them (.af), but removed it from its products in 2026. Your organism, today, decides with no AI model at all. The test of switching its model off or swapping it is on 24 December, and we have not yet shown that a swap leaves every permission where it was.What we learnSwapping the model is no merit in itself. What counts is what is kept and what cannot move: permissions, sources and budget. We propose to the CTO adding this to the 24 December test: if a model refuses, the organism stays silent and logs it, and never looks for another to do the same thing.What changes at 9xADN — Puts to the test — D04 Portable identity, optional and replaceable AI. — The decision had already been made. — Corrected on 2026-12-22. — We said Letta has an open file format to move agents. It removed it from its products in 2026.
 
 [All signals ](https://9xadn.com/en/signals/)
 
@@ -109,7 +111,7 @@ It only reads. It doesn’t write, send or run anything. It never gets into your
 
 Designed this way from day one.
 
-[How a Xen works inside ](https://9xadn.com/en/how-it-works/)
+[How an organism works inside ](https://9xadn.com/en/how-it-works/)
 
 ---
-First, 10 people with live projects https://9xadn.com/en/#llista · hola@9xadn.com
+Beta with an account: I’ll tell you when it opens https://9xadn.com/en/#llista · hola@9xadn.com
