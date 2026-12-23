@@ -22,7 +22,7 @@ L'AEPD la demana en la majoria de casos que compleixen dos criteris o més de la
 |---|---|
 | **Responsable** | Albert Garcia Pujadas, com a persona · hola@9xadn.com |
 | **Persones** | Qui obre un compte, amb 18 anys o més. També tercers, si surten en un títol o en un nom de fitxer d'un repo públic |
-| **Dades** | Correu, contrasenya protegida, el codi que enviem al correu (protegit, i val 10 minuts), clau de l'app de codis si la persona l'activa, IP i esdeveniments de seguretat, repos triats, registre de l'organisme, respostes i anotacions d'obertura |
+| **Dades** | Correu, contrasenya protegida, el codi que enviem al correu (protegit, i val 10 minuts), clau de l'app de codis si en fa servir, IP i esdeveniments de seguretat, repos triats, registre de l'organisme, respostes i anotacions d'obertura |
 | **Què no es desa** | Codi, text dels issues, comentaris i noms dels autors (CTO65). Cap credencial de GitHub de ningú |
 | **Per a què i amb quina base** | Fer funcionar el servei que la persona demana (contracte). Protegir els comptes (interès legítim). Res més: ni telemetria, ni publicitat, ni model d'IA extern |
 | **On** | Servidor d'OVHcloud a Estrasburg. Els correus, també per OVHcloud. OVHcloud en fa una còpia sencera cada setmana (opció Standard, vista al panell el 23/12), sense cap instantània manual. Segons la seva [guia](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) i la [pàgina del producte](https://www.ovhcloud.com/en-ie/vps/vps-backup/), n'hi ha una de sola, es guarda una setmana i és al mateix centre de dades. Al panell n'hi surt una, del 21/12 |
@@ -41,13 +41,13 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 |---|---|---|---|---|
 | R1 | Algú de 9xADN llegeix un registre sense motiu | Alt | Dos únics motius, amb anotació i avís. L'ordre que ho anota és prevista per al 29/12. Fins que hi sigui, **ningú no obre cap registre**. No és una barrera contra qui té `root` | Mitjà |
 | R2 | Algú entra al servidor i s'endú comptes i registres | Alt | Serveis aïllats, sortida tancada, revisió de seguretat independent sense cap troballa alta oberta. **L'auditoria externa ve després d'obrir** (CTO54 bis). El contingut surt de repos públics; el més delicat és el correu, la IP i qui mira què | Mitjà, confirmat per la revisió |
-| R3 | Algú entra al compte d'un altre | Alt | Cada entrada demana la contrasenya i un codi enviat al correu. Límit d'intents i avisos. L'app de codis és opcional. **Qui controli el correu d'algú pot canviar-ne la contrasenya i entrar**, llevat que tingui l'app activada. Decisió de l'Albert del 23/12, perquè l'alta sigui fàcil: només hi ha dades de repos públics | Mitjà |
+| R3 | Algú entra al compte d'un altre | Alt | Cada entrada demana la contrasenya i un codi enviat al correu. Límit d'intents i avisos. L'app de codis és opcional; el dia d'obrir encara no hi haurà la pantalla per activar-la. **Qui controli el correu d'algú pot canviar-ne la contrasenya i entrar**, llevat que tingui l'app activada. Decisió de l'Albert del 23/12, perquè l'alta sigui fàcil: només hi ha dades de repos públics | Mitjà |
 | R4 | Una persona veu dades d'una altra | Alt | Un motor i un usuari del sistema per plaça; la plaça surt de la sessió i no del navegador | Baix |
 | R5 | Queden dades després d'esborrar | Alt | Esborrat únic, amb 7 dies per aturar-lo. Còpies xifrades de 10 dies i, com a molt, 7 més dins de la d'OVHcloud: 25 dies en total. Res al portàtil d'Albert. **Avui encara en queden restes al disc:** mira la nota de sota la taula | Baix |
 | R6 | El registre revela interessos o feina | Mitjà | Només repos públics, dades mínimes, avís clar | Baix |
 | R7 | Surten dades de tercers | Mitjà | Ja són públiques; no es desen autors ni comentaris | Baix |
 | R8 | L'alta oberta s'utilitza per molestar algú o saturar el correu | Alt | Correu verificat, límits per IP i adreça, topall de correus i interruptor | Baix |
-| R9 | La persona no entén que podem llegir el registre | Mitjà | L'avís ho diu a la primera frase. **Ningú no l'ha provat encara** | Mitjà |
+| R9 | La persona no entén que podem llegir el registre | Mitjà | L'avís ho diu a la primera frase, que es veu al primer pas de l'alta, sobre el botó. El text sencer s'hi desplega. **Ningú no l'ha provat encara** | Mitjà |
 | R10 | Una avaria fa perdre fins a uns 7 dies de registre | Mitjà | L'avís ho diu; la persona es pot baixar l'organisme | Mitjà |
 | R11 | S'hi apunta un menor | Mitjà | Declaració de majoria d'edat. No es comprova | Mitjà |
 
