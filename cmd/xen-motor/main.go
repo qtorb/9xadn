@@ -54,7 +54,12 @@ import (
 const (
 	maxRequest  = 4 << 10 // bytes of one order
 	connTimeout = 10 * time.Second
-	maxConns    = 8 // orders served at once
+	// exportTimeout is the time to write the answer to exporta, counted
+	// from when it is ready. It is big and xen-api passes it on as it comes,
+	// at the pace of the browser of its owner, for up to 25 seconds: with
+	// connTimeout alone a slow mobile would get a cut file.
+	exportTimeout = 30 * time.Second
+	maxConns      = 8 // orders served at once
 )
 
 const usage = "xen-motor: usage: serveix --data DIR [--xen ID] --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]"
@@ -225,7 +230,13 @@ func serveAmb(l net.Listener, m *motor, client int, log io.Writer, peer func(net
 			defer func() { <-slots }()
 			defer c.Close()
 			_ = c.SetDeadline(time.Now().Add(connTimeout))
-			_ = json.NewEncoder(c).Encode(m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1))))
+			r := m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1)))
+			if r.Blocks != nil {
+				// Only this answer gets more time, and only to be written:
+				// the order was already read whole within connTimeout.
+				_ = c.SetWriteDeadline(time.Now().Add(exportTimeout))
+			}
+			_ = json.NewEncoder(c).Encode(r)
 		}()
 	}
 }
