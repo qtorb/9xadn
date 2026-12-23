@@ -4,7 +4,11 @@ Data: 23/12/2026. Rol: GTM. Estat: **proposta**. No s'ha publicat res: la web es
 
 Context: l'Albert va decidir el 23/12 obrir la beta el **dl 4/1/2027**, en lloc del pilot amb 10 co-investigadors (substitueix la GTM14 v2 i la GTM16). Aquell dia també surten el Show HN i el correu «ja pots entrar». Si l'obertura es mou, tot això es mou amb ella.
 
-Regla: **fins que la beta no estigui oberta, la web no pot dir que es pot provar.** Aquests canvis es publiquen el mateix 4/1, quan l'entrada funcioni, i no abans. Fins llavors, només canvia el calendari que ja no és cert (§2).
+Regla: **fins que la beta no estigui oberta, la web no pot dir que es pot provar.** Aquests canvis es publiquen el dia que obri, quan l'entrada funcioni, i no abans. Fins llavors, només canvia el calendari que ja no és cert (§2).
+
+**Data variable.** Segons el CTO, si el 3/1 falta algun punt, no s'obre el 4/1. Per això els textos diuen `[DATA]`: s'hi posa la data real el dia que s'obri.
+
+**Què sabem de la beta (CTO, 23/12, encara no és al registre de main):** 50 places i, després, llista d'espera. Només repositoris públics de GitHub, fins a 3 per persona. Alta amb correu verificat, contrasenya i TOTP. Sense model extern. Cada persona pot descarregar el seu organisme i esborrar el compte. La prova 2 (migració) queda ajornada sense data. La validació ja no condiciona res, i el veredicte del 13/1 està pendent de confirmar.
 
 Noms: segueixo la MARCA45 («organisme» als textos públics, no «Xen»). Els textos es generen des de `docs/gtm/02_web/textos_web.py` (portada i estat) i `textos_llista.py` (formulari i privacitat). Entre `[ ]` hi ha el que encara no sabem i ha de dir el CTO o els resultats.
 
@@ -13,7 +17,8 @@ Noms: segueixo la MARCA45 («organisme» als textos públics, no «Xen»). Els t
 | Peça | Per què | Qui |
 |---|---|---|
 | L'adreça d'entrada a la beta (`[URL]`) | Tots els botons hi apunten | CTO |
-| Què fa la persona en entrar (`[flux]`): crear compte, connectar un projecte en només lectura… | La web no pot descriure un flux que no existeix | CTO |
+| Confirmar el flux: compte amb correu verificat, contrasenya i TOTP; fins a 3 repositoris públics de GitHub; descàrrega i esborrat | La web no pot descriure un flux que no existeix | CTO |
+| Com es diu a la web que hi ha 50 places i quan s'han acabat | Si les places s'acaben, el botó ha de tornar a la llista d'espera | CTO i GTM |
 | L'avís de privacitat de la beta: quines dades es llegeixen, on viuen i **qui les pot llegir** (avui la pàgina d'estat diu del pilot: «el podrem llegir») | És la primera objecció de l'HN, i sense aquest avís no es pot obrir | Marca (PR 149, avís del pilot) i l'Albert |
 | Decisió sobre la llista d'espera després del 4/1 (§5) | L'avís actual diu que la subscripció s'acaba quan s'envia l'avís de llançament | Albert (decisió GTM nova) |
 | Com es compten altes, retorns al dia 7 i troballes amb un sí | Si s'afegeix analítica al web, cal canviar l'avís de privacitat del web, que avui diu «No hi he instal·lat cap eina d'analítica» | CTO (CTO32-tel) |
@@ -36,13 +41,13 @@ A la pàgina d'estat, columna «Previst», la fila del pilot ja no correspon a l
 |---|---|---|---|---|
 | `badge` | Laboratori obert | Beta oberta | Beta abierta | Open beta |
 | `go` | Avisa'm quan el pugui provar | Entra a la beta | Entra en la beta | Join the beta |
-| `home_desc` | «…Primera prova pública: desembre de 2026, a Signals.» | «…Beta oberta des del 4 de gener de 2027.» | «…Beta abierta desde el 4 de enero de 2027.» | «…Open beta since 4 January 2027.» |
+| `home_desc` | «…Primera prova pública: desembre de 2026, a Signals.» | «…Beta oberta des del [DATA], amb 50 places.» | «…Beta abierta desde el [DATA], con 50 plazas.» | «…Open beta since [DATE], with 50 places.» |
 | `cta_h` | (§2) | La beta és oberta | La beta está abierta | The beta is open |
-| `cta_p` | (§2) | «És una beta: pot fallar, i la pàgina d'estat diu què funciona i què no. [flux en una frase].» | «Es una beta: puede fallar, y la página de estado dice qué funciona y qué no. [flujo en una frase].» | «It's a beta: it can fail, and the status page says what works and what doesn't. [flow in one sentence].» |
-| Formulari de la portada | Formulari de la llista d'espera | Botó a `[URL]`; el formulari, segons §5 | | |
+| `cta_p` | (§2) | «Hi ha 50 places. Crees el compte amb el correu i un segon factor, i hi connectes fins a 3 repositoris públics de GitHub. Només els llegeix, sense cap model extern. Pots descarregar el teu organisme i esborrar el compte quan vulguis. És una beta: pot fallar, i la pàgina d'estat diu què funciona.» | «Hay 50 plazas. Creas la cuenta con tu correo y un segundo factor, y conectas hasta 3 repositorios públicos de GitHub. Solo los lee, sin ningún modelo externo. Puedes descargar tu organismo y borrar la cuenta cuando quieras. Es una beta: puede fallar, y la página de estado dice qué funciona.» | «There are 50 places. You create an account with your email and a second factor, and connect up to 3 public GitHub repositories. It only reads them, with no external model. You can download your organism and delete your account whenever you like. It's a beta: it can fail, and the status page says what works.» |
+| Formulari de la portada | Formulari de la llista d'espera | Botó a `[URL]` mentre quedin places; quan s'acabin, torna la llista d'espera (§5) | | |
 | `case_note` | «En construcció…» | Només si el cas de la v0.1 ja funciona per a altres persones; si no, es manté | | |
 | `real_try` → «Que sobrevisqui al model» | «Canviar-lo o apagar-lo sense perdre el criteri.» | El 23/12 la prova 1 havia passat segons la PR 159, que encara no està fusionada. Quan es fusioni, passa a «Ja funciona» amb el que digui el fitxer de resultats i l'enllaç al seu senyal | | |
-| `real_try` → «Que te l'emportis» | «El fitxer portable encara no existeix.» | Segons el resultat de la prova 2: si ha passat, passa a «Ja funciona» amb el que digui el fitxer de resultats; si no, es manté i diu que va fallar | | |
+| `real_try` → «Que te l'emportis» | «El fitxer portable encara no existeix.» | La prova 2 està ajornada sense data: es manté com està. La web no pot dir que l'organisme sobreviu al canvi de màquina. Sí que es pot dir que el pots descarregar, si el CTO ho confirma | | |
 
 ## 4. El 4/1: pàgina d'estat
 
@@ -55,17 +60,15 @@ A la pàgina d'estat, columna «Previst», la fila del pilot ja no correspon a l
 
 ## 5. Llista d'espera i privacitat
 
-L'avís de privacitat aprovat a la GTM10 diu: «La subscripció s'acaba quan et dones de baixa, **quan envio l'avís de llançament**…». El correu del 4/1 («ja pots entrar») és aquest avís. Per tant:
+Amb 50 places, la llista d'espera continua fent falta després del 4/1. Però l'avís de privacitat aprovat a la GTM10 diu: «La subscripció s'acaba quan et dones de baixa, **quan envio l'avís de llançament**…», i el correu «ja pots entrar» és aquest avís. Si no es canvia res, aquell correu tanca la llista per a tothom.
 
-- Després del 4/1, totes les subscripcions s'acaben, també les de les persones que van marcar les novetats, i se n'han d'esborrar les dades en 30 dies.
-- Si es volen enviar correus després del 4/1, cal un text nou de consentiment i una decisió GTM nova. No es pot fer amb les altes actuals.
+Cal una decisió GTM nova abans de l'obertura. Proposta:
 
-Proposta per decidir: el 4/1 el formulari desapareix de la portada i el substitueix el botó d'entrada a la beta. L'avís de la llista d'espera es manté publicat (sense indexar) fins que s'hagin esborrat les dades, amb una frase al principi:
+- El correu del dia d'obertura no és «l'avís de llançament» de l'avís de privacitat, sinó l'«avís de places». Les places es donen per ordre d'alta a la llista, i qui no n'aconsegueix es queda a la llista fins que n'hi hagi.
+- L'avís de la llista d'espera canvia la frase de la fi de la subscripció. ca: «La subscripció s'acaba quan et dones de baixa, quan tens plaça a la beta i hi entres, si cancel·lo el projecte o quan fa 12 mesos que vas confirmar l'alta, el que passi primer.» es: «La suscripción termina cuando te das de baja, cuando tienes plaza en la beta y entras, si cancelo el proyecto o cuando hace 12 meses que confirmaste el alta, lo que ocurra primero.» en: «Your subscription ends when you unsubscribe, when you get a beta place and sign in, if I cancel the project or 12 months after you confirmed, whichever comes first.»
+- Formulari: `f_h` «Quan podré provar un organisme?» passa a «Les places de la beta s'han acabat? Apunta't a la llista» (es: «¿Se han acabado las plazas de la beta? Apúntate a la lista»; en: «Beta full? Join the waiting list»). `f_b` «Avisa'm del llançament» passa a «Avisa'm quan hi hagi plaça» (es: «Avísame cuando haya plaza»; en: «Tell me when there's a place»).
+- Per a les persones que ja hi són apuntades: el canvi d'avís se'ls ha de comunicar al mateix correu del dia d'obertura, amb la baixa a un clic.
 
-- ca: «La llista d'espera es va tancar el 4 de gener de 2027, quan es va enviar l'avís de llançament.»
-- es: «La lista de espera se cerró el 4 de enero de 2027, cuando se envió el aviso de lanzamiento.»
-- en: «The waiting list closed on 4 January 2027, when the launch notice was sent.»
+Són canvis de textos aprovats a la GTM10, i els ha d'aprovar l'Albert.
 
-Les frases de l'avís que parlen en futur («t'avisaré quan puguis provar un Xen») passen a passat el mateix dia. És un canvi de text aprovat a la GTM10 i l'ha d'aprovar l'Albert.
-
-L'avís de privacitat de la **beta** és un altre document i s'enllaça des del peu i des del botó d'entrada.
+L'avís de privacitat de la **beta** és un altre document. Ha de dir quines dades es llegeixen (repositoris públics), on viuen, qui les pot llegir, que no s'envien a cap model extern i com es descarreguen i s'esborren. S'enllaça des del peu i des del botó d'entrada.
