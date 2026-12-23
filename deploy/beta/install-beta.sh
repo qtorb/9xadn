@@ -61,7 +61,7 @@ for d in deploy web-xen; do
 	done
 done
 
-for o in age setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds openssl; do
+for o in age flock fstrim setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds openssl; do
 	command -v "$o" >/dev/null || falla "falta l'ordre $o (runbook 05 §1)"
 done
 modprobe quota_v2 2>/dev/null || falla "aquest nucli no té quotes de disc (mòdul quota_v2, runbook 05 §1)"
@@ -162,9 +162,10 @@ mkdir -m 0700 "$copia"
 : >"$copia/hi-ha"
 gestionats() {
 	printf '%s\n' /usr/local/bin/xen-id /usr/local/bin/xen-api "$lib" \
-		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre \
+		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre /usr/local/sbin/xen-beta-esborra \
 		"$unitats/xen-motor@.service" "$unitats/xen@.service" "$unitats/xen@.timer" \
 		"$unitats/xen-neix@.service" "$unitats/xen-neix@.path" \
+		"$unitats/xen-beta-esborra.service" "$unitats/xen-beta-esborra.path" "$unitats/xen-beta-esborra.timer" \
 		"$unitats/xen-beta.slice" "$unitats/var-lib-xens.mount" \
 		"$unitats/xen-api.service.d/beta.conf" "$unitats/xen-id.service.d/beta.conf" \
 		"$unitats/xen-correu.service" "$unitats/xen-avis@.service.d/beta.conf" \
@@ -185,6 +186,7 @@ surt() {
 	trap - EXIT INT TERM HUP
 	[ -z "$acabat" ] || exit "$codi"
 	echo "install-beta.sh: ha fallat; es desfà" >&2
+	exec 9>&- # xen-beta-desfes agafa el mateix pany
 	sh "$here/xen-beta-desfes" "$copia" || echo "install-beta.sh: NO S'HA POGUT DESFER DEL TOT: mira el missatge de dalt" >&2
 	rm -f "$copia/comptes.db"
 	if [ "$(xen1)" = "$abans_xen1" ]; then
@@ -198,8 +200,14 @@ surt() {
 trap surt EXIT
 trap 'exit 130' INT TERM HUP
 
-# Des d'aquí i fins al final, cap alta.
+# Des d'aquí i fins al final, cap alta, i la tasca que buida places (B6) aturada:
+# si es talla a mig fer, la primera passada de després ho acaba.
 rm -f "$altes"
+systemctl stop xen-beta-esborra.path xen-beta-esborra.timer xen-beta-esborra.service 2>/dev/null || true
+# El pany de les places, el mateix que agafen aquella tasca i xen-beta-desfes.
+install -d -m 0700 -o root -g root /var/lib/xen-beta-esborra
+exec 9>/var/lib/xen-beta-esborra/pany
+flock -w 600 9 || falla "una altra tasca té agafades les places: torna-ho a provar d'aquí a uns minuts"
 
 # --- 3. Usuaris, volum i carpetes --------------------------------------------
 
@@ -232,7 +240,7 @@ if [ ! -e "$imatge" ]; then
 fi
 
 unitat() { install -m 0644 -o root -g root "$here/$1" "$unitats/$1"; }
-for u in xen-motor@.service xen@.service xen@.timer xen-neix@.service xen-neix@.path xen-beta.slice var-lib-xens.mount xen-correu.service; do unitat "$u"; done
+for u in xen-motor@.service xen@.service xen@.timer xen-neix@.service xen-neix@.path xen-beta.slice var-lib-xens.mount xen-correu.service xen-beta-esborra.service xen-beta-esborra.path xen-beta-esborra.timer; do unitat "$u"; done
 for s in xen-api xen-id; do
 	install -d -m 0755 -o root -g root "$unitats/$s.service.d"
 	install -m 0644 -o root -g root "$here/$s-beta.conf" "$unitats/$s.service.d/beta.conf"
@@ -275,7 +283,7 @@ done
 
 install -d -m 0755 -o root -g root "$lib"
 for b in xen-run xen-motor; do install -m 0755 -o root -g root "$bindir/$b" "$lib/$b"; done
-for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
+for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre xen-beta-esborra; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
 
 printf '# UID de xenapi: cada motor de plaça només respon a aquest usuari.\nXEN_API_UID=%s\n' "$(id -u xenapi)" >/etc/xen-run/beta.env
 {
@@ -297,7 +305,7 @@ install -m 0644 -o root -g root "$here/xen-sortida-beta.nft" /etc/xen-run/xen-so
 nft -c -f /etc/xen-run/xen-sortida.nft
 nft -f /etc/xen-run/xen-sortida.nft
 
-systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.service" "$unitats/xen@b01.timer" "$unitats/xen-neix@b01.service" "$unitats/xen-neix@b01.path" 2>&1 | sed 's/^/  /' || true
+systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.service" "$unitats/xen@b01.timer" "$unitats/xen-neix@b01.service" "$unitats/xen-neix@b01.path" "$unitats/xen-beta-esborra.service" "$unitats/xen-beta-esborra.path" "$unitats/xen-beta-esborra.timer" 2>&1 | sed 's/^/  /' || true
 
 # --- 5. Comptes: còpia, binaris nous i la plaça del Xen #1 -------------------
 
@@ -390,6 +398,7 @@ diu "la còpia diària: bé"
 [ ! -e "$altes" ] || falla "les altes no són tancades"
 if [ "$(xen1)" != "$abans_xen1" ]; then falla "el Xen #1 ha canviat"; fi
 diu "el Xen #1 és com abans: binaris, unitats i motor"
+systemctl enable --quiet --now xen-beta-esborra.path xen-beta-esborra.timer
 
 # La primera còpia és la de l'estat sense beta: és la que fa servir
 # xen-beta-desfes. La base de comptes no s'hi guarda: seria una còpia de dades
@@ -397,5 +406,9 @@ diu "el Xen #1 és com abans: binaris, unitats i motor"
 rm -f "$copia/comptes.db"
 if [ -e "$estat/abans" ]; then rm -rf "$copia"; else mv "$copia" "$estat/abans"; fi
 acabat=1
+# La primera passada de la tasca en desa l'hora. Sense, el primer esborrat
+# esperaria una confirmació. Si falla, la beta es queda: la tasca ja avisa.
+exec 9>&-
+systemctl start xen-beta-esborra.service || diu "ATENCIÓ: la tasca d'esborrar no ha anat bé (runbook 07)"
 echo
 echo "Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4."

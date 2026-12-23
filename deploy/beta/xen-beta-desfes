@@ -23,6 +23,19 @@ if [ -e /etc/xen-run/altes ]; then obertes=1; fi
 rm -f /etc/xen-run/altes
 llista=$(for p in $places; do echo "xen-neix@$p.path xen-neix@$p.service xen@$p.timer xen@$p.service xen-motor@$p.service"; done)
 
+# La tasca que buida places (B6) torna a engegar la plaça quan acaba: s'atura
+# abans que les places.
+esborra="xen-beta-esborra.path xen-beta-esborra.timer"
+atura() {
+	systemctl stop $esborra 2>/dev/null
+	systemctl stop xen-beta-esborra.service 2>/dev/null
+	# El pany de les places: ni aquella tasca ni l'instal·lador no hi són.
+	install -d -m 0700 -o root -g root /var/lib/xen-beta-esborra
+	exec 9>/var/lib/xen-beta-esborra/pany
+	flock -w 600 9 || avisa "una altra tasca té agafades les places"
+	systemctl stop $llista 2>/dev/null
+}
+
 algu() { # hi ha algú més que Albert, o no se sap?
 	l=$(runuser -u xenid -- /usr/local/bin/xen-id places --db /var/lib/xen-id/comptes.db) || return 0
 	[ "$(echo "$l" | wc -l)" -gt 1 ] || echo "$l" | grep -q '^b'
@@ -44,17 +57,18 @@ elif canviat; then
 	avisa "les altes s'han obert durant l'actualització: no es torna a cap versió anterior de xen-id"
 fi
 if [ -n "$quiet" ]; then
-	systemctl stop $llista 2>/dev/null
-	systemctl disable --quiet $(for p in $places; do echo "xen-neix@$p.path xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
+	atura
+	systemctl disable --quiet $esborra $(for p in $places; do echo "xen-neix@$p.path xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
 	systemctl reset-failed $llista 2>/dev/null
 	systemctl start xen-id.service xen-api.service caddy.service || avisa "xen-id, xen-api o Caddy no s'han engegat"
-	[ "$mal" -eq 0 ] && echo "xen-beta-desfes: hi ha places ocupades. Altes tancades i places aturades; xen-id i l'app es queden. Reinstal·lar la beta les engega."
+	[ "$mal" -eq 0 ] && echo "xen-beta-desfes: hi ha places ocupades. Altes tancades i places aturades; xen-id i l'app es queden. Reinstal·lar la beta les engega. Els esborrats demanats esperen fins llavors."
 	exit "$mal"
 fi
 
 [ -f "$copia/fitxers.tar" ] && [ -f "$copia/nous" ] || { echo "xen-beta-desfes: no hi ha cap còpia a $copia" >&2; exit 1; }
 systemctl stop xen-api.service xen-id.service xen-correu.service 2>/dev/null
-systemctl stop $llista 2>/dev/null
+atura
+if grep -q xen-beta-esborra.timer "$copia/nous"; then systemctl disable --quiet $esborra 2>/dev/null; fi
 if [ ! -e "$copia/amb-places" ]; then
 	systemctl disable --quiet $(for p in $places; do echo "xen-neix@$p.path xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
 	systemctl disable --quiet xen-correu.service 2>/dev/null
@@ -79,11 +93,14 @@ done <"$copia/hi-ha"
 tar -xpf "$copia/fitxers.tar" -P || avisa "no s'han pogut tornar els fitxers"
 
 systemctl daemon-reload
+# Un avís aturat pel límit (xen-avis-beta.conf) quedaria com a fallit.
+systemctl reset-failed 'xen-avis@*' 2>/dev/null
 nft -f /etc/xen-run/xen-sortida.nft || avisa "el tallafoc no s'ha recarregat"
 if [ -e "$copia/amb-places" ]; then
 	systemctl start var-lib-xens.mount $(for p in $places; do echo "xen-motor@$p.service xen@$p.timer"; [ ! -e /etc/systemd/system/xen-neix@.path ] || echo "xen-neix@$p.path"; done) || avisa "les places no s'han engegat"
 fi
 if [ -e /etc/systemd/system/xen-correu.service ]; then systemctl start xen-correu.service || avisa "xen-correu no s'ha engegat"; else rm -f /var/lib/xen-cua/*.correu; fi
+if [ -e "$copia/amb-places" ] && [ -e /etc/systemd/system/xen-beta-esborra.timer ]; then systemctl start $esborra || avisa "la tasca d'esborrar no s'ha engegat"; fi
 if systemctl is-enabled --quiet xen-id-copia.timer; then systemctl restart xen-id-copia.timer; fi
 systemctl start xen-id.service xen-api.service || avisa "xen-id o xen-api no s'han engegat"
 systemctl restart caddy.service || avisa "Caddy no s'ha engegat"
