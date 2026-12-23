@@ -47,4 +47,4 @@ La llista de comptes esborrats no surt del servidor. Per això, després de rest
 6. **És una bretxa:** s'han perdut dades. Segueix també el [runbook 04](04_bretxes.md).
 7. Obre: `sudo systemctl start caddy` i, quan tot estigui comprovat, les altes (runbook 05 §5).
 
-Si el servidor ha estat aturat més de 3 hores **sense restaurar res**, la tasca també s'espera. Aleshores sí que es pot confirmar, perquè no s'ha perdut cap petició.
+Si el servidor ha estat aturat més de 3 hores **sense restaurar res**, la tasca també s'espera. Aleshores sí que es pot confirmar, perquè no s'ha perdut cap petició. Com es fa: [runbook 07](07_esborrats_aturats.md).

@@ -8,7 +8,7 @@
 
 Passa, amb algun esborrat pendent, en tres casos:
 
-- **S'ha restaurat una còpia.** No confirmis encara. Primer fes tot el §5 del [runbook 06](06_copies_beta.md): cal que qui havia aturat un esborrat després de la còpia tingui temps de tornar-ho a fer.
+- **S'ha restaurat una còpia.** **No confirmis.** Segueix el §5 del [runbook 06](06_copies_beta.md): algú podria haver aturat el seu esborrat després de la còpia. L'ordre que torna a programar els pendents, amb un correu nou i 3 dies de marge, ha de ser a `main` el 29/12/2026. Fins llavors no n'ha vençut cap.
 - **El servidor ha estat parat més de 3 hores**, o la tasca ha estat aturada (`xen-beta-desfes`), sense restaurar res. Es pot confirmar.
 - **No hi ha cap hora desada**, perquè no s'ha fet la passada del final de la instal·lació. Comprova que és això i confirma.
 
@@ -20,7 +20,7 @@ Mira què hi ha pendent. Surten la plaça i la referència del compte, mai l'adr
 runuser -u xenid -- /usr/local/bin/xen-id feines --db /var/lib/xen-id/comptes.db
 ```
 
-Confirma i fes una passada:
+Només si no s'ha restaurat res, confirma i fes una passada:
 
 ```
 /usr/local/sbin/xen-beta-esborra confirma
@@ -30,7 +30,7 @@ journalctl -u xen-beta-esborra.service -n 20
 
 **La confirmació no té marxa enrere:** els comptes amb els 7 dies complerts es tanquen i les places es buiden en aquella passada. L'organisme encara es pot treure de les còpies xifrades durant 10 dies.
 
-El termini de 30 dies de la política continua corrent mentre és aturada. No ho deixis més de 5 dies.
+El termini de 30 dies de la política continua corrent mentre és aturada. No ho deixis més de 4 dies, com diu el [runbook 05](05_beta.md).
 
 ## 2. «Root no l'ha vist 6 dies en pausa»
 
