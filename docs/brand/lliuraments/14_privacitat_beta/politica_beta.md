@@ -1,6 +1,6 @@
 # Política de privacitat de la beta
 
-23/12/2026 · Versió 0.2, text complet · Marca (Claude) · **No publicada.** Traduccions: [castellà](politica_beta_es.md) i [anglès](beta_policy_en.md). Les marques **[B1]**, **[B5]** i **[B6]** són els punts oberts del [README](README.md#2-punts-oberts) i es treuen abans de publicar.
+23/12/2026 · Versió 0.3, text complet · Marca (Claude) · **No publicada.** Traduccions: [castellà](politica_beta_es.md) i [anglès](beta_policy_en.md). Les marques **[B1]** i **[B6]** són els punts oberts del [README](README.md#2-punts-oberts) i es treuen abans de publicar.
 
 ---
 
@@ -20,7 +20,7 @@ El teu organisme és el programa de 9xADN que mira els repositoris que tries i a
 
 ### Quines dades tenim
 
-- **El teu compte:** el correu, la contrasenya protegida (no la podem veure) i el que cal per comprovar els teus codis d'entrada.
+- **El teu compte:** el correu, la contrasenya protegida (no la podem veure) i el que cal per comprovar els teus codis d'entrada. També quan vas dir que tens 18 anys o més i quina versió de l'avís vas llegir.
 - **Els repositoris que tries:** fins a 3, i han de ser públics. No et demanem accés al teu compte de GitHub.
 - **El registre del teu organisme:** què ha mirat, què ha trobat i què li has respost. De GitHub hi guarda els noms dels repositoris i dels fitxers, els títols, els números, els estats i les dates. No hi guarda el codi, el text dels issues, els comentaris ni els noms dels autors.
 - **La seguretat del compte:** les entrades i els canvis, amb la data i l'adreça IP.
@@ -50,8 +50,7 @@ No venem les dades ni les fem servir per a publicitat. A l'app no hi ha cap eina
 
 ### On són i qui hi intervé
 
-- **OVHcloud** allotja el servidor, que és a Estrasburg (França). També en fa una còpia de seguretat. **[B6]**
-- **[PENDENT: proveïdor de correu]** envia els correus del compte. Hi passen la teva adreça i el text del correu. **[B5]**
+- **OVHcloud** allotja el servidor, que és a Estrasburg (França). També en fa una còpia de seguretat. **[B6]** I envia els correus del compte: hi passen la teva adreça i el text del correu.
 - **GitHub** rep les peticions del nostre servidor per llegir els repositoris. No li diem qui ets.
 
 El teu organisme no envia res a cap model d'IA.
@@ -63,6 +62,7 @@ El teu organisme no envia res a cap model d'IA.
 | **El teu organisme i el seu registre** | La beta s'acaba el **28 de febrer de 2027**. T'avisarem per correu el 14 de febrer. Després del dia 28 l'organisme ja no farà cap cicle. El podràs baixar fins al 14 de març, i aquell dia l'esborrarem del servidor. **[B1]** |
 | **El teu compte i les anotacions de quan hem obert el registre** | S'esborren alhora que l'organisme. |
 | **Tot això, també a les còpies de seguretat** | Esborrat com a molt tard el **30 de març de 2027**. Fins llavors, encara ho podem llegir. **[B1]** |
+| **Una alta que no acabes** | No creem cap compte ni desem el teu correu. |
 | **Les entrades i els canvis del compte** | 90 dies, i fins a 14 més dins d'una còpia xifrada. Si el compte s'esborra abans, hi queden sense el teu correu, però amb l'adreça IP. |
 
 Si volguéssim allargar la beta, t'ho preguntaríem abans. Si no dius que sí, es mantenen aquestes dates.

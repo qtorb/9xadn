@@ -1,6 +1,6 @@
 # Política de privacidad de la beta
 
-23/12/2026 · Versión 0.2 · Traducción de la [versión catalana](politica_beta.md), que es la de referencia · **No publicada.** Las marcas [B1], [B5] y [B6] se quitan antes de publicar.
+23/12/2026 · Versión 0.3 · Traducción de la [versión catalana](politica_beta.md), que es la de referencia · **No publicada.** Las marcas [B1] y [B6] se quitan antes de publicar.
 
 ---
 
@@ -20,7 +20,7 @@ Tu organismo es el programa de 9xADN que mira los repositorios que eliges y anot
 
 ### Qué datos tenemos
 
-- **Tu cuenta:** el correo, la contraseña protegida (no podemos verla) y lo necesario para comprobar tus códigos de entrada.
+- **Tu cuenta:** el correo, la contraseña protegida (no podemos verla) y lo necesario para comprobar tus códigos de entrada. También cuándo dijiste que tienes 18 años o más y qué versión del aviso leíste.
 - **Los repositorios que eliges:** hasta 3, y tienen que ser públicos. No te pedimos acceso a tu cuenta de GitHub.
 - **El registro de tu organismo:** qué ha mirado, qué ha encontrado y qué le has respondido. De GitHub guarda los nombres de los repositorios y de los archivos, los títulos, los números, los estados y las fechas. No guarda el código, el texto de los issues, los comentarios ni los nombres de los autores.
 - **La seguridad de la cuenta:** las entradas y los cambios, con la fecha y la dirección IP.
@@ -50,8 +50,7 @@ No vendemos los datos ni los usamos para publicidad. En la app no hay ninguna he
 
 ### Dónde están y quién interviene
 
-- **OVHcloud** aloja el servidor, que está en Estrasburgo (Francia). También hace una copia de seguridad. **[B6]**
-- **[PENDIENTE: proveedor de correo]** envía los correos de la cuenta. Por ahí pasan tu dirección y el texto del correo. **[B5]**
+- **OVHcloud** aloja el servidor, que está en Estrasburgo (Francia). También hace una copia de seguridad. **[B6]** Y envía los correos de la cuenta: por ahí pasan tu dirección y el texto del correo.
 - **GitHub** recibe las peticiones de nuestro servidor para leer los repositorios. No le decimos quién eres.
 
 Tu organismo no envía nada a ningún modelo de IA.
@@ -63,6 +62,7 @@ Tu organismo no envía nada a ningún modelo de IA.
 | **Tu organismo y su registro** | La beta termina el **28 de febrero de 2027**. Te avisaremos por correo el 14 de febrero. Después del día 28 el organismo ya no hará ningún ciclo. Podrás descargarlo hasta el 14 de marzo, y ese día lo borraremos del servidor. **[B1]** |
 | **Tu cuenta y las anotaciones de cuándo hemos abierto el registro** | Se borran a la vez que el organismo. |
 | **Todo esto, también en las copias de seguridad** | Borrado como muy tarde el **30 de marzo de 2027**. Hasta entonces, todavía podemos leerlo. **[B1]** |
+| **Un alta que no terminas** | No creamos ninguna cuenta ni guardamos tu correo. |
 | **Las entradas y los cambios de la cuenta** | 90 días, y hasta 14 más dentro de una copia cifrada. Si la cuenta se borra antes, quedan sin tu correo, pero con la dirección IP. |
 
 Si quisiéramos alargar la beta, te lo preguntaríamos antes. Si no dices que sí, se mantienen estas fechas.
