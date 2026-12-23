@@ -17,7 +17,7 @@ Your organism is the 9xADN program that looks at the repositories you choose and
 
 ## What data we have
 
-- **Your account:** your email, your protected password (we can't see it) and the last sign-in code we sent you, also protected. Each code works for 10 minutes. Also when you said you are 18 or older, and which version of the notice you read.
+- **Your account:** your email, your protected password (we can't see it) and the last sign-in code we sent you, also protected. Each code works for 10 minutes. Also when you said you are 18 or older, and which version of this policy was in place.
 - **The repositories you choose:** up to 3, and they must be public. We don't ask for access to your GitHub account.
 - **Your organism's log:** what it looked at, what it found and what you answered. From GitHub it keeps repository and file names, titles, numbers, states and dates. It does not keep code, issue text, comments or authors' names.
 - **Account security:** sign-ins and changes, with the date and IP address.

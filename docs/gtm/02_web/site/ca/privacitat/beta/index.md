@@ -17,7 +17,7 @@ El teu organisme és el programa de 9xADN que mira els repositoris que tries i a
 
 ## Quines dades tenim
 
-- **El teu compte:** el correu, la contrasenya protegida (no la podem veure) i l'últim codi d'entrada que t'hem enviat, també protegit. Cada codi val 10 minuts. També quan vas dir que tens 18 anys o més i quina versió de l'avís vas llegir.
+- **El teu compte:** el correu, la contrasenya protegida (no la podem veure) i l'últim codi d'entrada que t'hem enviat, també protegit. Cada codi val 10 minuts. També quan vas dir que tens 18 anys o més i quina versió d'aquesta política hi havia.
 - **Els repositoris que tries:** fins a 3, i han de ser públics. No et demanem accés al teu compte de GitHub.
 - **El registre del teu organisme:** què ha mirat, què ha trobat i què li has respost. De GitHub hi guarda els noms dels repositoris i dels fitxers, els títols, els números, els estats i les dates. No hi guarda el codi, el text dels issues, els comentaris ni els noms dels autors.
 - **La seguretat del compte:** les entrades i els canvis, amb la data i l'adreça IP.

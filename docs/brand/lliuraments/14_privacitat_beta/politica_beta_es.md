@@ -20,7 +20,7 @@ Tu organismo es el programa de 9xADN que mira los repositorios que eliges y anot
 
 ### Qué datos tenemos
 
-- **Tu cuenta:** el correo, la contraseña protegida (no podemos verla) y el último código de entrada que te hemos enviado, también protegido. Cada código vale 10 minutos. También cuándo dijiste que tienes 18 años o más y qué versión del aviso leíste.
+- **Tu cuenta:** el correo, la contraseña protegida (no podemos verla) y el último código de entrada que te hemos enviado, también protegido. Cada código vale 10 minutos. También cuándo dijiste que tienes 18 años o más y qué versión de esta política había.
 - **Los repositorios que eliges:** hasta 3, y tienen que ser públicos. No te pedimos acceso a tu cuenta de GitHub.
 - **El registro de tu organismo:** qué ha mirado, qué ha encontrado y qué le has respondido. De GitHub guarda los nombres de los repositorios y de los archivos, los títulos, los números, los estados y las fechas. No guarda el código, el texto de los issues, los comentarios ni los nombres de los autores.
 - **La seguridad de la cuenta:** las entradas y los cambios, con la fecha y la dirección IP.
