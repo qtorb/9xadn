@@ -51,22 +51,27 @@ installa() {
 	! systemctl is-active --quiet "$UNITAT.service" || falla "ja s'està instal·lant. Espera cinc minuts i torna-hi"
 	[ "$(sha256sum beta.tar.gz | cut -d' ' -f1)" = "$PAQUET" ] || falla "el paquet no ha arribat sencer. No he canviat res"
 	programes
+
+	rm -rf "$DINS"
+	install -d -m 0755 "$DINS"
+	tar -xzf beta.tar.gz -C "$DINS" --no-same-owner --no-same-permissions
+	(cd "$DINS" && sha256sum --quiet -c SHA256SUMS) || falla "algun fitxer del paquet no és bo. No he instal·lat res"
+
+	[ -s "$PRIVATS" ] || (umask 077; echo qtorb/9xadn >"$PRIVATS")
 	if [ -n "$b64" ]; then
 		token=$(printf '%s' "$b64" | base64 -d) || falla "el token no ha arribat sencer. No he canviat res"
 		[[ "$token" =~ ^github_pat_[A-Za-z0-9_]{20,}$ ]] || falla "això no té la forma d'un token fine-grained. No he canviat res"
 		trap 'rm -f "$CRED.nou"' EXIT
 		printf '%s' "$token" | (umask 077; systemd-creds encrypt --name=github-beta - "$CRED.nou" 2>/dev/null) || falla "no s'ha pogut xifrar el token"
 		unset token b64
-		chmod 0400 "$CRED.nou" && mv -f "$CRED.nou" "$CRED"
-		be "token desat, xifrat"
+		chmod 0400 "$CRED.nou"
+		# Es comprova abans de substituir el bo: amb la beta en marxa, els
+		# organismes farien servir el dolent al cicle següent.
+		/bin/sh "$DINS/deploy/xen-beta-token" "$CRED.nou" || falla "aquest token no serveix (el motiu és a dalt). El que hi havia no ha canviat"
+		mv -f "$CRED.nou" "$CRED"
+		be "token comprovat i desat, xifrat"
 	fi
 	[ -s "$CRED" ] || falla "falta el token de GitHub de la beta"
-	[ -s "$PRIVATS" ] || (umask 077; echo qtorb/9xadn >"$PRIVATS")
-
-	rm -rf "$DINS"
-	install -d -m 0755 "$DINS"
-	tar -xzf beta.tar.gz -C "$DINS" --no-same-owner --no-same-permissions
-	(cd "$DINS" && sha256sum --quiet -c SHA256SUMS) || falla "algun fitxer del paquet no és bo. No he instal·lat res"
 
 	# En una unitat pròpia: si es talla la connexió, la instal·lació no es queda
 	# a mitges.

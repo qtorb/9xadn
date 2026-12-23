@@ -6,6 +6,9 @@ aqui=$(cd "$(dirname "$0")" && pwd); clon=$(cd "$1" && pwd); desti=$2
 [ -z "$(git -C "$clon" status --porcelain)" ] || { echo "el clon no és net" >&2; exit 1; }
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 (cd "$clon" && sh deploy/beta/paquet.sh "$t/beta")
+# beta-vps.sh comprova el token nou abans de substituir el bo. Un xen-beta-token
+# que no llegeixi el fitxer de l'argument comprovaria el vell, i passaria.
+grep -q '^cred=.*\$[{]\{0,1\}1' "$t/beta/deploy/xen-beta-token" || { echo "aquest xen-beta-token no accepta cap fitxer com a argument" >&2; exit 1; }
 z="$t/9xADN beta"; mkdir -p "$z/intern"
 tar -C "$t/beta" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . | gzip -n9 >"$z/intern/beta.tar.gz"
 p=$(sha256sum "$z/intern/beta.tar.gz" | cut -d' ' -f1)
