@@ -66,7 +66,7 @@ La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a
 | **S4** · Qui sap una adreça en pot deixar fora el titular | **Entra abans d'obrir.** Els errors d'una IP no bloquegen les altres, amb un topall per compte més alt per als atacs repartits. Com a màxim un avís de bloqueig al dia |
 | **S5** · El TOTP es pot provar sense límit amb una sessió i la contrasenya | A `reautentica`, un segon factor dolent va a `falladaSegon` |
 | **S6** · El temps de resposta diu si hi ha compte | Ho resol la cua de S1. La prova d'enumeració mesura també restabliment i recuperació |
-| **S8** · Qualsevol engega el fre global | Un avís al dia com a màxim. Llindar: 3, o el 10 % dels comptes si és més |
+| **S8** · Qualsevol engega el fre global | Un avís al dia com a màxim. Llindar: 3 comptes diferents (no peticions), o el 10 % dels comptes si és més. Una recuperació ja començada no s'allarga |
 | **S9** · `TOTPNou` sobreviu a una recuperació aturada | Esborrar-lo en aturar i en caducar |
 
 ### B3 · Alta pública
