@@ -175,6 +175,16 @@ with sync_playwright() as p:
             g.get_by_role("button", name="Recupera el compte en 7 dies").click()
 
     altre = browser.new_context()  # another person, with no session
+    # A server that fails is not told as a mail on its way.
+    g = pagina(altre)
+    for estat, text in ((500, "Alguna cosa ha fallat al servidor. Torna-ho a provar."), (202, "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.")):
+        g.route("**/api/recuperacio", lambda r, _q, e=estat: r.fulfill(status=e, json={"error": "intern"} if e == 500 else {"ok": True}))
+        g.goto(url)
+        g.fill("#correu", correu)
+        g.get_by_role("button", name="Has perdut el codi? Recuperació en 7 dies").click()
+        g.locator("#avis", has_text=text).wait_for()
+        g.unroute("**/api/recuperacio")
+    g.close()
     recupera()
     app.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     app.locator("#r6").wait_for()
