@@ -1,0 +1,1244 @@
+From 87dd1883d4a111801dc1dfe5a10b508996b4b7f2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 15:50:55 +0000
+Subject: [PATCH] =?UTF-8?q?S34,=20segona=20part:=20els=20comptes=20i=20la?=
+ =?UTF-8?q?=20cua=20en=20un=20volum=20que=20es=20canvia=20despr=C3=A9s=20d?=
+ =?UTF-8?q?'un=20esborrat?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Dues imatges iguals: el que hi ha viu passa a la neta, comprovat, i la vella
+s'omple sencera de zeros. Res que faci servir els comptes no arrenca sense el volum.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BRBcDQJiFA6cLVUySqpqen
+---
+ cmd/xen-id/esborrat_test.go                   |   4 +-
+ cmd/xen-id/volum_test.go                      | 307 ++++++++++++++++++
+ cmd/xen-run/deploy_beta_test.go               |  48 +++
+ deploy/beta/install-beta.sh                   |  47 ++-
+ deploy/beta/xen-avis-beta.conf                |   3 +
+ deploy/beta/xen-beta-comptes                  | 297 +++++++++++++++++
+ deploy/beta/xen-beta-comptes.service          |  27 ++
+ deploy/beta/xen-beta-comptes.timer            |  11 +
+ deploy/beta/xen-beta-desfes                   |  24 +-
+ deploy/beta/xen-beta-esborra                  |   9 +-
+ deploy/beta/xen-beta-esborra.service          |   3 +-
+ deploy/beta/xen-comptes-cua.mount             |  17 +
+ deploy/beta/xen-comptes-id.mount              |  17 +
+ deploy/beta/xen-comptes.mount                 |  16 +
+ deploy/beta/xen-correu.service                |   3 +
+ deploy/beta/xen-id-beta.conf                  |   5 +
+ deploy/beta/xen-id-copia-beta.conf            |   3 +-
+ docs/builder/55_s34_volum_dels_comptes.md     |  36 ++
+ docs/ops/07_esborrats_aturats.md              |  14 +
+ .../2026-12-23_s34-volum-dels-comptes.md      |  14 +
+ 20 files changed, 880 insertions(+), 25 deletions(-)
+ create mode 100644 cmd/xen-id/volum_test.go
+ create mode 100644 deploy/beta/xen-beta-comptes
+ create mode 100644 deploy/beta/xen-beta-comptes.service
+ create mode 100644 deploy/beta/xen-beta-comptes.timer
+ create mode 100644 deploy/beta/xen-comptes-cua.mount
+ create mode 100644 deploy/beta/xen-comptes-id.mount
+ create mode 100644 deploy/beta/xen-comptes.mount
+ create mode 100644 docs/builder/55_s34_volum_dels_comptes.md
+ create mode 100644 docs/verificacio/2026-12-23_s34-volum-dels-comptes.md
+
+diff --git a/cmd/xen-id/esborrat_test.go b/cmd/xen-id/esborrat_test.go
+index 06e5479..29bc81a 100644
+--- a/cmd/xen-id/esborrat_test.go
++++ b/cmd/xen-id/esborrat_test.go
+@@ -345,7 +345,7 @@ func TestEsborraLaPlaca(t *testing.T) {
+ 	}
+ 	// Stopped first, emptied by its own user, said when empty, started last.
+ 	at := -1
+-	for _, pas := range []string{"systemctl stop xen@b01.timer xen-neix@b01.path xen@b01.service xen-neix@b01.service xen-motor@b01.service", "xen-b01 find ", "systemctl start xen-motor@b01.service", "systemctl start xen-neix@b01.path", "systemctl start xen@b01.timer", "xenid " + x.xenID + " buidada", "sync\nfstrim " + x.volum, "sync\nfstrim " + b.dir} {
++	for _, pas := range []string{"systemctl stop xen@b01.timer xen-neix@b01.path xen@b01.service xen-neix@b01.service xen-motor@b01.service", "xen-b01 find ", "systemctl start xen-motor@b01.service", "systemctl start xen-neix@b01.path", "systemctl start xen@b01.timer", "xenid " + x.xenID + " buidada", "sync\nfstrim " + x.volum, "sync\nfstrim " + x.notes} {
+ 		i := strings.Index(reg, pas)
+ 		if i <= at {
+ 			t.Fatalf("%q out of order:\n%s", pas, reg)
+@@ -396,7 +396,7 @@ func TestEsborraLaPlaca(t *testing.T) {
+ 	}{{1, "", true, false}, {2, "SENSE_FSTRIM=1", true, false}, {3, "", false, false}, {23, "", false, false}, {24, "SENSE_FSTRIM=1", true, true}, {25, "", false, false}, {48, "", true, false}, {49, "", false, false}, {72, "", true, false}} {
+ 		x.passades(fet + c.hores*3600)
+ 		out, reg, err := x.corre(c.env)
+-		if (err != nil) != c.avisa || strings.Contains(reg, "fstrim "+b.dir) != c.retalla {
++		if (err != nil) != c.avisa || strings.Contains(reg, "fstrim "+x.notes) != c.retalla || strings.Contains(reg, "fstrim "+b.dir+"\n") {
+ 			t.Fatalf("%d hours later: %v\n%s\n%s", c.hores, err, out, reg)
+ 		}
+ 	}
+diff --git a/cmd/xen-id/volum_test.go b/cmd/xen-id/volum_test.go
+new file mode 100644
+index 0000000..735d395
+--- /dev/null
++++ b/cmd/xen-id/volum_test.go
+@@ -0,0 +1,307 @@
++//go:build linux
++
++package main
++
++import (
++	"bytes"
++	"database/sql"
++	"fmt"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++// The volume of the accounts and of the mail queue (S34, part 2): the script
++// of root with real images, loops and mounts. systemctl is a small double
++// that mounts what the units mount. It needs root, so it runs in the CI job
++// with sudo and in the VM, and is skipped elsewhere.
++const systemctlFals = `#!/bin/sh
++e=$BANC/estat
++v=$XEN_COMPTES_VOLUM
++echo "$*" >>"$BANC/crides"
++verb=$1
++shift
++case "$verb" in
++is-active) shift; [ -e "$e/$1" ] ;;
++show) echo inactive ;;
++start)
++	r=0
++	for u in "$@"; do
++		case "$u" in
++		*.mount)
++			mountpoint -q "$v" || mount -o loop,nosuid,nodev,noexec "$XEN_COMPTES_DIR/viu" "$v" || r=1
++			case "$u" in
++			*id.mount) mountpoint -q "$XEN_COMPTES_ID" || mount --bind "$v/xen-id" "$XEN_COMPTES_ID" || r=1 ;;
++			*cua.mount) mountpoint -q "$XEN_COMPTES_CUA" || mount --bind "$v/xen-cua" "$XEN_COMPTES_CUA" || r=1 ;;
++			esac ;;
++		*) : >"$e/$u" ;;
++		esac
++	done
++	exit $r ;;
++stop)
++	for u in "$@"; do rm -f "${e:?}/${u:?}"; done
++	case "$*" in *.mount*)
++		for d in "$XEN_COMPTES_ID" "$XEN_COMPTES_CUA" "$v"; do ! mountpoint -q "$d" || umount "$d" || exit 1; done ;;
++	esac ;;
++esac
++`
++
++type bancVolum struct {
++	t                         *testing.T
++	d, dir, id, cua, vol, not string
++	env                       []string
++}
++
++// nouBancVolum gives nil when the test has already run, and passed, in a
++// namespace of its own.
++func nouBancVolum(t *testing.T) *bancVolum {
++	t.Helper()
++	// systemd leaves the mounts shared, and an umount reaches the namespace of
++	// every unit. Here too, whatever the machine does, and what a failed test
++	// leaves mounted goes away with it.
++	if os.Getenv("XEN_VOLUM_DINS") == "" && os.Getuid() == 0 {
++		cmd := exec.Command("unshare", "-m", "--propagation", "shared", os.Args[0], "-test.v", "-test.run", "^"+t.Name()+"$")
++		cmd.Env = append(os.Environ(), "XEN_VOLUM_DINS=1")
++		out, err := cmd.CombinedOutput()
++		if err != nil {
++			t.Fatalf("%v\n%s", err, out)
++		}
++		if bytes.Contains(out, []byte("--- SKIP")) {
++			t.Skipf("%s", out)
++		}
++		return nil
++	}
++	if os.Getuid() != 0 {
++		t.Skip("it needs root for the loops and the mounts")
++	}
++	for _, o := range []string{"losetup", "mkfs.ext4", "unshare", "findmnt", "setpriv", "shred", "systemd-escape", "filefrag"} {
++		if _, err := exec.LookPath(o); err != nil {
++			t.Skipf("no %s here", o)
++		}
++	}
++	d := t.TempDir()
++	os.Chmod(d, 0o755)
++	os.Chmod(filepath.Dir(d), 0o755)
++	b := &bancVolum{t: t, d: d, dir: d + "/img", id: d + "/id", cua: d + "/cua", vol: d + "/comptes", not: d + "/notes"}
++	for _, x := range []string{b.id, b.cua, b.not, d + "/estat", d + "/feina", d + "/bin"} {
++		if err := os.Mkdir(x, 0o755); err != nil {
++			t.Fatal(err)
++		}
++	}
++	os.WriteFile(d+"/bin/systemctl", []byte(systemctlFals), 0o755)
++	if out, err := exec.Command("go", "build", "-o", d+"/bin/xen-id", ".").CombinedOutput(); err != nil {
++		t.Fatalf("%v %s", err, out)
++	}
++	b.env = append(os.Environ(), "PATH="+d+"/bin:"+os.Getenv("PATH"), "BANC="+d,
++		"XEN_COMPTES_DIR="+b.dir, "XEN_COMPTES_VOLUM="+b.vol, "XEN_COMPTES_ID="+b.id, "XEN_COMPTES_CUA="+b.cua,
++		"XEN_COMPTES_NOTES="+b.not, "XEN_COMPTES_FEINA="+d+"/feina", "XEN_COMPTES_BIN="+d+"/bin/xen-id", "XEN_COMPTES_MIB=16")
++	bolcat, err := os.ReadFile("testdata/rc1.sql")
++	if err != nil {
++		t.Fatal(err)
++	}
++	db, _ := sql.Open("sqlite", b.id+"/comptes.db")
++	if _, err := db.Exec(string(bolcat)); err != nil {
++		t.Fatal(err)
++	}
++	db.Close()
++	os.WriteFile(b.cua+"/1.correu", []byte("segellat"), 0o600)
++	// As in the server: another user, a closed folder, and a shared one.
++	b.sh(`chown -R 60201:60201 "$XEN_COMPTES_ID" "$XEN_COMPTES_CUA"; chmod 0700 "$XEN_COMPTES_ID"; chmod 0600 "$XEN_COMPTES_ID"/*; chmod 2770 "$XEN_COMPTES_CUA"`)
++	t.Cleanup(func() {
++		cmd := exec.Command("sh", "-c", `systemctl stop x.mount`)
++		cmd.Env = b.env
++		cmd.Run()
++	})
++	return b
++}
++
++func (b *bancVolum) sh(s string) string {
++	b.t.Helper()
++	cmd := exec.Command("sh", "-c", s)
++	cmd.Env = b.env
++	out, err := cmd.CombinedOutput()
++	if err != nil {
++		b.t.Fatalf("%s: %v %s", s, err, out)
++	}
++	return strings.TrimSpace(string(out))
++}
++
++func (b *bancVolum) guio(ara int64, args ...string) (string, error) {
++	cmd := exec.Command("sh", append([]string{"../../deploy/beta/xen-beta-comptes"}, args...)...)
++	cmd.Env = append(b.env, fmt.Sprintf("XEN_COMPTES_ARA=%d", ara))
++	out, err := cmd.CombinedOutput()
++	return string(out), err
++}
++
++func (b *bancVolum) be(ara int64, args ...string) string {
++	b.t.Helper()
++	out, err := b.guio(ara, args...)
++	if err != nil {
++		b.t.Fatalf("%v: %v %s", args, err, out)
++	}
++	return out
++}
++
++func (b *bancVolum) viu() string {
++	v, _ := os.Readlink(b.dir + "/viu")
++	return v
++}
++
++// comptes checks the chain of a copy of the live base and gives the ids.
++// The copy goes in another process: this one must not hold the volume.
++func (b *bancVolum) comptes() string {
++	b.t.Helper()
++	c := b.d + "/mira"
++	defer os.RemoveAll(c)
++	b.sh(`mkdir "$BANC/mira" && cp "$XEN_COMPTES_ID"/comptes.db* "$BANC/mira/" && "$XEN_COMPTES_BIN" verifica --db "$BANC/mira/comptes.db"`)
++	db, err := sql.Open("sqlite", c+"/comptes.db")
++	if err != nil {
++		b.t.Fatal(err)
++	}
++	defer db.Close()
++	var ids string
++	if err := db.QueryRow("SELECT group_concat(id, ' ') FROM (SELECT id FROM comptes ORDER BY id)").Scan(&ids); err != nil {
++		b.t.Fatal(err)
++	}
++	return ids
++}
++
++const elsDos = "admin@example.org provador@example.org"
++
++func TestVolumDelsComptes(t *testing.T) {
++	b := nouBancVolum(t)
++	if b == nil {
++		return
++	}
++	const ara = 1800000000
++	propis := `stat -c "%n %a %u:%g" "$XEN_COMPTES_ID" "$XEN_COMPTES_ID/comptes.db" "$XEN_COMPTES_CUA" "$XEN_COMPTES_CUA/1.correu"`
++	abans := b.sh(propis)
++	b.be(ara, "munta")
++	if x := b.sh(propis); x != abans {
++		t.Fatalf("owners and modes:\n%s\nwere\n%s", x, abans)
++	}
++	if x := b.comptes(); x != elsDos || b.viu() != "A.img" {
++		t.Fatalf("after moving: %q, live %q", x, b.viu())
++	}
++	b.be(ara, "munta") // again: nothing moves
++
++	// Traces of an account that was there and is not.
++	const rastre = "SINTETIC-esborrat@example.org"
++	b.sh(`i=0; while [ $i -lt 40 ]; do yes ` + rastre + ` | head -c 100000 >"$XEN_COMPTES_ID/vell$i"; i=$((i+1)); done; sync; rm -f "${XEN_COMPTES_ID:?}"/vell*; sync`)
++	imatges := func() int {
++		n := 0
++		for _, i := range []string{"A", "B"} {
++			x, err := os.ReadFile(b.dir + "/" + i + ".img")
++			if err != nil {
++				t.Fatal(err)
++			}
++			n += bytes.Count(x, []byte(rastre))
++		}
++		return n
++	}
++	if imatges() == 0 {
++		t.Fatal("the bench leaves no trace: the test would prove nothing")
++	}
++
++	// Nothing to do: no erasure, and one of a moment ago.
++	b.be(ara, "canvia")
++	os.WriteFile(b.not+"/blocs", []byte(fmt.Sprintf("%d\n", ara)), 0o600)
++	b.be(ara+600, "canvia")
++	if b.viu() != "A.img" {
++		t.Fatal("it changed before its time")
++	}
++
++	// A process that lives in its own namespace, as every sandboxed unit does,
++	// with the folder of the accounts covered: it must not keep the old volume.
++	fora := exec.Command("unshare", "-m", "--propagation", "slave", "sh", "-c", `mount -t tmpfs tmpfs "$XEN_COMPTES_ID"; echo a punt; exec sleep 60`)
++	fora.Env = b.env
++	p, _ := fora.StdoutPipe()
++	if err := fora.Start(); err != nil {
++		t.Fatal(err)
++	}
++	defer func() { fora.Process.Kill(); fora.Wait() }()
++	p.Read(make([]byte, 16))
++
++	b.sh(`systemctl start xen-id.service xen-correu.service xen-beta-esborra.timer`)
++	b.be(ara+7200, "canvia")
++	if b.viu() != "B.img" || imatges() != 0 {
++		t.Fatalf("live %s, %d traces left", b.viu(), imatges())
++	}
++	if x := b.comptes(); x != elsDos {
++		t.Fatalf("after the change: %q", x)
++	}
++	if x := b.sh(propis); x != abans {
++		t.Fatalf("owners and modes:\n%s", x)
++	}
++	if x := b.sh(`ls "$BANC/estat"`); x != "xen-beta-esborra.timer\nxen-correu.service\nxen-id.service" {
++		t.Fatalf("started again: %q", x)
++	}
++	b.sh(`cmp -n 16777216 "$XEN_COMPTES_DIR/A.img" /dev/zero`)
++	// The same day, no more; 3 days later, once; and then never.
++	for _, c := range []struct {
++		h   int64
++		viu string
++	}{{8, "B.img"}, {71, "B.img"}, {73, "A.img"}, {74, "A.img"}, {900, "A.img"}} {
++		b.be(ara+c.h*3600, "canvia")
++		if b.viu() != c.viu {
++			t.Fatalf("at %d hours: %s", c.h, b.viu())
++		}
++	}
++	// And back to the disk, from the live volume.
++	b.sh(`systemctl stop xen-id.service xen-correu.service`)
++	b.be(ara, "torna")
++	if x := b.sh(propis); x != abans || b.comptes() != elsDos {
++		t.Fatalf("back on the disk:\n%s", x)
++	}
++	if _, err := os.Stat(b.dir); err == nil {
++		t.Fatal("the images are still there")
++	}
++}
++
++// Cut at every step, the accounts are always there, in one of the two images,
++// and the next pass finishes.
++func TestVolumTallat(t *testing.T) {
++	b := nouBancVolum(t)
++	if b == nil {
++		return
++	}
++	b.be(1, "munta")
++	trenca := func(ordre, cos string) {
++		os.WriteFile(b.d+"/bin/"+ordre, []byte("#!/bin/sh\n"+cos), 0o755)
++	}
++	for _, c := range []struct{ que, ordre, cos string }{
++		{"mkfs fails", "mkfs.ext4", "exit 1"},
++		{"the copy is bad", "diff", "exit 1"},
++		{"killed while copying", "diff", `kill -9 "$(ps -o ppid= -p $PPID | tr -d ' ')"; kill -9 $PPID`},
++		{"killed before pointing", "ln", `kill -9 $PPID`},
++		{"killed after pointing", "realpath", `kill -9 $PPID`},
++		{"no zeros", "cmp", "exit 1"},
++	} {
++		b.sh(`systemctl start xen-id.service`)
++		if c.ordre == "realpath" { // only the second time: after the change
++			trenca(c.ordre, `[ -e "$BANC/un" ] && { rm -f "${BANC:?}/un"; `+c.cos+`; }; : >"$BANC/un"; exec /usr/bin/realpath "$@"`)
++		} else {
++			trenca(c.ordre, c.cos)
++		}
++		if out, err := b.guio(1800000000, "canvia", "ja"); err == nil {
++			t.Fatalf("%s: it says all is well: %s", c.que, out)
++		}
++		b.sh(`rm -f "${BANC:?}/bin/` + c.ordre + `" "${BANC:?}/un"`)
++		// What a restart of the machine does: mount what viu says.
++		b.sh(`systemctl start x-id.mount x-cua.mount`)
++		if x := b.comptes(); x != elsDos {
++			t.Fatalf("%s: %q", c.que, x)
++		}
++		viu := b.viu()
++		if out := b.be(1800000000, "canvia", "ja"); b.viu() == viu || b.comptes() != elsDos {
++			t.Fatalf("%s: the next pass did not finish: %s", c.que, out)
++		}
++	}
++	// Holes in an image: somebody trimmed it. It stops and says it.
++	b.sh(`fallocate -p -o 8388608 -l 4096 "$XEN_COMPTES_DIR/$(readlink "$XEN_COMPTES_DIR/viu")"`)
++	if out, err := b.guio(1800000000, "canvia"); err == nil || !strings.Contains(out, "ja no és on era") {
++		t.Fatalf("holes: %v %s", err, out)
++	}
++}
+diff --git a/cmd/xen-run/deploy_beta_test.go b/cmd/xen-run/deploy_beta_test.go
+index 54c0b93..a4dc49b 100644
+--- a/cmd/xen-run/deploy_beta_test.go
++++ b/cmd/xen-run/deploy_beta_test.go
+@@ -357,3 +357,51 @@ func TestBetaCopiesEnMemoria(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// S34, part 2: nothing that touches the accounts or the queue starts without
++// their volume, and nobody trims its images.
++func TestBetaVolumDelsComptes(t *testing.T) {
++	const id, cua = "AssertPathIsMountPoint=/var/lib/xen-id", "AssertPathIsMountPoint=/var/lib/xen-cua"
++	for name, lines := range map[string][]string{
++		"beta/xen-id-beta.conf":         {id, cua, "RequiresMountsFor=/var/lib/xen-id /var/lib/xen-cua", "AssertPathExists=/var/lib/xen-id/comptes.db"},
++		"beta/xen-correu.service":       {cua, "RequiresMountsFor=/var/lib/xen-cua"},
++		"beta/xen-avis-beta.conf":       {cua, "RequiresMountsFor=/var/lib/xen-cua"},
++		"beta/xen-id-copia-beta.conf":   {id, "RequiresMountsFor=/var/lib/xens /var/lib/xen-id"},
++		"beta/xen-beta-esborra.service": {id, "RequiresMountsFor=/var/lib/xens /var/lib/xen-id"},
++		"beta/xen-comptes.mount":        {"What=/var/lib/xen-comptes-img/viu", "Where=/var/lib/xen-comptes", "Options=loop,nosuid,nodev,noexec"},
++		"beta/xen-comptes-id.mount":     {"What=/var/lib/xen-comptes/xen-id", "Where=/var/lib/xen-id", "AssertPathIsMountPoint=/var/lib/xen-comptes"},
++		"beta/xen-comptes-cua.mount":    {"What=/var/lib/xen-comptes/xen-cua", "Where=/var/lib/xen-cua", "AssertPathIsMountPoint=/var/lib/xen-comptes"},
++	} {
++		wants(t, name, deployFile(t, name), lines...)
++	}
++	// Its mounts are for everybody: a namespace of its own would hide them. And
++	// it unmounts the volume: if it required it, systemd would stop it halfway.
++	for _, l := range directives(deployFile(t, "beta/xen-beta-comptes.service")) {
++		for _, no := range []string{"ProtectSystem", "ProtectHome", "ProtectKernel", "PrivateTmp", "PrivateDevices", "PrivateMounts", "PrivateNetwork", "ReadWritePaths", "InaccessiblePaths", "MountFlags", "RequiresMountsFor", "Requires", "BindsTo"} {
++			if strings.HasPrefix(l, no) {
++				t.Errorf("xen-beta-comptes.service: %q gives it mounts of its own", l)
++			}
++		}
++	}
++	if s := deployFile(t, "beta/xen-beta-esborra"); !strings.Contains(s, `for on in "$volum" "$notes"; do`) {
++		t.Error("xen-beta-esborra trims something else")
++	}
++	if s := deployFile(t, "beta/xen-beta-comptes"); !strings.Contains(s, "-E nodiscard,") || strings.Contains(s, "\tfstrim") {
++		t.Error("xen-beta-comptes trims its images")
++	}
++	inst, desfes := deployFile(t, "beta/install-beta.sh"), deployFile(t, "beta/xen-beta-desfes")
++	ordre := func(name, s string, passos ...string) {
++		t.Helper()
++		on := -1
++		for _, p := range passos {
++			i := strings.Index(s, p)
++			if i <= on {
++				t.Errorf("%s: %q is missing or too early", name, p)
++			}
++			on = i
++		}
++	}
++	ordre("install-beta.sh", inst, "\nsystemctl stop xen-api.service xen-id.service xen-id-copia.service\n", "\nsystemctl stop xen-correu.service",
++		`mv "$clar/copia-beta.db" "$copia/comptes.db"`, "\nXEN_COMPTES_PANY=1 /usr/local/sbin/xen-beta-comptes munta\n", "\nsystemctl start xen-id.service\n")
++	ordre("xen-beta-desfes", desfes, "\nsystemctl stop xen-api.service xen-id.service xen-correu.service", `/xen-beta-comptes" torna`, `if [ -f "$copia/comptes.db" ]; then`, `done <"$copia/nous"`)
++}
+diff --git a/deploy/beta/install-beta.sh b/deploy/beta/install-beta.sh
+index 6e5963b..4375f21 100644
+--- a/deploy/beta/install-beta.sh
++++ b/deploy/beta/install-beta.sh
+@@ -27,6 +27,8 @@ unitats=/etc/systemd/system
+ imatge=/var/lib/xens.img     # volum de les places
+ volum=/var/lib/xens
+ mida_mib=6144                # del volum
++comptes=/var/lib/xen-comptes-img # les dues imatges dels comptes i la cua (S34)
++comptes_mib=512              # de les dues
+ quota_kib=102400             # de cada plaça (100 MiB)
+ quota_fitxers=20000
+ uid_base=60100               # xen-bNN és uid_base+NN; el tallafoc diu 60101-60150
+@@ -61,7 +63,7 @@ for d in deploy web-xen; do
+ 	done
+ done
+ 
+-for o in age flock fstrim setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds openssl; do
++for o in age flock fstrim filefrag findmnt losetup setpriv shred unshare setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds openssl; do
+ 	command -v "$o" >/dev/null || falla "falta l'ordre $o (runbook 05 §1)"
+ done
+ modprobe quota_v2 2>/dev/null || falla "aquest nucli no té quotes de disc (mòdul quota_v2, runbook 05 §1)"
+@@ -107,10 +109,11 @@ for p in $places; do
+ 	nom=$(getent passwd "xen-$p" | cut -d: -f3)
+ 	[ -z "$nom" ] || [ "$nom" = "$uid" ] || falla "xen-$p ja existeix amb un altre UID"
+ done
+-if [ ! -e "$imatge" ]; then
+-	lliure=$(df -Pm /var/lib | awk 'NR == 2 { print $4 }')
+-	[ "$lliure" -ge $((mida_mib + 4096)) ] || falla "calen $((mida_mib + 4096)) MiB lliures a /var/lib i n'hi ha $lliure"
+-fi
++cal=0
++[ -e "$comptes/viu" ] || cal=$((comptes_mib + 2048))
++[ -e "$imatge" ] || cal=$((cal + mida_mib + 4096))
++lliure=$(df -Pm /var/lib | awk 'NR == 2 { print $4 }')
++[ "$lliure" -ge "$cal" ] || falla "calen $cal MiB lliures a /var/lib i n'hi ha $lliure"
+ sh "$here/xen-beta-token"
+ 
+ # places BINARI: la plaça de cada compte, una per línia («-» si no en té cap).
+@@ -163,9 +166,15 @@ copia=$estat/$(date -u +%Y%m%dT%H%M%SZ)
+ mkdir -m 0700 "$copia"
+ : >"$copia/nous"
+ : >"$copia/hi-ha"
++# Els noms que systemd demana porten una barra inversa: «var-lib-xen\x2did.mount».
++m_volum=$(systemd-escape -p --suffix=mount /var/lib/xen-comptes)
++m_id=$(systemd-escape -p --suffix=mount /var/lib/xen-id)
++m_cua=$(systemd-escape -p --suffix=mount /var/lib/xen-cua)
+ gestionats() {
+ 	printf '%s\n' /usr/local/bin/xen-id /usr/local/bin/xen-api "$lib" \
+ 		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre /usr/local/sbin/xen-beta-esborra \
++		/usr/local/sbin/xen-beta-comptes "$unitats/xen-beta-comptes.service" "$unitats/xen-beta-comptes.timer" \
++		"$unitats/$m_volum" "$unitats/$m_id" "$unitats/$m_cua" \
+ 		"$unitats/xen-motor@.service" "$unitats/xen@.service" "$unitats/xen@.timer" \
+ 		"$unitats/xen-neix@.service" "$unitats/xen-neix@.path" \
+ 		"$unitats/xen-beta-esborra.service" "$unitats/xen-beta-esborra.path" "$unitats/xen-beta-esborra.timer" \
+@@ -177,10 +186,10 @@ gestionats() {
+ 		/etc/xen-run/xen-sortida.d/beta.nft /etc/caddy/Caddyfile /srv/xen-web/app
+ 	for p in $places; do echo "$unitats/xen@$p.timer.d"; done
+ }
+-gestionats | while read -r f; do
+-	if [ -e "$f" ]; then echo "$f" >>"$copia/hi-ha"; else echo "$f" >>"$copia/nous"; fi
++gestionats | while IFS= read -r f; do
++	if [ -e "$f" ]; then printf '%s\n' "$f" >>"$copia/hi-ha"; else printf '%s\n' "$f" >>"$copia/nous"; fi
+ done
+-tar -cpf "$copia/fitxers.tar" -P -T "$copia/hi-ha"
++tar -cpf "$copia/fitxers.tar" -P --no-unquote -T "$copia/hi-ha"
+ if systemctl is-enabled --quiet xen-motor@b01.service 2>/dev/null; then : >"$copia/amb-places"; fi
+ 
+ acabat=
+@@ -207,7 +216,7 @@ trap 'exit 130' INT TERM HUP
+ # Des d'aquí i fins al final, cap alta, i la tasca que buida places (B6) aturada:
+ # si es talla a mig fer, la primera passada de després ho acaba.
+ rm -f "$altes"
+-systemctl stop xen-beta-esborra.path xen-beta-esborra.timer xen-beta-esborra.service 2>/dev/null || true
++systemctl stop xen-beta-esborra.path xen-beta-esborra.timer xen-beta-esborra.service xen-beta-comptes.timer 2>/dev/null || true
+ # El pany de les places, el mateix que agafen aquella tasca i xen-beta-desfes.
+ install -d -m 0700 -o root -g root /var/lib/xen-beta-esborra
+ exec 9>/var/lib/xen-beta-esborra/pany
+@@ -244,7 +253,10 @@ if [ ! -e "$imatge" ]; then
+ fi
+ 
+ unitat() { install -m 0644 -o root -g root "$here/$1" "$unitats/$1"; }
+-for u in xen-motor@.service xen@.service xen@.timer xen-neix@.service xen-neix@.path xen-beta.slice var-lib-xens.mount xen-correu.service xen-beta-esborra.service xen-beta-esborra.path xen-beta-esborra.timer; do unitat "$u"; done
++for u in xen-motor@.service xen@.service xen@.timer xen-neix@.service xen-neix@.path xen-beta.slice var-lib-xens.mount xen-correu.service xen-beta-esborra.service xen-beta-esborra.path xen-beta-esborra.timer xen-beta-comptes.service xen-beta-comptes.timer; do unitat "$u"; done
++for x in "xen-comptes.mount:$m_volum" "xen-comptes-id.mount:$m_id" "xen-comptes-cua.mount:$m_cua"; do
++	install -m 0644 -o root -g root "$here/${x%%:*}" "$unitats/${x#*:}"
++done
+ for s in xen-api xen-id; do
+ 	install -d -m 0755 -o root -g root "$unitats/$s.service.d"
+ 	install -m 0644 -o root -g root "$here/$s-beta.conf" "$unitats/$s.service.d/beta.conf"
+@@ -287,7 +299,7 @@ done
+ 
+ install -d -m 0755 -o root -g root "$lib"
+ for b in xen-run xen-motor; do install -m 0755 -o root -g root "$bindir/$b" "$lib/$b"; done
+-for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre xen-beta-esborra; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
++for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre xen-beta-esborra xen-beta-comptes; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
+ 
+ printf '# UID de xenapi: cada motor de plaça només respon a aquest usuari.\nXEN_API_UID=%s\n' "$(id -u xenapi)" >/etc/xen-run/beta.env
+ {
+@@ -314,7 +326,11 @@ systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.servic
+ # --- 5. Comptes: còpia, binaris nous i la plaça del Xen #1 -------------------
+ 
+ diu "se substitueixen xen-id i xen-api"
+-systemctl stop xen-api.service xen-id.service
++copia_diaria=
++if systemctl is-active --quiet xen-id-copia.timer; then copia_diaria=1; fi
++systemctl stop xen-id-copia.timer
++systemctl stop xen-api.service xen-id.service xen-id-copia.service
++systemctl stop xen-correu.service 2>/dev/null || true
+ clar=$(mktemp -d /run/xen-beta-clar.XXXXXX)
+ chown xenid "$clar"
+ runuser -u xenid -- /usr/local/bin/xen-id copia --db /var/lib/xen-id/comptes.db --out "$clar/copia-beta.db" >/dev/null
+@@ -327,6 +343,10 @@ runuser -u xenid -- /usr/local/bin/xen-id placa --db /var/lib/xen-id/comptes.db
+ # després de posar la plaça x1, que ja és un canvi.
+ llista=$(runuser -u xenid -- /usr/local/bin/xen-id places --db /var/lib/xen-id/comptes.db)
+ echo "$llista" | sort >"$copia/ocupades"
++# S34: els comptes i la cua, al seu volum. El primer cop s'hi porten i el que hi havia
++# al disc s'esborra; després només es comprova que és muntat el bo.
++XEN_COMPTES_PANY=1 /usr/local/sbin/xen-beta-comptes munta
++systemctl enable --quiet "$m_volum" "$m_id" "$m_cua"
+ 
+ # --- 6. L'app i Caddy --------------------------------------------------------
+ 
+@@ -349,7 +369,7 @@ systemctl restart xen-correu.service
+ # queda com és: tornar la còpia desfaria una contrasenya canviada o un esborrat.
+ rm -f "$copia/comptes.db"
+ systemctl start xen-id.service
+-if systemctl is-active --quiet xen-id-copia.timer; then systemctl restart xen-id-copia.timer; fi
++[ -z "$copia_diaria" ] || systemctl start xen-id-copia.timer
+ motors=$(for p in $places; do echo "xen-motor@$p.service"; done)
+ horaris=$(for p in $places; do echo "xen@$p.timer"; done)
+ naixements=$(for p in $places; do echo "xen-neix@$p.path"; done)
+@@ -405,6 +425,7 @@ diu "la còpia diària: bé"
+ if [ "$(xen1)" != "$abans_xen1" ]; then falla "el Xen #1 ha canviat"; fi
+ diu "el Xen #1 és com abans: binaris, unitats i motor"
+ systemctl enable --quiet --now xen-beta-esborra.path xen-beta-esborra.timer
++systemctl enable --quiet --now xen-beta-comptes.timer
+ 
+ # La primera còpia és la de l'estat sense beta: és la que fa servir
+ # xen-beta-desfes. La base de comptes no s'hi guarda: seria una còpia de dades
+diff --git a/deploy/beta/xen-avis-beta.conf b/deploy/beta/xen-avis-beta.conf
+index 896cf36..58eab0d 100644
+--- a/deploy/beta/xen-avis-beta.conf
++++ b/deploy/beta/xen-avis-beta.conf
+@@ -3,6 +3,9 @@
+ # hi ha la contrasenya de la bústia. Els envia xen-correu.service.
+ [Unit]
+ Wants=xen-correu.service
++# S34: la cua és dins del volum dels comptes, i sense el volum no s'hi escriu.
++RequiresMountsFor=/var/lib/xen-cua
++AssertPathIsMountPoint=/var/lib/xen-cua
+ # Un servei que cau i torna a engegar-se cada 5 s enviaria un correu cada cop, i
+ # OVHcloud podria tallar la bústia de les altes. Com a molt, 6 per hora i servei.
+ StartLimitIntervalSec=1h
+diff --git a/deploy/beta/xen-beta-comptes b/deploy/beta/xen-beta-comptes
+new file mode 100644
+index 0000000..924dec7
+--- /dev/null
++++ b/deploy/beta/xen-beta-comptes
+@@ -0,0 +1,297 @@
++#!/bin/sh
++# 9xADN · el volum dels comptes i de la cua de correus (S34, segona part). Com a root.
++#
++#   xen-beta-comptes munta     crea el volum, si no hi és, i hi porta els comptes i la cua
++#   xen-beta-comptes canvia    si hi ha hagut esborrats, passa a un volum net
++#   xen-beta-comptes canvia ja el mateix, sense mirar si toca
++#   xen-beta-comptes torna     treu els comptes del volum i els torna al disc
++#
++# SQLite i ext4 deixen als blocs lliures el que deien les pàgines d'abans: esborrar
++# un compte no l'esborra del disc. Omplir de zeros un ext4 tampoc no n'hi ha prou,
++# perquè se'n guarda un 2 % per a ell. Per això hi ha dues imatges iguals, A i B,
++# i una sola és viva: el que hi ha viu es copia a l'altra, acabada de formatar, i la
++# vella s'omple sencera de zeros.
++#
++# - viu, un enllaç, diu quina és la viva. Es canvia d'un sol cop, quan la còpia nova
++#   ja és comprovada i al disc. Si es talla abans, val la vella; després, la nova.
++# - A.neta o B.neta: aquella imatge és tota zeros. Es treu abans d'escriure-hi res i
++#   es torna a posar quan és zero sencera. Sense, la passada següent ho acaba.
++# - Les imatges s'escriuen senceres en crear-les i no s'hi retalla mai res: ni mkfs,
++#   ni fstrim, ni discard. Així ocupen sempre els mateixos blocs del disc, i els
++#   zeros van a sobre del que hi havia.
++#
++# No toca cap plaça ni res del Xen #1.
++set -eu
++umask 077
++dir=${XEN_COMPTES_DIR:-/var/lib/xen-comptes-img}
++volum=${XEN_COMPTES_VOLUM:-/var/lib/xen-comptes}
++comptes=${XEN_COMPTES_ID:-/var/lib/xen-id}
++cua=${XEN_COMPTES_CUA:-/var/lib/xen-cua}
++notes=${XEN_COMPTES_NOTES:-/var/lib/xen-beta-esborra}
++feina=${XEN_COMPTES_FEINA:-/run/xen-beta-comptes}
++xen_id=${XEN_COMPTES_BIN:-/usr/local/bin/xen-id}
++mib=${XEN_COMPTES_MIB:-256}
++ara=${XEN_COMPTES_ARA:-$(date +%s)}
++dia=86400
++serveis="xen-beta-esborra.path xen-beta-esborra.timer xen-id-copia.timer xen-id.service xen-correu.service"
++muntatges="$(systemd-escape -p --suffix=mount "$volum") $(systemd-escape -p --suffix=mount "$comptes") $(systemd-escape -p --suffix=mount "$cua")"
++
++falla() { echo "xen-beta-comptes: $*" >&2; exit 1; }
++
++case "$*" in
++munta | canvia | "canvia ja" | torna) ;;
++*) echo "ús: xen-beta-comptes munta | canvia [ja] | torna" >&2; exit 2 ;;
++esac
++mkdir -p "$feina"
++
++# El pany de les places: install-beta.sh, xen-beta-desfes i xen-beta-esborra
++# engeguen i aturen els mateixos serveis. Els dos primers ja el tenen quan criden.
++if [ -z "${XEN_COMPTES_PANY:-}" ]; then
++	exec 9>"$notes/pany"
++	flock -w 600 9 || falla "una altra tasca té agafades les places"
++fi
++
++posa() { printf '%s\n' "$2" >"$notes/.nova" && mv -f "$notes/.nova" "$notes/$1"; }
++hora_de() {
++	[ -f "$notes/$1" ] || return 0
++	read -r h _ <"$notes/$1" || return 0
++	case "$h" in "" | *[!0-9]*) return 0 ;; esac
++	[ "$h" -gt "$ara" ] || echo "$h"
++}
++
++# viva: A o B. No s'endevina mai: sense l'enllaç, o si diu una altra cosa, no es fa res.
++viva() {
++	v=$(readlink "$dir/viu") || return 1
++	case "$v" in A.img | B.img) echo "${v%.img}" ;; *) return 1 ;; esac
++}
++
++# lliure IMATGE: cap loop, de cap procés, no la té oberta.
++lliure() {
++	n=0
++	while :; do
++		fan=$(losetup -n -O NAME -j "$dir/$1.img") || return 1
++		[ -n "$fan" ] || return 0
++		n=$((n + 1))
++		[ "$n" -lt 20 ] || return 1
++		sleep 0.5
++	done
++}
++
++# zeros IMATGE: l'escriu sencera i ho comprova.
++zeros() {
++	lliure "$1" || { echo "xen-beta-comptes: la imatge $1 encara és en ús" >&2; return 1; }
++	rm -f "${dir:?}/${1:?}.neta"
++	dd if=/dev/zero of="$dir/$1.img" bs=1M count="$mib" conv=notrunc,fsync status=none || return 1
++	cmp -s -n $((mib * 1048576)) "$dir/$1.img" /dev/zero || return 1
++	: >"$dir/$1.neta"
++	sync
++}
++
++# mapa IMATGE: els trams del disc on és, «inici llargada». Els que es toquen fan un
++# sol tram: mkfs els parteix en marcar els que encara són zeros.
++mapa() {
++	filefrag -v "$dir/$1.img" | tr -d .: | awk '
++		$1 !~ /^[0-9]+$/ { next }
++		n && $2 == l + n && $4 == f + n { n += $6; next }
++		n { print f, n }
++		{ l = $2; f = $4; n = $6 }
++		END { if (n) print f, n }'
++}
++# sencera IMATGE: és als mateixos blocs del dia que es va crear. Si no, algú hi ha
++# retallat blocs o l'ha moguda, i el que deien és al disc, fora de la imatge.
++sencera() { [ "$(mapa "$1")" = "$(cat "$dir/$1.mapa")" ]; }
++
++# muntada: el volum i les dues carpetes són el que han de ser, i el volum surt de
++# la imatge viva i de cap altra.
++muntada() {
++	mountpoint -q "$volum" && mountpoint -q "$comptes" && mountpoint -q "$cua" || return 1
++	d=$(findmnt -n -o SOURCE --mountpoint "$volum") || return 1
++	[ "$(losetup -n -O BACK-FILE "$d")" = "$(realpath "$dir/viu")" ] &&
++		[ "$comptes" -ef "$volum/xen-id" ] && [ "$cua" -ef "$volum/xen-cua" ]
++}
++
++# omple IMATGE: la formata i hi copia els comptes i la cua, comprovats. El muntatge
++# es fa en un espai de noms a part: si es talla, desapareix amb el procés.
++omple() {
++	lliure "$1" || return 1
++	rm -f "${dir:?}/${1:?}.neta"
++	sync
++	mkfs.ext4 -q -F -m 0 -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 -L xen-comptes "$dir/$1.img" || return 1
++	mkdir -p "$feina/nou" || return 1
++	chmod 0711 "$feina" "$feina/nou" || return 1
++	r=0
++	unshare -m --propagation private sh -eu -c '
++		mount -o loop,nosuid,nodev,noexec "$1" "$2"
++		rmdir "$2/lost+found"
++		chmod 0711 "$2"
++		cp -a "$3" "$2/xen-id"
++		cp -a "$4" "$2/xen-cua"
++		sync -f "$2"
++		llista() { find "$1" -printf "%P %y %m %U %G %T@\n" | sort; }
++		diff -r --no-dereference "$3" "$2/xen-id"
++		diff -r --no-dereference "$4" "$2/xen-cua"
++		[ "$(llista "$3")" = "$(llista "$2/xen-id")" ]
++		[ "$(llista "$4")" = "$(llista "$2/xen-cua")" ]
++		# La base es comprova sencera, i en una còpia en memòria: obrir la bona la canviaria.
++		qui=$(stat -c %u "$2/xen-id/comptes.db")
++		mount -t tmpfs -o "mode=0700,uid=$qui,size=256m" tmpfs "$2/xen-cua"
++		cp -a "$2"/xen-id/comptes.db* "$2/xen-cua/"
++		setpriv --reuid "$qui" --regid "$(stat -c %g "$2/xen-id/comptes.db")" --clear-groups -- "$5" verifica --db "$2/xen-cua/comptes.db" >/dev/null
++		umount "$2/xen-cua"
++		umount "$2"
++	' sh "$dir/$1.img" "$feina/nou" "$comptes" "$cua" "$xen_id" || r=1
++	return "$r"
++}
++
++apunta() { # apunta IMATGE: la viva, d'un sol cop
++	ln -sfn "$1.img" "$dir/.viu" && mv -Tf "$dir/.viu" "$dir/viu" && sync
++}
++
++engegats=
++atura() {
++	for u in $serveis; do
++		if systemctl is-active --quiet "$u"; then engegats="$engegats $u"; fi
++	done
++	# Primer el que engega. La còpia diària acaba el que fa: aturar-la la deixaria a mitges.
++	systemctl stop xen-beta-esborra.path xen-beta-esborra.timer xen-id-copia.timer || return 1
++	n=0
++	while systemctl is-active --quiet xen-id-copia.service || [ "$(systemctl show -P ActiveState xen-id-copia.service)" = activating ]; do
++		n=$((n + 1))
++		[ "$n" -lt 120 ] || { echo "xen-beta-comptes: la còpia diària no acaba" >&2; return 1; }
++		sleep 5
++	done
++	systemctl stop xen-id.service xen-correu.service
++}
++# engega: munta el que digui viu i torna a engegar el que hi havia engegat.
++# shellcheck disable=SC2086
++engega() {
++	r=0
++	systemctl start $muntatges || r=1
++	[ -z "$engegats" ] || systemctl start $engegats || r=1
++	engegats=
++	return "$r"
++}
++
++crea() {
++	mkdir -p -m 0700 "$dir"
++	ha=$(df -Pm "$dir" | awk 'NR == 2 { print $4 }')
++	[ "$ha" -ge $((2 * mib + 2048)) ] || falla "calen $((2 * mib + 2048)) MiB lliures i n'hi ha $ha"
++	for i in A B; do
++		rm -f "${dir:?}/${i:?}.img" "${dir:?}/${i:?}.neta"
++		dd if=/dev/zero of="$dir/$i.img" bs=1M count="$mib" conv=fsync status=none
++		mapa "$i" >"$dir/$i.mapa"
++		[ -s "$dir/$i.mapa" ] || falla "no se sap a quins blocs del disc és la imatge $i"
++		: >"$dir/$i.neta"
++	done
++	sync
++}
++
++# shellcheck disable=SC2086
++munta() {
++	if [ -e "$dir/viu" ] || [ -L "$dir/viu" ]; then
++		viva >/dev/null || falla "$dir/viu no diu quina imatge és la viva"
++		systemctl start $muntatges || falla "el volum dels comptes no es munta"
++		muntada || falla "el volum dels comptes no és la imatge viva"
++	else
++		[ -s "$comptes/comptes.db" ] && [ -d "$cua" ] || falla "no hi ha cap base de comptes per portar al volum"
++		for c in "$volum" "$comptes" "$cua"; do
++			! mountpoint -q "$c" || falla "$c ja és un muntatge"
++		done
++		if systemctl is-active --quiet xen-id.service || systemctl is-active --quiet xen-correu.service; then
++			falla "xen-id i xen-correu han d'estar aturats"
++		fi
++		crea
++		omple A || falla "els comptes no s'han copiat bé al volum: es queden on eren"
++		mkdir -p "$volum"
++		apunta A
++		if ! systemctl start $muntatges || ! muntada; then
++			systemctl stop $muntatges || true
++			rm -f "${dir:?}/viu"
++			falla "el volum dels comptes no es munta: els comptes es queden on eren"
++		fi
++	fi
++	# Els fitxers d'abans són sota el muntatge. En un espai de noms a part es treu el
++	# muntatge, s'hi escriu a sobre i s'esborren. La carpeta queda de root i tancada:
++	# si un dia hi faltés el volum, ningú no hi podria escriure res.
++	unshare -m --propagation private sh -eu -c '
++		for c in "$1" "$2"; do
++			umount "$c"
++			! mountpoint -q "$c"
++			find "${c:?}" -xdev -type f -exec shred -n 0 -z -u {} +
++			find "${c:?}" -xdev -mindepth 1 -delete
++			chown root:root "$c"
++			chmod 0000 "$c"
++		done' sh "$comptes" "$cua" || falla "els fitxers d'abans no s'han pogut esborrar del disc"
++	sync
++}
++
++# toca: 0 si avui cal canviar.
++toca() {
++	blocs=$(hora_de blocs)
++	canvi=$(hora_de canvi)
++	[ -n "$blocs" ] || return 1
++	# xen-id tanca el compte uns moments després del rebut.
++	[ $((ara - blocs)) -ge 3600 ] || return 1
++	[ "${canvi:-0}" -gt "$blocs" ] || return 0
++	# Un altre cop als 3 dies: llavors el correu que diu que el compte és esborrat, que
++	# pot ser 48 hores a la cua, ja no hi és.
++	[ "$canvi" -lt $((blocs + 3 * dia)) ] && [ "$ara" -ge $((blocs + 3 * dia)) ]
++}
++
++# shellcheck disable=SC2086
++canvia() {
++	v=$(viva) || falla "no se sap quina imatge és la viva: no es toca res"
++	muntada || falla "el volum dels comptes no és muntat o no és la imatge viva"
++	w=A
++	[ "$v" = B ] || w=B
++	for i in A B; do
++		sencera "$i" || falla "la imatge $i ja no és on era: algú hi ha retallat blocs o l'ha moguda. Mira docs/ops/07_esborrats_aturats.md"
++	done
++	# El que una passada tallada va deixar a mig fer.
++	[ -e "$dir/$w.neta" ] || zeros "$w" || falla "la imatge vella no s'ha pogut omplir de zeros"
++	[ "${1:-}" = ja ] || toca || return 0
++
++	trap 'engega || true; echo "xen-beta-comptes: el canvi no ha acabat" >&2' EXIT
++	trap 'exit 130' INT TERM HUP
++	atura || falla "els serveis no s'han pogut aturar"
++	omple "$w" || falla "la còpia no és bona: es queda la imatge d'abans"
++	systemctl stop $muntatges || falla "el volum és en ús"
++	lliure "$v" || falla "el volum d'abans encara és en ús"
++	apunta "$w"
++	engega || falla "els serveis no s'han engegat"
++	trap - EXIT INT TERM HUP
++	muntada || falla "el volum muntat no és el nou"
++	zeros "$v" || falla "la imatge vella no s'ha pogut omplir de zeros: es tornarà a provar demà"
++	posa canvi "$ara"
++	echo "els comptes són en un volum net"
++}
++
++# torna: per desfer la beta. Surt sempre del volum viu, mai d'una còpia d'abans.
++# shellcheck disable=SC2086
++torna() {
++	[ -e "$dir/viu" ] || return 0
++	muntada || falla "el volum dels comptes no és muntat"
++	if systemctl is-active --quiet xen-id.service || systemctl is-active --quiet xen-correu.service; then
++		falla "xen-id i xen-correu han d'estar aturats"
++	fi
++	for c in "$comptes" "$cua"; do
++		rm -rf "${c:?}.torna"
++		cp -a "$c" "$c.torna"
++		diff -r --no-dereference "$c" "$c.torna" || falla "la còpia de $c no és bona"
++	done
++	sync
++	systemctl stop $muntatges || falla "el volum és en ús"
++	for c in "$comptes" "$cua"; do
++		rmdir "$c" && mv -T "$c.torna" "$c" || falla "$c no s'ha pogut tornar: és a $c.torna"
++	done
++	sync
++	rm -f "${dir:?}/viu"
++	for i in A B; do zeros "$i" || falla "la imatge $i no s'ha pogut omplir de zeros"; done
++	for i in A B; do rm -f "${dir:?}/${i:?}.img" "${dir:?}/${i:?}.neta" "${dir:?}/${i:?}.mapa"; done
++	rmdir "$dir" "$volum" 2>/dev/null || true
++}
++
++case "$1" in
++canvia) canvia "${2:-}" ;;
++*) "$1" ;;
++esac
+diff --git a/deploy/beta/xen-beta-comptes.service b/deploy/beta/xen-beta-comptes.service
+new file mode 100644
+index 0000000..ec68964
+--- /dev/null
++++ b/deploy/beta/xen-beta-comptes.service
+@@ -0,0 +1,27 @@
++# 9xADN · si hi ha hagut esborrats, passa els comptes a un volum net i omple el vell
++# de zeros (S34, segona part). L'entrada s'atura uns segons.
++#
++# Sense ProtectSystem, PrivateTmp ni res que li doni un espai de muntatges propi: el
++# que munta ha de ser el que veuen els altres serveis. I sense RequiresMountsFor: en
++# desmuntar el volum, systemd aturaria aquesta mateixa tasca a mig fer. Ja comprova
++# ella que és muntat.
++[Unit]
++Description=9xADN: els comptes a un volum net
++Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/07_esborrats_aturats.md
++After=var-lib-xen\x2did.mount var-lib-xen\x2dcua.mount
++OnFailure=xen-avis@%n.service
++
++[Service]
++Type=oneshot
++RuntimeDirectory=xen-beta-comptes
++RuntimeDirectoryMode=0711
++ExecStart=/usr/local/sbin/xen-beta-comptes canvia
++TimeoutStartSec=30min
++UMask=0077
++MemorySwapMax=0
++NoNewPrivileges=yes
++RestrictAddressFamilies=AF_UNIX
++IPAddressDeny=any
++LockPersonality=yes
++RestrictRealtime=yes
++SystemCallArchitectures=native
+diff --git a/deploy/beta/xen-beta-comptes.timer b/deploy/beta/xen-beta-comptes.timer
+new file mode 100644
+index 0000000..56a9152
+--- /dev/null
++++ b/deploy/beta/xen-beta-comptes.timer
+@@ -0,0 +1,11 @@
++# 9xADN · un cop al dia com a molt, lluny dels cicles (04:00 i 05:00-07:00 UTC) i de
++# la còpia diària (07:30).
++[Unit]
++Description=9xADN: els comptes a un volum net, un cop al dia
++
++[Timer]
++OnCalendar=*-*-* 09:45:00 UTC
++Persistent=true
++
++[Install]
++WantedBy=timers.target
+diff --git a/deploy/beta/xen-beta-desfes b/deploy/beta/xen-beta-desfes
+index a99078d..0d76357 100644
+--- a/deploy/beta/xen-beta-desfes
++++ b/deploy/beta/xen-beta-desfes
+@@ -27,7 +27,7 @@ llista=$(for p in $places; do echo "xen-neix@$p.path xen-neix@$p.service xen@$p.
+ # abans que les places.
+ esborra="xen-beta-esborra.path xen-beta-esborra.timer"
+ atura() {
+-	systemctl stop $esborra 2>/dev/null
++	systemctl stop $esborra xen-beta-comptes.timer 2>/dev/null
+ 	systemctl stop xen-beta-esborra.service 2>/dev/null
+ 	# El pany de les places: ni aquella tasca ni l'instal·lador no hi són.
+ 	install -d -m 0700 -o root -g root /var/lib/xen-beta-esborra
+@@ -58,7 +58,7 @@ elif canviat; then
+ fi
+ if [ -n "$quiet" ]; then
+ 	atura
+-	systemctl disable --quiet $esborra $(for p in $places; do echo "xen-neix@$p.path xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
++	systemctl disable --quiet $esborra xen-beta-comptes.timer $(for p in $places; do echo "xen-neix@$p.path xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
+ 	systemctl reset-failed $llista 2>/dev/null
+ 	systemctl start xen-id.service xen-api.service caddy.service || avisa "xen-id, xen-api o Caddy no s'han engegat"
+ 	[ "$mal" -eq 0 ] && echo "xen-beta-desfes: hi ha places ocupades. Altes tancades i places aturades; xen-id i l'app es queden. Reinstal·lar la beta les engega. Els esborrats demanats esperen fins llavors."
+@@ -68,6 +68,21 @@ fi
+ [ -f "$copia/fitxers.tar" ] && [ -f "$copia/nous" ] || { echo "xen-beta-desfes: no hi ha cap còpia a $copia" >&2; exit 1; }
+ systemctl stop xen-api.service xen-id.service xen-correu.service 2>/dev/null
+ atura
++# La versió d'abans no coneix el volum dels comptes (S34): es treuen d'allà, del que hi
++# ha ara i no d'una còpia. Si no surt bé, no es treu res: sense les seves unitats, els
++# comptes no serien enlloc en tornar a engegar el servidor.
++if grep -qx /usr/local/sbin/xen-beta-comptes "$copia/nous" && [ -e /var/lib/xen-comptes-img/viu ]; then
++	systemctl stop xen-id-copia.timer xen-id-copia.service 2>/dev/null
++	if ! XEN_COMPTES_PANY=1 sh "$(dirname "$0")/xen-beta-comptes" torna; then
++		avisa "els comptes no s'han pogut treure del seu volum: no es desfà res més (runbook 05 §6)"
++		systemctl start xen-id-copia.timer xen-correu.service xen-id.service xen-api.service
++		exit 1
++	fi
++	systemctl disable --quiet xen-beta-comptes.timer 2>/dev/null
++	for m in /var/lib/xen-comptes /var/lib/xen-id /var/lib/xen-cua; do
++		systemctl disable --quiet "$(systemd-escape -p --suffix=mount "$m")" 2>/dev/null
++	done
++fi
+ if grep -q xen-beta-esborra.timer "$copia/nous"; then systemctl disable --quiet $esborra 2>/dev/null; fi
+ if [ ! -e "$copia/amb-places" ]; then
+ 	systemctl disable --quiet $(for p in $places; do echo "xen-neix@$p.path xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
+@@ -84,10 +99,10 @@ fi
+ rm -f /var/lib/xen-id/copia-beta.db /etc/caddy/Caddyfile.nou
+ rm -rf /srv/xen-web/app.nou
+ 
+-while read -r f; do
++while IFS= read -r f; do
+ 	case "$f" in /usr/local/* | /etc/* | /srv/xen-web/app) rm -rf "$f" ;; *) avisa "camí inesperat: $f" ;; esac
+ done <"$copia/nous"
+-while read -r f; do
++while IFS= read -r f; do
+ 	[ ! -d "$f" ] || case "$f" in /usr/local/* | /etc/* | /srv/xen-web/app) rm -rf "$f" ;; esac
+ done <"$copia/hi-ha"
+ tar -xpf "$copia/fitxers.tar" -P || avisa "no s'han pogut tornar els fitxers"
+@@ -101,6 +116,7 @@ if [ -e "$copia/amb-places" ]; then
+ fi
+ if [ -e /etc/systemd/system/xen-correu.service ]; then systemctl start xen-correu.service || avisa "xen-correu no s'ha engegat"; else rm -f /var/lib/xen-cua/*.correu; fi
+ if [ -e "$copia/amb-places" ] && [ -e /etc/systemd/system/xen-beta-esborra.timer ]; then systemctl start $esborra || avisa "la tasca d'esborrar no s'ha engegat"; fi
++if [ -e "$copia/amb-places" ] && [ -e /etc/systemd/system/xen-beta-comptes.timer ]; then systemctl start xen-beta-comptes.timer || avisa "la neteja dels comptes no s'ha engegat"; fi
+ if systemctl is-enabled --quiet xen-id-copia.timer; then systemctl restart xen-id-copia.timer; fi
+ systemctl start xen-id.service xen-api.service || avisa "xen-id o xen-api no s'han engegat"
+ systemctl restart caddy.service || avisa "Caddy no s'ha engegat"
+diff --git a/deploy/beta/xen-beta-esborra b/deploy/beta/xen-beta-esborra
+index a5ab353..655217b 100644
+--- a/deploy/beta/xen-beta-esborra
++++ b/deploy/beta/xen-beta-esborra
+@@ -229,12 +229,13 @@ buida() {
+ 	return "$r"
+ }
+ 
+-# retalla: allibera de debò els blocs lliures, primer els del volum, que és un
+-# fitxer del disc, i després els del disc, on també hi ha la base de comptes. Cada
+-# cop, sync abans: fstrim no veu un bloc fins que l'esborrat és al registre.
++# retalla: allibera de debò els blocs lliures, primer els del volum de les places,
++# que és un fitxer del disc, i després els del disc. Cada cop, sync abans: fstrim no
++# veu un bloc fins que l'esborrat és al registre. Mai el volum dels comptes: les
++# seves imatges no poden perdre cap bloc, i les neteja xen-beta-comptes.
+ retalla() {
+ 	r=0
+-	for on in "$volum" "${db%/*}"; do
++	for on in "$volum" "$notes"; do
+ 		sync
+ 		fstrim "$on" || r=1
+ 	done
+diff --git a/deploy/beta/xen-beta-esborra.service b/deploy/beta/xen-beta-esborra.service
+index 210837c..cd79a07 100644
+--- a/deploy/beta/xen-beta-esborra.service
++++ b/deploy/beta/xen-beta-esborra.service
+@@ -4,7 +4,8 @@
+ [Unit]
+ Description=9xADN: pausa i buida les places que s'esborren
+ Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
+-RequiresMountsFor=/var/lib/xens
++RequiresMountsFor=/var/lib/xens /var/lib/xen-id
++AssertPathIsMountPoint=/var/lib/xen-id
+ OnFailure=xen-avis@%n.service
+ 
+ [Service]
+diff --git a/deploy/beta/xen-comptes-cua.mount b/deploy/beta/xen-comptes-cua.mount
+new file mode 100644
+index 0000000..2b81f21
+--- /dev/null
++++ b/deploy/beta/xen-comptes-cua.mount
+@@ -0,0 +1,17 @@
++# 9xADN · la cua de correus, a la ruta de sempre i dins del volum (S34, segona part).
++# install-beta.sh el desa com a var-lib-xen\x2dcua.mount. systemd crearia la carpeta
++# d'origen si no hi fos: per això demana que el volum sigui muntat.
++[Unit]
++Description=9xADN: la cua de correus, dins del volum
++Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
++RequiresMountsFor=/var/lib/xen-comptes
++AssertPathIsMountPoint=/var/lib/xen-comptes
++
++[Mount]
++What=/var/lib/xen-comptes/xen-cua
++Where=/var/lib/xen-cua
++Type=none
++Options=bind,nosuid,nodev,noexec
++
++[Install]
++WantedBy=multi-user.target
+diff --git a/deploy/beta/xen-comptes-id.mount b/deploy/beta/xen-comptes-id.mount
+new file mode 100644
+index 0000000..c76eb38
+--- /dev/null
++++ b/deploy/beta/xen-comptes-id.mount
+@@ -0,0 +1,17 @@
++# 9xADN · els comptes, a la ruta de sempre i dins del volum (S34, segona part).
++# install-beta.sh el desa com a var-lib-xen\x2did.mount. systemd crearia la carpeta
++# d'origen si no hi fos: per això demana que el volum sigui muntat.
++[Unit]
++Description=9xADN: els comptes, dins del volum
++Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
++RequiresMountsFor=/var/lib/xen-comptes
++AssertPathIsMountPoint=/var/lib/xen-comptes
++
++[Mount]
++What=/var/lib/xen-comptes/xen-id
++Where=/var/lib/xen-id
++Type=none
++Options=bind,nosuid,nodev,noexec
++
++[Install]
++WantedBy=multi-user.target
+diff --git a/deploy/beta/xen-comptes.mount b/deploy/beta/xen-comptes.mount
+new file mode 100644
+index 0000000..eacc37e
+--- /dev/null
++++ b/deploy/beta/xen-comptes.mount
+@@ -0,0 +1,16 @@
++# 9xADN · el volum dels comptes i de la cua de correus (S34, segona part). «viu»
++# diu quina de les dues imatges és la bona: ho canvia xen-beta-comptes, i només ell.
++# install-beta.sh el desa com a var-lib-xen\x2dcomptes.mount. Mai amb discard: les
++# imatges han d'ocupar sempre els mateixos blocs del disc.
++[Unit]
++Description=9xADN: el volum dels comptes de la beta
++Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
++
++[Mount]
++What=/var/lib/xen-comptes-img/viu
++Where=/var/lib/xen-comptes
++Type=ext4
++Options=loop,nosuid,nodev,noexec
++
++[Install]
++WantedBy=multi-user.target
+diff --git a/deploy/beta/xen-correu.service b/deploy/beta/xen-correu.service
+index 52f1e9d..6f3d903 100644
+--- a/deploy/beta/xen-correu.service
++++ b/deploy/beta/xen-correu.service
+@@ -9,6 +9,9 @@ Requires=xen-sortida.service
+ After=xen-sortida.service network-online.target
+ Wants=network-online.target
+ StartLimitIntervalSec=0
++# S34: la cua és dins del volum dels comptes, i sense el volum no s'hi escriu.
++RequiresMountsFor=/var/lib/xen-cua
++AssertPathIsMountPoint=/var/lib/xen-cua
+ 
+ [Service]
+ Type=simple
+diff --git a/deploy/beta/xen-id-beta.conf b/deploy/beta/xen-id-beta.conf
+index c68b8d3..79b7c74 100644
+--- a/deploy/beta/xen-id-beta.conf
++++ b/deploy/beta/xen-id-beta.conf
+@@ -12,6 +12,11 @@
+ # (/etc/xen-run/altes) no el crea ningú obert: si falta, les altes són tancades.
+ [Unit]
+ Wants=xen-correu.service
++# S34: sense el volum no s'engega. Una base buida deixaria donar places ocupades (S22).
++RequiresMountsFor=/var/lib/xen-id /var/lib/xen-cua
++AssertPathIsMountPoint=/var/lib/xen-id
++AssertPathIsMountPoint=/var/lib/xen-cua
++AssertPathExists=/var/lib/xen-id/comptes.db
+ 
+ [Service]
+ LoadCredentialEncrypted=
+diff --git a/deploy/beta/xen-id-copia-beta.conf b/deploy/beta/xen-id-copia-beta.conf
+index 59f7715..570d70e 100644
+--- a/deploy/beta/xen-id-copia-beta.conf
++++ b/deploy/beta/xen-id-copia-beta.conf
+@@ -2,7 +2,8 @@
+ # 9xADN · la còpia diària de la beta (S24): al portàtil només hi va el compte
+ # d'Albert; la dels altres i la de les places no surt del servidor.
+ [Unit]
+-RequiresMountsFor=/var/lib/xens
++RequiresMountsFor=/var/lib/xens /var/lib/xen-id
++AssertPathIsMountPoint=/var/lib/xen-id
+ 
+ [Service]
+ ExecStart=
+diff --git a/docs/builder/55_s34_volum_dels_comptes.md b/docs/builder/55_s34_volum_dels_comptes.md
+new file mode 100644
+index 0000000..baf31aa
+--- /dev/null
++++ b/docs/builder/55_s34_volum_dels_comptes.md
+@@ -0,0 +1,36 @@
++# S34, segona part: els comptes i la cua, en un volum que es canvia
++
++23/12/2026 · [Condicions de seguretat](https://github.com/qtorb/9xadn/issues/167#issuecomment-7997314687). Primera de dues PR: les places, una imatge per plaça, van a part.
++
++## Per què
++
++Esborrar un compte no treu del disc el que deien les pàgines d'abans. Omplir de zeros un ext4 tampoc: se'n guarda un 2 % per a ell. Per això hi ha dues imatges iguals, A i B, de 256 MiB. Una és viva i té `/var/lib/xen-id` i `/var/lib/xen-cua`. L'altra és tota zeros.
++
++## Un canvi
++
++`xen-beta-comptes canvia`, a les 09:45 UTC, només si hi ha hagut un esborrat. Ho repeteix un cop als 3 dies, quan l'últim correu a la persona ja no pot ser a la cua.
++
++1. Comprova que les dues imatges són als mateixos blocs del disc on es van crear. Si no, no fa res i avisa.
++2. Atura `xen-id`, `xen-correu` i les tasques que els fan servir. **L'entrada s'atura uns segons.** El Xen #1 no.
++3. Formata la buida, hi copia tot, compara cada fitxer i en verifica la base.
++4. Desmunta la vella, comprova que cap procés la té oberta i mou l'enllaç `viu` a la nova.
++5. Ho engega tot. Llavors omple la vella de zeros, sencera, i ho comprova.
++
++**Si es talla:** l'enllaç `viu` diu sempre quina és la bona. Abans del pas 4 és la vella, que ningú no ha tocat; després, la nova, ja comprovada. La passada següent acaba el que falti.
++
++## Què no arrenca sense el volum
++
++`xen-id`, `xen-correu`, `xen-avis@`, la còpia diària i `xen-beta-esborra`. `xen-id` demana, a més, que la base ja hi sigui: una de buida deixaria donar places ocupades (S22). A sota del muntatge, la carpeta és buida, de root i sense permisos.
++
++**Límit:** si el volum no es munta, `xen-avis@` tampoc no pot deixar cap correu a la cua. Es veu a `systemctl --failed` i perquè ningú no pot entrar.
++
++## Instal·lar i tornar enrere
++
++- `install-beta.sh` hi porta els comptes el primer cop, amb els serveis aturats, i després escriu a sobre dels fitxers vells i els esborra. Calen 2.560 MiB lliures; si no hi són, no toca res.
++- Si la instal·lació falla, `xen-beta-desfes` treu els comptes **del volum viu**, mai d'una còpia, i posa a zero les dues imatges. Si això no surt bé, s'atura i no desfà res més.
++
++## Què queda
++
++- Les places, i la passada única de `zerofree` per al que hi hagi d'abans del canvi. Aquesta última necessita el permís d'Albert.
++- Les còpies en clar de l'instal·lador, com a la primera part.
++- El swap, el que el mateix disc físic guardi, i les còpies del proveïdor.
+diff --git a/docs/ops/07_esborrats_aturats.md b/docs/ops/07_esborrats_aturats.md
+index 6f5bf3e..2998aa6 100644
+--- a/docs/ops/07_esborrats_aturats.md
++++ b/docs/ops/07_esborrats_aturats.md
+@@ -44,3 +44,17 @@ systemctl stop xen-beta-esborra.path xen-beta-esborra.timer xen-beta-esborra.ser
+ ```
+ 
+ - **Si saps que és bo** (per exemple, es van perdre els apunts), no cal fer res: s'acaba sol.
++
++## 3. «xen-beta-comptes ha fallat»
++
++Els comptes passen a un volum net després de cada esborrat ([com funciona](../builder/55_s34_volum_dels_comptes.md)). Si falla, els comptes hi són i la gent pot entrar, però el que s'ha esborrat encara pot ser al disc. Ho torna a provar l'endemà. Mira per què:
++
++```
++journalctl -u xen-beta-comptes.service -n 20
++```
++
++- **«Ja no és on era»:** algú ha retallat blocs d'una imatge o l'ha moguda. El que hi havia pot ser en un altre lloc del disc. No es torna a provar sol: avisa el CTO.
++- **«Encara és en ús»:** un procés la té oberta. `losetup -a` diu quina, i reiniciar el servidor l'allibera.
++- **«No se sap quina imatge és la viva»:** no l'endevinis ni n'esborris cap. Avisa el CTO.
++
++**No facis mai `fstrim` a `/var/lib/xen-comptes`.**
+diff --git a/docs/verificacio/2026-12-23_s34-volum-dels-comptes.md b/docs/verificacio/2026-12-23_s34-volum-dels-comptes.md
+new file mode 100644
+index 0000000..46c5da2
+--- /dev/null
++++ b/docs/verificacio/2026-12-23_s34-volum-dels-comptes.md
+@@ -0,0 +1,14 @@
++# S34, segona part: el volum dels comptes
++
++23/12/2026 · Linux 6.18, ext4, util-linux 2.39, com a root en un contenidor · Dades sintètiques
++
++| Estat | Prova | Evidència |
++|---|---|---|
++| passed | `TestVolumDelsComptes` | Imatges, loops i muntatges de veritat. Trasllat amb els mateixos propietaris i permisos; després d'un canvi, 0 rastres a les dues imatges; la vella, tota zeros i als mateixos blocs del disc; només es canvia quan toca; tornar al disc |
++| passed | El mateix, amb un procés que té el seu espai de noms i la carpeta dels comptes tapada | No reté el volum vell |
++| passed | `TestVolumTallat` | Falla `mkfs`, la còpia és dolenta, mor copiant, mor abans i després de moure l'enllaç, fallen els zeros: els dos comptes hi són sempre i la passada següent acaba. Un forat en una imatge atura el canvi |
++| passed | `TestBetaVolumDelsComptes` | Les unitats demanen el volum; l'ordre de l'instal·lador i de tornar enrere |
++| passed | `systemd-analyze verify` de les unitats noves | Sense avisos, tret que el guió no és instal·lat aquí |
++| not_run | systemd de veritat: instal·lar a sobre de rc2, tornar enrere, reinici, arrencada sense el volum | Cal la màquina virtual. A les proves, `systemctl` és un doble |
++| not_run | CI | `TestVolum…` demana root: els runners el salten |
++| not_run | El VPS | |
+-- 
+2.43.0
+

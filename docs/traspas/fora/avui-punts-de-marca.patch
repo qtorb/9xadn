@@ -1,0 +1,192 @@
+From eb06beefc7fb07e9f5d79de8bbb03103bb5b3339 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 16:29:02 +0000
+Subject: [PATCH] =?UTF-8?q?Avui:=20els=20punts=20pendents=20de=20la=20revi?=
+ =?UTF-8?q?si=C3=B3=20de=20Marca?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BRBcDQansyCk1couN4L6AM
+---
+ web/xen/organisme.css |  2 +-
+ web/xen/organisme.js  | 33 ++++++++++++++++++++++-----------
+ web/xen/xen.js        | 26 ++++++++++++++++++--------
+ 3 files changed, 41 insertions(+), 20 deletions(-)
+
+diff --git a/web/xen/organisme.css b/web/xen/organisme.css
+index 0fa8333..4d2c531 100644
+--- a/web/xen/organisme.css
++++ b/web/xen/organisme.css
+@@ -35,7 +35,7 @@ main:focus-visible,#avui-ttl:focus{outline:0}
+ /* capçalera, i les pestanyes a baix al mòbil */
+ .ah{position:relative;z-index:2;padding:14px 24px}
+ .ah .m{font-size:32px}
+-#b-compte{font-size:15px;font-weight:600;color:var(--ink);text-decoration:none}
++#b-compte{margin-right:-4px;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none}
+ .tabs{position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;justify-content:space-between;border:0;background:var(--bg);padding:4px 24px max(8px,env(safe-area-inset-bottom))}
+ .tabs[hidden]{display:none}
+ .tabs button{flex-direction:row;gap:8px;min-height:48px;padding:0;font-size:16px;color:var(--ink)}
+diff --git a/web/xen/organisme.js b/web/xen/organisme.js
+index f62a729..9ee8806 100644
+--- a/web/xen/organisme.js
++++ b/web/xen/organisme.js
+@@ -131,9 +131,9 @@ window.Organisme = (() => {
+         c.s = Math.max(c.s, Math.sin(t) * r);
+         c.n = Math.max(c.n, -Math.sin(t) * r);
+       }
+-      // A l'ordinador, l'anell de «no l'he pogut llegir» no toca cap text.
+-      if (p.fallida && costat) for (const k of ["e", "o", "s", "n"]) c[k] += 48;
+-      return { ...p, ...c, pas: e, alt: gran ? 58 : 52, ample: Math.max(p.nom.length * (gran ? 10.2 : 8), p.que.length * (gran ? 8.6 : 7.1)) + 58 };
++      // L'anell de «sense llegir» no toca cap text ni surt de la pantalla.
++      if (p.fallida) for (const k of ["e", "o", "s", "n"]) c[k] += costat ? 48 : 30;
++      return { ...p, ...c, pas: e, alt: gran ? 58 : 52, ample: (p.text || 0) + 54 };
+     });
+   }
+ 
+@@ -144,10 +144,9 @@ window.Organisme = (() => {
+   // colloca busca l'escala més gran en què tot hi cap. La de la pregunta va al
+   // costat de la pregunta (a baix al mòbil, a la dreta a l'ordinador) i les
+   // altres, de gran a petita, on queden més lliures.
+-  function colloca(pr, f, W, H, guia, costat, frase) {
+-    const retols = Boolean(frase);
++  function colloca(pr, f, W, H, guia, costat, frase, retols) {
+     const sola = pr.length === 1, marge = sola ? (costat ? 0 : -W * 0.03) : costat ? 40 : 14, max = costat ? 12.4 : 8;
+-    const dalt = costat ? 72 : frase ? 52 : 14; // a l'ordinador, el menú passa per damunt
++    const dalt = costat ? 72 : retols ? 52 : 14; // a l'ordinador, el menú passa per damunt
+     // On va la frase de dalt: cap empremta ni cap etiqueta no hi passa.
+     const text = frase && { x: frase[0] / 2, y: frase[2] + frase[1] / 2, w: frase[0], h: frase[1] };
+     const toquen = (a, b) => {
+@@ -164,7 +163,11 @@ window.Organisme = (() => {
+       ps = mides(pr, f, e, costat, costat && H > 500);
+       const cap = (p) => {
+         const c = retols ? caixa(p) : { x: W / 2, y: H / 2, w: 0, h: 0 };
+-        if (text && (aprop(text, p.x, p.y) < p.R * 1.2 + 4 || (c.y - c.h / 2 < text.y + text.h / 2 + 8 && c.x - c.w / 2 < text.w))) return false;
++        if (!retols && text && !costat) {
++          const x = text.w, y = text.y + text.h / 2, t = Math.atan2(y - p.y, x - p.x);
++          if (Math.hypot(x - p.x, y - p.y) < radi(f, p.R, t) + 12) return false;
++        }
++        if (retols && text && (aprop(text, p.x, p.y) < p.R * 1.2 + 4 || (c.y - c.h / 2 < text.y + text.h / 2 + 8 && c.x - c.w / 2 < text.w))) return false;
+         return c.x - c.w / 2 >= 8 && c.x + c.w / 2 <= W - 8 && c.y + c.h / 2 <= H - 6 &&
+           p.x - p.o >= marge && p.x + p.e <= W - marge && p.y - p.n >= dalt && p.y + p.s <= H - (sola && !costat ? 0 : 8);
+       };
+@@ -172,9 +175,9 @@ window.Organisme = (() => {
+       if (sola) {
+         const p = ps[0];
+         p.x = (W + p.o - p.e) / 2;
+-        const peu = retols ? caixa({ ...p, x: 0, y: 0 }).h + 12 : 0;
+-        p.y = (H + dalt - (retols ? 40 : 0) + p.n - p.s) / 2;
+-        if (cap(p)) return ps;
++        p.y = retols && !costat ? H - p.s - 40 : (H + dalt - (retols ? 40 : 0) + p.n - p.s) / 2;
++        // Al mòbil es pot apartar una mica del botó de tornar.
++        for (const x0 = p.x; p.x <= x0 + (costat ? 0 : 36); p.x += 6) if (cap(p)) return ps;
+         continue;
+       }
+       const posades = [];
+@@ -224,7 +227,15 @@ window.Organisme = (() => {
+   // dia: 0 és avui. guia és l'índex del projecte de la pregunta, o -1. costat
+   // diu si la pregunta és a la dreta (i no a sota). toca(i) rep el que es toca.
+   function pinta(arrel, dades, W, H, costat, toca) {
+-    const f = contorn(dades.trets), ps = colloca(dades.projectes, f, W, H, dades.guia, costat, dades.sola ? null : dades.frase);
++    const mida = (classe, t) => {
++      const e = svg("text", { class: classe }, t);
++      arrel.append(e);
++      const w = e.getComputedTextLength();
++      e.remove();
++      return w;
++    };
++    const pr = dades.projectes.map((p) => ({ ...p, text: Math.ceil(Math.max(mida("nom", p.nom), mida("que", p.que))) }));
++    const f = contorn(dades.trets), ps = colloca(pr, f, W, H, dades.guia, costat, dades.frase, !dades.sola);
+     if (!ps) return false;
+     const gran = costat ? 1.5 : 1, fora = [];
+     membrana(ps, f, costat ? [74, 42] : [40, 24], costat ? 80 : 54).forEach((d, i) => fora.push(svg("path", { class: `mem m${i}`, d })));
+diff --git a/web/xen/xen.js b/web/xen/xen.js
+index 11e67bc..a063e55 100644
+--- a/web/xen/xen.js
++++ b/web/xen/xen.js
+@@ -1047,14 +1047,15 @@
+ 
+   function dibuixa(v, q) {
+     const fs = llegides(v).filter((f) => !tocat || f.repo === tocat);
+-    const lloc = $("org-lloc"), W = Math.round(lloc.clientWidth), H = Math.round(lloc.clientHeight), dt = $("avui-dt");
++    const lloc = $("org-lloc"), W = Math.round(lloc.clientWidth), H = Math.round(lloc.clientHeight), dalt = $(tocat ? "b-prop" : "avui-dt");
+     if (!W || !H) return;
+     const llarg = W < 380 ? 15 : 20;
+     const dades = {
+       trets: v.trets,
+       sola: Boolean(tocat),
+       guia: q && !tocat ? fs.findIndex((f) => f.repo === q.repo) : -1,
+-      frase: [dt.offsetLeft + dt.offsetWidth, dt.offsetHeight, dt.offsetTop - lloc.offsetTop],
++      // El que hi ha a dalt i el dibuix no pot tocar: la frase, o el botó de tornar.
++      frase: [dalt.offsetLeft + dalt.offsetWidth, dalt.offsetHeight, dalt.offsetTop - lloc.offsetTop],
+       nom: [T.organisme, ...fs.map((f) => `${nomCurt(f.repo)}: ${quePassa(f, v)}`)].join(". "),
+       projectes: fs.map((f) => ({
+         nom: nomCurt(f.repo).length > llarg ? nomCurt(f.repo).slice(0, llarg - 1) + "…" : nomCurt(f.repo),
+@@ -1074,7 +1075,7 @@
+     if (!window.Organisme.pinta($("org"), dades, W, H, ample.matches, (i) => acosta(fs[i].repo))) {
+       // Una pantalla massa petita per al dibuix: les fitxes.
+       pintaFitxes(v);
+-      pintaModes(true);
++      $("modes").hidden = true;
+       return;
+     }
+     if (q && tocat === q.repo) $("org").querySelector(".empremta").classList.add("troballa");
+@@ -1083,10 +1084,10 @@
+   // Cada projecte té adreça pròpia (#projecte-2): enrere, al telèfon o al
+   // navegador, torna a Avui en comptes de sortir de l'app. Porta el número i no
+   // el nom, perquè l'historial del navegador es queda quan se surt del compte.
+-  const adreca = (repo) => "#projecte-" + (llegides(vista).findIndex((f) => f.repo === repo) + 1);
++  const adreca = (repo) => "#projecte-" + (vista.fitxes.findIndex((f) => f.repo === repo) + 1);
+   const deLAdreca = () => {
+-    const m = /^#projecte-(\d+)$/.exec(location.hash), f = m && vista && llegides(vista)[m[1] - 1];
+-    return f ? f.repo : null;
++    const m = /^#projecte-(\d+)$/.exec(location.hash), f = m && vista && (vista.fitxes || [])[m[1] - 1];
++    return f && f.data ? f.repo : null;
+   };
+   function netejaAdreca() {
+     try {
+@@ -1280,7 +1281,7 @@
+       el("div", { class: "peu-t" },
+         x ? el("div", {}, el("h3", {}, titolCurt(x, v)), x.assumpte ? el("p", { class: "assumpte" }, x.assumpte) : null, proves[0] ? surtA(proves[0], T.miraProva) : null) : null,
+         llegida ? tresXifres(f, v) : null,
+-        x ? el("div", { class: "accio" }, ...decideix(x)) : null,
++        x ? el("div", { class: "accio" }, ...decideix(x).reverse()) : null,
+         x ? mes(T.perqueCurt,
+           x.perque ? el("p", {}, x.perque) : null,
+           x.prova ? el("p", { class: "note" }, `${T.prova} ${x.prova}`) : null,
+@@ -1336,7 +1337,7 @@
+         baixa("CSV", T.csv, () => desa({ nom: `9xadn-fitxes-${v.data}.csv`, dades: csv(v) }))),
+       ...(pausa ? [botoRepresa()] : []),
+       ...(v.fallides || []).filter((x) => !fs.some((f) => f.repo === x.repo)).map(fallida),
+-      el("div", { class: `targetes${p.length && fs.length + p.length > 2 ? " una" : ""}` },
++      el("div", { class: `targetes${p.length === 1 && fs.length > 1 ? " una" : ""}` },
+         p.map((x, i) => targeta(x.repo, (v.fitxes || []).find((f) => f.repo === x.repo), x, v, pas, p.findIndex((y) => y.repo === x.repo) === i)),
+         fs.map((f) => targeta(f.repo, f, null, v, pas))),
+       ...[altres(v)].filter(Boolean),
+@@ -1366,6 +1367,8 @@
+     if (vista && $("avui").classList.contains("graella")) document.title = `9xADN fitxes ${vista.data}`;
+   });
+   window.addEventListener("afterprint", () => (document.title = "9xADN"));
++  // Si no hi cabia i ara sí (girar el mòbil), torna el dibuix.
++  window.addEventListener("resize", () => vista && !mode && $("avui").classList.contains("graella") && pintaAvui(vista));
+   ample.addEventListener("change", () => vista && $("avui").classList.contains("graella") && pintaAvui(vista, true));
+ 
+   function pintaDibuix(v) {
+@@ -1419,6 +1422,13 @@
+     if (vista && dibuixable(vista)) dibuixa(vista, vista.estat === "pausa" ? undefined : pendents(vista)[0]);
+   }).observe($("org-lloc"));
+ 
++  // Les etiquetes es mesuren amb la lletra de debò: quan arriba, es refan.
++  document.fonts.ready.then(() => {
++    if (!vista || !dibuixat || $("org-lloc").hidden) return;
++    dibuixat = dibuixat.replace(/]$/, ",0]");
++    dibuixa(vista, vista.estat === "pausa" ? undefined : pendents(vista)[0]);
++  });
++
+   function botoRepresa() {
+     const b = el("button", { type: "button", class: "b1", on: { click: async () => {
+       b.disabled = true;
+-- 
+2.43.0
+
