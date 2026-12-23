@@ -1,11 +1,12 @@
 const {org,page,svg,btn,FONT,INK,TQ,BOIRA,SOFT,mark,top:_t}=require('./base.js');const {root,h1,sec,link,deskTop,RUN}=require('./a_empremta.js');const nav=require('./base.js').nav;
 const {V1,V3}=require('./dades.json');const cr=V3.trets;
 const act=n=>({dies:V3.fitxes.find(x=>x.repo=='qtorb/'+n).activitat.map(d=>d.n)});const RO=act('rosmarops'),RW=act('rosmarops-web'),M=act('masover');
-const top=x=>_t('',x);
+const V=()=>require('./v3_fitxes.js'); /*V3hook*/
+const top=x=>V().cap('Gràfic',x);
 const fl='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2l5 5-5 5"/></svg>';
 // una empremta es toca sencera; l'etiqueta diu el nom i què hi passa
 const toc=(x,y,r,py,nom,est,href,fosc,s=16)=>`<a href="${href}" aria-label="${nom}: ${est}" style="position:absolute;left:${x-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%"></a><a href="${href}" tabindex="-1" aria-hidden="true" style="position:absolute;left:${x}px;top:${py}px;transform:translateX(-50%);min-height:${s>16?58:52}px;box-sizing:border-box;padding:0 14px 0 18px;border-radius:29px;display:flex;align-items:center;gap:12px;white-space:nowrap;text-decoration:none;font-size:${s}px;background:${fosc?INK:'#fff'};color:${fosc?'#fff':INK}"><span style="line-height:1.2"><span style="display:block;font-weight:700">${nom}</span><span style="display:block;font-weight:500;font-size:${s-1}px">${est}</span></span>${fl}</a>`;
-const sit=(t,l=24,y=74,s=22)=>`<p style="position:absolute;left:${l}px;top:${y}px;margin:0;font-size:${s}px;line-height:1.15;font-weight:600;letter-spacing:-.02em">${t}</p>`;
+const sit=(t,l=24,y=82,s=22)=>`<p style="position:absolute;left:${l}px;top:${y}px;margin:0;font-size:${s}px;line-height:1.15;font-weight:600;letter-spacing:-.02em">${t}</p>`;
 const mira=[{x:272,y:236,e:2.9,nucli:12,...RW},{x:104,y:392,e:2.9,nucli:13,...RO,pal:'troballa'},{x:312,y:420,e:2.9,nucli:11,...M}];
 const cos=(ps,pal)=>svg(390,600,org({W:390,H:600,ps,pal,crit:cr,niv:[40,24]}),'','').replace('role="img" aria-label=""','aria-hidden="true"');
 const tr=(ro,f)=>toc(272,236,92,300,'rosmarops-web','30+ canvis avui','V2-rosmarops-web.dc.html')+toc(108,392,88,446,'rosmarops',ro,f)+toc(312,420,44,462,'masover','res avui','V2-masover.dc.html');
@@ -29,7 +30,7 @@ pj('V2-masover','masover','Dilluns, 4 canvis. Des de llavors, cap.',M.dies,4,()=
 // ordinador
 const dm=[{x:640,y:330,e:6,nucli:22,lw:1.6,...RW},{x:300,y:540,e:6,nucli:24,lw:1.6,...RO,pal:'troballa'},{x:752,y:690,e:6,nucli:19,lw:1.6,...M}];
 const D=(ps,k=80)=>svg(1440,900,org({W:1440,H:900,ps,pal:'viu',crit:cr,k,niv:[74,42]}),'').replace('role="img" aria-label=""','aria-hidden="true"');
-page('V2-Ordinador','Ordinador · Avui',1440,900,root(1440,900,TQ,D(dm)+deskTop('#fff')+sit('El teu organisme mira 3 projectes.',48,108,26)
+page('V2-Ordinador','Ordinador · Avui',1440,900,root(1440,900,TQ,D(dm)+V().dt.replace('%C',V().comm('Gràfic','V2-Ordinador.dc.html','V3-Ordinador-fitxes.dc.html'))+sit('El teu organisme mira 3 projectes.',48,108,26)
  +toc(640,330,190,484,'rosmarops-web','30+ canvis avui','V2-Ordinador-rosmarops-web.dc.html',0,18)+toc(310,540,190,690,'rosmarops','falla','V2-Ordinador-rosmarops.dc.html',0,18)+toc(752,690,75,770,'masover','res avui','V2-Ordinador-masover.dc.html',0,18)
  +`<section style="position:absolute;left:1010px;width:382px;top:250px;display:flex;flex-direction:column;gap:16px">${h1('«release» falla des d’ahir',76)}<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px;font-weight:500">A rosmarops</span>${link('Mira la prova',RUN)}</div><div style="display:grid;grid-template-columns:1fr 96px;gap:12px">${btn('Sí, obre GitHub',1)}${btn('No',0)}</div><p style="margin:0;font-size:17px;font-weight:500">L’avís ja és escrit. L’envies tu.</p></section>`));
 const od=(f,nom,frase,v,sel,ns,files,ps)=>page('V2-Ordinador-'+f,'Ordinador · en tocar '+nom,1440,900,root(1440,900,TQ,D([{x:480,y:500,nucli:36,lw:2.4,...ps}])+deskTop('#fff')+enrere(48,104).replaceAll('V2-Avui','V2-Ordinador')

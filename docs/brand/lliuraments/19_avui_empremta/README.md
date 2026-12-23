@@ -25,6 +25,40 @@ Avui és un sol dibuix i una sola pregunta. Sense targetes.
 
 El color del fons diu l'estat abans de llegir: turquesa si hi ha res per decidir, Boira si no, gris si està en pausa. Una font que falla deixa buit l'anell d'avui, amb una vora ambre de punts.
 
+## v0.3 · Dos modes: Gràfic i Fitxes (proposada)
+
+L'Albert demana, segons l'Advisor (23/12/2026), dos modes, un de gràfic i un de fitxes, i que es puguin exportar. És també la sortida de la prova de cinc segons: qui no llegeix el dibuix té les mateixes dades en paraules.
+
+![Mòbil en Gràfic i en Fitxes, i el PDF](v3_mobil_pdf.png)
+![Ordinador, en Fitxes](v3_ordinador.png)
+
+**El commutador.** Una píndola al centre de la capçalera, al mateix lloc en tots dos modes. El triat, en blanc i en negreta. Dues paraules, sense icones. La primera vegada, Gràfic; després, el darrer que s'ha fet servir en aquell navegador. En canviar, res no es torna a llegir ni es perd el «No» que ja s'ha dit. És un `role="group"` amb nom i `aria-pressed`, i cada costat fa 44 px d'alt. A la vista d'un projecte no hi surt, i «‹ Avui» torna al mode d'on es venia.
+
+**La fitxa.** Un bloc de color sencer, no una fila. El color diu l'estat, l'empremta del projecte hi entra tallada per la cantonada, i hi ha tres xifres grans.
+
+| Estat | Color | Què hi va |
+|---|---|---|
+| Hi ha una troballa per decidir | Negra, la més gran i sempre la primera | Titular, «Mira la prova», les tres xifres, «Sí, obre GitHub», «No» i «L'avís ja és escrit. L'envies tu.» |
+| S'ha mogut avui | Blanca | Nom i xifres |
+| Res avui | Turquesa fosc `#067069` | «Sense canvis des de dilluns» i xifres |
+| No s'ha pogut llegir | Boira, amb vora ambre de punts | «Sense llegir avui» i la data de l'última lectura |
+| Has dit que no, o que sí | La que li toqui pel moviment | «Has dit que no» sota el nom, i els botons marxen |
+
+La fitxa negra i la blanca no canvien amb el fons. En pausa, totes en gris i sense botons.
+
+- **Tres xifres, sempre les mateixes i en aquest ordre:** canvis avui, PR obertes, comprovacions que van bé. Els issues són al projecte i al CSV. «30+» vol dir que el dia no s'ha llegit sencer; si no se sap una xifra, «–», mai 0.
+- **L'empremta** té la mateixa escala a totes les fitxes d'una pantalla: més gran, més moviment. Cap text va mai a sobre de les línies.
+- **Ordre:** per decidir, més canvis, menys canvis. A l'ordinador, la negra ocupa tota l'alçada de l'esquerra. Sense troballa, les fitxes van iguals, de dues en dues.
+- **Es toca** el nom, que obre el projecte. A la fitxa negra, els botons fan el mateix que en Gràfic.
+
+**El PDF.** Un A4 blanc fet amb la impressió del navegador, sense cap servei de fora. Només línies i lletra: surt igual encara que el navegador no imprimeixi els fons, i no gasta tinta. Porta la data, l'adreça de la prova escrita sencera i els set dies de cada projecte. No porta botons. Una fitxa no es parteix mai entre dues pàgines. Al mòbil s'obre el full d'imprimir i «Desa com a PDF» el tria la persona: el botó diu PDF, però no promet que es baixi sol.
+
+**El CSV.** Una fila per projecte, en UTF-8 amb BOM perquè Excel llegeixi els accents: `projecte, data_lectura, estat, troballa, prova, canvis_avui, canvis_avui_complet, comprovacions_be, comprovacions_total, pr_obertes, issues`. «30+» s'exporta com a `30` i `canvis_avui_complet` = `no`. El que no se sap queda buit. Tota cel·la que comenci per `=`, `+`, `-` o `@` porta un apòstrof davant, perquè els noms vénen de fora i un full de càlcul els podria executar.
+
+**Contrastos** calculats dels colors: blanc sobre turquesa fosc, 5,95; gris sobre negre, 12,41; gris sobre blanc, 10,30; negre sobre turquesa, 6,28.
+
+**Sense comprovar:** cap persona, cap telèfon, cap impressora i cap Excel. La font que falla, la pausa i més de tres projectes estan descrits, no dibuixats.
+
 ## v0.2 · Que s'entengui i es toqui sense explicació (proposada)
 
 L'Albert, després de veure Empremta funcionant, dubta que s'acabi d'entendre la metàfora i pregunta com s'hi interactua (relat de l'Advisor, 23/12/2026). **El dubte és bo i una llegenda no el resol.** Una empremta diu «identitat», no «què ha passat». El canvi: la pantalla no demana entendre el dibuix. El text diu què passa, el dibuix ensenya on i quant, i el significat de cada línia arriba en tocar.
