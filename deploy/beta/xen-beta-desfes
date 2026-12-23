@@ -37,7 +37,7 @@ canviat() {
 	[ "$(echo "$l" | sort)" != "$(cat "$copia/ocupades")" ]
 }
 quiet=
-if [ $# -eq 0 ]; then
+if [ $# -eq 0 ] || [ "$(realpath "$copia")" = /var/lib/xen-beta/abans ]; then
 	if algu; then quiet=1; fi
 elif canviat; then
 	quiet=1

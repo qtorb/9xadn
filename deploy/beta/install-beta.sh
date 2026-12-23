@@ -321,6 +321,9 @@ mv /srv/xen-web/app.nou /srv/xen-web/app
 systemctl daemon-reload
 systemctl enable --quiet xen-correu.service
 systemctl restart xen-correu.service
+# S27: des d'aquí la gent ja pot canviar el seu compte. Si falla, la base es
+# queda com és: tornar la còpia desfaria una contrasenya canviada o un esborrat.
+rm -f "$copia/comptes.db"
 systemctl start xen-id.service
 if systemctl is-active --quiet xen-id-copia.timer; then systemctl restart xen-id-copia.timer; fi
 motors=$(for p in $places; do echo "xen-motor@$p.service"; done)

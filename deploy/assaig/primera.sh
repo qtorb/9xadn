@@ -31,3 +31,6 @@ printf '#!/bin/sh\nexit 1\n' >/root/dolent/xen-api
 sh /root/dolent/deploy/install-beta.sh /root/dolent 2>&1 | tail -n 6
 foto | diff /run/foto-abans - && echo "  tot és com abans"
 rm -rf /root/dolent
+# L'xen-id d'abans, amb la base que ja ha obert el de la beta (S27).
+python3 "$(dirname "$0")/prova.py" admin
+runuser -u xenid -- xen-id verifica --db /var/lib/xen-id/comptes.db | sed 's/^/  /'

@@ -248,3 +248,13 @@ func TestBetaObre(t *testing.T) {
 		}
 	}
 }
+
+// S27: once xen-id serves people again, no copy of the accounts is left that
+// an undo could put back over what they did.
+func TestBetaNoTornaLaBase(t *testing.T) {
+	inst := deployFile(t, "beta/install-beta.sh")
+	treu, engega := strings.Index(inst, "\nrm -f \"$copia/comptes.db\"\n"), strings.Index(inst, "\nsystemctl start xen-id.service\n")
+	if treu < 0 || engega < 0 || treu > engega {
+		t.Errorf("the copy of the accounts outlives the start of xen-id: %d %d", treu, engega)
+	}
+}

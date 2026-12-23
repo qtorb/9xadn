@@ -6,6 +6,7 @@ root, per HTTPS i a través de Caddy. Adreces i contrasenyes SINTÈTIQUES.
   prova.py u             el compte d'administració entra i veu el Xen #1
   prova.py entra N       el compte N entra amb contrasenya i TOTP; diu la plaça
   prova.py tancada       una alta amb les altes tancades: 503
+  prova.py admin         el compte d'administració entra, i prou
   prova.py avui N        què respon l'app al compte N
   prova.py exporta N     baixa l'organisme; en diu el XenID
 """
@@ -93,6 +94,11 @@ def segon(nom, correu, pw, uri):
 def u():
     segon("u", "u@assaig.test", PW + "u", re.search(r"otpauth://\S+", open(f"{D}/compte1").read())[0])
     avui("u")
+
+
+def admin():
+    segon("u", "u@assaig.test", PW + "u", re.search(r"otpauth://\S+", open(f"{D}/compte1").read())[0])
+    print("  el compte d'administració entra")
 
 
 def entra(n):
