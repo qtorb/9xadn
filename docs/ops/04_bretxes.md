@@ -1,6 +1,6 @@
 # 04 · Si hi ha una bretxa de seguretat (una pàgina)
 
-23/12/2026 · CTO (Claude) · **Esborrany per a la beta amb compte (objectiu 28/12).** No s'ha provat. Falten les ordres marcades amb [PENDENT], que depenen de codi que encara no hi és, i un simulacre abans d'obrir-la. No és assessorament jurídic.
+23/12/2026 · CTO (Claude) · **Esborrany per a la beta amb compte (objectiu 28/12).** No s'ha provat. Falta l'ordre marcada amb [PENDENT], que depèn de codi que encara no hi és, i un simulacre abans d'obrir-la. No és assessorament jurídic.
 
 **Què és una bretxa:** algú ha vist, canviat, perdut o esborrat dades de les persones sense que tocés. També ho és perdre-les per una avaria. En cas de dubte, es tracta com si ho fos.
 
@@ -15,7 +15,15 @@
 
 ## Primer dia
 
-5. **Talla el que es pugui haver filtrat:** el token de GitHub de la beta (revoca'l a GitHub), la contrasenya de la bústia d'avisos, les claus SSH i les sessions de tothom. [PENDENT: ordre per tancar totes les sessions]
+5. **Talla el que es pugui haver filtrat:** el token de GitHub de la beta (revoca'l a GitHub), la contrasenya de la bústia d'avisos, les claus SSH i les sessions de tothom.
+
+   Per tancar totes les sessions (escrita a partir del codi i de la guia de l'E21; no l'he executada al VPS):
+
+   ```
+   sudo systemd-run --wait --pipe --quiet -p User=xenid -p Group=xenid-sock -p StateDirectory=xen-id -p StateDirectoryMode=0700 -p LoadCredentialEncrypted=clau:/etc/credstore.encrypted/xen-id-clau /bin/sh -c 'exec /usr/local/bin/xen-id tanca-sessions --db /var/lib/xen-id/comptes.db --clau "$CREDENTIALS_DIRECTORY/clau"'
+   ```
+
+   Ha de respondre «Sessions tancades: N, de M comptes.»
 6. **Escriu què se sap:** què ha passat, des de quan, quines dades, quantes persones i què s'ha fet.
 
 ## Abans de 72 hores
