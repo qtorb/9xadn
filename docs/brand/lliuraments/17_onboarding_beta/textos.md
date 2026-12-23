@@ -1,6 +1,6 @@
 # Textos de l'onboarding de la beta al navegador
 
-23/12/2026 · Versió 0.1 · Marca (Claude) · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció de Claude, **sense revisar** per cap altra persona.
+23/12/2026 · Versió 0.2 · Marca (Claude) · Estat: **proposat**. Mana el català. El castellà i l'anglès són traducció de Claude, **sense revisar** per cap altra persona.
 
 Els textos van a `web/beta/textos.js`. `{…}` és una dada que hi posa la pàgina.
 
@@ -99,3 +99,28 @@ Límit, usuari, 404 i xarxa porten sempre el botó de l'exemple.
 | Esborrar | Esborra només aquest projecte · Esborra-ho tot | Borra solo este proyecto · Bórralo todo | Erase only this project · Erase everything |
 
 «Esborra només aquest projecte» surt quan n'hi ha dos o més. Tots dos demanen el segon toc, com ara.
+
+## 6. Després: entrar amb l'usuari i passar a l'alta
+
+Afegit a la v0.2, amb la resposta del CTO. Les seccions 1 a 5 no canvien. **No s'ha d'ensenyar res d'això fins que estigui construït.**
+
+| Pantalla | Català | Castellà | Anglès |
+|---|---|---|---|
+| N1, N2 · camp | El teu usuari de GitHub, o un projecte | Tu usuario de GitHub, o un proyecto | Your GitHub username, or a project |
+| N1, N2 · dins del camp | usuari o propietari/projecte | usuario o propietario/proyecto | username or owner/project |
+| N1 | Projectes públics de {usuari} · Per quin comencem? | Proyectos públicos de {usuario} · ¿Por cuál empezamos? | {user}'s public projects · Which one first? |
+| N1 · fila | Últim canvi: {data} | Último cambio: {fecha} | Last change: {date} |
+| N1 · més de 100 | Ensenya'n més | Enseña más | Show more |
+| N1 | Escriu un altre usuari o projecte | Escribe otro usuario o proyecto | Type another username or project |
+| N1 · no hi és | GitHub no troba aquest usuari. Escriu-lo exactament com surt al seu perfil. | GitHub no encuentra este usuario. Escríbelo exactamente como sale en su perfil. | GitHub cannot find this user. Type it exactly as it appears on their profile. |
+| N1 · cap projecte | Aquest usuari no té cap projecte públic. | Este usuario no tiene ningún proyecto público. | This user has no public projects. |
+| N3 | Vols que hi miri cada dia? | ¿Quieres que lo mire cada día? | Want it to look every day? |
+| N3 | Amb un compte, l'organisme viu al nostre servidor i el podem llegir. | Con una cuenta, el organismo vive en nuestro servidor y podemos leerlo. | With an account, the organism lives on our server and we can read it. |
+| N3 · botó | Crea un compte amb aquests projectes | Crea una cuenta con estos proyectos | Create an account with these projects |
+| N3 · sota el botó | Si crees el compte, ens arriben els noms d'aquests projectes. El registre es queda en aquest navegador. | Si creas la cuenta, nos llegan los nombres de estos proyectos. El registro se queda en este navegador. | If you create the account, the names of these projects reach us. The record stays in this browser. |
+| N4 | Hem escrit els que vas mirar al navegador. Treu els que no vulguis. | Hemos escrito los que miraste en el navegador. Quita los que no quieras. | We have filled in the ones you looked at in your browser. Remove any you do not want. |
+| N4 | {n} de 3. Aquí comença un registre nou. | {n} de 3. Aquí empieza un registro nuevo. | {n} of 3. A new record starts here. |
+
+Amb un sol projecte mirat, el botó i la nota de N3 van en singular: «Crea un compte amb aquest projecte» · «ens arriba el nom d'aquest projecte» / «Crea una cuenta con este proyecto» · «nos llega el nombre de este proyecto» / «Create an account with this project» · «the name of this project reaches us».
+
+«No hi és» i «cap projecte» porten el botó de l'exemple. Si surt el límit, val el text de la secció 4.

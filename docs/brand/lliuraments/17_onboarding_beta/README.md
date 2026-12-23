@@ -1,6 +1,6 @@
 # 9xADN · Lliurament 17 · Onboarding de la beta al navegador
 
-23/12/2026 · Versió 0.1 · Claude (marca, UX i UI) · Estat: **proposat**, pendent de l'OK de l'Albert (MARCA54)
+23/12/2026 · Versió 0.2 (respostes del CTO a la secció 3; la secció 2 no canvia) · Claude (marca, UX i UI) · Estat: **proposat**, pendent de l'OK de l'Albert (MARCA54)
 
 Objectiu: cap resultat de 9xadn.com/beta deixa la persona sense pas següent. L'encàrrec arriba de l'Advisor, que diu que l'Albert hi va dir que sí el 23/12 a les 12:01.
 
@@ -40,18 +40,33 @@ Les quatre primeres s'han reproduït el 23/12 amb el motor de `main` (ccb489a) a
 
 ## 3. Després: la resta de l'onboarding
 
-| Ordre | Idea | Valoració | Qui decideix |
+| Ordre | Idea | Resposta | Falta |
 |---|---|---|---|
-| 1 | **Entrar amb l'usuari** (N1) | A favor, com a llista per triar projecte. Estalvia recordar el nom. No substitueix el punt 2: a la prova de GTM, 5 de 8 usuaris no tenien cap PR aturada. «Cap PR aturada» només es pot dir si la cerca de GitHub ha respost sencera | CTO: el motor avui té un projecte per organisme i no fa cerques |
-| 2 | **Camp a la portada** (N2) | A favor, però després de l'1: demanar «propietari/projecte» a la portada hi portaria el mateix entrebanc. Encaixa amb un sol botó (MARCA52). Quan obri l'alta amb compte, cal triar si el botó porta a l'alta o al navegador | GTM i Albert |
-| 3 | **Del navegador al compte** (N3) | A favor. El pas 4 de l'alta surt ja escrit amb els projectes mirats. El registre no es trasllada, i s'ha de dir | CTO |
+| 1 | **Entrar amb l'usuari** (N1) | CTO: sí, amb un cost petit | Una ruta nova a `adapter/github`, que és camí sensible, i la pantalla per triar |
+| 2 | **Camp a la portada** (N2) | Pendent de GTM i de l'Albert | Que N1 funcioni. Demanar «propietari/projecte» a la portada hi portaria el mateix entrebanc |
+| 3 | **Del navegador al compte** (N3, N4) | CTO: sí per als noms, no per al registre | Que l'alta deixi triar repositoris |
 
-Les tres són **proposades** i no estan construïdes.
+Tot és **proposat** i res no està construït. Les respostes del CTO arriben per l'Advisor (23/12) i surten de llegir el codi, sense provar-ho.
+
+**Entrar amb l'usuari**
+
+- L'usuari s'escriu exacte. No hi ha cerca aproximada.
+- La llista gasta 1 petició per pàgina de les 60 per hora. Un cicle en va gastar de 6 a 13 a les proves.
+- Ordre: últim canvi primer. Les còpies (*forks*) i els arxivats, al final.
+- **La llista no diu quins projectes tenen PR aturades**, com proposava GTM i com deia la v0.1. Aquesta dada demana una altra cerca a GitHub, que el CTO no ha valorat. No s'ha de prometre.
+- No treu els resultats buits. El punt 2 continua fent falta.
+
+**Del navegador al compte**
+
+- El botó porta només els noms dels projectes, després del `#` de l'adreça. Obrir la pàgina no els envia al servidor.
+- La persona els veu escrits al pas 4 i ho confirma. N'hi caben 3: si n'ha mirat més, s'escriuen els 3 últims.
+- Si tanca a mig fer, els noms es poden perdre i els torna a escriure. No es desen enlloc per evitar-ho.
+- Passar el registre sencer trencaria «el teu registre no ens arriba» i obligaria a refer l'avaluació d'impacte. Ara no.
 
 ## 4. Qui ho fa
 
 - **Fil «Mejorar el onboarding de la beta»** (projecte de l'Advisor), perquè el Builder és a l'alta amb compte, segons l'Advisor: construeix el punt 2. Recomano partir de la PR 178, que ja té els registres separats i la migració del registre actual. Cal treure'n `web/colonia` i els canvis de `cmd/` i `deploy/`, que no són d'aquesta feina.
-- **CTO:** revisa el registre per projecte i la CSP, i respon les idees 1 i 3.
+- **CTO:** revisa el registre per projecte i la CSP, i la ruta nova de N1.
 - **Marca:** revisa les pantalles construïdes abans que l'Albert provi la beta.
 - **GTM:** la portada, més endavant.
 - **Albert:** aprova i dona l'ordre de publicar. El 23/12 a les 08:54 UTC va dir, segons la PR 178, de deixar la beta com estava. L'encàrrec d'avui és posterior, però publicar el canvi demana que ho digui ell.
@@ -68,9 +83,16 @@ Les tres són **proposades** i no estan construïdes.
 - Les icones no porten informació sola: el text ho diu tot. Botons de 44 px o més. En canviar de resultat, el focus va al títol.
 - Cap text diu «Xen».
 
+Per a N1, N3 i N4, quan es construeixin:
+
+- Els noms i les descripcions que arriben de GitHub entren només com a text (`textContent`).
+- Obrir l'alta des de N3 no envia cap nom al servidor abans que la persona confirmi el pas 4.
+- El pas 4 torna a comprovar cada nom que ve de l'adreça i descarta el que no sigui `propietari/projecte`.
+- N3 només surt si l'alta és oberta. Si no, es queda l'enllaç a la llista d'espera.
+
 ## Tancament
 
-- **Recomanació (MARCA54):** construir el punt 2 abans que l'Albert provi la beta, i deixar el punt 3 per a quan el CTO hagi respost.
+- **Recomanació (MARCA54):** construir el punt 2 abans que l'Albert provi la beta, i fer després l'entrada amb l'usuari, el camp a la portada i el pas a l'alta, en aquest ordre.
 - **Risc principal:** que una frase tranquil·litzadora sigui falsa. Per això les condicions són part dels textos i no un detall.
 - **Evidència que falta:** l'exemple real, Safari i un mòbil de veritat, i cinc persones que ho provin sense ajuda. No sabem si, després d'un resultat buit, volen mirar un altre projecte.
 - **Decisió concreta:** MARCA54, per a l'Albert.
