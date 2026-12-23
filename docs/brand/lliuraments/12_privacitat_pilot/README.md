@@ -23,7 +23,9 @@ El servei de comptes també desa el correu i, durant 90 dies, la IP i els esdeve
 
 ## 2. MARCA38 · La promesa que sí que podem fer
 
-> **Durant el pilot, el teu Xen viu al nostre servidor i el podem llegir. Te'l pots endur quan vulguis.**
+> **Durant el pilot, el teu organisme viu al nostre servidor i el podem llegir. Te'l pots endur quan vulguis.**
+
+*Des del 23/12/2026 diu «organisme» en lloc de «Xen» (MARCA45). El contingut aprovat no canvia.*
 
 La segona frase no es publica en present fins que l'exportació funcioni. Fins aleshores: «Te'l podràs endur quan vulguis».
 
@@ -74,8 +76,8 @@ Vuit setmanes, comptades des del primer provador:
 |---|---|
 | Dl 18/1/2027 | Primer provador, si el veredicte és bo i l'auditoria està feta |
 | Dl 1/3 | Avís per correu i a l'app: queden dues setmanes |
-| **Dg 14/3** | **Últim dia del pilot.** El Xen fa l'últim cicle |
-| Dg 28/3 | Últim dia per baixar el Xen. Després s'esborra del servidor |
+| **Dg 14/3** | **Últim dia del pilot.** L'organisme fa l'últim cicle |
+| Dg 28/3 | Últim dia per baixar l'organisme. Després s'esborra del servidor |
 | Dt 13/4 | Com a molt tard, cap còpia enlloc: 30 dies després del final |
 
 **Per què vuit setmanes.** Qui entri fins al 12/2 tindrà 30 dies d'ús, i podrem veure si la gent torna al cap d'un mes. A més, queda dins dels 90 dies que dura el permís de lectura de GitHub (CTO51), i ningú l'haurà de renovar.
@@ -87,9 +89,9 @@ Vuit setmanes, comptades des del primer provador:
 
 **Si el primer provador entra més tard,** totes les dates es mouen els mateixos dies abans d'enviar cap invitació. Un cop algú ha llegit l'avís, la data no s'allarga sense preguntar-l'hi.
 
-### MARCA42 · El compte s'esborra amb el Xen (proposada)
+### MARCA42 · El compte s'esborra amb l'organisme (proposada)
 
-En acabar el pilot s'esborren alhora el Xen, el compte i les anotacions d'obertura. Un compte sense Xen no serveix de res i guardaria un correu sense motiu. Qui vulgui continuar es pot quedar a la llista d'espera, que és a part.
+En acabar el pilot s'esborren alhora l'organisme, el compte i les anotacions d'obertura. Un compte sense organisme no serveix de res i guardaria un correu sense motiu. Qui vulgui continuar es pot quedar a la llista d'espera, que és a part.
 
 ## 4. Termes que han de coincidir a tot arreu
 
@@ -97,12 +99,13 @@ Per a l'avís, la política, les pantalles i la prova amb 5 persones:
 
 | Es diu | No es diu |
 |---|---|
+| el teu organisme, un organisme de 9xADN (MARCA45) | Xen; «9x» sol com a nom |
 | registre | diari, historial |
 | obrir el registre (ho fa una persona) | accedir, consultar, revisar |
-| baixar el Xen, en un fitxer | exportar (només en documents tècnics), migrar |
-| esborrar el Xen i el compte | donar de baixa, eliminar, acomiadar-se |
+| baixar l'organisme, en un fitxer | exportar (només en documents tècnics), migrar |
+| esborrar l'organisme i el compte | donar de baixa, eliminar, acomiadar-se |
 | el nostre servidor | el núvol |
-| el final del pilot | la fi del Xen, la seva mort |
+| el final del pilot | la fi de l'organisme, la seva mort |
 | perquè ens ho vas demanar · per arreglar una avaria | per motius tècnics, per millorar el servei |
 
 ## Tancament

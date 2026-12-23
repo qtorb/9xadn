@@ -6,15 +6,15 @@
 
 ---
 
-## On viu el teu Xen durant el pilot
+## On viu el teu organisme durant el pilot
 
-**El teu Xen de 9xADN viu al nostre servidor, i el podem llegir.**
+**El teu organisme de 9xADN viu al nostre servidor, i el podem llegir.**
 
 **On viu**
 Al servidor de 9xADN, a la Unió Europea. No viu al teu mòbil ni al teu ordinador.
 
 **Qui el pot llegir**
-Tu i nosaltres. El Xen necessita el registre obert per fer el seu cicle de cada dia. El registre diu què ha mirat, què ha trobat i què li has respost. Una persona només l'obrirà si ens ho demanes o per arreglar una avaria. Cada vegada ho anotarem i t'avisarem. No hi connectis res que no vulguis que puguem llegir.
+Tu i nosaltres. L'organisme necessita el registre obert per fer el seu cicle de cada dia. El registre diu què ha mirat, què ha trobat i què li has respost. Una persona només l'obrirà si ens ho demanes o per arreglar una avaria. Cada vegada ho anotarem i t'avisarem. No hi connectis res que no vulguis que puguem llegir.
 
 **Fins quan**
 Fins al 14 de març de 2027, quan s'acaba el pilot. **[A1]** T'avisarem l'1 de març. El podràs baixar fins al 28 de març. El 13 d'abril, com a molt tard, ja no en quedarà cap còpia, i també haurem esborrat el teu compte. Fins que no l'esborrem, encara el podem llegir. **[A2] [C4]**
@@ -33,7 +33,7 @@ Responsable de les dades: Albert Garcia Pujadas, hola@9xadn.com · [Política de
 
 ## Versió curta, per al correu d'invitació
 
-> Durant el pilot, el teu Xen de 9xADN viu al nostre servidor i el podem llegir. Això s'acaba amb el pilot, el 14 de març de 2027 **[A1]**. Te'l pots endur en un fitxer quan vulguis.
+> Durant el pilot, el teu organisme de 9xADN viu al nostre servidor i el podem llegir. Això s'acaba amb el pilot, el 14 de març de 2027 **[A1]**. Te'l pots endur en un fitxer quan vulguis.
 
 ## D'on surt cada frase
 
