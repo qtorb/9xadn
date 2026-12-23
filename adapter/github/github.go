@@ -87,6 +87,9 @@ var List = []string{
 	"/repos/{o}/{r}/dependabot/alerts",
 }
 
+// rutaAlertes is the route Options.SenseAlertes takes off the list.
+const rutaAlertes = "/repos/{o}/{r}/dependabot/alerts"
+
 // Params is the allowlist of query names.
 var Params = []string{"page", "per_page", "state", "sort", "direction", "since", "branch", "status", "sha", "event", "severity"}
 
@@ -97,6 +100,9 @@ type Options struct {
 	Transport http.RoundTripper // default: a clone of http.DefaultTransport (verified TLS)
 	Timeout   time.Duration     // per request; default 30 s
 	Now       func() time.Time  // default time.Now
+	// SenseAlertes takes the Dependabot route off the allowlist of this
+	// client: a place of the beta never asks for it (B4 of doc 33).
+	SenseAlertes bool
 }
 
 // Client implements font.Font.
@@ -105,6 +111,8 @@ type Client struct {
 	token string
 	repos map[string]bool
 	now   func() time.Time
+	// senseAlertes: the Dependabot route is refused like any route off the list.
+	senseAlertes bool
 
 	mu        sync.Mutex
 	etags     map[string]cached
@@ -151,7 +159,7 @@ func New(o Options) (*Client, error) {
 			Timeout:       o.Timeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return ErrRedirect },
 		},
-		token: o.Token, repos: repos, now: o.Now, etags: map[string]cached{},
+		token: o.Token, repos: repos, now: o.Now, etags: map[string]cached{}, senseAlertes: o.SenseAlertes,
 	}, nil
 }
 
@@ -212,7 +220,7 @@ func (c *Client) Check(r font.Request) error {
 	matched := false
 	for _, pattern := range List {
 		p := strings.Split(pattern, "/")
-		if len(p) != len(seg) {
+		if len(p) != len(seg) || (c.senseAlertes && pattern == rutaAlertes) {
 			continue
 		}
 		ok := true

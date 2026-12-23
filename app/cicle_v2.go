@@ -39,7 +39,7 @@ func CicleLlista(ctx context.Context, j JournalV2, f font.Font, c explore.Clock,
 // Then, in both, an accio for each issue that carries the marker of an
 // accepted proposal (§1.4), and the detectors. Everything is appended at
 // once, within the budget; an interruption writes nothing.
-func CicleProjectes(ctx context.Context, j JournalV2, f font.Font, c explore.Clock, xenID, mode string) (ResultV2, error) {
+func CicleProjectes(ctx context.Context, j JournalV2, f font.Font, c explore.Clock, xenID, mode string, opts ...Opcio) (ResultV2, error) {
 	if mode != projectes.ModeList && mode != projectes.ModeAgenda {
 		return ResultV2{}, ErrBadMode
 	}
@@ -64,6 +64,9 @@ func CicleProjectes(ctx context.Context, j JournalV2, f font.Font, c explore.Clo
 	}
 	r := projectes.RulesV1()
 	cr := &cycleRun{ctx: ctx, f: f, r: r, store: store, next: s.Next, day: day, cyc: s.Cycle + 1, mode: mode, fresh: map[string]projectes.Node{}}
+	for _, o := range opts {
+		o(cr)
+	}
 	cr.events = []projectes.Event{{Seq: s.Next, Day: day, Cycle: cr.cyc, Kind: projectes.KindMode, Mode: mode, Budget: r.Budget}}
 	if mode == projectes.ModeList {
 		for _, repoID := range projectes.Repos(s.Sources) {
@@ -114,6 +117,16 @@ func CicleProjectes(ctx context.Context, j JournalV2, f font.Font, c explore.Clo
 	return res, nil
 }
 
+// Opcio changes how one cycle reads, without touching the rules, their hash
+// or what a cycle without options writes.
+type Opcio func(*cycleRun)
+
+// SenseAlertes makes a cycle that does not ask for the Dependabot alerts of
+// a repository (B4 of doc 33, point 6): GitHub answers 403 for the
+// repositories of others, and every day would carry a failed source. The
+// request is not made and nothing is written for it.
+func SenseAlertes() Opcio { return func(c *cycleRun) { c.senseAlertes = true } }
+
 // cycleRun holds a cycle being made.
 type cycleRun struct {
 	ctx   context.Context
@@ -130,6 +143,8 @@ type cycleRun struct {
 	used     int
 	failures int
 	stopped  bool // the budget ended the reads
+	// senseAlertes: the route of the alerts is not asked (SenseAlertes).
+	senseAlertes bool
 
 	// agenda: what was read since the last pas or torna, and the walk.
 	pending    []string
@@ -320,6 +335,9 @@ func (c *cycleRun) repoBlock(repoID string) (*projectes.Node, []projectes.Node, 
 		return collect(projectes.Issues(repoID, day, known, resp.Body))
 	}); err != nil {
 		return nil, nil, err
+	}
+	if c.senseAlertes {
+		return repo, children, nil
 	}
 	if _, err := c.read(repoID, c.list(font.Request{Path: base + "/dependabot/alerts"}.With("state", "open")), func(resp font.Response) ([]projectes.Node, error) {
 		return collect(projectes.Alerts(repoID, day, resp.Body))

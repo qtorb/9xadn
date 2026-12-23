@@ -1,0 +1,291 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/qtorb/9xadn/adapter/github"
+	"github.com/qtorb/9xadn/adapter/naixement"
+	"github.com/qtorb/9xadn/font"
+)
+
+// B4 of doc 33: the organism of a place of the beta. SYNTHETIC
+// repositories, over the recording of the vector.
+
+// fontBeta is the recording, with the own route of each repository answered
+// as the test says, and every route asked noted.
+type fontBeta struct {
+	f     font.Font
+	mu    sync.Mutex
+	rutes []string
+	arrel map[string]func(font.Response) (font.Response, error) // by "owner/name"
+}
+
+func (x *fontBeta) Get(ctx context.Context, r font.Request) (font.Response, error) {
+	x.mu.Lock()
+	x.rutes = append(x.rutes, r.Path)
+	x.mu.Unlock()
+	resp, err := x.f.Get(ctx, r)
+	repo := strings.TrimPrefix(r.Path, "/repos/")
+	if strings.Count(repo, "/") != 1 {
+		return resp, err
+	}
+	if err == nil {
+		resp = posa(resp, map[string]any{"private": false, "full_name": repo})
+	}
+	if f := x.arrel[repo]; f != nil {
+		return f(resp)
+	}
+	return resp, err
+}
+
+func posa(resp font.Response, camps map[string]any) font.Response {
+	var m map[string]any
+	if json.Unmarshal(resp.Body, &m) != nil {
+		m = map[string]any{}
+	}
+	for k, v := range camps {
+		if v == nil {
+			delete(m, k)
+		} else {
+			m[k] = v
+		}
+	}
+	resp.Body, _ = json.Marshal(m)
+	return resp
+}
+
+func (x *fontBeta) demanades(sub string) int {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	n := 0
+	for _, p := range x.rutes {
+		if strings.Contains(p, sub) {
+			n++
+		}
+	}
+	return n
+}
+
+// placa is the world of a place on day d: its folder and its source.
+func placa(t *testing.T, d int) (env, string, *fontBeta) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(vectorV2, "recording-1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, _, err := font.Load(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fb := &fontBeta{f: rec, arrel: map[string]func(font.Response) (font.Response, error){}}
+	e := at(d, nil)
+	e.githubBeta = func([]string) (font.Font, error) { return fb, nil }
+	e.github = func([]string) (font.Font, error) {
+		t.Error("a place used the source of the Xen #1")
+		return nil, errors.New("no")
+	}
+	return e, t.TempDir(), fb
+}
+
+var dosRepos = []string{"sintetic/alfa", "sintetic/beta"}
+
+func TestNeixBeta(t *testing.T) {
+	e, data, fb := placa(t, 20808)
+	if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 || !strings.Contains(r.out, "cap sol·licitud") || len(fb.rutes) != 0 {
+		t.Fatalf("with no request: %+v", r)
+	}
+	if err := naixement.Demana(data, dosRepos, 20808); err != nil {
+		t.Fatal(err)
+	}
+	r := sh(t, e, "neix-placa", "--data", data)
+	if r.code != 0 || !strings.Contains(r.out, "organisme creat amb 2 fonts") || !strings.Contains(r.out, "cicle 1") {
+		t.Fatalf("neix: %+v", r)
+	}
+	id, err := xenDe(data)
+	if err != nil || id == "" {
+		t.Fatalf("no organism: %q %v", id, err)
+	}
+	if est, _ := naixement.LlegeixEstat(data); naixement.Pendent(data) || est.Motiu != "" || est.Repo != "" {
+		t.Fatalf("after the birth: pending=%v %+v", naixement.Pendent(data), est)
+	}
+	// Each repository was checked before anything was created, the first
+	// cycle read, and the Dependabot route was never asked.
+	if fb.demanades("/repos/sintetic/alfa") == 0 || fb.demanades("/repos/sintetic/beta") == 0 || fb.demanades("/commits") == 0 {
+		t.Fatalf("routes asked: %v", fb.rutes)
+	}
+	if n := fb.demanades("dependabot"); n != 0 {
+		t.Fatalf("the Dependabot route was asked %d times", n)
+	}
+	// What was written is a register like any other: it verifies.
+	if r := sh(t, e, "verify", "--data", data, "--xen", id); r.code != 0 {
+		t.Fatalf("verify: %+v", r)
+	}
+	// Nothing prints a name of a repository or a token.
+	if strings.Contains(r.out+r.errs, "sintetic") {
+		t.Fatalf("the output names a repository: %+v", r)
+	}
+	// A second request never makes a second organism.
+	os.WriteFile(filepath.Join(data, naixement.FitxerSolicitud), []byte(`{"repos":["sintetic/alfa"]}`), 0o600)
+	abans := len(fb.rutes)
+	if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 || naixement.Pendent(data) || len(fb.rutes) != abans {
+		t.Fatalf("a request with an organism: %+v", r)
+	}
+	if id2, _ := xenDe(data); id2 != id {
+		t.Fatalf("the organism changed: %s → %s", id, id2)
+	}
+	// The cycle of every day: the same day nothing, the next one reads.
+	if r := sh(t, e, "tick", "--data", data, "--beta"); r.code != 0 || len(fb.rutes) != abans {
+		t.Fatalf("tick the same day: %+v", r)
+	}
+	e2 := at(20809, nil)
+	e2.githubBeta = e.githubBeta
+	if r := sh(t, e2, "tick", "--data", data, "--beta"); r.code != 0 || !strings.Contains(r.out, "cicle 2") || len(fb.rutes) == abans {
+		t.Fatalf("tick the next day: %+v", r)
+	}
+	if n := fb.demanades("dependabot"); n != 0 {
+		t.Fatalf("the daily cycle asked the Dependabot route %d times", n)
+	}
+	if r := sh(t, e2, "verify", "--data", data, "--xen", id); r.code != 0 {
+		t.Fatalf("verify after two cycles: %+v", r)
+	}
+}
+
+func TestNeixBetaRefusa(t *testing.T) {
+	noHiEs := func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 404} }
+	for nom, c := range map[string]struct {
+		arrel func(font.Response) (font.Response, error)
+		motiu string
+	}{
+		"not there": {noHiEs, naixement.MotiuNoDisponible},
+		"forbidden": {func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 403} }, naixement.MotiuNoDisponible},
+		"renamed":   {func(font.Response) (font.Response, error) { return font.Response{}, github.ErrRedirect }, naixement.MotiuNoDisponible},
+		"private":   {func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": true}), nil }, naixement.MotiuNoDisponible},
+		"another repo": {func(r font.Response) (font.Response, error) {
+			return posa(r, map[string]any{"full_name": "altre/nom"}), nil
+		}, naixement.MotiuNoDisponible},
+		"no private":     {func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": nil}), nil }, naixement.MotiuGitHub},
+		"private a text": {func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": "false"}), nil }, naixement.MotiuGitHub},
+		"not JSON":       {func(r font.Response) (font.Response, error) { r.Body = []byte("<html>"); return r, nil }, naixement.MotiuGitHub},
+		"GitHub is down": {func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 502} }, naixement.MotiuGitHub},
+		"rate limit":     {func(font.Response) (font.Response, error) { return font.Response{}, github.ErrRateLimit }, naixement.MotiuGitHub},
+	} {
+		e, data, fb := placa(t, 20808)
+		fb.arrel["sintetic/beta"] = c.arrel
+		if err := naixement.Demana(data, dosRepos, 20808); err != nil {
+			t.Fatal(err)
+		}
+		r := sh(t, e, "neix-placa", "--data", data)
+		est, _ := naixement.LlegeixEstat(data)
+		if r.code != 0 || naixement.Pendent(data) || est.Repo != "sintetic/beta" || est.Motiu != c.motiu {
+			t.Errorf("%s: %+v %+v", nom, r, est)
+		}
+		if id, _ := xenDe(data); id != "" {
+			t.Errorf("%s: an organism was created", nom)
+		}
+		if fb.demanades("/commits") != 0 {
+			t.Errorf("%s: a cycle read before the check ended", nom)
+		}
+		if strings.Contains(r.out+r.errs, "sintetic") {
+			t.Errorf("%s: the output names a repository: %+v", nom, r)
+		}
+	}
+	// A request that cannot be read is taken away too.
+	e, data, _ := placa(t, 20808)
+	os.WriteFile(filepath.Join(data, naixement.FitxerSolicitud), []byte(`{"repos":["../x"]}`), 0o600)
+	if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 || naixement.Pendent(data) {
+		t.Fatalf("a bad request: %+v", r)
+	}
+	if est, _ := naixement.LlegeixEstat(data); est.Motiu != naixement.MotiuIntern {
+		t.Fatalf("%+v", est)
+	}
+	// No source: the request ends too.
+	e.githubBeta = func([]string) (font.Font, error) { return nil, errors.New("no credential") }
+	naixement.Demana(data, dosRepos, 20808)
+	if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 || naixement.Pendent(data) {
+		t.Fatalf("no source: %+v", r)
+	}
+	if est, _ := naixement.LlegeixEstat(data); est.Motiu != naixement.MotiuGitHub {
+		t.Fatalf("%+v", est)
+	}
+}
+
+// A repository that goes private or away after the birth is said as such.
+func TestTickBetaRepoDesapareix(t *testing.T) {
+	e, data, fb := placa(t, 20808)
+	naixement.Demana(data, dosRepos, 20808)
+	if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 {
+		t.Fatalf("neix: %+v", r)
+	}
+	if f, err := naixement.LlegeixFonts(data); err != nil || len(f.NoDisponibles) != 0 {
+		t.Fatalf("after the birth: %+v %v", f, err)
+	}
+	dia := 20809
+	tick := func() result {
+		t.Helper()
+		ed := at(dia, nil)
+		ed.githubBeta = e.githubBeta
+		dia++
+		r := sh(t, ed, "tick", "--data", data, "--beta")
+		if r.code != 0 {
+			t.Fatalf("tick: %+v", r)
+		}
+		return r
+	}
+	// Whichever repository the cycle of the day walks from, both are known.
+	for _, repo := range dosRepos {
+		fb.arrel[repo] = func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 404} }
+		tick()
+		if f, _ := naixement.LlegeixFonts(data); !slices.Equal(f.NoDisponibles, []string{repo}) || f.Dia != dia-1 {
+			t.Fatalf("%s gone: %+v", repo, f)
+		}
+		delete(fb.arrel, repo)
+		tick()
+		if f, _ := naixement.LlegeixFonts(data); len(f.NoDisponibles) != 0 {
+			t.Fatalf("%s back: %+v", repo, f)
+		}
+	}
+	// GitHub down is not «the repository is gone».
+	fb.arrel["sintetic/alfa"] = func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 502} }
+	fb.arrel["sintetic/beta"] = fb.arrel["sintetic/alfa"]
+	tick()
+	if f, _ := naixement.LlegeixFonts(data); len(f.NoDisponibles) != 0 {
+		t.Fatalf("GitHub down: %+v", f)
+	}
+}
+
+func TestTickBetaUsage(t *testing.T) {
+	e, data, fb := placa(t, 20808)
+	for _, args := range [][]string{
+		{"tick", "--data", data, "--beta", "--xen", xen},
+		{"tick", "--data", data, "--beta", "--mode", "llista"},
+		{"tick", "--data", data, "--beta", "--mode", "agenda"},
+		{"tick", "--data", data, "--beta", "--permet", "github:sintetic/alfa"},
+		{"tick", "--data", data, "--beta", "--sorteig", "x"},
+		{"neix-placa", "--data", data, "--xen", xen},
+		{"neix-placa", "--data", data, "extra"},
+	} {
+		if r := sh(t, e, args...); r.code != 2 {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	if r := sh(t, e, "tick", "--data", data, "--beta"); r.code != 0 || !strings.Contains(r.out, "sense organisme") || len(fb.rutes) != 0 {
+		t.Fatalf("a place with no organism: %+v", r)
+	}
+	// An organism with more sources than a place may have is not read.
+	e.github = nil
+	r := sh(t, e, "crea", "--data", data, "--graph", "projectes", "--font", "github:a/a", "--font", "github:b/b", "--font", "github:c/c", "--font", "github:d/d")
+	if r.code != 0 {
+		t.Fatalf("crea: %+v", r)
+	}
+	if r := sh(t, e, "tick", "--data", data, "--beta"); r.code == 0 || len(fb.rutes) != 0 {
+		t.Fatalf("four sources: %+v", r)
+	}
+}

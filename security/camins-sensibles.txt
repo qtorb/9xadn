@@ -21,6 +21,7 @@ adapter/comptes/
 adapter/wikidata/
 adapter/github/
 adapter/model/
+adapter/naixement/
 font/
 deploy/
 security/

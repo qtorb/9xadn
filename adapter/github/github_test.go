@@ -299,3 +299,33 @@ func TestRecordAndServe(t *testing.T) {
 		t.Fatalf("%d requests", len(f.sent))
 	}
 }
+
+// B4 of doc 33: a client of a place of the beta cannot ask for the
+// Dependabot alerts, whatever the cycle asks; every other route stays.
+func TestSenseAlertes(t *testing.T) {
+	f := &fake{}
+	c, err := New(Options{Token: token, Repos: []string{"qtorb/sintetic"}, Transport: f, SenseAlertes: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alertes := req("/repos/qtorb/sintetic/dependabot/alerts", "state", "open")
+	if err := c.Check(alertes); !errors.Is(err, ErrRoute) {
+		t.Fatalf("the route of the alerts: %v", err)
+	}
+	if _, err := c.Get(context.Background(), alertes); !errors.Is(err, ErrRoute) || c.Requests != 0 {
+		t.Fatalf("the route of the alerts was asked: %v, %d requests", err, c.Requests)
+	}
+	for _, p := range List {
+		if p == rutaAlertes {
+			continue
+		}
+		p = strings.NewReplacer("{o}", "qtorb", "{r}", "sintetic", "{n}", "7", "{sha}", "abcdef1").Replace(p)
+		if err := c.Check(req(p)); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+	// A client without the option still has it: the Xen #1 does not change.
+	if err := client(t, f).Check(alertes); err != nil {
+		t.Fatalf("without the option: %v", err)
+	}
+}
