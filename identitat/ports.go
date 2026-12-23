@@ -61,6 +61,12 @@ type Comptes interface {
 	// is of the first account stored with it, and of no other (ErrPlaca).
 	// Storing an account without its place does not free the place.
 	Desa(c Compte) error
+	// Esborra erases the account id if its stored version is versio
+	// (ErrConflicte if not), with its tokens and its hold on its place, in
+	// one step. The entries of the security log stay: they hold no address.
+	Esborra(id string, versio int64) error
+	// Neteja wipes from the storage the space of what was erased.
+	Neteja() error
 	// Places returns who has each place: place → id of the account. It is
 	// kept apart from the accounts, and it rules: Llegeix and PerTestimoni
 	// give each account the place written here, whatever the account says.

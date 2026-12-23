@@ -49,6 +49,8 @@ type Ports struct {
 	Atzar    Atzar
 	Hash     Hash
 	Comunes  Comunes
+	// Esborrats may be nil: then no account can be erased (B6).
+	Esborrats Esborrats
 }
 
 // Config sets what is not a fixed rule.
@@ -64,6 +66,9 @@ type Config struct {
 	// Xarxa says which network an IP counts as for the wrong passwords of
 	// a sign-in: xen-id gives the /48 of an IPv6 address. nil: the IP itself.
 	Xarxa func(ip string) string
+	// CopiesFins, if set, is the day by which every copy of the beta is
+	// gone, whoever asked for what: no mail promises a later one.
+	CopiesFins int64
 }
 
 func (s *Servei) xarxa(ip string) string {
@@ -86,6 +91,7 @@ type Servei struct {
 	lentesAltres atomic.Int32
 	bones        bones
 	desc         repetits
+	perNetejar   atomic.Bool // the storage has to be wiped after an erasure
 	int          intents
 	intOnce      sync.Once
 	alt          altes
@@ -455,7 +461,7 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 	// From here on an address with an account and one without follow the
 	// same steps (BUILDER214): the account is read, the wait is looked up
 	// in memory, one slow hash is made, and a wrong password is counted.
-	c, err := s.p.Comptes.Llegeix(id)
+	c, err := s.llegeixViu(id)
 	hiEs := err == nil
 	if err != nil && !errors.Is(err, ErrNoTrobat) {
 		return "", err
@@ -659,10 +665,10 @@ func (s *Servei) Sessio(t string) (Vista, error) {
 	if err != nil {
 		return Vista{}, err
 	}
-	return vista(&c), nil
+	return s.vista(&c), nil
 }
 
-func vista(c *Compte) Vista {
+func (s *Servei) vista(c *Compte) Vista {
 	v := Vista{Compte: c.Ref, Placa: c.Placa, Correu: c.Correu, Diferida: c.Diferida}
 	for _, k := range c.Codis {
 		if k.Usat == 0 {
@@ -671,6 +677,9 @@ func vista(c *Compte) Vista {
 	}
 	if c.Recuperacio != nil {
 		v.Recuperacio = c.Recuperacio.Fi()
+	}
+	if c.Esborrat != nil {
+		v.Esborrat, v.EsborratCopies = c.Esborrat.Fi, s.copiesDe(c.Esborrat)
 	}
 	return v
 }
@@ -722,6 +731,11 @@ func (s *Servei) canvi(t, contrasenya, codi, ip, tipus string, f func(c *Compte,
 	c, err := s.perSessio(t, ara)
 	if err != nil {
 		return err
+	}
+	// While the account is being erased nothing of it changes: it can only
+	// be stopped. A reset of the password does not come through here.
+	if c.Esborrat != nil {
+		return ErrEstat
 	}
 	usat, res, err := s.reautentica(&c, contrasenya, codi, ara)
 	if err != nil {
@@ -916,7 +930,7 @@ func (s *Servei) DemanaRestabliment(correu, ip string) error {
 	if err != nil {
 		return nil
 	}
-	c, err := s.p.Comptes.Llegeix(id)
+	c, err := s.llegeixViu(id)
 	if errors.Is(err, ErrNoTrobat) {
 		return s.desconegut("restabliment_demanat")
 	} else if err != nil {

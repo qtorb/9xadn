@@ -41,6 +41,11 @@ const (
 	// that took seven days, or the way to stop an intruder, must not be
 	// lost (CTO review of PR 181).
 	VidaSeguretat = 48 * time.Hour
+	// VidaAtura is the life of the mail that lets the owner stop the erasure
+	// of the account (B6 of doc 33). It is sent once and is the only way to
+	// know of an erasure that somebody else asked for: it is tried for as
+	// long as it still leaves a day to use the link, which is good for 7.
+	VidaAtura = 6 * 24 * time.Hour
 
 	sufix    = ".correu"
 	esperaI  = 5 * time.Second // wait after the first failure of a mail
@@ -65,6 +70,9 @@ var curtes = map[string]time.Duration{
 func Vida(plantilla string) time.Duration {
 	if d, ok := curtes[plantilla]; ok {
 		return d
+	}
+	if plantilla == "esborrat_demanat" {
+		return VidaAtura
 	}
 	return VidaSeguretat
 }
@@ -265,6 +273,28 @@ func (c *Cua) llegeix(name string) (identitat.Missatge, error) {
 	return m, json.Unmarshal(b, &m)
 }
 
+// Espera says whether a mail of this template to this address still waits. It
+// implements identitat.CorreuEnEspera, also for who only puts mails in.
+func (c *Cua) Espera(plantilla, a string) (bool, error) {
+	names, err := c.noms()
+	if err != nil {
+		return false, err
+	}
+	for _, name := range names {
+		m, err := c.llegeix(name)
+		if errors.Is(err, os.ErrNotExist) {
+			continue // it has just gone out
+		}
+		if err != nil {
+			return false, err
+		}
+		if m.Plantilla == plantilla && m.A == a {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Treballa sends the mails that wait, one at a time and oldest first, until
 // ctx is done. A mail that fails is tried again later, with longer waits,
 // and does not hold back the ones behind it. It is the only worker: run one.
@@ -288,7 +318,7 @@ func (c *Cua) Treballa(ctx context.Context) {
 			}
 			vius[name] = true
 			t, _ := quan(name)
-			if ara.Sub(t) > VidaSeguretat {
+			if ara.Sub(t) > VidaAtura { // the longest life, whatever is inside
 				c.treu(name)
 				c.log("cua: un correu ha caducat sense enviar-se")
 				continue

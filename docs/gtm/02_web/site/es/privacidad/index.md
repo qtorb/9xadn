@@ -21,6 +21,8 @@ Soy Albert Garcia Pujadas, responsable del tratamiento de tus datos. Puedes escr
 
 En esa misma dirección puedes solicitar acceso, rectificación, supresión, limitación y portabilidad de tus datos u oponerte al tratamiento cuando corresponda. También puedes reclamar ante la [Agencia Española de Protección de Datos](https://www.aepd.es/).
 
+[Privacidad de la beta con cuenta](https://9xadn.com/es/privacidad/beta/)
+
 2026-12-23
 
 ---

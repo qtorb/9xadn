@@ -10,3 +10,4 @@ Guies per executar a mà a les màquines de 9xADN. Apliquen el que decideixen el
 | [04 · Si hi ha una bretxa de seguretat](04_bretxes.md) | Què fa Albert a la primera hora, el primer dia i abans de 72 hores | Esborrany: falta el simulacre abans d'obrir la beta amb compte |
 | [05 · Beta amb compte: desplegament i tornada enrere](05_beta.md) | B9 (doc 33): 50 places amb usuari propi, `xen-correu`, còpies, l'interruptor de les altes i com es torna enrere sense que cap plaça canviï de mans | Assajat en una màquina virtual. Desplegar-lo necessita l'OK d'Albert |
 | [06 · Còpies i instantànies de la beta](06_copies_beta.md) | Cap còpia amb dades de la gent dura més de 30 dies: qui la fa, on s'anota i quan s'esborra | Vigent des de la primera alta |
+| [07 · Els esborrats s'han aturat](07_esborrats_aturats.md) | La tasca que buida places no continua sola després d'una restauració o d'una parada llarga: què mirar i com confirmar-ho | Vigent quan la B6 sigui al servidor |

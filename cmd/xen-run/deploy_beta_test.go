@@ -67,12 +67,20 @@ func TestBetaUnits(t *testing.T) {
 		"User=xen-%i", "Group=xen-motors", "ReadWritePaths=/var/lib/xens/%i", "RuntimeDirectoryMode=0750", "UMask=0077",
 		"RequiresMountsFor=/var/lib/xens/%i", "Slice=xen-beta.slice", "MemoryMax=256M", "MemorySwapMax=0", "CPUQuota=50%", "TasksMax=64",
 		"ExecStart=/usr/local/lib/xen-beta/xen-motor serveix --data /var/lib/xens/%i --socket /run/xen-motors/%i/motor.sock --client ${XEN_API_UID}")
-	cycle := deployFile(t, "beta/xen@.service")
+	// The daily cycle and the birth are the same fence with another order.
+	cycle, birth := deployFile(t, "beta/xen@.service"), deployFile(t, "beta/xen-neix@.service")
+	treu := strings.NewReplacer("tick --data /var/lib/xens/%i --beta", "neix-placa --data /var/lib/xens/%i", "cicle diari de", "naixement a")
+	want := directives(treu.Replace(cycle))
+	i := slices.Index(want, "OnFailure=xen-avis@%n.service")
+	if want = slices.Insert(want, i+1, "StartLimitIntervalSec=1h", "StartLimitBurst=12"); !slices.Equal(want, directives(birth)) {
+		t.Errorf("xen-neix@.service is not xen@.service with another order and a limit of tries:\n%s", strings.Join(directives(birth), "\n"))
+	}
+	wants(t, "xen-neix@.path", deployFile(t, "beta/xen-neix@.path"), "PathExists=/var/lib/xens/%i/neix.json", "Unit=xen-neix@%i.service", "OnFailure=xen-avis@%n.service")
 	wants(t, "xen@.service", cycle, hardening(t, deployFile(t, "xen.service"))...)
 	wants(t, "xen@.service", cycle,
 		"User=xen-%i", "Group=xen-%i", "Requires=xen-sortida.service", "ReadWritePaths=/var/lib/xens/%i", "UMask=0077",
 		"RequiresMountsFor=/var/lib/xens/%i", "Slice=xen-beta.slice", "MemoryMax=768M", "MemorySwapMax=0", "CPUQuota=100%", "TasksMax=64",
-		"ExecStart=/usr/local/lib/xen-beta/xen-cicle /var/lib/xens/%i",
+		"ExecStart=/usr/local/lib/xen-beta/xen-run tick --data /var/lib/xens/%i --beta",
 		"LoadCredentialEncrypted=github-beta:/etc/credstore.encrypted/xen-beta-github")
 	// Neither unit runs a program of the Xen #1, nor sees its folder, the
 	// accounts or the other places; only the cycle has the token.
@@ -123,6 +131,7 @@ func TestBetaComptes(t *testing.T) {
 	// S23: only xen-correu has the password of the mailbox, and only it
 	// reaches a network; it has nothing of the accounts.
 	avis := deployFile(t, "beta/xen-avis-beta.conf")
+	wants(t, "xen-avis-beta.conf", avis, "StartLimitIntervalSec=1h", "StartLimitBurst=6")
 	if want := strings.Replace(exec(deployFile(t, "e21/xen-avis@.service")), smtp, "", 1); exec(avis) != want+" --cua-dir /var/lib/xen-cua --cua-clau %d/cua-clau" {
 		t.Errorf("xen-avis@: %q", exec(avis))
 	}

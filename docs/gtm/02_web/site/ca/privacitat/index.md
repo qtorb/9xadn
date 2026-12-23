@@ -21,6 +21,8 @@ Com pots canviar d’opinió? Pots retirar el consentiment en qualsevol moment a
 
 A la mateixa adreça pots demanar accés, rectificació, supressió, limitació i portabilitat de les dades o oposar-te al tractament quan correspongui. També pots reclamar davant l’[Agència Espanyola de Protecció de Dades](https://www.aepd.es/).
 
+[Privacitat de la beta amb compte](https://9xadn.com/ca/privacitat/beta/)
+
 2026-12-23
 
 ---

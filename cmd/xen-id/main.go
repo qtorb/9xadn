@@ -14,6 +14,10 @@
 //	xen-id placa    --db F --compte REF --placa NOM     gives an account made with alta its place (B9)
 //	xen-id copia    --db F --out F                      a consistent copy while the server runs (E21)
 //	xen-id places   --db F                              prints the place of each account, or -, and nothing else of it
+//	xen-id feines   --db F                              what the task of the server has to do in the places (B6)
+//	xen-id venciments --db F                            the task closes the accounts whose 7 days are over
+//	xen-id pausada  --db F --placa bNN                  the task says: the organism of the place is paused
+//	xen-id buidada  --db F --placa bNN --rebut F        the task says, with a receipt of root: the folder of the place is empty
 //	xen-id correu   --cua-dir D --cua-clau F --origen URL [mail flags]  sends the mails that xen-id left in a shared queue
 //	xen-id avisa    --servei UNIT --alerta A [mail flags]  mails that a unit failed (E21)
 //
@@ -43,6 +47,7 @@ import (
 
 	"github.com/qtorb/9xadn/adapter/argon2id"
 	"github.com/qtorb/9xadn/adapter/caixa"
+	"github.com/qtorb/9xadn/adapter/comptes/esborrats"
 	"github.com/qtorb/9xadn/adapter/comptes/sqlite"
 	"github.com/qtorb/9xadn/adapter/contrasenyes"
 	"github.com/qtorb/9xadn/adapter/correu/cua"
@@ -67,7 +72,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | places --db F | copia --db F [--compte REF] --out F | correu --cua-dir D --cua-clau F --origen URL (--correu-dir D | --smtp-host H …) | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] [--esborrats D] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | places --db F | feines --db F | venciments --db F | pausada --db F --placa bNN | buidada --db F --placa bNN --rebut F | copia --db F [--compte REF] --out F | correu --cua-dir D --cua-clau F --origen URL (--correu-dir D | --smtp-host H …) | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -104,8 +109,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	altesF := fl.String("altes", "", "serveix: the file of the switch of public sign-ups (xen-id altes); none: closed")
 	compteRef := fl.String("compte", "", "placa: reference of the account (xen-id compte)")
 	cuaClau := fl.String("cua-clau", "", "key file of a queue shared with xen-id correu, which sends the mails; never the one of --clau")
-	placa := fl.String("placa", "", "placa: the place the account gets; never one of --places")
+	placa := fl.String("placa", "", "placa: the place the account gets, never one of --places; pausada, buidada: the place the task has done")
 	placesF := fl.String("places", "", "serveix: the file with the places a sign-up may take, one per line")
+	rebut := fl.String("rebut", "", "buidada: the receipt that root left after it saw the place empty")
+	esborratsD := fl.String("esborrats", "", "serveix: folder 0700 for the references of erased accounts and the call to the task that empties the places; none: no account can be erased")
 	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa" || cmd == "correu") {
 		fmt.Fprintln(stderr, us)
 		return 2
@@ -147,6 +154,15 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return copia(*db, *compteRef, *out, stdout, stderr)
 	case "places":
 		return places(*db, stdout, stderr)
+	case "feines":
+		return feines(*db, stdout, stderr)
+	case "venciments":
+		return venciments(*db, stderr)
+	case "pausada", "buidada":
+		if !identitat.PlacaAlta(*placa) || (cmd == "buidada") != (*rebut != "") {
+			break
+		}
+		return feinaFeta(cmd, *db, *placa, *rebut, stdout, stderr)
 	case "correu":
 		if *cuaDir == "" || *cuaClau == "" || *origen == "" || (*dir == "") == (*host == "") {
 			break
@@ -159,7 +175,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			return codi
 		}
 		lg := log.New(stderr, "xen-correu ", log.LstdFlags|log.LUTC)
-		q, codi := comparteix(m, func(l string) { lg.Print(l) })
+		escriu := func(l string) { lg.Print(l) }
+		q, codi := comparteix(&limitAvisos{dins: m, ara: time.Now, log: escriu}, escriu)
 		if q == nil {
 			return codi
 		}
@@ -251,7 +268,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 			cfg.Places, cfg.Altes = places, altesFitxer(*altesF)
 		}
-		return serveix(*db, *clau, *origen, *escolta, dirCua, m, cfg, stderr)
+		return serveix(*db, *clau, *origen, *escolta, dirCua, *esborratsD, m, cfg, stderr)
 	}
 	fmt.Fprintln(stderr, us)
 	return 2
@@ -297,7 +314,7 @@ func falla(stderr io.Writer, codi string, err error) int {
 	return 1
 }
 
-func servei(db, clau string, m identitat.Correu, cfg identitat.Config) (*identitat.Servei, *sqlite.Comptes, error) {
+func servei(db, clau string, m identitat.Correu, cfg identitat.Config, e identitat.Esborrats) (*identitat.Servei, *sqlite.Comptes, error) {
 	k, err := caixa.DelFitxer(clau)
 	if err != nil {
 		return nil, nil, err
@@ -306,13 +323,19 @@ func servei(db, clau string, m identitat.Correu, cfg identitat.Config) (*identit
 	if err != nil {
 		return nil, nil, err
 	}
-	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Caixa: k, Rellotge: rellotge{}, Atzar: atzar{}, Hash: argon2id.Nou(), Comunes: contrasenyes.Nova()}, config(cfg)), c, nil
+	return identitat.Nou(identitat.Ports{Comptes: c, Correu: m, Caixa: k, Rellotge: rellotge{}, Atzar: atzar{}, Hash: argon2id.Nou(), Comunes: contrasenyes.Nova(), Esborrats: e}, config(cfg)), c, nil
 }
+
+// copiesFins is the last day of the beta by which every copy is gone, in the
+// privacy policy: 30 March 2027. A request to erase near the end of the beta
+// never promises a later day.
+var copiesFins = time.Date(2027, 3, 30, 12, 0, 0, 0, time.UTC).Unix()
 
 // config is the configuration every xen-id runs with: the wrong passwords
 // of a sign-in are counted by network, not by address (S4).
 func config(cfg identitat.Config) identitat.Config {
 	cfg.Xarxa = xarxaIntents
+	cfg.CopiesFins = copiesFins
 	return cfg
 }
 
@@ -341,7 +364,7 @@ func xarxaIntents(ip string) string {
 // web page. The password comes on stdin, never as an
 // argument (it would show in the process list and the shell history).
 func alta(db, clau, correu string, stdin io.Reader, stdout, stderr io.Writer) int {
-	s, c, err := servei(db, clau, nil, identitat.Config{})
+	s, c, err := servei(db, clau, nil, identitat.Config{}, nil)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
@@ -447,7 +470,7 @@ func verifica(db string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func serveix(db, clau, origen, escolta, cuaDir string, m identitat.Correu, cfg identitat.Config, stderr io.Writer) int {
+func serveix(db, clau, origen, escolta, cuaDir, esborratsDir string, m identitat.Correu, cfg identitat.Config, stderr io.Writer) int {
 	l, proxy, err := escoltaA(escolta)
 	if err != nil {
 		fmt.Fprintf(stderr, "xen-id: escolta: %v\n", err)
@@ -475,11 +498,27 @@ func serveix(db, clau, origen, escolta, cuaDir string, m identitat.Correu, cfg i
 	} else if _, ok := m.(*cua.Cua); !ok {
 		lg.Print("sense --cua-dir: cada correu s'envia dins de la petició que el demana")
 	}
-	s, c, err := servei(db, clau, m, cfg)
+	var e identitat.Esborrats
+	if esborratsDir != "" {
+		// Its folder is made here the first time: xen-id owns the one above.
+		if err := os.Mkdir(esborratsDir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+			return falla(stderr, "esborrats", err)
+		}
+		if e, err = esborrats.Nova(esborratsDir); err != nil {
+			return falla(stderr, "esborrats", err)
+		}
+	}
+	s, c, err := servei(db, clau, m, cfg, e)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
 	defer c.Tanca()
+	// Before anyone is answered: a restored copy brings nobody back (B6).
+	if n, err := s.ReaplicaEsborrats(); err != nil {
+		return falla(stderr, "esborrats", err)
+	} else if n > 0 {
+		lg.Printf("esborrats: %d comptes ja esborrats han tornat amb la base i es tornen a esborrar", n)
+	}
 	a := novaAPI(s, origen, lg, proxy)
 	srv := &http.Server{
 		Handler:           a.Handler(),
@@ -531,7 +570,7 @@ func novaAPI(s *identitat.Servei, origen string, lg *log.Logger, proxy bool) *ap
 // tancaSessions is the emergency order: every session of every account is
 // closed, and the log says so. It can run with the server up.
 func tancaSessions(db, clau string, stdout, stderr io.Writer) int {
-	s, c, err := servei(db, clau, nil, identitat.Config{})
+	s, c, err := servei(db, clau, nil, identitat.Config{}, nil)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
