@@ -42,6 +42,7 @@ textarea{resize:vertical;min-height:84px}
 section+section{margin-top:44px}
 .obrir{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.obrir input{flex:1 1 200px;min-width:0}
 .regles{margin:28px 0 0;padding:0;list-style:none;font-size:16px}.regles li{padding:10px 0;border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+#proposit::first-letter{text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -68,14 +69,15 @@ section+section{margin-top:44px}
   <span class="xip" id="estat"></span>
   <h1 id="proposit" style="margin-top:14px"></h1>
   <p class="s" id="resum"></p>
+  <p class="s" id="sol" hidden>Encara no s'engega sol. Les teves ordres s'apliquen a la passada següent.</p>
   <div class="accions"><button id="bpausa"></button></div>
   <p id="eg" role="alert"></p>
  </section>
  <div class="cols">
-  <section><h2>Què ha fet</h2><p class="s">El més nou, primer.</p><div id="fets"></div><button class="t" id="mes" hidden>Mostra'n més</button></section>
+  <section><h2>Què ha fet</h2><button class="t" id="btot" hidden></button><div id="fets"></div><button class="t" id="mes" hidden>Mostra'n més</button></section>
   <div>
    <section><h2>Membres</h2><div id="membres"></div></section>
-   <section><h2>Territori</h2><p class="s">Obrir la porta d'un repositori privat li deixa llegir-lo i obrir-hi incidències i canvis. Els públics només els llegeix.</p><div id="territori"></div>
+   <section><h2>Territori</h2><p class="s">Obrir la porta d'un repositori privat li deixa llegir-lo i obrir-hi incidències i canvis. Els públics només els llegeix.</p><div id="territori"></div><button class="t" id="bpub" hidden></button>
     <form id="fporta"><label for="nova">Obre una altra porta</label><div class="obrir"><input id="nova" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="qtorb/repo o domini.com"><button>Obre</button></div><p id="eporta" role="alert"></p></form>
    </section>
    <section id="sord" hidden><h2>Ordres teves</h2><div id="ordres"></div></section>
