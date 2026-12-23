@@ -52,6 +52,16 @@ type Ports struct {
 type Config struct {
 	FreLlindar int    // delayed-recovery requests in 24 h, over all accounts, that turn the brake on; 0: never
 	Alerta     string // address the brake alert goes to (Albert)
+	// Xarxa says which network an IP counts as for the wrong passwords of
+	// a sign-in: xen-id gives the /48 of an IPv6 address. nil: the IP itself.
+	Xarxa func(ip string) string
+}
+
+func (s *Servei) xarxa(ip string) string {
+	if s.cfg.Xarxa == nil {
+		return ip
+	}
+	return s.cfg.Xarxa(ip)
 }
 
 // Servei holds the use cases. Every call takes the lock of its one account,
@@ -370,16 +380,17 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 	if err != nil && !errors.Is(err, ErrNoTrobat) {
 		return "", err
 	}
+	// No request without a session or a right password writes an entry of
+	// its own: one per account, kind and hour, with the count. The only one
+	// that goes alone, with its IP, is the lock that sends the mail of the day.
 	nota := func(res string) error {
 		if !hiEs {
 			return s.desconegut("contrasenya")
 		}
-		if res == "espera" {
-			return s.repetida("contrasenya", &c, res)
-		}
-		return s.anota("contrasenya", &c, ip, res)
+		return s.repetida("contrasenya", &c, res)
 	}
-	if f := s.intents().espera(id, ip, ara); f > 0 {
+	on := s.xarxa(ip)
+	if f := s.intents().espera(id, on, ara); f > 0 {
 		return "", errors.Join(ErrEspera{f}, nota("espera"))
 	}
 	// The lock of the second factor is the account's own: it comes after a
@@ -398,7 +409,7 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 		return "", err
 	}
 	if !bona {
-		parell, adreca := s.intents().falla(id, ip, ara)
+		parell, adreca := s.intents().falla(id, on, ara)
 		if !hiEs {
 			return "", errors.Join(ErrCredencial, nota(""))
 		}
@@ -418,7 +429,7 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 		}
 		return "", errors.Join(ErrCredencial, nota(res))
 	}
-	s.intents().encerta(id, ip)
+	s.intents().encerta(id, on)
 	t, h := nouTestimoni(s.p.Atzar)
 	c.Repte = &Testimoni{Hash: h, Fins: ara + repteVida}
 	return t, s.desa(&c, "contrasenya", ip, "ok")
