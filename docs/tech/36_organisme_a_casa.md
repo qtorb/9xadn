@@ -1,6 +1,6 @@
 # 36 · L'organisme a casa teva: dispositius, núvol i actuar
 
-23/12/2026 · fil «Llevar el organismo a dispositivos y nube» de l'Advisor (Claude), a petició d'Albert · Estat: **esborrany**. Albert (23/12, 11:07 UTC): «empecemos ya! con 1, 2 y 3». Les decisions CASA2 i CASA3 són **proposades**, i cap codi no en depèn. Falta la revisió del CTO, que la farà quan la beta amb compte sigui oberta. No entra res a la beta ni al VPS, i el Xen #1 no es toca.
+23/12/2026 · fil «Llevar el organismo a dispositivos y nube» de l'Advisor (Claude), a petició d'Albert · Estat: **esborrany**. Albert (23/12, 11:07 UTC): «empecemos ya! con 1, 2 y 3». Albert va aprovar la CASA2 i la CASA3 en una targeta (23/12, 11:18 UTC), i els tres passos són construïts en aquesta PR. Falta la revisió del CTO, que la farà quan la beta amb compte sigui oberta. No entra res a la beta ni al VPS, i el Xen #1 no es toca.
 
 ## 1. Què vol dir «els meus dispositius» i «el meu núvol»
 
@@ -35,32 +35,31 @@ Un sol programa, sense compte i sense servidor de 9xADN:
 
 **Seguretat.** Només escolta a la mateixa màquina, i refusa altres `Host` i orígens (com `xen-local`). Només surt cap a `api.github.com`, amb `GET` i sense token. La frase no es desa. Riscos que queden: qui pot obrir la sessió de l'ordinador pot llegir el registre, que és en clar al disc, i qualsevol programa d'aquell usuari hi pot parlar.
 
-## 3. Pas 2, proposat (CASA2): mirar una carpeta
+## 3. Pas 2 (CASA2): mirar una carpeta
 
-**La primera troballa que val la pena:** «Aquest projecte només existeix en aquest ordinador». És a dir, commits que no s'han pujat enlloc, canvis sense desar des de fa dies, o carpetes de feina que no són a cap còpia. Continua el que l'organisme ja sap fer, que és vigilar projectes.
+`cmd/xen-casa/carpeta.go`. La troballa és **«potser només és aquí»**: un projecte que, pel que se'n pot saber, només existeix en aquesta màquina.
 
-- La persona tria **una carpeta** des del mateix programa. No n'hi ha cap per defecte, ni mai el disc sencer.
-- Llegeix **noms, mides, dates i l'estat de git**. No obre el contingut dels fitxers.
-- Salta els enllaços simbòlics i no surt mai de la carpeta. Té un sostre de fitxers i de temps per cicle.
-- No desa cap nom que sembli un secret. Els noms queden al registre i viatgen a la `.9x`; per això aquest organisme no es pot pujar al servidor de 9xADN sense avisar-ho abans.
-- La troballa surt a l'app. No s'envia enlloc.
+- La persona tria **una carpeta**. No n'hi ha cap per defecte, i es refusen el disc sencer i la carpeta personal sencera.
+- Llegeix **noms, mides, dates i l'estat de git**. No executa mai `git`, perquè la configuració d'un repositori pot fer que executi programes: en llegeix els fitxers.
+- Només diu el que pot provar: un repositori sense cap remot, una branca que ha avançat des del que es va pujar (segons el seu historial local), o una carpeta sense git. Si no ho sap, calla. No detecta els canvis sense desar ni les branques que no s'han pujat mai.
+- No segueix enllaços simbòlics ni surt de la carpeta (`os.Root`), i té sostre d'entrades i de temps. En proposa tres com a màxim. Un «No cal» la fa callar 30 dies.
+- **Res d'això no entra al registre de l'organisme ni a la `.9x`.** Viu en un fitxer a part, a la màquina. Així no cal cap format nou (CTO13), i els noms no viatgen.
 
-**Què canvia:** la CTO51 obre una font nova, local, i calen un tipus de node nou al registre i una versió nova del format (CTO13). La prohibició de l'AGENTS.md d'accedir a fitxers és sobre equips de **tercers**; s'hi ha d'aclarir que la màquina del propietari, amb permís per carpeta, no ho és.
+## 4. Pas 3 (CASA3): actuar amb un sí
 
-## 4. Pas 3, proposat (CASA3): actuar amb un sí
+**L'única acció que hi ha és fer una còpia** d'un projecte a una altra carpeta que la persona ha triat, que pot ser la del seu núvol.
 
-**La primera acció:** «Fes-ne una còpia». Si diu que sí, l'organisme copia el projecte a una altra carpeta que la persona ha triat abans, que pot ser la del seu núvol.
+- **Un sí, una còpia.** Abans ensenya quants fitxers, quant ocupen, cap a on van i què en queda fora. El sí caduca al cap de 24 hores i es gasta abans de començar. Si el projecte ha canviat des que es va ensenyar, no copia res.
+- **Només crea.** Cada còpia va a una carpeta nova. No sobreescriu, no mou i no esborra res de la persona. Cada fitxer es torna a llegir per comprovar-lo.
+- **No copia el que sembla una clau** (`.env`, claus SSH, una configuració de git amb contrasenya) ni `node_modules`, i ho diu. **Límit:** un secret dins d'un altre fitxer, o dins de l'historial de git, sí que hi aniria.
+- **«Atura-ho tot»** talla la còpia, n'esborra el tros a mitges i deixa l'organisme aturat.
+- Cada còpia queda apuntada a `accions.jsonl`, encadenat. Si no quadra, no fa res més.
 
-- **Llista tancada d'accions**, amb una de sola per començar. Mai una ordre lliure, i mai el text d'un model.
-- **Un sí, una acció.** Ensenya abans què copiarà, cap a on i quant ocupa. El sí caduca i no es pot repetir.
-- **Només crea.** No sobreescriu, no mou i no esborra. Desfer-ho és esborrar la còpia.
-- **«Atura-ho tot»** sempre a la vista, i cada acció apuntada al registre amb el resultat.
+No fa servir `perimetre/`: el CTO encara no l'ha revisat, i per a una sola acció no cal.
 
-`perimetre/` (PR 193, ja a `main` des del 23/12 a les 10:23 UTC) en porta la base: destins permesos, aprovació d'un sol ús amb caducitat, aturada general i detector de secrets. Avui no el fa servir ningú, i el CTO encara no l'ha revisat. No s'hi ha de recolzar res abans.
+## 5. Què canvia dels límits signats
 
-## 5. Què canviaria dels límits signats
-
-| Decisió | Què diu avui | Per què hi és | Canvi proposat | Pas |
+| Decisió | Què diu avui | Per què hi és | Canvi | Pas |
 |---|---|---|---|---|
 | CTO51 | Fonts només de lectura, d'una llista tancada | Una clau robada no pot canviar res | S'hi afegeix «una carpeta triada per la persona», també només de lectura | 2 |
 | CTO53 | «El Xen no executa mai» | Un error o un text hostil no pot arribar a fer res | «Només executa, una per una, accions d'una llista tancada que la persona aprova. La primera: copiar a una carpeta que ella ha triat» | 3 |
@@ -75,11 +74,11 @@ La PR 187, oberta, ja obre incidències i PR a GitHub en nom d'Albert. Això sí
 | Núm. | Decisió | Estat |
 |---|---|---|
 | CASA1 | L'organisme pot viure en una màquina del seu propietari, sense compte ni servidor de 9xADN, i s'hi mou aturat. El Xen #1 no hi entra | Demanada per Albert (23/12, pas 1); la redacció, per revisar |
-| CASA2 | Font nova: una carpeta triada per la persona. Noms, mides, dates i estat de git, mai el contingut | Proposada |
-| CASA3 | La CTO53 passa a permetre accions d'una llista tancada, aprovades una per una. Primera acció: copiar a una carpeta triada | Proposada |
+| CASA2 | Font nova: una carpeta triada per la persona. Noms, mides, dates i estat de git, mai el contingut | Aprovada per Albert (23/12, targeta) |
+| CASA3 | La CTO53 passa a permetre accions d'una llista tancada, aprovades una per una. Primera acció: copiar a una carpeta triada | Aprovada per Albert (23/12, targeta) |
 
 ## 7. Què ve després de l'obertura
 
-1. Revisió de seguretat del CTO del pas 1.
-2. Repos privats al pas 1, i el botó «Porta'l» de la beta amb compte.
-3. Pas 2, si s'aprova la CASA2. Pas 3, quan el 2 hagi donat troballes que Albert consideri útils.
+1. Revisió de seguretat del CTO dels tres passos.
+2. Repos privats, i el botó «Porta'l» de la beta amb compte.
+3. Cap acció nova fins que la primera hagi resultat útil a Albert. Cada acció nova és una decisió nova.

@@ -38,6 +38,7 @@ import (
 //	arriba/   an arrival being checked; it becomes viu/ with one rename
 //	arxiu/    earlier states an arrival replaced; never deleted by itself
 //	fora.json written when the organism left in a file
+//	carpeta.json, accions.jsonl: see carpeta.go
 const (
 	dirViu   = "viu"
 	dirNou   = "arriba"
@@ -70,6 +71,10 @@ type casa struct {
 	dir       string
 	clock     system.Clock
 	transport http.RoundTripper // nil: the real one
+
+	kmu    sync.Mutex // one look or one copy of the folder at a time
+	stopMu sync.Mutex
+	stop   context.CancelFunc // of the copy being made
 }
 
 func (c *casa) path(p ...string) string { return filepath.Join(append([]string{c.dir}, p...)...) }
@@ -346,10 +351,20 @@ func (c *casa) fet(seq int) error {
 	return c.amb(func(j *files.Journal, id string) error { return app.FetV2(j, c.clock, id, seq) })
 }
 
+// atura stops everything: a copy being made, and every cycle until desperta.
 func (c *casa) atura() error {
+	c.talla()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.amb(func(j *files.Journal, id string) error { return app.PausarV2(j, c.clock, id) })
+}
+
+func (c *casa) talla() {
+	c.stopMu.Lock()
+	defer c.stopMu.Unlock()
+	if c.stop != nil {
+		c.stop()
+	}
 }
 
 func (c *casa) desperta() error {
@@ -374,6 +389,7 @@ func (c *casa) marxa(pass string) (raw []byte, err error) {
 	if len([]rune(pass)) < ninex.MinPass || len(pass) > ninex.MaxPass {
 		return nil, errCurta
 	}
+	c.talla()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	err = c.amb(func(j *files.Journal, id string) error {
@@ -512,6 +528,10 @@ func (c *casa) viu(ctx context.Context, pas time.Duration, log io.Writer) {
 		} else if ran {
 			io.WriteString(log, "Ha fet el cicle d'avui.\n")
 		}
+		// The folder, once a day too.
+		if k, err := c.llegeixCarpeta(); err == nil && k.Mira != "" && c.ara().Sub(k.Mirada) > 24*time.Hour {
+			_ = c.mira(ctx) // paused, or busy: at the next pas
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -523,7 +543,8 @@ func (c *casa) viu(ctx context.Context, pas time.Duration, log io.Writer) {
 // codi is the short code of an error. Unknown errors have no detail: they
 // could carry a path or data of the register.
 func codi(err error) string {
-	for _, e := range []error{errBuit, errHiEs, errRepos, errTrobat, errLimit, errXarxa, errDespert, errAltre, errCamins, errAquiViu, errFitxer, errTancat, errCurta, errJaAturat} {
+	for _, e := range []error{errBuit, errHiEs, errRepos, errTrobat, errLimit, errXarxa, errDespert, errAltre, errCamins, errAquiViu, errFitxer, errTancat, errCurta, errJaAturat,
+		errRuta, errMassaGran, errDins, errSenseDest, errCaducada, errCanviat, errAturada, errGran, errCopia, errRegistre, errCopiant, errProjecte} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}

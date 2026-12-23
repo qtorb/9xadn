@@ -11,8 +11,11 @@
 // sealed .9x and go on living in another xen-casa.
 //
 // It connects to api.github.com only, with GET and without a token, so it
-// reads what anyone can read. It acts on nothing (CTO53): a yes opens GitHub
-// with the issue filled in, and the person saves it.
+// reads what anyone can read. On GitHub it acts on nothing (CTO53): a yes opens
+// it with the issue filled in, and the person saves it.
+//
+// It can also look at one folder the person chose, and copy a project of it to
+// another when they say yes (CASA2 and CASA3, carpeta.go).
 package main
 
 import (
@@ -77,7 +80,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		Handler:           (&porta{c: c, host: addr}).handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       time.Minute,
-		WriteTimeout:      5 * time.Minute, // a first cycle reads up to three repositories
+		WriteTimeout:      30 * time.Minute, // a copy of 2 GiB on a slow disk
 		IdleTimeout:       time.Minute,
 		MaxHeaderBytes:    16 << 10,
 	}

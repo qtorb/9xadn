@@ -14,7 +14,14 @@
 | passed | Una arribada tallada s'acaba o es descarta | `TestArribadaTallada` |
 | passed | Altres `Host`, orígens i tipus refusats; només loopback | `TestPorta`, `TestNomesLoopback` |
 | passed | Dos programes engegats: neix al primer, surt en un fitxer i arriba al segon, al navegador | Guió manual amb Chromium |
+| passed | Carpeta: què es proposa i què no, segons els fitxers de git; un «no» fa callar; aturat, no mira | `TestMira` |
+| passed | Disc sencer, carpeta personal, carpetes l'una dins de l'altra i camins relatius, refusats | `TestTriaRefusa` |
+| passed | Còpia: un sol ús, sense claus ni enllaços simbòlics, original intacte, apuntada | `TestCopia` |
+| passed | Projecte canviat, sí caducat, organisme aturat, còpia tallada i registre tocat: cap còpia ni cap tros | `TestCopiaRefusa` |
+| passed | Al navegador: triar carpetes, copiar un projecte i aturar una còpia d'1,5 GB a mitges | Guió manual amb Chromium a Linux |
+| not_run | Una carpeta de OneDrive o Google Drive de veritat | Cal un ordinador que en tingui |
 | not_run | La mateixa prova anònima contra un repo públic | El contenidor només arriba als repos del projecte, i el seu proxy hi posa credencials |
-| not_run | En un ordinador de veritat amb Windows o macOS | Les proves del paquet s'afegeixen a la feina `windows` del CI |
+| passed | Proves del pas 1 a Windows | Feina `windows` del CI, al commit `8a21757` |
+| not_run | En un ordinador de veritat amb Windows o macOS | |
 | not_run | El cicle de l'endemà amb el rellotge real; una màquina al núvol | Provat només amb rellotge simulat |
 | not_run | Revisió de seguretat del CTO | Després d'obrir la beta amb compte |

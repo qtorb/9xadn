@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
@@ -132,6 +133,43 @@ func (p *porta) handler() http.Handler {
 		}
 		p.cicle(w, r)
 	})
+	m.HandleFunc("GET /api/carpeta", func(w http.ResponseWriter, _ *http.Request) {
+		e, err := p.c.carpeta()
+		respon(w, e, err)
+	})
+	m.HandleFunc("POST /api/carpeta", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Mira  string `json:"mira"`
+			Desti string `json:"desti"`
+		}
+		if !llegeix(w, r, maxOrdre, &in) {
+			return
+		}
+		err := p.c.tria(in.Mira, in.Desti)
+		if err == nil {
+			err = p.c.mira(r.Context())
+		}
+		respon(w, okey, err)
+	})
+	m.HandleFunc("POST /api/mira", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{}
+		if llegeix(w, r, maxOrdre, &in) {
+			respon(w, okey, p.c.mira(r.Context()))
+		}
+	})
+	for name, do := range map[string]func(context.Context, string) error{
+		"copia": p.c.copia,
+		"deixa": func(_ context.Context, id string) error { return p.c.deixa(id) },
+	} {
+		m.HandleFunc("POST /api/"+name, func(w http.ResponseWriter, r *http.Request) {
+			var in struct {
+				ID string `json:"id"`
+			}
+			if llegeix(w, r, maxOrdre, &in) {
+				respon(w, okey, do(r.Context(), in.ID))
+			}
+		})
+	}
 	return p.tanca(m)
 }
 

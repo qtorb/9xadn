@@ -19,7 +19,19 @@
     frase_curta: "La frase ha de tenir 12 caràcters o més.",
     ocupat: "Està mirant els teus projectes. Torna-ho a provar d’aquí a un moment.",
     ja_fet: "Això ja estava fet.",
-    ja_aturat: "Ja estava aturat.",
+    ja_aturat: "Està aturat. Desperta’l primer.",
+    ruta: "No trobo aquesta carpeta. Escriu-ne el camí sencer.",
+    massa_oberta: "És massa: seria tot el disc o tota la teva carpeta personal. Tria’n una de dins.",
+    dins: "Les dues carpetes han d’estar separades, i cap no pot ser la de l’organisme.",
+    es_projecte: "Aquesta carpeta ja és un projecte. Tria la que el conté.",
+    sense_desti: "Encara no m’has dit on puc deixar les còpies.",
+    caducada: "Aquesta proposta ja no val. Torna a mirar la carpeta.",
+    ha_canviat: "El projecte ha canviat des que te’l vaig ensenyar. No he copiat res: torna a mirar la carpeta.",
+    copia_aturada: "Còpia aturada. No n’ha quedat cap tros.",
+    projecte_gran: "Passa de 2 GB o de 50.000 fitxers. No el puc copiar.",
+    copia_falla: "No he pogut fer la còpia. L’original no s’ha tocat.",
+    registre_tocat: "El registre del que he fet no quadra. No faré res més fins que es revisi.",
+    copiant: "Ara mateix l’estic mirant o copiant.",
   };
   const falla = (e) => ERR[e] || "Alguna cosa ha fallat, i no he canviat res. Torna-ho a provar.";
 
@@ -57,7 +69,7 @@
     try { await f(); } catch (e) { avis(e.message); } finally { tots.forEach((b) => (b.disabled = false)); }
   }
   function mostra(nom) {
-    for (const p of ["buit", "avui", "marxa", "arriba"]) $(p).hidden = p !== nom;
+    for (const p of ["buit", "avui", "marxa", "arriba", "tria"]) $(p).hidden = p !== nom;
     for (const i of ["m-frase", "m-frase2", "a-frase"]) $(i).value = "";
   }
 
@@ -124,12 +136,69 @@
     for (const x of (v.agenda && v.agenda.mirat) || []) $("mirat").append(el("div", { class: "fila" }, el("b", {}, x.que), el("p", { class: "note" }, x.perque)));
   }
 
+  const mida = (b) => (b < 1e6 ? "menys d’1 MB" : b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9).toFixed(1)} GB`);
+  const PER = {
+    sense_remot: () => "Té historial de git, però no està connectat a cap lloc on pujar-lo.",
+    sense_pujar: (t) => `La branca ${t.branca} té canvis que no s’han pujat.`,
+    sense_git: () => "No hi ha git, i no en conec cap altra còpia.",
+  };
+
+  // La còpia dura: mentrestant, l'únic botó que funciona és el d'aturar-la.
+  function copia(t) {
+    return fes(async () => {
+      const stop = el("button", { id: "copiant", class: "b1", type: "button", click: () => { stop.disabled = true; crida("/api/atura", {}).catch(() => {}); } }, "Atura-ho tot");
+      document.body.append(stop);
+      try {
+        await crida("/api/copia", { id: t.id });
+      } catch (e) {
+        await carrega();
+        throw e;
+      } finally { stop.remove(); }
+      await carrega();
+      avis(`Copiat i comprovat, a ${t.a}`);
+    }, `Copiant ${t.projecte}…`);
+  }
+
+  function cosa(t, desti) {
+    const fora = t.n_fora ? `En quedaran fora ${t.n_fora === 1 ? "1 element" : t.n_fora + " elements"}: ${t.fora.join(", ")}${t.n_fora > t.fora.length ? "…" : ""}` : "";
+    return el("article", {}, el("p", { class: "note" }, `Tocat el ${t.tocat}`), el("h2", {}, `${t.projecte}: potser només és aquí`),
+      el("p", {}, PER[t.tipus](t)),
+      desti && !t.gran ? el("p", { class: "note" }, `Si dius que sí, en copiaré ${t.fitxers === 1 ? "1 fitxer" : t.fitxers + " fitxers"} (${mida(t.bytes)}) a ${t.a}. ${fora}`) : null,
+      t.gran ? el("p", { class: "note" }, ERR.projecte_gran) : null,
+      el("div", { class: "dos" },
+        desti && !t.gran ? el("button", { class: "b1", type: "button", click: () => copia(t) }, "Sí, fes-ne una còpia") : el("span", {}),
+        el("button", { class: "b2", type: "button", click: () => fes(async () => { await crida("/api/deixa", { id: t.id }); await carrega(); }) }, "No cal")));
+  }
+
+  function pintaCarpeta(k, aturat) {
+    $("t-mira").value = k.mira || "";
+    $("t-desti").value = k.desti || "";
+    $("b-oblida").hidden = !k.mira;
+    $("b-mira").hidden = !k.mira || aturat;
+    $("b-tria").hidden = aturat;
+    $("b-tria").textContent = k.mira ? "Canvia les carpetes" : "Tria una carpeta";
+    const cos = $("k-cos");
+    cos.replaceChildren();
+    const l = k.troballes || [];
+    $("k-cap").textContent = !k.mira ? "Encara no en mira cap. Pot dir-te quins projectes només tens en aquesta màquina."
+      : `${k.mira} · ${k.projectes === 1 ? "1 projecte mirat" : `${k.projectes} projectes mirats`}${k.tallada ? " · n’hi ha massa, no l’he pogut mirar sencera" : ""}`;
+    if (k.mira && !l.length && !k.tallada) cos.append(el("p", {}, "No hi veig res que calgui copiar."));
+    if (!aturat) l.forEach((t) => cos.append(cosa(t, k.desti)));
+    if (k.mira && l.length && !k.desti) cos.append(el("p", { class: "note" }, "Per poder-ho copiar, digues-me on: «Canvia les carpetes»."));
+    const COM = { "comença": "començada", feta: "feta", aturada: "aturada", falla: "ha fallat" };
+    $("k-fets").hidden = !k.accions.length;
+    $("k-llista").replaceChildren(...k.accions.map((a) => el("div", { class: "fila" }, el("b", {}, `${a.projecte}: ${COM[a.com] || a.com}`),
+      el("p", { class: "note" }, `${new Date(a.hora).toLocaleString("ca")} · ${a.a}`))));
+  }
+
   async function carrega() {
-    pinta(await (await crida("/api/estat")).json());
+    const e = await (await crida("/api/estat")).json();
+    pinta(e);
+    if (e.viu) pintaCarpeta(await (await crida("/api/carpeta")).json(), e.en_pausa);
   }
   async function pintaResposta(r) {
     const e = await r.json();
-    pinta(e);
+    await carrega();
     avis(e.avis ? falla(e.avis) : "");
   }
 
@@ -169,6 +238,19 @@
         await pintaResposta(await crida("/api/arriba", { frase: $("a-frase").value, fitxer: url.slice(url.indexOf(",") + 1) }));
       }, "Comprovant que és ell, sencer…");
     });
+    $("f-tria").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const mira = $("t-mira").value;
+      if (!mira.trim()) return avis("Escriu el camí de la carpeta.");
+      fes(async () => {
+        await crida("/api/carpeta", { mira, desti: $("t-desti").value });
+        await carrega();
+        avis("");
+      }, "Mirant la carpeta…");
+    });
+    $("b-oblida").addEventListener("click", () => fes(async () => { await crida("/api/carpeta", { mira: "", desti: "" }); await carrega(); }));
+    $("b-tria").addEventListener("click", () => mostra("tria"));
+    $("b-mira").addEventListener("click", () => fes(async () => { await crida("/api/mira", {}); await carrega(); avis(""); }, "Mirant la carpeta…"));
     $("b-porta").addEventListener("click", () => mostra("arriba"));
     $("b-torna").addEventListener("click", () => mostra("arriba"));
     $("b-marxa").addEventListener("click", () => mostra("marxa"));

@@ -35,12 +35,35 @@
  <h1 id="ttl"></h1>
  <div id="cos"></div>
  <details id="agenda"><summary>Què ha mirat i per què</summary><div id="mirat"></div></details>
+ <section id="carpeta-s" class="peu">
+  <h2>Una carpeta teva</h2>
+  <p id="k-cap" class="note"></p>
+  <div id="k-cos"></div>
+  <button id="b-mira" class="b2" type="button" hidden>Mira-la ara</button>
+  <button id="b-tria" class="b2" type="button"></button>
+  <details id="k-fets" hidden><summary>Què ha copiat</summary><div id="k-llista"></div></details>
+ </section>
  <section class="peu">
   <button id="b-atura" class="b2" type="button">Atura’l</button>
   <button id="b-marxa" class="b2" type="button">Porta’l a una altra màquina</button>
   <button id="b-torna" class="b2" type="button">Rep-lo d’un fitxer</button>
   <p class="note">Mira <span id="repos"></span> un cop al dia, mentre el programa és obert. Tot el que sap és a <code id="carpeta"></code>.</p>
  </section>
+</main>
+
+<main id="tria" hidden>
+ <h1>Deixa’l mirar una carpeta teva</h1>
+ <p>Et dirà quins projectes potser només existeixen en aquesta màquina. Llegeix noms, mides, dates i l’estat de git. No obre el contingut dels fitxers, i res no surt d’aquí.</p>
+ <form id="f-tria" novalidate>
+  <label>La carpeta on tens els projectes
+   <input id="t-mira" class="inp" autocomplete="off" spellcheck="false"></label>
+  <label>On pot deixar una còpia, quan li diguis que sí (opcional)
+   <input id="t-desti" class="inp" autocomplete="off" spellcheck="false"></label>
+  <p class="note">Si aquí hi poses la carpeta que OneDrive o Google Drive sincronitzen, la còpia arribarà al teu núvol. A Windows, clic dret a la carpeta i «Copia com a camí d’accés».</p>
+  <button class="b1" type="submit">Deixa’l mirar</button>
+  <button id="b-oblida" class="b2" type="button">Que no miri cap carpeta</button>
+  <button class="b2 enrere" type="button">Enrere</button>
+ </form>
 </main>
 
 <main id="marxa" hidden>
