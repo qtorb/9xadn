@@ -27,6 +27,7 @@
    - Si l'entrada és amb compte, TOTP i connectar GitHub, s'admet, però és la barrera que les normes demanen evitar. Cal dir-ho al primer comentari.
 3. **La D07 ja no és una condició.** Es va tancar el 23/12 amb la MARCA45 i la MARCA46: el nom és 9xADN, i «organisme» en lloc de «Xen».
 4. **Prova 1: passa.** Són tres dies de laboratori, amb resultats a la [PR 159](https://github.com/qtorb/9xadn/pull/159), encara per fusionar. **Prova 2: ajornada, sense data** (CTO, 23/12). El 4/1 no es pot dir res de canviar de màquina.
+5. **L'app només és en català.** A `main`, `web/xen/index.html` porta `lang="ca"`, i `web/xen/xen.js` té els textos en català escrits al codi («Avui no hi ha res.», «Sí, obre l'issue»), sense cap mecanisme de traducció. Traduir-la no és a la llista del CTO per obrir. Qui vingui d'Hacker News la trobarà en català. A més, l'app encara diu «Xen» («El teu Xen està en pausa»), i la MARCA45 el treu dels textos públics. Comprovat a `main` el 23/12/2026.
 
 ---
 
@@ -131,6 +132,7 @@ Avui no. El repositori és privat i la llicència està pendent: s'ha de tornar 
 **Altres que poden sortir (una línia):**
 - «Què és?» → la categoria aprovada (MARCA16): vida artificial personal, «No espera ordres».
 - «Quant costa?» → no hi ha cap preu decidit, i no s'inventa.
+- «Per què és en català?» → és un fet: l'app avui només és en català (§0). Si el 4/1 no hi ha versió en anglès, cal dir-ho al primer comentari, abans que ho pregunti algú.
 - «Per què ha de ser al vostre servidor?» → el motor necessita el registre obert per fer el cicle diari (CTO30.2).
 
 ---
@@ -155,4 +157,5 @@ Llista del CTO del 23/12. **Encara no és a `main`.** Dates: codi a `main` el 30
 - La llicència: el doc 25 la posa abans dels provadors.
 - L'anotació de les obertures (MARCA40, P4).
 - La telemetria per a les tres mesures de l'Albert: altes, persones que tornen el dia 7 i troballes amb un sí. A `main`, l'E22 arriba al VPS a partir del 13/1, i la MARCA9 la demana abans que el producte arribi a algú que no sigui l'Albert.
+- **L'app en anglès.** Avui només és en català (§0, punt 5), i qui vingui d'Hacker News s'ho trobarà. També cal treure «Xen» dels textos de l'app (MARCA45).
 - La GitHub App de només lectura (CTO55 v2, [PR 145](https://github.com/qtorb/9xadn/pull/145)). Amb repos públics potser no cal: ho ha de dir el CTO.
