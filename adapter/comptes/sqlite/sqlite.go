@@ -166,6 +166,65 @@ func (s *Comptes) Copia(path string) error {
 	return os.Chmod(path, 0o600)
 }
 
+// CopiaCompte writes at path, which must not exist, a database with only the
+// account of reference ref and the entries of the security log that are its
+// own (S24, doc 31 P3.4): the copy that may leave the server. It is written
+// new, never cut from a whole one, so no page of another account can be in
+// it. The entries keep their numbers and hashes, but the chain has holes:
+// only the whole database can be verified.
+func (s *Comptes) CopiaCompte(path, ref string) (err error) {
+	ids, err := s.Ids()
+	if err != nil {
+		return err
+	}
+	var un *identitat.Compte
+	for _, id := range ids {
+		c, err := s.Llegeix(id)
+		if errors.Is(err, identitat.ErrNoTrobat) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		if ref != "" && c.Ref == ref {
+			un = &c
+		}
+	}
+	if un == nil {
+		return identitat.ErrNoTrobat
+	}
+	r, err := s.Registre()
+	if err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	f.Close()
+	defer func() {
+		if err != nil {
+			os.Remove(path)
+		}
+	}()
+	d, err := Obre(path)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, d.Tanca()) }()
+	un.Versio = 0
+	if err := d.Desa(*un); err != nil {
+		return err
+	}
+	for _, e := range r {
+		if e.Compte == ref {
+			if err := d.Afegeix(e); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // Tanca closes the database.
 func (s *Comptes) Tanca() error { return s.db.Close() }
 
