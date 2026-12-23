@@ -1,8 +1,15 @@
 package main
 
 import (
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // TestExporta: the blocks come back byte for byte as the motor sent them,
@@ -117,8 +124,23 @@ func TestExportaCodisDelMotor(t *testing.T) {
 	}
 }
 
+// avorta runs a request whose answer is expected to be broken halfway, and
+// says whether it was.
+func (r *rig) avorta(q req) (w *httptest.ResponseRecorder, tallada bool) {
+	defer func() {
+		if p := recover(); p != nil {
+			if p != http.ErrAbortHandler {
+				panic(p)
+			}
+			tallada = true
+		}
+	}()
+	return r.do(q), false
+}
+
 // TestExportaMida: an export far bigger than any other answer passes whole;
-// one over the limit is an error, never a cut file.
+// one over the limit breaks the connection, and is never a cut file that
+// looks complete.
 func TestExportaMida(t *testing.T) {
 	r := newRig(t)
 	gran := `{"ok":true,"blocs":{"trajectoria":"` + strings.Repeat("QUJD", 3<<18) + `"}}` // 3 MiB
@@ -128,13 +150,47 @@ func TestExportaMida(t *testing.T) {
 	if w := r.do(get("/api/xen/exporta")); w.Code != 200 || w.Body.String() != gran {
 		t.Fatalf("3 MiB: status %d, %d bytes of %d", w.Code, w.Body.Len(), len(gran))
 	}
-	massa := `{"ok":true,"blocs":{"trajectoria":"` + strings.Repeat("QUJD", maxExporta/4) + `"}}`
+	// As the motor writes it, with the new line of its encoder.
 	r.m.mu.Lock()
-	r.m.export = massa
+	r.m.export = blocsProva + "\n"
 	r.m.mu.Unlock()
-	w := r.do(get("/api/xen/exporta"))
-	if w.Code != 502 || code(t, w) != "motor" || w.Body.Len() > 100 {
-		t.Fatalf("over the limit: status %d, %d bytes", w.Code, w.Body.Len())
+	if w := r.do(get("/api/xen/exporta")); w.Code != 200 || w.Body.String() != blocsProva+"\n" {
+		t.Fatalf("with a new line: status %d %q", w.Code, w.Body)
+	}
+	massa := `{"ok":true,"blocs":{"trajectoria":"` + strings.Repeat("QUJD", maxExporta/4) + `"}}`
+	for nom, resposta := range map[string]string{
+		"over the limit":         massa,
+		"cut before its end":     gran[:len(gran)-2],
+		"cut in the middle":      gran[:1<<20],
+		"only the first bytes":   string(okExporta),
+		"ends as another answer": string(okExporta) + `"trajectoria":"eA=="},"error":"x"}`,
+	} {
+		r.m.mu.Lock()
+		r.m.export = resposta
+		r.m.mu.Unlock()
+		r.lg.Reset()
+		if _, tallada := r.avorta(get("/api/xen/exporta")); !tallada {
+			t.Errorf("%s: the answer was given as whole", nom)
+		}
+		if !strings.Contains(r.lg.String(), "exporta: motor: export") || len(r.lg.String()) > 200 {
+			t.Errorf("%s: log %.200q", nom, r.lg.String())
+		}
+	}
+	// Over a real connection, the browser gets an error and not a short file.
+	srv := httptest.NewServer(r.h)
+	defer srv.Close()
+	r.m.mu.Lock()
+	r.m.export = gran[:1<<20]
+	r.m.mu.Unlock()
+	hr, _ := http.NewRequest("GET", srv.URL+"/api/xen/exporta", nil)
+	hr.AddCookie(&http.Cookie{Name: galeta, Value: bona})
+	resp, err := srv.Client().Do(hr)
+	if err == nil {
+		_, err = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+	}
+	if err == nil {
+		t.Fatal("a cut export ended as a good answer for the client")
 	}
 	// The other orders keep their small limit.
 	r.m.set(`{"ok":true,"vista":{"versio":1,"x":"` + strings.Repeat("a", maxMotor) + `"}}`)
@@ -143,28 +199,107 @@ func TestExportaMida(t *testing.T) {
 	}
 }
 
-// TestExportaAlhora: no more than exportsAlhora are held in memory. One more
-// is told to come back, before xen-id counts it.
-func TestExportaAlhora(t *testing.T) {
+// TestExportaATrossos (S15): the export is passed on as it comes and never
+// held whole. Eighteen clients that ask for 40 MiB each and do not read
+// leave the memory of xen-api where it was, another download goes through
+// meanwhile, and the ones that do not read are cut when their time ends.
+func TestExportaATrossos(t *testing.T) {
 	r := newRig(t)
-	for range exportsAlhora {
-		r.a.exports <- struct{}{}
+	r.a.exportaTemps = 3 * time.Second
+	tros := strings.Repeat("QUJD", 1<<18) // 1 MiB
+	var grans atomic.Int32
+	r.m.mu.Lock()
+	r.m.stream = func(c net.Conn) {
+		if grans.Add(1) > 18 {
+			io.WriteString(c, blocsProva)
+			return
+		}
+		io.WriteString(c, `{"ok":true,"blocs":{"trajectoria":"`)
+		for range 40 {
+			if _, err := io.WriteString(c, tros); err != nil {
+				return
+			}
+		}
+		io.WriteString(c, `"}}`)
 	}
-	w := r.do(get("/api/xen/exporta"))
-	if w.Code != 503 || code(t, w) != "ocupat" || w.Header().Get("Retry-After") != "5" {
-		t.Fatalf("with every slot taken: %d %s", w.Code, w.Body)
+	r.m.mu.Unlock()
+	srv := httptest.NewServer(r.h)
+	defer srv.Close()
+	demana := func() *http.Response {
+		hr, _ := http.NewRequest("GET", srv.URL+"/api/xen/exporta", nil)
+		hr.AddCookie(&http.Cookie{Name: galeta, Value: bona})
+		resp, err := srv.Client().Do(hr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
 	}
-	if len(r.id.exports) != 0 || r.m.count() != 0 {
-		t.Fatal("a request with no slot was counted or reached the motor")
+	var abans, despres runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&abans)
+	var lents []*http.Response
+	for range 18 {
+		resp := demana()
+		if resp.StatusCode != 200 {
+			t.Fatalf("status %d", resp.StatusCode)
+		}
+		if _, err := io.ReadFull(resp.Body, make([]byte, 16)); err != nil {
+			t.Fatal(err)
+		}
+		lents = append(lents, resp)
 	}
-	<-r.a.exports
-	if w := r.do(get("/api/xen/exporta")); w.Code != 200 {
-		t.Fatalf("with one slot free: %d", w.Code)
+	time.Sleep(300 * time.Millisecond) // let every buffer on the way fill
+	runtime.GC()
+	runtime.ReadMemStats(&despres)
+	if d := int64(despres.HeapAlloc) - int64(abans.HeapAlloc); d > 32<<20 {
+		t.Fatalf("18 exports of 40 MiB that nobody reads hold %d MiB", d>>20)
 	}
-	// The slot is given back, also after a refusal.
-	r.id.expStatus = 429
-	r.do(get("/api/xen/exporta"))
-	if len(r.a.exports) != exportsAlhora-1 {
-		t.Fatalf("%d slots taken after two requests ended", len(r.a.exports))
+	// Nobody else waits for them.
+	resp := demana()
+	cos, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if err != nil || resp.StatusCode != 200 || string(cos) != blocsProva {
+		t.Fatalf("a download with 18 slow ones open: %v, status %d, %.60q", err, resp.StatusCode, cos)
+	}
+	// The slow ones are cut at their time, without their reading a byte
+	// more: nothing of theirs is left running in xen-api.
+	time.Sleep(r.a.exportaTemps + time.Second)
+	if n := r.a.obertes.Load(); n != 0 {
+		t.Fatalf("%d exports still open after their time", n)
+	}
+	for i, resp := range lents {
+		n, err := io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		if err == nil {
+			t.Fatalf("slow client %d: its export ended well after %d bytes", i, n)
+		}
+	}
+}
+
+// A motor that starts an export and then stops sending is cut at the time
+// of the export, and its client is told with a broken connection.
+func TestExportaMotorAturat(t *testing.T) {
+	r := newRig(t)
+	r.a.exportaTemps = time.Second
+	solta := make(chan struct{})
+	defer close(solta)
+	r.m.mu.Lock()
+	r.m.stream = func(c net.Conn) {
+		io.WriteString(c, `{"ok":true,"blocs":{"trajectoria":"QUJD`)
+		<-solta
+	}
+	r.m.mu.Unlock()
+	fet := make(chan bool, 1)
+	go func() { _, tallada := r.avorta(get("/api/xen/exporta")); fet <- tallada }()
+	select {
+	case tallada := <-fet:
+		if !tallada {
+			t.Fatal("an export that never ended was given as whole")
+		}
+	case <-time.After(4 * time.Second):
+		t.Fatal("still waiting for a motor that stopped, long after the time of an export")
+	}
+	if !strings.Contains(r.lg.String(), "exporta: motor: export cut") {
+		t.Fatalf("log %q", r.lg.String())
 	}
 }
