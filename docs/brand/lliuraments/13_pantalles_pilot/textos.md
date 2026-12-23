@@ -207,7 +207,7 @@ La frase concreta l'escriu qui obre el registre, abans d'obrir-lo. No diu mai qu
 
 ## Correus
 
-Remitent: avisos@9xadn.com [PENDENT: la bústia s'ha de crear i provar]. Les respostes van a hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Els de final del pilot són al lliurament 12, a `correus_final.md` (PR 149).
+Remitent: notify@9xadn.com, decisió de l'Albert segons el CTO (23/12/2026) [PENDENT: s'està creant i s'ha de provar]. Les respostes van a hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Els de final del pilot són al lliurament 12, a `correus_final.md` (PR 149).
 
 **Obertura del registre.** Assumpte: «Hem obert el teu registre»
 
