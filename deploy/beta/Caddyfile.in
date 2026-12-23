@@ -1,0 +1,71 @@
+# 9xADN · Caddy de l'app del Xen #1 (E21b, doc 25 §2, doc 21 §4.2).
+# Còpia de deploy/e21 amb una sola diferència: el tipus de ninex.mjs (B9).
+# install-beta.sh hi posa el domini comprovat. Sense API d'administració: per
+# aplicar un canvi, systemctl restart caddy (no reload).
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 5s
+			read_body 10s
+			write 30s
+			idle 2m
+		}
+	}
+}
+
+(capcaleres) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+}
+
+@HOST@ {
+	tls {
+		protocols tls1.3
+	}
+	import capcaleres
+	request_body {
+		max_size 64KB
+	}
+
+	# L'X-Forwarded-For que arriba als serveis és sempre i només l'adreça
+	# del client: Caddy el reescriu, no l'allarga (BUILDER248).
+	handle /api/xen/* {
+		reverse_proxy unix//run/xen-api/api.sock {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle /api/* {
+		reverse_proxy unix//run/xen-id/id.sock {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle /.well-known/security.txt {
+		root * /srv/xen-web
+		file_server
+	}
+	handle {
+		root * /srv/xen-web/app
+		header {
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			Cross-Origin-Opener-Policy same-origin
+			Cross-Origin-Resource-Policy same-origin
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Cache-Control no-cache
+		}
+		# Amb nosniff, un mòdul sense tipus de JavaScript no s'executa: el
+		# tipus no pot dependre del mime.types del servidor.
+		@modul path *.mjs
+		header @modul Content-Type "text/javascript; charset=utf-8"
+		file_server
+	}
+	# Les respostes d'error (404, 413…) també porten les capçaleres.
+	handle_errors {
+		import capcaleres
+		respond "{err.status_code}"
+	}
+}

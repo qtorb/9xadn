@@ -1,0 +1,76 @@
+# 9xADN · xen-motor@bNN: el motor d'una plaça de la beta (doc 33 §1 i B9).
+# Una instància per plaça (b01–b50), totes creades d'entrada per
+# install-beta.sh. Cada plaça té usuari propi (xen-bNN) i carpeta pròpia
+# (/var/lib/xens/bNN, 0700). Arrenca també amb la plaça buida i respon
+# sense_organisme; el XenID el treu de la seva carpeta (B1).
+#
+# El binari és el de la beta: el del Xen #1 (/usr/local/bin) no es toca.
+#
+# Tots els motors són del grup xen-motors, perquè xen-api hi pugui entrar. Per
+# això cada motor només respon a l'usuari de xen-api (--client, SO_PEERCRED).
+# Sense PrivateUsers=yes: amb usuaris privats el nucli ensenya qualsevol client
+# com a 65534 i --client no deixaria passar ningú (doc 33, B1). Una prova
+# compara la resta de l'enduriment amb deploy/e21/xen-motor.service.
+[Unit]
+Description=9xADN: motor de la plaça %i
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
+OnFailure=xen-avis@%n.service
+RequiresMountsFor=/var/lib/xens/%i
+
+[Service]
+Type=simple
+User=xen-%i
+Group=xen-motors
+Slice=xen-beta.slice
+EnvironmentFile=/etc/xen-run/beta.env
+Environment=GOMEMLIMIT=200MiB
+ExecStart=/usr/local/lib/xen-beta/xen-motor serveix --data /var/lib/xens/%i --socket /run/xen-motors/%i/motor.sock --client ${XEN_API_UID}
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+RuntimeDirectory=xen-motors/%i
+RuntimeDirectoryMode=0750
+ReadWritePaths=/var/lib/xens/%i
+InaccessiblePaths=-/var/lib/xen -/var/lib/xen-id -/var/lib/xen-sorteig -/var/lib/xen-export -/var/lib/xen-beta -/etc/credstore.encrypted -/etc/credstore
+
+# Límits de la plaça (S10). El de disc és la quota de l'usuari xen-bNN al
+# volum /var/lib/xens (install-beta.sh).
+MemoryMax=256M
+MemorySwapMax=0
+CPUQuota=50%
+TasksMax=64
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateNetwork=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+DevicePolicy=closed
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

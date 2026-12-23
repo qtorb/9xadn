@@ -1,0 +1,43 @@
+#!/bin/sh
+# 9xADN · el cicle d'avui de l'organisme d'una plaça (doc 33, B4 i B9). L'executa
+# xen@bNN.service amb l'usuari de la plaça: xen-cicle /var/lib/xens/bNN
+#
+# Amb la plaça buida, no fa res i acaba bé. Amb dos organismes, no en tria cap.
+# Les fonts són les del mateix organisme; la tanca dels repos privats és el
+# token, que només veu repos públics.
+set -eu
+carpeta=${1:?ús: xen-cicle CARPETA}
+run=/usr/local/lib/xen-beta/xen-run
+
+id=
+for d in "$carpeta"/*/; do
+	n=${d%/}
+	n=${n##*/}
+	[ ${#n} -eq 36 ] || continue
+	case "$n" in
+	*[!0-9a-f-]*) continue ;;
+	????????-????-????-????-????????????) ;;
+	*) continue ;;
+	esac
+	[ -z "$id" ] || { echo "xen-cicle: més d'un organisme a la plaça" >&2; exit 1; }
+	id=$n
+done
+[ -n "$id" ] || { echo "plaça buida: cap cicle"; exit 0; }
+
+fonts=$("$run" show --data "$carpeta" --xen "$id" | sed -n 's/^fonts: //p' | head -n 1)
+[ -n "$fonts" ] || { echo "xen-cicle: l'organisme no té fonts" >&2; exit 1; }
+set -f
+set -- $fonts
+n=$#
+while [ "$n" -gt 0 ]; do
+	case "$1" in
+	github:*[!A-Za-z0-9._/-]* | github:*/*/*) echo "xen-cicle: font no admesa" >&2; exit 1 ;;
+	github:?*/?*) ;;
+	*) echo "xen-cicle: font no admesa" >&2; exit 1 ;;
+	esac
+	f=$1
+	shift
+	set -- "$@" --permet "$f"
+	n=$((n - 1))
+done
+exec "$run" tick --data "$carpeta" --xen "$id" "$@" --mode agenda

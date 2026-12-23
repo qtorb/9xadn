@@ -1,0 +1,56 @@
+#!/bin/sh
+# 9xADN · desfà install-beta.sh (doc 33, B9 punt 5).
+#
+#   sudo /usr/local/sbin/xen-beta-desfes          torna a l'estat d'abans de la beta
+#   sh xen-beta-desfes CÒPIA                      el que fa install-beta.sh si falla
+#
+# Tanca les altes, atura les places i torna els fitxers d'abans. No esborra cap
+# organisme ni cap compte: el volum de les places queda sencer, i tornar a
+# instal·lar la beta els torna a servir. No toca res del Xen #1.
+set -u
+copia=${1:-/var/lib/xen-beta/abans}
+mal=0
+avisa() { echo "xen-beta-desfes: $*" >&2; mal=1; }
+
+[ "$(id -u)" -eq 0 ] || { echo "xen-beta-desfes: cal sudo" >&2; exit 1; }
+[ -f "$copia/fitxers.tar" ] && [ -f "$copia/nous" ] || { echo "xen-beta-desfes: no hi ha cap còpia a $copia" >&2; exit 1; }
+places=$(seq -f 'b%02g' 1 50)
+
+rm -f /etc/xen-run/altes
+systemctl stop xen-api.service xen-id.service
+llista=$(for p in $places; do echo "xen@$p.timer xen@$p.service xen-motor@$p.service"; done)
+systemctl stop $llista 2>/dev/null
+if [ ! -e "$copia/amb-places" ]; then
+	systemctl disable --quiet $(for p in $places; do echo "xen@$p.timer xen-motor@$p.service"; done) 2>/dev/null
+	systemctl disable --quiet --now var-lib-xens.mount 2>/dev/null
+	systemctl reset-failed $llista 2>/dev/null
+fi
+
+# La base de comptes només es torna si la instal·lació ha fallat a mig fer.
+if [ -f "$copia/comptes.db" ]; then
+	rm -f /var/lib/xen-id/comptes.db-wal /var/lib/xen-id/comptes.db-shm
+	install -m 0600 -o xenid -g xenid-sock "$copia/comptes.db" /var/lib/xen-id/comptes.db || avisa "la base de comptes no s'ha tornat"
+fi
+rm -f /var/lib/xen-id/copia-beta.db /etc/caddy/Caddyfile.nou
+rm -rf /srv/xen-web/app.nou
+
+while read -r f; do
+	case "$f" in /usr/local/* | /etc/* | /srv/xen-web/app) rm -rf "$f" ;; *) avisa "camí inesperat: $f" ;; esac
+done <"$copia/nous"
+while read -r f; do
+	[ ! -d "$f" ] || case "$f" in /usr/local/* | /etc/* | /srv/xen-web/app) rm -rf "$f" ;; esac
+done <"$copia/hi-ha"
+tar -xpf "$copia/fitxers.tar" -P || avisa "no s'han pogut tornar els fitxers"
+
+systemctl daemon-reload
+nft -f /etc/xen-run/xen-sortida.nft || avisa "el tallafoc no s'ha recarregat"
+if [ -e "$copia/amb-places" ]; then
+	systemctl start var-lib-xens.mount $(for p in $places; do echo "xen-motor@$p.service xen@$p.timer"; done) || avisa "les places no s'han engegat"
+fi
+systemctl start xen-id.service xen-api.service || avisa "xen-id o xen-api no s'han engegat"
+systemctl restart caddy.service || avisa "Caddy no s'ha engegat"
+for u in xen-id xen-api caddy xen-motor xen-sortida; do
+	systemctl is-active --quiet "$u.service" || avisa "$u no funciona"
+done
+[ "$mal" -eq 0 ] && echo "xen-beta-desfes: fet. Les altes són tancades."
+exit "$mal"

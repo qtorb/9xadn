@@ -11,6 +11,7 @@
 //	xen-id serveix  --db F --clau F --origen URL [--escolta unix:PATH|127.0.0.1:PORT] [mail flags]
 //	xen-id verifica --db F                              checks the chain of the security log
 //	xen-id compte   --db F                              prints the reference of the account, for xen-api --compte
+//	xen-id placa    --db F --compte REF --placa NOM     gives an account made with alta its place (B9)
 //	xen-id copia    --db F --out F                      a consistent copy while the server runs (E21)
 //	xen-id avisa    --servei UNIT --alerta A [mail flags]  mails that a unit failed (E21)
 //
@@ -62,7 +63,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -97,6 +98,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	out := fl.String("out", "", "copia: file to write (must not exist)")
 	nom := fl.String("servei", "", "avisa: the unit that failed")
 	altesF := fl.String("altes", "", "serveix: the file of the switch of public sign-ups (xen-id altes); none: closed")
+	compteRef := fl.String("compte", "", "placa: reference of the account (xen-id compte)")
+	placa := fl.String("placa", "", "placa: the place the account gets; never one of --places")
 	placesF := fl.String("places", "", "serveix: the file with the places a sign-up may take, one per line")
 	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || (*db == "") != (cmd == "avisa") {
 		fmt.Fprintln(stderr, us)
@@ -141,6 +144,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return verifica(*db, stdout, stderr)
 	case "compte":
 		return compte(*db, *correu, stdout, stderr)
+	case "placa":
+		if *compteRef == "" || !nomPlaca(*placa) {
+			break
+		}
+		return posaPlaca(*db, *compteRef, *placa, stdout, stderr)
 	case "alta":
 		if *clau == "" || *correu == "" {
 			break
@@ -154,6 +162,13 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "serveix":
 		if *clau == "" || *origen == "" || (*dir == "") == (*host == "") {
 			break
+		}
+		// A real mail server is never talked to inside a request: how long the
+		// answer takes would say who has an account (S6, S12). Without the
+		// queue the server does not start.
+		if *host != "" && *cuaDir == "" {
+			fmt.Fprintln(stderr, "xen-id: --smtp-host demana --cua-dir: els correus no s'envien mai dins d'una petició")
+			return 2
 		}
 		m, codi := correuDe(*origen)
 		if m == nil {
@@ -377,7 +392,7 @@ func serveix(db, clau, origen, escolta, cuaDir string, m identitat.Correu, cfg i
 	lg := log.New(stderr, "xen-id ", log.LstdFlags|log.LUTC)
 	// With --cua-dir, no request waits for the mail server: mails wait in
 	// the folder, sealed with the key of the server, and one worker sends
-	// them (S1, S6). Without it they are sent inside the request, as in E21.
+	// them (S1, S6). Only --correu-dir (tests, development) may go without.
 	var q *cua.Cua
 	if cuaDir != "" {
 		k, err := caixa.DelFitxer(clau)
@@ -457,5 +472,31 @@ func tancaSessions(db, clau string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return falla(stderr, "tanca-sessions", err)
 	}
+	return 0
+}
+
+// posaPlaca gives the account of a reference its place: how the account of
+// the administrator, made with alta, reaches the Xen #1 through the closed
+// list of xen-api (B9 of doc 33). It says neither the address nor anything
+// else of the account. It can be run again.
+func posaPlaca(db, ref, placa string, stdout, stderr io.Writer) int {
+	if _, err := os.Stat(db); err != nil { // Obre would make an empty one
+		return falla(stderr, "obre", errors.New("la base no hi és"))
+	}
+	c, err := sqlite.Obre(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	s := identitat.Nou(identitat.Ports{Comptes: c, Rellotge: rellotge{}}, identitat.Config{})
+	nova, err := s.PosaPlaca(ref, placa)
+	if err != nil {
+		return falla(stderr, "placa", err)
+	}
+	if !nova {
+		fmt.Fprintf(stdout, "el compte ja tenia la plaça %s\n", placa)
+		return 0
+	}
+	fmt.Fprintf(stdout, "el compte té la plaça %s\n", placa)
 	return 0
 }

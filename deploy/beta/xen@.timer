@@ -1,0 +1,18 @@
+# 9xADN · xen@bNN.timer: l'hora del cicle de la plaça bNN (doc 33, B4 punt 7).
+# La plantilla no porta hora: install-beta.sh la posa a la instància
+# (xen@bNN.timer.d/hora.conf), repartides entre les 05:00 i les 07:00 UTC, i
+# sense aquest fitxer systemd no carrega el temporitzador.
+#
+# Persistent=false: si la màquina era aturada a l'hora d'una plaça, aquell dia
+# no fa cicle. Amb true, en arrencar els farien tots alhora.
+[Unit]
+Description=9xADN: hora del cicle de la plaça %i
+
+[Timer]
+Persistent=false
+RandomizedDelaySec=0
+AccuracySec=1s
+Unit=xen@%i.service
+
+[Install]
+WantedBy=timers.target
