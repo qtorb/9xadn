@@ -1,0 +1,276 @@
+//go:build !js
+
+// Package cua is a Correu port of identitat that does not send: it keeps
+// each mail in a folder and returns at once, and one worker sends them
+// through the real Correu (S1 and S6 of the independent review, B2 of doc
+// 33). So no request waits for a mail server, and an answer takes the same
+// time whether a mail goes out or not.
+//
+// A mail waits as one file, 0600, sealed with the Caixa: a single-use link
+// is never in clear on disk. The files survive a restart. The queue has a
+// bound, and a mail that could not be sent within its life is dropped.
+// Nothing here logs an address or a link.
+package cua
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/qtorb/9xadn/identitat"
+)
+
+const (
+	// Max is how many mails may wait. Over it, Envia fails.
+	Max = 500
+	// Vida is how long a mail may wait to be sent before it is dropped: a
+	// link that arrives hours late is of no use and may confuse.
+	Vida = time.Hour
+
+	sufix    = ".correu"
+	esperaI  = 5 * time.Second // wait after the first failure of a mail
+	esperaM  = 5 * time.Minute // and the longest wait between tries
+	midaMax  = 64 << 10        // bytes of one file
+	nomXifra = 20              // digits of the time in a file name
+)
+
+// ErrPlena means the queue holds Max mails.
+var ErrPlena = errors.New("cua: massa correus en espera")
+
+// Cua implements identitat.Correu.
+type Cua struct {
+	dir   string
+	caixa identitat.Caixa
+	dins  identitat.Correu
+	log   func(string)
+
+	// For tests.
+	ara    func() time.Time
+	espera func(intents int) time.Duration
+
+	mu       sync.Mutex
+	pendents int
+	seq      uint64
+	desperta chan struct{}
+}
+
+// Nova opens the queue in dir, which must exist, be a folder and be closed
+// to group and others. dins is the Correu that really sends; log receives
+// short lines with no address and no link.
+func Nova(dir string, k identitat.Caixa, dins identitat.Correu, log func(string)) (*Cua, error) {
+	fi, err := os.Stat(dir)
+	if err != nil {
+		return nil, err
+	}
+	if !fi.IsDir() || fi.Mode().Perm()&0o077 != 0 {
+		return nil, errors.New("cua: la carpeta ha de ser una carpeta 0700")
+	}
+	if log == nil {
+		log = func(string) {}
+	}
+	c := &Cua{dir: dir, caixa: k, dins: dins, log: log, ara: time.Now, espera: esperaDe, desperta: make(chan struct{}, 1)}
+	names, err := c.noms()
+	if err != nil {
+		return nil, err
+	}
+	c.pendents = len(names)
+	return c, nil
+}
+
+func esperaDe(intents int) time.Duration {
+	d := esperaI
+	for i := 1; i < intents && d < esperaM; i++ {
+		d *= 2
+	}
+	return min(d, esperaM)
+}
+
+func ad(name string) []byte { return []byte("9xadn/correu/" + name) }
+
+// noms lists the mails that wait, oldest first.
+func (c *Cua) noms() ([]string, error) {
+	es, err := os.ReadDir(c.dir)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, e := range es {
+		if _, ok := quan(e.Name()); ok && e.Type().IsRegular() {
+			names = append(names, e.Name())
+		}
+	}
+	slices.Sort(names)
+	return names, nil
+}
+
+// quan reads the time a mail entered the queue from its file name.
+func quan(name string) (time.Time, bool) {
+	if !strings.HasSuffix(name, sufix) || len(name) < nomXifra+1 || name[nomXifra] != '-' {
+		return time.Time{}, false
+	}
+	n, err := strconv.ParseInt(name[:nomXifra], 10, 64)
+	if err != nil || n < 0 {
+		return time.Time{}, false
+	}
+	return time.Unix(0, n), true
+}
+
+// Envia puts the mail in the queue. It fails only if the queue is full or
+// the file cannot be written: the caller then knows the mail will not go.
+func (c *Cua) Envia(m identitat.Missatge) (err error) {
+	b, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.pendents >= Max {
+		return ErrPlena
+	}
+	c.seq++
+	name := fmt.Sprintf("%0*d-%08d%s", nomXifra, c.ara().UnixNano(), c.seq, sufix)
+	segell, err := c.caixa.Tanca(b, ad(name))
+	if err != nil {
+		return err
+	}
+	// Written whole under another name, then renamed: the worker never
+	// reads half a mail.
+	tmp := filepath.Join(c.dir, name+".tmp")
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(segell)
+	err = errors.Join(err, f.Sync(), f.Close())
+	if err == nil {
+		err = os.Rename(tmp, filepath.Join(c.dir, name))
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	c.pendents++
+	select {
+	case c.desperta <- struct{}{}:
+	default:
+	}
+	return nil
+}
+
+// Pendents says how many mails wait.
+func (c *Cua) Pendents() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.pendents
+}
+
+func (c *Cua) treu(name string) {
+	if os.Remove(filepath.Join(c.dir, name)) == nil {
+		c.mu.Lock()
+		c.pendents--
+		c.mu.Unlock()
+	}
+}
+
+// llegeix opens one mail of the queue.
+func (c *Cua) llegeix(name string) (identitat.Missatge, error) {
+	var m identitat.Missatge
+	fi, err := os.Lstat(filepath.Join(c.dir, name))
+	if err != nil {
+		return m, err
+	}
+	if !fi.Mode().IsRegular() || fi.Size() > midaMax {
+		return m, errors.New("cua: fitxer estrany")
+	}
+	segell, err := os.ReadFile(filepath.Join(c.dir, name))
+	if err != nil {
+		return m, err
+	}
+	b, err := c.caixa.Obre(segell, ad(name))
+	if err != nil {
+		return m, err
+	}
+	return m, json.Unmarshal(b, &m)
+}
+
+// Treballa sends the mails that wait, one at a time and oldest first, until
+// ctx is done. A mail that fails is tried again later, with longer waits,
+// and does not hold back the ones behind it. It is the only worker: run one.
+func (c *Cua) Treballa(ctx context.Context) {
+	type estat struct {
+		intents int
+		quan    time.Time // not before
+	}
+	fallats := map[string]*estat{}
+	for {
+		names, err := c.noms()
+		if err != nil {
+			c.log("cua: no es pot llegir la carpeta")
+		}
+		ara := c.ara()
+		seguent := time.Time{}
+		vius := map[string]bool{}
+		for _, name := range names {
+			if ctx.Err() != nil {
+				return
+			}
+			vius[name] = true
+			t, _ := quan(name)
+			if ara.Sub(t) > Vida {
+				c.treu(name)
+				c.log("cua: un correu ha caducat sense enviar-se")
+				continue
+			}
+			e := fallats[name]
+			if e != nil && ara.Before(e.quan) {
+				if seguent.IsZero() || e.quan.Before(seguent) {
+					seguent = e.quan
+				}
+				continue
+			}
+			m, err := c.llegeix(name)
+			if err != nil {
+				c.treu(name)
+				c.log("cua: un correu no es pot llegir i es descarta")
+				continue
+			}
+			if err := c.dins.Envia(m); err != nil {
+				if e == nil {
+					e = &estat{}
+					fallats[name] = e
+				}
+				e.intents++
+				e.quan = c.ara().Add(c.espera(e.intents))
+				if seguent.IsZero() || e.quan.Before(seguent) {
+					seguent = e.quan
+				}
+				c.log("cua: un correu ha fallat (" + m.Plantilla + ", intent " + strconv.Itoa(e.intents) + ")")
+				continue
+			}
+			c.treu(name)
+		}
+		for name := range fallats {
+			if !vius[name] {
+				delete(fallats, name)
+			}
+		}
+		var timer <-chan time.Time
+		if !seguent.IsZero() {
+			timer = time.After(max(seguent.Sub(c.ara()), time.Millisecond))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-c.desperta:
+		case <-timer:
+		}
+	}
+}

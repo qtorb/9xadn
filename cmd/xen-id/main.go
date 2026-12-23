@@ -38,6 +38,7 @@ import (
 	"github.com/qtorb/9xadn/adapter/caixa"
 	"github.com/qtorb/9xadn/adapter/comptes/sqlite"
 	"github.com/qtorb/9xadn/adapter/contrasenyes"
+	"github.com/qtorb/9xadn/adapter/correu/cua"
 	"github.com/qtorb/9xadn/adapter/correu/fitxer"
 	"github.com/qtorb/9xadn/adapter/correu/smtp"
 	"github.com/qtorb/9xadn/identitat"
@@ -59,7 +60,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] | verifica --db F | compte --db F [--correu A] | copia --db F --out F | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -74,6 +75,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	correu := fl.String("correu", "", "address of the account")
 	origen := fl.String("origen", "", "the app's exact origin")
 	escolta := fl.String("escolta", "127.0.0.1:8081", "unix:PATH (deployment, behind Caddy) or a loopback address (development)")
+	cuaDir := fl.String("cua-dir", "", "serveix: folder 0700 where mails wait, sealed, for the worker that sends them")
 	dir := fl.String("correu-dir", "", "write mails as files here (tests and development)")
 	host := fl.String("smtp-host", "", "SMTP host")
 	port := fl.Int("smtp-port", 587, "SMTP port (STARTTLS)")
@@ -143,7 +145,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 			return codi
 		}
-		return serveix(*db, *clau, *origen, *escolta, m, identitat.Config{FreLlindar: *fre, Alerta: *alerta}, stderr)
+		return serveix(*db, *clau, *origen, *escolta, *cuaDir, m, identitat.Config{FreLlindar: *fre, Alerta: *alerta}, stderr)
 	}
 	fmt.Fprintln(stderr, us)
 	return 2
@@ -306,7 +308,7 @@ func verifica(db string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat.Config, stderr io.Writer) int {
+func serveix(db, clau, origen, escolta, cuaDir string, m identitat.Correu, cfg identitat.Config, stderr io.Writer) int {
 	l, proxy, err := escoltaA(escolta)
 	if err != nil {
 		fmt.Fprintf(stderr, "xen-id: escolta: %v\n", err)
@@ -317,12 +319,28 @@ func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat
 		fmt.Fprintln(stderr, "xen-id: origen: ha de ser https://host, sense camí")
 		return 2
 	}
+	lg := log.New(stderr, "xen-id ", log.LstdFlags|log.LUTC)
+	// With --cua-dir, no request waits for the mail server: mails wait in
+	// the folder, sealed with the key of the server, and one worker sends
+	// them (S1, S6). Without it they are sent inside the request, as in E21.
+	var q *cua.Cua
+	if cuaDir != "" {
+		k, err := caixa.DelFitxer(clau)
+		if err != nil {
+			return falla(stderr, "obre", err)
+		}
+		if q, err = cua.Nova(cuaDir, k, m, func(l string) { lg.Print(l) }); err != nil {
+			return falla(stderr, "cua", err)
+		}
+		m = q
+	} else {
+		lg.Print("sense --cua-dir: cada correu s'envia dins de la petició que el demana")
+	}
 	s, c, err := servei(db, clau, m, cfg)
 	if err != nil {
 		return falla(stderr, "obre", err)
 	}
 	defer c.Tanca()
-	lg := log.New(stderr, "xen-id ", log.LstdFlags|log.LUTC)
 	a := &api{s: s, origen: origen, ara: time.Now, ips: map[string]*comptador{}, log: lg, proxy: proxy}
 	srv := &http.Server{
 		Handler:           a.Handler(),
@@ -335,6 +353,9 @@ func serveix(db, clau, origen, escolta string, m identitat.Correu, cfg identitat
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if q != nil {
+		go q.Treballa(ctx)
+	}
 	go func() {
 		t := time.NewTicker(time.Minute)
 		defer t.Stop()
