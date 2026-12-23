@@ -5,6 +5,7 @@
 #   sudo bash beta-vps.sh estat      hi ha el token? (només mira)
 #   sudo bash beta-vps.sh installa   instal·la la beta, amb les altes tancades
 #   sudo bash beta-vps.sh comprova   mira que tot funciona i envia un avís de prova
+#   sudo bash beta-vps.sh revisa     el mateix, sense l'avís (després d'actualitzar)
 #   sudo bash beta-vps.sh prova      obre les altes 45 minuts, i es tanquen soles
 #   sudo bash beta-vps.sh obre       obre les altes
 #   sudo bash beta-vps.sh tanca      tanca les altes
@@ -138,12 +139,14 @@ comprova() {
 		nota "disc: NO admet trim ($n). No has de fer res: ho arreglem nosaltres"
 	fi
 	if /usr/local/sbin/xen-beta-token >/dev/null 2>&1; then be "el token no veu cap repositori privat"; else nota "el token no passa la comprovació"; mal=1; fi
-	if systemctl start xen-avis@prova.service; then be "avís de prova a la cua: t'ha d'arribar un correu"; else nota "l'avís de prova no ha sortit"; mal=1; fi
+	if [ -n "${SENSE_AVIS:-}" ]; then :; elif systemctl start xen-avis@prova.service; then be "avís de prova a la cua: t'ha d'arribar un correu"; else nota "l'avís de prova no ha sortit"; mal=1; fi
 	if [ -e "$ALTES" ]; then nota "les altes són OBERTES"; else be "les altes són tancades"; fi
 	f=$(systemctl --failed --no-legend --plain | awk '{print $1}' | tr '\n' ' ')
 	if [ -z "$f" ]; then be "cap servei fallat"; else nota "han fallat: $f"; mal=1; fi
 	[ "$mal" -eq 0 ] || falla "alguna cosa no va bé (mira les línies NOTA)"
 }
+
+revisa() { SENSE_AVIS=1 comprova; }
 
 # El final de la prova. No depèn d'xen-id, i és al disc: si el servidor es
 # reinicia, el servei tanca les altes en arrencar, abans que la web respongui.
@@ -218,12 +221,12 @@ desfes() {
 }
 
 case "${1:-}" in
-estat | installa | comprova | prova | obre | tanca | desfes)
+estat | installa | comprova | revisa | prova | obre | tanca | desfes)
 	[ "$(id -u)" -eq 0 ] || falla "cal sudo"
 	"$1"
 	;;
 *)
-	echo "ús: beta-vps.sh estat | installa | comprova | prova | obre | tanca | desfes" >&2
+	echo "ús: beta-vps.sh estat | installa | comprova | revisa | prova | obre | tanca | desfes" >&2
 	exit 2
 	;;
 esac

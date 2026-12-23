@@ -1,6 +1,6 @@
 # 9xADN · la beta amb compte, part de l'ordinador (Windows). CTO, 23/12/2026.
 # L'engeguen els fitxers .cmd de la carpeta del costat; no cal escriure cap ordre.
-param([Parameter(Mandatory = $true)][ValidateSet('installa', 'prova', 'obre', 'tanca', 'desfes', 'quadres')][string]$Pas)
+param([Parameter(Mandatory = $true)][ValidateSet('installa', 'actualitza', 'prova', 'obre', 'tanca', 'desfes', 'quadres')][string]$Pas)
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 
@@ -158,30 +158,42 @@ function Reinicia {
     Atura 'el VPS no ha tornat després de reiniciar'
 }
 
+function Installa {
+    Puja 'beta-vps.sh', 'beta.tar.gz'
+    Torn
+    $r = Bytes 'ssh' ('xen "' + (Ordre 'estat') + '"') $null
+    $t = [Text.Encoding]::UTF8.GetString($r.Surt)
+    $b = ''
+    if ($t -match 'TOKEN-NO') {
+        Write-Host '   Omple el quadre que s''ha obert (potser és darrere d''una altra finestra).'
+        # Va xifrat per l'SSH i per l'entrada del programa: ni a la línia d'ordres ni a cap fitxer.
+        $b = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes((QuadreToken)))
+    }
+    elseif ($t -notmatch 'TOKEN-SI') { Atura 'el VPS no ha respost com esperava. No ha canviat res' }
+    Write-Host '   Instal·lo. No tanquis aquesta finestra; el text surt tot de cop al final...'
+    Torn
+    $r = Bytes 'ssh' ('-o ServerAliveInterval=20 xen "' + (Ordre 'installa') + '"') ([Text.Encoding]::ASCII.GetBytes("$b`n"))
+    $b = $null
+    Text $r
+    if ($r.Codi -ne 0) { Atura 'no s''ha instal·lat (mira la línia «MAL»)' }
+}
+
 switch ($Pas) {
     'installa' {
         Titol 'Instal·lar la beta amb compte (uns 10 minuts)'
-        Puja 'beta-vps.sh', 'beta.tar.gz'
-        Torn
-        $r = Bytes 'ssh' ('xen "' + (Ordre 'estat') + '"') $null
-        $t = [Text.Encoding]::UTF8.GetString($r.Surt)
-        $b = ''
-        if ($t -match 'TOKEN-NO') {
-            Write-Host '   Omple el quadre que s''ha obert (potser és darrere d''una altra finestra).'
-            # Va xifrat per l'SSH i per l'entrada del programa: ni a la línia d'ordres ni a cap fitxer.
-            $b = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes((QuadreToken)))
-        }
-        elseif ($t -notmatch 'TOKEN-SI') { Atura 'el VPS no ha respost com esperava. No ha canviat res' }
-        Write-Host '   Instal·lo. No tanquis aquesta finestra; el text surt tot de cop al final...'
-        Torn
-        $r = Bytes 'ssh' ('-o ServerAliveInterval=20 xen "' + (Ordre 'installa') + '"') ([Text.Encoding]::ASCII.GetBytes("$b`n"))
-        $b = $null
-        Text $r
-        if ($r.Codi -ne 0) { Atura 'no s''ha instal·lat (mira la línia «MAL»)' }
+        Installa
         Reinicia
         AlVps 'comprova' 'alguna cosa no va bé després de reiniciar (mira les línies «NOTA»)'
         Be 'BETA INSTAL·LADA, amb les altes tancades'
         Write-Host '   T''ha d''arribar «Avís del servidor: prova ha fallat». És només una prova.'
+    }
+    'actualitza' {
+        # Canvia una versió per una altra. No cal reiniciar: les unitats ja hi eren.
+        Titol 'Actualitzar la beta i obrir les altes 45 minuts (uns 5 minuts)'
+        Installa
+        AlVps 'revisa' 'alguna cosa no va bé després d''actualitzar (mira les línies «NOTA»)'
+        AlVps 'prova' 'la beta és actualitzada, però les altes no s''han obert'
+        Be 'JA POTS PROVAR: al mòbil, app.9xadn.com/beta'
     }
     'prova' {
         Titol 'Obrir les altes 45 minuts per provar-les'

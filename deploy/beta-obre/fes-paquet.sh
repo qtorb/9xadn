@@ -5,7 +5,7 @@
 set -eu
 aqui=$(cd "$(dirname "$0")" && pwd); clon=$(cd "$1" && pwd); desti=$2
 [ -z "$(git -C "$clon" status --porcelain)" ] || { echo "el clon no és net" >&2; exit 1; }
-etiqueta=${ETIQUETA:-beta-rc1}
+etiqueta=${ETIQUETA:-beta-rc2}
 [ "$(git -C "$clon" rev-parse HEAD)" = "$(git -C "$clon" rev-parse -q --verify "refs/tags/$etiqueta^{commit}")" ] || { echo "el clon no és a l'etiqueta $etiqueta" >&2; exit 1; }
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 (cd "$clon" && sh deploy/beta/paquet.sh "$t/beta")
