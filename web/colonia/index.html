@@ -2,51 +2,29 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>La teva colònia · 9xADN</title>
-<meta name="claude:search" content="Crear, activar i gestionar els organismes de 9xADN: propòsit, territori, membres, registre i desfer">
+<meta name="claude:search" content="Mapa viu d'una colònia de 9xADN: un organisme al centre, unit per hèlixs als seus fills, i cada projecte dibuixat com un territori amb els seus llocs, portes, ponts i marques. Es toca el mapa per obrir o tancar portes, pausar o retirar membres, veure proves i desfer. Fons verd fosc i turquesa.">
 <link rel="stylesheet" href="colonia.css">
 </head>
 <body>
-<header><span>9xADN</span><small id="noticia" role="status"></small></header>
-<main id="m">
-<div id="espera" class="dalt"><p>Obrint la colònia…</p></div>
-
-<section id="neix" class="dalt" hidden>
- <h1>Dona-li un propòsit. Un sol cop.</h1>
- <form id="fcrea">
-  <label for="prop">Què vols que cuidi?</label>
-  <textarea id="prop" maxlength="300" required placeholder="Que cap projecte meu es podreixi"></textarea>
-  <label for="ini">Per on comença</label>
-  <input id="ini" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="github.com/qtorb/masover_lite">
-  <p class="s">La resta del teu territori la busca ell. Et demanarà la porta abans d'escriure enlloc.</p>
-  <div class="accions"><button class="p" id="bcrea">Activa l'organisme</button></div>
-  <p id="ecrea" role="alert"></p>
+<header id="cap" hidden>
+ <span class="m" aria-label="9xADN">9<i>x</i></span>
+ <h1 id="prop"></h1>
+ <div id="xifres"></div>
+ <button id="pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path></path></svg><span></span></button>
+</header>
+<main>
+ <div id="mapa"></div>
+ <form id="neix" hidden>
+  <label class="vh" for="fprop">Propòsit</label><textarea id="fprop" maxlength="300" rows="2" required placeholder="Què vols que cuidi?"></textarea>
+  <label class="vh" for="fini">Per on comença</label><input id="fini" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="github.com/tu/projecte">
+  <button class="ple">Activa'l</button>
  </form>
- <ul class="regles"><li>Només escriu on tu obres la porta.</li><li>Tot el que fa queda apuntat, amb la prova.</li><li>El que es pot desfer, es desfà des d'aquí.</li></ul>
-</section>
-
-<div id="col" hidden>
- <section class="dalt">
-  <span class="xip" id="estat"></span>
-  <h1 id="proposit"></h1>
-  <p class="s" id="resum"></p>
-  <p class="s" id="sol" hidden>Encara no s'engega sol. Les teves ordres s'apliquen a la passada següent.</p>
-  <div class="accions"><button id="bpausa"></button></div>
-  <p id="eg" role="alert"></p>
- </section>
- <div class="cols">
-  <section><h2>Què ha fet</h2><button class="t" id="btot" hidden></button><div id="fets"></div><button class="t" id="mes" hidden>Mostra'n més</button></section>
-  <div>
-   <section><h2>Membres</h2><div id="membres"></div></section>
-   <section><h2>Territori</h2><p class="s">Obrir la porta d'un repositori privat li deixa llegir-lo i obrir-hi incidències i canvis. Els públics només els llegeix.</p><div id="territori"></div><button class="t" id="bpub" hidden></button>
-    <form id="fporta"><label for="nova">Obre una altra porta</label><div class="obrir"><input id="nova" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="qtorb/repo o domini.com"><button>Obre</button></div><p id="eporta" role="alert"></p></form>
-   </section>
-   <section id="sord" hidden><h2>Ordres teves</h2><div id="ordres"></div></section>
-  </div>
- </div>
-</div>
+ <p id="espera" role="status">Obrint…</p>
 </main>
+<aside id="full" hidden aria-live="polite"></aside>
+<p id="avis" role="alert" hidden></p>
 <script src="font.js"></script>
 <script src="colonia.js"></script>
 </body>
