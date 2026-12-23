@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -97,6 +98,44 @@ func (p *panell) handler() http.Handler {
 			return
 		}
 		escriuResp(w, http.StatusOK, map[string]bool{"ok": true})
+	})
+	// Configura o treu la carpeta vigilada des del panell, amb la mateixa validació que la CLI "vigila" (configuraFitxers). Torna l'estat del panell.
+	m.HandleFunc("POST /api/vigila", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Origen string `json:"origen"`
+			Desti  string `json:"desti"`
+			Treu   bool   `json:"treu"`
+		}
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&cos); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		cos.Origen, cos.Desti = strings.TrimSpace(cos.Origen), strings.TrimSpace(cos.Desti)
+		if cos.Treu {
+			if cos.Origen != "" || cos.Desti != "" {
+				escriuResp(w, http.StatusBadRequest, map[string]string{"error": "amb treu no es donen carpetes"})
+				return
+			}
+		} else if cos.Origen == "" || cos.Desti == "" || !filepath.IsAbs(cos.Origen) || !filepath.IsAbs(cos.Desti) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cal la ruta absoluta de la carpeta d'origen i de la de destí"})
+			return
+		}
+		if _, err := p.n.configuraFitxers(cos.Origen, cos.Desti, cos.Treu); err != nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
+			return
+		}
+		res, err := p.n.estat(r.Context(), p.bustia)
+		if err != nil {
+			escriuResp(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		escriuResp(w, http.StatusOK, res)
 	})
 	m.HandleFunc("POST /api/atura-tot", func(w http.ResponseWriter, r *http.Request) {
 		if err := p.n.aprova(r.Context(), p.bustia, "", "atura_tot"); err != nil {

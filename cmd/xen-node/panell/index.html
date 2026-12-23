@@ -3,58 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panell del node · Protocol de Brots .9x</title>
+<title>9xADN · el teu node</title>
 <link rel="stylesheet" href="/panell.css">
 <script src="/panell.js" defer></script>
 </head>
-<body>
-<header>
-  <h1>Panell del node</h1>
-  <p id="subtitol" class="suau">Protocol de Brots .9x</p>
+<body class="estat-carregant">
+<a class="salta" href="#accio">Vés a l'acció</a>
+<header class="cap">
+  <div class="marca">
+    <span class="logo" aria-hidden="true">9<span class="x">x</span>ADN</span>
+    <span id="nom-node" class="nom-node">el teu node</span>
+  </div>
+  <div id="commutador" class="commutador" role="group" aria-label="Com ho vols veure">
+    <button type="button" id="mode-grafic" aria-pressed="true">Gràfic</button>
+    <button type="button" id="mode-fitxes" aria-pressed="false">Fitxes</button>
+  </div>
+  <div class="controls">
+    <span id="pastilla" class="pastilla" role="status">Carregant…</span>
+    <button type="button" id="b-pols" class="boto">Pols ara</button>
+    <button type="button" id="b-atura" class="boto vora perill">Atura tot</button>
+  </div>
 </header>
-<div id="aturada" class="banner" hidden>
-  <strong>Colònia aturada.</strong> Tots els brots vius han quedat aturats pel fre global.
-  <button id="b-repren" class="secundari">Reprèn</button>
+
+<div id="avis" class="avis" role="status" aria-live="polite" hidden></div>
+
+<div id="aturada" class="aturada" hidden>
+  <div>
+    <strong>Tot està aturat.</strong>
+    <span>Cap brot no fa res i no es copia cap fitxer fins que ho reprenguis.</span>
+  </div>
+  <button type="button" id="b-repren" class="boto">Reprèn</button>
 </div>
+
 <main>
-  <section>
-    <h2>Colònia</h2>
-    <dl class="dades">
-      <dt>Node</dt><dd id="c-node">—</dd>
-      <dt>Propietari</dt><dd id="c-prop">—</dd>
-      <dt>Cadena d'auditoria SHA-256</dt><dd><span id="c-cadena" class="badge">—</span></dd>
-      <dt>Entrades del registre</dt><dd id="c-entrades">—</dd>
-      <dt>Darrer pols</dt><dd id="c-pols">—</dd>
-    </dl>
-    <div class="accions">
-      <button id="b-pols">Fes un pols ara</button>
-      <button id="b-atura" class="perill">Atura tot</button>
-    </div>
-    <p id="missatge" class="suau" role="status"></p>
-  </section>
-  <section>
-    <h2>Nodes personals</h2>
-    <ul id="nodes" class="llista"></ul>
-  </section>
-  <section>
-    <h2>Aprovacions pendents</h2>
-    <ul id="pendents" class="llista"></ul>
-  </section>
-  <section id="sec-fitxers" hidden>
-    <h2>Carpetes vigilades</h2>
-    <dl class="dades">
-      <dt>Origen</dt><dd id="f-origen">—</dd>
-      <dt>Destí</dt><dd id="f-desti">—</dd>
-      <dt>Brot actiu que ho autoritza</dt><dd id="f-brot">—</dd>
-    </dl>
-    <h3>Últimes còpies aprovades</h3>
-    <ul id="f-copies" class="llista"></ul>
-  </section>
-  <section>
-    <h2>Brots</h2>
-    <p id="per-estat" class="suau"></p>
-    <ul id="brots" class="llista"></ul>
-  </section>
+  <!-- Mode Gràfic: l'empremta per llegir l'estat en 2 segons + l'acció a fer ara -->
+  <div id="vista-grafic" class="grafic">
+    <section class="escena" aria-labelledby="frase">
+      <p id="frase" class="frase">Llegint l'estat del node…</p>
+      <div id="escenari" class="escenari"></div>
+      <ul id="llegenda" class="llegenda"></ul>
+    </section>
+    <section id="accio" class="accio" aria-labelledby="accio-titol" tabindex="-1">
+      <h2 id="accio-titol" class="etiqueta-seccio">Acció ara</h2>
+      <div id="accio-cos"></div>
+    </section>
+  </div>
+
+  <!-- Mode Fitxes: les mateixes dades en paraules -->
+  <div id="vista-fitxes" class="fitxes" hidden>
+    <section id="f-pendents-sec" class="fitxa negra" aria-labelledby="f-pendents-titol" hidden>
+      <h2 id="f-pendents-titol">Pendents del teu sí</h2>
+      <div id="f-pendents"></div>
+    </section>
+
+    <section class="fitxa blanca" aria-labelledby="f-carpetes-titol">
+      <h2 id="f-carpetes-titol">Carpetes vigilades</h2>
+      <div id="f-carpetes"></div>
+      <form id="form-vigila" class="formulari" novalidate hidden>
+        <p id="form-titol" class="subtitol">Vigila una carpeta</p>
+        <label for="in-origen">Carpeta d'origen (la que es mira)</label>
+        <input id="in-origen" name="origen" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Documents" required>
+        <label for="in-desti">Carpeta de destí (on es desen les còpies aprovades)</label>
+        <input id="in-desti" name="desti" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Copia" required>
+        <p class="ajuda">Escriu la ruta completa. Les dues carpetes han d'existir, no poden ser l'una dins l'altra i no poden contenir la carpeta privada del node.</p>
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <div class="botons">
+          <button type="submit" class="boto">Desa la carpeta</button>
+          <button type="button" id="b-cancela" class="boto vora" hidden>Cancel·la</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="fitxa clara" aria-labelledby="f-brots-titol">
+      <h2 id="f-brots-titol">Brots i colònia</h2>
+      <div id="f-brots"></div>
+    </section>
+  </div>
 </main>
 </body>
 </html>
