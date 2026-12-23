@@ -31,15 +31,19 @@ type env struct {
 	github func(repos []string) (font.Font, error)
 	// anonymous reports that tick has no token and reads public repos only.
 	anonymous func() bool
+	// githubBeta is the source of a place of the beta (B4 of doc 33): the
+	// token of the beta, and no Dependabot route.
+	githubBeta func(repos []string) (font.Font, error)
 }
 
 func live() env {
 	return env{
-		now:       time.Now,
-		graph:     func(day int) explore.Graph { return wikidata.New(wikidata.Options{Day: day}) },
-		stdin:     os.Stdin,
-		github:    liveGitHub,
-		anonymous: func() bool { return os.Getenv("CREDENTIALS_DIRECTORY") == "" },
+		now:        time.Now,
+		graph:      func(day int) explore.Graph { return wikidata.New(wikidata.Options{Day: day}) },
+		stdin:      os.Stdin,
+		github:     liveGitHub,
+		githubBeta: liveGitHubBeta,
+		anonymous:  func() bool { return os.Getenv("CREDENTIALS_DIRECTORY") == "" },
 	}
 }
 
