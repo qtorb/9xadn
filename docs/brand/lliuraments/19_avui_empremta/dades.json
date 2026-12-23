@@ -1,0 +1,511 @@
+{
+ "V1": {
+  "data": "2026-12-23",
+  "trets": [
+   56,
+   26,
+   10,
+   20,
+   95,
+   39,
+   85,
+   20,
+   43
+  ],
+  "fitxes": [
+   {
+    "repo": "qtorb/9xadn-web",
+    "activitat": [
+     {
+      "data": "2026-12-17",
+      "n": 0,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-18",
+      "n": 0,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-19",
+      "n": 1,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-20",
+      "n": 5,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-21",
+      "n": 2,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-22",
+      "n": 3,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-23",
+      "n": 15,
+      "sencer": true
+     }
+    ],
+    "ci": []
+   }
+  ]
+ },
+ "V3": {
+  "data": "2026-12-23",
+  "trets": [
+   23,
+   23,
+   55,
+   57,
+   42,
+   2,
+   97,
+   9,
+   34
+  ],
+  "fitxes": [
+   {
+    "repo": "qtorb/masover",
+    "activitat": [
+     {
+      "data": "2026-12-17",
+      "n": 0,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-18",
+      "n": 0,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-19",
+      "n": 0,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-20",
+      "n": 4,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-21",
+      "n": 4,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-22",
+      "n": 0,
+      "sencer": true
+     },
+     {
+      "data": "2026-12-23",
+      "n": 0,
+      "sencer": true
+     }
+    ],
+    "ci": [
+     {
+      "nom": "Masover respon",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "repo": "qtorb/rosmarops",
+    "activitat": [
+     {
+      "data": "2026-12-17",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-18",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-19",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-20",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-21",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-22",
+      "n": 4,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-23",
+      "n": 26,
+      "sencer": true
+     }
+    ],
+    "ci": [
+     {
+      "nom": "release",
+      "falla": true,
+      "historia": [
+       {
+        "data": "2026-12-22",
+        "falla": false
+       },
+       {
+        "data": "2026-12-22",
+        "falla": true
+       },
+       {
+        "data": "2026-12-22",
+        "falla": false
+       },
+       {
+        "data": "2026-12-22",
+        "falla": true
+       }
+      ]
+     },
+     {
+      "nom": "ci",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-22",
+        "falla": false
+       },
+       {
+        "data": "2026-12-22",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "msix",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-22",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "winget-submit",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-22",
+        "falla": true
+       },
+       {
+        "data": "2026-12-22",
+        "falla": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "repo": "qtorb/rosmarops-web",
+    "activitat": [
+     {
+      "data": "2026-12-17",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-18",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-19",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-20",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-21",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-22",
+      "n": 0,
+      "sencer": false
+     },
+     {
+      "data": "2026-12-23",
+      "n": 30,
+      "sencer": false
+     }
+    ],
+    "ci": [
+     {
+      "nom": "Daily synopsis (checks and alerts)",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "Deploy to OVH",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "GitHub stats (hourly)",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "Observatory (data, generator and output checks)",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "Observatory engine (daily)",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "Sample report captures",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "Sandbox lab captures",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     },
+     {
+      "nom": "Videos (hourly check of the public list)",
+      "falla": false,
+      "historia": [
+       {
+        "data": "2026-12-23",
+        "falla": true
+       },
+       {
+        "data": "2026-12-23",
+        "falla": true
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       },
+       {
+        "data": "2026-12-23",
+        "falla": false
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
