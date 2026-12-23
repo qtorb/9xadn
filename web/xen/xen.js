@@ -1070,6 +1070,9 @@
     // Un canvi de mida refà el dibuix sense tornar-lo a fer créixer.
     const mateix = dibuixat && JSON.stringify(JSON.parse(dibuixat)[0]) === JSON.stringify(dades);
     $("org").classList.toggle("rapid", Boolean(dibuixat));
+    // Refer el dibuix treu les etiquetes i en posa de noves: el focus hi torna.
+    const i = [...$("org").querySelectorAll(".empremta")].indexOf(document.activeElement);
+    const focus = dibuixat && i >= 0 ? JSON.parse(dibuixat)[0].projectes[i].diu : "";
     dibuixat = clau;
     $("org").classList.toggle("quiet", Boolean(mateix) || v.estat === "pausa");
     if (!window.Organisme.pinta($("org"), dades, W, H, ample.matches, (i) => acosta(fs[i].repo))) {
@@ -1078,6 +1081,8 @@
       $("modes").hidden = true;
       return;
     }
+    const j = dades.projectes.findIndex((x) => x.diu === focus);
+    if (j >= 0) $("org").querySelectorAll(".empremta")[j].focus({ preventScroll: true });
     if (q && tocat === q.repo) $("org").querySelector(".empremta").classList.add("troballa");
   }
 

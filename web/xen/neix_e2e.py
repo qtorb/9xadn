@@ -198,7 +198,13 @@ with sync_playwright() as p:
     avui_net(("El teu organisme mira alfa.", "La PR 4 no es mou des del 20/12", "trobada el 01/01"), 1)
     captura(g, "avui_sap")
     # Tocar el projecte l'acosta, amb adreça pròpia, i enrere torna a Avui.
-    empremta.press("Enter")
+    # Un canvi de mida refà el dibuix: qui hi va amb el teclat no perd el lloc.
+    empremta.focus()
+    vella = empremta.element_handle()
+    g.set_viewport_size({"width": 320, "height": 839})
+    g.wait_for_function("e => !e.isConnected", arg=vella)
+    assert g.evaluate("document.activeElement.matches('#org .empremta')"), "the redraw dropped the focus"
+    g.keyboard.press("Enter")
     g.get_by_role("heading", name="alfa", exact=True).wait_for()
     assert g.url.endswith("#projecte-1"), g.url
     g.locator("summary", has_text="Tots els detalls").click()
