@@ -14,6 +14,7 @@ textos_llista.py; textos de les pàgines a textos_web.py.
 
 Fases de la beta amb compte (textos_beta.py, ../13_obertura_28-12.md):
   FASE=abans   (per defecte) l'alta encara no és oberta.
+  FASE=proves  no anuncia la beta (GTM23).
   FASE=oberta  l'alta és oberta. Demana la portada (PR 166) i la política (PR 149) al repo, el grup
                nou de MailerLite (ML_GRUP_PLACES) i, si la prova 1 ja és a Signals, PROVA1=1.
                PLENES=1 quan s'omplin les 50 places. ESBORRANY=1, només per mirar-la en local.
@@ -35,7 +36,7 @@ if not all(ML.values()):
 G_AVIS, G_NOVETATS = "207375708761097556", "207382516270630396"
 FASE = os.environ.get("FASE", "abans")
 PLENES, PROVA1, ESBORRANY = (os.environ.get(k) == "1" for k in ("PLENES", "PROVA1", "ESBORRANY"))
-if FASE not in ("abans", "oberta"): sys.exit("FASE ha de ser «abans» o «oberta»")
+if FASE not in ("abans", "proves", "oberta"): sys.exit("FASE ha de ser «abans», «proves» o «oberta»")
 if FASE == "oberta":
     G_AVIS = os.environ.get("ML_GRUP_PLACES", "").strip()
     if not G_AVIS and not ESBORRANY: sys.exit("Falta ML_GRUP_PLACES: després d'obrir, la llista vella s'acaba i cal un grup nou")
@@ -513,7 +514,7 @@ def home(l):
 <h1>{E(c["h1"])}</h1>
 <p class="lead">{E(c["lead"])}</p>
 <p class="hn">{E(c["hn"])}</p>
-<div class="acts"><a class="go" href="{BETA}?l={l}">{E(c["go"])} {ARROW}</a><a class="stl" href="#llista">{E(c["stl"])}</a></div>
+<div class="acts"><a class="go" href="{"#llista" if FASE == "proves" else f"{BETA}?l={l}"}">{E(c["go"])} {ARROW}</a><a class="stl" href="{path("status", l) if FASE == "proves" else "#llista"}">{E(c["stl"])}</a></div>
 </div></div></header>
 <main>
 <section class="band vs"><div class="wrap">
@@ -615,7 +616,7 @@ def status(l):
     body = f'''<header class="hero band"><div class="wrap">
 {topbar("status", l, c["badge"])}
 <div id="c"><h1>{E(c["status_h1"])}</h1><p class="lead" style="margin-top:24px">{E(c["status_lead"])}</p>
-<div class="acts"><a class="go" href="{TB.alta(l) if FASE == "oberta" else BETA}">{E(c["go"])} {ARROW}</a></div>
+<div class="acts"><a class="go" href="{TB.alta(l) if FASE == "oberta" else "#llista" if FASE == "proves" else BETA}">{E(c["go"])} {ARROW}</a></div>
 <p class="gnote" style="margin-top:24px">{E(c["status_updated"])} <time datetime="{pdate("status")}">{fdate(pdate("status"), l)}</time></p></div>
 </div></header>
 <main>
