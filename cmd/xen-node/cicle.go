@@ -217,18 +217,19 @@ func (n *node) germina(ctx context.Context, dirBustia string, p peticioGermina, 
 
 // resultatPols is the summary of one pulse.
 type resultatPols struct {
-	Node        string   `json:"node"`
-	Aturat      bool     `json:"aturat"`
-	OrdresNoves int      `json:"ordres_atura_tot_noves"`
-	Rebuts      int      `json:"brots_rebuts"`
-	Activats    int      `json:"brots_activats"`
-	Pendents    []string `json:"aprovacions_pendents,omitempty"`
-	Germinats   []string `json:"brots_germinats,omitempty"`
-	Caducats    int      `json:"brots_caducats"`
-	Descartats  int      `json:"descartats"`
-	Deltas      int      `json:"deltes_absorbits"`
-	DeltasIgnor int      `json:"deltes_ignorats"`
-	CadenaOK    bool     `json:"cadena_verificada"`
+	Node        string        `json:"node"`
+	Aturat      bool          `json:"aturat"`
+	OrdresNoves int           `json:"ordres_atura_tot_noves"`
+	Rebuts      int           `json:"brots_rebuts"`
+	Activats    int           `json:"brots_activats"`
+	Pendents    []string      `json:"aprovacions_pendents,omitempty"`
+	Germinats   []string      `json:"brots_germinats,omitempty"`
+	Caducats    int           `json:"brots_caducats"`
+	Descartats  int           `json:"descartats"`
+	Deltas      int           `json:"deltes_absorbits"`
+	DeltasIgnor int           `json:"deltes_ignorats"`
+	CadenaOK    bool          `json:"cadena_verificada"`
+	Fitxers     *resumFitxers `json:"fitxers,omitempty"`
 }
 
 // pols is one pull-first pulse.
@@ -302,7 +303,12 @@ func (n *node) polsSensePany(ctx context.Context, dirBustia string, o opcions) (
 			out.Descartats++
 			continue
 		}
-		if _, ok := l.Brots[m.ID]; ok {
+		if bl, ok := l.Brots[m.ID]; ok {
+			// A brot this node germinated for itself and published: once it
+			// comes back from its own tray it can be activated here.
+			if m.NodeDesti == n.cfg.Node && bl.Publicat && !bl.Rebut && bl.Brot.Manifest.Estat == brot.EstatQuarantena {
+				bl.Rebut = true
+			}
 			continue // already pulled: idempotent
 		}
 		br.Manifest.Estat = brot.EstatQuarantena
@@ -421,6 +427,16 @@ func (n *node) polsSensePany(ctx context.Context, dirBustia string, o opcions) (
 		}
 		bl.Coneixement, bl.Intents, bl.Cadena = m.Coneixement, m.Intents, m.Cadena
 		out.Deltas++
+	}
+
+	// 6. L'òrgan de fitxers locals (PR 6), només amb un brot actiu i sense aturada.
+	if rf, err := n.pasFitxers(ctx, b, e, l, o); err != nil {
+		return out, err
+	} else if rf != nil {
+		out.Fitxers = rf
+		if rf.Solicitud != "" && rf.Estat == "proposta_nova" {
+			out.Pendents = append(out.Pendents, rf.Solicitud)
+		}
 	}
 
 	out.CadenaOK = perimetre.VerificaCadena(e.Registre) == nil

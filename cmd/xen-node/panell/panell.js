@@ -16,6 +16,13 @@ async function api(path, body) {
   return j;
 }
 
+function mida(b) {
+  b = Number(b) || 0;
+  if (b < 1024) return b + " B";
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " KB";
+  return (b / (1024 * 1024)).toFixed(1) + " MB";
+}
+
 function missatge(t) { $("missatge").textContent = t; }
 
 function pinta(e) {
@@ -46,6 +53,14 @@ function pinta(e) {
     const li = el("li");
     li.append(el("div", s.cuc_id + " demana " + s.tipus + " a " + s.desti_id));
     li.append(el("div", s.id + " · caduca el dia " + s.caducitat_dia + (s.aprovada ? " · aprovada, pendent d'executar" : ""), "meta"));
+    if (s.fitxers) {
+      const f = s.fitxers;
+      li.append(el("div", "Còpia de fitxers: " + f.fitxers + (f.fitxers === 1 ? " fitxer" : " fitxers") + ", " + mida(f.bytes) + ". No es copia res fins que ho aprovis."));
+      const ul = el("ul", null, "rutes");
+      for (const x of f.mostra || []) ul.append(el("li", x.ruta + " · " + mida(x.mida) + (x.substitueix ? " · substitueix la versió del destí" : " · nou")));
+      if (f.fitxers > (f.mostra || []).length) ul.append(el("li", "… i " + (f.fitxers - f.mostra.length) + " més", "meta"));
+      li.append(ul);
+    }
     if (!s.aprovada) {
       const a = el("button", "Aprova");
       a.onclick = () => accio(() => api("/api/aprova", { solicitud: s.id, decisio: "aprova" }), "Sol·licitud aprovada");
@@ -56,6 +71,24 @@ function pinta(e) {
     p.append(li);
   }
   if (!p.children.length) p.append(el("li", "cap aprovació pendent", "meta"));
+
+  const fx = e.fitxers;
+  $("sec-fitxers").hidden = !fx;
+  if (fx) {
+    $("f-origen").textContent = fx.origen;
+    $("f-desti").textContent = fx.desti;
+    $("f-brot").textContent = e.aturat ? "cap: la colònia està aturada" : (fx.brot_actiu || "cap encara");
+    const c = $("f-copies");
+    c.replaceChildren();
+    for (const k of fx.ultimes_copies || []) {
+      const li = el("li");
+      li.append(el("div", k.copiats + (k.copiats === 1 ? " fitxer copiat" : " fitxers copiats") + (k.saltats ? ", " + k.saltats + " saltats perquè havien canviat" : "") + " · " + mida(k.bytes)));
+      li.append(el("div", k.quan + " · brot " + k.brot, "meta"));
+      if (k.rutes && k.rutes.length) li.append(el("div", k.rutes.join(", "), "meta"));
+      c.append(li);
+    }
+    if (!c.children.length) c.append(el("li", "cap còpia encara", "meta"));
+  }
 
   const parts = Object.entries(e.brots_per_estat || {}).map(([k, v]) => k + ": " + v);
   $("per-estat").textContent = parts.join(" · ");

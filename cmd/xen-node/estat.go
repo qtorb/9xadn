@@ -44,6 +44,7 @@ type brotVista struct {
 
 type pendentVista struct {
 	ID        string               `json:"id"`
+	Fitxers   *propostaVista       `json:"fitxers,omitempty"`
 	CucID     string               `json:"cuc_id"`
 	Tipus     perimetre.TipusAccio `json:"tipus"`
 	DestiID   string               `json:"desti_id"`
@@ -66,6 +67,7 @@ type resum struct {
 	Pendents    []pendentVista `json:"aprovacions_pendents"`
 	DarrerPols  string         `json:"darrer_pols,omitempty"`
 	Notificador bool           `json:"notificador_remot"`
+	Fitxers     *fitxersVista  `json:"fitxers,omitempty"`
 }
 
 func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
@@ -112,12 +114,21 @@ func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
 			Direccio: dir, Motiu: bl.Motiu, Solicitud: bl.Solicitud, Coneixement: bl.Coneixement, Intents: len(bl.Intents)})
 		r.PerEstat[string(m.Estat)]++
 	}
+	t, err := n.carregaFitxers()
+	if err != nil {
+		return resum{}, err
+	}
+	r.Fitxers = vistaFitxers(t, e, l, n.cfg.Node, d)
 	for _, id := range slices.Sorted(maps.Keys(e.Pendents)) {
 		s := e.Pendents[id]
 		if s.Consumida || s.Denegada || d > s.CaducitatDia {
 			continue
 		}
-		r.Pendents = append(r.Pendents, pendentVista{ID: s.ID, CucID: s.CucID, Tipus: s.Tipus, DestiID: s.DestiID, CreatDia: s.CreatDia, CaducaDia: s.CaducitatDia, Aprovada: s.Aprovada})
+		pv := pendentVista{ID: s.ID, CucID: s.CucID, Tipus: s.Tipus, DestiID: s.DestiID, CreatDia: s.CreatDia, CaducaDia: s.CaducitatDia, Aprovada: s.Aprovada}
+		if r.Fitxers != nil && r.Fitxers.Proposta != nil && r.Fitxers.Proposta.Solicitud == s.ID {
+			pv.Fitxers = r.Fitxers.Proposta
+		}
+		r.Pendents = append(r.Pendents, pv)
 	}
 	return r, nil
 }

@@ -18,6 +18,7 @@
 //	xen-node repren      --casa D --bustia B
 //	xen-node estat       --casa D --bustia B
 //	xen-node panell      --casa D --bustia B [--addr 127.0.0.1:8790]
+//	xen-node vigila      --casa D --origen DIR --desti DIR | --treu
 //
 // The remote notifier (adapter/notifica) is configured only by environment:
 // XEN_NODE_NOTIFICA_URL, XEN_NODE_NOTIFICA_HOSTS (comma separated),

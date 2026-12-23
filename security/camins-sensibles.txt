@@ -34,3 +34,4 @@ package-lock.json
 adapter/bustia/
 adapter/notifica/
 cmd/xen-node/
+adapter/fitxers/
