@@ -49,6 +49,9 @@ case "$#:${1:-}" in
 0: | 1:confirma) ;;
 *) echo "ús: xen-beta-esborra [confirma]" >&2; exit 2 ;;
 esac
+# La crida es treu abans de res: una que arribi després torna a engegar la tasca,
+# i si aquesta passada no pot continuar, el .path no la repeteix sense parar.
+[ "${1:-}" = confirma ] || com_id rm -f "${db%/*}/esborrats/feina"
 mountpoint -q "$volum" || { echo "xen-beta-esborra: el volum de les places no és muntat" >&2; exit 1; }
 
 # El mateix pany que install-beta.sh i xen-beta-desfes: aquest guió atura i
@@ -75,9 +78,6 @@ if [ "${1:-}" = confirma ]; then
 	exit 0
 fi
 
-# La crida es treu abans de llegir la llista: una que arribi després torna a
-# engegar la tasca.
-com_id rm -f "${db%/*}/esborrats/feina"
 feines() { com_id "$xen_id" feines --db "$db" || { echo "xen-beta-esborra: xen-id no dona la llista" >&2; exit 1; }; }
 llista=$(feines)
 

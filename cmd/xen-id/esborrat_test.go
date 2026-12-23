@@ -321,6 +321,9 @@ func TestEsborraLaPlaca(t *testing.T) {
 	if _, _, err := x.corre("SENSE_VOLUM=1"); err == nil {
 		t.Fatal("it works with no volume mounted")
 	}
+	if _, err := os.Stat(filepath.Join(b.dir, "esborrats", "feina")); err == nil {
+		t.Fatal("the call stays, and the .path repeats the task with no end")
+	}
 	for i := range 2 { // the second time it is paused already
 		if out, reg, err := x.corre(); err != nil || out != "b01: en pausa\n" || strings.Contains(reg, "systemctl") {
 			t.Fatalf("run %d: %v\n%s\n%s", i, err, out, reg)
@@ -438,7 +441,7 @@ func TestEsborraSensePausaVista(t *testing.T) {
 		t.Fatal(err)
 	}
 	x.passades(sis + 6*24*3600)
-	if out, reg, err := x.corre("XEN_BETA_PANY=0"); err == nil || reg != "" {
+	if out, reg, err := x.corre("XEN_BETA_PANY=0"); err == nil || strings.Contains(reg, "feines") || strings.Contains(reg, "xen-b01") {
 		t.Fatalf("it works with the lock taken: %s %s", out, reg)
 	}
 	pany.Close()
@@ -754,5 +757,29 @@ func TestEsborraRestauratTancat(t *testing.T) {
 	}
 	if out, _, err := x.corre(); err != nil || out != "b01: buida\n" {
 		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+// The task writes its receipts with the group of xen-id, the one its unit
+// has: with a group that does not exist systemd would never start it.
+func TestEsborraGrup(t *testing.T) {
+	valor := func(unitat, clau string) string {
+		b, err := os.ReadFile(filepath.Join("..", "..", "deploy", unitat))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range strings.Split(string(b), "\n") {
+			if v, ok := strings.CutPrefix(l, clau+"="); ok {
+				return v
+			}
+		}
+		return ""
+	}
+	id, tasca := valor("e21/xen-id.service", "Group"), valor("beta/xen-beta-esborra.service", "Group")
+	if id == "" || tasca != id {
+		t.Errorf("group of xen-id %q, of the task %q", id, tasca)
+	}
+	if u := valor("beta/xen-beta-esborra.service", "User"); u != "root" {
+		t.Errorf("user of the task %q", u)
 	}
 }
