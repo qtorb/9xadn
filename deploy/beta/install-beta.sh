@@ -61,7 +61,7 @@ for d in deploy web-xen; do
 	done
 done
 
-for o in age setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds openssl; do
+for o in age flock fstrim setquota quotaon mkfs.ext4 nft caddy curl runuser systemd-creds openssl; do
 	command -v "$o" >/dev/null || falla "falta l'ordre $o (runbook 05 §1)"
 done
 modprobe quota_v2 2>/dev/null || falla "aquest nucli no té quotes de disc (mòdul quota_v2, runbook 05 §1)"
@@ -186,6 +186,7 @@ surt() {
 	trap - EXIT INT TERM HUP
 	[ -z "$acabat" ] || exit "$codi"
 	echo "install-beta.sh: ha fallat; es desfà" >&2
+	exec 9>&- # xen-beta-desfes agafa el mateix pany
 	sh "$here/xen-beta-desfes" "$copia" || echo "install-beta.sh: NO S'HA POGUT DESFER DEL TOT: mira el missatge de dalt" >&2
 	rm -f "$copia/comptes.db"
 	if [ "$(xen1)" = "$abans_xen1" ]; then
@@ -203,6 +204,10 @@ trap 'exit 130' INT TERM HUP
 # si es talla a mig fer, la primera passada de després ho acaba.
 rm -f "$altes"
 systemctl stop xen-beta-esborra.path xen-beta-esborra.timer xen-beta-esborra.service 2>/dev/null || true
+# El pany de les places, el mateix que agafen aquella tasca i xen-beta-desfes.
+install -d -m 0700 -o root -g root /var/lib/xen-beta-esborra
+exec 9>/var/lib/xen-beta-esborra/pany
+flock -w 600 9 || falla "una altra tasca té agafades les places: torna-ho a provar d'aquí a uns minuts"
 
 # --- 3. Usuaris, volum i carpetes --------------------------------------------
 
@@ -346,7 +351,6 @@ systemctl enable --quiet $motors $horaris $naixements
 systemctl restart $motors
 systemctl restart $horaris $naixements
 systemctl start xen-api.service
-systemctl enable --quiet --now xen-beta-esborra.path xen-beta-esborra.timer
 systemctl restart caddy.service
 
 prova() { # prova DESCRIPCIÓ ORDRE…: fins a 90 s
@@ -394,6 +398,7 @@ diu "la còpia diària: bé"
 [ ! -e "$altes" ] || falla "les altes no són tancades"
 if [ "$(xen1)" != "$abans_xen1" ]; then falla "el Xen #1 ha canviat"; fi
 diu "el Xen #1 és com abans: binaris, unitats i motor"
+systemctl enable --quiet --now xen-beta-esborra.path xen-beta-esborra.timer
 
 # La primera còpia és la de l'estat sense beta: és la que fa servir
 # xen-beta-desfes. La base de comptes no s'hi guarda: seria una còpia de dades
@@ -401,5 +406,9 @@ diu "el Xen #1 és com abans: binaris, unitats i motor"
 rm -f "$copia/comptes.db"
 if [ -e "$estat/abans" ]; then rm -rf "$copia"; else mv "$copia" "$estat/abans"; fi
 acabat=1
+# La primera passada de la tasca en desa l'hora. Sense, el primer esborrat
+# esperaria una confirmació. Si falla, la beta es queda: la tasca ja avisa.
+exec 9>&-
+systemctl start xen-beta-esborra.service || diu "ATENCIÓ: la tasca d'esborrar no ha anat bé (runbook 07)"
 echo
 echo "Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4."

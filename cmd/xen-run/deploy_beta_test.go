@@ -291,6 +291,23 @@ func TestBetaEsborra(t *testing.T) {
 	if atura < 0 || base < atura {
 		t.Errorf("the task still runs when the accounts are copied: %d %d", atura, base)
 	}
+	// The lock of the places: the task holds it while it empties one.
+	const pany = "exec 9>/var/lib/xen-beta-esborra/pany"
+	agafa, usuaris := strings.Index(inst, pany), strings.Index(inst, "# --- 3.")
+	if agafa < atura || agafa > usuaris {
+		t.Errorf("install-beta.sh does not hold the lock from the start: %d %d %d", atura, agafa, usuaris)
+	}
+	// Whoever holds it waits for nobody that wants it: the undo and the task.
+	surt, _, _ := strings.Cut(inst[strings.Index(inst, "\nsurt() {"):], "\n}")
+	if deixa := strings.Index(surt, "exec 9>&-"); deixa < 0 || deixa > strings.Index(surt, `sh "$here/xen-beta-desfes"`) {
+		t.Error("install-beta.sh undoes with the lock taken")
+	}
+	if deixa, passada := strings.LastIndex(inst, "\nexec 9>&-\n"), strings.Index(inst, "systemctl start xen-beta-esborra.service"); deixa < agafa || passada < deixa {
+		t.Errorf("the first pass of the task waits for a lock that is taken: %d %d", deixa, passada)
+	}
+	if p := strings.Index(desfes, pany); p < strings.Index(desfes, "systemctl stop xen-beta-esborra.service") || p > strings.Index(desfes, "systemctl stop $llista") {
+		t.Error("xen-beta-desfes does not take the lock between the task and the places")
+	}
 	esborra, places := strings.Index(desfes, "systemctl stop xen-beta-esborra.service"), strings.Index(desfes, "systemctl stop $llista")
 	if esborra < 0 || places < esborra || strings.Count(desfes, "systemctl stop $llista") != 1 {
 		t.Errorf("xen-beta-desfes stops the places before the task: %d %d", esborra, places)

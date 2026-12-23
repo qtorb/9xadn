@@ -29,6 +29,10 @@ esborra="xen-beta-esborra.path xen-beta-esborra.timer"
 atura() {
 	systemctl stop $esborra 2>/dev/null
 	systemctl stop xen-beta-esborra.service 2>/dev/null
+	# El pany de les places: ni aquella tasca ni l'instal·lador no hi són.
+	install -d -m 0700 -o root -g root /var/lib/xen-beta-esborra
+	exec 9>/var/lib/xen-beta-esborra/pany
+	flock -w 600 9 || avisa "una altra tasca té agafades les places"
 	systemctl stop $llista 2>/dev/null
 }
 
@@ -89,6 +93,8 @@ done <"$copia/hi-ha"
 tar -xpf "$copia/fitxers.tar" -P || avisa "no s'han pogut tornar els fitxers"
 
 systemctl daemon-reload
+# Un avís aturat pel límit (xen-avis-beta.conf) quedaria com a fallit.
+systemctl reset-failed 'xen-avis@*' 2>/dev/null
 nft -f /etc/xen-run/xen-sortida.nft || avisa "el tallafoc no s'ha recarregat"
 if [ -e "$copia/amb-places" ]; then
 	systemctl start var-lib-xens.mount $(for p in $places; do echo "xen-motor@$p.service xen@$p.timer"; [ ! -e /etc/systemd/system/xen-neix@.path ] || echo "xen-neix@$p.path"; done) || avisa "les places no s'han engegat"
