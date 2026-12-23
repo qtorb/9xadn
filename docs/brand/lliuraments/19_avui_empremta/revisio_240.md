@@ -35,3 +35,20 @@ La taula del lliurament 20 és correcta en el que mesura: cap text per sota de 4
 ## Què no s'ha comprovat
 
 Cap telèfon real, cap Safari, cap lector de pantalla i cap persona.
+
+---
+
+# Segona revisió: Gràfic i Fitxes
+
+23/12/2026, 17:27 · Commit revisat: `d4dde59`. **Sí: marca no hi veu res que n'impedeixi la sortida.** Aquest sí no autoritza a publicar; falten la revisió de seguretat del CTO i l'etiqueta que posa l'Albert.
+
+Comprovat amb Chromium: 140 pantalles (7 estats, 10 mides de 320 a 1920 px, els dos modes) sense text fora de la pantalla, sense textos que es tapin i sense errors; i el recorregut sencer a 360, 390 i 1440 px. B1, B2 i B3 estan corregits en Gràfic.
+
+Per a la versió següent, per ordre:
+
+1. En Fitxes, a 360×640 i 375×667, «L'avís ja és escrit. L'envies tu.» queda sota la barra fins que es desplaça la pantalla. Que vagi damunt dels botons.
+2. Quan el dibuix no hi cap (320 px, o 360 px amb una font que falla), «Gràfic» no fa res en tocar-lo. S'ha d'amagar el commutador.
+3. A l'ordinador amb dues troballes, la primera fitxa negra s'estira i queda mig buida.
+4. Els punts 3 a 7 de dalt.
+
+Sense comprovar: cap telèfon real, cap Safari, cap lector de pantalla i cap persona.
