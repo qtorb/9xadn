@@ -160,6 +160,6 @@ L'últim dia continua sent el **28/2**, que Albert ha triat avui per al pilot: l
 
 1. **El 28/12 només surt si res no falla.** Són nou peces en quatre dies, amb Nadal pel mig, després d'acabar A, i la revisió del 23/12 ha fet créixer B2 amb tres troballes altes. No hi ha cap dia per corregir una troballa greu.
 2. **La peça amb més risc de fer tard és B6** (esborrar, amb còpies incloses). Després, B3.
-3. **Sense correu no hi ha alta.** Si OVHcloud no accepta el 587 amb TLS 1.3, cal Brevo.
+3. **Sense correu no hi ha alta.** OVHcloud no ofereix TLS 1.3 (comprovat des del VPS el 23/12): `xen-id` hi envia amb TLS 1.2, només amb ECDHE i xifrat autenticat, i sempre comprova el certificat i el nom. L'àlies `notify@9xadn.com` surt pel compte `albert@9xadn.com`.
 4. **«30 dies, còpies incloses»** depèn de la còpia d'OVHcloud, i encara no s'ha confirmat al panell quina opció té el VPS.
 5. **L'avís, la política i l'avaluació d'impacte.** Les altes no s'obren fins que Albert signi l'avaluació (CTO30.5). El text i les comprovacions que ha de tenir fetes són al §4 del doc 35, a la [PR 145](https://github.com/qtorb/9xadn/pull/145).
