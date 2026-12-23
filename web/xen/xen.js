@@ -79,7 +79,7 @@
     recupera: "Escriu el correu i torna a tocar l’enllaç.",
     // Lliurament 13, R1 a R6:
     novaCurta: "En calen 12 caràcters o més.",
-    sensEscanejar: "Si no el pots escanejar, afegeix aquesta clau a l’app. Després escriu el codi de 6 xifres.",
+    sensEscanejar: "No el pots escanejar? Afegeix aquesta clau a l’app.",
     novaComuna: "Aquesta contrasenya és massa coneguda. Prova’n una altra.",
     noCanviada: "No s’ha canviat. Revisa el codi.",
     codiApp: "Codi de l’app d’autenticació",
