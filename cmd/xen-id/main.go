@@ -2,9 +2,10 @@
 
 // xen-id is a server; it is not built for the browser (BUILDER218).
 // Command xen-id is the account server of v0.1 (E18, docs 20 and 21,
-// CTO54): accounts (more than one since P1, doc 31), password, mandatory TOTP, ten recovery codes,
-// reset with a second factor, the 7-day delayed recovery and a
-// hash-chained security log. It listens on a Unix socket behind Caddy
+// CTO54): accounts (more than one since P1, doc 31), password, a second
+// factor (an authenticator app with ten recovery codes, or, in an account of
+// the public sign-up, a code by mail: docs/builder/53), reset, the 7-day
+// delayed recovery and a hash-chained security log. It listens on a Unix socket behind Caddy
 // (or on 127.0.0.1, in development); its only way out is SMTP.
 //
 //	xen-id alta     --db F --clau F --correu A          password on stdin; prints the TOTP address and the codes once

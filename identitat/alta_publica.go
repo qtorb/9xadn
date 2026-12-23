@@ -6,37 +6,31 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"sync"
 )
 
-// Public sign-up (B3 of doc 33). Three steps, and the account is born whole
-// in the last one or it is not born:
+// Public sign-up (B3 of doc 33, and docs/builder/53). Two steps, and the
+// account is born whole in the second one or it is not born:
 //
 //  1. AltaDemana: an address, the declaration of being 18 or older and the
 //     version of the notice read. A 6-digit code goes out by mail, good for
 //     15 minutes and 5 tries, and tied to the browser that asked: the code
 //     only works with the token AltaDemana returns. An address that already
 //     has an account gets the same answer and a mail that says so.
-//  2. AltaCodi: the code and, only now, the password. A place is kept for
-//     30 minutes and the TOTP secret is shown.
-//  3. AltaTOTP: the first TOTP code. Account, confirmed TOTP, ten codes and
-//     place are stored in one step, with a session open.
+//  2. AltaCodi: the code and, only now, the password. Account, second
+//     factor by mail and place are stored in one step, with a session open.
+//     The authenticator app is turned on later, by whoever wants it.
 //
 // Nothing of a sign-up that is not finished is stored: it lives in memory,
 // under one lock, and a restart of the server drops it (the person starts
-// again). No step writes the address, the code or the TOTP secret to the
-// security log.
+// again). No step writes the address or the code to the security log.
 const (
 	altaCodiVida    = 15 * 60
 	altaCodiIntents = 5
-	altaReserva     = 30 * 60
-	altaTOTPIntents = 10
 	altaPerIP       = 5  // requests per hour and IP
 	altaPerBustia   = 3  // mails per day and mailbox
 	altaCorreusHora = 60 // sign-up mails per clock hour, over everyone
-	altaReservesIP  = 2  // places kept at once for one IP
 	// altaPerXarxaDia is how many accounts may be born from one network in
 	// a day: with a domain of their own one person has as many mailboxes as
 	// they like, and would take every place (S19 of the independent
@@ -62,19 +56,11 @@ const (
 )
 
 type altaPendent struct {
-	id, bustia, ip string
-	avis, llengua  string
-	codi           []byte // hash of the mail code; nil: the address has an account, no code is good
-	fins           int64
-	intents        int
-
-	// After the mail code:
-	placa   string
-	sal     []byte
-	hash    []byte
-	hashNom string
-	secret  []byte
-	totp    int
+	id, bustia    string
+	avis, llengua string
+	codi          []byte // hash of the mail code; nil: the address has an account, no code is good
+	fins          int64
+	intents       int
 }
 
 type altes struct {
@@ -165,7 +151,7 @@ func (s *Servei) interruptor() bool { return s.cfg.Altes != nil && s.cfg.Altes()
 
 // altesObertes says whether a sign-up can start: the switch, and the cap of
 // mails. The cap stops mails, not the sign-ups that already have theirs:
-// the second and third steps look only at the switch (CTO review of PR
+// the second step looks only at the switch (CTO review of PR
 // 194, S18).
 func (s *Servei) altesObertes(ara int64) bool {
 	return s.interruptor() && ara >= s.alt.tancades
@@ -212,14 +198,9 @@ func (s *Servei) placesAlta() int {
 	return n
 }
 
-// lliure gives a place that no account has and no sign-up keeps, or "".
-// Called with the lock held.
-func (s *Servei) lliure(places map[string]bool, ara int64) string {
-	for _, p := range s.alt.pend {
-		if p.placa != "" && ara < p.fins {
-			places[p.placa] = true
-		}
-	}
+// lliure gives a place that no account has, or "". Called with the lock
+// held: from there to the account that takes it, nobody else gets it.
+func (s *Servei) lliure(places map[string]bool) string {
 	for _, p := range s.cfg.Places {
 		if PlacaAlta(p) && !places[p] {
 			return p
@@ -229,8 +210,8 @@ func (s *Servei) lliure(places map[string]bool, ara int64) string {
 }
 
 // AltesEstat says, before any data is asked, whether a sign-up can start:
-// AltesObertes, AltesTancades or AltesPlenes. A place kept for a sign-up in
-// progress counts as taken.
+// AltesObertes, AltesTancades or AltesPlenes. A place is taken only when the
+// account is born.
 func (s *Servei) AltesEstat() (string, error) {
 	ara := s.p.Rellotge.Ara()
 	s.alt.mu.Lock()
@@ -243,7 +224,7 @@ func (s *Servei) AltesEstat() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if s.lliure(places, ara) == "" {
+	if s.lliure(places) == "" {
 		return AltesPlenes, nil
 	}
 	return AltesObertes, nil
@@ -307,14 +288,14 @@ func (s *Servei) AltaDemana(correu, avis, llengua string, major bool, anterior, 
 		delete(a.pend, clauAlta(anterior))
 	}
 	// Full: no mail, whoever asks.
-	if s.lliure(places, ara) == "" {
+	if s.lliure(places) == "" {
 		return "", ErrPle
 	}
 	if len(a.pend) >= altaPendents {
 		return "", ErrSaturat
 	}
 	t, _ := nouTestimoni(s.p.Atzar)
-	p := &altaPendent{id: id, bustia: Bustia(id), ip: on, avis: avis, llengua: llenguaAlta(llengua), fins: ara + altaCodiVida}
+	p := &altaPendent{id: id, bustia: Bustia(id), avis: avis, llengua: llenguaAlta(llengua), fins: ara + altaCodiVida}
 	codi := s.codiCorreu() // drawn in both cases: the same work
 	plantilla, vars := "alta_codi", map[string]string{"codi": codi, "l": p.llengua}
 	teCompte := busties[p.bustia]
@@ -366,9 +347,10 @@ func (s *Servei) avisAltes() {
 	_ = s.anotaRef("altes_tancades", "", "", res, s.alt.correus)
 }
 
-// AltaCodi checks the code of the mail. If it is good it keeps a place for
-// 30 minutes and returns the TOTP address, shown once. The password comes
-// only now: nothing slow is computed for an address nobody confirmed. A
+// AltaCodi checks the code of the mail and, if it is good, the account is
+// born: password, codes by mail as its second factor, place, the declaration
+// and a session, stored in one step. It returns the session. The password
+// comes only now: nothing slow is computed for an address nobody confirmed. A
 // password that is refused does not spend a try.
 func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, error) {
 	ara := s.p.Rellotge.Ara()
@@ -382,7 +364,7 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 	on := s.xarxa(ip)
 	k := clauAlta(testimoni)
 	p := a.pend[k]
-	if !esTestimoni(testimoni) || p == nil || p.placa != "" || p.intents >= altaCodiIntents {
+	if !esTestimoni(testimoni) || p == nil || p.intents >= altaCodiIntents {
 		return "", ErrAltaCaducada
 	}
 	if err := ComprovaContrasenya(contrasenya, s.p.Comunes); err != nil {
@@ -409,34 +391,23 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 			delete(a.pend, k2)
 		}
 	}
+	// The code was good: a wait or a failure from here on does not spend a
+	// try, and it can be sent again.
+	if ts := a.nascuts[on]; len(ts) >= altaPerXarxaDia {
+		p.intents--
+		return "", ErrEspera{Fins: ts[0] + dia}
+	}
+	defer s.panys.agafa(p.id)()
 	places, busties, err := s.ocupades()
 	if err != nil {
+		p.intents--
 		return "", err
 	}
 	if busties[p.bustia] {
 		delete(a.pend, k)
 		return "", ErrAltaCaducada
 	}
-	n, primera := 0, int64(0)
-	for _, q := range a.pend {
-		if q.placa != "" && q.ip == on {
-			if n++; primera == 0 || q.fins < primera {
-				primera = q.fins
-			}
-		}
-	}
-	if n >= altaReservesIP {
-		p.intents-- // the code was good: it can be sent again later
-		return "", ErrEspera{Fins: primera}
-	}
-	// The accounts born from this network today and the places it keeps
-	// now: no more than altaPerXarxaDia in all. It is said here, before the
-	// second factor is set up, and not at the last step.
-	if ts := a.nascuts[on]; len(ts) > 0 && len(ts)+n >= altaPerXarxaDia {
-		p.intents--
-		return "", ErrEspera{Fins: ts[0] + dia}
-	}
-	placa := s.lliure(places, ara)
+	placa := s.lliure(places)
 	if placa == "" {
 		delete(a.pend, k)
 		return "", ErrPle
@@ -447,62 +418,18 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 		p.intents--
 		return "", err
 	}
-	p.sal, p.hash, p.hashNom = sal, hash, s.p.Hash.Nom()
-	p.secret = s.p.Atzar.Llegeix(totpBytes)
-	p.placa, p.ip, p.fins, p.codi = placa, on, ara+altaReserva, nil
-	return URI(p.id, p.secret), nil
-}
-
-// AltaTOTP checks the first TOTP code and, if it is good, the account is
-// born: password, confirmed TOTP, place, the declaration and a session,
-// stored in one step. It returns the session. No recovery codes are made
-// here: whoever loses the phone gets the account back by mail, with the
-// delayed recovery, and codes can be made later with RegeneraCodis.
-func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, error) {
-	ara := s.p.Rellotge.Ara()
-	a := &s.alt
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.neteja(ara)
-	if !s.interruptor() {
-		return "", ErrAltesTancades
-	}
-	k := clauAlta(testimoni)
-	p := a.pend[k]
-	if !esTestimoni(testimoni) || p == nil || p.placa == "" {
-		return "", ErrAltaCaducada
-	}
-	pas, bo := comprovaTOTP(p.secret, codi, ara, 0)
-	if !bo {
-		if p.totp++; p.totp >= altaTOTPIntents {
-			delete(a.pend, k)
-			return "", ErrAltaCaducada
-		}
-		return "", ErrAltaCodi
-	}
-	defer s.panys.agafa(p.id)()
-	places, busties, err := s.ocupades()
-	if err != nil {
-		return "", err
-	}
-	if busties[p.bustia] || places[p.placa] || !slices.Contains(s.cfg.Places, p.placa) || !PlacaAlta(p.placa) {
-		delete(a.pend, k)
-		return "", ErrAltaCaducada
-	}
-	c := Compte{Id: p.id, Correu: p.id, Ref: hex.EncodeToString(s.p.Atzar.Llegeix(8)), Diferida: true,
-		Sal: p.sal, Hash: p.hash, HashNom: p.hashNom, TOTPPas: pas,
-		Placa: p.placa, Major: ara, Avis: p.avis}
-	if c.TOTP, err = s.p.Caixa.Tanca(p.secret, adTOTP(&c)); err != nil {
-		return "", err
-	}
 	t, h := nouTestimoni(s.p.Atzar)
-	c.Sessions = []Sessio{{Hash: h, Creada: ara, Usada: ara}}
+	c := Compte{Id: p.id, Correu: p.id, Ref: hex.EncodeToString(s.p.Atzar.Llegeix(8)), Diferida: true,
+		Sal: sal, Hash: hash, HashNom: s.p.Hash.Nom(), Segon: SegonCorreu,
+		Placa: placa, Major: ara, Avis: p.avis,
+		Sessions: []Sessio{{Hash: h, Creada: ara, Usada: ara}}}
 	if err := s.p.Comptes.Desa(c); err != nil {
+		p.intents--
 		return "", err
 	}
 	c.Versio++
 	delete(a.pend, k)
-	a.nascuts[p.ip] = append(a.nascuts[p.ip], ara)
+	a.nascuts[on] = append(a.nascuts[on], ara)
 	// The operator hears of it when half the places and when all of them
 	// are taken (S19). The mail is one more try: the account is stored.
 	n := 1

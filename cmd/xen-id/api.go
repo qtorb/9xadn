@@ -75,8 +75,10 @@ var rutes = []ruta{
 	{"POST", "/api/exportacio", false, true, (*api).exportacio},
 	{"POST", "/api/contrasenya", true, true, (*api).contrasenya},
 	{"POST", "/api/codis", true, true, (*api).codis},
+	{"POST", "/api/codi", true, true, (*api).codi},
 	{"POST", "/api/totp", true, true, (*api).totp},
 	{"POST", "/api/totp/confirma", true, true, (*api).totpConfirma},
+	{"POST", "/api/totp/treu", true, true, (*api).totpTreu},
 	{"POST", "/api/diferida", true, true, (*api).diferida},
 	{"POST", "/api/restabliment", true, false, (*api).restabliment},
 	{"POST", "/api/restabliment/fi", true, false, (*api).restablimentFi},
@@ -91,7 +93,6 @@ var rutes = []ruta{
 	{"POST", "/api/alta/estat", false, false, (*api).altaEstat},
 	{"POST", "/api/alta", true, false, (*api).alta},
 	{"POST", "/api/alta/codi", true, false, (*api).altaCodi},
-	{"POST", "/api/alta/totp", true, false, (*api).altaTOTP},
 }
 
 func (a *api) Handler() http.Handler {
@@ -400,11 +401,11 @@ func (a *api) entrada(w http.ResponseWriter, r *http.Request, _ string) error {
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	t, err := a.s.Entra(p.Correu, p.Contrasenya, a.ipDe(r))
+	t, segon, err := a.s.EntraSegon(p.Correu, p.Contrasenya, a.ipDe(r))
 	if err != nil {
 		return err
 	}
-	escriu(w, http.StatusOK, map[string]string{"repte": t})
+	escriu(w, http.StatusOK, map[string]string{"repte": t, "segon": segon})
 	return nil
 }
 
@@ -423,7 +424,7 @@ func (a *api) segon(w http.ResponseWriter, r *http.Request, _ string) error {
 
 // galetaAlta ties a sign-up in progress to the browser that started it. It
 // goes only to the routes of the sign-up and lives as long as a sign-up
-// can: 15 minutes for the code and 30 for the place.
+// can: the 15 minutes of the code.
 const galetaAlta = "__Host-alta"
 
 func (a *api) posaAlta(w http.ResponseWriter, t string, segons int) {
@@ -469,39 +470,23 @@ func (a *api) alta(w http.ResponseWriter, r *http.Request, _ string) error {
 	if err != nil {
 		return err
 	}
-	a.posaAlta(w, t, 45*60)
+	a.posaAlta(w, t, 15*60)
 	return ok(w)
 }
 
 // altaCodi checks the code of the mail; the password comes with it. The
-// TOTP address goes only in this answer.
+// account is born here, with a session.
 func (a *api) altaCodi(w http.ResponseWriter, r *http.Request, _ string) error {
 	var p struct{ Codi, Contrasenya string }
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	uri, err := a.s.AltaCodi(deAlta(r), p.Codi, p.Contrasenya, a.ipDe(r))
-	if err != nil {
-		return err
-	}
-	w.Header().Set("Cache-Control", "no-store")
-	escriu(w, http.StatusOK, map[string]string{"totp": uri})
-	return nil
-}
-
-// altaTOTP checks the first TOTP code: the account is born, with a session.
-func (a *api) altaTOTP(w http.ResponseWriter, r *http.Request, _ string) error {
-	var p struct{ Codi string }
-	if err := llegeix(r, &p); err != nil {
-		return err
-	}
-	t, err := a.s.AltaTOTP(deAlta(r), p.Codi, a.ipDe(r))
+	t, err := a.s.AltaCodi(deAlta(r), p.Codi, p.Contrasenya, a.ipDe(r))
 	if err != nil {
 		return err
 	}
 	a.tancaAlta(w)
 	a.obreSessio(w, t)
-	w.Header().Set("Cache-Control", "no-store")
 	return ok(w)
 }
 
@@ -589,7 +574,37 @@ func (a *api) totpConfirma(w http.ResponseWriter, r *http.Request, s string) err
 	if err := llegeix(r, &p); err != nil {
 		return err
 	}
-	if err := a.s.ConfirmaTOTP(s, p.Codi, a.ipDe(r)); err != nil {
+	codis, err := a.s.ConfirmaTOTP(s, p.Codi, a.ipDe(r))
+	if err != nil {
+		return err
+	}
+	if codis == nil {
+		codis = []string{} // a change of app: a list, with nothing in it
+	}
+	a.tancaSessio(w)
+	escriu(w, http.StatusOK, map[string][]string{"codis": codis})
+	return nil
+}
+
+// codi sends by mail the code that turning the authenticator app on asks for.
+func (a *api) codi(w http.ResponseWriter, r *http.Request, s string) error {
+	var p struct{}
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	if err := a.s.CodiPerTOTP(s, a.ipDe(r)); err != nil {
+		return err
+	}
+	return ok(w)
+}
+
+// totpTreu turns the app off, with the app itself or a recovery code.
+func (a *api) totpTreu(w http.ResponseWriter, r *http.Request, s string) error {
+	var p struct{ Contrasenya, Codi string }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	if err := a.s.TreuTOTP(s, p.Contrasenya, p.Codi, a.ipDe(r)); err != nil {
 		return err
 	}
 	a.tancaSessio(w)

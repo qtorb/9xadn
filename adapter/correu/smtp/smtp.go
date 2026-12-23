@@ -63,6 +63,15 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 		return "Compte bloquejat 15 minuts", "Hi ha hagut 10 codis de segon factor erronis en una hora, després d'una contrasenya correcta. El compte queda bloquejat 15 minuts.\n\nSi no has estat tu, algú té la teva contrasenya: canvia-la tan aviat com puguis.\n", nil
 	case "restabliment":
 		return "Restabliment de la contrasenya", "Per posar una contrasenya nova, obre aquest enllaç en els propers 30 minuts. Et demanarà també el codi de l'app d'autenticació o un codi de recuperació:\n\n" + enllac("restabliment", v["testimoni"]) + "\n\nSi no ho has demanat tu, no cal que facis res.\n", nil
+	// The three mails of an account without an authenticator app
+	// (docs/builder/53). The code is in no subject: a subject shows on a
+	// locked screen.
+	case "restabliment_correu":
+		return "Posa una contrasenya nova", "Per posar una contrasenya nova al teu compte de 9xADN, obre aquest enllaç en els propers 30 minuts:\n\n" + enllac("contrasenya", v["testimoni"]) + "\n\nEs tancaran totes les sessions, i després podràs entrar amb la contrasenya nova.\n\nSi no ho has demanat tu, no obris l'enllaç ni el passis a ningú: qui el tingui pot entrar al teu compte.\n", nil
+	case "codi_entrada":
+		return "El teu codi per entrar a 9xADN", v["codi"] + " és el teu codi.\n\nEscriu-lo a la pantalla de 9xADN on estàs entrant. Val 10 minuts.\n\nNo et demanarem mai aquest codi per correu, per telèfon ni per missatge. No el donis a ningú.\n\nSi no estàs entrant tu, algú té la teva contrasenya: posa'n una de nova des de l'entrada, amb «Has oblidat la contrasenya?».\n", nil
+	case "codi_totp":
+		return "El teu codi per activar l'app d'autenticació", v["codi"] + " és el teu codi.\n\nEscriu-lo a la pantalla de 9xADN on estàs activant l'app d'autenticació. Val 10 minuts i només serveix per a això.\n\nNo et demanarem mai aquest codi per correu, per telèfon ni per missatge. No el donis a ningú.\n\nSi no ho has demanat tu, algú ha entrat al teu compte: posa una contrasenya nova des de l'entrada, i es tancaran totes les sessions.\n", nil
 	case "recuperacio_avis":
 		dia, _ := strconv.ParseInt(v["fi"], 10, 64)
 		return "Algú ha demanat recuperar el teu compte", "Algú ha demanat recuperar el teu compte de 9xadn sense contrasenya ni segon factor (avís del dia " + v["dia"] + " de " + v["dies"] + "). Si ningú no ho atura, es podrà completar a partir del " + data(dia) + ".\n\nSi no has estat tu, atura-ho ara:\n\n" + enllac("atura", v["atura"]) + "\n\nTambé ho atura entrar al compte des de qualsevol sessió.\n", nil

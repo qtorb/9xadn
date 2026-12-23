@@ -3,6 +3,7 @@ package identitat
 import (
 	"crypto/sha256"
 	"slices"
+	"sync"
 )
 
 // The second factor of an account is an authenticator app (TOTP) or, since
@@ -18,6 +19,7 @@ const (
 	codiCorreuIntents = 5
 	codisCorreuHora   = 5  // codes by mail an hour, for one account
 	codisCorreuDia    = 15 // and a day
+	codisCorreuTotal  = 60 // codes by mail a clock hour, over every account
 )
 
 // What a code by mail is for. A code for one thing is no good for another.
@@ -54,6 +56,42 @@ func hashCodiCorreu(per, testimoni, codi string) []byte {
 	return h[:]
 }
 
+// topall counts the codes by mail of this clock hour over every account, so
+// that they never spend what the mail server gives for resets and warnings.
+// It is kept in memory, apart from the one of the sign-ups: neither closes
+// the other.
+type topall struct {
+	mu   sync.Mutex
+	hora int64
+	n    int
+	dit  bool // the log has its line of this hour
+}
+
+// agafa takes one mail of the hour. ok is false when none is left, and avisa
+// is true the first time it happens in the hour.
+func (t *topall) agafa(ara int64) (ok, avisa bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if h := ara / hora; h != t.hora {
+		t.hora, t.n, t.dit = h, 0, false
+	}
+	if t.n >= codisCorreuTotal {
+		avisa, t.dit = !t.dit, true
+		return false, avisa
+	}
+	t.n++
+	return true, false
+}
+
+// torna gives back the one of a mail that did not go out.
+func (t *topall) torna(ara int64) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if ara/hora == t.hora && t.n > 0 {
+		t.n--
+	}
+}
+
 // enviaCodi sends a new code, tied to testimoni, and drops the one before.
 // The caller stores the account. Over the limit it answers ErrEspera and no
 // code changes. A reset of the password clears the count (Restableix), so
@@ -66,8 +104,16 @@ func (s *Servei) enviaCodi(c *Compte, per, testimoni string, ara int64) error {
 	if h := recents(slices.Clone(c.CodisCorreu), ara-hora); len(h) >= codisCorreuHora {
 		return ErrEspera{Fins: h[len(h)-codisCorreuHora] + hora}
 	}
+	ok, avisa := s.codis.agafa(ara)
+	if avisa {
+		_ = s.anotaRef("codis_topall", "", "", "60 en una hora", codisCorreuTotal)
+	}
+	if !ok {
+		return ErrEspera{Fins: (ara/hora + 1) * hora}
+	}
 	codi := s.codiCorreu()
 	if err := s.envia("codi_"+per, c.Correu, map[string]string{"codi": codi}); err != nil {
+		s.codis.torna(ara)
 		return err
 	}
 	c.CodisCorreu = append(c.CodisCorreu, ara)
