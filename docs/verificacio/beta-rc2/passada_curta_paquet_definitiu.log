@@ -1,0 +1,204 @@
+######## el paquet
+43fe2c4e5f725ccdb4f09cec906da0bd65f74d5d45974aafe5d3da241ffdde3d  nou/doble/beta-vps.sh
+e8fb8bbf1543b3b864a5462185e0263635854251b322429bee2701848fb53f97  nou/doble/beta.tar.gz
+running
+######## actualitza.sh
+== abans
+  comptes: b01 b02 b03 x1 
+== GitHub no respon quan es mira el token
+  bé: ho diu, i no demana cap token: beta.ps1 s'atura (TOKEN-FALLA)
+== un doble clic a 1-ACTUALITZA-I-PROVA
+  bé: estat: hi ha token, i no obre cap quadre (TOKEN-SI)
+-- installa
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 10 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+  bé: installa (0)
+  bé: les altes, tancades (altes: tancades)
+-- revisa
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 0 B (0 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   les altes són tancades
+   BÉ   cap servei fallat
+  bé: revisa (0)
+-- prova
+altes: obertes
+   BÉ   altes obertes fins a les 18:57. Es tanquen soles
+  bé: prova (0)
+  ha trigat 358 segons en aquesta màquina, que és lenta
+== després
+  bé: els mateixos comptes i places (b01 b02 b03 x1 )
+  bé: els organismes són iguals, byte a byte (sí)
+  bé: el token desat és el mateix fitxer (sí)
+  bé: el Xen #1 és com abans, i el motor no s'ha reiniciat (sí)
+  bé: el servidor no s'ha reiniciat (sí)
+  bé: les altes, obertes (altes: obertes)
+  entra 1: bé; plaça b01; segon factor totp
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 1: 200, 3 blocs, {'51134342-39fd-4429-a50f-a0b54cb9a52c'}
+  entra 2: bé; plaça b02; segon factor totp
+  avui 2: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 2: 200, 3 blocs, {'6f50b009-10e6-4b10-97f5-93ad9557c3f9'}
+  entra 3: bé; plaça b03; segon factor totp
+  avui 3: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 3: 200, 3 blocs, {'ec8eeea5-8677-488f-b317-23ad43f1696d'}
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: cap servei fallat ()
+  bé: el token no surt al registre (0)
+actualitza: 0
+######## el que hi ha instal·lat és el del paquet
+paquet: 0
+  bé: xen-id
+  bé: xen-api
+  bé: xen-run de les places
+  bé: xen-motor de les places
+  bé: el fitxer de Caddy, posat per l instal·lador
+  bé: el dels avisos
+DropInPaths=/etc/systemd/system/caddy.service.d/9xadn.conf /etc/systemd/system/caddy.service.d/beta.conf
+StartLimitIntervalUSec=0
+Restart=on-failure
+RestartUSec=5s
+NRestarts=0
+######## pantalles.js, alta
+  bé: Inter Tight: resposta 200, carregada, i és la del text
+  bé: un codi que no és: El codi no coincideix. Revisa'l o demana'n un altre.
+  bé: el compte ha nascut amb el codi del correu, sense app ni codis de recuperació
+  bé: primera lectura feta, 28 s des de la primera pantalla
+  MAL: locator.waitFor: Timeout 90000ms exceeded. | Call log: | [2m  - waiting for locator('#org-lloc svg#org') to be visible[22m | [2m    182 × locator resolved to hidden <svg id="org" role="group" class="rapid" viewBox="0 0 412 453"></svg>[22m | 
+pantalles, alta: 1
+######## pantalles.js, avui
+  bé: Inter Tight: resposta 200, carregada, i és la del text
+  MAL: locator.waitFor: Timeout 90000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: /^un: / }) to be visible[22m | 
+pantalles, avui: 1
+######## baixats.py: el CSV i el PDF
+Traceback (most recent call last):
+  File "/home/user/rc2/assaig/baixats.py", line 15, in <module>
+    cru = open(sys.argv[1], "rb").read()
+          ~~~~^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/user/rc2/captures-final/baixat.csv'
+baixats: 1
+######## pantalles.js, app (compte d abans)
+  bé: segon pas: 9x Escriu el codi Obre l’app d’autenticació i copia el codi de 9xADN. Codi de l’app d’autenticació Entra Fes servir un codi de recuperació Has perdut el mòbil? 
+  bé: entra amb l'app, sense cap correu
+  bé: cap error de la pàgina
+pantalles, app: 0
+######## bretxa.sh (es repeteix: tancar-ho tot i tornar a obrir)
+  altes: obertes
+  entra 1: bé; plaça b01; segon factor totp
+  BÉ · abans, altes: altes: obertes · 1 s
+  BÉ · abans, la web: 200 · 2 s
+  BÉ · altes: altes: tancades · 2 s
+  BÉ · accés de fora: 000 · 3 s
+  BÉ · el Xen #1 continua programat: active · 3 s
+  Sessions tancades: 13, de 5 comptes.
+  BÉ · sessions tancades: sí · 5 s
+  BÉ · ja no en queda cap: sí · 6 s
+  BÉ · la base verifica: sí · 6 s
+  BÉ · torna la web: 200 · 12 s
+  BÉ · tornen les altes: altes: obertes · 17 s
+  BÉ · i es deixen tancades: altes: tancades · 17 s
+bretxa: 0
+######## tanques.sh
+== motors: qui hi pot parlar
+  bé: xen-api al motor de b01 (vista)
+  bé: el motor de b01 al de b02 (forbidden)
+  bé: un tercer usuari amb el grup (forbidden)
+  bé: el cicle de b01 al motor de b02 (sense permís)
+== carpetes
+  bé: b01 llegeix la carpeta de b02 (no)
+  bé: b01 llista les places (no)
+  bé: xenid llegeix b01 (no)
+  bé: Caddy llegeix la llista de motors (no)
+== tallafoc
+  bé: b01 al 443 de fora (obert)
+  bé: b50 al 443 de fora (obert)
+  bé: b01 al 587 de fora (tancat)
+  bé: b01 al 443 local (Caddy) (tancat)
+  bé: b01 al 22 per l'adreça pròpia (tancat)
+  bé: b01 al DNS local (obert)
+  bé: xencorreu al 587 de fora (obert)
+  bé: xencorreu al 443 de fora (tancat)
+  bé: xencorreu al 443 local (tancat)
+  bé: xenid al 587 de fora (tancat)
+  bé: xenid al 443 de fora (tancat)
+== la contrasenya de la bústia (S23)
+  bé: credencials de xen-id (clau cua-clau )
+  bé: credencials de xen-correu (cua-clau smtp )
+  bé: xencorreu llegeix els comptes (no)
+  bé: b01 llegeix la cua (no)
+  bé: interfícies de xarxa de xen-id (lo )
+  bé: un avís de servei arriba per la cua (1)
+  bé: un servei que cau vuit cops envia, com a molt, sis avisos (6)
+  bé: dels de vint serveis més, amb els 7 d'abans, només en surten 5 (12 per hora) (sí)
+  bé: en total, l'avís de prova, els del que cau i els dels vint (12)
+  vuit cops amb un servei que cau: xen-avis@ s'engega 6; vuit cops engegat sol, a mà: 8
+  bé: la cua queda buida (0)
+== còpies (S24)
+  bé: la còpia diària (success)
+  bé: la del portàtil: comptes (1)
+  bé: la del portàtil: adreces de provadors (0)
+  bé: copia entra a les còpies del servidor (no)
+  bé: la sencera té tots els comptes (5)
+  bé: la de b01 porta el seu organisme (1)
+  bé: el servidor respon al ping (paquets sense usuari) (sí)
+== disc
+  bé: b49 no passa de 100 MiB (sí)
+  bé: b48 encara pot escriure (sí)
+== límits de les unitats
+  bé: MemoryMax de xen-motor@b01 (268435456)
+  bé: MemoryMax de xen@b01 (805306368)
+  bé: MemoryMax de xen-api (402653184)
+  bé: MemoryMax de xen-id (805306368)
+== memòria dels motors en repòs
+  la slice de les places: 238 MiB
+  PSS de 50 motors: 205 MiB
+tanques: 0
+######## reinici durant els 45 minuts
+altes: obertes
+   BÉ   altes obertes fins a les 19:08. Es tanquen soles
+prova: 0
+altes: obertes
+Wed 2026-12-23 18:08:22 UTC 44min - - xen-beta-tanca.timer xen-beta-tanca.service
+-- reinici
+-- després del reinici
+ 17:26:47 up 2 min,  1 user,  load average: 42.73, 12.81, 4.46
+altes: tancades
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 15.8 GiB (16945807360 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   les altes són tancades
+   BÉ   cap servei fallat
+revisa: 0
+running
+NRestarts=0
+  entra 1: bé; plaça b01; segon factor totp
+FALLA entrada: (429, {'error': 'espera', 'segons': 2934})
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  alta amb les altes tancades: (503, {'error': 'altes_tancades'})
+TOT-F

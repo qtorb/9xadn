@@ -81,7 +81,9 @@ async function main() {
   const toca = nom => g.getByRole('button', { name: nom, exact: true }).click()
   const titol = async nom => { await g.getByRole('heading', { name: nom }).first().waitFor(); return g.locator('main:visible').first().innerText() }
   const pas = nom => g.locator(`[data-pantalla="${nom}"]`).waitFor()
-  const foto = async nom => { if (process.env.CAPTURES) await g.screenshot({ path: `${process.env.CAPTURES}/${nom}.png`, fullPage: true }) }
+  // Mai de la pàgina sencera: per fer-la, el navegador posa la finestra a 4 × 4 píxels un moment, el
+  // dibuix no hi cap i Avui passa a Fitxes.
+  const foto = async nom => { if (process.env.CAPTURES) await g.screenshot({ path: `${process.env.CAPTURES}/${nom}.png` }) }
   const primer = async contrasenya => {
     await g.locator('#correu').waitFor()
     await g.fill('#correu', adreca)
