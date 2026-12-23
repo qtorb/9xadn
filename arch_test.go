@@ -69,6 +69,7 @@ var domain = map[string][]string{
 	"detect":    {"projectes"},
 	"identitat": {},
 	"model":     {},
+	"colonia":   {},
 	"vista":     {"projectes", "detect", "model"},
 }
 
@@ -248,7 +249,9 @@ func TestArchitecture(t *testing.T) {
 	// project package imports net or net/…, cmd/xen-run included. cmd/xen-local
 	// listens on loopback only. cmd/xen-navegador (the public beta) runs inside
 	// the browser of the person and connects only through adapter/github: it
-	// needs net/http to give it the transport of fetch.
+	// needs net/http to give it the transport of fetch. cmd/organisme (the
+	// colony) is the one command that writes to GitHub: issues and pull
+	// requests, only in the repositories its owner opened.
 	for dir, list := range pkgs {
 		for _, p := range list {
 			if (p == "net" || strings.HasPrefix(p, "net/")) && dir != "adapter/wikidata" && dir != "cmd/xen-record" && dir != "adapter/github" &&
@@ -256,7 +259,7 @@ func TestArchitecture(t *testing.T) {
 				// E16: the door to the providers, the two ends of the socket of
 				// xen-explica, and the test program with its fake providers on loopback.
 				dir != "adapter/model/porta" && dir != "adapter/model/socket" && dir != "cmd/xen-explica" && dir != "cmd/xen-prova-model" &&
-				dir != "cmd/xen-navegador" && dir != "cmd/xen-navegador/motor" {
+				dir != "cmd/xen-navegador" && dir != "cmd/xen-navegador/motor" && dir != "cmd/organisme" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}

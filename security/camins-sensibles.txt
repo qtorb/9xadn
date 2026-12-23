@@ -11,6 +11,8 @@ cmd/xen-explica/
 cmd/xen-gate/
 cmd/xen-local/
 cmd/xen-ordres/
+cmd/organisme/
+colonia/
 web/xen/
 web/app.go
 adapter/ninex/
