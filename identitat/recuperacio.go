@@ -38,7 +38,7 @@ func DiesAvis(w int) []int {
 }
 
 // fre says whether the global brake is on: too many requests in a day.
-func (s *Servei) fre(ara int64) (bool, error) {
+func (s *Servei) fre(ara int64, ref string) (bool, error) {
 	if s.cfg.FreLlindar <= 0 {
 		return false, nil
 	}
@@ -47,13 +47,42 @@ func (s *Servei) fre(ara int64) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	n := 0
+	// Distinct accounts, and this one: an account that asks, is stopped and
+	// asks again counts once.
+	comptes := map[string]bool{ref: true}
 	for _, e := range r {
 		if e.Resultat == "en_espera" {
-			n++
+			comptes[e.Compte] = true
 		}
 	}
-	return n+1 >= s.cfg.FreLlindar, nil
+	// The threshold grows with the number of accounts (S8 of the independent
+	// review): with open sign-up, three accounts of one person must not be
+	// enough to make everyone wait 14 days.
+	ids, err := s.p.Comptes.Ids()
+	if err != nil {
+		return false, err
+	}
+	llindar := max(s.cfg.FreLlindar, (len(ids)*frePercent+99)/100)
+	return len(comptes) >= llindar, nil
+}
+
+// frePercent is the share of all accounts, in percent, that must ask for a
+// recovery in a day for the brake to go on, when that is more than
+// Config.FreLlindar.
+const frePercent = 10
+
+// alertaFre writes the brake to the log and warns the operator, once a day
+// at most: with the brake on, every further request used to send one more
+// mail (S8).
+func (s *Servei) alertaFre(ara int64) error {
+	r, err := s.p.Comptes.RegistreDes("fre_global", ara-dia)
+	if err != nil || len(r) > 0 {
+		return err
+	}
+	if s.cfg.Alerta != "" {
+		_ = s.envia("fre_global", s.cfg.Alerta, nil)
+	}
+	return s.anota("fre_global", nil, "", "14_dies")
 }
 
 // DemanaRecuperacio starts a delayed recovery. It answers the same whether
@@ -84,7 +113,7 @@ func (s *Servei) DemanaRecuperacio(correu, ip string) error {
 		_ = s.envia("recuperacio_limit", c.Correu, nil)
 		return s.desa(&c, "recuperacio_demanada", ip, "limit")
 	}
-	fre, err := s.fre(ara)
+	fre, err := s.fre(ara, c.Ref)
 	if err != nil {
 		return err
 	}
@@ -92,10 +121,7 @@ func (s *Servei) DemanaRecuperacio(correu, ip string) error {
 	c.Recuperacio = &Recuperacio{Inici: ara, Espera: esperaRecuperacio}
 	if fre {
 		c.Recuperacio.Espera = esperaFre
-		if s.cfg.Alerta != "" {
-			_ = s.envia("fre_global", s.cfg.Alerta, nil)
-		}
-		if err := s.anota("fre_global", nil, "", "14_dies"); err != nil {
+		if err := s.alertaFre(ara); err != nil {
 			return err
 		}
 	}
@@ -179,10 +205,15 @@ func (s *Servei) avisosDe(id string, ara int64) (errs []error) {
 		return []error{err}
 	}
 	if c.Recuperacio == nil {
+		// A secret prepared for a change of TOTP and never confirmed.
+		if c.TOTPNou != nil && ara >= c.TOTPNouFins {
+			c.TOTPNou, c.TOTPNouFins = nil, 0
+			return []error{s.desa(&c, "totp_preparat", "", "caducat")}
+		}
 		return nil
 	}
 	if caducada(c.Recuperacio, ara) {
-		c.Recuperacio = nil
+		treuRecuperacio(&c)
 		return []error{s.desa(&c, "recuperacio_caducada", "", "ok")}
 	}
 	enviat, err := s.avisa(&c, ara)
@@ -195,8 +226,18 @@ func (s *Servei) avisosDe(id string, ara int64) (errs []error) {
 	return nil
 }
 
-func (s *Servei) aturaRecuperacio(c *Compte) {
+// treuRecuperacio ends a recovery and, if its final link had been used,
+// throws away the TOTP secret made for it: whoever held that link has seen
+// it (S9).
+func treuRecuperacio(c *Compte) {
+	if c.Recuperacio != nil && c.Recuperacio.Allibera != nil {
+		c.TOTPNou, c.TOTPNouFins = nil, 0
+	}
 	c.Recuperacio = nil
+}
+
+func (s *Servei) aturaRecuperacio(c *Compte) {
+	treuRecuperacio(c)
 	_ = s.envia("recuperacio_aturada", c.Correu, nil)
 }
 
@@ -260,7 +301,10 @@ func (s *Servei) ConfirmaRecuperacio(testimoni, ip string) (string, string, erro
 		return "", "", err
 	}
 	t, h := nouTestimoni(s.p.Atzar)
-	r.Confirma, r.Allibera, c.TOTPNou = nil, &Testimoni{Hash: h, Fins: ara + alliberaVida}, segell
+	// The secret has no date of its own: only the last step of the recovery
+	// can switch to it, within the life of its token; ConfirmaTOTP, from a
+	// session, refuses it.
+	r.Confirma, r.Allibera, c.TOTPNou, c.TOTPNouFins = nil, &Testimoni{Hash: h, Fins: ara + alliberaVida}, segell, 0
 	if err := s.desa(&c, "recuperacio_confirmada", ip, "ok"); err != nil {
 		return "", "", err
 	}
@@ -283,7 +327,7 @@ func (s *Servei) CompletaRecuperacio(allibera, nova, codiNou, ip string) ([]stri
 	}
 	r := c.Recuperacio
 	if caducada(r, ara) {
-		c.Recuperacio, c.TOTPNou = nil, nil
+		treuRecuperacio(&c)
 		return nil, errors.Join(ErrTestimoni, s.desa(&c, "recuperacio_caducada", ip, "ok"))
 	}
 	if err := ComprovaContrasenya(nova, s.p.Comunes); err != nil {
@@ -296,13 +340,13 @@ func (s *Servei) CompletaRecuperacio(allibera, nova, codiNou, ip string) ([]stri
 	p, ok := comprovaTOTP(secret, codiNou, ara, 0)
 	if !ok {
 		if r.Allibera.Intents++; r.Allibera.Intents >= intentsSegon {
-			c.Recuperacio, c.TOTPNou = nil, nil
+			treuRecuperacio(&c)
 		}
 		return nil, errors.Join(ErrCredencial, s.desa(&c, "recuperacio_alliberada", ip, "fallat"))
 	}
 	s.posaContrasenya(&c, nova)
 	codis := s.nousCodis(&c)
-	c.TOTP, c.TOTPPas, c.TOTPNou = c.TOTPNou, p, nil
+	c.TOTP, c.TOTPPas, c.TOTPNou, c.TOTPNouFins = c.TOTPNou, p, nil, 0
 	c.Recuperacio, c.Sessions, c.Fallades, c.FalladesSegon, c.BloquejatFins, c.Repte, c.Restabliment = nil, nil, nil, nil, 0, nil, nil
 	if err := s.desa(&c, "recuperacio_alliberada", ip, "ok"); err != nil {
 		return nil, err

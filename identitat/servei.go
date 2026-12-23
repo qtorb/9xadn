@@ -623,9 +623,9 @@ func (s *Servei) RegeneraCodis(t, contrasenya, codi, ip string) ([]string, error
 func (s *Servei) NouTOTP(t, contrasenya, codi, ip string) (string, error) {
 	defer s.panyTestimoni(t)()
 	var uri string
-	err := s.canvi(t, contrasenya, codi, ip, "totp_preparat", func(c *Compte, _ int64) error {
+	err := s.canvi(t, contrasenya, codi, ip, "totp_preparat", func(c *Compte, ara int64) error {
 		secret, segell, err := s.nouSecret(c)
-		c.TOTPNou, uri = segell, URI(c.Correu, secret)
+		c.TOTPNou, c.TOTPNouFins, uri = segell, ara+totpNouVida, URI(c.Correu, secret)
 		return err
 	})
 	return uri, err
@@ -640,7 +640,7 @@ func (s *Servei) ConfirmaTOTP(t, codiNou, ip string) error {
 	if err != nil {
 		return err
 	}
-	if c.TOTPNou == nil {
+	if c.TOTPNou == nil || ara >= c.TOTPNouFins {
 		return ErrEstat
 	}
 	secret, err := s.p.Caixa.Obre(c.TOTPNou, adTOTP(&c))
@@ -651,7 +651,7 @@ func (s *Servei) ConfirmaTOTP(t, codiNou, ip string) error {
 	if !ok {
 		return errors.Join(ErrCredencial, s.anota("totp_canviat", &c, ip, "fallat"))
 	}
-	c.TOTP, c.TOTPPas, c.TOTPNou, c.Sessions = c.TOTPNou, p, nil, nil
+	c.TOTP, c.TOTPPas, c.TOTPNou, c.TOTPNouFins, c.Sessions = c.TOTPNou, p, nil, 0, nil
 	if err := s.desa(&c, "totp_canviat", ip, "ok"); err != nil {
 		return err
 	}
@@ -686,6 +686,10 @@ func (s *Servei) Registre(t string) ([]Entrada, error) {
 	}
 	return s.p.Comptes.RegistreDe(c.Ref, RegistreMax)
 }
+
+// totpNouVida is how long a secret prepared for a change of TOTP waits for
+// its first code.
+const totpNouVida = 30 * minut
 
 // RegistreMax is how many entries of the security log an account is shown:
 // its last ones.

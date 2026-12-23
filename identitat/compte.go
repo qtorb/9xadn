@@ -16,6 +16,9 @@ type Compte struct {
 	TOTP    []byte // sealed secret
 	TOTPPas int64  // last time step accepted: no code is accepted twice
 	TOTPNou []byte // sealed secret waiting for its first code (change of TOTP)
+	// TOTPNouFins is when the waiting secret stops being good (S9 of the
+	// independent review). A secret with no date, from before, is not good.
+	TOTPNouFins int64 `json:",omitempty"`
 
 	CodiSal []byte
 	Codis   []Codi
