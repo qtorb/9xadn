@@ -3,6 +3,7 @@ package identitat
 import (
 	"crypto/sha256"
 	"slices"
+	"strconv"
 	"sync"
 )
 
@@ -83,6 +84,18 @@ func (t *topall) agafa(ara int64) (ok, avisa bool) {
 	return true, false
 }
 
+// avisCodis tells the operator, once an hour, that the cap was reached: until
+// the next hour nobody without an authenticator app can sign in.
+func (s *Servei) avisCodis() {
+	res := "ok"
+	if s.cfg.Alerta == "" {
+		res = "sense adreça d'alerta"
+	} else if err := s.envia("avis_codis", s.cfg.Alerta, map[string]string{"codis": strconv.Itoa(codisCorreuTotal)}); err != nil {
+		res = "correu fallat"
+	}
+	_ = s.anotaRef("codis_topall", "", "", res, codisCorreuTotal)
+}
+
 // torna gives back the one of a mail that did not go out.
 func (t *topall) torna(ara int64) {
 	t.mu.Lock()
@@ -106,7 +119,7 @@ func (s *Servei) enviaCodi(c *Compte, per, testimoni string, ara int64) error {
 	}
 	ok, avisa := s.codis.agafa(ara)
 	if avisa {
-		_ = s.anotaRef("codis_topall", "", "", "60 en una hora", codisCorreuTotal)
+		s.avisCodis()
 	}
 	if !ok {
 		return ErrEspera{Fins: (ara/hora + 1) * hora}

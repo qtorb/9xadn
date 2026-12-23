@@ -114,7 +114,11 @@ func (b *banc) entra() *http.Cookie {
 	if r.codi != 200 {
 		b.t.Fatalf("entrada: %+v", r)
 	}
-	r = b.fes("POST", "/api/entrada/segon", `{"repte":"`+r.cos["repte"].(string)+`","codi":"`+b.totp()+`"}`, nil)
+	codi := b.totp()
+	if r.cos["segon"] == "correu" {
+		codi = darrerCorreu(b.t, b, adreca).Vars["codi"]
+	}
+	r = b.fes("POST", "/api/entrada/segon", `{"repte":"`+r.cos["repte"].(string)+`","codi":"`+codi+`"}`, nil)
 	if r.codi != 200 || len(r.galetes) != 1 {
 		b.t.Fatalf("segon: %+v", r)
 	}
@@ -361,11 +365,11 @@ func TestRutes(t *testing.T) {
 	}
 	want := []string{
 		"POST /api/entrada", "POST /api/entrada/segon", "POST /api/sortida", "GET /api/estat", "GET /api/registre", "POST /api/exportacio",
-		"POST /api/contrasenya", "POST /api/codis", "POST /api/totp", "POST /api/totp/confirma", "POST /api/diferida",
+		"POST /api/contrasenya", "POST /api/codis", "POST /api/codi", "POST /api/totp", "POST /api/totp/confirma", "POST /api/totp/treu", "POST /api/diferida",
 		"POST /api/restabliment", "POST /api/restabliment/fi",
 		"POST /api/recuperacio", "POST /api/recuperacio/atura", "POST /api/recuperacio/confirma", "POST /api/recuperacio/completa",
 		"POST /api/esborrat", "POST /api/esborrat/atura",
-		"POST /api/alta/estat", "POST /api/alta", "POST /api/alta/codi", "POST /api/alta/totp",
+		"POST /api/alta/estat", "POST /api/alta", "POST /api/alta/codi",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("rutes:\n%v\nvolia\n%v", got, want)

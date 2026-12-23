@@ -4,7 +4,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/base32"
 	"fmt"
 	"io"
 	"log"
@@ -91,7 +90,7 @@ func TestAltaHTTP(t *testing.T) {
 	}
 	r := b.fes("POST", "/api/alta", fmt.Sprintf(demana, "nova@example.org"), nil)
 	g := galetaDe(r, galetaAlta)
-	if r.codi != 200 || g == nil || !g.HttpOnly || !g.Secure || g.SameSite != http.SameSiteStrictMode || g.Path != "/" || g.MaxAge != 45*60 || len(r.cos) != 1 || r.cos["ok"] != true {
+	if r.codi != 200 || g == nil || !g.HttpOnly || !g.Secure || g.SameSite != http.SameSiteStrictMode || g.Path != "/" || g.MaxAge != 15*60 || len(r.cos) != 1 || r.cos["ok"] != true {
 		t.Fatalf("request: %d %v %+v", r.codi, r.cos, g)
 	}
 	codi := darrerCorreu(t, b, "nova@example.org").Vars["codi"]
@@ -117,38 +116,22 @@ func TestAltaHTTP(t *testing.T) {
 		t.Fatalf("wrong code: %d %v", r.codi, r.cos)
 	}
 	r = b.fes("POST", "/api/alta/codi", `{"codi":"`+codi+`","contrasenya":"`+pw+` nova"}`, amb(g))
-	uri, _ := r.cos["totp"].(string)
-	if r.codi != 200 || !strings.HasPrefix(uri, "otpauth://totp/") || r.capc.Get("Cache-Control") != "no-store" {
-		t.Fatalf("code: %d %v", r.codi, r.cos)
-	}
-	q := uri[strings.Index(uri, "secret=")+7:]
-	clau := q[:strings.IndexByte(q, '&')]
-	sec, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(clau)
-	if r := b.fes("POST", "/api/alta/totp", `{"codi":"12345"}`, amb(g)); r.codi != 401 || r.cos["error"] != "codi" {
-		t.Fatalf("wrong TOTP: %d %v", r.codi, r.cos)
-	}
-	r = b.fes("POST", "/api/alta/totp", `{"codi":"`+codiTOTP(sec, b.r.t)+`"}`, amb(g))
-	codis, _ := r.cos["codis"].([]any)
 	ses, fora := galetaDe(r, galeta), galetaDe(r, galetaAlta)
-	if r.codi != 200 || len(codis) != 10 || ses == nil || fora == nil || fora.MaxAge >= 0 || r.capc.Get("Cache-Control") != "no-store" {
+	if r.codi != 200 || len(r.cos) != 1 || r.cos["ok"] != true || ses == nil || !ses.HttpOnly || !ses.Secure || fora == nil || fora.MaxAge >= 0 || r.capc.Get("Cache-Control") != "no-store" {
 		t.Fatalf("birth: %d %v", r.codi, r.cos)
 	}
+	// The step of the authenticator app is gone.
+	if r := b.fes("POST", "/api/alta/totp", `{"codi":"123456"}`, amb(g)); r.codi != 404 {
+		t.Fatalf("/api/alta/totp: %d %v", r.codi, r.cos)
+	}
 	// The session of the birth is the account's, with its place.
-	if r := b.fes("GET", "/api/estat", "", amb(ses)); r.codi != 200 || r.cos["Placa"] != "b01" || r.cos["Correu"] != "nova@example.org" {
+	if r := b.fes("GET", "/api/estat", "", amb(ses)); r.codi != 200 || r.cos["Placa"] != "b01" || r.cos["Correu"] != "nova@example.org" || r.cos["Segon"] != "correu" {
 		t.Fatalf("session: %d %v", r.codi, r.cos)
 	}
-	// An account made by the administrator has no place, and says none.
-	b.secret = nil
-	// Only the person sees the TOTP and the codes: not the log of the
-	// server, not a mail.
+	// The tokens are not in the log of the server, nor in a mail.
 	all, _ := b.correu.Tots()
 	text := lg.String() + fmt.Sprint(all)
-	for _, secret := range append([]string{clau, uri, ses.Value, g.Value}, func() (cs []string) {
-		for _, c := range codis {
-			cs = append(cs, c.(string))
-		}
-		return cs
-	}()...) {
+	for _, secret := range []string{ses.Value, g.Value} {
 		if strings.Contains(text, secret) {
 			t.Fatalf("a secret of the sign-up is in the log or in a mail: %.6s…", secret)
 		}
@@ -211,7 +194,7 @@ func TestAltaErrorsHTTP(t *testing.T) {
 		}
 	}
 	// No route of the sign-up answers to a GET, nor to another origin.
-	for _, p := range []string{"/api/alta", "/api/alta/estat", "/api/alta/codi", "/api/alta/totp"} {
+	for _, p := range []string{"/api/alta", "/api/alta/estat", "/api/alta/codi"} {
 		if r := b.fes("GET", p, "", nil); r.codi != 405 && r.codi != 404 {
 			t.Errorf("GET %s: %d", p, r.codi)
 		}

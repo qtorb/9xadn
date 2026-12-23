@@ -106,6 +106,8 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 		return "Ja tens un compte a 9xADN", "Ja tens un compte a 9xADN.\n\nAlgú ha provat de crear un compte amb aquesta adreça. Si has estat tu, entra com sempre. Si no recordes la contrasenya, posa'n una de nova des de l'entrada.\n\nSi no has estat tu, no cal que facis res.\n", nil
 	case "avis_altes":
 		return "Altes tancades fins a l'hora següent", "S'han enviat " + v["correus"] + " correus d'alta en aquesta hora i les altes s'han tancat soles fins a l'hora següent.\n\nDarrere hi ha " + v["ips"] + " adreces IP de " + v["xarxes"] + " xarxes (/48 per a l'IPv6).\n\nPer deixar-les tancades: xen-id altes tanca\n", nil
+	case "avis_codis":
+		return "Entrades aturades fins a l'hora següent", "S'han enviat " + v["codis"] + " codis d'entrada en aquesta hora, el màxim entre tots els comptes. Fins a l'hora següent no se n'envia cap més: qui no fa servir una app d'autenticació no podrà entrar. Les sessions obertes, les altes i els correus de contrasenya nova continuen.\n\nSi no ho esperaves, mira el registre: journalctl -u xen-id -n 100\n", nil
 	case "avis_places":
 		return "Places ocupades: " + v["ocupades"] + " de " + v["places"], "Ja hi ha " + v["ocupades"] + " places ocupades de " + v["places"] + ".\n\nPer tancar les altes: xen-id altes tanca\n", nil
 	// Texts of delivery 13 of Marca (B6 and S17). The dates come from the

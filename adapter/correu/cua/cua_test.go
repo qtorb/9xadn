@@ -232,6 +232,11 @@ func TestCuaCaduca(t *testing.T) {
 	if Vida("restabliment") != 30*time.Minute || Vida("recuperacio_final") != 48*time.Hour || Vida("recuperacio_avis") != 48*time.Hour || Vida("avis_bloqueig") != 48*time.Hour {
 		t.Fatal("lives of the templates")
 	}
+	// Without an authenticator app (docs/builder/53): no longer than the code
+	// or the link.
+	if Vida("codi_entrada") != 10*time.Minute || Vida("codi_totp") != 10*time.Minute || Vida("restabliment_correu") != 30*time.Minute || Vida("avis_codis") != 48*time.Hour {
+		t.Fatal("lives of the codes by mail")
+	}
 	for _, cas := range []struct {
 		plantilla string
 		passat    time.Duration
@@ -239,6 +244,8 @@ func TestCuaCaduca(t *testing.T) {
 	}{
 		{"restabliment", 29 * time.Minute, true},
 		{"restabliment", 31 * time.Minute, false},
+		{"codi_entrada", 9 * time.Minute, true},
+		{"codi_entrada", 11 * time.Minute, false},
 		// The mail server down for a day and a half: the last link of a
 		// recovery and the way to stop it still arrive.
 		{"recuperacio_final", 36 * time.Hour, true},
@@ -292,7 +299,7 @@ func TestCuaPlena(t *testing.T) {
 		t.Fatalf("a reset over its share: %v", err)
 	}
 	// The mails of a sign-up do not take the room kept for security either.
-	for _, p := range []string{"alta_codi", "alta_ja_hi_ha"} {
+	for _, p := range []string{"alta_codi", "alta_ja_hi_ha", "codi_entrada", "codi_totp", "restabliment_correu"} {
 		if err := c.Envia(identitat.Missatge{Plantilla: p, A: "nova@example.org", Vars: map[string]string{"codi": "482915"}}); !errors.Is(err, ErrPlena) {
 			t.Fatalf("%s over the share of the mails anyone can ask for: %v", p, err)
 		}

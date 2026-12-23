@@ -67,7 +67,7 @@ func nouBancB6(t *testing.T) *bancB6 {
 	return b
 }
 
-// alta signs up an address and keeps its session and its secret.
+// alta signs up an address, with the codes by mail, and keeps its session.
 func (b *bancB6) alta(a string) {
 	b.t.Helper()
 	r := b.fes("POST", "/api/alta", `{"correu":"`+a+`","avis":"0.3","l":"ca","major":true}`, nil)
@@ -79,13 +79,6 @@ func (b *bancB6) alta(a string) {
 	r = b.fes("POST", "/api/alta/codi", `{"codi":"`+ms[len(ms)-1].Vars["codi"]+`","contrasenya":"`+pw+`"}`, amb(g))
 	if r.codi != 200 {
 		b.t.Fatalf("codi: %+v", r)
-	}
-	uri := r.cos["totp"].(string)
-	q := uri[strings.Index(uri, "secret=")+7:]
-	b.secret, _ = base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(q[:strings.IndexByte(q, '&')])
-	r = b.fes("POST", "/api/alta/totp", `{"codi":"`+b.totp()+`"}`, amb(g))
-	if r.codi != 200 {
-		b.t.Fatalf("totp: %+v", r)
 	}
 	b.r.t += 30
 	for _, c := range r.galetes {
@@ -107,23 +100,25 @@ func (b *bancB6) ultim() identitat.Missatge {
 func TestEsborratHTTP(t *testing.T) {
 	b := nouBancB6(t)
 	b.alta(adreca)
+	// With the codes by mail, the session and the password are enough.
 	cos := func(codi string) string { return `{"contrasenya":"` + pw + `","codi":"` + codi + `"}` }
-	if r := b.fes("POST", "/api/esborrat", cos(b.totp()), nil); r.codi != 401 || r.cos["error"] != "sessio" {
+	if r := b.fes("POST", "/api/esborrat", cos(""), nil); r.codi != 401 || r.cos["error"] != "sessio" {
 		t.Fatalf("no session: %+v", r)
 	}
-	if r := b.fes("POST", "/api/esborrat", cos(b.totp()), func(r *http.Request) { r.AddCookie(b.ses); r.Header.Set("Origin", "https://example.net") }); r.codi != 403 {
+	if r := b.fes("POST", "/api/esborrat", cos(""), func(r *http.Request) { r.AddCookie(b.ses); r.Header.Set("Origin", "https://example.net") }); r.codi != 403 {
 		t.Fatalf("another origin: %+v", r)
 	}
 	if r := b.fes("GET", "/api/esborrat", "", amb(b.ses)); r.codi != 405 {
 		t.Fatalf("a GET: %+v", r)
 	}
-	if r := b.fes("POST", "/api/esborrat", cos("000000"), amb(b.ses)); r.codi != 401 || r.cos["error"] != "credencials" {
-		t.Fatalf("wrong code: %+v", r)
+	if r := b.fes("POST", "/api/esborrat", `{"contrasenya":"no és la contrasenya","codi":""}`, amb(b.ses)); r.codi != 401 || r.cos["error"] != "credencials" {
+		t.Fatalf("wrong password: %+v", r)
 	}
+	b.r.t += 2
 	if r := b.fes("GET", "/api/estat", "", amb(b.ses)); r.codi != 200 || r.cos["Esborrat"] != nil {
 		t.Fatalf("state before: %+v", r)
 	}
-	r := b.fes("POST", "/api/esborrat", cos(b.totp()), amb(b.ses))
+	r := b.fes("POST", "/api/esborrat", cos(""), amb(b.ses))
 	fi := float64(b.r.t + 7*24*3600)
 	if r.codi != 200 || r.cos["fi"] != fi || r.cos["copies"] == nil || len(r.galetes) != 1 || r.galetes[0].MaxAge >= 0 {
 		t.Fatalf("request: %+v", r)
@@ -137,7 +132,7 @@ func TestEsborratHTTP(t *testing.T) {
 	if r := b.fes("GET", "/api/estat", "", amb(g)); r.codi != 200 || r.cos["Esborrat"] != fi {
 		t.Fatalf("state: %+v", r)
 	}
-	if r := b.fes("POST", "/api/esborrat", cos(b.totp()), amb(g)); r.codi != 409 || r.cos["error"] != "estat" {
+	if r := b.fes("POST", "/api/esborrat", cos(""), amb(g)); r.codi != 409 || r.cos["error"] != "estat" {
 		t.Fatalf("twice: %+v", r)
 	}
 	if r := b.fes("POST", "/api/esborrat/atura", `{}`, nil); r.codi != 401 {
@@ -316,7 +311,7 @@ func TestEsborraLaPlaca(t *testing.T) {
 		t.Fatal("something changed with nothing to do")
 	}
 
-	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
 	if r.codi != 200 {
 		t.Fatalf("%+v", r)
 	}
@@ -401,7 +396,7 @@ func TestEsborraSensePausaVista(t *testing.T) {
 	b.alta(adreca)
 	x.organisme("b01")
 	b01 := filepath.Join(x.volum, "b01")
-	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
 	fi := int64(r.cos["fi"].(float64))
 	espera := func(cas string, quan int64, avisa bool) {
 		t.Helper()
@@ -468,7 +463,7 @@ func TestEsborraRestaurat(t *testing.T) {
 		x.organisme("b01")
 		x.primera()
 		b.r.t += 30
-		r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+		r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
 		fi := int64(r.cos["fi"].(float64))
 		for range 2 { // the day of the request, and the fifth day
 			if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
@@ -545,7 +540,7 @@ func TestEsborraPrimeraPassada(t *testing.T) {
 	x.primera()
 	b.r.t += 30
 	b.ses = b.entra()
-	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
 	if r.codi != 200 {
 		t.Fatalf("%+v", r)
 	}
@@ -574,7 +569,7 @@ func TestEsborraTallada(t *testing.T) {
 	b.alta(adreca)
 	x.organisme("b01")
 	x.primera()
-	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
 	if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -676,7 +671,7 @@ func TestEsborraNoBuida(t *testing.T) {
 	b.alta(adreca)
 	x.escriu(filepath.Join(x.volum, "b01", "resta"), "sentinella")
 	x.primera()
-	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
 	if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -739,7 +734,7 @@ func TestEsborraRestauratTancat(t *testing.T) {
 	b.alta(adreca)
 	x.organisme("b01")
 	x.primera()
-	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":"`+b.totp()+`"}`, amb(b.ses))
+	r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
 	if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
 		t.Fatalf("%v\n%s", err, out)
 	}
