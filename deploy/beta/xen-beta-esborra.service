@@ -1,0 +1,26 @@
+# 9xADN · la tasca que pausa i buida places de la beta (doc 33, B6). És de root
+# perquè atura unitats i fa cada pas amb l'usuari de la plaça o de xen-id. No té
+# xarxa, no rep res de fora i no veu res del Xen #1.
+[Unit]
+Description=9xADN: pausa i buida les places que s'esborren
+Documentation=https://github.com/qtorb/9xadn/blob/main/docs/ops/05_beta.md
+RequiresMountsFor=/var/lib/xens
+OnFailure=xen-avis@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xen-beta-esborra
+TimeoutStartSec=30min
+UMask=0077
+ReadWritePaths=/var/lib/xens /var/lib/xen-beta-copies /var/lib/xen-id
+InaccessiblePaths=-/var/lib/xen -/var/lib/xen-sorteig -/var/lib/xen-export -/var/lib/xen-beta -/etc/credstore.encrypted -/etc/credstore
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX

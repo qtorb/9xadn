@@ -124,6 +124,27 @@ func (m *Comptes) Desa(c identitat.Compte) error {
 	return nil
 }
 
+// Esborra implements identitat.Comptes.
+func (m *Comptes) Esborra(id string, versio int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var old identitat.Compte
+	if b, ok := m.comptes[id]; !ok {
+		return identitat.ErrConflicte
+	} else if err := json.Unmarshal(b, &old); err != nil {
+		return err
+	}
+	if old.Versio != versio {
+		return identitat.ErrConflicte
+	}
+	delete(m.comptes, id)
+	maps.DeleteFunc(m.places, func(_, de string) bool { return de == id })
+	return nil
+}
+
+// Neteja implements identitat.Comptes: memory leaves nothing behind.
+func (m *Comptes) Neteja() error { return nil }
+
 func (m *Comptes) Afegeix(e identitat.Entrada) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

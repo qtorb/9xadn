@@ -1,0 +1,118 @@
+#!/bin/sh
+# 9xADN · la tasca que pausa i buida places (doc 33, B6; doc 31, P3.1). L'executa
+# xen-beta-esborra.service com a root: quan xen-id la crida i, si no, cada hora.
+#
+# No rep res de fora. Demana a xen-id què hi ha per fer i en rep línies tancades,
+# «pausa bNN» o «buida bNN». No sap de qui és cada plaça i no toca cap compte:
+# quan acaba ho diu a xen-id, i és xen-id qui esborra el compte i allibera la plaça.
+#
+# - pausa: l'organisme no farà cap més cicle.
+# - buida: han passat els 7 dies. S'atura la plaça, se'n buida la carpeta amb el
+#   seu propi usuari, es comprova que és buida i s'esborren les seves còpies.
+#
+# El Xen #1 no és mai a la llista, i el guió no accepta cap nom que no sigui
+# b01-b50. Si es talla a mig fer, la passada següent ho acaba.
+set -eu
+umask 077
+volum=${XEN_BETA_VOLUM:-/var/lib/xens}
+copies=${XEN_BETA_COPIES:-/var/lib/xen-beta-copies}
+db=${XEN_BETA_DB:-/var/lib/xen-id/comptes.db}
+xen_id=${XEN_BETA_ID:-/usr/local/bin/xen-id}
+run=${XEN_BETA_RUN:-/usr/local/lib/xen-beta/xen-run}
+mal=0
+avisa() { echo "xen-beta-esborra: $*" >&2; mal=1; }
+com_id() { runuser -u xenid -- "$@"; }
+
+mountpoint -q "$volum" || { echo "xen-beta-esborra: el volum de les places no és muntat" >&2; exit 1; }
+
+# La crida es treu abans de llegir la llista: una que arribi després torna a
+# engegar la tasca.
+com_id rm -f "${db%/*}/esborrats/feina"
+llista=$(com_id "$xen_id" feines --db "$db") || { echo "xen-beta-esborra: xen-id no dona la llista" >&2; exit 1; }
+
+# bona PLAÇA: el nom és b01-b50 i la carpeta és la seva, sense cap enllaç.
+bona() {
+	case "$1" in
+	b0[1-9] | b[1-4][0-9] | b50) ;;
+	*) return 1 ;;
+	esac
+	[ -d "$volum/$1" ] && [ ! -L "$volum/$1" ] && [ "$(stat -c %U "$volum/$1")" = "xen-$1" ]
+}
+
+pausa() { # pausa PLAÇA
+	d=$volum/$1
+	# Una sol·licitud de néixer que encara espera ja no s'ha de fer.
+	runuser -u "xen-$1" -- rm -f "$d/neix.json" || return 1
+	for x in $(runuser -u "xen-$1" -- ls -A "$d"); do
+		[ ${#x} -eq 36 ] || continue
+		case "$x" in
+		*[!0-9a-f-]*) continue ;;
+		????????-????-????-????-????????????) ;;
+		*) continue ;;
+		esac
+		n=0
+		while :; do
+			if que=$(runuser -u "xen-$1" -- "$run" pause --data "$d" --xen "$x" 2>&1); then break; fi
+			case "$que" in *"xen-run: paused"*) break ;; esac
+			# El cicle o el motor poden tenir el registre agafat un moment.
+			n=$((n + 1))
+			[ "$n" -lt 6 ] || return 1
+			sleep "${XEN_BETA_ESPERA:-5}"
+		done
+	done
+}
+
+buida() { # buida PLAÇA
+	d=$volum/$1
+	# La còpia diària pot estar llegint aquesta plaça: si no s'acaba, ho farà la
+	# passada següent.
+	n=0
+	while systemctl is-active --quiet xen-id-copia.service; do
+		n=$((n + 1))
+		[ "$n" -lt 60 ] || return 1
+		sleep 5
+	done
+	systemctl stop "xen@$1.timer" "xen@$1.service" "xen-motor@$1.service" || return 1
+	r=0
+	# Amb l'usuari de la plaça: encara que hi hagués un enllaç, no pot esborrar
+	# res de fora. find no els segueix ni surt del volum.
+	runuser -u "xen-$1" -- find "$d" -xdev -mindepth 1 -delete || r=1
+	# La comprovació és de root, que ho veu tot.
+	if [ "$r" -eq 0 ]; then
+		dins=$(find "$d" -mindepth 1 -print -quit) || r=1
+		[ -z "$dins" ] || r=1
+	fi
+	if [ "$r" -eq 0 ]; then
+		find "$copies" -maxdepth 1 -type f -name "$1-*.tar.gz.age" -delete || r=1
+	fi
+	# El que s'ha esborrat tampoc no ha de quedar als blocs lliures del volum.
+	if [ "$r" -eq 0 ]; then fstrim "$volum" 2>/dev/null || echo "xen-beta-esborra: el volum no admet fstrim" >&2; fi
+	# Només amb tot buit es diu, i abans d'engegar res.
+	if [ "$r" -eq 0 ]; then com_id "$xen_id" buidada --db "$db" --placa "$1" >/dev/null || r=1; fi
+	systemctl start "xen-motor@$1.service" "xen@$1.timer" || r=1
+	return "$r"
+}
+
+while read -r verb placa resta; do
+	[ -n "$verb" ] || continue
+	if [ -n "$resta" ] || ! bona "$placa"; then
+		avisa "línia que no s'admet"
+		continue
+	fi
+	case "$verb" in
+	pausa)
+		if pausa "$placa" </dev/null && com_id "$xen_id" pausada --db "$db" --placa "$placa" >/dev/null </dev/null; then
+			echo "$placa: en pausa"
+		else
+			avisa "la plaça $placa no s'ha pogut pausar"
+		fi
+		;;
+	buida)
+		if buida "$placa" </dev/null; then echo "$placa: buida"; else avisa "la plaça $placa no s'ha buidat"; fi
+		;;
+	*) avisa "línia que no s'admet" ;;
+	esac
+done <<FI
+$llista
+FI
+exit "$mal"
