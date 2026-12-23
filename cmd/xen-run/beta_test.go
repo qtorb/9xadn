@@ -337,3 +337,107 @@ func TestTickBetaUsage(t *testing.T) {
 		t.Fatalf("four sources: %+v", r)
 	}
 }
+
+// S28: before every cycle each repository must still be public. One that
+// GitHub now says is private (the token should not see it, and this is the
+// fence if it did), that answers under another name, that is gone or that
+// GitHub does not answer for is not read: nothing under it is asked.
+func TestTickBetaNoLlegeixUnPrivat(t *testing.T) {
+	privat := func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": true}), nil }
+	for nom, c := range map[string]struct {
+		arrel func(font.Response) (font.Response, error)
+		fora  bool // the app is told the repository is no longer found
+	}{
+		"private": {privat, true},
+		"another name": {func(r font.Response) (font.Response, error) {
+			return posa(r, map[string]any{"full_name": "altre/nom"}), nil
+		}, true},
+		"gone":         {func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 404} }, true},
+		"no private":   {func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": nil}), nil }, false},
+		"private text": {func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": "false"}), nil }, false},
+		"GitHub down":  {func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 502} }, false},
+		"limit":        {func(font.Response) (font.Response, error) { return font.Response{}, github.ErrRateLimit }, false},
+	} {
+		// One repository: the cycle would read it, whatever the organism.
+		e, data, fb := placa(t, 20808)
+		naixement.Demana(data, []string{"sintetic/alfa"}, 20808)
+		if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 {
+			t.Fatalf("%s: neix: %+v", nom, r)
+		}
+		if fb.demanades("/repos/sintetic/alfa/") == 0 {
+			t.Fatalf("%s: the first cycle read nothing, so this test proves nothing", nom)
+		}
+		fb.mu.Lock()
+		fb.rutes = nil
+		fb.mu.Unlock()
+		fb.arrel["sintetic/alfa"] = c.arrel
+		ed := at(20809, nil)
+		ed.githubBeta = e.githubBeta
+		r := sh(t, ed, "tick", "--data", data, "--beta")
+		if r.code != 0 || !strings.HasPrefix(r.out, "cicle 2: ") || strings.Contains(r.out+r.errs, "sintetic") {
+			t.Fatalf("%s: tick: %+v", nom, r)
+		}
+		if n := fb.demanades("/repos/sintetic/alfa/"); n != 0 {
+			t.Errorf("%s: %d requests under a repository that is not public: %v", nom, n, fb.rutes)
+		}
+		if n := fb.demanades("/repos/sintetic/alfa"); n != 1 {
+			t.Errorf("%s: the repository itself was asked %d times, want once", nom, n)
+		}
+		f, err := naixement.LlegeixFonts(data)
+		if err != nil || slices.Contains(f.NoDisponibles, "sintetic/alfa") != c.fora {
+			t.Errorf("%s: %+v %v", nom, f, err)
+		}
+		id, _ := xenDe(data)
+		if v := sh(t, ed, "verify", "--data", data, "--xen", id); v.code != 0 {
+			t.Errorf("%s: verify: %+v", nom, v)
+		}
+		// Public again the day after: it is read again.
+		delete(fb.arrel, "sintetic/alfa")
+		ed = at(20810, nil)
+		ed.githubBeta = e.githubBeta
+		if r := sh(t, ed, "tick", "--data", data, "--beta"); r.code != 0 || fb.demanades("/repos/sintetic/alfa/") == 0 {
+			t.Errorf("%s: public again and not read: %+v", nom, r)
+		}
+		if f, _ := naixement.LlegeixFonts(data); len(f.NoDisponibles) != 0 {
+			t.Errorf("%s: back and still said gone: %+v", nom, f)
+		}
+	}
+	// Two repositories, one private: the other is still read, and every
+	// repository is asked for itself before anything under any of them.
+	e, data, fb := placa(t, 20808)
+	naixement.Demana(data, dosRepos, 20808)
+	if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 {
+		t.Fatalf("neix: %+v", r)
+	}
+	fb.arrel["sintetic/beta"] = privat
+	for dia := 20809; dia < 20813; dia++ {
+		fb.mu.Lock()
+		fb.rutes = nil
+		fb.mu.Unlock()
+		ed := at(dia, nil)
+		ed.githubBeta = e.githubBeta
+		if r := sh(t, ed, "tick", "--data", data, "--beta"); r.code != 0 {
+			t.Fatalf("tick: %+v", r)
+		}
+		if n := fb.demanades("/repos/sintetic/beta/"); n != 0 {
+			t.Fatalf("day %d: %d requests under the private one", dia, n)
+		}
+		if len(fb.rutes) < 2 || !slices.Equal(fb.rutes[:2], []string{"/repos/sintetic/alfa", "/repos/sintetic/beta"}) {
+			t.Fatalf("day %d: the check did not come first: %v", dia, fb.rutes)
+		}
+		if f, _ := naixement.LlegeixFonts(data); !slices.Equal(f.NoDisponibles, []string{"sintetic/beta"}) {
+			t.Fatalf("day %d: %+v", dia, f)
+		}
+	}
+}
+
+func TestRepoDe(t *testing.T) {
+	for in, want := range map[string]string{
+		"/repos/a/b": "a/b", "/repos/a/b/issues": "a/b", "/repos/a/b/actions/runs/3": "a/b",
+		"/repos/a": "", "/repos/": "", "/user": "", "": "", "/x/repos/a/b": "", "repos/a/b": "",
+	} {
+		if got := repoDe(in); got != want {
+			t.Errorf("%q: %q", in, got)
+		}
+	}
+}
