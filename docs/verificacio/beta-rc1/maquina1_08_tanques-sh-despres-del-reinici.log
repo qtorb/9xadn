@@ -1,0 +1,56 @@
+# 9xADN · assaig de beta-rc1 (bf5b780, paquet 46f1029b…), màquina virtual, dades sintètiques. Registre maquina1_08_tanques-sh-despres-del-reinici.log
+######## tanques.sh, després del reinici
+== motors: qui hi pot parlar
+  bé: xen-api al motor de b01 (vista)
+  bé: el motor de b01 al de b02 (forbidden)
+  bé: un tercer usuari amb el grup (forbidden)
+  bé: el cicle de b01 al motor de b02 (sense permís)
+== carpetes
+  bé: b01 llegeix la carpeta de b02 (no)
+  bé: b01 llista les places (no)
+  bé: xenid llegeix b01 (no)
+  bé: Caddy llegeix la llista de motors (no)
+== tallafoc
+  bé: b01 al 443 de fora (obert)
+  bé: b50 al 443 de fora (obert)
+  bé: b01 al 587 de fora (tancat)
+  bé: b01 al 443 local (Caddy) (tancat)
+  bé: b01 al 22 per l'adreça pròpia (tancat)
+  bé: b01 al DNS local (obert)
+  bé: xencorreu al 587 de fora (obert)
+  bé: xencorreu al 443 de fora (tancat)
+  bé: xencorreu al 443 local (tancat)
+  bé: xenid al 587 de fora (tancat)
+  bé: xenid al 443 de fora (tancat)
+== la contrasenya de la bústia (S23)
+  bé: credencials de xen-id (clau cua-clau )
+  bé: credencials de xen-correu (cua-clau smtp )
+  bé: xencorreu llegeix els comptes (no)
+  bé: b01 llegeix la cua (no)
+  bé: interfícies de xarxa de xen-id (lo )
+  bé: un avís de servei arriba per la cua (1)
+  bé: un servei que cau vuit cops envia, com a molt, sis avisos (6)
+  bé: dels de vint serveis més, amb els 7 d'abans, només en surten 5 (12 per hora) (sí)
+  bé: en total, l'avís de prova, els del que cau i els dels vint (12)
+  vuit cops amb un servei que cau: xen-avis@ s'engega 6; vuit cops engegat sol, a mà: 8
+  bé: la cua queda buida (0)
+== còpies (S24)
+  bé: la còpia diària (success)
+  bé: la del portàtil: comptes (1)
+  bé: la del portàtil: adreces de provadors (0)
+  bé: copia entra a les còpies del servidor (no)
+  bé: la sencera té tots els comptes (5)
+  bé: la de b01 porta el seu organisme (1)
+  bé: el servidor respon al ping (paquets sense usuari) (sí)
+== disc
+  bé: b49 no passa de 100 MiB (sí)
+  bé: b48 encara pot escriure (sí)
+== límits de les unitats
+  bé: MemoryMax de xen-motor@b01 (268435456)
+  bé: MemoryMax de xen@b01 (805306368)
+  bé: MemoryMax de xen-api (402653184)
+  bé: MemoryMax de xen-id (805306368)
+== memòria dels motors en repòs
+  la slice de les places: 157 MiB
+  PSS de 50 motors: 119 MiB
+tanques: 0

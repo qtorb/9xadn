@@ -16,3 +16,4 @@ Registres de l'assaig de `bf5b780` en dues màquines virtuals, tal com els deixa
 | `maquina2_02_vps-sh-installa.log` | `72ac2a643e40…` | Codi de sortida 0 | Sencer. Els «MAL» del començament són els tokens dolents que ha de refusar |
 | `maquina2_03_vps-sh-obertura.log` | `5f9a7e491844…` | Codi de sortida 0 | Sencer. El «MAL» és la negativa esperada quan la política no respon; després es posen les adreces de prova i obre |
 | `maquina1_07_despres-del-reinici.log` | `9be38f1ce8ab…` | Cap fallada; «comprova» surt amb 0 | Sencer. Reinici amb places ocupades. El compte 9 no té organisme, i per això contesta 409. El registre `maquina1_06` és només un títol i no es publica |
+| `maquina1_08_tanques-sh-despres-del-reinici.log` | `57cd6cf170f5…` | Codi de sortida 0, cap fallada | Sencer. Les mateixes comprovacions que `maquina1_03`, després de reiniciar |
