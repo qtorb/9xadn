@@ -21,7 +21,8 @@ def seg(*d):
 class Servidor:
     """El que diria el servidor: un compte, amb organisme o sense."""
 
-    def __init__(self, naixement="a_punt", fi=seg(2027, 1, 27), copies=seg(2027, 2, 19)):
+    def __init__(self, naixement="a_punt", fi=seg(2027, 1, 27), copies=seg(2027, 2, 19), segon="totp"):
+        self.segon = segon
         self.naixement, self.fi, self.copies = naixement, fi, copies
         self.sessio, self.esborrat, self.esborrant, self.respon, self.vist = True, False, False, None, []
 
@@ -45,7 +46,7 @@ class Servidor:
             self.esborrat = self.sessio = False
             return 200, {"ok": True}
         if cami == "entrada":
-            return 200, {"repte": "r"}
+            return 200, {"repte": "r", "segon": self.segon}
         if cami == "entrada/segon":
             self.sessio = True
             return 200, {"ok": True}
@@ -55,7 +56,7 @@ class Servidor:
             self.sessio = False
             return 200, {"ok": True}
         if cami == "estat":
-            return 200, {"Compte": "0123456789abcdef", **({"Esborrat": self.fi, "EsborratCopies": self.copies} if self.esborrat else {})}
+            return 200, {"Compte": "0123456789abcdef", "Segon": self.segon, **({"Esborrat": self.fi, "EsborratCopies": self.copies} if self.esborrat else {})}
         if cami == "esborrat":
             if self.respon:
                 return self.respon
@@ -118,9 +119,8 @@ def prova(p, browser, url):
     def entra(g):
         g.fill("#correu", "nom@example.org")
         g.fill("#contrasenya", PW)
-        for i, x in enumerate(CODI):
-            g.locator("#otp input").nth(i).fill(x)
         g.locator("#f-entrada [type=submit]").click()
+        g.fill("#e-codi", CODI)
 
     def demanats(s):
         return [c for n, c in s.vist if n == "esborrat"]
@@ -265,6 +265,21 @@ def prova(p, browser, url):
     assert "Després del dia 1 no podrem recuperar el compte." in t and "Baixa" not in t, t
     toca(g, "Atura l’esborrat")
     assert "rganisme" not in titol(g, "Esborrat aturat").replace("El teu organisme", "", 1)
+
+    # Sense l'app de codis, n'hi ha prou amb la contrasenya (doc 53).
+    s = Servidor(segon="correu")
+    g = nova(s)
+    g.locator("#avui", has_text="Avui no hi ha res.").wait_for()
+    fins_d2(g)
+    assert g.locator("#d2-codi").is_hidden() and g.locator("#b-d2-canvia").is_hidden()
+    g.locator("#b-d2").click()
+    g.locator("#d2-error", has_text="No s’ha esborrat res.Revisa la contrasenya.").wait_for()
+    assert demanats(s) == [], "it was asked with no password"
+    captura(g, "d2_correu")
+    g.fill("#d2-contrasenya", PW)
+    g.locator("#b-d2").click()
+    titol(g, "L’organisme està aturat")
+    assert demanats(s) == [{"contrasenya": PW, "codi": ""}]
 
     # D6: l'enllaç del correu no fa res fins que es toca el botó.
     s = Servidor()

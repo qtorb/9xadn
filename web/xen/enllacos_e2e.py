@@ -74,10 +74,11 @@ with sync_playwright() as p:
     def entra(g, contrasenya, s=None):
         g.fill("#correu", correu)
         g.fill("#contrasenya", contrasenya)
-        c = totp(s)
-        for i, x in enumerate(c):
-            g.locator("#otp input").nth(i).fill(x)
         g.locator("#f-entrada [type=submit]").click()
+        g.locator("#f-segon").wait_for()
+        # Amb l'app de codis no s'ofereix mai un codi al correu.
+        assert g.locator("#b-altre").is_hidden() and "correu" not in g.locator("#f-segon").inner_text().lower()
+        g.fill("#e-codi", totp(s))
         g.locator("#app").wait_for()
 
     # R1: the same answer for an account and for an address with none.
@@ -152,17 +153,18 @@ with sync_playwright() as p:
     g = pagina(browser.new_context())
     for cop in (1, 2):
         g.goto(url)
-        g.get_by_role("button", name="Fes servir un codi de recuperació").click()
         g.fill("#correu", correu)
         g.fill("#contrasenya", PW3)
-        g.fill("#e-codi", codi_rec2)
         g.locator("#f-entrada [type=submit]").click()
+        g.get_by_role("button", name="Fes servir un codi de recuperació").click()
+        g.fill("#e-codi", codi_rec2)
+        g.locator("#f-segon [type=submit]").click()
         if cop == 1:
             g.locator("#app").wait_for()
             assert g.input_value("#e-codi") == "", "the code stayed in the form"
             g.context.clear_cookies()
         else:
-            g.locator("#e-error").wait_for()
+            g.locator("#segon-error", has_text="Aquest codi no val, o ja s’ha fet servir.").wait_for()
 
     app = pagina()
     app.goto(url)
@@ -175,7 +177,7 @@ with sync_playwright() as p:
         g.get_by_role("button", name="Has oblidat la contrasenya?").click()
         g.fill("#r1-correu", correu)
         with g.expect_response("**/api/recuperacio"):
-            g.get_by_role("button", name="Recupera el compte en 7 dies").click()
+            g.get_by_role("button", name="Has perdut el mòbil amb l’app de codis?").click()
 
     altre = browser.new_context()  # another person, with no session
     # A server that fails is not told as a mail on its way.
@@ -183,8 +185,9 @@ with sync_playwright() as p:
     for estat, text in ((500, "Alguna cosa ha fallat al servidor. Torna-ho a provar."), (202, "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.")):
         g.route("**/api/recuperacio", lambda r, _q, e=estat: r.fulfill(status=e, json={"error": "intern"} if e == 500 else {"ok": True}))
         g.goto(url)
-        g.fill("#correu", correu)
-        g.get_by_role("button", name="Has perdut el codi? Recuperació en 7 dies").click()
+        g.get_by_role("button", name="Has oblidat la contrasenya?").click()
+        g.fill("#r1-correu", correu)
+        g.get_by_role("button", name="Has perdut el mòbil amb l’app de codis?").click()
         g.locator("#avis", has_text=text).wait_for()
         g.unroute("**/api/recuperacio")
     g.close()

@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"encoding/base32"
 	"fmt"
 	"io"
 	"log"
@@ -12,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -23,16 +23,17 @@ import (
 	"github.com/qtorb/9xadn/adapter/comptes/memoria"
 	"github.com/qtorb/9xadn/adapter/contrasenyes"
 	"github.com/qtorb/9xadn/adapter/correu/fitxer"
+	"github.com/qtorb/9xadn/adapter/correu/smtp"
 	"github.com/qtorb/9xadn/identitat"
 	"github.com/qtorb/9xadn/web"
 )
 
-// TestAltaAlNavegador (B3, doc 33; lliurament 15 de Marca): the sign-up of
-// the beta from the notice to the ten codes, in an emulated mobile browser
-// and in a desktop one, against the real API of xen-id. Two places: the
-// third visitor sees that there are none, and with the switch closed
-// nobody is asked anything. The password reaches the server once, in the
-// body of the request that carries the code of the mail. SYNTHETIC data.
+// TestAltaAlNavegador (doc 53): the short sign-up, the sign-in with a code
+// of the mail and a new password from its link, in an emulated mobile
+// browser and in a desktop one, against the real API of xen-id. Two places:
+// the third visitor sees that there are none, and with the switch closed
+// nobody is asked anything. The password goes only in the body of the
+// requests that need it. SYNTHETIC data.
 //
 // It needs Python's playwright and a Chromium; without them it is skipped,
 // unless XEN_E2E is set (CI), where it must run.
@@ -61,7 +62,6 @@ func TestAltaAlNavegador(t *testing.T) {
 		"/beta":     {"xen/beta.html", "text/html; charset=utf-8"},
 		"/beta.css": {"xen/beta.css", "text/css; charset=utf-8"},
 		"/beta.js":  {"xen/beta.js", "text/javascript; charset=utf-8"},
-		"/qr.mjs":   {"xen/qr.mjs", "text/javascript; charset=utf-8"},
 	} {
 		b, err := web.App.ReadFile(f[0])
 		if err != nil {
@@ -79,12 +79,16 @@ func TestAltaAlNavegador(t *testing.T) {
 	})
 	mux.Handle("/api/", a.Handler())
 
-	// What the script asks of the test: the code of the last sign-up mail to
-	// an address, a TOTP code, the switch, and how many accounts there are.
+	// What the script asks of the test: the code and the link of the last mail
+	// of a kind, a minute on the clock, the switch, and how many accounts there are.
 	mux.HandleFunc("GET /prova/codi", func(w http.ResponseWriter, q *http.Request) {
+		plantilla := q.FormValue("plantilla")
+		if plantilla == "" {
+			plantilla = "alta_codi"
+		}
 		ms, _ := m.Tots()
 		for i := len(ms) - 1; i >= 0; i-- {
-			if ms[i].Plantilla == "alta_codi" && ms[i].A == q.FormValue("correu") {
+			if ms[i].Plantilla == plantilla && ms[i].A == q.FormValue("correu") {
 				io.WriteString(w, ms[i].Vars["codi"])
 				return
 			}
@@ -100,13 +104,21 @@ func TestAltaAlNavegador(t *testing.T) {
 		}
 		fmt.Fprint(w, n)
 	})
-	mux.HandleFunc("GET /prova/totp", func(w http.ResponseWriter, q *http.Request) {
-		sec, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(q.FormValue("secret"))
-		if err != nil {
-			t.Error(err)
+	mux.HandleFunc("GET /prova/enllac", func(w http.ResponseWriter, q *http.Request) {
+		ms, _ := m.Tots()
+		for i := len(ms) - 1; i >= 0; i-- {
+			if ms[i].Plantilla != q.FormValue("plantilla") {
+				continue
+			}
+			_, text, err := smtp.Redacta(ms[i], a.origen)
+			if err != nil {
+				t.Error(err)
+			}
+			io.WriteString(w, regexp.MustCompile(regexp.QuoteMeta(a.origen)+`/#`+q.FormValue("tipus")+`=\S+`).FindString(text))
+			return
 		}
-		io.WriteString(w, codiTOTP(sec, r.Ara()))
 	})
+	mux.HandleFunc("GET /prova/avanca", func(http.ResponseWriter, *http.Request) { r.avanca(60) })
 	mux.HandleFunc("GET /prova/interruptor", func(_ http.ResponseWriter, q *http.Request) { obertes.Store(q.FormValue("altes") == "obertes") })
 	mux.HandleFunc("GET /prova/comptes", func(w http.ResponseWriter, _ *http.Request) {
 		ids, _ := comptes.Ids()
@@ -155,7 +167,7 @@ func TestAltaAlNavegador(t *testing.T) {
 		}
 	}
 	for cami := range cossos {
-		if cami != "/api/alta/codi" {
+		if cami != "/api/alta/codi" && cami != "/api/entrada" && cami != "/api/restabliment/fi" {
 			t.Fatalf("a password was sent to %s", cami)
 		}
 	}
@@ -167,7 +179,7 @@ func TestAltaAlNavegador(t *testing.T) {
 		t.Fatalf("%d accounts", len(ids))
 	}
 	for _, id := range ids {
-		if c, _ := comptes.Llegeix(id); !identitat.PlacaAlta(c.Placa) || c.Avis != "0.3" {
+		if c, _ := comptes.Llegeix(id); !identitat.PlacaAlta(c.Placa) || c.Avis != "politica-0.5" || c.TOTP != nil {
 			t.Fatalf("account with place %q and notice %q", c.Placa, c.Avis)
 		}
 	}
