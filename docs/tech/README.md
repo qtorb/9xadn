@@ -35,6 +35,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [28 · Encàrrec E16 i prova 1](28_encarrec_prova_model.md) | Canviar i apagar el model (Dc 23/12, o Dj 24/12 si falten les claus): port `Model`, `xen-explica`, `xen-prova-model`, sis passades i criteris P0–P9 | **Aprovat** (22/12/2026): CTO68 i CTO69 |
 | [29 · Encàrrec M1 i prova 2](29_encarrec_prova_migracio.md) | Migrar el Xen #1 VPS → portàtil → VPS (23–25/12; reserva, 26–28/12): Windows, criteris M0–M11 i recorregut | **Aprovat** (22/12/2026): CTO70, amb un sol cicle curt al portàtil i esborrar-ho tot |
 | [30 · Encàrrec E25: fonts del Xen #1](30_encarrec_fonts.md) | Afegir `masover-lab` i `rosmarops` i treure `rosmarops-web`: ordre `xen-run fonts`, `--permet`, entrada al VPS el 25/12 i soroll previst | **Aprovat** (23/12/2026) |
+| [34 · Encàrrec BN: beta al navegador](34_encarrec_beta_navegador.md) | 9xadn.com/beta: un repo públic, un cicle `llista` al navegador en WASM, registre a IndexedDB, sense compte ni servidor. Xarxa, CSP, textos i proves N1–N10 | **Encarregat per Albert** (23/12/2026) |
 
 ## Resum per a Albert (brief 01)
 
