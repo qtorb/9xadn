@@ -76,7 +76,7 @@ Albert: «NOMÉS REPOS PÚBLICS: aprovo l'opció C de la CTO55 v2 per obrir, amb
 **Tres coses petites que una alta pública sí que necessita**, i que proposo fer sense ampliar els sis punts:
 
 1. **Majors d'edat.** La política ja ho diu. A l'alta hi cal una declaració: una casella, o una frase al costat del botó.
-2. **Procediment de bretxes, en una pàgina,** abans del 2/1: a qui s'avisa, com es tanquen les altes i qui escriu a l'AEPD en 72 hores. L'escric jo; l'E24 sencer continua després.
+2. **Procediment de bretxes, en una pàgina,** abans del 2/1: a qui s'avisa, com es tanquen les altes i qui escriu a l'AEPD en 72 hores. L'esborrany ja és a [docs/ops/04](../ops/04_bretxes.md); l'E24 sencer continua després.
 3. **La política no pot prometre res que no hi sigui el 4/1:** ni xifres d'ús, ni la pàgina per obrir el fitxer, ni la detecció de lectures directes.
 
 ## 5. CTO72 · Llicència (proposada)
