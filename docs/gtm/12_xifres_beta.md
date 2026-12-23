@@ -1,6 +1,6 @@
 # GTM · 12 · Les tres xifres de la beta: altes, retorns i sís
 
-23/12/2026 · GTM (Claude) · Estat: **proposta**. Fusionar la PR no aprova res. Encàrrec de l'Albert (23/12/2026): «Compta tres coses des del primer dia: altes, persones que tornen el dia 7, i troballes a què diuen sí.»
+23/12/2026 · GTM (Claude) · Estat: **GTM18 aprovada** (comptar tothom i dir-ho a l'avís, 23/12/2026). Les definicions i l'encàrrec són proposta de GTM. Encàrrec de l'Albert (23/12/2026): «Compta tres coses des del primer dia: altes, persones que tornen el dia 7, i troballes a què diuen sí.»
 
 Base: decisió BETA-4-1 ([PR 160](https://github.com/qtorb/9xadn/pull/160)), [doc 24](../tech/24_telemetria.md), l'encàrrec de la beta (doc 33, [PR 157](https://github.com/qtorb/9xadn/pull/157)), el [doc 31](../tech/31_encarrec_pilot.md) i el codi de `main` al commit `e267efc`.
 
@@ -10,7 +10,7 @@ Base: decisió BETA-4-1 ([PR 160](https://github.com/qtorb/9xadn/pull/160)), [do
 - **Calen quatre canvis petits** (§3). No porten galetes noves, ni Umami, ni cap servei nou.
 - **No és un setè punt per obrir.** Convé que el que toca comptes vagi dins de les peces B3 i B6 del doc 33, i la resta pot arribar després d'obrir. La primera dada que es perdria és del **dl 11/1 a les 00:00 UTC**, set dies després d'obrir. Si s'obre abans del 4/1, el límit s'avança igual.
 - **La primera xifra de retorn surt el dt 12/1,** quan s'ha acabat el dia 7 dels qui van entrar el 4/1.
-- **Falta una decisió de l'Albert (§4):** l'esborrany de la política diu que l'ús només es compta amb un interruptor activat. Amb 50 places i la telemetria ajornada, així no hi hauria xifres.
+- **Es compta tothom i es diu a l'avís (GTM18, aprovada, §4).** L'esborrany de la política encara diu que l'ús només es compta amb un interruptor activat, i Marca l'ha de canviar abans d'obrir.
 
 ## 1. Què és cada xifra
 
@@ -45,7 +45,8 @@ Els dies són dies UTC, com al registre de l'organisme. El dia de l'alta és el 
 
 ```
 Tres xifres de la beta (docs/gtm/12_xifres_beta.md). No és un setè punt per obrir.
-Espera el sí de l'Albert al §4 abans de desplegar-ho.
+GTM18 aprovada per l'Albert el 23/12: es compta tothom. No es desplega fins que l'avís
+i la política de la beta portin el text del §4.
 
 DINS DE B3 I B6, si hi cap. Límit: al VPS 7 dies després d'obrir
 (dl 11/1, 00:00 UTC, si s'obre el 4/1).
@@ -89,7 +90,9 @@ Fet vol dir, amb rellotge fals:
 
 **Si el punt 2 no arriba a temps:** quan algú esborra el compte, l'alta encara és al registre de seguretat, però els seus sís desapareixen i el total baixa. Amb els 7 dies d'espera del doc 31, el primer esborrat real tampoc no arriba abans de l'11/1.
 
-## 4. Privacitat: la decisió que falta (GTM18, proposada)
+## 4. Privacitat: es compta tothom i es diu (GTM18, aprovada el 23/12/2026)
+
+**Decisió de l'Albert:** «tothom», a la pregunta de si comptem tothom i ho diem clarament a l'avís, o només qui doni permís. Se li va dir que no es demana permís a cadascú, que qui no hi vulgui ser ens escriu i el traiem, i que cap advocat ho ha revisat.
 
 **La política publicada no ho cobreix.** La de 9xadn.com només parla del web i de la llista d'espera. L'[esborrany de la política del pilot](../brand/lliuraments/12_privacitat_pilot/politica_pilot.md) sí que parla de l'app, però diu que l'ús es compta «si actives l'interruptor». És la MARCA10. Les altes i els sís es treuen de dades que el servei ja necessita, però comptar-los és un ús nou i també s'ha de dir.
 
@@ -99,9 +102,27 @@ Fet vol dir, amb rellotge fals:
 | B · Només qui activi un interruptor | Manté la MARCA10 tal com és | L'interruptor no està construït. Amb 50 places, pocs diran que sí i no representaran la resta |
 | C · Només les altes | Res a canviar a l'app | No respon dues de les tres preguntes |
 
-**Recomanació: A.** Fins que l'Albert ho decideixi, es pot construir però no desplegar. La B continua valent per a tota la resta de la telemetria (E22).
+**Triada: A.** La MARCA10 no canvia per a la resta de la telemetria (E22): allà l'interruptor continua apagat fins al sí.
 
-**Text per a Marca,** si s'aprova l'A. Va a la política de la beta, en lloc de la fila de l'interruptor, i l'avaluació d'impacte ha de dir el mateix:
+**Encàrrec per a Marca**
+
+```
+GTM18, aprovada per l'Albert el 23/12: a la beta es compten altes, retorns del dia 7 i sís
+de tothom, sense interruptor, i es diu a l'avís. Cal abans d'obrir el 4/1:
+1. Política de la beta (ca, es, en): posa-hi el text de docs/gtm/12_xifres_beta.md §4, en
+   lloc de la fila «Comptar com es fa servir l'app, si actives l'interruptor». Base legal:
+   interès legítim. L'interruptor torna al text quan hi hagi la resta de la telemetria.
+2. «Fins quan»: el dia de l'alta i la marca del dia 7 s'esborren amb el compte. Els totals es
+   queden, sense res que digui de qui eren.
+3. Avís que es llegeix abans de l'alta: una frase, per exemple «Comptem quanta gent s'hi
+   apunta, quanta torna el dia 7 i a quantes troballes diu que sí. Si no hi vols ser,
+   escriu-nos.»
+4. Avaluació d'impacte i registre d'activitats: el mateix, amb la base legal nova i la manera
+   d'oposar-s'hi.
+Pots canviar la redacció, però no el que promet.
+```
+
+**Text per a la política:**
 
 > **ca** · Comptem tres xifres de tota la beta: quantes persones s'hi apunten, quantes tornen el dia 7 i a quantes troballes diuen que sí. Les calcula el nostre servidor amb el teu compte i el registre del teu organisme, sense galetes noves ni eines de tercers. Nosaltres només en veiem els totals. La base legal és el nostre interès legítim a saber si la beta serveix. Si no hi vols ser, escriu a hola@9xadn.com i te'n traurem. Si esborres el compte, els totals es queden, sense res que digui qui ets.
 
