@@ -37,7 +37,7 @@ Substitueix l'entrada per invitació del [lliurament 13](../13_pantalles_pilot/R
 | Obertures (B8) | O1–O4. Si no hi és, la fila de Compte no surt i ningú no obre cap registre |
 | Canviar de repositoris | Després d'obrir. C2 diu que es demani per correu |
 | Obrir el fitxer (MARCA44), xifres d'ús, lectures sense anotar (O5) | Després d'obrir. E1 i E2 diuen que el fitxer encara no es pot obrir |
-| Final de la beta (X1, X2) | Cal abans del 14/2, quan sortiria el primer avís. Les dates (28/2, 14/3 i 30/3) són **pendents**: l'Albert va triar el 28/2 per al pilot i no l'ha confirmat per a la beta |
+| Final de la beta (X1, X2) | Cal abans del 14/2, quan sortiria el primer avís. Les dates (28/2, 14/3 i 30/3) són **pendents** (MARCA47): l'Albert va triar el 28/2 per al pilot i no l'ha confirmat per a la beta. Els correus de final són al lliurament 14, a `correus_final.md` |
 
 ## 3. Què queda pendent
 
