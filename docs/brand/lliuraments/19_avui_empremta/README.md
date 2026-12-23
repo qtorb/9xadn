@@ -4,7 +4,7 @@
 
 L'Albert va escriure en veure l'app amb dades reals: «la UX/UI em segueix semblant simplona i vulgar» i «Quina part de UX/UI visual, instuitiva, fàcil ... i elegant, no entens? ha de ser la nostra diferenciació!!!!» (copiat pel servidor, al projecte de l'Advisor).
 
-**Per veure-ho:** [llenç amb les 13 pantalles a mida real](https://claude.ai/artifact/DYXMP8QvjYBTdDhhuLK3sq) (privat de l'Albert) o els fitxers de [pantalles/](pantalles/).
+**Per veure-ho:** [llenç amb les pantalles a mida real, que es poden tocar](https://claude.ai/artifact/DYXMP8QvjYBTdDhhuLK3sq) (privat de l'Albert) o els fitxers de [pantalles/](pantalles/).
 
 ![Mòbil](mobil.png)
 ![Ordinador](ordinador.png)
@@ -24,6 +24,43 @@ Avui és un sol dibuix i una sola pregunta. Sense targetes.
 | La taca que ho envolta tot | L'organisme. No representa cap dada |
 
 El color del fons diu l'estat abans de llegir: turquesa si hi ha res per decidir, Boira si no, gris si està en pausa. Una font que falla deixa buit l'anell d'avui, amb una vora ambre de punts.
+
+## v0.2 · Que s'entengui i es toqui sense explicació (proposada)
+
+L'Albert, després de veure Empremta funcionant, dubta que s'acabi d'entendre la metàfora i pregunta com s'hi interactua (relat de l'Advisor, 23/12/2026). **El dubte és bo i una llegenda no el resol.** Una empremta diu «identitat», no «què ha passat». El canvi: la pantalla no demana entendre el dibuix. El text diu què passa, el dibuix ensenya on i quant, i el significat de cada línia arriba en tocar.
+
+![v0.2, mòbil](v2_mobil.png)
+![v0.2, ordinador](v2_ordinador.png)
+
+**En cinc segons, sense llegenda**
+
+1. Una frase de situació: «El teu organisme mira 3 projectes.»
+2. Cada empremta porta una etiqueta amb el nom i què hi passa: «falla», «30+ canvis avui», «res avui». Es diu «canvis», no «commits».
+3. Queden dues lectures visuals i prou: **més gran, més moviment** i **negre, aquí hi ha el problema**.
+4. Surten d'Avui els punts de les comprovacions i la línia blanca. Eren codis per aprendre. Les comprovacions passen, amb paraules, a la pantalla del projecte.
+5. «Cada línia és un canvi» només es diu en obrir un projecte, al costat del número.
+
+**Què es pot tocar**
+
+| Es toca | Passa | Com es veu que es pot tocar |
+|---|---|---|
+| Una empremta o la seva etiqueta | L'empremta creix fins a dalt i a sota surten el projecte, els dies i les comprovacions | Etiqueta blanca amb fletxa. Tota etiqueta blanca es toca |
+| Un dia | Aquell dia queda marcat al dibuix, els altres s'apaguen i la frase canvia | Té vora. Els dies que no s'han llegit sencers no en tenen |
+| Mira la prova | S'obre GitHub en una pestanya nova | Subratllat |
+| Sí, obre GitHub | S'obre GitHub amb l'avís escrit | Botó negre |
+| No | El negre passa a clar, l'etiqueta diu «has dit que no» i surt la pregunta següent o «Avui, res més per decidir» | Botó amb vora |
+
+**Per tornar enrere.** Mòbil: «‹ Avui» a dalt a l'esquerra, o enrere del telèfon. Ordinador: «‹ Avui», enrere del navegador o Esc. Cada projecte té adreça pròpia. En tornar, l'empremta es fa petita fins al seu lloc i el focus torna a la seva etiqueta.
+
+**A l'ordinador** el dibuix es queda a l'esquerra i el text a la dreta: tocar un projecte canvia tots dos, sense finestra a sobre. En passar-hi el cursor, l'etiqueta es torna negra i res no surt que no es vegi també sense cursor. Amb teclat, Tab va de la pregunta als projectes i Enter obre.
+
+**Fora:** pessigar, arrossegar, girar, prémer llarg i tocar línies d'una en una. Fan uns 3 px i ningú no ho descobriria.
+
+**La transició** dura 0,35 s. Amb «reduir moviment», canvi directe.
+
+**Comprovar-ho.** Cinc persones que no coneixen 9xADN, cinc segons de pantalla, i tres preguntes: què mira això, on hi ha el problema i què tocaries. Proposta de llindar: quatre de cinc encerten totes tres. Si no hi arriben, el problema és el dibuix: les empremtes passen a ser la il·lustració d'una llista de projectes i no la pantalla.
+
+**Al llenç** es pot tocar cada projecte, «No» i «Avui». Els botons dels dies i el «Sí» hi són dibuixats, no funcionen. No s'ha provat amb ningú.
 
 ## Les altres dues
 
