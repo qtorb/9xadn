@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -21,6 +22,9 @@ const (
 	orderTime = 40 * time.Second // above the 30 s xen-ordres gives one xen-run
 )
 
+// reGoal is the same as in cmd/xen-ordres, which has the last word.
+var reGoal = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$`)
+
 // sender sends one order to xen-ordres on the server and returns its line.
 type sender func(ctx context.Context, o order) (reply, error)
 
@@ -30,13 +34,18 @@ type app struct {
 	log  io.Writer
 }
 
-// Handler serves the three files of the app and a closed list of orders.
+// Handler serves the files of the app and of the colony, and a closed list of orders.
 func (a *app) Handler() http.Handler {
 	m := http.NewServeMux()
 	for path, f := range map[string][2]string{
 		"/":        {"xen/index.html", "text/html; charset=utf-8"},
 		"/xen.css": {"xen/xen.css", "text/css; charset=utf-8"},
 		"/xen.js":  {"xen/xen.js", "text/javascript; charset=utf-8"},
+
+		"/colonia/":            {"colonia/index.html", "text/html; charset=utf-8"},
+		"/colonia/colonia.css": {"colonia/colonia.css", "text/css; charset=utf-8"},
+		"/colonia/font.js":     {"colonia/font.js", "text/javascript; charset=utf-8"},
+		"/colonia/colonia.js":  {"colonia/colonia.js", "text/javascript; charset=utf-8"},
 	} {
 		raw, err := web.App.ReadFile(f[0])
 		if err != nil {
@@ -47,7 +56,7 @@ func (a *app) Handler() http.Handler {
 			raw = bytes.Replace(raw, []byte(`<button id="b-surt"`), []byte(`<button hidden id="b-surt"`), 1)
 		}
 		pattern := "GET " + path
-		if path == "/" {
+		if strings.HasSuffix(path, "/") {
 			pattern += "{$}"
 		}
 		m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
@@ -62,6 +71,8 @@ func (a *app) Handler() http.Handler {
 	m.HandleFunc("POST /api/xen/resposta", a.answer)
 	m.HandleFunc("POST /api/xen/fet", a.done)
 	m.HandleFunc("POST /api/xen/represa", a.resume)
+	m.HandleFunc("GET /api/colonia", func(w http.ResponseWriter, r *http.Request) { a.show(w, r, "colonia") })
+	m.HandleFunc("POST /api/colonia/ordre", a.colony)
 	return a.fence(m)
 }
 
@@ -118,7 +129,7 @@ func (a *app) order(w http.ResponseWriter, r *http.Request, o order) (reply, boo
 	case code == "busy" || code == "stale":
 		w.Header().Set("Retry-After", "5")
 		write(w, http.StatusServiceUnavailable, map[string]string{"error": "ocupat"})
-	case code == "no_proposal" || code == "not_paused":
+	case code == "no_proposal" || code == "not_paused" || code == "no_colony":
 		write(w, http.StatusConflict, map[string]string{"error": code})
 	default:
 		fmt.Fprintf(a.log, "xen-local: %s: %s\n", o.Name, code)
@@ -128,8 +139,11 @@ func (a *app) order(w http.ResponseWriter, r *http.Request, o order) (reply, boo
 }
 
 // view is today's view, as the server gives it.
-func (a *app) view(w http.ResponseWriter, r *http.Request) {
-	rep, ok := a.order(w, r, order{Name: "vista"})
+func (a *app) view(w http.ResponseWriter, r *http.Request) { a.show(w, r, "vista") }
+
+// show is the JSON of one of the two orders that only read.
+func (a *app) show(w http.ResponseWriter, r *http.Request, name string) {
+	rep, ok := a.order(w, r, order{Name: name})
 	if !ok {
 		return
 	}
@@ -178,6 +192,32 @@ func (a *app) done(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.act(w, r, order{Name: "fet", Proposal: in.Proposal})
+}
+
+// colony leaves one order for the colony: the server checks it again, and the
+// organism answers it on its next pass.
+func (a *app) colony(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Kind string `json:"tipus"`
+		Goal string `json:"objectiu"`
+		Door string `json:"porta"`
+	}
+	if !read(w, r, &in) {
+		return
+	}
+	door := in.Door == ""
+	switch in.Kind {
+	case "pausa", "repren", "retira", "desfes":
+	case "porta":
+		door = in.Door == "oberta" || in.Door == "tancada"
+	default:
+		door = false
+	}
+	if !door || !reGoal.MatchString(in.Goal) {
+		write(w, http.StatusBadRequest, map[string]string{"error": "format"})
+		return
+	}
+	a.act(w, r, order{Name: "colonia-ordre", Kind: in.Kind, Goal: in.Goal, Door: in.Door})
 }
 
 func (a *app) resume(w http.ResponseWriter, r *http.Request) {

@@ -1,12 +1,3 @@
-<!DOCTYPE html>
-<html lang="ca">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>La teva colònia · 9xADN</title>
-<meta name="claude:search" content="Crear, activar i gestionar els organismes de 9xADN: propòsit, territori, membres, registre i desfer">
-<style>
-/*FONT*/
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f1f2f3);--soft:light-dark(#555b61,#a9b0b6);--fog:light-dark(#f1f2f3,#191b1d);--line:light-dark(#d9dce0,#2c3034);--water:light-dark(#d3f1ee,#0d3835);--tq:#00a39a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -43,50 +34,4 @@ section+section{margin-top:44px}
 .obrir{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.obrir input{flex:1 1 200px;min-width:0}
 .regles{margin:28px 0 0;padding:0;list-style:none;font-size:16px}.regles li{padding:10px 0;border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
 #proposit::first-letter{text-transform:uppercase}
-</style>
-</head>
-<body>
-<header><span>9xADN</span><small id="noticia" role="status"></small></header>
-<main id="m">
-<div id="espera" class="dalt"><p>Obrint la colònia…</p></div>
-
-<section id="neix" class="dalt" hidden>
- <h1>Dona-li un propòsit. Un sol cop.</h1>
- <form id="fcrea">
-  <label for="prop">Què vols que cuidi?</label>
-  <textarea id="prop" maxlength="300" required placeholder="Que cap projecte meu es podreixi"></textarea>
-  <label for="ini">Per on comença</label>
-  <input id="ini" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="github.com/qtorb/masover_lite">
-  <p class="s">La resta del teu territori la busca ell. Et demanarà la porta abans d'escriure enlloc.</p>
-  <div class="accions"><button class="p" id="bcrea">Activa l'organisme</button></div>
-  <p id="ecrea" role="alert"></p>
- </form>
- <ul class="regles"><li>Només escriu on tu obres la porta.</li><li>Tot el que fa queda apuntat, amb la prova.</li><li>El que es pot desfer, es desfà des d'aquí.</li></ul>
-</section>
-
-<div id="col" hidden>
- <section class="dalt">
-  <span class="xip" id="estat"></span>
-  <h1 id="proposit" style="margin-top:14px"></h1>
-  <p class="s" id="resum"></p>
-  <p class="s" id="sol" hidden>Encara no s'engega sol. Les teves ordres s'apliquen a la passada següent.</p>
-  <div class="accions"><button id="bpausa"></button></div>
-  <p id="eg" role="alert"></p>
- </section>
- <div class="cols">
-  <section><h2>Què ha fet</h2><button class="t" id="btot" hidden></button><div id="fets"></div><button class="t" id="mes" hidden>Mostra'n més</button></section>
-  <div>
-   <section><h2>Membres</h2><div id="membres"></div></section>
-   <section><h2>Territori</h2><p class="s">Obrir la porta d'un repositori privat li deixa llegir-lo i obrir-hi incidències i canvis. Els públics només els llegeix.</p><div id="territori"></div><button class="t" id="bpub" hidden></button>
-    <form id="fporta"><label for="nova">Obre una altra porta</label><div class="obrir"><input id="nova" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="qtorb/repo o domini.com"><button>Obre</button></div><p id="eporta" role="alert"></p></form>
-   </section>
-   <section id="sord" hidden><h2>Ordres teves</h2><div id="ordres"></div></section>
-  </div>
- </div>
-</div>
-</main>
-<script>
-/*JS*/
-</script>
-</body>
-</html>
+.xip{margin-bottom:14px}

@@ -40,6 +40,9 @@ type order struct {
 	Name     string `json:"ordre"`
 	Proposal int    `json:"proposta,omitempty"`
 	Answer   string `json:"resposta,omitempty"`
+	Kind     string `json:"tipus,omitempty"`
+	Goal     string `json:"objectiu,omitempty"`
+	Door     string `json:"porta,omitempty"`
 }
 
 type reply struct {
@@ -164,7 +167,7 @@ func (s *session) do(ctx context.Context, o order) (reply, error) {
 		// After a failure the connection is not trusted: a late line would
 		// be taken for the answer to the next order.
 		s.drop()
-		if o.Name != "vista" || attempt > 0 || ctx.Err() != nil {
+		if (o.Name != "vista" && o.Name != "colonia") || attempt > 0 || ctx.Err() != nil {
 			return reply{}, err // an answer is never sent twice
 		}
 	}

@@ -8,7 +8,11 @@
 // side closes or half an hour passes with no order. An order is one of four
 // (vista, resposta, fet, represa) and each becomes one xen-run, as the user
 // xen. The Xen and its data folder are those of the command line above: the
-// other side cannot name them. Whatever the client sends as an SSH command
+// other side cannot name them. With --colonia DIR there are two more: colonia
+// (what the colony is and has done) and colonia-ordre (pause, resume, retire,
+// door, undo), each one run of organisme on that folder.
+//
+// Whatever the client sends as an SSH command
 // is ignored.
 //
 // The view is blind by default (CTO62 bis): from blindSince on, vista always
@@ -34,10 +38,11 @@ import (
 )
 
 const (
-	usage = "xen-ordres: usage: --data DIR --xen ID (the forced command of the key of the app; it takes its orders from stdin)"
+	usage = "xen-ordres: usage: --data DIR --xen ID [--colonia DIR] (the forced command of the key of the app; it takes its orders from stdin)"
 
 	sudo   = "/usr/bin/sudo"
 	xenRun = "/usr/local/bin/xen-run"
+	orgRun = "/usr/local/bin/organisme"
 	// drawFile is the draw of the validation on the server (runbook 01 §12).
 	drawFile = "/var/lib/xen-sorteig/sorteig.json"
 
@@ -55,7 +60,10 @@ const (
 var blindSince = time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC)
 
 var (
-	reXen  = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+	reXen = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+	// reGoal is what an order is about: the id of the colony, of a member or of
+	// a fact, or a place of the territory (github:owner/repo, web:domain).
+	reGoal = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$`)
 	rePath = regexp.MustCompile(`^/[A-Za-z0-9/._-]{1,200}$`)
 )
 
@@ -64,6 +72,9 @@ type order struct {
 	Name     string `json:"ordre"`
 	Proposal int    `json:"proposta,omitempty"`
 	Answer   string `json:"resposta,omitempty"`
+	Kind     string `json:"tipus,omitempty"`
+	Goal     string `json:"objectiu,omitempty"`
+	Door     string `json:"porta,omitempty"`
 }
 
 // reply is one line back.
@@ -73,13 +84,13 @@ type reply struct {
 	Error string          `json:"error,omitempty"`
 }
 
-// runner runs one xen-run and returns its output, or the short code it gave.
+// runner runs one xen-run, or one organisme, and returns its output, or the short code it gave.
 type runner func(ctx context.Context, args []string) (out []byte, code string, err error)
 
 type server struct {
-	data, xen string
-	now       func() time.Time
-	exec      runner
+	data, xen, colony string
+	now               func() time.Time
+	exec, org         runner
 }
 
 func main() {
@@ -91,7 +102,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, uid int) int 
 	fl.SetOutput(io.Discard)
 	data := fl.String("data", "", "data folder of the Xen")
 	xen := fl.String("xen", "", "XenID")
-	if fl.Parse(args) != nil || fl.NArg() != 0 || !rePath.MatchString(*data) || !reXen.MatchString(*xen) {
+	colony := fl.String("colonia", "", "folder of the colony")
+	if fl.Parse(args) != nil || fl.NArg() != 0 || !rePath.MatchString(*data) || (*colony != "" && !rePath.MatchString(*colony)) || !reXen.MatchString(*xen) {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
@@ -99,7 +111,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, uid int) int 
 		fmt.Fprintln(stderr, "xen-ordres: no s'executa com a root")
 		return 1
 	}
-	s := &server{data: *data, xen: *xen, now: time.Now, exec: sudoExec}
+	s := &server{data: *data, xen: *xen, colony: *colony, now: time.Now, exec: sudoExec(xenRun), org: sudoExec(orgRun)}
 	s.serve(stdin, stdout, idleTime)
 	return 0
 }
@@ -109,6 +121,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, uid int) int 
 func (s *server) argv(o order) ([]string, bool) {
 	base := func(cmd string, more ...string) []string {
 		return append([]string{cmd, "--data", s.data, "--xen", s.xen}, more...)
+	}
+	if o.Kind != "" || o.Goal != "" || o.Door != "" {
+		return nil, false
 	}
 	switch {
 	case o.Name == "vista" && o.Proposal == 0 && o.Answer == "":
@@ -126,6 +141,24 @@ func (s *server) argv(o order) ([]string, bool) {
 	return nil, false
 }
 
+// colonyArgv is the organisme of an order about the colony, or false.
+func (s *server) colonyArgv(o order) ([]string, bool) {
+	if o.Proposal != 0 || o.Answer != "" {
+		return nil, false
+	}
+	if o.Name == "colonia" {
+		return []string{"estat", "--data", s.colony}, o.Kind == "" && o.Goal == "" && o.Door == ""
+	}
+	args := []string{"ordre", "--data", s.colony, "--tipus", o.Kind, "--objectiu", o.Goal}
+	switch o.Kind {
+	case "pausa", "repren", "retira", "desfes":
+		return args, o.Door == "" && reGoal.MatchString(o.Goal)
+	case "porta":
+		return append(args, "--porta", o.Door), (o.Door == "oberta" || o.Door == "tancada") && reGoal.MatchString(o.Goal)
+	}
+	return nil, false
+}
+
 // answer does one line.
 func (s *server) answer(line []byte) reply {
 	var o order
@@ -134,19 +167,26 @@ func (s *server) answer(line []byte) reply {
 	if d.Decode(&o) != nil || d.More() {
 		return reply{Error: "format"}
 	}
-	args, ok := s.argv(o)
+	parse, run := s.argv, s.exec
+	if o.Name == "colonia" || o.Name == "colonia-ordre" {
+		if s.colony == "" {
+			return reply{Error: "no_colony"}
+		}
+		parse, run = s.colonyArgv, s.org
+	}
+	args, ok := parse(o)
 	if !ok {
 		return reply{Error: "format"}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), orderTime)
 	defer cancel()
-	out, code, err := s.exec(ctx, args)
+	out, code, err := run(ctx, args)
 	switch {
 	case err != nil:
 		return reply{Error: "xen"}
 	case code != "":
 		return reply{Error: code}
-	case o.Name != "vista":
+	case o.Name != "vista" && o.Name != "colonia":
 		return reply{OK: true}
 	case !json.Valid(out):
 		return reply{Error: "xen"}
@@ -201,10 +241,14 @@ func (s *server) serve(in io.Reader, out io.Writer, idle time.Duration) {
 	}
 }
 
-// sudoExec runs xen-run as the user xen with nothing of this environment.
-// Every argument is one that argv made.
-func sudoExec(ctx context.Context, args []string) ([]byte, string, error) {
-	cmd := exec.CommandContext(ctx, sudo, append([]string{"-n", "-u", "xen", xenRun}, args...)...)
+// sudoExec runs bin as the user xen with nothing of this environment. Every
+// argument is one that argv or colonyArgv made.
+func sudoExec(bin string) runner {
+	return func(ctx context.Context, args []string) ([]byte, string, error) { return runAs(ctx, bin, args) }
+}
+
+func runAs(ctx context.Context, bin string, args []string) ([]byte, string, error) {
+	cmd := exec.CommandContext(ctx, sudo, append([]string{"-n", "-u", "xen", bin}, args...)...)
 	cmd.Env = []string{"PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8"}
 	out, errs := &limited{max: maxOut}, &limited{max: 4 << 10}
 	cmd.Stdout, cmd.Stderr = out, errs
@@ -212,19 +256,22 @@ func sudoExec(ctx context.Context, args []string) ([]byte, string, error) {
 		if code := shortCode(errs.b.String()); code != "" {
 			return nil, code, nil
 		}
-		return nil, "", errors.New("xen-run no s'ha pogut executar")
+		return nil, "", errors.New(bin + " no s'ha pogut executar")
 	}
 	return out.b.Bytes(), "", nil
 }
 
 var reCode = regexp.MustCompile(`^[a-z_]{1,40}$`)
 
-// shortCode is the code of the line "xen-run: CODE (detail)", or "".
+// shortCode is the code of the line "xen-run: CODE (detail)", or of the same
+// line of organisme, or "".
 func shortCode(errs string) string {
 	for line := range strings.Lines(errs) {
-		if s, ok := strings.CutPrefix(line, "xen-run: "); ok {
-			if f := strings.Fields(s); len(f) > 0 && reCode.MatchString(f[0]) {
-				return f[0]
+		for _, name := range []string{"xen-run: ", "organisme: "} {
+			if s, ok := strings.CutPrefix(line, name); ok {
+				if f := strings.Fields(s); len(f) > 0 && reCode.MatchString(f[0]) {
+					return f[0]
+				}
 			}
 		}
 	}

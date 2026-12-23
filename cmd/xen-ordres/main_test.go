@@ -67,6 +67,42 @@ func TestOrdres(t *testing.T) {
 	}
 }
 
+// The colony: what it is, and five kinds of order; only with its folder.
+func TestColonia(t *testing.T) {
+	for line, want := range map[string]string{
+		`{"ordre":"colonia"}`: "estat --data /var/lib/organisme",
+		`{"ordre":"colonia-ordre","tipus":"pausa","objectiu":"75a0f028"}`:                               "ordre --data /var/lib/organisme --tipus pausa --objectiu 75a0f028",
+		`{"ordre":"colonia-ordre","tipus":"retira","objectiu":"75a0f028.masover"}`:                      "ordre --data /var/lib/organisme --tipus retira --objectiu 75a0f028.masover",
+		`{"ordre":"colonia-ordre","tipus":"desfes","objectiu":"f23"}`:                                   "ordre --data /var/lib/organisme --tipus desfes --objectiu f23",
+		`{"ordre":"colonia-ordre","tipus":"porta","objectiu":"github:sintetic/gamma","porta":"oberta"}`: "ordre --data /var/lib/organisme --tipus porta --objectiu github:sintetic/gamma --porta oberta",
+	} {
+		x, f := &fake{}, &fake{out: `{"a":1}`}
+		s := newTest(x, "2026-12-30")
+		s.colony, s.org = "/var/lib/organisme", f.run
+		if r := s.answer([]byte(line)); !r.OK || len(x.calls) != 0 || len(f.calls) != 1 || f.calls[0] != want {
+			t.Errorf("%s: %+v %q", line, r, f.calls)
+		}
+		s.colony = ""
+		if r := s.answer([]byte(line)); r.Error != "no_colony" || len(f.calls) != 1 {
+			t.Errorf("%s with no folder: %+v", line, r)
+		}
+	}
+	for _, bad := range []string{
+		`{"ordre":"colonia","objectiu":"x"}`, `{"ordre":"colonia","proposta":1}`, `{"ordre":"vista","objectiu":"x"}`,
+		`{"ordre":"colonia-ordre"}`, `{"ordre":"colonia-ordre","tipus":"pausa"}`, `{"ordre":"colonia-ordre","tipus":"crea","objectiu":"x"}`,
+		`{"ordre":"colonia-ordre","tipus":"pausa","objectiu":"--data"}`, `{"ordre":"colonia-ordre","tipus":"pausa","objectiu":"a b"}`,
+		`{"ordre":"colonia-ordre","tipus":"pausa","objectiu":"x","porta":"oberta"}`, `{"ordre":"colonia-ordre","tipus":"porta","objectiu":"x"}`,
+		`{"ordre":"colonia-ordre","tipus":"porta","objectiu":"x","porta":"x"}`, `{"ordre":"colonia-ordre","tipus":"pausa","objectiu":"x","resposta":"si"}`,
+	} {
+		x, f := &fake{}, &fake{out: "{}"}
+		s := newTest(x, "2026-12-30")
+		s.colony, s.org = "/var/lib/organisme", f.run
+		if r := s.answer([]byte(bad)); r.Error != "format" || len(x.calls)+len(f.calls) != 0 {
+			t.Errorf("%s: %+v", bad, r)
+		}
+	}
+}
+
 func TestAnswers(t *testing.T) {
 	for name, c := range map[string]struct {
 		f    fake
@@ -86,7 +122,7 @@ func TestAnswers(t *testing.T) {
 	}
 	for errs, want := range map[string]string{
 		"banner\nxen-run: busy (lock held)\n": "busy", "sudo: a password is required\n": "",
-		"xen-run: $(id) x\n": "", "xen-run: \n": "",
+		"xen-run: $(id) x\n": "", "xen-run: \n": "", "organisme: ocupat\n": "ocupat",
 	} {
 		if got := shortCode(errs); got != want {
 			t.Errorf("shortCode(%q) = %q", errs, got)
@@ -129,7 +165,7 @@ func TestUs(t *testing.T) {
 	for _, bad := range [][]string{
 		nil, {"--xen", testXen}, {"--data", "/var/lib/xen"}, {"--data", "/var/lib/xen;id", "--xen", testXen},
 		{"--data", "relatiu", "--xen", testXen}, {"--data", "/var/lib/xen", "--xen", "x"},
-		append(good, "--sorteig", "/dev/null"), append(good, "--cec-des-de", "2030-01-01"), append(good, "vista"),
+		append(good, "--sorteig", "/dev/null"), append(good, "--cec-des-de", "2030-01-01"), append(good, "vista"), append(good, "--colonia", "relatiu"),
 	} {
 		var errs bytes.Buffer
 		if c := run(bad, strings.NewReader(""), io.Discard, &errs, 1000); c != 2 {

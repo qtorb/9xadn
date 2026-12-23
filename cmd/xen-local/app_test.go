@@ -50,6 +50,9 @@ func TestOrdres(t *testing.T) {
 		{"POST", "/api/xen/resposta", `{"proposta":7,"resposta":"si"}`, `{"ordre":"resposta","proposta":7,"resposta":"si"}`},
 		{"POST", "/api/xen/fet", `{"proposta":7}`, `{"ordre":"fet","proposta":7}`},
 		{"POST", "/api/xen/represa", `{}`, `{"ordre":"represa"}`},
+		{"GET", "/api/colonia", "", `{"ordre":"colonia"}`},
+		{"POST", "/api/colonia/ordre", `{"tipus":"desfes","objectiu":"f23"}`, `{"ordre":"colonia-ordre","tipus":"desfes","objectiu":"f23"}`},
+		{"POST", "/api/colonia/ordre", `{"tipus":"porta","objectiu":"github:a/b","porta":"tancada"}`, `{"ordre":"colonia-ordre","tipus":"porta","objectiu":"github:a/b","porta":"tancada"}`},
 	} {
 		f := &fake{rep: reply{OK: true, View: []byte(`{"a":1}`)}}
 		if w := do(newTest(f), c.method, c.path, c.body, nil); w.Code != 200 || len(f.calls) != 1 || f.calls[0] != c.want {
@@ -65,18 +68,22 @@ func TestRefusa(t *testing.T) {
 		set                func(*http.Request)
 		want               int
 	}{
-		"host":        {"GET", "/api/xen/avui", "", func(r *http.Request) { r.Host = "evil.test:8129" }, 403},
-		"localhost":   {"GET", "/", "", func(r *http.Request) { r.Host = "localhost:8129" }, 403},
-		"origin":      {"POST", "/api/xen/resposta", ok, func(r *http.Request) { r.Header.Set("Origin", "https://evil.test") }, 403},
-		"no origin":   {"POST", "/api/xen/resposta", ok, func(r *http.Request) { r.Header.Del("Origin") }, 403},
-		"cross-site":  {"GET", "/api/xen/avui", "", func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") }, 403},
-		"type":        {"POST", "/api/xen/resposta", ok, func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") }, 415},
-		"answer":      {"POST", "/api/xen/resposta", `{"proposta":7,"resposta":"si; id"}`, nil, 400},
-		"proposal":    {"POST", "/api/xen/fet", `{"proposta":0}`, nil, 400},
-		"field":       {"POST", "/api/xen/fet", `{"proposta":1,"data":"/etc"}`, nil, 400},
-		"no blind":    {"GET", "/api/xen/avui?sorteig=", "", nil, 200},
-		"no such":     {"POST", "/api/xen/pausa", `{}`, nil, 404},
-		"no accounts": {"POST", "/api/entrada", `{}`, nil, 404},
+		"host":          {"GET", "/api/xen/avui", "", func(r *http.Request) { r.Host = "evil.test:8129" }, 403},
+		"localhost":     {"GET", "/", "", func(r *http.Request) { r.Host = "localhost:8129" }, 403},
+		"origin":        {"POST", "/api/xen/resposta", ok, func(r *http.Request) { r.Header.Set("Origin", "https://evil.test") }, 403},
+		"no origin":     {"POST", "/api/xen/resposta", ok, func(r *http.Request) { r.Header.Del("Origin") }, 403},
+		"cross-site":    {"GET", "/api/xen/avui", "", func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") }, 403},
+		"type":          {"POST", "/api/xen/resposta", ok, func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") }, 415},
+		"answer":        {"POST", "/api/xen/resposta", `{"proposta":7,"resposta":"si; id"}`, nil, 400},
+		"proposal":      {"POST", "/api/xen/fet", `{"proposta":0}`, nil, 400},
+		"field":         {"POST", "/api/xen/fet", `{"proposta":1,"data":"/etc"}`, nil, 400},
+		"no blind":      {"GET", "/api/xen/avui?sorteig=", "", nil, 200},
+		"colony origin": {"POST", "/api/colonia/ordre", `{"tipus":"pausa","objectiu":"x"}`, func(r *http.Request) { r.Header.Set("Origin", "https://evil.test") }, 403},
+		"colony kind":   {"POST", "/api/colonia/ordre", `{"tipus":"crea","objectiu":"x"}`, nil, 400},
+		"colony goal":   {"POST", "/api/colonia/ordre", `{"tipus":"pausa","objectiu":"-x"}`, nil, 400},
+		"colony door":   {"POST", "/api/colonia/ordre", `{"tipus":"porta","objectiu":"x"}`, nil, 400},
+		"no such":       {"POST", "/api/xen/pausa", `{}`, nil, 404},
+		"no accounts":   {"POST", "/api/entrada", `{}`, nil, 404},
 	} {
 		f := &fake{rep: reply{OK: true, View: []byte(`{}`)}}
 		w := do(newTest(f), c.method, c.path, c.body, c.set)
@@ -105,7 +112,7 @@ func TestApp(t *testing.T) {
 	if w := do(h, "GET", "/", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), `<button hidden id="b-surt"`) {
 		t.Errorf("index: %d", w.Code)
 	}
-	for _, p := range []string{"/xen.js", "/xen.css", "/api/estat"} {
+	for _, p := range []string{"/xen.js", "/xen.css", "/colonia/", "/colonia/colonia.css", "/colonia/font.js", "/colonia/colonia.js", "/api/estat"} {
 		if w := do(h, "GET", p, "", nil); w.Code != 200 {
 			t.Errorf("%s: %d", p, w.Code)
 		}
