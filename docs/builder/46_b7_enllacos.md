@@ -29,6 +29,6 @@ El testimoni es treu de la barra d'adreces abans de cap petició i només viatja
 
 ## El que no és aquí i convé saber
 
-- **R4 té el QR a l'ordinador, i no al mòbil,** amb la mateixa regla que l'alta (B4 i B5) i el mateix `qr.mjs`. La clau escrita, «Obre l'app» i «Copia la clau» hi són sempre: si el QR no carrega, la recuperació continua, perquè l'enllaç ja s'ha gastat. Text nou, per a Marca: «Si no el pots escanejar, afegeix aquesta clau a l'app. Després escriu el codi de 6 xifres.»
+- **R4 té el QR a l'ordinador, i no al mòbil,** amb la mateixa regla que l'alta (B4 i B5) i el mateix `qr.mjs`. La clau escrita, «Obre l'app» i «Copia la clau» hi són sempre: si el QR no carrega, la recuperació continua, perquè l'enllaç ja s'ha gastat. Els textos són els de Marca ([PR 206](https://github.com/qtorb/9xadn/pull/206)).
 - **Si es tanca la pàgina a mig R4, la recuperació es perd** i cal tornar a esperar 7 dies: l'enllaç és d'un sol ús i l'últim testimoni només viu a la pàgina. La pantalla ho avisa; arreglar-ho és cosa del servidor.
 - **Aturar un esborrat (D6)** depèn de la B6.

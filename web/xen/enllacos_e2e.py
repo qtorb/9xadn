@@ -285,7 +285,8 @@ with sync_playwright() as p:
             assert f"secret={clau}" in href
             assert g.evaluate("""async (u) => (await import('./qr.mjs')).qrSVG(u).outerHTML
                 === document.querySelector('svg.qr').outerHTML""", href), "the QR is not the one of the key"
-            assert "Si no el pots escanejar" in g.locator("#r4-com").inner_text()
+            assert g.locator("#r4-qr p").inner_text() == "Escaneja el QR amb una app d’autenticació i escriu el codi de 6 xifres."
+            assert g.locator("#r4-com").inner_text() == "No el pots escanejar? Afegeix aquesta clau a l’app."
             for ample in (320, 1280):
                 g.set_viewport_size({"width": ample, "height": 900})
                 assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"R4 with the QR scrolls sideways at {ample}"
