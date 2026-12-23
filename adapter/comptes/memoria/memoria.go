@@ -107,6 +107,33 @@ func (m *Comptes) Registre() ([]identitat.Entrada, error) {
 	return slices.Clone(m.registre), nil
 }
 
+func (m *Comptes) RegistreDe(ref string, max int) ([]identitat.Entrada, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var r []identitat.Entrada
+	for _, e := range m.registre {
+		if e.Compte == ref {
+			r = append(r, e)
+		}
+	}
+	if len(r) > max {
+		r = r[len(r)-max:]
+	}
+	return r, nil
+}
+
+func (m *Comptes) RegistreDes(tipus string, des int64) ([]identitat.Entrada, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var r []identitat.Entrada
+	for _, e := range m.registre {
+		if e.Tipus == tipus && e.Ara > des {
+			r = append(r, e)
+		}
+	}
+	return r, nil
+}
+
 // Altera replaces entry i of the log, for the test that a broken chain shows.
 func (m *Comptes) Altera(i int, e identitat.Entrada) {
 	m.mu.Lock()

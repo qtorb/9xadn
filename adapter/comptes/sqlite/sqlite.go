@@ -13,6 +13,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 
 	"github.com/qtorb/9xadn/identitat"
 	_ "modernc.org/sqlite"
@@ -47,6 +49,10 @@ func Obre(path string) (*Comptes, error) {
 		return nil, err
 	}
 	s := &Comptes{db: db}
+	if err := s.columnesRegistre(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if err := s.reindexa(); err != nil {
 		db.Close()
 		return nil, err
@@ -230,8 +236,122 @@ func (s *Comptes) Afegeix(e identitat.Entrada) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(`INSERT INTO registre (n, dades) VALUES (?, ?)`, e.N, b)
+	_, err = s.db.Exec(`INSERT INTO registre (n, dades, compte, tipus, ara) VALUES (?, ?, ?, ?, ?)`, e.N, b, e.Compte, e.Tipus, e.Ara)
 	return err
+}
+
+// columnesRegistre gives the log the columns its two bounded queries need
+// (S3 of the independent review): the account, the kind and the time of
+// each entry, copied out of its JSON, with an index for each query. A
+// database from before gets them when it is opened; the entries themselves,
+// and so the chain, are not touched.
+func (s *Comptes) columnesRegistre() (err error) {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		}
+	}()
+	rows, err := tx.Query(`SELECT name FROM pragma_table_info('registre')`)
+	if err != nil {
+		return err
+	}
+	te := map[string]bool{}
+	for rows.Next() {
+		var n string
+		if err = rows.Scan(&n); err != nil {
+			rows.Close()
+			return err
+		}
+		te[n] = true
+	}
+	if err = cmp.Or(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	for _, c := range []string{"compte TEXT", "tipus TEXT", "ara INTEGER"} {
+		if !te[strings.Fields(c)[0]] {
+			if _, err = tx.Exec(`ALTER TABLE registre ADD COLUMN ` + c); err != nil {
+				return err
+			}
+		}
+	}
+	// Entries written before the columns were there.
+	rows, err = tx.Query(`SELECT n, dades FROM registre WHERE tipus IS NULL`)
+	if err != nil {
+		return err
+	}
+	var vells []identitat.Entrada
+	for rows.Next() {
+		var n int64
+		var b []byte
+		var e identitat.Entrada
+		if err = rows.Scan(&n, &b); err == nil {
+			err = json.Unmarshal(b, &e)
+		}
+		if err == nil && e.N != n {
+			err = fmt.Errorf("%w: fila %d", identitat.ErrRegistre, n)
+		}
+		if err != nil {
+			rows.Close()
+			return err
+		}
+		vells = append(vells, e)
+	}
+	if err = cmp.Or(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	for _, e := range vells {
+		if _, err = tx.Exec(`UPDATE registre SET compte = ?, tipus = ?, ara = ? WHERE n = ?`, e.Compte, e.Tipus, e.Ara, e.N); err != nil {
+			return err
+		}
+	}
+	for _, q := range []string{
+		`CREATE INDEX IF NOT EXISTS registre_compte ON registre (compte, n)`,
+		`CREATE INDEX IF NOT EXISTS registre_tipus ON registre (tipus, ara)`,
+	} {
+		if _, err = tx.Exec(q); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *Comptes) entrades(q string, args ...any) ([]identitat.Entrada, error) {
+	rows, err := s.db.Query(q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var r []identitat.Entrada
+	for rows.Next() {
+		var b []byte
+		var e identitat.Entrada
+		if err := rows.Scan(&b); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(b, &e); err != nil {
+			return nil, err
+		}
+		r = append(r, e)
+	}
+	return r, rows.Err()
+}
+
+// RegistreDe reads the last max entries of one account through the index
+// (compte, n): what the others wrote is not read.
+func (s *Comptes) RegistreDe(ref string, max int) ([]identitat.Entrada, error) {
+	r, err := s.entrades(`SELECT dades FROM registre WHERE compte = ? ORDER BY n DESC LIMIT ?`, ref, max)
+	slices.Reverse(r)
+	return r, err
+}
+
+// RegistreDes reads the entries of one kind after des through the index
+// (tipus, ara).
+func (s *Comptes) RegistreDes(tipus string, des int64) ([]identitat.Entrada, error) {
+	return s.entrades(`SELECT dades FROM registre WHERE tipus = ? AND ara > ? ORDER BY n`, tipus, des)
 }
 
 func (s *Comptes) Darrera() (identitat.Entrada, bool, error) {

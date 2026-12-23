@@ -42,13 +42,14 @@ func (s *Servei) fre(ara int64) (bool, error) {
 	if s.cfg.FreLlindar <= 0 {
 		return false, nil
 	}
-	r, err := s.p.Comptes.Registre()
+	// Only the requests of the last day are read, not the whole log (S3).
+	r, err := s.p.Comptes.RegistreDes("recuperacio_demanada", ara-dia)
 	if err != nil {
 		return false, err
 	}
 	n := 0
 	for _, e := range r {
-		if e.Tipus == "recuperacio_demanada" && e.Resultat == "en_espera" && e.Ara > ara-dia {
+		if e.Resultat == "en_espera" {
 			n++
 		}
 	}
@@ -66,7 +67,7 @@ func (s *Servei) DemanaRecuperacio(correu, ip string) error {
 	}
 	c, err := s.p.Comptes.Llegeix(id)
 	if errors.Is(err, ErrNoTrobat) {
-		return s.anota("recuperacio_demanada", nil, ip, "desconegut")
+		return s.desconegut("recuperacio_demanada")
 	} else if err != nil {
 		return err
 	}
@@ -158,11 +159,12 @@ func caducada(r *Recuperacio, ara int64) bool {
 // due and closes the recoveries that ran out.
 func (s *Servei) Avisos() error {
 	ara := s.p.Rellotge.Ara()
+	errDesc := s.buidaDesconeguts(ara)
 	ids, err := s.p.Comptes.Ids()
 	if err != nil {
 		return err
 	}
-	var errs []error
+	errs := []error{errDesc}
 	for _, id := range ids {
 		errs = append(errs, s.avisosDe(id, ara)...)
 	}

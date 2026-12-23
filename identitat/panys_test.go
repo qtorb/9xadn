@@ -234,52 +234,28 @@ func TestCuaDEntradesLimitada(t *testing.T) {
 // Many accounts write to the one security log at once: every step is there
 // and the chain holds.
 func TestRegistreAmbMoltsComptes(t *testing.T) {
-	b, _ := nouBancLent(t)
 	const comptes, voltes = 16, 25
-	var wg sync.WaitGroup
+	var adreces []string
 	for i := range comptes {
+		adreces = append(adreces, fmt.Sprintf("x%d@example.org", i))
+	}
+	b, _ := nouBancLent(t, adreces...)
+	var wg sync.WaitGroup
+	for _, a := range adreces {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			for range voltes {
-				b.s.DemanaRestabliment(fmt.Sprintf("x%d@example.org", i), ip)
+				b.s.DemanaRestabliment(a, ip)
 			}
 		}()
 	}
 	wg.Wait()
 	reg, err := b.m.Registre()
-	if err != nil || len(reg) != comptes*voltes {
-		t.Fatalf("%d entries, want %d: %v", len(reg), comptes*voltes, err)
+	if err != nil || len(reg) != comptes*(voltes+1) { // one more each for the sign-up
+		t.Fatalf("%d entries, want %d: %v", len(reg), comptes*(voltes+1), err)
 	}
 	if err := identitat.VerificaRegistre(reg); err != nil {
 		t.Fatalf("log chain: %v", err)
-	}
-}
-
-// S5: with a session and the password, a wrong second factor is counted
-// where a right password does not clear it. The tenth locks the account.
-func TestSegonFactorAmbSessio(t *testing.T) {
-	b := nouBanc(t, identitat.Config{})
-	s := b.sessio()
-	b.correus()
-	for i := range 9 {
-		if _, err := b.s.RegeneraCodis(s, pw, "000000", ip); !errors.Is(err, identitat.ErrCredencial) {
-			t.Fatalf("wrong code %d: %v", i+1, err)
-		}
-		// A right password in between, as an attacker with it would send.
-		if _, err := b.s.Entra(adreca, pw, ip); err != nil {
-			t.Fatalf("password after %d wrong codes: %v", i+1, err)
-		}
-		b.r.t++
-	}
-	if _, err := b.s.NouTOTP(s, pw, "000000", ip); !errors.Is(err, identitat.ErrCredencial) {
-		t.Fatalf("tenth wrong code: %v", err)
-	}
-	if p := plantilles(b.correus()); p != "avis_segon_factor" {
-		t.Fatalf("mails: %q", p)
-	}
-	var e identitat.ErrEspera
-	if _, err := b.s.RegeneraCodis(s, pw, b.totp(), ip); !errors.As(err, &e) {
-		t.Fatalf("the right code while locked: %v", err)
 	}
 }

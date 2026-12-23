@@ -61,6 +61,11 @@ type Comptes interface {
 	Afegeix(e Entrada) error
 	Darrera() (Entrada, bool, error)
 	Registre() ([]Entrada, error)
+	// RegistreDe returns the last max entries of the account with reference
+	// ref, oldest first, without reading the entries of the others.
+	RegistreDe(ref string, max int) ([]Entrada, error)
+	// RegistreDes returns the entries of one kind written after des.
+	RegistreDes(tipus string, des int64) ([]Entrada, error)
 }
 
 // Errors of the ports.

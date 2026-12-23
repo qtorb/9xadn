@@ -3,6 +3,7 @@ package identitat
 import (
 	"encoding/hex"
 	"errors"
+	"maps"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -61,6 +62,7 @@ type Servei struct {
 	panys  panys
 	reg    sync.Mutex   // the chain of the security log: read the last, add the next
 	lentes atomic.Int32 // slow hashes of sign-ins running or waiting
+	desc   desconeguts
 	p      Ports
 	cfg    Config
 }
@@ -157,9 +159,14 @@ func recents(ts []int64, des int64) []int64 {
 
 // anota appends one step to the security log, chained to the last one.
 func (s *Servei) anota(tipus string, c *Compte, ip, resultat string) error {
+	return s.anotaN(tipus, c, ip, resultat, 0)
+}
+
+// anotaN is anota for an entry that stands for vegades requests.
+func (s *Servei) anotaN(tipus string, c *Compte, ip, resultat string, vegades int) error {
 	s.reg.Lock()
 	defer s.reg.Unlock()
-	e := Entrada{Ara: s.p.Rellotge.Ara(), Tipus: tipus, IP: ip, Resultat: resultat}
+	e := Entrada{Ara: s.p.Rellotge.Ara(), Tipus: tipus, IP: ip, Resultat: resultat, Vegades: vegades}
 	if c != nil {
 		e.Compte = c.Ref
 	}
@@ -351,7 +358,7 @@ func (s *Servei) Entra(correu, contrasenya, ip string) (string, error) {
 		if err := s.fals(contrasenya); err != nil {
 			return "", err
 		}
-		return "", errors.Join(ErrCredencial, s.anota("contrasenya", nil, ip, "desconegut"))
+		return "", errors.Join(ErrCredencial, s.desconegut("contrasenya"))
 	} else if err != nil {
 		return "", err
 	}
@@ -677,11 +684,53 @@ func (s *Servei) Registre(t string) ([]Entrada, error) {
 	if err != nil {
 		return nil, err
 	}
-	r, err := s.p.Comptes.Registre()
-	if err != nil {
-		return nil, err
+	return s.p.Comptes.RegistreDe(c.Ref, RegistreMax)
+}
+
+// RegistreMax is how many entries of the security log an account is shown:
+// its last ones.
+const RegistreMax = 200
+
+// desconeguts counts the requests against addresses with no account, by
+// kind, in the hour they come. They are written to the log as one entry per
+// kind when the hour is over: anyone can send them without an account, and
+// one entry each would let the log grow without end (S3).
+type desconeguts struct {
+	mu   sync.Mutex
+	hora int64
+	n    map[string]int
+}
+
+// desconegut counts one request of kind tipus against an unknown address.
+func (s *Servei) desconegut(tipus string) error {
+	ara := s.p.Rellotge.Ara()
+	err := s.buidaDesconeguts(ara)
+	s.desc.mu.Lock()
+	defer s.desc.mu.Unlock()
+	if s.desc.n == nil {
+		s.desc.n = map[string]int{}
 	}
-	return slices.DeleteFunc(r, func(e Entrada) bool { return e.Compte != c.Ref }), nil
+	s.desc.hora = ara / hora
+	s.desc.n[tipus]++
+	return err
+}
+
+// buidaDesconeguts writes the counts of an hour that is over.
+func (s *Servei) buidaDesconeguts(ara int64) error {
+	s.desc.mu.Lock()
+	if len(s.desc.n) == 0 || s.desc.hora == ara/hora {
+		s.desc.mu.Unlock()
+		return nil
+	}
+	n := s.desc.n
+	s.desc.n = nil
+	s.desc.mu.Unlock()
+	tipus := slices.Sorted(maps.Keys(n))
+	var errs []error
+	for _, t := range tipus {
+		errs = append(errs, s.anotaN(t, nil, "", "desconegut", n[t]))
+	}
+	return errors.Join(errs...)
 }
 
 // DemanaRestabliment sends a reset link, valid 30 minutes and once, at most
@@ -695,7 +744,7 @@ func (s *Servei) DemanaRestabliment(correu, ip string) error {
 	}
 	c, err := s.p.Comptes.Llegeix(id)
 	if errors.Is(err, ErrNoTrobat) {
-		return s.anota("restabliment_demanat", nil, ip, "desconegut")
+		return s.desconegut("restabliment_demanat")
 	} else if err != nil {
 		return err
 	}
