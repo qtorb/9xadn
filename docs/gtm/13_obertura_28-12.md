@@ -18,7 +18,7 @@ Hi ha dues obertures, i cada una té els seus textos:
 | # | Pas | Qui |
 |---|---|---|
 | 1 | Provar `9xadn.com/beta` en un telèfon real. No s'ha fet | Albert |
-| 2 | Publicar els canvis de la web: «Beta oberta des del 23 de desembre», sense la data del 28 | Claude, amb l'OK de l'Albert |
+| 2 | Web: «Beta oberta des del 23 de desembre», sense la data del 28 | **Fet** el 23/12 a les 11:07 ([PR 3](https://github.com/qtorb/9xadn-web/pull/3)) |
 | 3 | LinkedIn i X, amb els textos d'aquí sota | Albert |
 
 **No enviaria avui el correu a la llista d'espera.** La política només en permet un, i tanca la llista. Val més guardar-lo per a l'alta amb compte.
