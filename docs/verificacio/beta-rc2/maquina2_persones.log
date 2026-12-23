@@ -1,0 +1,339 @@
+running
+######## actualització
+TOKEN-SI
+   BÉ   programes del servidor a punt
+token de la beta: cap repo privat visible (1 comprovats)
+· comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 10 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+installa: 0
+######## pantalles.js, tancades
+  bé: altes tancades: 9x Ara mateix no s'hi pot apuntar ningú Obrirem l'alta aviat. Prova la beta sense compte Ja tens compte? Entra
+  bé: cap error de la pàgina
+pantalles, tancades: 0
+curl: (7) Failed to connect to api.github.com port 443 after 128 ms: Could not connect to server
+xen-beta-obre: la política de privacitat (ca) no respon 200: https://api.github.com/politica-de-prova/ca
+curl: (7) Failed to connect to api.github.com port 443 after 74 ms: Could not connect to server
+xen-beta-obre: la política de privacitat (es) no respon 200: https://api.github.com/politica-de-prova/es
+xen-beta-obre: les altes NO s'han obert
+######## pantalles.js, alta
+  MAL: locator.waitFor: Timeout 90000ms exceeded. | Call log: | [2m  - waiting for locator('[data-pantalla="compte-b"]') to be visible[22m | 
+pantalles, alta: 1
+######## (el guió ha obert abans que el GitHub fals respongués: s'obre un altre cop i es repeteix des d'aquí)
+######## pantalles.js, alta
+  bé: un codi que no és: El codi no coincideix. Revisa'l o demana'n un altre.
+  bé: el compte ha nascut amb el codi del correu, sense app ni codis de recuperació
+  bé: primera lectura feta, 47 s des de la primera pantalla
+  bé: Avui, el primer dia: Dc 23/12 · 3 projectes mirats 2 coses per fer exemple/un · CI «proves» falla a la branca principal des del 21/12 Per què ho he mirat: La darrera execució acabada del workflow «proves» a la branca principal ha fallat, i la primera fallada seguida té 1 dia o més. Prova: Execucions 27000, 27001 i 27002
+  bé: contrasenya dolenta: No has pogut entrar. Revisa el correu i la contrasenya.
+  bé: segon pas: 9x Mira el correu Hem enviat un codi de 6 xifres a prova80@assaig.test. Codi del correu Entra No arriba? Mira el correu brossa. Envia’n un altre (4) Torna enrer
+  bé: després d'«Envia'n un altre», el d'abans ja no val
+  bé: entra amb el nou i veu el seu organisme
+  bé: cap error de la pàgina
+pantalles, alta: 0
+######## dia1.py, primer
+== el primer dia, amb tres repositoris
+  estat: obertes
+  compte 60: segon factor correu; plaça b05
+  bé: demana el naixement (200)
+  bé: naixement (a_punt)
+  bé: un organisme amb 3 fonts (True)
+  bé: com a molt 30 peticions: cicle 1: 24 peticions, 0 fallides, 2 propostes, 0 accions (True)
+  bé: mode (llista)
+  bé: mirats (3)
+  bé: fitxes amb data (3)
+  bé: trets (9)
+  Avui: {"versio": 1, "xen": "1b786848-16e8-4317-8c18-a5a39ca20e5c", "data": "2026-12-23", "estat": "troballes", "cec": false, "projectes": 3, "mirats": 3, "troballes": [{"seq": 26, "repo": "exemple/un", "tipus": "CI", "detector": "ci_vermell/1", "titol": "«proves» falla a la branca principal des del 21/12", "perque": "La darrera execució acabada del workflow «proves» a la branca principal ha fallat, i la primera fallada seguida té 1 dia o més.", "prova": "Execucions 27000, 27001 i 27002", "enllacos": ["https://github.com/exemple/un/actions/runs/27000", "https://github.com/exemple/un/actions/runs/27001", "https://github.com/exemple/un/actions/runs/27002"], "plantilla": "issue", "accio": {"url": "https://github.com/exemple/un/issues/new?title=%C2%ABproves%C2%BB%20falla%20a%20la%20branca%20principal%20des%20del%2021%2F12&body=La%20darrera%20execuci%C3%B3%20acabada%20del%20workflow%20%C2%ABproves%C2%BB%20a%20la%20branca%20principal%20ha%20fallat%2C%20i%20la%20primera%20fallada%20seguida%20t%C3%A9%201%20dia%20o%20m%C3%A9s.%0A%0AProva%3A%20Execucions%2027000%2C%2027001%20i%2027002%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fun%2Factions%2Fruns%2F27000%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fun%2Factions%2Fruns%2F27001%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fun%2Factions%2Fruns%2F27002%0A%0APreparat%20per%20un%20organisme%20de%209xADN%3B%20l%27has%20obert%20tu.%0A%0Axen-proposta%3A%200c308d804c25", "titol": "«proves» falla a la branca principal des del 21/12", "text": "La darrera execució acabada
+dia1: 0
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: el Xen #1 no porta fitxes ((200, False))
+xen1: 0
+######## pantalles.js, contrasenya
+  bé: contrasenya nova amb l’enllaç sol
+  bé: el mateix enllaç, un altre cop, no val
+  bé: la contrasenya vella ja no val
+  bé: entra amb la nova
+  bé: cap error de la pàgina
+pantalles, contrasenya: 0
+######## pantalles.js, app (compte d abans)
+  bé: segon pas: 9x Escriu el codi Obre l’app d’autenticació i copia el codi de 9xADN. Codi de l’app d’autenticació Entra Fes servir un codi de recuperació Has perdut el mòbil? 
+  bé: entra amb l'app, sense cap correu
+  bé: cap error de la pàgina
+pantalles, app: 0
+######## pantalles.js, demana
+  bé: demanat: 9x L’organisme està aturat L’esborrarem el 30 de desembre, amb el compte. Fins al 30/12 Si entres al compte, pots baixar l’organisme o aturar l’esborrat. El 30/
+  bé: en tornar a entrar només pot baixar-lo, aturar-ho o sortir
+  bé: baixa *.9x, 13584 octets
+  bé: aturat des de l’app: Esborrat aturat El compte torna a funcionar. L’organisme continua en pausa fins que el tornis a posar en marxa. Continua
+  bé: demanat un altre cop
+  bé: cap error de la pàgina
+pantalles, demana: 0
+######## pantalles.js, enllac
+  bé: aturat amb l'enllaç del correu
+  bé: el mateix enllaç, un altre cop: ja no val
+  bé: entra, i el torna a demanar
+  bé: cap error de la pàgina
+pantalles, enllac: 0
+######## curta.py
+== 21: entrar amb el codi del correu
+  bé: alta amb un codi que no és (401 codi)
+  bé: alta 21: amb el codi bo neix el compte ((200, {'ok': True}))
+  bé: i ja té la sessió oberta, amb el correu com a segon factor ((200, 'correu'))
+  bé: el mateix codi d'alta, un altre cop (410 alta_caducada)
+  bé: /api/alta/totp ja no hi és (404)
+  bé: contrasenya dolenta i compte que no hi és, la mateixa resposta ((401, {'error': 'credencials'}))
+  bé: 401 (401)
+  bé: amb una contrasenya dolenta no s'envia cap correu (1)
+  bé: amb la bona, el segon factor és el correu ((200, 'correu'))
+  bé: un codi que no és (401 credencials)
+  bé: el bo (200)
+  bé: el mateix, un altre cop: ja no val (400 enllac)
+  bé: demanar-ne un de nou anul·la el d'abans (401)
+  bé: i el nou val (200)
+== 21: els codis no s'intercanvien
+  bé: un codi per activar l'app (200)
+  bé: el d'activar l'app no serveix per entrar (401)
+  bé: el d'entrar no serveix per activar l'app (401)
+  bé: el sisè correu en una hora (429 espera)
+  bé: i demanar-ne un altre per activar l'app, també (429 espera)
+  bé: però l'últim enviat encara val (200)
+== 21: contrasenya nova amb l'enllaç
+  bé: demanar-lo (202)
+  bé: amb l'enllaç n'hi ha prou (200)
+  bé: no obre cap sessió (401)
+  bé: tanca les que hi havia ([401, 401, 401])
+  bé: el mateix enllaç, un altre cop (400 enllac)
+  bé: la contrasenya d'abans ja no val (401)
+  bé: amb la nova s'hi entra, i torna a haver-hi correus ((200, 'correu'))
+  bé: i el codi obre la sessió (200)
+== 21: canviar la contrasenya des de Compte, sense codi
+  bé: amb una contrasenya dolenta (401)
+  bé: amb la bona (200)
+  bé: tanca la sessió, i n'arriba un avís (401)
+== 21: «he perdut el mòbil» en un compte sense app
+  bé: mateixa resposta que la d'un compte que no hi és ((202, {'ok': True}))
+  bé: i rep l'enllaç de contrasenya nova, sense 7 dies d'espera (True)
+== 22: activar l'app tanca les altres portes
+  bé: alta 22: amb el codi bo neix el compte ((200, {'ok': True}))
+  bé: i ja té la sessió oberta, amb el correu com a segon factor ((200, 'correu'))
+  bé: demanar l'app amb un codi que no és (401)
+  bé: amb el primer codi de l'app, activada, i dona els 10 codis ((200, 10))
+  bé: tanca la sessió (401)
+  bé: un codi de correu enviat abans ja no obre (400 enllac)
+  bé: ni l'enllaç de contrasenya enviat abans (400 enllac)
+  bé: ara el segon factor és l'app ((200, 'totp'))
+  MAL: i no s'envia cap codi: esperava 4 i és 5
+  bé: amb l'app s'hi entra (200)
+  bé: /api/estat ho diu (totp)
+  bé: no es pot demanar cap codi al correu (409 estat)
+  bé: restabliment, mateixa resposta (202)
+  bé: l'enllaç sol no n'hi ha prou (401)
+  bé: la sessió continua oberta (200)
+  bé: esborrar el compte sense el codi de l'app (401)
+  bé: canviar la contrasenya sense el codi de l'app (401)
+  bé: treure l'app sense cap codi (401)
+  bé: amb un codi de recuperació, sí (200)
+  bé: i torna a ser el correu ((200, 'correu'))
+  bé: amb el codi del correu s'hi entra (200)
+== 23: massa codis dolents
+  bé: alta 23: amb el codi bo neix el compte ((200, {'ok': True}))
+  bé: i ja té la sessió oberta, amb el correu com a segon factor ((200, 'correu'))
+  bé: cinc codis dolents ([401, 401, 401, 401, 401])
+  bé: i després el bo ja no val (400 enllac)
+  bé: cinc codis dolents ([401, 401, 401, 401, 401])
+  bé: i després el bo ja no val (400 enllac)
+  bé: deu en una hora bloquegen l'entrada ((10, '429 espera'))
+  bé: les sessions obertes no es tanquen (200)
+  bé: bloquejat, l'enllaç de contrasenya nova val (200)
+== el compte d'administració
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: continua amb l'app, sense fer res (totp)
+  bé: i no pot demanar codis al correu (409 estat)
+  bé: ni treure l'app, ni amb el codi bo (True)
+  bé: i continua amb l'app (totp)
+== el registre del servidor
+  bé: cap dels 14 codis enviats hi surt ([])
+  bé: i la cerca troba el que sí que hi és (True)
+curta: 1
+######## dia1.py, endema
+== l'endemà
+  bé: abans del cicle, els projectes hi són (3)
+  Avui, abans del cicle: {"versio": 1, "xen": "1b786848-16e8-4317-8c18-a5a39ca20e5c", "data": "2026-12-24", "estat": "troballes", "cec": false, "projectes": 3, "troballes": [{"seq": 27, "repo": "exemple/dos", "tipus": "Issue", "detector": "issue_fitxer_canviat/1", "titol": "L'issue 7 cita web/index.html, que ha canviat", "perque": "Un commit de la branca principal ha tocat web/index.html després de l'última actualització de l'issue, en els últims 7 dies.", "prova": "Issue 7 · commit 0000000", "enllacos": ["https://github.com/exemple/dos/issues/7", "https://github.com/exemple/dos/commit/000000000000"], "plantilla": "issue", "accio": {"url": "https://github.com/exemple/dos/issues/new?title=L%27issue%207%20cita%20web%2Findex.html%2C%20que%20ha%20canviat&body=Un%20commit%20de%20la%20branca%20principal%20ha%20tocat%20web%2Findex.html%20despr%C3%A9s%20de%20l%27%C3%BAltima%20actualitzaci%C3%B3%20de%20l%27issue%2C%20en%
+  bé: el cicle (success)
+  bé: mode (agenda)
+  bé: mirats (1)
+  bé: fitxes (3)
+  bé: la troballa d'ahir, si n'hi havia, hi és (True)
+  Avui, després del cicle: {"versio": 1, "xen": "1b786848-16e8-4317-8c18-a5a39ca20e5c", "data": "2026-12-24", "estat": "troballes", "cec": false, "projectes": 3, "mirats": 1, "troballes": [{"seq": 41, "repo": "exemple/dos", "tipus": "Issue", "detector": "issue_fitxer_canviat/1", "titol": "L'issue 7 cita web/index.html, que ha canviat", "perque": "Un commit de la branca principal ha tocat web/index.html després de l'última actualització de l'issue, en els últims 7 dies.", "prova": "Issue 7 · commit 0000000", "enllacos": ["https://github.com/exemple/dos/issues/7", "https://github.com/exemple/dos/commit/000000000000"], "plantilla": "issue", "accio": {"url": "https://github.com/exemple/dos/issues/new?title=L%27issue%207%20cita%20web%2Findex.html%2C%20que%20ha%20canviat&body=Un%20commit%20de%20la%20branca%20principal%20ha%20tocat%20web%2Findex.html%20despr%C3%A9s%20de%20l%27%C3%BAltima%20actualitzaci%C3%B3%20de%20l%27issue%2C%20en%20els%20%C3%BAltims%207%20dies.%0A%0AProva%3A%20Issue%207%20%C2%B7%20commit%200000000%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fdos%2Fissues%2F7%0Ahttps%3A%2F%2Fgithub.com%2Fexemple%2Fdos%2Fcommit%2F000000000000%0A%0APreparat%20per%20un%20organisme%20de%209xADN%3B%20l%27has%20obert%20tu.%0
+endema: 0
+######## curta.py, topall
+xen-beta-obre: unitats que han fallat: xen-beta-esborra.service 
+xen-beta-obre: les altes NO s'han obert
+== 60 codis per hora, entre tots els comptes
+  bé: codis enviats (60)
+  bé: el 61è, d'un compte que no n'havia demanat cap (429 espera)
+  bé: i un altre cop (429 espera)
+  bé: amb una contrasenya dolenta no es nota (401 credencials)
+  bé: un sol avís a l'operador (1)
+  bé: les altes no es tanquen (obertes)
+  el compte d'administració entra
+  bé: i qui entra amb l'app no en depèn (True)
+topall: 0
+######## bretxa.sh
+  entra 1: bé; plaça b01; segon factor totp
+  BÉ · abans, altes: altes: obertes · 0 s
+  BÉ · abans, la web: 200 · 1 s
+  BÉ · altes: altes: tancades · 2 s
+  BÉ · accés de fora: 000 · 3 s
+  BÉ · el Xen #1 continua programat: active · 3 s
+  Sessions tancades: 24, de 19 comptes.
+  BÉ · sessions tancades: sí · 6 s
+  BÉ · ja no en queda cap: sí · 8 s
+  BÉ · la base verifica: sí · 8 s
+  BÉ · torna la web: 200 · 15 s
+  MAL (volia «altes: obertes») · tornen les altes: altes: tancades · 22 s
+  BÉ · i es deixen tancades: altes: tancades · 22 s
+bretxa: 1
+######## curta.py, caducat
+== un codi caducat
+  bé: 11 minuts després ja no val (400 enllac)
+caducat: 0
+######## +7 dies
+Confirmat. Els esborrats pendents continuen a la passada següent.
+Job for xen-beta-esborra.service failed because the control process exited with error code.
+See "systemctl status xen-beta-esborra.service" and "journalctl -xeu xen-beta-esborra.service" for details.
+exit-code
+######## pantalles.js, tancat
+  bé: el compte ja no hi és. La pantalla diu: No has pogut entrar. Revisa el correu i la contrasenya.
+  bé: cap error de la pàgina
+pantalles, tancat: 0
+######## esborra.sh
+== tres comptes amb organisme i còpia
+  altes: obertes
+  estat: obertes
+  compte 71: segon factor correu; plaça b04
+  b04 demana exemple/un: {"ok": true}
+  b04: {"estat": "a_punt", "repos": ["exemple/un"]}
+  estat: obertes
+  compte 72: segon factor correu; plaça b22
+  b22 demana exemple/un: {"ok": true}
+  b22: {"estat": "a_punt", "repos": ["exemple/un"]}
+  estat: obertes
+  compte 73: segon factor correu; plaça b23
+  b23 demana exemple/un: {"ok": true}
+  b23: {"estat": "a_punt", "repos": ["exemple/un"]}
+  bé: còpies de la plaça de 71 (sí)
+== dia 0: es demana
+  esborra 71: (200, {'copies': 1801330472, 'fi': 1799343272})
+  la sessió d'abans: 401
+  esborra 72: (200, {'copies': 1801330489, 'fi': 1799343289})
+  la sessió d'abans: 401
+  esborra 73: (200, {'copies': 1801330504, 'fi': 1799343304})
+  la sessió d'abans: 401
+  bé: feines (pausa b04 pausa b22 pausa b23)
+  bé: la tasca, cridada per xen-id (success)
+  Starting xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren...
+  b04: en pausa
+  Finished xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren.
+  Starting xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren...
+  b04: en pausa
+  b22: en pausa
+  Finished xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren.
+  Starting xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren...
+  b04: en pausa
+  b22: en pausa
+  b23: en pausa
+  Finished xen-beta-esborra.service - 9xADN: pausa i buida les places que s'esborren.
+  bé: un cicle amb l'organisme en pausa no el canvia (c81c956064f7bd6f016bf79f15e68d9257a61a09f11c461d324de6d1dc2213e2  /var/lib/xens/b04/9e369c48-f803-4788-ba2d-179992c88e77/trajectory.json)
+  entra 71: bé; plaça b04; segon factor correu
+  exporta 71: 200, 12 blocs, {'9e369c48-f803-4788-ba2d-179992c88e77'}
+== 72 l'atura amb l'enllaç del correu
+  atura 72: (200, {'ok': True}); un altre cop: (400, {'error': 'enllac'})
+  entra 72: bé; plaça b22; segon factor correu
+== dia 7: han passat més de 3 hores de l'última passada, com després de restaurar una còpia
+  bé: la tasca avisa (exit-code)
+  els esborrats estan aturats fins que un administrador els confirmi
+  xen-beta-esborra: fa més de 3 hores de l'última passada, o no n'hi ha cap, i hi ha esborrats pendents. No se n'acaba cap. Mira docs/ops/07_esborrats_aturats.md
+  bé: i no tanca cap compte (pausa b04 pausa b23)
+  bé: ni buida cap plaça (9e369c48-f803-4788-ba2d-179992c88e77)
+  entra 73: bé; plaça b23; segon factor correu
+  Confirmat. Els esborrats pendents continuen a la passada següent.
+== confirmat: 71 es talla a mig fer, i a 73 hi ha un fitxer que no es pot esborrar
+  bé: s'ha arribat al tall (sí)
+  bé: tallada: la carpeta de 71 ()
+  bé: tallada: el compte de 71 encara hi és (sí)
+== la passada següent ho acaba
+Job for xen-beta-esborra.service failed because the control process exited with error code.
+See "systemctl status xen-beta-esborra.service" and "journalctl -xeu xen-beta-esborra.service" for details.
+  bé: amb un fitxer clavat, la tasca falla (exit-code)
+  b04: buida
+  xen-beta-esborra: la plaça b23 no s'ha buidat
+  bé: la plaça de 71 és lliure (no)
+  bé: la de 73, encara no (sí)
+  bé: sense el fitxer clavat (success)
+  bé: la plaça de 73 és lliure (no)
+  bé: 72, que l'ha aturat, hi és (sí)
+  bé: l'organisme de 72 (0282b1cc-894b-4439-8f48-27dc502c33c3)
+  còpies xifrades de les places buides, que caduquen soles: 5
+  bé: el motor de b04 (active)
+  bé: el motor de b22 (active)
+  bé: el motor de b23 (active)
+  entra 71: (401, {'error': 'credencials'})
+  entra 72: bé; plaça b22; segon factor correu
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  correu: El teu codi de 9xADN
+  correu: El teu codi per entrar a 9xADN
+  correu: El teu compte s'esborrarà el 07/01/2027
+  correu: El teu codi per entrar a 9xADN
+  correu: S'ha demanat una còpia del teu organisme
+  correu: Hem esborrat el teu organisme
+== una alta nova
+  altes: obertes
+  estat: obertes
+  compte 74: segon factor correu; plaça b04
+  li toca b04; a la carpeta hi ha: 
+  avui 74: 409 {'error': 'sense_organisme'}
+== dia 30
+  bé: la còpia diària (success)
+  bé: còpies de més de 10 dies (0)
+  bé: referències de 71 i 73 desades (0)
+== què en queda als fitxers
+  adreça: /opt/assaig/bustia/1799347273073548074-prova71@assaig.test /opt/assaig/bustia/1798738552381117361-prova71@assaig.test /opt/assaig/bustia/1798738549182758651-prova71@assaig.test /opt/assaig/bustia/1798738477332944154-prova71@assaig.test /opt/assaig/bustia/1798738471989585871-prova71@assaig.test /opt/assaig/bustia/1798738343620897706-prova71@assaig.test 
+  referència: /var/lib/xen-id/comptes.db-wal /var/lib/xen-id/comptes.db 
+  organisme: 
+  bé: al registre (journalctl, tots els camps), adreça (0)
+  bé: a /var/log, també als .gz, adreça (0)
+  bé: al registre (journalctl, tots els camps), referència (0)
+  bé: a /var/log, també als .gz, referència (0)
+  bé: al registre (journalctl, tots els camps), organisme (0)
+  bé: a /var/log, també als .gz, organisme (0)
+  bé: i journalctl troba el que sí que hi és (sí)
+== què en queda a tot el disc, també als blocs lliures
+  abans del fstrim, adreça: 3
+  abans del fstrim, referència: 48
+  abans del fstrim, organisme: 5
+  bé: i la cerca troba el que sí que hi és (72) (sí)
+  /: 131.1 MiB (137437184 bytes) trimmed
+  MAL: després del fstrim, adreça: esperava 0 i és 3
+  MAL: després del fstrim, referència: esperava 0 i és 48
+  MAL: després del fstrim, organisme: esperava 0 i és 5
+  bé: i la cerca troba el que sí que hi és (72) (sí)
+  fstrim del disc dels comptes, amb l'aïllament de la tasca: /var/lib/xen-id: 0 B (0 bytes) trimmed
+  fstrim.timer: enabled
+esborra: 1
+TOT-B

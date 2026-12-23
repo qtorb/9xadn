@@ -36,15 +36,23 @@ def obre(nom):
 def fes(o, cami, cos=None):
     r = urllib.request.Request(HOST + cami, headers={"Origin": HOST, "Content-Type": "application/json"},
                                data=None if cos is None else json.dumps(cos).encode())
-    try:
-        with o.open(r, timeout=60) as x:
-            return x.status, json.load(x)
-    except urllib.error.HTTPError as e:
-        b = e.read()
+    for _ in range(15):  # just després de reiniciar xen-id o xen-api, Caddy respon 502 uns segons
         try:
-            return e.code, json.loads(b)
-        except ValueError:
-            return e.code, b[:80].decode(errors="replace")
+            with o.open(r, timeout=60) as x:
+                return x.status, json.load(x)
+        except urllib.error.HTTPError as e:
+            if e.code != 502:
+                return resposta(e)
+        time.sleep(2)
+    return 502, 502
+
+
+def resposta(e):
+    b = e.read()
+    try:
+        return e.code, json.loads(b)
+    except ValueError:
+        return e.code, b[:80].decode(errors="replace")
 
 
 def totp(uri, pas=0):

@@ -1,0 +1,44 @@
+systemd 259
+== sense el canvi: un engegament que falla el deixa aturat
+Job for caddy.service failed because the control process exited with error code.
+See "systemctl status caddy.service" and "journalctl -xeu caddy.service" for details.
+  bé: l'app no respon (000)
+  bé: i ningú no l'engega (failed)
+  bé: a mà, torna (200)
+== amb el canvi
+StartLimitIntervalUSec=0
+Restart=on-failure
+RestartUSec=5s
+  bé: mort de cop, torna sol (200)
+Job for caddy.service failed because the control process exited with error code.
+See "systemctl status caddy.service" and "journalctl -xeu caddy.service" for details.
+  bé: el primer engegament falla (1)
+  bé: i torna sol (200)
+Job for caddy.service failed because a timeout was exceeded.
+See "systemctl status caddy.service" and "journalctl -xeu caddy.service" for details.
+  bé: el primer engegament no acaba a temps (1)
+  bé: i torna sol (200)
+    caddy.service: start-pre operation timed out. Terminating.
+    caddy.service: Failed with result 'timeout'.
+Job for caddy.service failed because the control process exited with error code.
+See "systemctl status caddy.service" and "journalctl -xeu caddy.service" for details.
+  bé: dotze engegaments seguits que fallen, més dels 5 de systemd, i torna sol (200)
+  engegaments automàtics: 12
+  avisos d'avui per Caddy: 8
+  MAL: els avisos, com a molt 6 per hora: esperava sí i és no
+  bé: aturar-lo a mà el deixa aturat ()
+  bé: (12 segons després) (inactive)
+  bé: engegat a mà (200)
+== un avís que falla una vegada
+Job for xen-avis@assaig.service.service failed because the control process exited with error code.
+See "systemctl status xen-avis@assaig.service.service" and "journalctl -xeu xen-avis@assaig.service.service" for details.
+  bé: falla (1)
+  bé: i un minut després surt (success)
+    xen-avis@assaig.service.service: Consumed 1.900s CPU time over 2.685s wall clock time, 2.8M memory peak.
+    xen-avis@assaig.service.service: Scheduled restart job, restart counter is at 1.
+    Starting xen-avis@assaig.service.service - 9xADN: avís per correu, assaig.service ha fallat...
+    xen-avis@assaig.service.service: Deactivated successfully.
+    Finished xen-avis@assaig.service.service - 9xADN: avís per correu, assaig.service ha fallat.
+    xen-avis@assaig.service.service: Consumed 3.691s CPU time over 1min 5.320s wall clock time, 3.3M memory peak.
+running
+caddy: 1
