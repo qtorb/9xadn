@@ -1,0 +1,15 @@
+﻿# 9xADN · comprova la frase contra la del VPS i el token contra els dos repos, sense ensenyar-los.
+$ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'comu.ps1')
+$null = Vps 'bash ~/prova-2/prova2-vps.sh frase' ((Llegeix 'frase') + "`n")
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$cap = @{ Authorization = "Bearer $(Llegeix 'token')"; 'User-Agent' = 'xen-prova'; Accept = 'application/vnd.github+json' }
+foreach ($r in 'qtorb/9xadn', 'qtorb/rosmarops-web') {
+    foreach ($q in '', '/actions/runs?per_page=1', '/pulls?per_page=1', '/issues?per_page=1', '/commits?per_page=1', '/dependabot/alerts?per_page=1') {
+        try { $x = Invoke-WebRequest -UseBasicParsing -Headers $cap -Uri "https://api.github.com/repos/$r$q" }
+        catch { Atura "el token no pot llegir $r$q ($([int]$_.Exception.Response.StatusCode))" }
+        $c = @($x.Headers['github-authentication-token-expiration'])[0]
+    }
+    Be "el token llegeix $r"
+}
+Write-Host "caducitat del token: $c"
