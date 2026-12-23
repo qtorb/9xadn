@@ -118,7 +118,7 @@ Albert, 23/12: «endavant pàg molt sencillo i excel·lent UX/UI». És la propo
 6. **Registre de seguretat: 90 dies.** Les entrades estan encadenades, i esborrar les velles trencaria `VerificaRegistre`. Cal desar un punt d'ancoratge (número i hash de l'última esborrada) i verificar des d'allà. Les entrades d'un compte esborrat hi queden fins als 90 dies, sense l'adreça de correu.
 7. **Clau del servidor.** La còpia dels comptes no porta la clau de `xen-id`, i és correcte (doc 21 §4.4). Però sense la clau, en un VPS nou els secrets TOTP no es poden obrir i cap provador podria entrar. Cal una còpia de la clau a part: xifrada amb `age` cap a la clau pública d'Albert, feta una sola vegada i cada cop que canviï, i desada lluny de les còpies de la base. No conté dades de cap provador, i per això pot anar al portàtil d'Albert. L'ordre no l'ha d'ensenyar mai en clar.
 8. **Pantalles dels enllaços dels correus.** L'app no té cap pantalla per a `#restabliment=`, `#atura=` i `#confirma=` (doc 25 del Builder, punts oberts). Sense elles, cap provador pot recuperar la contrasenya ni aturar una recuperació que no ha demanat, i l'avís promet totes dues coses. Hi entren aquestes tres i la d'aturar un esborrat. El testimoni surt de la barra d'adreces abans de fer cap petició. El disseny és de Marca.
-9. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí. Les dates d'avís, d'aturada i d'esborrat són configurables: les fixa Albert (MARCA41 i CTO58 v2 en proposen de diferents).
+9. **Final del pilot.** Una ordre d'administració posa la data a tots els comptes del pilot, envia els avisos (proposo 14 i 3 dies abans) i després segueix aquest mateix camí. Les dates són configurables, i surten d'un sol lloc. **Albert ha triat el Dg 28/2 com a últim dia** (23/12). El calendari que en surt, proposat pel CTO: avisos el 14/2 i el 25/2; últim cicle, 28/2; baixada fins al 14/3; el 14/3 s'esborra tot del servidor, **sense els 7 dies d'espera**, perquè la baixada ja en fa la funció; les últimes còpies caduquen el 28/3, i el límit és el 30/3. Si l'entrada dels provadors es mou, totes es mouen igual.
 
 **Fet vol dir**
 
@@ -215,7 +215,7 @@ L'ordre d'Albert mana quan dues peces competeixen: jo reviso primer P1, després
 | Pantalles i textos: enllaços dels correus (restablir, aturar, confirmar), exportar, esborrar, obertures, interruptor; correus nous | Marca, abans del 30/12 | La part visible de P1–P4 i la T2. El servidor es pot fer sense |
 | CTO55 v2 i CTO59 v2 ([PR 145](https://github.com/qtorb/9xadn/pull/145)) | Albert, millor abans del 28/12 | P6, i per tant el primer provador |
 | Proveïdor de correu | CTO, amb l'E21 | Invitacions i avisos reals |
-| Data de fi del pilot (proposta: Dg 28/2, CTO58 v2) | Albert | L'avís, i per tant qualsevol invitació |
+| ~~Data de fi del pilot~~ | **Decidida per Albert el 23/12: Dg 28/2** | — |
 | Avaluació d'impacte (CTO30.5 bis, doc 32) | Albert decideix i signa | El primer provador |
 | Auditoria externa | Albert contracta | El primer provador |
 
