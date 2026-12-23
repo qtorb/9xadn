@@ -64,3 +64,12 @@ En buidar una plaça cal esborrar també els tres fitxers i qualsevol `.neix-*` 
 - **BUILDER413.** Després de cada cicle es demana un cop cada repositori que el cicle no ha llegit, fora del registre.
 - **BUILDER414.** Si el primer cicle falla, l'organisme ja ha nascut i es queda.
 - **BUILDER415.** Un motor engegat per a un organisme concret (el del Xen #1) refusa l'ordre `neix`.
+
+## Canvis de la revisió del CTO (23/12, a `a12aabf`)
+
+1. **La sortida d'una plaça només diu recomptes.** `neix-placa` i `tick --beta` escriuen `cicle N: P peticions, F fallides, X propostes, A accions` i res més: ni el node d'una proposta ni el d'una acció, que porten el nom del repositori de la persona i anirien al registre del servidor. La prova que ho vigilava depenia de quin dels dos repositoris llegia el cicle (l'identificador de l'organisme és aleatori), i per això fallava només de vegades. Ara `TestNeixBetaNoDiuNoms` neix amb un sol repositori, comprova que el cicle ha fet propostes i que la sortida és exactament la dels recomptes; `TestPrintCicleBeta` ho prova sense cicle.
+2. **Un 403 no és «no disponible».** A `adapter/github`, un 403 amb `Retry-After` és `ErrRateLimit` (límit secundari), amb l'espera que diu la capçalera. A `noDisponible` només hi queden el 404, el 451 i la redirecció; un 403 sense més compta com a `github`, i l'app diu «GitHub no respon», no que el repositori ha desaparegut. Conseqüència: un repositori que GitHub ha blocat amb 403 es veu com una fallada de GitHub i no com a «ja no el trobem».
+3. **Adreces que la gent enganxa.** `naixement.Repo` accepta `github.com/a/b`, `https://www.github.com/a/b` i l'adreça d'una pàgina del repositori (`/tree/main`, `?tab=…`, `#readme`): en queda `a/b`. Només una adreça pot portar més que `propietari/nom`; `a/b/c` sol continua sense valdre, i `http://`, altres dominis i `gist.`/`api.` tampoc. El motor continua acceptant només la forma canònica: qui canonitza és la pantalla (PR de les pantalles) i `xen-api` ho torna a comprovar.
+4. `cmd/xen-run/` entra a `security/camins-sensibles.txt`.
+
+Mutacions d'aquests canvis: 9, 8 mortes i 1 equivalent (treure el `break` després de retallar el domini: el que en queda ja no pot començar per cap domini i ser un repositori vàlid).

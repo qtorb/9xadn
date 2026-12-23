@@ -301,7 +301,9 @@ func (c *Client) Get(ctx context.Context, r font.Request) (font.Response, error)
 	switch {
 	case resp.StatusCode == http.StatusNotModified && known:
 		return font.Response{Body: append([]byte(nil), prev.body...), ETag: prev.etag, NotModified: true, More: more}, nil
-	case resp.StatusCode == http.StatusTooManyRequests || (resp.StatusCode == http.StatusForbidden && resp.Header.Get("X-RateLimit-Remaining") == "0"):
+	// A secondary limit is a 403 with Retry-After and quota left.
+	case resp.StatusCode == http.StatusTooManyRequests ||
+		(resp.StatusCode == http.StatusForbidden && (resp.Header.Get("X-RateLimit-Remaining") == "0" || resp.Header.Get("Retry-After") != "")):
 		c.limit(resp.Header)
 		return font.Response{}, ErrRateLimit
 	case resp.StatusCode != http.StatusOK:
