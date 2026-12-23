@@ -18,7 +18,7 @@ Albert, 23/12/2026: «Vull accelerar la v0.1. Aprovo aquest calendari. Substitue
 |---|---|---|
 | **Dc 23/12** | Prova 1 (model), si les dues claus són a Proton Pass; si no, Dj 24/12 ([doc 28 §6](28_encarrec_prova_model.md)) | 24/12 |
 | **Dc 23 – Dv 25/12** | Prova 2 (migració): assaig i passos 1–3 el 23, passos 4–12 el 24, passos 13–15 el 25 ([doc 29 §4](29_encarrec_prova_migracio.md)). Reserva: 26–28/12 | 26–28/12 |
-| **Dv 25/12** | Entren les fonts `qtorb/masover-lab` i `qtorb/rosmarops`, quan la prova 2 ha passat. Els cicles del 26 al 29/12 serveixen per veure el soroll; resultat a Albert el 28/12 | — |
+| **Dv 25/12** | Entren les fonts `qtorb/masover-lab` i `qtorb/rosmarops`, quan la prova 2 ha passat, i surt `qtorb/rosmarops-web`: el mode llista gasta fins a 11 peticions per repo, i quatre repos en farien 44, per sobre del sostre de 40 (condició d'Albert, fila CTO51-fonts). Els cicles del 26 al 29/12 serveixen per veure el soroll; resultat a Albert el 28/12 | — |
 | **Ds 26/12** | E21 sencera, amb la prova de `xen-id-copia`. Marge fins al 29/12 | 24/12 i 29/12 |
 | **Dl 28/12** | Les dues proves a Signals | Igual |
 | **Dt 29/12, 12:00 UTC** | El servei passa a `--sorteig` (ja programat al VPS) | Igual |
