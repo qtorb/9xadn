@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"net"
 	"os"
@@ -67,7 +68,7 @@ func start(t *testing.T, m *motor) (send func(string) Response, path string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { l.Close() })
-	go serve(l, m)
+	go serve(l, m, noClient, io.Discard)
 	return func(raw string) Response {
 		t.Helper()
 		c, err := net.Dial("unix", path)
@@ -129,7 +130,7 @@ func TestOrders(t *testing.T) {
 	before, _, _, _ := j.LoadV2(id)
 	j.Close()
 	for _, raw := range []string{
-		``, `{}`, `[]`, `{"ordre":"cicle"}`, `{"ordre":"pausa"}`, `{"ordre":"exporta"}`,
+		``, `{}`, `[]`, `{"ordre":"cicle"}`, `{"ordre":"pausa"}`, `{"ordre":"importa"}`, `{"ordre":"esborra"}`,
 		`{"ordre":"vista","xen":"` + id + `"}`, `{"ordre":"vista","dia":-1}`, `{"ordre":"vista","proposta":1}`,
 		`{"ordre":"resposta","resposta":"si"}`, `{"ordre":"fet","proposta":1,"resposta":"si"}`,
 		`{"ordre":"vista"}{"ordre":"vista"}`, `{"ordre":"vista","dia":1e3}`,

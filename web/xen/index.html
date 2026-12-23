@@ -44,7 +44,7 @@
 <div id="app" class="pantalla" hidden>
  <header class="ah">
   <span class="m" aria-hidden="true">9<i>x</i></span>
-  <span class="ah-dreta"><small>El teu Xen</small><button id="b-surt" class="enllac note" type="button">Surt</button></span>
+  <span class="ah-dreta"><small>El teu Xen</small><button id="b-compte" class="enllac note" type="button">Compte</button></span>
  </header>
 
  <main id="avui" class="cos" tabindex="-1" aria-labelledby="avui-ttl">
@@ -57,6 +57,56 @@
   <p class="dt" id="agenda-dt"></p>
   <h1 class="ttl" id="agenda-ttl">Avui he mirat</h1>
   <div id="agenda-cos"></div>
+ </main>
+
+ <!-- Compte i baixar l'organisme: pantalles C1, E1, E2 i E3 del lliurament 13
+      de Marca. Només les files que funcionen (doc 33). -->
+ <main id="compte" class="cos" tabindex="-1" aria-labelledby="compte-ttl" hidden>
+  <h1 class="ttl" id="compte-ttl">El teu compte</h1>
+  <div class="llista">
+   <button id="b-baixa" class="fila" type="button"><b>Baixa el teu organisme</b><span>En un fitxer, quan vulguis</span></button>
+  </div>
+  <div class="creix"></div>
+  <button id="b-surt" class="b2" type="button">Surt</button>
+ </main>
+
+ <main id="baixa" class="cos" tabindex="-1" aria-labelledby="baixa-ttl" hidden>
+  <form id="f-baixa" class="baixa" novalidate>
+   <h1 class="ttl" id="baixa-ttl">Baixa el teu organisme</h1>
+   <p>En un fitxer que és teu. Aquí l’organisme continua igual, també si està en pausa.</p>
+   <dl class="hiva">
+    <dt>Hi va</dt>
+    <dd>Què ha mirat, què ha trobat i què li has respost</dd>
+    <dd>El seu criteri inicial</dd>
+    <dt>No hi va</dt>
+    <dd>El teu compte i els accessos a les fonts</dd>
+   </dl>
+   <label class="fld">Frase per protegir el fitxer
+    <input id="frase" class="inp" type="password" autocomplete="new-password" aria-describedby="frase-ajuda" required>
+   </label>
+   <p id="frase-ajuda" class="note">12 caràcters o més. Que no sigui la contrasenya del compte.</p>
+   <label class="fld">Repeteix la frase
+    <input id="frase2" class="inp" type="password" autocomplete="new-password" required>
+   </label>
+   <p class="warn">Guarda bé la frase. Sense la frase, el fitxer no s’obre. No te la podrem recuperar.</p>
+   <p id="baixa-error" class="warn" role="alert" hidden></p>
+   <p id="baixa-estat" class="note" role="status" aria-live="polite" hidden></p>
+   <button id="b-baixa-fes" class="b1" type="submit">Baixa el fitxer</button>
+  </form>
+ </main>
+
+ <main id="baixat" class="cos" tabindex="-1" aria-labelledby="baixat-ttl" hidden>
+  <h1 class="ttl" id="baixat-ttl">Comprova que tens el fitxer</h1>
+  <p><b id="baixat-nom"></b> · Mira a la carpeta de baixades</p>
+  <dl class="hiva">
+   <dt>Per obrir-lo</dt>
+   <dd>Et caldrà la frase.</dd>
+   <dt>El que hi ha al servidor</dt>
+   <dd>Continua al seu lloc, i encara el podem llegir.</dd>
+  </dl>
+  <div class="creix"></div>
+  <button id="b-baixat-fet" class="b1" type="button">Ja el tinc</button>
+  <button id="b-baixat-torna" class="b2" type="button">Torna’l a baixar</button>
  </main>
 
  <nav class="tabs" aria-label="Pantalles">
