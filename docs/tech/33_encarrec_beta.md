@@ -1,6 +1,8 @@
-# 33 · Encàrrec de la beta oberta (obrim el Dl 4/1)
+# 33 · Encàrrec de la beta amb compte (objectiu, Dl 28/12)
 
-23/12/2026 · CTO (Claude) · Estat: **encarregat**. Albert (23/12/2026, 08:12 UTC): «Canvi de rumb: no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1.» L'abast i les dates límit són seus. El disseny és del CTO: val per construir i Albert el pot canviar.
+23/12/2026 · CTO (Claude) · Estat: **encarregat**. Albert (23/12/2026, 08:15 UTC): «TAN AVIAT COM HI SIGUI, objectiu Dl 28/12: alta oberta amb compte i un organisme que treballa sol cada dia. Només repos públics i 50 places.» És el **punt C** del seu missatge. L'abast i la data són seus. El disseny és del CTO: val per construir i Albert el pot canviar.
+
+**El punt A passa davant.** La beta al navegador (9xadn.com/beta), sense compte ni servidor, s'obre avui i té un encàrrec a part. Res d'aquest document la pot frenar: el Builder comença aquí quan A és oberta.
 
 **Substitueix el calendari i l'abast del [doc 31](31_encarrec_pilot.md).** D'aquell document només valen les parts que aquí es citen. Si es contradiuen, mana aquest.
 
@@ -8,16 +10,16 @@
 
 ## 0. La llista per obrir, i res més
 
-| Punt d'Albert | Peces |
+| Imprescindible | Peces |
 |---|---|
 | 1. Un motor per compte | B1, B4, B9 |
 | 2. Alta pública | B3, B4 |
 | 3. Baixar-se l'organisme | B5 |
-| 4. Esborrar, i pantalles dels enllaços dels correus | B6, B7 |
+| 4. Esborrar-lo i recuperar la contrasenya | B6, B7 |
 | 5. BUILDER212, 213 i 214 | B2 |
-| 6. L'E21 desplegada, amb el correu funcionant | Fora d'aquest encàrrec: Albert i el fil de l'E21 |
+| 6. L'app desplegada amb el correu funcionant (punt B d'Albert) | Fora d'aquest encàrrec: fil de l'E21 |
 
-A més, **B8** és l'ordre que anota i avisa quan s'obre un registre: Albert la manté de la P4. No és un dels sis punts. Si no hi arriba, la beta obre i **ningú obre cap registre de ningú** fins que hi sigui.
+A més, **B8** és l'ordre que anota i avisa quan s'obre un registre: Albert la mantenia de la P4 a les 08:12 i no surt a la llista de les 08:15. Si no hi arriba, la beta obre i **ningú obre cap registre de ningú** fins que hi sigui.
 
 **Després d'obrir:** E22, E24, P2b (pàgina per obrir el fitxer), `auditd`, repos privats amb GitHub App, canviar de repos des de l'app, i esborrar les entrades del registre de seguretat als 90 dies (P3, punt 6). Aquesta última té límit: la primera entrada d'un compte de la beta fa 90 dies el **4/4**.
 
@@ -105,37 +107,37 @@ La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a
 
 ## 3. Calendari
 
-| Dia | Builder | CTO | Albert |
-|---|---|---|---|
-| Dc 23 – Dg 27/12 | Les nou PR obertes, encadenades per carrils (§4). B1 i B2 primer | Reviso cada branca quan és verda | Absent del 24 al 27 |
-| **Dl 28/12** | Correccions | Llista de les que ja es poden fusionar | Etiqueta i fusiona: B1, B2, B5 |
-| **Dt 29/12** | Correccions | Ídem | Etiqueta i fusiona: B3, B4, B7 |
-| **Dc 30/12** | Tot a `main`. Etiqueta git `beta-rc1` | Ídem | Etiqueta i fusiona: B6, B8, B9 |
-| **Dj 31/12** | Atent a l'assaig | Paquet guiat i comprovació | Desplega al VPS. Altes tancades |
-| **Ds 2/1** | Correccions | Comprovo cada pas al servidor | Assaig amb un compte nou |
-| **Dg 3/1** | — | Dic si hi som o el dia nou | — |
-| **Dl 4/1** | — | — | Obrim les altes |
+| Dia | A `main`, revisat i verd |
+|---|---|
+| Dc 23/12 | La beta al navegador (A). Després, B1 i B2 |
+| Dj 24/12 | B1, B2, B5 |
+| Dv 25/12 | B3, B4 |
+| Ds 26/12 | B7, B6, B8 |
+| Dg 27/12 | B9, assaig sencer a la màquina virtual. Etiqueta git `beta-rc1` i final de la revisió independent |
+| **Dl 28/12** | Matí: desplegament al VPS amb les altes tancades. Tarda: assaig amb un compte nou. Si tot és bo, obrim |
 
-**La revisió independent** (un Claude que no hagi escrit el codi) mira `xen-id`, `xen-api` i l'alta. Comença el **28/12** sobre les branques, i no el 30/12 sobre `main`, perquè quedin dies per corregir. Es tanca sobre el commit desplegat, amb cap troballa alta o crítica oberta.
+Són objectius. **Si falta un punt imprescindible o hi ha una troballa alta oberta, no s'obre**, i Albert en rep el dia nou. La llista no es retalla.
 
-**Regla d'Albert:** «Si el 3/1 falta un dels sis punts, no obrim i em dius el dia nou; no retallis la llista.»
+**Revisió independent.** Un Claude que no hagi escrit el codi mira `xen-id`, `xen-api` i l'alta. Comença amb B1 i B2 el 24/12, a mesura que les branques són verdes, i es tanca sobre `beta-rc1`.
 
-## 4. Com es treballa sense Albert del 24 al 27
+## 4. Com es treballa
 
-- **PR encadenades dins de cada carril:** cada una surt de la branca de l'anterior. En fusionar amb *merge commit*, com fins ara, la següent conserva els commits revisats i l'etiqueta. Amb *squash* es perdria.
+- **Permís d'Albert (23/12), fins que C sigui oberta:** «pots posar l'etiqueta seguretat-revisada, fusionar i publicar sense esperar-me tot el d'A, B i C que hagis revisat tu i tingui les proves en verd». El CTO revisa, etiqueta i fusiona. El Builder no etiqueta ni fusiona res seu.
 - **Dos carrils:** motors (B1 → B5 → B4) i comptes (B2 → B3 → B7 → B6). B8 i B9, al final.
-- **Un commit nou treu l'etiqueta.** Per això no s'etiqueta res fins al dia de fusionar, i `main` no es torna a barrejar a una branca revisada si no hi ha conflicte.
+- **PR petites contra `main`.** Si una depèn d'una altra que encara no hi és, surt de la seva branca. Es fusiona amb *merge commit*, no amb *squash*, perquè la següent conservi els commits revisats.
+- Un commit nou treu l'etiqueta i obliga a tornar a revisar.
 - Un fitxer de verificació per PR, a `docs/verificacio/`. Els `cmd/` nous entren a `security/camins-sensibles.txt` abans de res.
 - Els vectors, `RulesHash`, `DetectorsHash` i els formats del registre i de la `9X02` no canvien.
+- Els textos de les pantalles, en una sola taula per idioma. S'obre en català; el castellà i l'anglès hi entren si Marca els té i hi caben.
 
 ## 5. Final de la beta
 
 L'últim dia continua sent el **28/2**, que Albert ha triat avui per al pilot: la CTO30.2, que ens deixa llegir els registres, demana una data de final. Baixada fins al 14/3, dia en què s'esborra tot del servidor sense espera; últimes còpies, 28/3; límit, 30/3. L'ordre de tancament no cal per obrir, però sí abans del 14/2, quan surt el primer avís.
 
-## 6. Què no hi cap, o hi va molt just
+## 6. Què va just
 
-1. **No hi ha marge.** Nou PR sensibles es fusionen en tres dies, i depenen que Albert hi sigui el 28, el 29 i el 30/12.
+1. **El 28/12 només surt si res no falla.** Són nou peces en quatre dies, amb Nadal pel mig, després d'acabar A. No hi ha cap dia per corregir una troballa greu.
 2. **La peça amb més risc de fer tard és B6** (esborrar, amb còpies incloses). Després, B3.
-3. **Una troballa greu el 2/1 mou la data.** Entre l'assaig i l'obertura hi ha un dia.
+3. **Sense correu no hi ha alta.** Si OVHcloud no accepta el 587 amb TLS 1.3, cal Brevo.
 4. **«30 dies, còpies incloses»** depèn de la còpia d'OVHcloud, i encara no s'ha confirmat al panell quina opció té el VPS.
-5. **L'avaluació d'impacte no és a la llista d'Albert,** però la CTO30.5 la demana abans de la primera persona de fora. La refà Marca i la signa Albert. No és feina del Builder.
+5. **L'avís, la política i l'avaluació d'impacte** han d'estar al dia abans d'obrir. La CTO30.5 demana l'avaluació abans de la primera persona de fora, i Albert no l'ha tret de la llista ni l'hi ha posat. La refà Marca i la signa ell.

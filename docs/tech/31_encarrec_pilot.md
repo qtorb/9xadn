@@ -1,6 +1,6 @@
 # 31 · Encàrrec del pilot: d'un Xen a uns quants (P1–P5, E22 i E24)
 
-> **Substituït el 23/12/2026 pel [doc 33](33_encarrec_beta.md).** Albert: «no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1». El calendari i l'abast d'aquí ja no valen. Les seccions P1 a P5 es conserven perquè el doc 33 en cita els detalls, i la P2b, l'E22 i l'E24 queden per després d'obrir.
+> **Substituït el 23/12/2026 pel [doc 33](33_encarrec_beta.md).** Albert: «no fem pilot amb provadors». El calendari i l'abast d'aquí ja no valen. Les seccions P1 a P5 es conserven perquè el doc 33 en cita els detalls, i la P2b, l'E22 i l'E24 queden per després d'obrir.
 
 23/12/2026 · CTO (Claude) · Estat: **encarregat**. Albert (23/12/2026): «PILOT: es construeix ara, en paral·lel, i no després del 15/1. Tot a main abans del 12/1 i desplegat a partir del 13/1.» L'ordre a)–f) i l'abast són seus. Els criteris del §3 són del CTO: valen per construir i Albert els pot canviar.
 
