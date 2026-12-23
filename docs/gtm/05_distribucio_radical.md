@@ -107,7 +107,7 @@ qtorb.com, LinkedIn i X: amplificador, mai canal principal (la teva regla del 20
 ### 4.1 Condicions
 
 - **Signals (GTM14 v2):** cada senyal surt quan la seva prova ha acabat, **surti bé o no**, i només quan tu dius «publica» (SIG12). La prova 1 diu que els tres dies són de laboratori (CTO69).
-- **HN (4/1):** un sol tret. Porta: la **D07 resolta** abans (avui és pendent al registre) i les dues proves superades. Si alguna ha fallat, el senyal ja és a Signals, però no hi ha enviament a HN ni a comunitats fins que torni a passar.
+- **HN (4/1):** un sol tret. Porta: la **D07 resolta** abans (avui és pendent al registre) i **la beta oberta** (GTM14-HN, 23/12/2026: ja no cal la prova 2, que és ajornada; la prova 1 ha passat, i no es diu que la migració està provada). Si la prova 1 hagués fallat, el senyal ja és a Signals, però no hi ha enviament a HN ni a comunitats fins que torni a passar.
 - **El que no es diu:** que es pot tenir un Xen (no hi ha provadors fins després del 13/1), «evoluciona» (MARCA27), cap xifra que no surti dels fitxers de resultats.
 - **Festes:** les proves surten a Signals entre Nadal i Cap d'Any; HN espera al dl 4/1 (decidit el 20/12 i mantingut el 23/12).
 

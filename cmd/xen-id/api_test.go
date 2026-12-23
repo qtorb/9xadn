@@ -45,6 +45,7 @@ type banc struct {
 	r      *rellotgeProva
 	correu *fitxer.Correu
 	secret []byte
+	a      *api
 }
 
 func nouBanc(t *testing.T) *banc {
@@ -52,7 +53,7 @@ func nouBanc(t *testing.T) *banc {
 	k, _ := caixa.Nova(make([]byte, 32))
 	r := &rellotgeProva{1798761600}
 	m := fitxer.Nou(t.TempDir())
-	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: m, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, identitat.Config{UnSolCompte: true})
+	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: m, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, identitat.Config{})
 	uri, _, err := s.Alta(adreca, pw)
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +61,7 @@ func nouBanc(t *testing.T) *banc {
 	q := uri[strings.Index(uri, "secret=")+7:]
 	sec, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(q[:strings.IndexByte(q, '&')])
 	a := &api{s: s, origen: origenProva, ara: func() time.Time { return time.Unix(r.t, 0) }, ips: map[string]*comptador{}, log: log.New(io.Discard, "", 0), proxy: true}
-	b := &banc{t: t, srv: httptest.NewServer(a.Handler()), r: r, correu: m, secret: sec}
+	b := &banc{t: t, srv: httptest.NewServer(a.Handler()), r: r, correu: m, secret: sec, a: a}
 	t.Cleanup(b.srv.Close)
 	return b
 }
@@ -236,9 +237,12 @@ func TestLimitIP(t *testing.T) {
 	des := func(ip string) func(*http.Request) {
 		return func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }
 	}
+	// A different address each time: one address alone would now wait
+	// after its first wrong password, with an account or without (BUILDER214).
 	cos := `{"correu":"ningu@example.org","contrasenya":"una altra frase llarga"}`
 	for i := range 30 {
-		if r := b.fes("POST", "/api/entrada", cos, des("198.51.100.7")); r.codi != 401 {
+		un := fmt.Sprintf(`{"correu":"ningu%d@example.org","contrasenya":"una altra frase llarga"}`, i)
+		if r := b.fes("POST", "/api/entrada", un, des("198.51.100.7")); r.codi != 401 {
 			t.Fatalf("petició %d: %+v", i+1, r)
 		}
 	}
@@ -294,7 +298,8 @@ func TestLimitIPv6(t *testing.T) {
 	cos := `{"correu":"ningu@example.org","contrasenya":"una altra frase llarga"}`
 	for i := range 30 {
 		ip := fmt.Sprintf("2001:db8:5:6:%x::1", i+1)
-		if r := b.fes("POST", "/api/entrada", cos, func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }); r.codi != 401 {
+		un := fmt.Sprintf(`{"correu":"ningu%d@example.org","contrasenya":"una altra frase llarga"}`, i)
+		if r := b.fes("POST", "/api/entrada", un, func(r *http.Request) { r.Header.Set("X-Forwarded-For", ip) }); r.codi != 401 {
 			t.Fatalf("petició %d: %+v", i+1, r)
 		}
 	}

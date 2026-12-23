@@ -3,6 +3,7 @@
 package memoria
 
 import (
+	"bytes"
 	"encoding/json"
 	"slices"
 	"sync"
@@ -30,6 +31,24 @@ func (m *Comptes) Llegeix(id string) (identitat.Compte, error) {
 	var c identitat.Compte
 	err := json.Unmarshal(b, &c)
 	return c, err
+}
+
+// PerTestimoni reads every account: this store is for tests and one process.
+func (m *Comptes) PerTestimoni(h []byte) (identitat.Compte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, b := range m.comptes {
+		var c identitat.Compte
+		if err := json.Unmarshal(b, &c); err != nil {
+			return identitat.Compte{}, err
+		}
+		for _, x := range c.Testimonis() {
+			if bytes.Equal(x, h) {
+				return c, nil
+			}
+		}
+	}
+	return identitat.Compte{}, identitat.ErrNoTrobat
 }
 
 func (m *Comptes) Ids() ([]string, error) {
@@ -86,6 +105,33 @@ func (m *Comptes) Registre() ([]identitat.Entrada, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return slices.Clone(m.registre), nil
+}
+
+func (m *Comptes) RegistreDe(ref string, max int) ([]identitat.Entrada, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var r []identitat.Entrada
+	for _, e := range m.registre {
+		if e.Compte == ref {
+			r = append(r, e)
+		}
+	}
+	if len(r) > max {
+		r = r[len(r)-max:]
+	}
+	return r, nil
+}
+
+func (m *Comptes) RegistreDes(tipus string, des int64) ([]identitat.Entrada, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var r []identitat.Entrada
+	for _, e := range m.registre {
+		if e.Tipus == tipus && e.Ara > des {
+			r = append(r, e)
+		}
+	}
+	return r, nil
 }
 
 // Altera replaces entry i of the log, for the test that a broken chain shows.

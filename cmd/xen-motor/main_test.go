@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"net"
 	"os"
@@ -67,7 +68,7 @@ func start(t *testing.T, m *motor) (send func(string) Response, path string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { l.Close() })
-	go serve(l, m)
+	go serve(l, m, noClient, io.Discard)
 	return func(raw string) Response {
 		t.Helper()
 		c, err := net.Dial("unix", path)

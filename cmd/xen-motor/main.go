@@ -5,7 +5,9 @@
 // socket, a closed list of orders. It is the only process the app reaches
 // that writes the journal, and it writes only the person's answers.
 //
-//	xen-motor serveix --data DIR --xen ID --socket PATH [--sorteig FILE [--empremta FILE]]
+//	xen-motor serveix --data DIR [--xen ID] --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]
+//
+// Without --xen (the motor of a place), --client is required.
 //
 // Orders, one JSON object per connection, one JSON answer:
 //
@@ -18,7 +20,10 @@
 // path, no Xen but the one of --xen (BUILDER228). The cycle stays with
 // xen-run tick and its timer; both take the lock of the journal to write.
 // The socket is the fence: it is made 0660, and only the group of the
-// service that serves the app (xen-api) may be in it (E21).
+// service that serves the app (xen-api) may be in it (E21). With --client,
+// the motor also asks the kernel who is at the other end (SO_PEERCRED) and
+// answers only that user: with one motor per Xen in the same group, the
+// motor of one Xen must not be able to give orders to another (P1).
 package main
 
 import (
@@ -51,11 +56,18 @@ const (
 	maxConns    = 8 // orders served at once
 )
 
-const usage = "xen-motor: usage: serveix --data DIR --xen ID --socket PATH [--sorteig FILE [--empremta FILE]]"
+const usage = "xen-motor: usage: serveix --data DIR [--xen ID] --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]"
 
 func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
 
 func run(args []string, stderr io.Writer) int {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	return runCtx(ctx, args, stderr)
+}
+
+// runCtx serves until ctx is done.
+func runCtx(ctx context.Context, args []string, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "serveix" {
 		fmt.Fprintln(stderr, usage)
 		return 2
@@ -67,26 +79,55 @@ func run(args []string, stderr io.Writer) int {
 	sock := fl.String("socket", "", "path of the Unix socket")
 	draw := fl.String("sorteig", "", "sorteig.json of the validation")
 	digest := fl.String("empremta", "", "its empremta (default: --sorteig + .sha256)")
-	if fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || !explore.ValidXenID(*xenID) || (*digest != "" && *draw == "") {
+	client := fl.Int("client", noClient, "the only user ID that may give orders (the one of xen-api); never root")
+	bad := fl.Parse(args[1:]) != nil || fl.NArg() != 0 || *data == "" || *sock == "" || (*xenID != "" && !explore.ValidXenID(*xenID)) || (*digest != "" && *draw == "") ||
+		(*xenID == "" && *draw != "") // a place has no draw: the draw names its Xen
+	// --client, when given, is a user ID from 1 up: -1 is not a way to ask
+	// for no check, and root is never the client.
+	// Nor is 65534: it is how the kernel shows every user it cannot name,
+	// so under PrivateUsers=yes it would mean anyone (B1, doc 33).
+	fl.Visit(func(f *flag.Flag) { bad = bad || (f.Name == "client" && (*client < 1 || *client == overflowUID)) })
+	if bad {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
+	// The motor of a place (no --xen) holds the organism of someone who
+	// signed up: it never starts answering to whoever reaches the socket.
+	// Only the motor of a named Xen, as before the places, may run without
+	// --client, with its warning (CTO review of PR 172).
+	if *xenID == "" && *client == noClient {
+		fmt.Fprintln(stderr, "xen-motor: el motor d'una plaça (sense --xen) no arrenca sense --client")
+		return 2
+	}
+	if *client != noClient && !peerSupported {
+		fmt.Fprintln(stderr, "xen-motor: --client: this system cannot say who is at the other end of a socket")
+		return 2
+	}
 	m := &motor{data: *data, xenID: *xenID, draw: *draw, digest: *digest, clock: system.Clock{}}
-	// The Xen must exist and its draw, if any, must match its empremta
-	// before the socket opens.
-	if _, err := m.view(0); err != nil {
+	// With --xen, the Xen must exist and its draw, if any, must match its
+	// empremta before the socket opens. Without it, the motor is the one of
+	// a place (B1, doc 33): it starts with the place empty too, and answers
+	// sense_organisme until an organism is born in its folder.
+	// (Only a place can be empty: with --xen, resolt never fails.)
+	if _, err := m.resolt(); err != nil && !errors.Is(err, errBuida) {
 		fmt.Fprintf(stderr, "xen-motor: %s\n", codeOf(err))
 		return 1
+	} else if err == nil {
+		if _, err := m.view(0); err != nil {
+			fmt.Fprintf(stderr, "xen-motor: %s\n", codeOf(err))
+			return 1
+		}
 	}
 	l, err := listen(*sock)
 	if err != nil {
 		fmt.Fprintf(stderr, "xen-motor: socket: %v\n", err)
 		return 1
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	go func() { <-ctx.Done(); l.Close() }()
-	serve(l, m)
+	if *client == noClient {
+		fmt.Fprintln(stderr, "xen-motor: sense --client: respon a qualsevol usuari que arribi al socket")
+	}
+	serve(l, m, *client, stderr)
 	os.Remove(*sock)
 	return 0
 }
@@ -115,7 +156,17 @@ func listen(path string) (net.Listener, error) {
 	return l, nil
 }
 
-func serve(l net.Listener, m *motor) {
+// overflowUID is the user ID the kernel gives for a user that has no name in
+// the user namespace of who asks.
+const overflowUID = 65534
+
+// noClient is --client not given: the peer is not asked for.
+const noClient = -1
+
+// serve answers one order per connection. With client set, a connection of
+// any other user gets "forbidden" and its order is never parsed; one line
+// goes to the log with its user ID and nothing else.
+func serve(l net.Listener, m *motor, client int, log io.Writer) {
 	slots := make(chan struct{}, maxConns)
 	for {
 		c, err := l.Accept()
@@ -127,6 +178,17 @@ func serve(l net.Listener, m *motor) {
 			defer func() { <-slots }()
 			defer c.Close()
 			_ = c.SetDeadline(time.Now().Add(connTimeout))
+			if client != noClient {
+				if uid, err := peerUID(c); err != nil || uid != client {
+					fmt.Fprintf(log, "xen-motor: client refusat: uid %d\n", uid)
+					// What it sent is thrown away unparsed. It is still taken
+					// off the socket: closing with bytes unread would reset
+					// the connection and the answer could be lost.
+					_, _ = io.Copy(io.Discard, io.LimitReader(c, maxRequest+1))
+					_ = json.NewEncoder(c).Encode(Response{Error: "forbidden"})
+					return
+				}
+			}
 			_ = json.NewEncoder(c).Encode(m.handle(bufio.NewReader(io.LimitReader(c, maxRequest+1))))
 		}()
 	}
@@ -153,6 +215,55 @@ type motor struct {
 	clock        explore.Clock
 }
 
+// errBuida means the place holds no organism yet; errMassa, that its folder
+// holds more than one, which no order may choose between.
+var (
+	errBuida = errors.New("xen-motor: the place is empty")
+	errMassa = errors.New("xen-motor: more than one organism in the folder of a place")
+)
+
+// trobaXen returns the XenID of the one organism in the data folder of a
+// place: the name of its only folder that is a XenID.
+func trobaXen(data string) (string, error) {
+	entries, err := os.ReadDir(data)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", errBuida
+	}
+	if err != nil {
+		return "", err
+	}
+	id := ""
+	for _, e := range entries {
+		if !explore.ValidXenID(e.Name()) {
+			continue
+		}
+		if id != "" {
+			return "", errMassa
+		}
+		id = e.Name()
+	}
+	if id == "" {
+		return "", errBuida
+	}
+	return id, nil
+}
+
+// resolt returns the motor with its Xen named: the one of --xen, or the one
+// found now in the folder of the place. Each order asks again, so an
+// organism born after the motor started is served without a restart.
+func (m *motor) resolt() (*motor, error) {
+	if m.xenID != "" {
+		return m, nil
+	}
+	id, err := trobaXen(m.data)
+	if err != nil {
+		return nil, err
+	}
+	c := *m
+	c.xenID = id
+	return &c, nil
+}
+
 func (m *motor) handle(r io.Reader) Response {
 	raw, err := io.ReadAll(r)
 	if err != nil || len(raw) > maxRequest {
@@ -163,6 +274,9 @@ func (m *motor) handle(r io.Reader) Response {
 	dec.DisallowUnknownFields()
 	if dec.Decode(&q) != nil || dec.More() {
 		return Response{Error: "bad_request"}
+	}
+	if m, err = m.resolt(); err != nil {
+		return Response{Error: codeOf(err)}
 	}
 	switch {
 	case q.Order == "vista" && q.Proposal == 0 && q.Answer == "" && q.Day >= 0:
@@ -269,6 +383,8 @@ func codeOf(err error) string {
 		return "busy"
 	case errors.Is(err, explore.ErrNoXen):
 		return "no_xen"
+	case errors.Is(err, errBuida):
+		return "sense_organisme"
 	case errors.Is(err, projectes.ErrDigest):
 		return "sorteig_no_coincideix"
 	case errors.Is(err, projectes.ErrDraw):
