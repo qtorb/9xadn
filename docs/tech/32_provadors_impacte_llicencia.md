@@ -1,6 +1,6 @@
 # 32 · Beta oberta: CTO54–CTO59, avaluació d'impacte i llicència
 
-23/12/2026 · CTO (Claude) · Versió 2, després del canvi de rumb d'Albert del 23/12 (08:12 UTC): «no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1. Substitueix V01-cal, el calendari del doc 31 i les CTO56 a CTO59 v2.» El literal sencer és a la fila BETA-4-1 del [registre](../brand/03_Registre_decisions.md). La versió 1, amb les opcions per a un pilot per invitació, és a l'historial de la [PR 145](https://github.com/qtorb/9xadn/pull/145).
+23/12/2026 · CTO (Claude) · Versió 3. Recull els dos canvis de rumb d'Albert del 23/12 (08:12 i 08:15 UTC). El segon mana: **A)** beta al navegador avui, sense compte ni servidor; **B)** l'app amb el seu compte avui; **C)** alta oberta amb compte, objectiu Dl 28/12. On aquest document diu «la beta» parla de la C. El primer deia: «no fem pilot amb provadors. Obrim una BETA OBERTA el Dl 4/1. Substitueix V01-cal, el calendari del doc 31 i les CTO56 a CTO59 v2.» El literal sencer és a la fila BETA-4-1 del [registre](../brand/03_Registre_decisions.md). La versió 1, amb les opcions per a un pilot per invitació, és a l'historial de la [PR 145](https://github.com/qtorb/9xadn/pull/145).
 
 ## 0. En poques paraules
 
@@ -9,7 +9,7 @@
 | **CTO54**, punt 3 (auditoria externa) | **Canviada per Albert.** Ja no és condició per obrir. Es demana igualment i es fa amb la beta oberta |
 | **CTO55 v2** · Com es llegeixen els repos | **Aprovada l'opció C per obrir:** només repos públics, amb un token nou. La GitHub App per a repos privats, després |
 | **CTO56–CTO59 v2** | **Substituïdes** per la beta oberta |
-| **CTO30.5 bis** · Avaluació d'impacte | **Proposada.** Continua sent condició i s'ha de refer per a la beta (§4) |
+| **CTO30.5 bis** · Avaluació d'impacte | **Proposada.** Escrita per a la C al [doc 34](34_avaluacio_impacte_beta.md). S'ha de signar abans d'obrir-la. La beta A no la necessita |
 | **CTO72** · Llicència AGPL-3.0 | **Proposada.** No bloqueja l'obertura (§5) |
 
 ## 1. CTO54 · L'auditoria externa ja no és condició per obrir (aprovada)
@@ -30,6 +30,8 @@ Albert: «NOMÉS REPOS PÚBLICS: aprovo l'opció C de la CTO55 v2 per obrir, amb
 
 **Com ha de ser el token.** *Fine-grained*, amb l'accés de només repos públics i cap permís més: tot token d'aquesta mena ja porta lectura dels repos públics ([font](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)). Amb caducitat, i mai el del Xen #1.
 
+**A la beta A** no hi ha cap token: el navegador de la persona llegeix un sol repo directament de GitHub.
+
 **Què implica:**
 
 1. **Tres detectors, no quatre.** GitHub no ensenya les alertes de Dependabot d'un repo a qui no hi té permís (comprovat el 23/12: un repo públic respon 403). Amb el codi d'avui, aquesta lectura fallaria cada dia a cada repo i quedaria anotada com a `font_fallida`. **La beta no l'ha de demanar.**
@@ -44,44 +46,26 @@ Albert: «NOMÉS REPOS PÚBLICS: aprovo l'opció C de la CTO55 v2 per obrir, amb
 |---|---|
 | CTO56 v2 · Regles i porta de qualitat | Entra qualsevol persona amb repos públics. La validació de 14 dies «ja no condiciona res» |
 | CTO57 v2 · Mètrica dels provadors | Cap de moment. La beta s'obre **sense criteri d'èxit escrit**. En proposaré un quan hi hagi l'E22 |
-| CTO58 v2 · Dates | Obrir el 4/1, si els sis punts d'Albert són a punt el 3/1. 50 places i llista d'espera |
+| CTO58 v2 · Dates | Beta al navegador el 23/12. Alta amb compte tan aviat com hi sigui, objectiu 28/12, amb 50 places |
 | CTO59 v2 · Invitació | Alta pública amb correu verificat, contrasenya, TOTP i tria de repos, amb límit i interruptor |
 
 **La data de fi es manté: Dg 28/2** (V01-pilot-2). Albert la va triar per al pilot i el missatge de la beta no en diu res. La mantinc perquè la CTO30.2 només permet que 9xadn pugui llegir els registres si hi ha una data de final, i l'avís l'ha de portar (MARCA39). Per continuar després caldrà una decisió nova i preguntar-ho a cada persona.
 
 ## 4. CTO30.5 bis · Avaluació d'impacte (proposada)
 
-**No és a la llista dels sis punts, però segueix sent una condició aprovada** (CTO30.5), i una alta pública la fa més necessària. No demana feina del Builder. Marca ja n'ha escrit una de bona per al pilot ([PR 149](https://github.com/qtorb/9xadn/pull/149)), i **tal com és no val per a la beta**:
-
-| Què hi diu | Què ha canviat |
-|---|---|
-| L'auditoria externa és una mesura del risc R2 (algú entra al servidor), i sense ella no es pot signar | Ja no és abans d'obrir. S'ha de tornar a valorar amb la revisió interna, l'aïllament i el fet que tot el que es llegeix és públic |
-| «És un pilot petit, per invitació» | 50 places obertes a qualsevol |
-| Els provadors obren el fitxer baixat | La pàgina per obrir-lo (P2b) arriba després. L'avís ho ha de dir |
-| Prova de l'avís amb 5 persones, del 4/1 al 10/1 | Queda després d'obrir |
-| Procediment de bretxes, a l'E24 | L'E24 va després d'obrir, però l'obligació de les 72 hores comença el primer dia |
-| Permís de GitHub que pot llegir codi privat (R8) | Desapareix: només repos públics. Baixa també el risc de secrets de feina |
-| Fi el 14/3 i esborrat el 13/4 | 28/2 i 30/3 |
+Continua sent una condició aprovada (CTO30.5), encara que no sigui a la llista d'imprescindibles d'Albert. **No frena la beta A, però sí la C.** Marca en va escriure una de bona per al pilot (PR 149), que pressuposa una auditoria feta i entrada per invitació. Com que el 28/12 no deixa temps per a un altre anar i venir, **l'he refeta jo per a la C a partir de la seva: [doc 34](34_avaluacio_impacte_beta.md).**
 
 | Opció | Pros | Contres |
 |---|---|---|
-| **A · Marca la refà per a la beta, el CTO en revisa la part tècnica i la signes tu el 2–3/1, sense advocat** | Coherent amb la MARCA39. Cap cost i cap dia de retard si es comença ara | Ningú de fora comprova que compleixi, i la responsabilitat és teva |
-| B · Obrir i signar-la després | Una cosa menys el 3/1 | Si és obligatòria, s'ha de fer **abans** de tractar les dades. Retira una condició aprovada |
-| C · Un consultor extern | Mirada independent | No hi arriba el 4/1 |
+| **A · Val el doc 34 i el signa Albert, sense advocat, just abans d'obrir** | Ja està escrita. Coherent amb la MARCA39 | Ningú de fora comprova que compleixi, i la responsabilitat és teva |
+| B · Obrir i signar-la després | Una cosa menys el 28/12 | Si és obligatòria, s'ha de fer **abans** de tractar les dades. Retira una condició aprovada |
+| C · Un consultor extern | Mirada independent | No hi arriba el 28/12 |
 
-**Recomanació: A.** El calendari: Marca, versió nova el 30/12; jo, la revisió tècnica amb el que hi hagi desplegat el 31/12; tu, la signatura després de l'assaig del 2/1.
-
-**El que ho podria aturar.** Si, un cop feta la revisió de seguretat, el risc R2 continua sent alt, cal consultar l'AEPD abans d'obrir (art. 36 del RGPD), i pot trigar vuit setmanes o més. No ho espero, perquè només es llegeixen repos públics, però no ho puc prometre fins a veure la revisió.
-
-**Tres coses petites que una alta pública sí que necessita**, i que proposo fer sense ampliar els sis punts:
-
-1. **Majors d'edat.** La política ja ho diu. A l'alta hi cal una declaració: una casella, o una frase al costat del botó.
-2. **Procediment de bretxes, en una pàgina,** abans del 2/1: a qui s'avisa, com es tanquen les altes i qui escriu a l'AEPD en 72 hores. L'esborrany ja és a [docs/ops/04](../ops/04_bretxes.md); l'E24 sencer continua després.
-3. **La política no pot prometre res que no hi sigui el 4/1:** ni xifres d'ús, ni la pàgina per obrir el fitxer, ni la detecció de lectures directes.
+**Recomanació: A.** Es pot signar quan la revisió de seguretat independent no deixi cap troballa alta oberta. Si el risc d'intrusió continués sent alt, caldria consultar l'AEPD abans d'obrir. El [procediment de bretxes](../ops/04_bretxes.md), en esborrany, s'ha de provar un cop abans.
 
 ## 5. CTO72 · Llicència (proposada)
 
-**Què decideix i què no.** La beta és un servei al nostre servidor. **Obrir el 4/1 no depèn de la llicència.** Cal decidir-la ara per dues coses: la MARCA22 ja diu «codi obert», i a Hacker News, el mateix 4/1 que s'obre, és una pregunta segura.
+**Què decideix i què no.** **Cap de les dues betes depèn de la llicència.** La A sí que envia el nostre programa compilat al navegador de tothom, i això és distribuir-lo: fins que no es decideixi, val «© 2026 Albert Garcia Pujadas» i no s'hi diu «codi obert». El que sí que ha de portar des d'avui és un fitxer amb els avisos de llicència de tercers (Go i les biblioteques que hi vagin). Cal decidir la nostra aviat per dues coses: la MARCA22 ja diu «codi obert», i a Hacker News, el 4/1, és una pregunta segura.
 
 | Opció | Pros | Contres |
 |---|---|---|
@@ -108,5 +92,7 @@ Albert: «NOMÉS REPOS PÚBLICS: aprovo l'opció C de la CTO55 v2 per obrir, amb
 ```
 Aprovo CTO30.5 bis i CTO72 tal com són al doc 32.
 ```
+
+Aprovar la CTO30.5 bis és dir que val el doc 34 i qui el signa. La signatura és a part, abans d'obrir la C.
 
 La resta d'aquest document ja la va decidir el 23/12.
