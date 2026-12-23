@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -105,10 +106,29 @@ func TestRunPlace(t *testing.T) {
 		}
 	}
 	e.Reset()
-	if c := run([]string{"serveix", "--data", two, "--socket", filepath.Join(t.TempDir(), "s")}, &e); c != 1 {
+	if c := run([]string{"serveix", "--data", two, "--socket", filepath.Join(t.TempDir(), "s"), "--client", "60001"}, &e); c != 1 {
 		t.Errorf("two organisms at start: exit %d %s", c, e.String())
 	}
-	// The real start on an empty place: the socket opens and answers.
+	// The motor of a place never starts without --client: it would answer
+	// to whoever reaches the socket. No socket is opened.
+	e.Reset()
+	noSock := filepath.Join(t.TempDir(), "s")
+	// (With a deadline: if it did start, the test fails and does not hang.)
+	curt, para := context.WithTimeout(context.Background(), 2*time.Second)
+	defer para()
+	if c := runCtx(curt, []string{"serveix", "--data", data, "--socket", noSock}, &e); c != 2 || !strings.Contains(e.String(), "sense --client") {
+		t.Errorf("a place without --client: exit %d %s", c, e.String())
+	}
+	if _, err := os.Stat(noSock); err == nil {
+		t.Error("a place without --client opened its socket")
+	}
+	// The real start on an empty place: the socket opens and answers its
+	// client. As root (never a client) the client is another user, and the
+	// answer to this one is forbidden.
+	client, want := os.Getuid(), `{"ok":false,"error":"sense_organisme"}`
+	if client == 0 {
+		client, want = 60001, `{"ok":false,"error":"forbidden"}`
+	}
 	dir, err := os.MkdirTemp("", "xm")
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +138,9 @@ func TestRunPlace(t *testing.T) {
 	done := make(chan int, 1)
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
-	go func() { done <- runCtx(ctx, []string{"serveix", "--data", data, "--socket", sock}, &bytes.Buffer{}) }()
+	go func() {
+		done <- runCtx(ctx, []string{"serveix", "--data", data, "--socket", sock, "--client", strconv.Itoa(client)}, &bytes.Buffer{})
+	}()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		if _, err := os.Stat(sock); err == nil {
@@ -134,7 +156,7 @@ func TestRunPlace(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if got := dial(t, sock, `{"ordre":"vista"}`); got != `{"ok":false,"error":"sense_organisme"}` {
+	if got := dial(t, sock, `{"ordre":"vista"}`); got != want {
 		t.Fatalf("empty place: %s", got)
 	}
 	stop()

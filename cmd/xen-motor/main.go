@@ -7,6 +7,8 @@
 //
 //	xen-motor serveix --data DIR [--xen ID] --socket PATH [--client UID] [--sorteig FILE [--empremta FILE]]
 //
+// Without --xen (the motor of a place), --client is required.
+//
 // Orders, one JSON object per connection, one JSON answer:
 //
 //	{"ordre":"vista","dia":N}                           the view of a day (0: today)
@@ -88,6 +90,14 @@ func runCtx(ctx context.Context, args []string, stderr io.Writer) int {
 	fl.Visit(func(f *flag.Flag) { bad = bad || (f.Name == "client" && (*client < 1 || *client == overflowUID)) })
 	if bad {
 		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	// The motor of a place (no --xen) holds the organism of someone who
+	// signed up: it never starts answering to whoever reaches the socket.
+	// Only the motor of a named Xen, as before the places, may run without
+	// --client, with its warning (CTO review of PR 172).
+	if *xenID == "" && *client == noClient {
+		fmt.Fprintln(stderr, "xen-motor: el motor d'una plaça (sense --xen) no arrenca sense --client")
 		return 2
 	}
 	if *client != noClient && !peerSupported {
