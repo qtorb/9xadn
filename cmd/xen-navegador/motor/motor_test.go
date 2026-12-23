@@ -60,7 +60,8 @@ func TestCicle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.header.Get("Authorization") != "" || f.header.Get("js.fetch:redirect") != "error" {
+	if f.header.Get("Authorization") != "" || f.header.Get("js.fetch:redirect") != "error" ||
+		f.header.Get("User-Agent") != "" || f.header.Get("X-GitHub-Api-Version") != "" {
 		t.Fatal("headers", f.header)
 	}
 	v, err := m.Mostra(s)

@@ -237,8 +237,8 @@ func sensDinamics(body []byte) []byte {
 }
 
 // capcaleres asks fetch to refuse redirects and send no cookies (in a browser
-// the client cannot refuse a redirect by itself), and notes when GitHub gives
-// requests again.
+// the client cannot refuse a redirect by itself), sends no header that needs a
+// preflight, and notes when GitHub gives requests again.
 type capcaleres struct {
 	next http.RoundTripper
 	m    *Motor
@@ -246,6 +246,12 @@ type capcaleres struct {
 
 func (c *capcaleres) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
+	// Safari and Firefox send a User-Agent set by the program, and then ask
+	// GitHub first (OPTIONS) whether they may. With Accept alone the request is
+	// a simple one in every browser: no preflight. The browser sends its own
+	// User-Agent, and the API version is the default of GitHub.
+	r.Header.Del("User-Agent")
+	r.Header.Del("X-GitHub-Api-Version")
 	r.Header.Set("js.fetch:redirect", "error")
 	r.Header.Set("js.fetch:credentials", "omit")
 	resp, err := c.next.RoundTrip(r)

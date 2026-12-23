@@ -4,7 +4,7 @@ const TEXTOS = (() => {
   const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   return {
     ca: {
-      menuCom: "Com funciona", menuEstat: "Què és real",
+      menuCom: "Com funciona", menuEstat: "Què és real", menuPriv: "Privacitat", llic: "Llicències",
       titol: "Posa’l a mirar un projecte teu",
       lead: "Escriu un repositori públic de GitHub. Un organisme el mira aquí mateix i et diu què ha trobat.",
       etiqueta: "Repositori públic de GitHub", mira: "Mira’l", ph: "propietari/repositori",
@@ -35,9 +35,9 @@ const TEXTOS = (() => {
       noDesat: "Aquest navegador no deixa desar el registre: es perdrà quan tanquis la pàgina.",
       comTtl: "Què passa quan el poses a mirar",
       com1: "El motor es descarrega i funciona dins del teu navegador. No hi ha compte ni servidor nostre pel mig.",
-      com2: "Només llegeix, i només dades públiques. Les demana el teu navegador directament a GitHub, que en veu les peticions.",
+      com2: "Només llegeix, i només dades públiques. Les demana el teu navegador directament a GitHub, que en veu les peticions i la teva adreça IP.",
       com3: "Decideix amb regles fixes, sense cap model d’IA. Si no hi ha res a dir, ho diu.",
-      com4: "El registre es queda en aquest navegador i continua quan hi tornes. L’esborres quan vulguis.",
+      com4: "El registre es queda en aquest navegador i continua quan hi tornes, si el navegador no l’ha esborrat. L’esborres quan vulguis.",
       peu: "9xADN és un projecte en fase de proves. La imatge i les funcions poden canviar.",
       err: {
         repo: "Escriu-lo així: propietari/repositori.",
@@ -51,7 +51,7 @@ const TEXTOS = (() => {
       },
     },
     es: {
-      menuCom: "Cómo funciona", menuEstat: "Qué es real",
+      menuCom: "Cómo funciona", menuEstat: "Qué es real", menuPriv: "Privacidad", llic: "Licencias",
       titol: "Ponlo a mirar un proyecto tuyo",
       lead: "Escribe un repositorio público de GitHub. Un organismo lo mira aquí mismo y te dice qué ha encontrado.",
       etiqueta: "Repositorio público de GitHub", mira: "Míralo", ph: "propietario/repositorio",
@@ -82,9 +82,9 @@ const TEXTOS = (() => {
       noDesat: "Este navegador no deja guardar el registro: se perderá cuando cierres la página.",
       comTtl: "Qué pasa cuando lo pones a mirar",
       com1: "El motor se descarga y funciona dentro de tu navegador. No hay cuenta ni servidor nuestro de por medio.",
-      com2: "Solo lee, y solo datos públicos. Los pide tu navegador directamente a GitHub, que ve las peticiones.",
+      com2: "Solo lee, y solo datos públicos. Los pide tu navegador directamente a GitHub, que ve las peticiones y tu dirección IP.",
       com3: "Decide con reglas fijas, sin ningún modelo de IA. Si no hay nada que decir, lo dice.",
-      com4: "El registro se queda en este navegador y continúa cuando vuelves. Lo borras cuando quieras.",
+      com4: "El registro se queda en este navegador y continúa cuando vuelves, si el navegador no lo ha borrado. Lo borras cuando quieras.",
       peu: "9xADN es un proyecto en fase de pruebas. La imagen y las funciones pueden cambiar.",
       err: {
         repo: "Escríbelo así: propietario/repositorio.",
@@ -98,7 +98,7 @@ const TEXTOS = (() => {
       },
     },
     en: {
-      menuCom: "How it works", menuEstat: "What’s real",
+      menuCom: "How it works", menuEstat: "What’s real", menuPriv: "Privacy", llic: "Licenses",
       titol: "Point it at a project of yours",
       lead: "Type a public GitHub repository. An organism looks at it right here and tells you what it found.",
       etiqueta: "Public GitHub repository", mira: "Look at it", ph: "owner/repository",
@@ -129,9 +129,9 @@ const TEXTOS = (() => {
       noDesat: "This browser does not allow saving the record: it will be lost when you close the page.",
       comTtl: "What happens when you point it at a project",
       com1: "The engine downloads and runs inside your browser. There is no account and no server of ours in between.",
-      com2: "It only reads, and only public data. Your browser asks GitHub for it directly, and GitHub sees those requests.",
+      com2: "It only reads, and only public data. Your browser asks GitHub for it directly, and GitHub sees those requests and your IP address.",
       com3: "It decides with fixed rules, with no AI model. If there is nothing to say, it says so.",
-      com4: "The record stays in this browser and continues when you come back. Erase it whenever you want.",
+      com4: "The record stays in this browser and continues when you come back, unless the browser has cleared it. Erase it whenever you want.",
       peu: "9xADN is a project under test. Its look and features may change.",
       err: {
         repo: "Type it like this: owner/repository.",

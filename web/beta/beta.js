@@ -38,9 +38,9 @@
 
   // ---- Idioma ----
   const PAGINES = {
-    ca: { inici: "/ca/", com: "/ca/com-funciona/", estat: "/ca/estat/" },
-    es: { inici: "/es/", com: "/es/como-funciona/", estat: "/es/estado/" },
-    en: { inici: "/en/", com: "/en/how-it-works/", estat: "/en/status/" },
+    ca: { inici: "/ca/", com: "/ca/com-funciona/", estat: "/ca/estat/", priv: "/ca/privacitat/" },
+    es: { inici: "/es/", com: "/es/como-funciona/", estat: "/es/estado/", priv: "/es/privacidad/" },
+    en: { inici: "/en/", com: "/en/how-it-works/", estat: "/en/status/", priv: "/en/privacy/" },
   };
   let lang = "en", T = TEXTOS.en;
   let ocupat = false, desat = null, vista = null, missatge = null, sensePersistir = false;
