@@ -12,6 +12,7 @@ cmd/xen-explica/
 cmd/xen-gate/
 cmd/xen-local/
 cmd/xen-ordres/
+cmd/xen-run/
 web/xen/
 web/beta/
 web/app.go

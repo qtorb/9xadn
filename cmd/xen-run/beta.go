@@ -77,9 +77,11 @@ func xenDe(data string) (string, error) {
 // repository: it is not there, it is private, or it was taken down.
 func noDisponible(err error) bool {
 	// A renamed or moved repository answers with a redirect, which the
-	// client never follows: under the name asked there is nothing.
+	// client never follows: under the name asked there is nothing. A 403 is
+	// not here: GitHub also answers it for a secondary limit, and the person
+	// would be told that their repository is gone. It counts as «github».
 	var s *github.StatusError
-	return errors.Is(err, github.ErrRedirect) || (errors.As(err, &s) && (s.Status == 404 || s.Status == 403 || s.Status == 451))
+	return errors.Is(err, github.ErrRedirect) || (errors.As(err, &s) && (s.Status == 404 || s.Status == 451))
 }
 
 // neixBeta serves the request of the place, if there is one. Whatever
@@ -225,8 +227,19 @@ func cicleBeta(ctx context.Context, stdout, stderr io.Writer, j *files.Journal, 
 			fmt.Fprintln(stderr, "xen-run: avís fonts_estat_no_escrit")
 		}
 	}
-	printCycle(stdout, res, day, false)
+	printCicleBeta(stdout, res, day)
 	return 0
+}
+
+// printCicleBeta writes what a cycle of a place did: counts and nothing
+// else. The output goes to the journal of the server, and the nodes of a
+// proposal or of an action carry the name of a person's repository.
+func printCicleBeta(w io.Writer, res app.ResultV2, day int) {
+	if res.Skipped {
+		fmt.Fprintf(w, "cicle %d ja fet el dia %d: no s'ha escrit res\n", res.Cycle, day)
+		return
+	}
+	fmt.Fprintf(w, "cicle %d: %d peticions, %d fallides, %d propostes, %d accions\n", res.Cycle, res.Requests, res.Failures, len(res.Proposals), len(res.Actions))
 }
 
 // observa passes every request on and notes, for the own route of each

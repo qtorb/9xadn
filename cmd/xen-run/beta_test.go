@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -13,7 +14,9 @@ import (
 
 	"github.com/qtorb/9xadn/adapter/github"
 	"github.com/qtorb/9xadn/adapter/naixement"
+	"github.com/qtorb/9xadn/app"
 	"github.com/qtorb/9xadn/font"
+	"github.com/qtorb/9xadn/projectes"
 )
 
 // B4 of doc 33: the organism of a place of the beta. SYNTHETIC
@@ -97,6 +100,49 @@ func placa(t *testing.T, d int) (env, string, *fontBeta) {
 
 var dosRepos = []string{"sintetic/alfa", "sintetic/beta"}
 
+// sortidaNeix is all a birth may print: counts. No node, no repository.
+var sortidaNeix = regexp.MustCompile(`^organisme creat amb [1-3] fonts?\ncicle 1: \d+ peticions, \d+ fallides, (\d+) propostes, \d+ accions\n$`)
+
+// With one repository the cycle reads it, and the recording has proposals
+// for it: every run of this test has proposals to print, and none may say
+// which (review of PR 213; with two repositories it depended on which one
+// the cycle read).
+func TestNeixBetaNoDiuNoms(t *testing.T) {
+	e, data, _ := placa(t, 20808)
+	if err := naixement.Demana(data, []string{"sintetic/alfa"}, 20808); err != nil {
+		t.Fatal(err)
+	}
+	r := sh(t, e, "neix-placa", "--data", data)
+	m := sortidaNeix.FindStringSubmatch(r.out)
+	if r.code != 0 || m == nil || r.errs != "" {
+		t.Fatalf("neix: %+v", r)
+	}
+	if m[1] == "0" {
+		t.Fatalf("the cycle made no proposal, so this test proves nothing: %+v", r)
+	}
+	ed := at(20809, nil)
+	ed.githubBeta = e.githubBeta
+	r = sh(t, ed, "tick", "--data", data, "--beta")
+	if r.code != 0 || !regexp.MustCompile(`^cicle 2: \d+ peticions, \d+ fallides, \d+ propostes, \d+ accions\n$`).MatchString(r.out) || r.errs != "" {
+		t.Fatalf("tick: %+v", r)
+	}
+}
+
+func TestPrintCicleBeta(t *testing.T) {
+	var b strings.Builder
+	printCicleBeta(&b, app.ResultV2{Cycle: 7, Requests: 4, Failures: 1,
+		Proposals: []projectes.Event{{Seq: 9, Detector: "ci_vermell/1", Node: "gh:sintetic/alfa/run/20", Marker: "abc"}},
+		Actions:   []projectes.Event{{Ref: 3, Node: "gh:sintetic/alfa/issue/3"}}}, 20808)
+	if b.String() != "cicle 7: 4 peticions, 1 fallides, 1 propostes, 1 accions\n" {
+		t.Fatalf("%q", b.String())
+	}
+	b.Reset()
+	printCicleBeta(&b, app.ResultV2{Cycle: 7, Skipped: true}, 20808)
+	if b.String() != "cicle 7 ja fet el dia 20808: no s'ha escrit res\n" {
+		t.Fatalf("%q", b.String())
+	}
+}
+
 func TestNeixBeta(t *testing.T) {
 	e, data, fb := placa(t, 20808)
 	if r := sh(t, e, "neix-placa", "--data", data); r.code != 0 || !strings.Contains(r.out, "cap sol·licitud") || len(fb.rutes) != 0 {
@@ -106,7 +152,7 @@ func TestNeixBeta(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := sh(t, e, "neix-placa", "--data", data)
-	if r.code != 0 || !strings.Contains(r.out, "organisme creat amb 2 fonts") || !strings.Contains(r.out, "cicle 1") {
+	if r.code != 0 || !sortidaNeix.MatchString(r.out) || r.errs != "" {
 		t.Fatalf("neix: %+v", r)
 	}
 	id, err := xenDe(data)
@@ -165,9 +211,11 @@ func TestNeixBetaRefusa(t *testing.T) {
 		motiu string
 	}{
 		"not there": {noHiEs, naixement.MotiuNoDisponible},
-		"forbidden": {func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 403} }, naixement.MotiuNoDisponible},
-		"renamed":   {func(font.Response) (font.Response, error) { return font.Response{}, github.ErrRedirect }, naixement.MotiuNoDisponible},
-		"private":   {func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": true}), nil }, naixement.MotiuNoDisponible},
+		// A 403 may be a secondary limit: never «your repository is gone».
+		"forbidden":   {func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 403} }, naixement.MotiuGitHub},
+		"gone by law": {func(font.Response) (font.Response, error) { return font.Response{}, &github.StatusError{Status: 451} }, naixement.MotiuNoDisponible},
+		"renamed":     {func(font.Response) (font.Response, error) { return font.Response{}, github.ErrRedirect }, naixement.MotiuNoDisponible},
+		"private":     {func(r font.Response) (font.Response, error) { return posa(r, map[string]any{"private": true}), nil }, naixement.MotiuNoDisponible},
 		"another repo": {func(r font.Response) (font.Response, error) {
 			return posa(r, map[string]any{"full_name": "altre/nom"}), nil
 		}, naixement.MotiuNoDisponible},

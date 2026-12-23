@@ -73,15 +73,32 @@ var (
 // (up to 100 of letters, digits, dot, hyphen and underscore), in lowercase.
 var repoRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9]|-[a-z0-9]){0,38}/[a-z0-9._-]{1,100}$`)
 
+// hosts are the ways an address of GitHub starts when a person pastes it.
+var hosts = []string{"https://github.com/", "https://www.github.com/", "github.com/", "www.github.com/"}
+
 // Repo returns the canonical owner/name of what a person typed: owner/name
-// or the address of the repository at GitHub. "" if it is neither.
+// or the address of the repository at GitHub, also that of one of its
+// pages (…/tree/main, ?tab=…, #readme). "" if it is neither. Only an
+// address may carry more than owner/name: «a/b/c» alone is not a repository.
 func Repo(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	if len(s) > 200 {
 		return ""
 	}
-	if r, ok := strings.CutPrefix(s, "https://github.com/"); ok {
-		s = strings.TrimSuffix(strings.TrimSuffix(r, "/"), ".git")
+	for _, h := range hosts {
+		r, ok := strings.CutPrefix(s, h)
+		if !ok {
+			continue
+		}
+		if i := strings.IndexAny(r, "?#"); i >= 0 {
+			r = r[:i]
+		}
+		parts := strings.SplitN(r, "/", 3)
+		if len(parts) < 2 {
+			return ""
+		}
+		s = parts[0] + "/" + strings.TrimSuffix(parts[1], ".git")
+		break
 	}
 	if !repoRe.MatchString(s) || projectes.SourceRepo("github:"+s) == "" {
 		return ""
