@@ -35,7 +35,7 @@ A més, **B8** és l'ordre que anota i avisa quan s'obre un registre: Albert la 
 
 **Com queda una plaça `bNN` (01–50)**
 
-- Usuari propi `xen-bNN`, d'un interval d'UID reservat; carpeta pròpia 0700; `xen-motor@bNN` i `xen@bNN` amb temporitzador. Límits de memòria, processos i disc a la plantilla.
+- Usuari propi `xen-bNN`, d'un interval d'UID reservat; carpeta pròpia 0700; `xen-motor@bNN` i `xen@bNN` amb temporitzador. `MemoryMax`, `CPUQuota`, `TasksMax` i límit de disc a la plantilla, amb una prova amb 40 respostes de la mida màxima (S10).
 - El motor arrenca **també amb la plaça buida** i respon `sense_organisme`. Avui no arrenca si el Xen no existeix. El `XenID` el treu de la seva carpeta, no d'una opció.
 - **La llista tancada és plaça → socket, i no canvia mai.** `xen-id` guarda quina plaça té cada compte i la diu amb la sessió; `xen-api` tradueix la plaça amb la llista fixa. Una alta no reinicia res. El navegador no veu ni tria mai la plaça.
 - El compte d'Albert té la plaça especial del Xen #1, amb el motor de sempre.
@@ -56,6 +56,19 @@ A més, **B8** és l'ordre que anota i avisa quan s'obre un registre: Albert la 
 
 La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a-un-sol-compte-e), només aquestes tres files, amb les seves proves. I `UnSolCompte` surt del servei.
 
+**A més, les troballes de la [revisió independent](https://github.com/qtorb/9xadn/issues/167) del 23/12.** Les S1, S2 i S3 són altes i bloquegen l'obertura; les he comprovat al codi. Cada una es tanca amb la prova que diu la revisió. Fes-ne dues PR, perquè B2 creix.
+
+| Troballa | Què cal |
+|---|---|
+| **S1** · Tot `xen-id` s'atura mentre es calcula una contrasenya **o s'envia un correu** | Bloqueig per compte, Argon2id fora del pany global i amb cua limitada, i correus en una cua amb un treballador a part. La cua ha de sobreviure a un reinici, i un enllaç d'un sol ús no hi pot quedar en clar: xifrat amb la `Caixa` |
+| **S2** · La taula d'IP plena refusa tothom de nou (`xen-id` i `xen-api`) | Desallotjar l'entrada més vella i un segon comptador per /48. Fins llavors, `app.9xadn.com` sense registre `AAAA` |
+| **S3** · El registre de seguretat creix amb peticions anònimes i es llegeix sencer amb el pany agafat | Consulta per compte amb índex i límit de 200; el fre, acotat a 24 hores; els intents contra adreces desconegudes, agregats per hora |
+| **S4** · Qui sap una adreça en pot deixar fora el titular | **Entra abans d'obrir.** Els errors d'una IP no bloquegen les altres, amb un topall per compte més alt per als atacs repartits. Com a màxim un avís de bloqueig al dia |
+| **S5** · El TOTP es pot provar sense límit amb una sessió i la contrasenya | A `reautentica`, un segon factor dolent va a `falladaSegon` |
+| **S6** · El temps de resposta diu si hi ha compte | Ho resol la cua de S1. La prova d'enumeració mesura també restabliment i recuperació |
+| **S8** · Qualsevol engega el fre global | Un avís al dia com a màxim. Llindar: 3, o el 10 % dels comptes si és més |
+| **S9** · `TOTPNou` sobreviu a una recuperació aturada | Esborrar-lo en aturar i en caducar |
+
 ### B3 · Alta pública
 
 **El camí:** avís → correu → enllaç del correu → contrasenya → TOTP → 10 codis → repos (B4).
@@ -67,7 +80,9 @@ La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a
 5. **Només la persona veu el TOTP i els codis.** Ni logs, ni correus, ni la consola del servidor.
 6. **Límits:** 5 sol·licituds per hora i IP (l'IPv6, per /64), 3 correus al dia per adreça, i **60 correus d'alta per hora entre tots**, reenviaments inclosos. OVHcloud n'admet uns 200 per hora i la mateixa bústia porta els avisos de seguretat, que no compten ni s'aturen per aquest topall. Un correu que falla no deixa res a mitges.
 7. **L'interruptor.** `xen-id altes obre|tanca|estat`, amb efecte a la petició següent i sense reiniciar res. **Per defecte, tancades**, també després d'instal·lar i si el fitxer falta o no es pot llegir. Tancades vol dir que tampoc no s'acaba cap alta a mitges; els comptes que ja hi són no ho noten. En arribar als 60 correus es tanquen soles fins a l'hora següent, amb un avís a Albert.
-8. **Ple:** la pantalla porta a la llista d'espera que ja hi ha a 9xadn.com. No se'n fa cap de nova. Una sol·licitud amb la beta plena no envia cap correu.
+8. **Una plaça per bústia.** Per a aquest recompte, `nom+etiqueta@` és la mateixa adreça que `nom@`. Com a màxim dues reserves de plaça alhora per IP. Si el topall de correus tanca les altes, l'avís a Albert diu quantes IP i quants /48 hi ha darrere.
+9. **Obrir l'enllaç amb un `GET` no el gasta:** alguns antivirus els obren sols. Només el gasta acabar l'alta.
+10. **Ple:** la pantalla porta a la llista d'espera que ja hi ha a 9xadn.com. No se'n fa cap de nova. Una sol·licitud amb la beta plena no envia cap correu.
 
 ### B4 · Triar repos i néixer
 
@@ -91,6 +106,9 @@ La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a
 ### B7 · Pantalles dels enllaços dels correus
 
 [Doc 31, P3](31_encarrec_pilot.md#p3--esborrar-compte-i-xen-c), punt 8: restablir la contrasenya, aturar una recuperació o un esborrat, i acabar la recuperació de 7 dies.
+
+- **Avís fix dins de l'app** si hi ha una recuperació en marxa, amb el botó per aturar-la (S7). Sense això, qui controli el correu d'una persona es pot quedar el compte sense que ella ho vegi.
+- **Cap text visible diu «Xen»:** avui `web/xen/xen.js` encara ho fa. És «el teu organisme» (MARCA45).
 
 ### B8 · Anotar i avisar una obertura
 
@@ -136,7 +154,7 @@ L'últim dia continua sent el **28/2**, que Albert ha triat avui per al pilot: l
 
 ## 6. Què va just
 
-1. **El 28/12 només surt si res no falla.** Són nou peces en quatre dies, amb Nadal pel mig, després d'acabar A. No hi ha cap dia per corregir una troballa greu.
+1. **El 28/12 només surt si res no falla.** Són nou peces en quatre dies, amb Nadal pel mig, després d'acabar A, i la revisió del 23/12 ha fet créixer B2 amb tres troballes altes. No hi ha cap dia per corregir una troballa greu.
 2. **La peça amb més risc de fer tard és B6** (esborrar, amb còpies incloses). Després, B3.
 3. **Sense correu no hi ha alta.** Si OVHcloud no accepta el 587 amb TLS 1.3, cal Brevo.
 4. **«30 dies, còpies incloses»** depèn de la còpia d'OVHcloud, i encara no s'ha confirmat al panell quina opció té el VPS.
