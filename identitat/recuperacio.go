@@ -102,11 +102,11 @@ func (s *Servei) DemanaRecuperacio(correu, ip string) error {
 	}
 	switch {
 	case !c.Diferida:
-		return s.anota("recuperacio_demanada", &c, ip, "desactivada")
+		return s.repetida("recuperacio_demanada", &c, "desactivada")
 	case c.Recuperacio != nil:
-		return s.anota("recuperacio_demanada", &c, ip, "ja_en_curs")
+		return s.repetida("recuperacio_demanada", &c, "ja_en_curs")
 	case ara < c.RecBloqFins:
-		return s.anota("recuperacio_demanada", &c, ip, "bloquejada")
+		return s.repetida("recuperacio_demanada", &c, "bloquejada")
 	}
 	if c.Recuperacions = recents(c.Recuperacions, ara-finestraRecuperacions); len(c.Recuperacions) >= recuperacionsMax {
 		c.RecBloqFins = ara + bloqueigRecuperacions

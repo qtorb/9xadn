@@ -133,3 +133,28 @@ func TestCopiaAvisa(t *testing.T) {
 		}
 	}
 }
+
+// TestTancaSessionsOrdre checks the emergency order from the command line:
+// it needs the key, says what it closed and leaves its entry in the log.
+func TestTancaSessionsOrdre(t *testing.T) {
+	dir := t.TempDir()
+	db, clau := filepath.Join(dir, "c.db"), filepath.Join(dir, "clau")
+	if err := os.WriteFile(clau, []byte(strings.Repeat("ab", 32)+"\n"), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	var out, errs strings.Builder
+	if c := run([]string{"alta", "--db", db, "--clau", clau, "--correu", adreca}, strings.NewReader(pw+"\n"), &out, &errs); c != 0 {
+		t.Fatalf("alta: %d %s", c, errs.String())
+	}
+	if c := run([]string{"tanca-sessions", "--db", db}, nil, &out, &errs); c != 2 {
+		t.Fatalf("without the key: %d", c)
+	}
+	out.Reset()
+	if c := run([]string{"tanca-sessions", "--db", db, "--clau", clau}, nil, &out, &errs); c != 0 || !strings.Contains(out.String(), "Sessions tancades: 0, de 0 comptes.") {
+		t.Fatalf("%d %q %q", c, out.String(), errs.String())
+	}
+	out.Reset()
+	if c := run([]string{"verifica", "--db", db}, nil, &out, &errs); c != 0 || !strings.Contains(out.String(), "2 entrades") {
+		t.Fatalf("log after the order: %d %q", c, out.String())
+	}
+}

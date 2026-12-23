@@ -192,3 +192,66 @@ func TestFreNomes24Hores(t *testing.T) {
 		}
 	}
 }
+
+// Whoever knows an address cannot push the real entries of its owner out
+// of the 200 the owner is shown (CTO review of PR 181): the anonymous
+// requests against an account that change nothing are counted, and written
+// as one entry per kind, result and hour.
+func TestNoEsPotAmagarUnaEntrada(t *testing.T) {
+	b := nouBanc(t, identitat.Config{})
+	s := b.sessio()
+	abans, err := b.s.Registre(s)
+	if err != nil || len(abans) == 0 {
+		t.Fatalf("%d entries: %v", len(abans), err)
+	}
+	tot0, _ := b.m.Registre()
+	// 1,000 of each, from one IP: sign-ins inside a wait, resets over the
+	// limit of the hour, and recoveries with one already running.
+	b.s.Entra(adreca, "no és la contrasenya", ipA)
+	b.s.DemanaRecuperacio(adreca, ipA)
+	for range 1000 {
+		b.s.Entra(adreca, "no és la contrasenya", ipA)
+		b.s.DemanaRestabliment(adreca, ipA)
+		b.s.DemanaRecuperacio(adreca, ipA)
+	}
+	tot, _ := b.m.Registre()
+	// What changed something is written: one wrong password, the recovery
+	// started, and the three resets sent.
+	if n := len(tot) - len(tot0); n != 5 {
+		t.Fatalf("3,002 anonymous requests wrote %d entries", n)
+	}
+	b.r.t += 3600
+	if err := b.s.Avisos(); err != nil {
+		t.Fatal(err)
+	}
+	despres, err := b.s.Registre(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Every entry from before is still shown.
+	for i, e := range abans {
+		if despres[i].N != e.N {
+			t.Fatalf("entry %d of the account went out of its list", e.N)
+		}
+	}
+	// And the owner sees how many there were, by kind, with no IP.
+	got := map[string]int{}
+	for _, e := range despres[len(abans):] {
+		if e.Vegades > 0 {
+			if e.IP != "" {
+				t.Fatalf("a counted entry with an IP: %+v", e)
+			}
+			got[e.Tipus+"/"+e.Resultat] = e.Vegades
+		}
+	}
+	want := map[string]int{"contrasenya/espera": 1000, "restabliment_demanat/limit": 997, "recuperacio_demanada/ja_en_curs": 1000}
+	for k, v := range want {
+		if got[k] != v {
+			t.Fatalf("counted entries: %v, want %v", got, want)
+		}
+	}
+	all, _ := b.m.Registre()
+	if err := identitat.VerificaRegistre(all); err != nil {
+		t.Fatal(err)
+	}
+}

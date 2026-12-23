@@ -124,15 +124,19 @@ func TestVintIntentsAlhora(t *testing.T) {
 	if n := b.h.total.Load() - abans; n != 1 {
 		t.Fatalf("the slow hash ran %d times, want 1", n)
 	}
-	c, err := b.m.Llegeix("a@example.org")
-	if err != nil || len(c.Fallades) != 1 {
-		t.Fatalf("failures counted: %d %v", len(c.Fallades), err)
+	if par, adr := b.s.Fallades("a@example.org", ip); par != 1 || adr != 1 {
+		t.Fatalf("failures counted: %d for the pair, %d for the address", par, adr)
+	}
+	// The 19 that waited are one entry, written when the hour is over.
+	b.r.t += 3600
+	if err := b.s.Avisos(); err != nil {
+		t.Fatal(err)
 	}
 	reg, _ := b.m.Registre()
 	n := map[string]int{}
 	for _, e := range reg {
 		if e.Tipus == "contrasenya" {
-			n[e.Resultat]++
+			n[e.Resultat] += max(e.Vegades, 1)
 		}
 	}
 	if n["contrasenya"] != 1 || n["espera"] != 19 {
@@ -214,8 +218,8 @@ func TestCuaDEntradesLimitada(t *testing.T) {
 		})
 	}
 	// A refused sign-in is not a wrong password: nothing is counted.
-	if c, _ := b.m.Llegeix("a@example.org"); len(c.Fallades) != 0 {
-		t.Errorf("failures counted with the queue full: %d", len(c.Fallades))
+	if par, _ := b.s.Fallades("a@example.org", ip); par != 0 {
+		t.Errorf("failures counted with the queue full: %d", par)
 	}
 	// More refusals than the queue is long: a refusal gives its place back.
 	for range identitat.LentesMax + 5 {
@@ -252,8 +256,10 @@ func TestRegistreAmbMoltsComptes(t *testing.T) {
 	}
 	wg.Wait()
 	reg, err := b.m.Registre()
-	if err != nil || len(reg) != comptes*(voltes+1) { // one more each for the sign-up
-		t.Fatalf("%d entries, want %d: %v", len(reg), comptes*(voltes+1), err)
+	// One entry each for the sign-up and three for the resets sent; the
+	// requests over the limit of the hour are counted, not written.
+	if err != nil || len(reg) != comptes*4 {
+		t.Fatalf("%d entries, want %d: %v", len(reg), comptes*4, err)
 	}
 	if err := identitat.VerificaRegistre(reg); err != nil {
 		t.Fatalf("log chain: %v", err)

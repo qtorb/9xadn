@@ -28,7 +28,10 @@ type Compte struct {
 	Fallades      []int64 // wrong passwords in the last hour
 	FalladesSegon []int64 // wrong second factors in the last hour: a right password keeps them
 	BloquejatFins int64
-	Repte         *Testimoni // between the password and the second factor
+	// AvisBloqueig is when the last mail about a locked sign-in went out:
+	// at most one a day (S4).
+	AvisBloqueig int64      `json:",omitempty"`
+	Repte        *Testimoni // between the password and the second factor
 
 	Restabliments []int64 // reset mails sent, last hour
 	Restabliment  *Testimoni
