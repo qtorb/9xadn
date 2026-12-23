@@ -11,7 +11,7 @@ Substitueix les CTO55–CTO59 de la versió 1 del [doc 25](25_pla_v0.1_provadors
 | **CTO55 v2** · Punt de partida del provador | El provador connecta 2 o 3 repos seus amb una **GitHub App de només lectura**. No ens dona mai cap token | Com més aviat millor: és feina del Builder que avui no és a l'encàrrec |
 | **CTO56 v2** · Regles i porta de qualitat | Les mateixes regles i detectors que passin la validació, sense canvis, i una comprovació dels repos abans de convidar | 4/1 |
 | **CTO57 v2** · Mètrica | Per provador, 14 dies: ≥ 2 accions, ≤ 30 % de soroll i ≥ 8 dies oberts. Pilot bo: ≥ 6 de 10 | 4/1 |
-| **CTO58 v2** · Dates | 3 provadors el 18/1 i fins a 10 l'1/2. Si l'auditoria no és tancada el Dv 15/1, tot es mou una setmana sense tornar-ho a decidir. Fi del pilot: **Dg 28/2** | 4/1 |
+| **CTO58 v2** · Dates | 3 provadors el 18/1 i fins a 10 l'1/2. Si el Dv 15/1 falta una condició, tot es mou una setmana sense tornar-ho a decidir; només l'escrit de l'auditor pot arribar fins al 18/1, abans d'obrir. Fi del pilot: **Dg 28/2** | 4/1 |
 | **CTO59 v2** · Invitació | Codi d'un sol ús que envia `xen-id`. MailerLite només fa la crida del 18/1 i no veu cap codi | Com més aviat millor: també és feina del Builder |
 | **CTO30.5 bis** · Avaluació d'impacte | L'escric jo, la signes tu, sense advocat. Esborrany el Dv 8/1 i signatura abans de convidar ningú | 4/1 |
 | **CTO72** · Llicència | Codi amb **AGPL-3.0**, documents amb CC BY 4.0. Es decideix ara; el repo no s'obre fins després de l'auditoria i de la D07 | 4/1 (Hacker News) |
@@ -78,13 +78,13 @@ L'auditoria ja és obligatòria (CTO54), i el proveïdor i l'abast es decideixen
 
 | Opció | Primer provador | Pros | Contres |
 |---|---|---|---|
-| **A · Dl 18/1 amb una regla fixa per moure'l** | 18/1, 25/1 o 1/2 | Manté el teu objectiu sense retallar l'auditoria. No cal tornar-ho a decidir | La data no és ferma fins al Dv 15/1 |
+| **A · Dl 18/1 amb una regla fixa per moure'l** | 18/1, 25/1 o 1/2 | Manté el teu objectiu sense retallar l'auditoria. No cal tornar-ho a decidir | La data no és ferma fins al Dv 15/1, o fins al mateix 18/1 si només falta l'escrit |
 | B · Fixar ja el Dl 1/2 | 1/2 | Marge real per corregir | Perd dues setmanes si tot va bé |
 | C · Entrar el 18/1 i auditar després | 18/1 | Data segura | Contradiu la CTO54 i el teu punt 7. Descartada |
 
 **Recomanació: A.** La regla:
 
-1. **Dv 15/1, 18:00:** hi ha d'haver l'escrit de l'auditor que diu que no queda oberta cap troballa alta o crítica, l'avaluació d'impacte signada i totes les condicions de la MARCA39. Si en falta una, el primer provador passa al dilluns següent, i es torna a mirar cada divendres.
+1. **Dv 15/1, 18:00:** hi ha d'haver l'escrit de l'auditor que diu que no queda oberta cap troballa alta o crítica, l'avaluació d'impacte signada i totes les condicions de la MARCA39. Si en falta una, el primer provador passa al dilluns següent, i es torna a mirar cada divendres. **Única excepció:** si només falta l'escrit de l'auditor i no hi ha cap troballa alta o crítica coneguda oberta, s'espera fins al mateix dilluns. Cap codi no s'envia abans de tenir-lo.
 2. **Lot 1:** 3 provadors. **Lot 2:** fins a 10 en total, dues setmanes després (1/2), si no hi ha hagut cap incident de seguretat ni de dades.
 3. **Fi del pilot: Dg 28/2.** El lot 2 acaba els 14 dies el 14/2, i en queden dos de marge. L'esborrat acaba com a molt tard el Dt 30/3. Si el lot 1 es mou, la data es mou igual, i l'avís porta la data definitiva abans que entri ningú.
 
