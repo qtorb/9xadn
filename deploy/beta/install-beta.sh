@@ -117,10 +117,13 @@ sh "$here/xen-beta-token"
 # Mira una còpia, feta amb el binari instal·lat: aquí encara no es toca la base.
 # El binari nou s'ha de poder executar com a xenid, i la carpeta d'Albert no.
 eina=$(mktemp -d /run/xen-beta.XXXXXX)
-idb=/var/lib/xen-id/copia-beta.db
-neteja_eina() { rm -rf "$eina" "$idb" "$idb-wal" "$idb-shm"; }
+# La còpia va en memòria i no al disc, i només xenid i root la poden llegir (S34).
+clar=$(mktemp -d /run/xen-beta-clar.XXXXXX)
+idb=$clar/copia-beta.db
+neteja_eina() { rm -rf "${eina:?}" "${clar:?}"; }
 trap neteja_eina EXIT
 chmod 0755 "$eina"
+chown xenid "$clar"
 install -m 0755 "$bindir/xen-id" "$eina/xen-id"
 places_de() {
 	rm -f "$idb" "$idb-wal" "$idb-shm"
@@ -189,6 +192,7 @@ surt() {
 	exec 9>&- # xen-beta-desfes agafa el mateix pany
 	sh "$here/xen-beta-desfes" "$copia" || echo "install-beta.sh: NO S'HA POGUT DESFER DEL TOT: mira el missatge de dalt" >&2
 	rm -f "$copia/comptes.db"
+	rm -rf "${clar:?}"
 	if [ "$(xen1)" = "$abans_xen1" ]; then
 		echo "install-beta.sh: el Xen #1 és com abans" >&2
 	else
@@ -311,9 +315,11 @@ systemd-analyze verify "$unitats/xen-motor@b01.service" "$unitats/xen@b01.servic
 
 diu "se substitueixen xen-id i xen-api"
 systemctl stop xen-api.service xen-id.service
-rm -f /var/lib/xen-id/copia-beta.db
-runuser -u xenid -- /usr/local/bin/xen-id copia --db /var/lib/xen-id/comptes.db --out /var/lib/xen-id/copia-beta.db >/dev/null
-mv /var/lib/xen-id/copia-beta.db "$copia/comptes.db"
+clar=$(mktemp -d /run/xen-beta-clar.XXXXXX)
+chown xenid "$clar"
+runuser -u xenid -- /usr/local/bin/xen-id copia --db /var/lib/xen-id/comptes.db --out "$clar/copia-beta.db" >/dev/null
+mv "$clar/copia-beta.db" "$copia/comptes.db"
+rm -rf "${clar:?}"
 for b in xen-id xen-api; do install -m 0755 -o root -g root "$bindir/$b" "/usr/local/bin/$b"; done
 runuser -u xenid -- /usr/local/bin/xen-id verifica --db /var/lib/xen-id/comptes.db
 runuser -u xenid -- /usr/local/bin/xen-id placa --db /var/lib/xen-id/comptes.db --compte "$compte" --placa x1

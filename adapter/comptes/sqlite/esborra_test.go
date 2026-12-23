@@ -51,6 +51,10 @@ func TestEsborraNoDeixaRastre(t *testing.T) {
 		}
 		return n
 	}
+	var temp int
+	if err := s.db.QueryRow(`PRAGMA temp_store`).Scan(&temp); err != nil || temp != 2 {
+		t.Fatalf("VACUUM may write a temporary file: %d %v", temp, err)
+	}
 	if troba() == 0 {
 		t.Fatal("the test does not see what is there")
 	}

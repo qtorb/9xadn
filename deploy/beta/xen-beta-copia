@@ -23,15 +23,22 @@ case "$compte" in
 "" | *[!0-9a-f]*) echo "xen-beta-copia: XEN_COMPTE no és una referència de compte" >&2; exit 1 ;;
 esac
 id=/var/lib/xen-id
+# Les còpies en clar, en memòria i mai al disc (S34): els blocs lliures del disc
+# guardarien els comptes que després s'esborren. systemd treu la carpeta quan el
+# servei s'acaba, també si el maten.
+clar=/run/xen-beta-copia
 dins=/var/lib/xen-beta-copies
 fora=/var/lib/xen-export
 volum=/var/lib/xens
 avui=$(date -u +%Y%m%dT%H%M%SZ)
 mal=0
-neteja() { rm -f "$id"/copia.db "$id"/copia.db-wal "$id"/copia.db-shm "$id"/un.db "$id"/un.db-wal "$id"/un.db-shm "$dins"/.nova "$dins"/.codi "$fora"/.comptes.nova; }
+neteja() { rm -f "$clar"/copia.db "$clar"/copia.db-wal "$clar"/copia.db-shm "$clar"/un.db "$clar"/un.db-wal "$clar"/un.db-shm "$dins"/.nova "$dins"/.codi "$fora"/.comptes.nova; }
 trap neteja EXIT
 neteja
 install -d -m 0700 -o root -g root "$dins"
+install -d -m 0700 -o xenid -g xenid-sock "$clar"
+# Les que una versió d'abans hagi deixat al disc.
+rm -f "$id"/copia.db* "$id"/un.db*
 
 # xifra FITXER ORDRE…: el que escriu l'ordre, xifrat a FITXER. Falla si falla
 # l'ordre, i no només age: una còpia buida o tallada no en substitueix cap.
@@ -56,14 +63,14 @@ lliure=$(df -Pm "$dins" | awk 'NR == 2 { print $4 }')
 [ "$lliure" -ge 2048 ] || { echo "xen-beta-copia: només queden $lliure MiB de disc" >&2; exit 1; }
 
 # La base sencera: es verifica aquí, perquè la del portàtil té forats.
-runuser -u xenid -- /usr/local/bin/xen-id copia --db "$id/comptes.db" --out "$id/copia.db" >/dev/null
-runuser -u xenid -- /usr/local/bin/xen-id verifica --db "$id/copia.db" >/dev/null
-xifra "$dins/.nova" runuser -u xenid -- cat "$id/copia.db" || { echo "xen-beta-copia: la base sencera no s'ha copiat" >&2; exit 1; }
+runuser -u xenid -- /usr/local/bin/xen-id copia --db "$id/comptes.db" --out "$clar/copia.db" >/dev/null
+runuser -u xenid -- /usr/local/bin/xen-id verifica --db "$clar/copia.db" >/dev/null
+xifra "$dins/.nova" runuser -u xenid -- cat "$clar/copia.db" || { echo "xen-beta-copia: la base sencera no s'ha copiat" >&2; exit 1; }
 mv -f "$dins/.nova" "$dins/comptes-$avui.db.age"
 
 # La d'Albert.
-runuser -u xenid -- /usr/local/bin/xen-id copia --db "$id/copia.db" --compte "$compte" --out "$id/un.db" >/dev/null
-xifra "$fora/.comptes.nova" runuser -u xenid -- cat "$id/un.db" || { echo "xen-beta-copia: la còpia d'Albert no s'ha fet: es queda la d'abans" >&2; exit 1; }
+runuser -u xenid -- /usr/local/bin/xen-id copia --db "$clar/copia.db" --compte "$compte" --out "$clar/un.db" >/dev/null
+xifra "$fora/.comptes.nova" runuser -u xenid -- cat "$clar/un.db" || { echo "xen-beta-copia: la còpia d'Albert no s'ha fet: es queda la d'abans" >&2; exit 1; }
 chgrp copia "$fora/.comptes.nova"
 chmod 0640 "$fora/.comptes.nova"
 mv -f "$fora/.comptes.nova" "$fora/comptes-latest.db.age"

@@ -22,6 +22,7 @@ StateDirectoryMode=0700
 ExecStart=/usr/local/sbin/xen-beta-esborra
 TimeoutStartSec=30min
 UMask=0077
+MemorySwapMax=0
 ReadWritePaths=/var/lib/xens /var/lib/xen-id
 InaccessiblePaths=-/var/lib/xen-beta-copies -/var/lib/xen -/var/lib/xen-sorteig -/var/lib/xen-export -/var/lib/xen-beta -/etc/credstore.encrypted -/etc/credstore
 NoNewPrivileges=yes

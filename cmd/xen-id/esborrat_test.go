@@ -197,7 +197,8 @@ func novaTasca(t *testing.T, b *bancB6) *tasca {
 		"id":         `[ "$1" = -g ] && echo "g-$2"`,
 		"systemctl":  `echo "systemctl $*" >>"$REGISTRE"; [ "$1" != is-active ]`,
 		"mountpoint": `[ -z "$SENSE_VOLUM" ]`,
-		"fstrim":     `echo "fstrim $*" >>"$REGISTRE"`,
+		"fstrim":     `echo "fstrim $*" >>"$REGISTRE"; [ -z "$SENSE_FSTRIM" ]`,
+		"sync":       `echo sync >>"$REGISTRE"`,
 		"stat":       `for d; do :; done; echo "xen-${d##*/}"`,
 	} {
 		if err := os.WriteFile(filepath.Join(x.bin, nom), []byte("#!/bin/sh\n"+cos+"\n"), 0o700); err != nil {
@@ -349,7 +350,7 @@ func TestEsborraLaPlaca(t *testing.T) {
 	}
 	// Stopped first, emptied by its own user, said when empty, started last.
 	at := -1
-	for _, pas := range []string{"systemctl stop xen@b01.timer xen-neix@b01.path xen@b01.service xen-neix@b01.service xen-motor@b01.service", "xen-b01 find ", "fstrim ", "systemctl start xen-motor@b01.service", "systemctl start xen-neix@b01.path", "systemctl start xen@b01.timer", "xenid " + x.xenID + " buidada"} {
+	for _, pas := range []string{"systemctl stop xen@b01.timer xen-neix@b01.path xen@b01.service xen-neix@b01.service xen-motor@b01.service", "xen-b01 find ", "systemctl start xen-motor@b01.service", "systemctl start xen-neix@b01.path", "systemctl start xen@b01.timer", "xenid " + x.xenID + " buidada", "sync\nfstrim " + x.volum, "sync\nfstrim " + b.dir} {
 		i := strings.Index(reg, pas)
 		if i <= at {
 			t.Fatalf("%q out of order:\n%s", pas, reg)
@@ -389,6 +390,20 @@ func TestEsborraLaPlaca(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(x.notes, "b01")); err == nil {
 		t.Fatal("the note of the place stays")
+	}
+	// The server erased the account after that pass: the free blocks are
+	// trimmed again in the next ones, and then once a day whatever happens.
+	fet := b.r.t
+	for _, c := range []struct {
+		hores          int64
+		env            string
+		retalla, avisa bool
+	}{{1, "", true, false}, {2, "SENSE_FSTRIM=1", true, false}, {3, "", false, false}, {23, "", false, false}, {24, "SENSE_FSTRIM=1", true, true}, {25, "", false, false}, {48, "", true, false}, {49, "", false, false}, {72, "", true, false}} {
+		x.passades(fet + c.hores*3600)
+		out, reg, err := x.corre(c.env)
+		if (err != nil) != c.avisa || strings.Contains(reg, "fstrim "+b.dir) != c.retalla {
+			t.Fatalf("%d hours later: %v\n%s\n%s", c.hores, err, out, reg)
+		}
 	}
 }
 
