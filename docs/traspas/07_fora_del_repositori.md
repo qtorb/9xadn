@@ -4,14 +4,13 @@
 
 ## Portat aquí, a [`fora/`](fora/)
 
-Són còpies de treball, **sense revisar ni fusionar**. Els tres pegats són de `git format-patch`: s'apliquen amb `git am`.
+Són còpies de treball, **sense revisar ni fusionar**. Els dos pegats són de `git format-patch`: s'apliquen amb `git am`.
 
 | Fitxer | Què és | S'aplica sobre |
 |---|---|---|
 | [s34-part2-comptes.patch](fora/s34-part2-comptes.patch) | Comptes i cua en un volum que es canvia després d'un esborrat. Falta provar-lo a la màquina virtual, amb reinici i tornada enrere. **Abans del 15/1** | `main` a `cf05cdb`, comprovat |
 | [proposta-s34-part2.md](fora/proposta-s34-part2.md) | El disseny, i què queda sense cobrir | — |
 | [0001-ci-amagat.patch](fora/0001-ci-amagat.patch) | Troba proves que fallen i que la llista curta de GitHub amaga | `main` a `cf05cdb`, comprovat |
-| [avui-punts-de-marca.patch](fora/avui-punts-de-marca.patch) | Retocs d'Avui demanats per Marca | PR 240 a `d4dde59`, comprovat |
 | [avui-real/](fora/avui-real/) | Resposta real del motor sobre repositoris públics de l'Albert, i les dades de «Com va» | — |
 
 Quan un pegat entri per una PR, s'esborra d'aquí.
@@ -21,6 +20,7 @@ Quan un pegat entri per una PR, s'esborra d'aquí.
 | Què | Per què |
 |---|---|
 | Pegat de la S35 | És la PR 241 |
+| Pegat dels retocs d'Avui | És la PR 244 |
 | Pegats `b6/0001` i `b6/0002` | El primer va entrar a la PR 234; el segon el va descartar el CTO. **No el reprenguis** |
 | Pegat `s14` | Ja és a `main`, comprovat |
 | Programes `.exe` de l'organisme a casa | Es fan des de la PR 211. Sense signar i sense llicència: no repartir-los. Val el 3; l'1 i el 2 no |

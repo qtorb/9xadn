@@ -83,6 +83,6 @@ El registre és [`docs/brand/03_Registre_decisions.md`](../brand/03_Registre_dec
 
 1. **Que l'organisme no trobi res** i la gent no torni. Es mira el primer dia amb les places obertes.
 2. **Que falli l'esborrat de comptes** dins del termini promès. Dates a [02](02_estat.md#dates-que-no-es-poden-passar).
-3. **Que es perdi el servidor.** Les còpies dels organismes de la gent són al mateix servidor. Fora només hi ha la còpia automàtica del proveïdor, que és setmanal i una de sola ([05](05_configuracio_i_servidor.md#còpies)).
+3. **Que es perdi el servidor.** Les còpies dels organismes de la gent són al mateix servidor. Fora només hi ha la còpia automàtica del proveïdor, una de sola, i no és clar si és diària o setmanal ([05](05_configuracio_i_servidor.md#còpies)).
 4. **Tot depèn de l'Albert:** instal·lar demana el seu ordinador i el seu doble clic.
 5. **Que un document vell mani.** [AGENTS.md](../../AGENTS.md), [README.md](../../README.md) i [docs/rols](../rols/README.md) descriuen etapes anteriors ([03](03_codi.md#documents-que-enganyen)).

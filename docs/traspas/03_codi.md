@@ -71,9 +71,9 @@ Dona tres empremtes. El revisor el torna a muntar pel seu compte i han de coinci
 
 | Branca | Què hi ha | Què fer-ne |
 |---|---|---|
-| `claude/paquet-beta-obre` (`69f5364`) | **L'instal·lador de doble clic de l'Albert** i la guia. Només és aquí | Portar-la a `main` en acabar rc2 |
-| `claude/doc35-signatura` (`e8729e4`) | **Avaluació d'impacte v0.4**, la que l'Albert signa, i `ops/06` corregit | Igual |
-| `claude/project-thread-baovz8` | Assaig de rc2 i guions nous de `deploy/assaig` | Igual |
+| `claude/paquet-beta-obre` (`69f5364`) | **L'instal·lador de doble clic de l'Albert** i la guia. Només és aquí | El CTO n'obre una PR després d'obrir ↪ |
+| `claude/doc35-signatura` (`e8729e4`) | **Avaluació d'impacte v0.4**, la que l'Albert signa, i `ops/06` amb canvis | Igual ↪ |
+| `claude/project-thread-baovz8` | Assaig de rc2 i guions nous de `deploy/assaig` | Portar-la a `main` després de rc2 |
 | `claude/project-thread-pozfh4` | Registres de l'assaig de rc1, a `docs/verificacio/beta-rc1` | Igual |
 | `claude/project-thread-rbee08` | Dos retocs petits de la beta al navegador | Mirar-ho |
 
@@ -81,7 +81,8 @@ Dona tres empremtes. El revisor el torna a muntar pel seu compte i han de coinci
 
 | PR | Què és | Què fer-ne |
 |---|---|---|
-| [240](https://github.com/qtorb/9xadn/pull/240) | Avui en Gràfic i Fitxes | Entra a rc2 |
+| [240](https://github.com/qtorb/9xadn/pull/240) | Avui en Gràfic i Fitxes | Fusionada a les 17:35: `main` és `dca8fe8` |
+| [244](https://github.com/qtorb/9xadn/pull/244) | Retocs d'Avui i esbossos de «Com va» | Versió següent |
 | [241](https://github.com/qtorb/9xadn/pull/241) | S35, límit de codis per compte | La primera després d'obrir |
 | [242](https://github.com/qtorb/9xadn/pull/242) | Dades de «Com va» i proposta d'objectius | Després d'obrir |
 | [211](https://github.com/qtorb/9xadn/pull/211) | Organisme a casa, per a Windows. Sense signar | Revisió del CTO després d'obrir |
@@ -107,7 +108,7 @@ Hi ha més de 200 branques. Les altres que van per davant són, pel que he vist,
 |---|---|
 | [AGENTS.md](../../AGENTS.md), [README.md](../../README.md), `docs/SPECIFICATION.md`, `docs/ARCHITECTURE.md`, `docs/BRIEF_*` | Parlen d'un «sistema immunitari per a agents», una etapa abandonada. **Un model que obre el repositori els llegeix primer** |
 | [docs/rols/](../rols/README.md) | Els rols no es parlaven, la UI estava en pausa i el CTO dissenyava un explorador de Wikipedia. Val el [04](04_rols.md) |
-| [ops/06](../ops/06_copies_beta.md) a `main` | La còpia d'OVHcloud és setmanal i una de sola; la versió bona és a `claude/doc35-signatura` |
+| [ops/06](../ops/06_copies_beta.md) a `main` | La còpia automàtica d'OVHcloud hi surt «per confirmar». Dues fonts es contradiuen: [05](05_configuracio_i_servidor.md#còpies) |
 | [gtm/13](../gtm/13_obertura_28-12.md) i dates 28/12 o 4/1 | Substituïdes |
 
 Proposta: després de rc2, una PR que posi AGENTS.md i README.md al dia.
