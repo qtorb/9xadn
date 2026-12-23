@@ -4,8 +4,10 @@
 // journal does not change to make it.
 //
 // Every text comes from the detector and the fields of the journal: IDs,
-// numbers and days. The title of a node (untrusted text of the source) never
-// enters the view (BUILDER219). The action is prepared, never done: «Sí»
+// numbers and days. The title of a node (untrusted text of the source) enters
+// only as such, in assumpte and in the list of open PRs, never in a sentence,
+// a link or an action; and only with Placa. The name of a workflow enters a
+// sentence only if it is plain (nomRe). The action is prepared, never done: «Sí»
 // opens github.com with the issue filled in, and the person saves it (CTO53).
 //
 // Within the 14 days of the draw (Blind) the view says neither the mode, nor
@@ -52,6 +54,10 @@ type Options struct {
 	Day   int  // UTC day of the view
 	Blind bool // within the 14 days of the draw: no mode, requests, reads or walk
 	Until int  // with Blind: the first day the agenda can be shown
+	// Placa is the view of a place of the beta: what the organism knows of
+	// each project, and findings that wait for their answer. Without it the
+	// view is byte for byte the one of the Xen #1. Blind wins over it.
+	Placa bool
 }
 
 // Day is the view of one day.
@@ -61,18 +67,29 @@ type Day struct {
 	Date     string    `json:"data"` // AAAA-MM-DD, UTC; the journal keeps no hour (BUILDER221)
 	State    string    `json:"estat"`
 	Blind    bool      `json:"cec"`
-	Projects int       `json:"projectes"`           // repos of the Xen that day
-	Looked   *int      `json:"mirats,omitempty"`    // repos read that day; never when blind
-	Findings []Finding `json:"troballes"`           // proposals of the cycle of the day, at most 3
-	ToDo     int       `json:"per_fer"`             // findings still without answer or action
-	Failures []Failure `json:"fallides"`            // sources that could not be read
-	Read     *Counts   `json:"llegit,omitempty"`    // nodes read, by kind; never when blind
-	Pause    *Pause    `json:"pausa,omitempty"`     // when paused at the end of the day
-	Agenda   *Agenda   `json:"agenda,omitempty"`    // never when blind
-	Hidden   *Hidden   `json:"amagada,omitempty"`   // when blind: until when the agenda is hidden
-	Cycle    int       `json:"cicle,omitempty"`     // number of the cycle of the day
-	Mode     string    `json:"mode,omitempty"`      // never when blind
-	Requests *int      `json:"peticions,omitempty"` // never when blind
+	Projects int       `json:"projectes"`            // repos of the Xen that day
+	Looked   *int      `json:"mirats,omitempty"`     // repos read that day; never when blind
+	Findings []Finding `json:"troballes"`            // proposals of the cycle of the day, at most 3
+	ToDo     int       `json:"per_fer"`              // findings still without answer or action
+	Failures []Failure `json:"fallides"`             // sources that could not be read
+	Read     *Counts   `json:"llegit,omitempty"`     // nodes read, by kind; never when blind
+	Pause    *Pause    `json:"pausa,omitempty"`      // when paused at the end of the day
+	Agenda   *Agenda   `json:"agenda,omitempty"`     // never when blind
+	Hidden   *Hidden   `json:"amagada,omitempty"`    // when blind: until when the agenda is hidden
+	Cycle    int       `json:"cicle,omitempty"`      // number of the cycle of the day
+	Mode     string    `json:"mode,omitempty"`       // never when blind
+	Requests *int      `json:"peticions,omitempty"`  // never when blind
+	Last     string    `json:"ultima,omitempty"`     // day of the last cycle; only with Placa
+	Cards    []Fitxa   `json:"fitxes,omitempty"`     // what it knows of each project; only with Placa
+	Traits   []int     `json:"trets,omitempty"`      // its nine traits, 0 to 100; only with Placa
+	Solved   []Solved  `json:"arreglades,omitempty"` // earlier findings that are no longer so; only with Placa
+}
+
+// Solved is an earlier finding that the last reading proves is over.
+type Solved struct {
+	Seq  int    `json:"seq"`
+	Repo string `json:"repo"`
+	Text string `json:"text"`
 }
 
 // Finding is one proposal, with its proof and its prepared action.
@@ -91,6 +108,8 @@ type Finding struct {
 	Done     bool     `json:"fet"`             // the person marked the encàrrec as done
 	Issue    string   `json:"issue,omitempty"` // the issue a cycle found with the marker
 	Marker   string   `json:"marca"`
+	Date     string   `json:"data,omitempty"`     // day it was found, when it was not in the cycle of the day
+	Subject  string   `json:"assumpte,omitempty"` // title of the PR or issue: untrusted text; only with Placa
 }
 
 // Action is the prepared action: an issue to open (URL with title and body)
@@ -184,12 +203,18 @@ func Build(t projectes.Trajectory, store projectes.Store, o Options) Day {
 	}
 	repos := projectes.Repos(sources)
 	v.Projects = len(repos)
+	o.Placa = o.Placa && !o.Blind
+	if o.Placa {
+		v.coneix(t, store, repos, answers, done, issues, o.Day, paused)
+	}
 	if paused {
 		v.Pause = &Pause{Since: date(pausedSince)}
 	}
 	switch {
 	case paused:
 		v.State = StatePaused
+	case len(v.Findings) > 0:
+		v.State = StateFindings
 	case len(cycle) == 0:
 		v.State = StateNoCycle
 	default:
@@ -199,12 +224,17 @@ func Build(t projectes.Trajectory, store projectes.Store, o Options) Day {
 		return v
 	}
 	v.Cycle = cycle[0].Cycle
+	earlier := v.Findings
+	v.Findings = []Finding{}
 	for _, e := range cycle {
 		switch e.Kind {
 		case projectes.KindProposal:
-			f := finding(e, store)
+			f := finding(e, store, o.Placa)
 			f.Answer = cmp.Or(answers[e.Seq], AnswerPending)
 			f.Done, f.Issue = done[e.Seq], issues[e.Seq]
+			if o.Placa {
+				f.Subject = subject(e, store)
+			}
 			if f.Answer == AnswerPending && !f.Done && f.Issue == "" {
 				v.ToDo++
 			}
@@ -217,6 +247,7 @@ func Build(t projectes.Trajectory, store projectes.Store, o Options) Day {
 			v.Failures = append(v.Failures, fl)
 		}
 	}
+	v.Findings = append(v.Findings, earlier...) // the new ones first
 	if len(v.Findings) > 0 && !paused {
 		v.State = StateFindings
 	}
@@ -251,8 +282,78 @@ func Build(t projectes.Trajectory, store projectes.Store, o Options) Day {
 	return v
 }
 
+// coneix fills what does not depend on the cycle of the day: the card of each
+// project, and the earlier findings the person has not closed. A finding does
+// not go away because a day passed: it waits diesCua days, unless the person
+// said no or a later reading proves it is over, and then the view says so.
+func (v *Day) coneix(t projectes.Trajectory, store projectes.Store, repos []string, answers map[int]string, done map[int]bool, issues map[int]string, day int, paused bool) {
+	ls := lectures(t, store, day)
+	v.Cards = fitxes(repos, ls, day)
+	v.Traits = slices.Clone(t.DNA)
+	last := 0
+	seen := map[string]bool{}
+	var earlier []projectes.Event
+	for _, e := range slices.Backward(t.Events) {
+		if e.Day > day {
+			continue
+		}
+		if e.Kind == projectes.KindMode && last == 0 {
+			last = e.Day
+			v.Last = date(last)
+		}
+		if e.Kind != projectes.KindProposal || seen[clau(e)] {
+			continue
+		}
+		seen[clau(e)] = true
+		if e.Day < day && day-e.Day <= diesCua && slices.Contains(repos, projectes.RepoOf(e.Node)) {
+			earlier = append(earlier, e)
+		}
+	}
+	for _, e := range earlier {
+		a := cmp.Or(answers[e.Seq], AnswerPending)
+		toMark := a == projectes.AnswerYes && e.Template == projectes.TemplateTask
+		if done[e.Seq] || (a != AnswerPending && a != projectes.AnswerYes) {
+			continue
+		}
+		name, _, _ := strings.Cut(e.Detector, "/")
+		if h := ls[projectes.RepoOf(e.Node)]; len(h) > 0 && h[len(h)-1].day > e.Day {
+			if s, text := situacio(e, name, h[len(h)-1]); s == arreglat {
+				// Said once: on the reading that proves it, not every day after.
+				before := continua
+				if len(h) > 1 && h[len(h)-2].day > e.Day {
+					before, _ = situacio(e, name, h[len(h)-2])
+				}
+				if before != arreglat && date(h[len(h)-1].day) == v.Last {
+					v.Solved = append(v.Solved, Solved{Seq: e.Seq, Repo: repoName(e.Node), Text: text})
+				}
+				continue
+			}
+		}
+		if issues[e.Seq] != "" || (a == projectes.AnswerYes && !toMark) {
+			continue
+		}
+		f := finding(e, store, true)
+		f.Answer, f.Date, f.Subject = a, date(e.Day), subject(e, store)
+		if a == AnswerPending {
+			v.ToDo++
+		}
+		v.Findings = append(v.Findings, f)
+	}
+}
+
+// subject is the title of the PR or the issue of a proposal, as the source
+// wrote it. It is untrusted text and enters no sentence, link or action.
+func subject(e projectes.Event, store projectes.Store) string {
+	for _, k := range []string{projectes.NodePR, projectes.NodeIssue} {
+		if n, ok := firstNode(e.Obs, store, k); ok && n.ID == e.Node {
+			return n.Title
+		}
+	}
+	return ""
+}
+
 // finding writes the texts of a proposal from its detector and fields.
-func finding(e projectes.Event, store projectes.Store) Finding {
+func finding(e projectes.Event, store projectes.Store, placa bool) Finding {
 	repo := repoName(e.Node)
 	f := Finding{Seq: e.Seq, Repo: repo, Detector: e.Detector, Template: e.Template, Marker: e.Marker, Links: []string{}}
 	name, _, _ := strings.Cut(e.Detector, "/")
@@ -261,8 +362,15 @@ func finding(e projectes.Event, store projectes.Store) Finding {
 	switch name {
 	case detect.CIRed:
 		f.Kind = "CI"
+		nom := ""
+		if run, ok := firstNode(e.Obs, store, projectes.NodeRun); ok && placa {
+			nom = nomFlux(run, "")
+		}
 		f.Title = "El CI de la branca principal falla des del " + short(atoi(fs["since_day"]))
-		f.Why = "La darrera execució acabada del workflow " + fs["workflow"] + " a la branca principal ha fallat, i la primera fallada seguida té " + plural(days, "dia", "dies") + " o més."
+		if nom != "" {
+			f.Title = nom + " falla a la branca principal des del " + short(atoi(fs["since_day"]))
+		}
+		f.Why = "La darrera execució acabada del workflow " + cmp.Or(nom, fs["workflow"]) + " a la branca principal ha fallat, i la primera fallada seguida té " + plural(days, "dia", "dies") + " o més."
 		runs := []int{}
 		for _, h := range e.Obs {
 			if n, ok := store[h]; ok && n.Kind == projectes.NodeRun {
@@ -315,14 +423,14 @@ func finding(e projectes.Event, store projectes.Store) Finding {
 	default:
 		f.Kind, f.Title, f.Why, f.Proof = "?", "Troballa d'un detector que aquesta vista no coneix", "", ""
 	}
-	f.Action = action(f, repo)
+	f.Action = action(f, repo, placa)
 	return f
 }
 
 // action prepares the issue or the encàrrec. The body of an issue ends with
 // the line "xen-proposta: <marker>": the next cycle finds it and writes the
 // accio (doc 26 §1.4, BUILDER170).
-func action(f Finding, repo string) Action {
+func action(f Finding, repo string, placa bool) Action {
 	lines := []string{f.Why, "", "Prova: " + f.Proof}
 	for _, l := range f.Links {
 		lines = append(lines, l)
@@ -331,7 +439,11 @@ func action(f Finding, repo string) Action {
 		lines = append([]string{"A " + repo + ": " + f.Title + "."}, lines...)
 		return Action{Text: strings.Join(append(lines, "", "xen-proposta: "+f.Marker), "\n")}
 	}
-	body := strings.Join(append(lines, "", "Preparat pel Xen; l'has obert tu.", "", "xen-proposta: "+f.Marker), "\n")
+	signatura := "Preparat pel Xen; l'has obert tu."
+	if placa {
+		signatura = "Preparat per un organisme de 9xADN; l'has obert tu."
+	}
+	body := strings.Join(append(lines, "", signatura, "", "xen-proposta: "+f.Marker), "\n")
 	return Action{
 		URL:   "https://github.com/" + repo + "/issues/new?title=" + escape(f.Title) + "&body=" + escape(body),
 		Title: f.Title,

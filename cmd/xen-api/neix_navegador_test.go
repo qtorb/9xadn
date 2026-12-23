@@ -31,6 +31,7 @@ type motorPlaca struct {
 	repos    []string // of the organism, once born
 	llegit   bool     // the first cycle is over
 	perduts  []string
+	sap      bool // the view carries the cards of the projects
 	demanats [][]string
 }
 
@@ -54,6 +55,9 @@ func (m *motorPlaca) Send(_ context.Context, order any) (motorAnswer, error) {
 		estat := "sense_cicle"
 		if m.llegit {
 			estat = "res"
+		}
+		if m.sap {
+			return motorAnswer{OK: true, View: json.RawMessage(vistaSap)}, nil
 		}
 		return motorAnswer{OK: true, View: json.RawMessage(`{"versio":1,"estat":"` + estat + `","data":"2027-01-01","agenda":{"mirat":[],"no_mirat":[]}}`)}, nil
 	case "neix":
@@ -84,6 +88,15 @@ func (m *motorPlaca) Send(_ context.Context, order any) (motorAnswer, error) {
 	}
 	return no("bad_request")
 }
+
+// vistaSap is the day after, before its cycle: a finding of yesterday that
+// waits, and the card of the project, with text of the source that tries to be
+// HTML. SYNTHETIC.
+const vistaSap = `{"versio":1,"estat":"troballes","data":"2027-01-02","ultima":"2027-01-01","projectes":1,"per_fer":1,"fallides":[],
+"trets":[1,2,3,4,5,6,7,8,9],
+"troballes":[{"seq":9,"repo":"sintetic/alfa","tipus":"PR","titol":"La PR 4 no es mou des del 20/12","assumpte":"<img src=x onerror=alert(1)>","perque":"p","prova":"PR 4","enllacos":["https://github.com/sintetic/alfa/pull/4"],"accio":{"text":"t"},"resposta":"pendent","fet":false,"marca":"a","data":"2027-01-01"}],
+"fitxes":[{"repo":"sintetic/alfa","url":"https://github.com/sintetic/alfa","data":"2027-01-01","commits":{"n":2},"ultim":"2027-01-01","activitat":[],"pr":{"n":1},"pr_obertes":[{"numero":4,"titol":"<img src=x onerror=alert(1)>","url":"https://github.com/sintetic/alfa/pull/4","dies":13}],"issues":3,
+"ci":[{"nom":"<b>tests</b>","falla":false,"url":"https://github.com/sintetic/alfa/actions/runs/1","historia":[]}],"canvis":[{"text":"1 commit nou","url":"https://example.org/fora"}],"canvis_des":"2026-12-31","vigila":[]}]}`
 
 // TestNeixAlNavegador (B4, doc 33; lliurament 15, B7 to B9): choosing the
 // repositories and the first reading, in an emulated mobile browser and a
@@ -154,8 +167,10 @@ func TestNeixAlNavegador(t *testing.T) {
 			m.llegit = true
 		case "perd":
 			m.perduts = []string{q.FormValue("repo")}
+		case "sap":
+			m.sap = true
 		case "buida":
-			m.repos, m.llegit, m.perduts, m.dir = nil, false, nil, t.TempDir()
+			m.repos, m.llegit, m.perduts, m.sap, m.dir = nil, false, nil, false, t.TempDir()
 		case "demanats":
 			fmt.Fprint(w, m.demanats)
 		}
