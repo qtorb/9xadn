@@ -33,6 +33,11 @@ const (
 type fakeID struct {
 	mu     sync.Mutex
 	status int // forced status, if not 0
+	// What POST /api/exportacio answers (0 is 200) and what it received.
+	expStatus int
+	expEspera string
+	exports   []string // cookie|origin|content type|xff|body
+
 	xff    []string
 	cookie []string
 }
@@ -41,6 +46,23 @@ func (f *fakeID) server(t *testing.T) *httptest.Server {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
+		if r.Method == http.MethodPost && r.URL.Path == "/api/exportacio" {
+			c, _ := r.Cookie(galeta)
+			v := ""
+			if c != nil {
+				v = c.Value
+			}
+			b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<10))
+			f.exports = append(f.exports, strings.Join([]string{v, r.Header.Get("Origin"), r.Header.Get("Content-Type"), r.Header.Get("X-Forwarded-For"), string(b)}, "|"))
+			if f.expEspera != "" {
+				w.Header().Set("Retry-After", f.expEspera)
+			}
+			if f.expStatus != 0 {
+				w.WriteHeader(f.expStatus)
+			}
+			io.WriteString(w, `{"ok":true}`)
+			return
+		}
 		if r.Method != http.MethodGet || r.URL.Path != "/api/estat" {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -72,7 +94,10 @@ type fakeMotor struct {
 	mu     sync.Mutex
 	orders []map[string]any
 	reply  string
+	export string // the answer to exporta; "" is one small block
 }
+
+const blocsProva = `{"ok":true,"blocs":{"trajectoria":"eyJ4IjoxfQ=="}}`
 
 func (f *fakeMotor) listen(t *testing.T) string {
 	dir, err := os.MkdirTemp("", "xa")
@@ -98,6 +123,11 @@ func (f *fakeMotor) listen(t *testing.T) string {
 			f.mu.Lock()
 			f.orders = append(f.orders, o)
 			reply := f.reply
+			if o["ordre"] == "exporta" {
+				if reply = f.export; reply == "" {
+					reply = blocsProva
+				}
+			}
 			f.mu.Unlock()
 			io.WriteString(c, reply)
 			c.Close()
@@ -522,7 +552,7 @@ func TestRutes(t *testing.T) {
 	for _, rt := range rutes {
 		got = append(got, rt.metode+" "+rt.cami)
 	}
-	want := "GET /api/xen/avui|POST /api/xen/resposta|POST /api/xen/fet|POST /api/xen/represa"
+	want := "GET /api/xen/avui|POST /api/xen/resposta|POST /api/xen/fet|POST /api/xen/represa|GET /api/xen/exporta"
 	if strings.Join(got, "|") != want {
 		t.Fatalf("routes %v", got)
 	}

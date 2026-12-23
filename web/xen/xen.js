@@ -63,6 +63,16 @@
     errEspera: (s) => `Massa intents. Torna-ho a provar d’aquí a ${Math.max(1, Math.ceil(s / 60))} minuts.`,
     errXarxa: "No hi ha connexió amb el servidor. Torna-ho a provar.",
     errOcupat: "El Xen està fent el cicle. Torna-ho a provar d’aquí a un moment.",
+    // Lliurament 13 (pantalla E3):
+    preparant: "Preparant el fitxer…",
+    fraseCurta: "En calen 12 caràcters o més.",
+    frasesDiferents: "Les dues frases no coincideixen.",
+    baixaOcupat: "L’organisme està fent el cicle. Torna-ho a provar d’aquí a un moment.",
+    baixaFalla: "El fitxer no s’ha pogut crear. Al servidor no ha canviat res. Torna-ho a provar.",
+    // Propostes del Builder per a Marca (no són al lliurament 13, BUILDER364):
+    baixaLimit: (s) => `Ja l’has baixat 6 vegades en una hora. Torna-ho a provar d’aquí a ${Math.max(1, Math.ceil(s / 60))} minuts.`,
+    baixaSorteig: "Encara no es pot baixar. Es podrà quan s’acabi el sorteig.",
+    baixaBuit: "Encara no hi ha cap organisme per baixar.",
     recupera: "Escriu el correu i torna a tocar l’enllaç.",
     recuperaEnviat: "Si és el correu d’un compte, t’hi arribaran els passos de la recuperació.",
   };
@@ -348,14 +358,108 @@
     cos.append(...files);
   }
 
+  // ---- Baixar l'organisme (doc 31, P2; pantalles E1 a E3) ----
+  //
+  // El servidor dona els blocs tal com són al disc. Es xifren aquí, amb
+  // ninex.mjs (el mateix codi dels vectors), i la frase no surt de la
+  // pàgina: no va a cap petició, no es desa enlloc i s'esborra dels camps
+  // tan bon punt s'ha fet servir. El fitxer xifrat es guarda en memòria
+  // només fins que la persona diu «Ja el tinc», per poder tornar-lo a
+  // baixar sense demanar-lo un altre cop.
+
+  let fitxer = null; // {nom, dades}
+
+  function esborraFrases() {
+    $("frase").value = "";
+    $("frase2").value = "";
+  }
+
+  function estatBaixa(error, estat) {
+    $("baixa-error").textContent = error || "";
+    $("baixa-error").hidden = !error;
+    $("baixa-estat").textContent = estat || "";
+    $("baixa-estat").hidden = !estat;
+  }
+
+  function desa(f) {
+    const url = URL.createObjectURL(new Blob([f.dades], { type: "application/octet-stream" }));
+    const a = el("a", { href: url, download: f.nom, hidden: true });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  // blocs llegeix la resposta d'exporta: {"ok":true,"blocs":{nom: base64}}.
+  function blocs(v) {
+    if (!v || v.ok !== true || typeof v.blocs !== "object" || v.blocs === null) throw Error("resposta");
+    const out = {};
+    for (const [n, s] of Object.entries(v.blocs)) {
+      if (typeof s !== "string") throw Error("resposta");
+      out[n] = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    }
+    if (!out.trajectoria) throw Error("resposta");
+    return out;
+  }
+
+  async function baixa(ev) {
+    ev.preventDefault();
+    const frase = $("frase").value;
+    if ([...frase].length < 12) return estatBaixa(T.fraseCurta);
+    if (frase !== $("frase2").value) return estatBaixa(T.frasesDiferents);
+    const boto = $("b-baixa-fes");
+    boto.disabled = true;
+    estatBaixa("", T.preparant);
+    let error = T.baixaFalla;
+    try {
+      // Sense reintents: cada petició compta contra les 6 de l'hora.
+      const r = await fetch("/api/xen/exporta", { method: "GET", credentials: "same-origin", cache: "no-store", redirect: "error" });
+      if (r.status === 401) {
+        esborraFrases();
+        estatBaixa();
+        mostra("entrada");
+        return;
+      }
+      if (r.status === 503) error = T.baixaOcupat;
+      if (r.status === 429) error = T.baixaLimit(parseInt(r.headers.get("Retry-After") || "3600", 10) || 3600);
+      if (r.status === 409) error = (await r.json()).error === "sorteig_actiu" ? T.baixaSorteig : T.baixaBuit;
+      if (r.status !== 200) throw Error("estat");
+      const b = blocs(await r.json());
+      const { seal } = await import("./ninex.mjs");
+      const dades = await seal(b, frase);
+      fitxer = { nom: `9xadn-${new Date().toISOString().slice(0, 10)}.9x`, dades };
+      esborraFrases();
+      estatBaixa();
+      desa(fitxer);
+      $("baixat-nom").textContent = fitxer.nom;
+      pestanya("baixat");
+    } catch {
+      estatBaixa(error);
+    } finally {
+      boto.disabled = false;
+    }
+  }
+
+  function surtDeBaixa() {
+    fitxer = null;
+    esborraFrases();
+    estatBaixa();
+    $("baixat-nom").textContent = "";
+  }
+
   // ---- Navegació ----
 
+  const PANTALLES = ["avui", "agenda", "compte", "baixa", "baixat"];
+
   function pestanya(nom) {
-    const avui = nom === "avui";
-    $("avui").hidden = !avui;
-    $("agenda").hidden = avui;
-    $(avui ? "t-avui" : "t-agenda").setAttribute("aria-current", "page");
-    $(avui ? "t-agenda" : "t-avui").removeAttribute("aria-current");
+    // Sortir de les pantalles de baixar oblida la frase i el fitxer.
+    if (nom !== "baixa" && nom !== "baixat") surtDeBaixa();
+    if (nom === "baixa") esborraFrases(), estatBaixa();
+    for (const p of PANTALLES) $(p).hidden = p !== nom;
+    for (const t of ["avui", "agenda"]) {
+      if (t === nom) $("t-" + t).setAttribute("aria-current", "page");
+      else $("t-" + t).removeAttribute("aria-current");
+    }
     $(nom).focus({ preventScroll: true });
   }
 
@@ -396,6 +500,7 @@
     vista = null;
     $("avui-cos").replaceChildren();
     $("agenda-cos").replaceChildren();
+    pestanya("avui");
     mostra("entrada");
   }
 
@@ -404,6 +509,12 @@
     $("f-entrada").addEventListener("submit", entra);
     $("b-recupera").addEventListener("click", recupera);
     $("b-surt").addEventListener("click", surt);
+    $("b-compte").addEventListener("click", () => pestanya("compte"));
+    $("b-baixa").addEventListener("click", () => pestanya("baixa"));
+    $("f-baixa").addEventListener("submit", baixa);
+    $("b-baixat-fet").addEventListener("click", () => pestanya("compte"));
+    $("b-baixat-torna").addEventListener("click", () => fitxer && desa(fitxer));
+    window.addEventListener("pagehide", surtDeBaixa);
     $("t-avui").addEventListener("click", () => pestanya("avui"));
     $("t-agenda").addEventListener("click", () => pestanya("agenda"));
     inici();

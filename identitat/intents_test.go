@@ -189,7 +189,7 @@ func TestEncertNetejaElSeuParell(t *testing.T) {
 	}
 }
 
-// Many IPs together are bounded too: the hundredth wrong password of an
+// Many IPs together are bounded too: the thousandth wrong password of an
 // address in an hour locks it for everyone for 15 minutes, with an account
 // or without.
 func TestTopallPerAdreca(t *testing.T) {
@@ -197,14 +197,14 @@ func TestTopallPerAdreca(t *testing.T) {
 	b.correus()
 	for _, a := range []string{adreca, "ningu@example.org"} {
 		for i := range identitat.FalladesCompteMax {
-			_, err := b.s.Entra(a, "no és la contrasenya", fmt.Sprintf("198.51.%d.%d", i/200, i%200+1))
+			_, err := b.s.Entra(a, "no és la contrasenya", fmt.Sprintf("198.%d.%d.%d", 51+i/40000, i/200%200, i%200+1))
 			if !errors.Is(err, identitat.ErrCredencial) {
 				t.Fatalf("%s, try %d from a new IP: %v", a, i+1, err)
 			}
 		}
 		_, err := b.s.Entra(a, pw, "203.0.113.99")
 		if f, ok := esEspera(err); !ok || f != b.r.t+15*60 {
-			t.Fatalf("%s after 100 wrong passwords from 100 IPs: %v", a, err)
+			t.Fatalf("%s after 1,000 wrong passwords from 1,000 IPs: %v", a, err)
 		}
 	}
 	if n := avisos(b.correus()); n != 1 {

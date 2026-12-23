@@ -27,7 +27,7 @@ func FuzzPeticions(f *testing.F) {
 	}
 	k, _ := caixa.Nova(make([]byte, 32))
 	r := &rellotgeProva{1798761600}
-	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: fitxer.Nou(f.TempDir()), Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, identitat.Config{})
+	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: fitxer.Nou(f.TempDir()), Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, config(identitat.Config{}))
 	if _, _, err := s.Alta(adreca, pw); err != nil {
 		f.Fatal(err)
 	}

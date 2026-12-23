@@ -23,6 +23,8 @@ import (
 // place of each account is in placeOf.
 type idMap map[string]string
 
+func (m idMap) Exportacio(context.Context, string, string, string) (int, error) { return 0, nil }
+
 func (m idMap) Compte(_ context.Context, cookie, _ string) (string, string, error) {
 	return m[cookie], placeOf[m[cookie]], nil
 }
@@ -34,6 +36,7 @@ var bodies = map[string]string{
 	"/api/xen/resposta": `{"proposta":7,"resposta":"si"}`,
 	"/api/xen/fet":      `{"proposta":7}`,
 	"/api/xen/represa":  `{}`,
+	"/api/xen/exporta":  "",
 }
 
 type threeXens struct {

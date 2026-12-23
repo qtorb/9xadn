@@ -54,7 +54,7 @@ func TestCorreuLentNoAturaNingu(t *testing.T) {
 	defer stop()
 	go q.Treballa(ctx)
 	r := &rellotgeProva{1798761600}
-	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: q, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, identitat.Config{})
+	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: q, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, config(identitat.Config{}))
 	var uri string
 	for i := range 21 {
 		u, _, err := s.Alta(fmt.Sprintf("p%02d@example.org", i), pw)
@@ -130,7 +130,7 @@ func TestTempsNoDiuSiHiHaCompte(t *testing.T) {
 	defer stop()
 	go q.Treballa(ctx)
 	r := &rellotgeProva{1798761600}
-	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: q, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, identitat.Config{})
+	s := identitat.Nou(identitat.Ports{Comptes: memoria.Nou(), Correu: q, Caixa: k, Rellotge: r, Atzar: atzar{}, Hash: argon2id.Lleuger(), Comunes: contrasenyes.Nova()}, config(identitat.Config{}))
 	for i := range 2 {
 		if _, _, err := s.Alta(fmt.Sprintf("p%d@example.org", i), pw); err != nil {
 			t.Fatal(err)

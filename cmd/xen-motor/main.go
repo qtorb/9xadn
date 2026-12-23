@@ -30,6 +30,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -207,7 +208,16 @@ type Response struct {
 	OK    bool       `json:"ok"`
 	Error string     `json:"error,omitempty"`
 	View  *vista.Day `json:"vista,omitempty"`
+	// Blocks are the blocks of the organism, byte for byte, for the order
+	// exporta: the browser of its owner seals them into a .9x (doc 31, P2).
+	Blocks map[string][]byte `json:"blocs,omitempty"`
 }
+
+// maxExport is the most the answer to exporta may weigh on the wire: about
+// 32 MiB of organism, in base64 and with the names of its blocks. Past it
+// the answer is massa_gran, never a cut file (doc 31, P2 point 6). xen-api
+// reads up to the same figure. A variable for the tests only.
+var maxExport = 44 << 20
 
 type motor struct {
 	data, xenID  string
@@ -285,6 +295,12 @@ func (m *motor) handle(r io.Reader) Response {
 			return Response{Error: codeOf(err)}
 		}
 		return Response{OK: true, View: &v}
+	case q.Order == "exporta" && q.Proposal == 0 && q.Day == 0 && q.Answer == "":
+		b, err := m.export()
+		if err != nil {
+			return Response{Error: codeOf(err)}
+		}
+		return Response{OK: true, Blocks: b}
 	case q.Order == "resposta" && q.Proposal > 0 && q.Day == 0:
 		return m.write(func(j *files.Journal) error { return app.RespondreV2(j, m.clock, m.xenID, q.Proposal, q.Answer) })
 	case q.Order == "fet" && q.Proposal > 0 && q.Day == 0 && q.Answer == "":
@@ -305,6 +321,52 @@ func (m *motor) write(f func(*files.Journal) error) Response {
 		return Response{Error: codeOf(err)}
 	}
 	return Response{OK: true}
+}
+
+var (
+	errBlind = errors.New("xen-motor: the draw is still blind")
+	errBig   = errors.New("xen-motor: the organism is too big to export")
+)
+
+// export returns the blocks of the organism as they are on disk. It reads
+// only, with the lock held: a cycle in progress is busy, and the copy is
+// one moment of the folder. It works paused, and writes no event. Within
+// the blind days of a draw it is refused: the register carries the mode of
+// each cycle, and its owner must not see it yet (CTO62 bis).
+func (m *motor) export() (map[string][]byte, error) {
+	j, err := files.Open(m.data)
+	if err != nil {
+		return nil, err
+	}
+	defer j.Close()
+	if m.draw != "" {
+		d, err := readDraw(m.draw, m.digestFile(), m.xenID)
+		if err != nil {
+			return nil, err
+		}
+		if m.clock.Today() < d.Start+projectes.DrawDays {
+			return nil, errBlind
+		}
+	}
+	// The lock of a cycle: while one writes, the answer is busy; while this
+	// reads, no cycle starts.
+	unlock, err := j.Lock(m.xenID)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	b, err := j.Export(m.xenID)
+	if err != nil {
+		return nil, err
+	}
+	n := 64 // the envelope of the answer
+	for k, v := range b {
+		n += len(k) + base64.StdEncoding.EncodedLen(len(v)) + 6
+	}
+	if n > maxExport {
+		return nil, errBig
+	}
+	return b, nil
 }
 
 // view is the view of a day, blind within the draw by the clock (BUILDER220).
@@ -383,6 +445,10 @@ func codeOf(err error) string {
 		return "busy"
 	case errors.Is(err, explore.ErrNoXen):
 		return "no_xen"
+	case errors.Is(err, errBlind):
+		return "sorteig_actiu"
+	case errors.Is(err, errBig):
+		return "massa_gran"
 	case errors.Is(err, errBuida):
 		return "sense_organisme"
 	case errors.Is(err, projectes.ErrDigest):
