@@ -1,6 +1,6 @@
 # 03 · Codi
 
-23/12/2026. Comprovat al clon de `main` a `cf05cdb`, si no es diu res més.
+23/12/2026. Comprovat al clon de `main` a `cf05cdb`; branques i PR, a les 19:30, si no es diu res més.
 
 ## Els repositoris
 
@@ -81,9 +81,10 @@ Dona tres empremtes. El revisor el torna a muntar pel seu compte i han de coinci
 
 | PR | Què és | Què fer-ne |
 |---|---|---|
-| [240](https://github.com/qtorb/9xadn/pull/240) | Avui en Gràfic i Fitxes | Fusionada a les 17:35: `main` és `dca8fe8` |
+| [240](https://github.com/qtorb/9xadn/pull/240) | Avui en Gràfic i Fitxes | Fusionada. Amb les PR 245 i 247, `main` és `22d33de` |
 | [244](https://github.com/qtorb/9xadn/pull/244) | Retocs d'Avui i esbossos de «Com va» | Versió següent |
-| [241](https://github.com/qtorb/9xadn/pull/241) | S35, límit de codis per compte | La primera després d'obrir |
+| [241](https://github.com/qtorb/9xadn/pull/241) | S35, límit de codis per compte, i ordre que reprograma esborrats | La primera després d'obrir, abans del 29/12 |
+| [246](https://github.com/qtorb/9xadn/pull/246) | B8, part del servidor | Abans del 30/12 |
 | [242](https://github.com/qtorb/9xadn/pull/242) | Dades de «Com va» i proposta d'objectius | Després d'obrir |
 | [211](https://github.com/qtorb/9xadn/pull/211) | Organisme a casa, per a Windows. Sense signar | Revisió del CTO després d'obrir |
 | [238](https://github.com/qtorb/9xadn/pull/238), [221](https://github.com/qtorb/9xadn/pull/221), [206](https://github.com/qtorb/9xadn/pull/206) | Documents de Marca | Fusionar després de rc2 |

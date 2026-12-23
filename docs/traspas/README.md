@@ -1,6 +1,6 @@
 # Traspàs de 9xADN: comença aquí
 
-Versió 1 · 23/12/2026, 17:45 (hora de Madrid). Escrita per a qui agafi la direcció del projecte, persona o model, sense haver vist res d'abans.
+Versió 2 · 23/12/2026, 19:30 (hora de Madrid). Escrita per a qui agafi la direcció del projecte, persona o model, sense haver vist res d'abans.
 
 **Aquesta carpeta és una foto.** El codi, les PR i l'issue 167 manen si diuen una altra cosa. El que caduca de pressa és només a [02 · Estat](02_estat.md).
 
