@@ -2,7 +2,7 @@
 
 21/12/2026 · CTO (Claude) · Estat: **aprovat** (22/12/2026). Ho demana Albert (21/12/2026). Base: CTO51, CTO65 (doc 26 §1.7), l'E17 ([doc 15 del Builder](../builder/15_e17_9x_v2.md)) i la fita F5 del doc 25. Decisió nova: CTO70, **aprovada amb una condició** (§7). Substitueix la guia del §4 del doc 15 i el recorregut de la F5 del doc 25.
 
-> **Dates noves (Albert, 23/12/2026).** La prova s'avança tres dies: el 26 passa a ser el **23**, el 27 passa a ser el **24** i el 28 passa a ser el **25**. No canvia cap criteri. **Reserva:** si l'assaig del portàtil falla o el token temporal no hi és, es fa el 26–28/12, amb els mateixos passos; llavors les fonts noves i la resta de l'E21 van després, no abans. [Calendari del 23/12](25_pla_v0.1_provadors.md#calendari-vigent-albert-23122026).
+> **AJORNADA (Albert, 23/12/2026).** La prova 2 es farà després d'obrir la beta, sense data ([calendari vigent](25_pla_v0.1_provadors.md#calendari-vigent-albert-23122026)). El Xen #1 no s'ha arribat a posar en pausa. **Les dates d'aquest document no valen**; el recorregut i els criteris, sí. Quan es reprengui, la còpia de la validació a cegues (30/12–12/1) no s'ha de tocar.
 
 ## 0. En poques paraules
 

@@ -11,7 +11,7 @@ Parteix de les decisions de marca **MARCA9–MARCA13, aprovades per Albert el 20
 ## 0. En poques paraules
 
 - **Cap màquina nova.** Tot va al VPS del Xen que Albert ja té (OVHcloud VPS-2): Caddy al 443, `xen-porta`, Umami i Postgres, cadascun amb el seu usuari i sense poder veure el registre del Xen (CTO49, §12.2). Cost nou: 0 €.
-- **Quan es munta:** es construeix ara, en paral·lel, i és a `main` abans del 12/1. Al VPS s'hi munta a partir del veredicte del 13/1 i abans del primer provador, previst per al 18/1 (encàrrec E22 del doc 25, calendari d'Albert del 23/12/2026). No es toca el VPS durant la validació (30/12–12/1). L'HN del 4/1 es mesura com diu la GTM13: comptadors públics i altes per dia; els enllaços ja porten `?o=` per quan hi hagi telemetria.
+- **Quan es munta:** després d'obrir la beta del 4/1, sense data (encàrrec E22 del doc 25, decisió BETA-4-1 d'Albert del 23/12/2026). La beta s'obre **sense telemetria**: és una excepció a la MARCA9. No es toca el VPS durant la validació (30/12–12/1). L'HN del 4/1 es mesura com diu la GTM13: comptadors públics i altes per dia; els enllaços ja porten `?o=` per quan hi hagi telemetria.
 - **El que pots fer ja, sense res instal·lat:** donar d'alta `9xadn.com` a Google Search Console i a Bing Webmaster Tools (una entrada DNS cadascun). El lloc ja és en línia a GitHub Pages.
 - **Dues troballes que canvien el disseny del lliurament 07:**
   1. **Umami sol no compleix la MARCA11.** Desa marques de temps exactes, calcula un identificador de sessió a partir de la IP i del navegador, pot desar la ciutat i no valida el catàleg. Davant d'Umami hi ha una **porta pròpia petita** (`xen-porta`, en Go) que valida el catàleg, llença la IP, posa el país i neutralitza el que Umami desaria de més (CTO43).
@@ -29,7 +29,7 @@ Parteix de les decisions de marca **MARCA9–MARCA13, aprovades per Albert el 20
 | CTO45 | Capa 3 del motor | **Aprovada, adaptada.** `xen-run comptadors` al VPS deixa el fitxer a una bústia local; la porta el valida i l'envia. Ja no passa per l'ordinador d'Albert |
 | CTO46 | Robots i cercadors | **Aprovada, adaptada.** Search Console i Bing ara. Mentre el lloc sigui a GitHub Pages (GTM7), no hi ha recompte de robots; GoAccess, quan el lloc tingui allotjament amb logs |
 | CTO47 | `/estat` i «només informa» | **Aprovada.** Fitxer d'agregats públic generat un cop al dia, amb la proporció de sí i n ≥ 20; regla de codi: res llegeix la telemetria per decidir |
-| CTO48 | Fases i calendari | **Aprovada, adaptada.** T0 ara (docs i cercadors); T1 al VPS del Xen, a partir del 13/1 i abans del primer provador (el codi, a `main` abans del 12/1); T2 abans de la primera persona a l'app; T3 a partir de ~50 persones |
+| CTO48 | Fases i calendari | **Aprovada, adaptada.** T0 ara (docs i cercadors); T1 al VPS del Xen, després d'obrir la beta del 4/1 (BETA-4-1); T2, també després; T3 a partir de ~50 persones |
 | CTO49 | Aïllament dins el VPS del Xen | **Aprovada.** Només el 443, sense Docker, un usuari per peça, `InaccessiblePaths=/var/lib/xen`, bústia per a la capa 3 (§12.2) |
 
 ---
@@ -248,10 +248,10 @@ Això **substitueix l'enviament via l'ordinador d'Albert** que proposava la vers
 | Fase | Quan | Què | Qui |
 |---|---|---|---|
 | **T0** | Ara (no toca el Xen) | Aquest document; alta a Search Console i Bing | CTO; Albert (15 min) |
-| **T1** | A `main` abans del 12/1; al VPS a partir del 13/1 i **abans del primer provador**, el 18/1 (E22, doc 25) | Encàrrec T1: `telemetry/` + catàleg + vectors + proves a–d (Go), `xen-porta`, guió d'instal·lació a `deploy/` amb tot el §12.2 (Caddy, Umami, Postgres, usuaris, `systemd`, tallafoc, tasques nocturnes), script propi a les pàgines, `u.9xadn.com` | Builder (2–3 dies); revisió de seguretat del CTO; Albert crea l'entrada DNS i executa el guió |
+| **T1** | Després d'obrir la beta del 4/1, sense data (E22, doc 25) | Encàrrec T1: `telemetry/` + catàleg + vectors + proves a–d (Go), `xen-porta`, guió d'instal·lació a `deploy/` amb tot el §12.2 (Caddy, Umami, Postgres, usuaris, `systemd`, tallafoc, tasques nocturnes), script propi a les pàgines, `u.9xadn.com` | Builder (2–3 dies); revisió de seguretat del CTO; Albert crea l'entrada DNS i executa el guió |
 | **T1b** | Amb T1 | `xen-run comptadors` i la bústia (capa 3) | Builder (0,5 dia) |
 | **T1c** | Quan el lloc tingui allotjament amb logs | Log d'accés sense IP, GoAccess, `/estat` | Builder, i marca/UX per a `/estat` |
-| **T2** | **Abans de la primera persona a l'app** (amb la UI represa, D13) | Port en TypeScript, O1–O6, interruptor a O5, «Què enviem», errors amb codi fix, cohorts | Builder |
+| **T2** | Després d'obrir la beta (abans deia: abans de la primera persona a l'app) | Port en TypeScript, O1–O6, interruptor a O5, «Què enviem», errors amb codi fix, cohorts | Builder |
 | **T3** | A partir de ~50 persones | Bugsink al VPS del Xen, amb el mateix aïllament i permís propi; valorar passar a l'opció B de la CTO43 | CTO proposa, Albert decideix |
 
 **El que necessito d'Albert:**
@@ -325,11 +325,11 @@ xen-run (usuari xen, registre a /var/lib/xen, 0700) ──escriu només──►
 
 ### 12.4 Quan i en quin ordre (passos per a Albert)
 
-Es munta **després del veredicte del 13/1**, per no tocar el VPS durant la validació (30/12–12/1), i **abans del primer provador** (E22, doc 25).
+Es munta **després d'obrir la beta** del 4/1 (E22, doc 25).
 
 1. **Ara:** alta de `9xadn.com` a Search Console i a Bing (una entrada DNS cadascun).
-2. **Des del 23/12 i a `main` abans del 12/1:** el Builder fa l'encàrrec T1 (port, catàleg, porta, guió d'instal·lació a `deploy/` amb tot el §12.2). El CTO el revisa (camí sensible: revisió de seguretat i etiqueta d'Albert).
-3. **A partir del 13/1, tu:** crees l'entrada DNS `u.9xadn.com` cap a la IP del VPS (la IP mai al repo) i executes el guió al VPS, com vas fer amb l'enduriment.
+2. **Després d'obrir la beta:** el Builder fa l'encàrrec T1 (port, catàleg, porta, guió d'instal·lació a `deploy/` amb tot el §12.2). El CTO el revisa (camí sensible: revisió de seguretat i etiqueta d'Albert).
+3. **Després, tu:** crees l'entrada DNS `u.9xadn.com` cap a la IP del VPS (la IP mai al repo) i executes el guió al VPS, com vas fer amb l'enduriment.
 4. **Comprovació:** des de fora, només respon el 443 i només a `/v1/s`; el panell s'obre només per túnel; un servei de telemetria no pot llegir `/var/lib/xen`; el cicle del Xen surt igual que abans.
 
 ### 12.5 Decisió
