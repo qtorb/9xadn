@@ -55,7 +55,7 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 
 - **Restes del que s'ha esborrat,** el correu inclòs, a l'espai lliure, fins que el servidor el reaprofita o el neteja. La neteja completa s'instal·la abans del 29/12, i cap esborrat no s'acaba abans del 30/12. Si no hi és a temps, el CTO atura la tasca que esborra i no s'acaba cap esborrat fins que hi sigui, i si això ens fes passar dels 30 dies promesos, avisem la persona.
 - **L'identificador de l'organisme,** que és el nom de la seva carpeta, al diari intern del disc, fins que s'hi escriu al damunt. És un valor a l'atzar i, esborrats el compte i les còpies, no porta a ningú.
-- **La referència interna del compte,** 90 dies al registre de seguretat i fins a 14 més dins d'una còpia xifrada, al costat de la IP i sense el correu. És a posta: serveix per investigar un atac.
+- **La referència interna del compte,** 90 dies al registre de seguretat i fins a 14 més dins d'una còpia xifrada, al costat de la IP i sense el correu. És a posta: serveix per investigar un atac. També és uns dies, fins a completar els 30 des que es demana, a la llista de comptes esborrats: així, si es restaura una còpia antiga, el compte no torna.
 
 Amb la neteja instal·lada, el risc és baix i no s'afegeix als que s'accepten a la signatura.
 
