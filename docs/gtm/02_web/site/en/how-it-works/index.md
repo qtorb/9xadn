@@ -9,27 +9,27 @@ Hexagonal architecture (ports and adapters). The core doesn’t know where data 
 
 ## A day in the life of an organism, in seven steps
 
-Once a day the organism wakes up, checks where it was and takes a few leaps across a public map of ideas. Nobody tells it where to go. Whatever it finds, or doesn’t, is written down.
+Once a day the organism wakes up, checks where it was and chooses what to focus on in the GitHub repositories you gave it. Nobody tells it where to look. Whatever it finds, or doesn’t, is written down.
 
 - 1 — cycle a day, at a fixed time — If the server was down, the cycle runs when it comes back and is marked as recovered.
 
-- 60 — requests per cycle, at most — A small, fixed budget: it respects public sources and forces the organism to choose.
+- 40 — requests per cycle, at most — A small, fixed budget: it respects GitHub and forces the organism to choose where to look.
 
-- 0 — decisions made by an AI — The core picks each leap with written rules. Today the organism runs without any AI model.
+- 0 — decisions made by an AI — Where it looks and what it proposes is decided by the core with written rules. Today the organism runs without any AI model.
 
 - It wakes up — A system timer starts it. Only the outer layer reads the clock; the core receives the day as data. — systemd — Clock port
 
-- It remembers where it was — It reads its log and replays it from the start: which topics it has visited, how it has changed and how much budget is left. — Log port — Replay
+- It remembers where it was — It reads its log and replays it from the start: what it has looked at, what it has proposed, how you answered and how much budget is left. — Log port — Replay
 
-- It says what it needs to see — The core doesn’t go looking for anything. It names the entities it needs, and the outer layer fetches them from Wikidata in batches, with incoming and outgoing relations. — Need — Wikidata API — Graph port
+- It says what it needs to see — The core doesn’t go looking for anything. It says what it wants to look at, and the outer layer reads it from the GitHub API, with reads only: the repository, CI runs, commits, PRs, issues and dependency alerts. From the text of issues it only extracts the file names mentioned in it. It never stores that text, the comments or the code of changes. — Need — GitHub API (GET) — Source port
 
-- It picks the next leap — First it filters out the noise: lists, disambiguation pages, topics as generic as “country” or “year”, and nodes linked to everything. Then it scores the candidates with versioned rules that weigh differently depending on each organism’s starting judgement. Ties are settled by a fixed seed, not by chance. — Step — quality gate — versioned rules
+- It picks where to look — It has an agenda of its own: it decides what to look at again and what to leave alone. It scores the candidates with versioned rules that weigh differently depending on each organism’s starting judgement. Ties are settled by a fixed seed, not by chance. — Step — quality gate — versioned rules
 
-- It decides how the cycle ends — Finding — a topic that meets the conditions, with the whole path — Go on — one more leap, if budget remains — No finding — nothing worth it today, and it says so — Source failed — it couldn’t reach the source, and says so differently
+- It decides how the cycle ends — Proposal — one of the four detectors fires, with the evidence; three per cycle at most — Go on — it looks at one more thing, if budget remains — No finding — nothing worth it today, and it says so — Source failed — it couldn’t reach the source, and says so differently
 
-- It writes it in the log — It appends the decision and the observations it used. It never overwrites: every write checks the previous version. If there’s a finding, it adds the title, the summary and the Wikipedia link with its licence. — Log port — Pages port
+- It writes it in the log — It appends the decision and the observations it used. It never overwrites: every write checks the previous version. If there’s a proposal, it notes which detector made it and where it is, with the GitHub link as evidence. — Log port — Pages port
 
-- You have your say — “Go on”, “save”, “not this way” or “I knew that”. Your answer also goes into the log and weighs on the next cycles. The next day the organism goes back to step 1.
+- You have your say — “Yes”, “not now” or “noise”. Your answer also goes into the log and weighs on the next cycles. The next day the organism goes back to step 1.
 
 ## Why you can trust it
 
@@ -37,19 +37,19 @@ Trust isn’t asked for: it’s built with mechanisms anyone can check. Every pr
 
 ### Reproducible, byte for byte
 
-Same log, same observations and same seed give exactly the same journey. The log stores what the organism saw, so replaying it needs no network even if Wikidata has changed.
+Same log, same observations and same seed give exactly the same journey. The log stores what the organism saw, so replaying it needs no network even if the repository has changed.
 
 A verification command reruns the whole journey from scratch and compares it with the log.
 
-### Every leap has a reason
+### Every proposal has a reason
 
-Relations come from a closed list of Wikidata types, each with a sentence: “is a type of”, “is part of”, “influenced”. There are no black boxes between one topic and the next.
+Proposals come from four fixed detectors: CI on the main branch red for a day or more, a high or critical dependency alert open for two days or more, a PR with no activity for seven days or more, and an issue that cites a file changed after it. If none fires, it says so. The browser beta can’t read the alerts: that needs the owner’s permission.
 
-Rules carry a version and a fingerprint: if they change, the log knows.
+Rules and detectors carry a version and a fingerprint: if they change, the log knows.
 
 ### AI isn’t in charge
 
-The organism works without AI. If it ever has some, AI will only draft the text of a finding from the path. Whatever it writes is marked as presentation and never goes back to the core as fact.
+The organism works without AI. If it ever has some, AI will only draft the text of a proposal from the evidence. Whatever it writes is marked as presentation and never goes back to the core as fact.
 
 The drafting port is swappable and defaults to a template with no AI.
 
@@ -59,11 +59,11 @@ In the beta with an account, your organism will live on 9xADN’s server and we 
 
 Sign-up with an account isn’t open yet. When it opens: accounts with two-step verification (2FA) and password recovery from day one.
 
-### Public sources, treated with respect
+### It only reads what you give it
 
-The organism will only query Wikidata and Wikipedia. It will say who it is with every request, with a project contact, and never exceed 60 requests per cycle. Every finding carries its source and licence.
+The organism only reads the GitHub repositories on its list, and only with reads: it doesn’t write, comment or run anything. It never goes over 40 requests per cycle, and every proposal links to its source.
 
-The connector, in progress, will refuse to connect to any other server, and a test will check it.
+If a source isn’t on the allowed list, the cycle doesn’t read it.
 
 ### The architecture polices itself
 
@@ -73,7 +73,7 @@ arch_test.go, go test -race, fuzzing, Playwright and govulncheck on every change
 
 ## The stack, top to bottom
 
-The same Go core runs in three places: on your phone (compiled to WebAssembly), on the test server and in the simulation lab. Few components, and none without a use today.
+The same Go core runs in three places: in your browser (compiled to WebAssembly, which is what the beta uses), on the test server and in the simulation lab. Few components, and none without a use today.
 
 ### Where the organism lives
 
@@ -93,11 +93,11 @@ On 9xADN’s server or, in the beta without an account, in your browser
 
 IndexedDB (browser)local files (server)WebCrypto AES-256-GCM.9x backup.9x v2 in blocks
 
-### Sources from the world
+### Sources
 
-Public, open data
+The repositories you choose
 
-Wikidata (CC0)Wikipedia (CC BY-SA)synthetic test graphoptional, swappable AI
+GitHub, read-onlyWikidata bench (lab)synthetic test graphoptional, swappable AI
 
 ### Test server
 

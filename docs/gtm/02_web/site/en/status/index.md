@@ -35,7 +35,7 @@ Updated on 2026-12-23
 
 - Accounts with 2FA and mobile app — The app is already at app.9xadn.com, for now only for Albert’s account. Open sign-up is still missing
 
-- Model proof — Run on 23 Dec with two real models and three days of lab data. The result goes up on Signals on 26 Dec
+- Model proof — Run on 23 Dec with two real models and three days of lab data. The result will go up on Signals, no date yet
 
 - Portable file — You’ll be able to download it once the beta with an account is here. The migration proof, from the server to a laptop and back, is postponed with no date yet
 
@@ -71,7 +71,7 @@ Updated on 2026-12-23
 
 - That it works on its own, day after day — It has since 21 Dec. We want to see if it holds for weeks.
 
-- That it outlives the model — We swapped it and switched it off on 23 Dec, in a lab test. The result goes up on Signals on 26 Dec.
+- That it outlives the model — We swapped it and switched it off on 23 Dec, in a lab test. The result will go up on Signals, no date yet.
 
 - That you can take it with you — The portable file doesn’t exist yet.
 
