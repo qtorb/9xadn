@@ -26,7 +26,7 @@
 | `DNA`, `Seed` | Com a v1: ADN a l'atzar (MARCA3), llavor derivada de l'`XenID` | Igual |
 | `Engine` | `Version`, `RulesHash` (taula `projectes-v1`), **`DetectorsHash`** (taula de detectors, §2) | Afegeix `DetectorsHash`; `Langs` desapareix |
 | `Graph` | `projectes` | Nou |
-| `Sources` | Llista ordenada de fonts, p. ex. `github:qtorb/9xadn`. Només s'hi pot llegir el que hi ha aquí | Nou. Afegir-ne una és un esdeveniment `fonts` (§1.3), no un canvi de capçalera |
+| `Sources` | Llista ordenada de fonts, p. ex. `github:qtorb/9xadn`. Només s'hi pot llegir el que hi ha aquí | Nou. Afegir-ne una és un esdeveniment `fonts` (§1.3), no un canvi de capçalera, amb una sola excepció: el repo nou rep la seva àncora (E25, [doc 30](30_encarrec_fonts.md)) |
 | `Anchors` | Un per repo: `ID` del node `repo`, `Text` = nom del repo, `By` = `person` | Mateixa estructura; l'`ID` ja no és una `Q` |
 
 ### 1.2 Nodes i relacions (l'observació v2)

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -39,9 +40,16 @@ type api struct {
 	origen string
 	ara    func() time.Time
 	mu     sync.Mutex
-	ips    map[string]*comptador
-	log    *log.Logger
-	proxy  bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
+	ips    map[string]*comptador // by IPv4 address or IPv6 /64
+	blocs  map[string]*comptador // by IPv6 /48
+	ipsMax int                   // entries of each table; 0: ipsMax (tests set it)
+	// minim is the least time a route takes to answer, by path, counted
+	// from when the request comes in (tempsMinim in the server; none in
+	// most tests). dorm is time.Sleep, or what a test puts in its place.
+	minim map[string]time.Duration
+	dorm  func(time.Duration)
+	log   *log.Logger
+	proxy bool // behind Caddy on the socket: X-Forwarded-For is trusted (escoltaA)
 }
 
 type comptador struct {
@@ -64,6 +72,7 @@ var rutes = []ruta{
 	{"POST", "/api/sortida", false, true, (*api).sortida},
 	{"GET", "/api/estat", false, true, (*api).estat},
 	{"GET", "/api/registre", false, true, (*api).registre},
+	{"POST", "/api/exportacio", false, true, (*api).exportacio},
 	{"POST", "/api/contrasenya", true, true, (*api).contrasenya},
 	{"POST", "/api/codis", true, true, (*api).codis},
 	{"POST", "/api/totp", true, true, (*api).totp},
@@ -105,26 +114,77 @@ func escriu(w http.ResponseWriter, codi int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// limit counts the request and says whether it is over a limit.
+// multBloc is how many times the limits of one address a whole /48 gets.
+const multBloc = 4
+
+// compta returns the counter of key in t for the window of ara, making room
+// when the table is full: first by dropping the windows that are over, and
+// then the oldest one. A full table never refuses a new client (S2 of the
+// independent review): it forgets the client it has not seen for longest.
+func compta(t map[string]*comptador, key string, ara time.Time, max int) *comptador {
+	c := t[key]
+	if c != nil && ara.Sub(c.inici) < finestraIPs {
+		return c
+	}
+	if c == nil && len(t) >= max {
+		var vella string
+		var quan time.Time
+		for k, v := range t {
+			if ara.Sub(v.inici) >= finestraIPs {
+				delete(t, k)
+			} else if vella == "" || v.inici.Before(quan) {
+				vella, quan = k, v.inici
+			}
+		}
+		if len(t) >= max {
+			delete(t, vella)
+		}
+	}
+	c = &comptador{inici: ara}
+	t[key] = c
+	return c
+}
+
+// bloc is the /48 of an IPv6 key of clauIP, or "" for an IPv4 address.
+func bloc(clau string) string {
+	pre, ok := strings.CutSuffix(clau, "/64")
+	if !ok {
+		return ""
+	}
+	ip := net.ParseIP(pre)
+	if ip == nil {
+		return ""
+	}
+	return ip.Mask(net.CIDRMask(48, 128)).String() + "/48"
+}
+
+// limit counts the request and says whether it is over a limit. An IPv6
+// address is counted twice: with its /64, and with its /48, which gets
+// multBloc times as much. Whoever holds a /48 has 65,536 /64s: without the
+// second count each of them would start from zero, and together they would
+// fill the table. A /48 over its limit adds no /64 to the table.
 func (a *api) limit(ip string, esPorta bool) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	ara := a.ara()
-	c := a.ips[ip]
-	if c == nil || ara.Sub(c.inici) >= finestraIPs {
-		if c == nil && len(a.ips) >= ipsMax {
-			for k, v := range a.ips {
-				if ara.Sub(v.inici) >= finestraIPs {
-					delete(a.ips, k)
-				}
-			}
-			if len(a.ips) >= ipsMax {
-				return true
-			}
-		}
-		c = &comptador{inici: ara}
-		a.ips[ip] = c
+	max := a.ipsMax
+	if max == 0 {
+		max = ipsMax
 	}
+	if b := bloc(ip); b != "" {
+		if a.blocs == nil {
+			a.blocs = map[string]*comptador{}
+		}
+		c := compta(a.blocs, b, ara, max)
+		c.totals++
+		if esPorta {
+			c.porta++
+		}
+		if c.totals > general*multBloc || esPorta && c.porta > porta*multBloc {
+			return true
+		}
+	}
+	c := compta(a.ips, ip, ara, max)
 	c.totals++
 	if esPorta {
 		c.porta++
@@ -132,7 +192,45 @@ func (a *api) limit(ip string, esPorta bool) bool {
 	return c.totals > general || esPorta && c.porta > porta
 }
 
+// tempsMinim is the least time the three routes that take an address from
+// anyone take to answer (S6 of the independent review, BUILDER214). With an
+// account the request writes to disk; without one it does not. Under this
+// time, how long the answer takes does not say which of the two it was.
+var tempsMinim = map[string]time.Duration{
+	"/api/entrada":      time.Second,
+	"/api/restabliment": 500 * time.Millisecond,
+	"/api/recuperacio":  500 * time.Millisecond,
+}
+
+// tard holds the answer back until its time: nothing is written before.
+type tard struct {
+	http.ResponseWriter
+	fins  time.Time
+	dorm  func(time.Duration)
+	passa bool
+}
+
+func (t *tard) espera() {
+	if !t.passa {
+		t.passa = true
+		if d := time.Until(t.fins); d > 0 {
+			t.dorm(d)
+		}
+	}
+}
+
+func (t *tard) WriteHeader(codi int) {
+	t.espera()
+	t.ResponseWriter.WriteHeader(codi)
+}
+
+func (t *tard) Write(b []byte) (int, error) {
+	t.espera()
+	return t.ResponseWriter.Write(b)
+}
+
 func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
+	arriba := time.Now()
 	capcaleres(w)
 	origen := r.Header.Get("Origin")
 	if origen != "" && origen == a.origen {
@@ -179,6 +277,13 @@ func (a *api) serveix(w http.ResponseWriter, r *http.Request, rt ruta) {
 		}
 		sessio = c.Value
 	}
+	if d := a.minim[rt.cami]; d > 0 {
+		dorm := a.dorm
+		if dorm == nil {
+			dorm = time.Sleep
+		}
+		w = &tard{ResponseWriter: w, fins: arriba.Add(d), dorm: dorm}
+	}
 	if err := rt.f(a, w, r, sessio); err != nil {
 		a.error(w, r, err)
 	}
@@ -194,6 +299,11 @@ func (a *api) error(w http.ResponseWriter, r *http.Request, err error) {
 		s := max(espera.Fins-a.ara().Unix(), 1)
 		w.Header().Set("Retry-After", strconv.FormatInt(s, 10))
 		escriu(w, http.StatusTooManyRequests, map[string]any{"error": "espera", "segons": s})
+	case errors.Is(err, identitat.ErrSaturat):
+		// Before ErrCredencial: too many sign-ins at once says nothing of
+		// the password, and is the same for an address with no account.
+		w.Header().Set("Retry-After", "5")
+		escriu(w, http.StatusServiceUnavailable, map[string]string{"error": "ocupat"})
 	case errors.Is(err, identitat.ErrCredencial):
 		escriu(w, http.StatusUnauthorized, map[string]string{"error": "credencials"})
 	case errors.Is(err, identitat.ErrSessio):
@@ -293,6 +403,20 @@ func (a *api) estat(w http.ResponseWriter, _ *http.Request, s string) error {
 	}
 	escriu(w, http.StatusOK, v)
 	return nil
+}
+
+// exportacio counts one download of the organism and writes it in the
+// account's log (doc 31, P2 point 7). xen-api asks it with the session of
+// the person before it asks the motor; nothing of the organism passes here.
+func (a *api) exportacio(w http.ResponseWriter, r *http.Request, s string) error {
+	var in struct{}
+	if err := llegeix(r, &in); err != nil {
+		return err
+	}
+	if err := a.s.Exportacio(s, a.ipDe(r)); err != nil {
+		return err
+	}
+	return ok(w)
 }
 
 func (a *api) registre(w http.ResponseWriter, _ *http.Request, s string) error {
