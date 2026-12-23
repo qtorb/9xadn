@@ -24,7 +24,7 @@ func TestAppXen(t *testing.T) {
 
 	for _, text := range []string{
 		"Entra a 9xADN",
-		"Has perdut el codi? Recuperació en 7 dies",
+		"Has perdut el mòbil? Recupera el compte en 7 dies",
 		"coses per fer",
 		"Avui no hi ha res.",
 		"Per què ho he mirat:",
