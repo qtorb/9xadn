@@ -33,6 +33,7 @@ Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta**
 | [27 · El diari passa a dir-se «registre»](27_registre_nom.md) | Un sol nom (ca registre, es registro, en log) per al diari i el log d'activitat: què canvia, col·lisions (registre de decisions, «registre del Xen» dels packs, logs del sistema, paquet `log` de Go), compatibilitat sense cap canvi de format i encàrrec R1 per al Builder (CTO67) | **CTO67 aprovada** (21/12/2026), opció A. Encàrrec R1 passat al Builder |
 | [28 · Encàrrec E16 i prova 1](28_encarrec_prova_model.md) | Canviar i apagar el model (Dj 24/12): port `Model`, `xen-explica`, `xen-prova-model`, sis passades i criteris P0–P9 | **Aprovat** (22/12/2026): CTO68 i CTO69 |
 | [29 · Encàrrec M1 i prova 2](29_encarrec_prova_migracio.md) | Migrar el Xen #1 VPS → portàtil → VPS (26–28/12): Windows, criteris M0–M11 i recorregut | **Aprovat** (22/12/2026): CTO70, amb un sol cicle curt al portàtil i esborrar-ho tot |
+| [30 · Encàrrec E25: fonts del Xen #1](30_encarrec_fonts.md) | Afegir `masover-lab` i `rosmarops` i treure `rosmarops-web`: ordre `xen-run fonts`, `--permet`, entrada al VPS el 25/12 i soroll previst | **Aprovat** (23/12/2026) |
 
 ## Resum per a Albert (brief 01)
 
