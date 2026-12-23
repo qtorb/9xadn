@@ -29,7 +29,7 @@ L'AEPD la demana en la majoria de casos que compleixen dos criteris o més de la
 | **Quant de temps** | Fins al 28/2/2027. Baixada fins al 14/3, dia en què s'esborra del servidor. Cap còpia després del 30/3. Seguretat, 90 dies i fins a 14 més dins d'una còpia xifrada |
 | **Qui hi accedeix** | El programa, cada dia. Una persona, només a petició o per una avaria (MARCA40) |
 
-**És necessari?** L'organisme treballa sol cada dia, també quan la persona no hi és, i per això el registre és al servidor i l'hem de poder llegir. Qui no ho vulgui té la beta A, on el registre no surt del seu navegador: és una alternativa real, i l'avís l'ha d'oferir.
+**És necessari?** L'organisme treballa sol cada dia, també quan la persona no hi és, i per això el registre és al servidor i l'hem de poder llegir. Qui no ho vulgui té la beta A, on el registre no surt del seu navegador: és una alternativa real, i la política ho explica
 
 **La IP i els esdeveniments de seguretat** són l'única manera de veure qui prova d'entrar a un compte. Es guarden 90 dies i no serveixen per a res més. L'interès de la persona no en surt perjudicat.
 
@@ -44,11 +44,11 @@ El nivell és una estimació, no un càlcul. «Després» vol dir amb les mesure
 | R3 | Algú entra al compte d'un altre | Alt | Cada entrada demana la contrasenya i un codi enviat al correu. Límit d'intents i avisos. L'app de codis és opcional; el dia d'obrir encara no hi haurà la pantalla per activar-la. **Qui controli el correu d'algú pot canviar-ne la contrasenya i entrar**, llevat que tingui l'app activada. Decisió de l'Albert del 23/12, perquè l'alta sigui fàcil: només hi ha dades de repos públics | Mitjà |
 | R4 | Una persona veu dades d'una altra | Alt | Un motor i un usuari del sistema per plaça; la plaça surt de la sessió i no del navegador | Baix |
 | R5 | Queden dades després d'esborrar | Alt | Esborrat únic, amb 7 dies per aturar-lo. Còpies xifrades de 10 dies i, com a molt, 7 més dins de la d'OVHcloud: 25 dies en total. Res al portàtil d'Albert. **Avui encara en queden restes al disc:** mira la nota de sota la taula | Baix |
-| R6 | El registre revela interessos o feina | Mitjà | Només repos públics, dades mínimes, avís clar | Baix |
+| R6 | El registre revela interessos o feina | Mitjà | Només repos públics, dades mínimes, política clara | Baix |
 | R7 | Surten dades de tercers | Mitjà | Ja són públiques; no es desen autors ni comentaris | Baix |
 | R8 | L'alta oberta s'utilitza per molestar algú o saturar el correu | Alt | Correu verificat, límits per IP i adreça, topall de correus i interruptor | Baix |
-| R9 | La persona no entén que podem llegir el registre | Mitjà | L'avís ho diu a la primera frase, que es veu al primer pas de l'alta, sobre el botó. El text sencer s'hi desplega. **Ningú no l'ha provat encara** | Mitjà |
-| R10 | Una avaria fa perdre fins a uns 7 dies de registre | Mitjà | L'avís ho diu; la persona es pot baixar l'organisme | Mitjà |
+| R9 | La persona no entén que podem llegir el registre | Mitjà | Ho diu la política de privacitat, enllaçada al primer pas, abans de crear el compte. **L'alta mateixa no ho diu:** decisió de l'Albert del 23/12, perquè sigui simple. Qui no obri l'enllaç no ho sabrà. Només hi ha dades de repos públics | Mitjà |
+| R10 | Una avaria fa perdre fins a uns 7 dies de registre | Mitjà | La política ho diu; la persona es pot baixar l'organisme | Mitjà |
 | R11 | S'hi apunta un menor | Mitjà | Declaració de majoria d'edat. No es comprova | Mitjà |
 
 **R5, què queda avui al disc després d'esborrar.** L'assaig del 23/12 ho va trobar llegint el disc sencer. Per veure-ho cal ser administrador del servidor o tenir-ne el disc o la còpia; l'app no ho ensenya a ningú.
@@ -70,7 +70,7 @@ Amb les dues parts instal·lades, el risc és baix i no s'afegeix als que s'acce
 - [x] Amb beta-rc1, i no canvia: dos comptes de prova: cap veu res de l'altre. Assaig del 23/12 en una màquina virtual, [abans](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_03_tanques-sh.log) i [després](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_08_tanques-sh-despres-del-reinici.log) de reiniciar
 - [x] Baixar-se l'organisme i esborrar-ho tot, comprovat a la mateixa màquina virtual ([registre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina1_09_esborra-sh.log)). El compte i la plaça s'esborren. La cerca al disc sencer hi troba restes: és la nota de l'R5
 - [ ] Codi de l'alta rebut en una adreça real de fora (la prova de l'Albert al mòbil). Els altres correus surten per la mateixa cua i es proven a l'assaig
-- [ ] Avís i política posats al dia amb l'alta curta: ja no diuen que calgui l'app de codis ni desar els 10 codis (els va publicar la PR 216, en tres idiomes)
+- [ ] Política posada al dia amb l'alta curta (PR 233): ja no diu que calgui l'app de codis ni desar els 10 codis ni que la persona hagi llegit un avís. L'alta no en porta cap: enllaça la política
 - [x] Acord d'encarregat d'OVHcloud desat (23/12). El fitxer és la versió 7.0 de la filial irlandesa, perquè l'enllaç que va donar el CTO era el d'aquella pàgina. L'acord forma part del contracte d'OVHcloud. El CTO substituirà el fitxer pel de la filial del contracte de l'Albert
 - [x] La còpia automàtica del servidor és la setmanal, n'hi ha una de sola i cap instantània manual (panell d'OVHcloud, 23/12)
 - [x] [Interruptor de les altes](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina2_03_vps-sh-obertura.log) i [procediment de bretxes](../ops/04_bretxes.md) provats un cop, a l'assaig ([simulacre](https://github.com/qtorb/9xadn/blob/claude/project-thread-pozfh4/docs/verificacio/beta-rc1/maquina2_10_bretxa-sh.log): 21 segons)
