@@ -1,6 +1,6 @@
 # Política de privacidad del piloto
 
-23/12/2026 · Versión 0.2 · Traducción de la [versión catalana](politica_pilot.md), que es la de referencia · **No publicada.** Las marcas [A1], [C1]… se explican allí y se quitan antes de publicar.
+23/12/2026 · Versión 0.3 · Traducción de la [versión catalana](politica_pilot.md), que es la de referencia · **No publicada.** Las marcas [A1], [C1]… se explican allí y se quitan antes de publicar.
 
 ---
 
@@ -13,7 +13,7 @@ Soy Albert Garcia Pujadas, responsable del tratamiento de tus datos como persona
 ### Qué datos tenemos
 
 - **Tu cuenta:** el correo, la contraseña protegida (no podemos verla) y lo necesario para comprobar tus códigos de entrada.
-- **El registro de tu organismo:** qué ha mirado, qué ha encontrado y qué le has respondido. De GitHub guarda los nombres de los proyectos y de los archivos, los títulos, los números, los estados y las fechas. No guarda el código, el texto de los issues, los comentarios ni los nombres de los autores. **[C1]**
+- **El registro de tu organismo:** qué ha mirado, qué ha encontrado y qué le has respondido. De GitHub guarda los nombres de los proyectos y de los archivos, los títulos, los números, los estados y las fechas. No guarda el código, el texto de los issues, los comentarios ni los nombres de los autores. El permiso que nos das también permitiría leer el código, pero no lo guardamos. **[C1]**
 - **El permiso para leer tus proyectos:** solo de lectura. No va dentro del archivo que te descargas.
 - **La seguridad de la cuenta:** las entradas y los cambios, con la fecha y la dirección IP.
 - **Las veces que hemos abierto tu registro:** quién, cuándo y por qué.
@@ -29,7 +29,7 @@ El programa lo lee cada día para hacer el ciclo. Una persona solo lo abre en do
 1. **Cuando tú lo pides.**
 2. **Para arreglar una avería.**
 
-Cada vez anotamos quién lo ha abierto, cuándo y por qué, y te avisamos.
+Cada vez anotamos quién lo ha abierto, cuándo y por qué, y te avisamos. Es un compromiso nuestro, no una barrera técnica: quien administra el servidor podría leerlo sin dejar rastro.
 
 No lo leemos por iniciativa nuestra para saber cómo usas el organismo. Para aprender de ello usamos cifras agregadas o te pedimos permiso.
 
@@ -47,8 +47,8 @@ No vendemos los datos ni los usamos para publicidad. El organismo decide qué mi
 
 ### Dónde están y quién interviene
 
-- **OVHcloud** aloja el servidor, en Estrasburgo (Francia), y hace copias de seguridad.
-- **Scaleway** envía los avisos de la cuenta desde París (Francia). Por ahí pasan tu correo y el texto del aviso. **[C2]**
+- **OVHcloud** aloja el servidor, que está en Estrasburgo (Francia). También hace una copia de seguridad. **[C4]**
+- **[PENDIENTE: proveedor de correo]** envía los avisos de la cuenta. Por ahí pasan tu correo y el texto del aviso. **[C2]**
 - **GitHub** recibe las peticiones que hace tu organismo para leer los proyectos que conectas. **[C1]**
 
 Durante el piloto, tu organismo no envía nada a ningún modelo de IA. **[C3]**
@@ -60,12 +60,12 @@ La invitación te llega por la lista de espera, que tiene su [propia política](
 | Qué | Hasta cuándo |
 |---|---|
 | **Tu organismo y su registro** | El piloto termina el **14 de marzo de 2027**. Te avisaremos el 1 de marzo. Después del día 14 el organismo ya no hará ningún ciclo, y podrás descargarlo hasta el 28 de marzo. **[A1]** |
-| **Tu cuenta y las anotaciones de cuándo hemos abierto el registro** | Se borran a la vez que el organismo. **[A2]** |
+| **Tu cuenta y las anotaciones de cuándo hemos abierto el registro** | Se borran a la vez que el organismo. |
 | **Todo esto, también en las copias de seguridad** | Borrado como muy tarde el **13 de abril de 2027**, 30 días después del final. Hasta que lo borremos, todavía podemos leerlo. **[A1] [C4]** |
-| **Las entradas y los cambios de la cuenta** | 90 días. Si la cuenta se borra antes, quedan sin tu correo. **[C4]** |
+| **Las entradas y los cambios de la cuenta** | 90 días, y hasta 14 más dentro de una copia cifrada. Si la cuenta se borra antes, quedan sin tu correo, pero con la dirección IP. |
 | **Las cifras de uso, que no dicen quién eres** | 13 meses |
 
-Si quieres dejarlo antes, puedes borrar el organismo y la cuenta desde la app. Tarda 30 días como máximo, con las copias incluidas. Si no confirmas el correo al crear la cuenta, la borramos a los 7 días.
+Si quieres dejarlo antes, puedes borrar el organismo y la cuenta desde la app. El organismo se detiene enseguida, y tienes 7 días para parar el borrado o descargarlo. Después lo borramos del servidor. En total tarda 30 días como máximo, con las copias incluidas.
 
 Si algún día quisiéramos alargar el piloto, te lo preguntaríamos antes. Si no dices que sí, se mantienen estas fechas. **[A1]**
 
@@ -76,6 +76,8 @@ Si algún día quisiéramos alargar el piloto, te lo preguntaríamos antes. Si n
 - **Reclamar** ante la [Agencia Española de Protección de Datos](https://www.aepd.es/).
 
 ### Si pierdes el acceso o hay un problema
+
+Si se avería el disco del servidor, se pueden perder hasta unos 7 días de registro. Te recomendamos descargar tu organismo de vez en cuando.
 
 Si pierdes la contraseña, el móvil y los códigos, recuperas la cuenta en 7 días. Si en un día hay 3 solicitudes o más entre todas las cuentas, la espera es de 14 días. Mientras tanto te avisamos por correo, y puedes pararlo si no lo has pedido tú. Puedes desactivar esta recuperación, pero entonces no podrás usarla.
 

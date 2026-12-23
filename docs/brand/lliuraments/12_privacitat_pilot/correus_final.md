@@ -1,15 +1,15 @@
 # Correus de final del pilot
 
-23/12/2026 · Versió 0.1 · Marca (Claude) · **Proposats.** Dates de la MARCA41, pendent de l'Albert. Cap enviament sense la seva ordre.
+23/12/2026 · Versió 0.2 · Marca (Claude) · **Proposats.** Dates de la MARCA41, pendent de l'Albert. Cap enviament sense la seva ordre.
 
-Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Els altres correus del pilot són al [lliurament 13](../13_pantalles_pilot/textos.md).
+Remitent: avisos@9xadn.com, pendent de provar. Les respostes van a hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del contingut del registre. Aquesta és l'única font dels correus de final. Els altres són al [lliurament 13](../13_pantalles_pilot/textos.md).
 
 | Quan | Qui el rep |
 |---|---|
 | Dl 1/3/2027 | Tots els provadors |
 | Dg 14/3 | Tots els provadors |
 | Dj 25/3 | Només qui encara no ha baixat el fitxer |
-| En acabar d'esborrar, com a molt tard el dt 13/4 | Tots. Després s'esborra l'adreça |
+| Dl 29/3, abans d'esborrar l'adreça | Tots |
 
 ## Català
 
@@ -37,7 +37,9 @@ Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del cont
 
 **Esborrat fet · Assumpte: «Hem esborrat el teu organisme»**
 
-> Hem esborrat el teu organisme, el seu registre, el compte i les còpies. Després d'aquest correu esborrem també la teva adreça. Només queden les entrades al compte, sense el teu correu, fins a 90 dies.
+> Hem esborrat del servidor el teu organisme, el seu registre i el compte. Les còpies xifrades caduquen com a molt tard el 13 d'abril.
+>
+> Després d'aquest correu esborrem també la teva adreça. Només queda el registre de seguretat: 90 dies, i fins a 14 més dins d'una còpia xifrada. Hi ha l'adreça IP, no el teu correu.
 >
 > Els fitxers que et vas baixar són teus.
 
@@ -67,7 +69,9 @@ Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del cont
 
 **Borrado hecho · Asunto: «Hemos borrado tu organismo»**
 
-> Hemos borrado tu organismo, su registro, la cuenta y las copias. Después de este correo borramos también tu dirección. Solo quedan las entradas a la cuenta, sin tu correo, hasta 90 días.
+> Hemos borrado del servidor tu organismo, su registro y la cuenta. Las copias cifradas caducan como muy tarde el 13 de abril.
+>
+> Después de este correo borramos también tu dirección. Solo queda el registro de seguridad: 90 días, y hasta 14 más dentro de una copia cifrada. Contiene la dirección IP, no tu correo.
 >
 > Los archivos que te descargaste son tuyos.
 
@@ -97,6 +101,8 @@ Remitent: hola@9xadn.com. Cap correu porta un enllaç per entrar ni res del cont
 
 **Deletion done · Subject: "We have deleted your organism"**
 
-> We have deleted your organism, its log, your account and the copies. After this email we also delete your address. Only the sign-in records remain, without your email, for up to 90 days.
+> We have deleted your organism, its log and your account from the server. The encrypted backups expire by 13 April at the latest.
+>
+> After this email we also delete your address. Only the security log remains: 90 days, and up to 14 more inside an encrypted backup. It contains the IP address, not your email.
 >
 > The files you downloaded are yours.

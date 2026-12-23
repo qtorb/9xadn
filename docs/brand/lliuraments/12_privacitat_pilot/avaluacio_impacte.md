@@ -1,12 +1,12 @@
 # Avaluació d'impacte del pilot
 
-23/12/2026 · Versió 0.1 · Preparada per Marca (Claude) · **Sense signar.** L'ha de completar i signar l'Albert, com a responsable del tractament, abans que entri el primer provador (CTO30.5).
+23/12/2026 · Versió 0.2 · Preparada per Marca (Claude), amb la resposta del CTO · **Sense signar.** L'ha de completar i signar l'Albert, com a responsable del tractament, abans que entri el primer provador (CTO30.5).
 
-És una avaluació interna, no una opinió legal. Parteix de les propostes MARCA41 i MARCA42 i de les recomanacions C1–C5 de la [política](politica_pilot.md#punts-oberts). Si alguna canvia, cal revisar-la.
+És una avaluació interna, no una opinió legal. El CTO proposa que valgui aquesta i revisar-ne la part tècnica quan el codi sigui a `main`; ho ha d'aprovar l'Albert (CTO30.5 bis). Parteix de la MARCA41, proposada, i de les recomanacions de la [política](politica_pilot.md#punts-oberts). Si alguna canvia, cal revisar-la.
 
 ## Conclusió proposada
 
-**Es pot obrir el pilot només quan totes les mesures marcades com a «per construir» funcionin i s'hagin comprovat.** Llavors el risc que queda és mitjà o baix, i no veig motiu per fer la consulta prèvia a l'AEPD (article 36 del RGPD). Avui encara no es compleix: **no es pot convidar ningú.**
+**Es pot obrir el pilot només quan totes les mesures encarregades funcionin i s'hagin comprovat.** Llavors el risc que queda és mitjà o baix, i no veig motiu per fer la consulta prèvia a l'AEPD (article 36 del RGPD). Avui encara no es compleix: **no es pot convidar ningú.**
 
 ## 1. Per què la fem
 
@@ -30,10 +30,10 @@ Amb dos «possiblement», la fem. A més, 9xADN pot llegir el registre, i això 
 | **Responsable** | Albert Garcia Pujadas, com a persona |
 | **Persones afectades** | Els provadors. També tercers, si surten en un títol o en un nom de fitxer dels projectes |
 | **Dades** | Correu, contrasenya protegida, dades del segon codi, IP i esdeveniments de seguretat, registre de l'organisme, permís de lectura de GitHub i anotacions d'obertura |
-| **Què no es guarda** | Codi, text dels issues, comentaris i noms dels autors |
+| **Què no es guarda** | Codi, text dels issues, comentaris i noms dels autors. El permís de GitHub sí que deixaria llegir el codi |
 | **Finalitats i bases** | Prestar el servei (contracte), seguretat (interès legítim) i xifres d'ús de l'app (consentiment) |
-| **On** | Servidor d'OVHcloud a Estrasburg. Correus amb Scaleway, a París (proposat) |
-| **Quant de temps** | Fins al final del pilot, 14/3/2027. Tot esborrat el 13/4 com a molt tard. Seguretat, 90 dies. Xifres d'ús, 13 mesos |
+| **On** | Servidor d'OVHcloud a Estrasburg. Per confirmar: on es desen les còpies d'OVHcloud i qui envia els correus (OVHcloud o, si no, Brevo) |
+| **Quant de temps** | Fins al final del pilot, 14/3/2027. Tot esborrat el 13/4 com a molt tard. Seguretat, 90 dies i fins a 14 més dins d'una còpia xifrada; amb la IP, no és anònim. Xifres d'ús, 13 mesos |
 | **Qui hi accedeix** | El programa, cada dia. Una persona, només si el provador ho demana o per arreglar una avaria (MARCA40) |
 
 ## 3. És necessari i proporcionat?
@@ -52,17 +52,18 @@ El nivell és una estimació meva, no un càlcul. «Després» vol dir amb totes
 
 | # | Què pot passar | Avui | Mesures | Després |
 |---|---|---|---|---|
-| R1 | Algú de 9xADN llegeix un registre sense motiu | Alt | Dos únics motius, anotació i avís cada vegada (MARCA40). **Per construir** | Mitjà |
+| R1 | Algú de 9xADN llegeix un registre sense motiu | Alt | Dos únics motius, anotació i avís cada vegada (MARCA40). Les lectures directes es busquen un cop al dia. **Encarregat, 5/1.** No és una barrera: qui té `root` podria esborrar el rastre | Mitjà |
 | R2 | Algú entra al servidor i s'endú els registres | Alt | Serveis aïllats, sortida de xarxa tancada, auditoria externa abans del primer provador. **Auditoria pendent** | Mitjà |
 | R3 | Algú entra al compte d'un provador | Mitjà | Segon codi obligatori, límit d'intents, recuperació amb 7 dies d'espera i avisos. Construït (E18) | Baix |
-| R4 | Un provador veu dades d'un altre | Alt | Un motor per organisme, i cada compte lligat només al seu. **Per construir** | Baix |
-| R5 | Queden còpies més enllà del 13/4 | Alt | Còpies de 14 dies com a màxim i cap al portàtil (C4). **Per decidir i construir** | Baix |
+| R4 | Un provador veu dades d'un altre | Alt | Un motor i un usuari del sistema per organisme, i cada compte lligat només al seu. **Encarregat, 29/12** | Baix |
+| R5 | Queden còpies més enllà del 13/4 | Alt | Còpies pròpies de 14 dies i cap dada de provador al portàtil (V01-pilot). **Encarregat, 3/1.** Falta confirmar la còpia d'OVHcloud | Baix |
 | R6 | El registre revela salut, idees o secrets de feina | Mitjà | Avís clar abans d'entrar, dades mínimes, el provador tria els projectes | Mitjà |
 | R7 | Surten dades de tercers | Mitjà | No es guarden autors, comentaris ni textos dels issues | Baix |
-| R8 | El permís de GitHub es filtra | Alt | Només lectura, caducitat de 90 dies, fora del fitxer que es baixa i retirat en esborrar. **L'esborrat, per construir** | Baix |
+| R8 | El permís de GitHub es filtra i algú llegeix els projectes, codi inclòs | Alt | Només lectura, 2 o 3 repositoris triats, fora del fitxer que es baixa i retirat en esborrar. **Per aprovar** (CTO55 v2) | Baix |
 | R9 | La persona no entén que el podem llegir | Mitjà | L'avís ho diu a la primera frase. Prova amb 5 persones, del 4/1 al 10/1. **Pendent** | Baix |
-| R10 | Un proveïdor porta dades fora de la UE | Mitjà | Dades a França. Revisar contractes i subencarregats. **Pendent** | Baix |
-| R11 | Es perd l'organisme d'un provador | Mitjà | Còpies pròpies i fitxer baixable que es pugui obrir (C5). **Per construir** | Baix |
+| R10 | Un proveïdor porta dades fora de la UE | Mitjà | Revisar els contractes i subencarregats d'OVHcloud i del proveïdor de correu. **Pendent** | Baix |
+| R11 | Una avaria del disc fa perdre registre | Mitjà | Còpia setmanal d'OVHcloud, fitxer baixable i avís que ho diu. **Es poden perdre fins a uns 7 dies** | Mitjà |
+| R12 | Algú que ha entrat al compte d'un altre ho esborra tot | Mitjà | Contrasenya i segon codi per esborrar, correu d'avís i 7 dies per aturar-ho. **Encarregat, 3/1** | Baix |
 
 **El que no s'elimina:** durant el pilot, qui administra el servidor té la possibilitat tècnica de llegir un registre saltant-se l'anotació. Per això l'avís diu «el podem llegir» i l'app dirà «cap obertura anotada», no «ningú l'ha obert».
 
@@ -77,7 +78,7 @@ El nivell és una estimació meva, no un càlcul. «Després» vol dir amb totes
 - [ ] Contractes d'encarregat d'OVHcloud i del proveïdor de correu desats
 - [ ] Prova de l'avís feta i correccions aplicades
 - [ ] [Registre d'activitats de tractament](registre_activitats.md) revisat (ja és escrit)
-- [ ] Punts A1, A2 i C1–C5 decidits
+- [ ] Punts oberts de la [política](politica_pilot.md#punts-oberts) decidits
 
 ## 6. Quan s'ha de revisar
 
@@ -89,9 +90,9 @@ Si es connecta una font que no sigui GitHub, si s'activa un model extern, si s'a
 |---|---|
 | Responsable | Albert Garcia Pujadas |
 | Decisió | ☐ Es pot obrir el pilot · ☐ Encara no |
-| Riscos R1, R2 i R6 acceptats com a mitjans | ☐ Sí · ☐ No |
+| Riscos R1, R2, R6 i R11 acceptats com a mitjans | ☐ Sí · ☐ No |
 | Data i signatura | |
 
 ## Fonts
 
-[Doc 20 §0 bis i §5](../../../tech/20_comptes_identitat_custodia.md), [doc 21](../../../tech/21_seguretat_per_disseny.md), [doc 24](../../../tech/24_telemetria.md), [doc 26](../../../tech/26_diari_v2_projectes.md) i la llista de l'AEPD. L'estat de cada mesura surt d'aquests documents; no he provat el sistema.
+[Doc 20 §0 bis i §5](../../../tech/20_comptes_identitat_custodia.md), [doc 21](../../../tech/21_seguretat_per_disseny.md), [doc 24](../../../tech/24_telemetria.md), [doc 26](../../../tech/26_diari_v2_projectes.md), [doc 31](../../../tech/31_encarrec_pilot.md), la [resposta del CTO](resposta_cto.md) i la llista de l'AEPD. L'estat de cada mesura surt d'aquests documents; no he provat el sistema.
