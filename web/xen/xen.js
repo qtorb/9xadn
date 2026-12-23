@@ -246,7 +246,7 @@
       return;
     }
     const r = await api("POST", "/api/recuperacio", { correu });
-    avis(r.status === 0 ? T.errXarxa : r.body.error === "espera" ? T.errEspera(r.body.segons || 60) : T.recuperaEnviat);
+    avis(r.status === 202 ? T.recuperaEnviat : errorDe(r, T.noDesat));
   }
 
   // ---- Enllaços dels correus (B7; R1 a R5 i P5) ----

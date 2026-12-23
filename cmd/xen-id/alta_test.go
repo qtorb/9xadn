@@ -99,6 +99,13 @@ func TestAltaHTTP(t *testing.T) {
 	if r := b.fes("POST", "/api/alta/codi", `{"codi":"`+codi+`","contrasenya":"`+pw+` nova"}`, nil); r.codi != 410 || r.cos["error"] != "alta_caducada" {
 		t.Fatalf("code without the cookie: %d %v", r.codi, r.cos)
 	}
+	// The reason of a refused password comes as a fixed code too, for the
+	// app to say it in its language (lliurament 15).
+	for contrasenya, tipus := range map[string]string{"curta": "curta", strings.Repeat("llarga ", 20): "llarga", "1qaz2wsx3edc": "comuna"} {
+		if r := b.fes("POST", "/api/alta/codi", `{"codi":"`+codi+`","contrasenya":"`+contrasenya+`"}`, amb(g)); r.codi != 400 || r.cos["tipus"] != tipus {
+			t.Fatalf("password %q: %d %v, want tipus %s", contrasenya, r.codi, r.cos, tipus)
+		}
+	}
 	if r := b.fes("POST", "/api/alta/codi", `{"codi":"`+codi+`","contrasenya":"curta"}`, amb(g)); r.codi != 400 || r.cos["error"] != "contrasenya" {
 		t.Fatalf("weak password: %d %v", r.codi, r.cos)
 	}

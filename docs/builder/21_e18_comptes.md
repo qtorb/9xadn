@@ -14,7 +14,7 @@ Totes les proves fan servir dades sintètiques: adreces `example.org`, IP de doc
 | Caixa | `adapter/caixa` | AES-256-GCM amb la clau del servidor, llegida d'un fitxer (credencial de `systemd`). Refusa un fitxer que puguin llegir altres |
 | Hash | `adapter/argon2id` | Argon2id amb 64 MiB, 3 passades i 1 fil (annex A), com a màxim 4 alhora (doc 21 §4.3) |
 | Contrasenyes comunes | `adapter/contrasenyes` | 10.000 contrasenyes de 12 o més caràcters, dins del binari (BUILDER207) |
-| Correu | `adapter/correu/smtp`, `adapter/correu/fitxer` | SMTP amb STARTTLS obligatori (TLS 1.3) i autenticació. Fitxers JSON per a les proves |
+| Correu | `adapter/correu/smtp`, `adapter/correu/fitxer` | SMTP amb STARTTLS obligatori (TLS 1.3, o 1.2 només amb ECDHE i xifrat autenticat) i autenticació. Fitxers JSON per a les proves |
 | Servidor | `cmd/xen-id` | API JSON a 127.0.0.1, darrere de Caddy. Ordres `alta`, `serveix` i `verifica` |
 
 ### 1.1 Regles (doc 20 §1 i §4.3)

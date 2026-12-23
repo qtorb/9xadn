@@ -40,7 +40,7 @@ type Compte struct {
 	AvisBloqueig int64      `json:",omitempty"`
 	Repte        *Testimoni // between the password and the second factor
 
-	Restabliments []int64 // reset mails sent, last hour
+	Restabliments []int64 // reset mails sent, last day
 	Restabliment  *Testimoni
 
 	Diferida      bool // delayed recovery on (by default)

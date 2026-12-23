@@ -37,6 +37,11 @@ const (
 	altaPerBustia   = 3  // mails per day and mailbox
 	altaCorreusHora = 60 // sign-up mails per clock hour, over everyone
 	altaReservesIP  = 2  // places kept at once for one IP
+	// altaPerXarxaDia is how many accounts may be born from one network in
+	// a day: with a domain of their own one person has as many mailboxes as
+	// they like, and would take every place (S19 of the independent
+	// review). The count is kept in memory: a restart forgets it.
+	altaPerXarxaDia = 3
 	altaPendents    = 5000
 )
 
@@ -79,8 +84,9 @@ type altes struct {
 	busties  map[[32]byte][]int64      // mails, last day
 	horaAra  int64                     // the clock hour the count below is of
 	correus  int
-	origens  map[string]bool // IPs behind the mails of this hour
-	tancades int64           // closed by the cap of mails until this time
+	origens  map[string]bool    // IPs behind the mails of this hour
+	tancades int64              // closed by the cap of mails until this time
+	nascuts  map[string][]int64 // accounts born, by network, last day
 }
 
 // Bustia folds an address for the count of «one place per mailbox»:
@@ -139,6 +145,16 @@ func (a *altes) neteja(ara int64) {
 			a.busties[k] = ts
 		}
 	}
+	if a.nascuts == nil {
+		a.nascuts = map[string][]int64{}
+	}
+	for k, ts := range a.nascuts {
+		if ts = recents(ts, ara-dia); len(ts) == 0 {
+			delete(a.nascuts, k)
+		} else {
+			a.nascuts[k] = ts
+		}
+	}
 	if h := ara / hora; h != a.horaAra {
 		a.horaAra, a.correus, a.origens = h, 0, map[string]bool{}
 	}
@@ -183,6 +199,17 @@ func (s *Servei) ocupades() (places, busties map[string]bool, err error) {
 		}
 	}
 	return places, busties, nil
+}
+
+// placesAlta is how many places a sign-up may take.
+func (s *Servei) placesAlta() int {
+	n := 0
+	for _, p := range s.cfg.Places {
+		if PlacaAlta(p) {
+			n++
+		}
+	}
+	return n
 }
 
 // lliure gives a place that no account has and no sign-up keeps, or "".
@@ -402,13 +429,20 @@ func (s *Servei) AltaCodi(testimoni, codi, contrasenya, ip string) (string, erro
 		p.intents-- // the code was good: it can be sent again later
 		return "", ErrEspera{Fins: primera}
 	}
+	// The accounts born from this network today and the places it keeps
+	// now: no more than altaPerXarxaDia in all. It is said here, before the
+	// second factor is set up, and not at the last step.
+	if ts := a.nascuts[on]; len(ts) > 0 && len(ts)+n >= altaPerXarxaDia {
+		p.intents--
+		return "", ErrEspera{Fins: ts[0] + dia}
+	}
 	placa := s.lliure(places, ara)
 	if placa == "" {
 		delete(a.pend, k)
 		return "", ErrPle
 	}
 	sal := s.p.Atzar.Llegeix(16)
-	hash, err := s.deriva(contrasenya, sal)
+	hash, err := s.deriva(contrasenya, sal, s.coneguda(on))
 	if err != nil {
 		p.intents--
 		return "", err
@@ -468,6 +502,18 @@ func (s *Servei) AltaTOTP(testimoni, codi, ip string) (string, []string, error) 
 	}
 	c.Versio++
 	delete(a.pend, k)
+	a.nascuts[p.ip] = append(a.nascuts[p.ip], ara)
+	// The operator hears of it when half the places and when all of them
+	// are taken (S19). The mail is one more try: the account is stored.
+	n := 1
+	for q := range places {
+		if PlacaAlta(q) {
+			n++
+		}
+	}
+	if total := s.placesAlta(); s.cfg.Alerta != "" && (n == total || n == (total+1)/2) {
+		_ = s.envia("avis_places", s.cfg.Alerta, map[string]string{"ocupades": fmt.Sprint(n), "places": fmt.Sprint(total)})
+	}
 	// The account is stored: from here the person gets the session and the
 	// ten codes, shown only now, whatever happens to the log. An entry that
 	// cannot be written must not leave an account whose codes nobody saw
