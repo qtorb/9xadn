@@ -56,12 +56,15 @@ func TestAltaAlNavegador(t *testing.T) {
 
 	mux := http.NewServeMux()
 	for path, f := range map[string][2]string{
-		"/{$}":      {"xen/index.html", "text/html; charset=utf-8"},
-		"/xen.css":  {"xen/xen.css", "text/css; charset=utf-8"},
-		"/xen.js":   {"xen/xen.js", "text/javascript; charset=utf-8"},
-		"/beta":     {"xen/beta.html", "text/html; charset=utf-8"},
-		"/beta.css": {"xen/beta.css", "text/css; charset=utf-8"},
-		"/beta.js":  {"xen/beta.js", "text/javascript; charset=utf-8"},
+		"/{$}":               {"xen/index.html", "text/html; charset=utf-8"},
+		"/xen.css":           {"xen/xen.css", "text/css; charset=utf-8"},
+		"/organisme.css":     {"xen/organisme.css", "text/css; charset=utf-8"},
+		"/organisme.js":      {"xen/organisme.js", "text/javascript; charset=utf-8"},
+		"/inter-tight.woff2": {"xen/inter-tight.woff2", "font/woff2"},
+		"/xen.js":            {"xen/xen.js", "text/javascript; charset=utf-8"},
+		"/beta":              {"xen/beta.html", "text/html; charset=utf-8"},
+		"/beta.css":          {"xen/beta.css", "text/css; charset=utf-8"},
+		"/beta.js":           {"xen/beta.js", "text/javascript; charset=utf-8"},
 	} {
 		b, err := web.App.ReadFile(f[0])
 		if err != nil {
