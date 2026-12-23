@@ -67,6 +67,7 @@ La taula de la [P5 del doc 31](31_encarrec_pilot.md#p5--decisions-pensades-per-a
 | **S5** · El TOTP es pot provar sense límit amb una sessió i la contrasenya | A `reautentica`, un segon factor dolent va a `falladaSegon` |
 | **S6** · El temps de resposta diu si hi ha compte | Ho resol la cua de S1. La prova d'enumeració mesura també restabliment i recuperació |
 | **S8** · Qualsevol engega el fre global | Un avís al dia com a màxim. Llindar: 3 comptes diferents (no peticions), o el 10 % dels comptes si és més. Una recuperació ja començada no s'allarga |
+| **Bretxes** · Falta una ordre d'emergència | `xen-id tanca-sessions`, que tanca totes les sessions de tots els comptes i ho anota. La demana el procediment de bretxes |
 | **S9** · `TOTPNou` sobreviu a una recuperació aturada | Esborrar-lo en aturar i en caducar |
 
 ### B3 · Alta pública
@@ -158,4 +159,4 @@ L'últim dia continua sent el **28/2**, que Albert ha triat avui per al pilot: l
 2. **La peça amb més risc de fer tard és B6** (esborrar, amb còpies incloses). Després, B3.
 3. **Sense correu no hi ha alta.** Si OVHcloud no accepta el 587 amb TLS 1.3, cal Brevo.
 4. **«30 dies, còpies incloses»** depèn de la còpia d'OVHcloud, i encara no s'ha confirmat al panell quina opció té el VPS.
-5. **L'avís, la política i l'avaluació d'impacte** han d'estar al dia abans d'obrir. La CTO30.5 demana l'avaluació abans de la primera persona de fora, i Albert no l'ha tret de la llista ni l'hi ha posat. La refà Marca i la signa ell.
+5. **L'avís, la política i l'avaluació d'impacte.** Les altes no s'obren fins que Albert signi l'avaluació (CTO30.5). El text i les comprovacions que ha de tenir fetes són al §4 del doc 35, a la [PR 145](https://github.com/qtorb/9xadn/pull/145).
