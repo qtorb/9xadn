@@ -56,7 +56,12 @@ if ((Camp $i 'capçalera') -ne $cap0) { Atura 'M4: capçalera diferent' }
 $null = Xen "importa --data `"$Buida`" --in `"$Torna`"" $frase
 if ((Camp (Xen "identitat --data `"$Buida`" --xen $id").Sortida 'registre') -ne $h1) { Atura 'M3: la còpia de tornada no dona el mateix hash' }
 Be 'M3: la còpia de tornada es refà al portàtil'
-& scp -q -o BatchMode=yes $Torna 'xen:prova-2/torna.9x'
+# El tallafoc del VPS bloqueja 6 connexions en 30 s, i aquí el Xen ja és fora: s'espera i es torna a provar.
+for ($k = 1; $k -le 4; $k++) {
+    if (-not $Gravacio) { Start-Sleep -Seconds 40 }
+    & scp -q -o BatchMode=yes -o ConnectTimeout=20 $Torna 'xen:prova-2/torna.9x'
+    if ($LASTEXITCODE -eq 0) { break }
+}
 if ($LASTEXITCODE -ne 0) { Atura 'no s''ha pogut pujar la còpia' }
 $null = Vps "LIMIT='$Limit' bash ~/prova-2/prova2-vps.sh torna $h1" $frase                            # passos 8 a 10
 $resum = Join-Path ([Environment]::GetFolderPath('UserProfile')) '9xadn-prova2-resultat.txt'
