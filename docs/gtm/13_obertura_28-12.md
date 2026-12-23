@@ -6,7 +6,7 @@
 > - El resultat de la prova del model no surt a Signals el 26/12.
 > - **Totes les dates d'aquest document queden anul·lades.** Els textos es guarden com a esborranys i s'han de tornar a comprovar abans de fer-los servir.
 >
-> **La web sí que continua anunciant la beta al navegador com a oberta.** Ho ha decidit l'Albert el mateix dia. Es genera amb `FASE=abans`. La [PR 4 de 9xadn-web](https://github.com/qtorb/9xadn-web/pull/4) en treu la promesa del 26/12 i espera el seu OK. `FASE=proves`, que no l'anuncia, queda guardada per si cal.
+> **La web sí que continua anunciant la beta al navegador com a oberta.** Ho ha decidit l'Albert el mateix dia. Es genera amb `FASE=abans`. La [PR 4 de 9xadn-web](https://github.com/qtorb/9xadn-web/pull/4) en va treure la promesa del 26/12 i és publicada des del 23/12 a les 12:04. `FASE=proves`, que no l'anuncia, queda guardada per si cal.
 >
 > Si algun dia es fa servir `FASE=proves`, s'ha d'afegir `<meta name="robots" content="noindex">` al `<head>` de `beta/index.html` de 9xadn-web, que no surt del generador, i treure-ho quan obri. `robots.txt` no ha de bloquejar `/beta/`: si ho fes, els cercadors no veurien l'ordre.
 
