@@ -39,3 +39,31 @@ func TestMissatge(t *testing.T) {
 		t.Fatalf("%s", s)
 	}
 }
+
+// The mails of the public sign-up (B3 of doc 33): the text of delivery 15
+// of Marca in its three languages, the code in the body and never in the
+// subject, and no link at all (no mail link does anything with a GET, and
+// these two need none).
+func TestRedactaAlta(t *testing.T) {
+	for l, vol := range map[string][2]string{
+		"ca": {"482915 és el teu codi.", "Ja tens un compte a 9xADN."},
+		"es": {"482915 es tu código.", "Ya tienes una cuenta en 9xADN."},
+		"en": {"482915 is your code.", "You already have a 9xADN account."},
+		"":   {"482915 és el teu codi.", "Ja tens un compte a 9xADN."},
+		"xx": {"482915 és el teu codi.", "Ja tens un compte a 9xADN."},
+	} {
+		for i, p := range []string{"alta_codi", "alta_ja_hi_ha"} {
+			a, c, err := Redacta(identitat.Missatge{Plantilla: p, Vars: map[string]string{"codi": "482915", "l": l}}, "https://app.example.org")
+			if err != nil || !strings.HasPrefix(c, vol[i]) || strings.Contains(a, "482915") || strings.Contains(c, "http") {
+				t.Errorf("%s (%q): %q / %q %v", p, l, a, c, err)
+			}
+			if p == "alta_ja_hi_ha" && strings.Contains(c, "482915") {
+				t.Errorf("%s (%q) carries a code", p, l)
+			}
+		}
+	}
+	a, c, err := Redacta(identitat.Missatge{Plantilla: "avis_altes", Vars: map[string]string{"correus": "60", "ips": "31", "xarxes": "7"}}, "")
+	if err != nil || a == "" || !strings.Contains(c, "60 correus") || !strings.Contains(c, "31 adreces IP de 7 xarxes") {
+		t.Errorf("avis_altes: %q / %q %v", a, c, err)
+	}
+}

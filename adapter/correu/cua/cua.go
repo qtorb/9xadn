@@ -54,6 +54,10 @@ const (
 // and no more. A link that arrives late is of no use and may confuse.
 var curtes = map[string]time.Duration{
 	"restabliment": 30 * time.Minute,
+	// The two mails of a public sign-up (B3 of doc 33): the code is good
+	// for 15 minutes, and the other answers the same request.
+	"alta_codi":     15 * time.Minute,
+	"alta_ja_hi_ha": 15 * time.Minute,
 }
 
 // Vida is how long a mail of this template may wait to be sent.
