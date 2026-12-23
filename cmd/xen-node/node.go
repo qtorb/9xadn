@@ -60,6 +60,7 @@ const (
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
+	blocEstat    = "colonia/estat.json"
 	pareDefecte  = "organisme-arrel"
 	maxParella   = 13 // node slots of a .9x: 16 slots minus frase and signature, minus margin
 	tempsPanyMax = 10 * time.Second
@@ -593,13 +594,40 @@ func sumaOrdre(raw []byte) string {
 	return hex.EncodeToString(s[:])
 }
 
+// segelladorEstat seals and opens per-node colony state files as signed .9x
+// containers for every known personal node.
+type segelladorEstat struct {
+	n   *node
+	emp *ninex.EmpaquetadorBrots
+}
+
+func (s segelladorEstat) Segella(_ context.Context, raw []byte) ([]byte, error) {
+	return s.n.segellaPerTots(map[string][]byte{blocEstat: raw})
+}
+
+func (s segelladorEstat) Obre(ctx context.Context, raw []byte) (string, []byte, error) {
+	remitent, blocs, err := s.n.verificaIObre(ctx, s.emp, raw)
+	if err != nil {
+		return "", nil, err
+	}
+	pla, ok := blocs[blocEstat]
+	if !ok || len(blocs) != 1 {
+		return "", nil, bustia.ErrEstatNoValid
+	}
+	return remitent, pla, nil
+}
+
 // obreBustia opens the mailbox and loads (or creates) the colony state,
 // making sure this node and its paired nodes are registered destinations.
 func (n *node) obreBustia(ctx context.Context, dir string) (*bustia.Bustia, *perimetre.EstatColonia, error) {
 	if dir == "" {
 		return nil, nil, errors.New("xen-node: cal --bustia")
 	}
-	b, err := bustia.Obre(dir)
+	emp, err := n.empaquetador()
+	if err != nil {
+		return nil, nil, err
+	}
+	b, err := bustia.Obre(dir, bustia.AmbNode(n.cfg.Node), bustia.AmbSegellador(segelladorEstat{n: n, emp: emp}))
 	if err != nil {
 		return nil, nil, err
 	}

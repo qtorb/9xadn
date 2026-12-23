@@ -5,15 +5,20 @@
 // perimetre.MagatzemEstat.
 //
 //	brots/<node>/<contingut>.9x      brots opacs, ja segellats i signats, per al node destí
-//	deltes/<contingut>.9x           deltes opacs de pol·linització, per a tots els nodes
-//	ordres/atura_tot/<contingut>.9x ordres d'aturada global signades
-//	estat/<propietari>.json         estat de la colònia
+//	deltes/<contingut>.9x            deltes opacs de pol·linització, per a tots els nodes
+//	ordres/atura_tot/<contingut>.9x  ordres d'aturada global signades
+//	estat/<propietari>/<node>.9x     estat per-node segellat i signat (o .json sense segellador)
+//	estat/<propietari>.json          format llegat d'un sol fitxer (només sense segellador)
 //
 // <node> i <propietari> són identificadors del perímetre (p. ex.
 // "dispositiu:macbook"), que porten ":" i poden portar "/": es desen amb el
 // seu SHA-256 en hexadecimal, un sol segment segur. <contingut> és el SHA-256
 // del fitxer: publicar dues vegades el mateix és idempotent i un fitxer
 // sincronitzat a mitges o alterat no coincideix amb el seu nom i es descarta.
+//
+// Cada node només escriu el seu propi fitxer d'estat de manera atòmica, de
+// manera que dos dispositius sincronitzats no es trepitgen mai; en llegir,
+// tots els fitxers vàlids del propietari es fusionen deterministament.
 //
 // Seguretat de camins: tot accés passa per un os.Root sobre l'arrel, així
 // res no es llegeix ni s'escriu fora; els identificadors es validen abans i
@@ -24,6 +29,7 @@
 package bustia
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -69,10 +75,41 @@ var (
 	ErrTancada      = errors.New("bustia: bustia tancada")
 )
 
+// SegelladorEstat segella i obre un estat de colònia per a un node (p. ex.
+// en format .9x xifrat d'extrem a extrem i signat). Permet que adapter/bustia
+// no importi cap altre adaptador.
+type SegelladorEstat interface {
+	Segella(ctx context.Context, raw []byte) ([]byte, error)
+	Obre(ctx context.Context, raw []byte) (signant string, pla []byte, err error)
+}
+
+// Opcio configura una Bustia en obrir-la.
+type Opcio func(*Bustia)
+
+// AmbNode identifica el node local que escriu el seu propi fitxer d'estat
+// dins estat/<propietari>/<node>.(9x|json).
+func AmbNode(nodeID string) Opcio {
+	return func(b *Bustia) { b.node = nodeID }
+}
+
+// AmbSegellador activa l'emmagatzematge d'estat segellat i signat (.9x).
+// Requereix AmbNode.
+func AmbSegellador(s SegelladorEstat) Opcio {
+	return func(b *Bustia) { b.segellador = s }
+}
+
+type aturatRef struct {
+	versio uint64
+	aturat bool
+}
+
 // Bustia és una bústia sobre una carpeta.
 type Bustia struct {
-	mu   sync.RWMutex
-	root *os.Root
+	mu         sync.RWMutex
+	root       *os.Root
+	node       string
+	segellador SegelladorEstat
+	aturat     map[string]aturatRef
 }
 
 var (
@@ -81,9 +118,23 @@ var (
 )
 
 // Obre obre (i crea, amb permisos 0700) la bústia de la carpeta dir.
-func Obre(dir string) (*Bustia, error) {
+func Obre(dir string, opts ...Opcio) (*Bustia, error) {
 	if dir == "" {
 		return nil, ErrNoSegur
+	}
+	b := &Bustia{aturat: map[string]aturatRef{}}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(b)
+		}
+	}
+	if b.node != "" {
+		if err := validaID(b.node); err != nil {
+			return nil, err
+		}
+	}
+	if b.segellador != nil && b.node == "" {
+		return nil, ErrIDNoValid
 	}
 	if err := os.MkdirAll(dir, dirPerm); err != nil {
 		return nil, err
@@ -92,7 +143,8 @@ func Obre(dir string) (*Bustia, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Bustia{root: root}, nil
+	b.root = root
+	return b, nil
 }
 
 // Tanca allibera la carpeta.
@@ -367,11 +419,38 @@ func (b *Bustia) RecullAturaTot(ctx context.Context, nodeLocal string) ([][]byte
 }
 
 type estatDesat struct {
-	Propietari string                  `json:"propietari"`
-	Estat      *perimetre.EstatColonia `json:"estat"`
+	Propietari   string                  `json:"propietari"`
+	Node         string                  `json:"node,omitempty"`
+	AturatVersio uint64                  `json:"aturat_versio,omitempty"`
+	Estat        *perimetre.EstatColonia `json:"estat"`
+}
+
+func decodificaEstat(raw []byte, propietari, nodeEsperat string) (estatDesat, error) {
+	var e estatDesat
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&e); err != nil {
+		return estatDesat{}, ErrEstatNoValid
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return estatDesat{}, ErrEstatNoValid
+	}
+	if e.Estat == nil || e.Propietari != propietari || e.Estat.Perimetre.Propietari != propietari {
+		return estatDesat{}, ErrEstatNoValid
+	}
+	if nodeEsperat != "" && e.Node != nodeEsperat {
+		return estatDesat{}, ErrEstatNoValid
+	}
+	if err := perimetre.VerificaCadena(e.Estat.Registre); err != nil {
+		return estatDesat{}, ErrEstatNoValid
+	}
+	return e, nil
 }
 
 // Desa desa l'estat de la colònia del seu propietari, de manera atòmica.
+// Si la bústia té AmbNode, cada node escriu només el seu propi fitxer dins
+// estat/<propietari>/<node>.(9x|json); amb AmbSegellador, el fitxer queda
+// segellat i signat en format .9x.
 func (b *Bustia) Desa(ctx context.Context, estat *perimetre.EstatColonia) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -386,23 +465,132 @@ func (b *Bustia) Desa(ctx context.Context, estat *perimetre.EstatColonia) error 
 	if err := perimetre.VerificaCadena(estat.Registre); err != nil {
 		return ErrEstatNoValid
 	}
-	raw, err := json.Marshal(estatDesat{Propietari: prop, Estat: estat})
+
+	b.mu.RLock()
+	if b.root == nil {
+		b.mu.RUnlock()
+		return ErrTancada
+	}
+	ref, teRef := b.aturat[prop]
+	b.mu.RUnlock()
+
+	var versio uint64
+	if teRef {
+		versio = ref.versio
+		if estat.Perimetre.Aturat != ref.aturat {
+			versio++
+		}
+	} else if estat.Perimetre.Aturat {
+		versio = 1
+	}
+
+	raw, err := json.Marshal(estatDesat{
+		Propietari:   prop,
+		Node:         b.node,
+		AturatVersio: versio,
+		Estat:        estat,
+	})
 	if err != nil {
 		return ErrEstatNoValid
 	}
 	if len(raw) > maxEstat {
 		return ErrMida
 	}
+
+	dir := dirEstat
+	name := clau(prop) + extEstat
+	if b.segellador != nil {
+		raw, err = b.segellador.Segella(ctx, raw)
+		if err != nil {
+			return err
+		}
+		if len(raw) == 0 || len(raw) > maxEstat {
+			return ErrMida
+		}
+		dir = path.Join(dirEstat, clau(prop))
+		name = clau(b.node) + extBrot
+	} else if b.node != "" {
+		dir = path.Join(dirEstat, clau(prop))
+		name = clau(b.node) + extEstat
+	}
+
 	b.mu.RLock()
-	defer b.mu.RUnlock()
 	if b.root == nil {
+		b.mu.RUnlock()
 		return ErrTancada
 	}
-	return b.escriu(dirEstat, clau(prop)+extEstat, raw)
+	err = b.escriu(dir, name, raw)
+	b.mu.RUnlock()
+	if err != nil {
+		return err
+	}
+
+	b.mu.Lock()
+	if cur, ok := b.aturat[prop]; !ok || versio >= cur.versio {
+		b.aturat[prop] = aturatRef{versio: versio, aturat: estat.Perimetre.Aturat}
+	}
+	b.mu.Unlock()
+	return nil
 }
 
-// Carrega carrega l'estat de la colònia del propietari i en verifica la
-// cadena d'auditoria. Torna ErrNoTrobat si encara no n'hi ha.
+type fitxerEstat struct {
+	stem string
+	raw  []byte
+}
+
+// llegeixCarpetaEstat llegeix tots els fitxers d'estat per-node amb extensió ext.
+func (b *Bustia) llegeixCarpetaEstat(dir, ext string) ([]fitxerEstat, error) {
+	fi, err := b.root.Lstat(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !fi.IsDir() {
+		return nil, ErrNoSegur
+	}
+	d, err := b.root.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := d.ReadDir(-1)
+	_ = d.Close()
+	if err != nil {
+		return nil, err
+	}
+	if len(entries) > maxPerDir {
+		return nil, ErrMida
+	}
+	slices.SortFunc(entries, func(a, c fs.DirEntry) int { return strings.Compare(a.Name(), c.Name()) })
+	var out []fitxerEstat
+	for _, e := range entries {
+		name := e.Name()
+		if strings.HasPrefix(name, prefixTmp) {
+			continue
+		}
+		stem, ok := strings.CutSuffix(name, ext)
+		if !ok {
+			continue
+		}
+		if len(stem) != 64 || !segmentValid(name) {
+			return nil, ErrEstatNoValid
+		}
+		if _, err := hex.DecodeString(stem); err != nil {
+			return nil, ErrEstatNoValid
+		}
+		raw, err := b.llegeix(path.Join(dir, name), maxEstat)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, fitxerEstat{stem: stem, raw: raw})
+	}
+	return out, nil
+}
+
+// Carrega carrega i fusiona deterministament tots els fitxers d'estat vàlids
+// del propietari i en verifica les signatures i les cadenes d'auditoria.
+// Torna ErrNoTrobat si encara no n'hi ha cap.
 func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.EstatColonia, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -410,26 +598,92 @@ func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.Est
 	if err := validaID(propietari); err != nil {
 		return nil, err
 	}
+
 	b.mu.RLock()
-	defer b.mu.RUnlock()
 	if b.root == nil {
+		b.mu.RUnlock()
 		return nil, ErrTancada
 	}
-	raw, err := b.llegeix(path.Join(dirEstat, clau(propietari)+extEstat), maxEstat)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, ErrNoTrobat
+	var (
+		fitxers   []fitxerEstat
+		legacyRaw []byte
+		err       error
+	)
+	dirProp := path.Join(dirEstat, clau(propietari))
+	if b.segellador != nil {
+		fitxers, err = b.llegeixCarpetaEstat(dirProp, extBrot)
+	} else {
+		fitxers, err = b.llegeixCarpetaEstat(dirProp, extEstat)
+		if err == nil {
+			raw, lerr := b.llegeix(path.Join(dirEstat, clau(propietari)+extEstat), maxEstat)
+			if lerr == nil {
+				legacyRaw = raw
+			} else if !errors.Is(lerr, fs.ErrNotExist) {
+				err = lerr
+			}
+		}
 	}
+	b.mu.RUnlock()
 	if err != nil {
 		return nil, err
 	}
-	var e estatDesat
-	dec := json.NewDecoder(strings.NewReader(string(raw)))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&e); err != nil || e.Estat == nil || e.Propietari != propietari || e.Estat.Perimetre.Propietari != propietari {
+
+	var shards []estatDesat
+	if b.segellador != nil {
+		for _, f := range fitxers {
+			signant, pla, err := b.segellador.Obre(ctx, f.raw)
+			if err != nil || signant == "" || clau(signant) != f.stem {
+				return nil, ErrEstatNoValid
+			}
+			ed, err := decodificaEstat(pla, propietari, signant)
+			if err != nil {
+				return nil, err
+			}
+			shards = append(shards, ed)
+		}
+	} else {
+		for _, f := range fitxers {
+			ed, err := decodificaEstat(f.raw, propietari, "")
+			if err != nil || ed.Node == "" || clau(ed.Node) != f.stem {
+				return nil, ErrEstatNoValid
+			}
+			shards = append(shards, ed)
+		}
+		if legacyRaw != nil {
+			ed, err := decodificaEstat(legacyRaw, propietari, "")
+			if err != nil {
+				return nil, err
+			}
+			shards = append(shards, ed)
+		}
+	}
+
+	if len(shards) == 0 {
+		return nil, ErrNoTrobat
+	}
+
+	estats := make([]*perimetre.EstatColonia, len(shards))
+	var maxV uint64
+	aturat := false
+	for i, s := range shards {
+		estats[i] = s.Estat
+		switch {
+		case s.AturatVersio > maxV:
+			maxV = s.AturatVersio
+			aturat = s.Estat.Perimetre.Aturat
+		case s.AturatVersio == maxV:
+			aturat = aturat || s.Estat.Perimetre.Aturat
+		}
+	}
+
+	merged, err := perimetre.FusionaEstats(estats...)
+	if err != nil {
 		return nil, ErrEstatNoValid
 	}
-	if err := perimetre.VerificaCadena(e.Estat.Registre); err != nil {
-		return nil, ErrEstatNoValid
-	}
-	return e.Estat, nil
+	merged.Perimetre.Aturat = aturat
+
+	b.mu.Lock()
+	b.aturat[propietari] = aturatRef{versio: maxV, aturat: aturat}
+	b.mu.Unlock()
+	return merged, nil
 }

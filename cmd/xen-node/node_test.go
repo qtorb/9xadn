@@ -384,3 +384,101 @@ func brotDeProva(t *testing.T, n *node) (*node, []byte, bool) {
 	}
 	return n, raw, true
 }
+
+func TestEstatColoniaPerNodeSegellatIRebuigAlteracio(t *testing.T) {
+	e := nouEntorn(t)
+	e.dos()
+
+	// Dos nodes escriuen concurrentment germinacions a la mateixa bústia.
+	done := make(chan error, 2)
+	go func() {
+		code, out, errb := cli(t, "germina", "--casa", e.casa("a"), "--bustia", e.bustia, "--desti", "dispositiu:portatil", "--proposit", "tasca secreta alpha")
+		if code != 0 || !strings.Contains(out, "pendent_aprovacio") {
+			done <- os.ErrInvalid
+			t.Errorf("germina A: %d %s %s", code, out, errb)
+			return
+		}
+		done <- nil
+	}()
+	go func() {
+		code, out, errb := cli(t, "germina", "--casa", e.casa("b"), "--bustia", e.bustia, "--desti", "nuvol:vps", "--proposit", "tasca secreta beta")
+		if code != 0 || !strings.Contains(out, "pendent_aprovacio") {
+			done <- os.ErrInvalid
+			t.Errorf("germina B: %d %s %s", code, out, errb)
+			return
+		}
+		done <- nil
+	}()
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Ambdós nodes veuen les 2 sol·licituds pendents i la cadena verificada.
+	ra := e.estat("a")
+	rb := e.estat("b")
+	if len(ra.Pendents) != 2 || len(rb.Pendents) != 2 {
+		t.Fatalf("s'han perdut sol·licituds concurrents: A=%d B=%d", len(ra.Pendents), len(rb.Pendents))
+	}
+	if ra.Cadena != "verificada" || rb.Cadena != "verificada" {
+		t.Fatalf("cadena no verificada: A=%s B=%s", ra.Cadena, rb.Cadena)
+	}
+
+	// Cap JSON en clar dins estat/: només 2 fitxers .9x opacs.
+	var fitxers9x []string
+	_ = filepath.Walk(filepath.Join(e.bustia, "estat"), func(p string, fi os.FileInfo, err error) error {
+		if err != nil || fi.IsDir() {
+			return err
+		}
+		if strings.HasSuffix(p, ".json") {
+			t.Errorf("JSON en clar a estat/: %s", p)
+		}
+		if strings.HasSuffix(p, ".9x") {
+			fitxers9x = append(fitxers9x, p)
+			raw, _ := os.ReadFile(p)
+			for _, prohibit := range []string{fp, "portatil", "vps", "propietari", "perimetre", "tasca secreta"} {
+				if bytes.Contains(raw, []byte(prohibit)) {
+					t.Errorf("text en clar %q trobat a %s", prohibit, p)
+				}
+			}
+		}
+		return nil
+	})
+	if len(fitxers9x) != 2 {
+		t.Fatalf("esperats 2 fitxers .9x a estat/, obtinguts %d", len(fitxers9x))
+	}
+
+	// Alterar 1 bit d'un fitxer d'estat .9x fa fallar la lectura.
+	orig, err := os.ReadFile(fitxers9x[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	alterat := bytes.Clone(orig)
+	alterat[len(alterat)-1] ^= 0x01
+	if err := os.WriteFile(fitxers9x[0], alterat, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := cli(t, "estat", "--casa", e.casa("a"), "--bustia", e.bustia); code == 0 {
+		t.Fatal("estat alterat hauria de ser rebutjat")
+	}
+	if err := os.WriteFile(fitxers9x[0], orig, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Un tercer node no aparellat deixa un fitxer d'estat .9x -> rebutjat.
+	e.ok("inicialitza", "--casa", e.casa("c"), "--node", "nuvol:intrus", "--propietari", fp)
+	c, err := obreNode(e.casa("c"), "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rawC, _ := brotDeProva(t, c)
+	hIntrus := sha256.Sum256([]byte("9xadn/bustia/id|nuvol:intrus"))
+	estatPropDir := filepath.Dir(fitxers9x[0])
+	if err := os.WriteFile(filepath.Join(estatPropDir, hex.EncodeToString(hIntrus[:])+".9x"), rawC, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := cli(t, "estat", "--casa", e.casa("a"), "--bustia", e.bustia); code == 0 {
+		t.Fatal("fitxer d'estat d'un signant desconegut hauria de ser rebutjat")
+	}
+}
