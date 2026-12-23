@@ -38,3 +38,63 @@ falla-rc1: 0
    BÉ   programes del servidor a punt
 token de la beta: cap repo privat visible (1 comprovats)
 · comprovacions fetes
+  /usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+  /usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+· se substitueixen xen-id i xen-api
+registre de seguretat sencer: 21 entrades
+el compte ja tenia la plaça x1
+· els 50 motors funcionen: bé
+· xen-id respon i les altes són tancades: bé
+· xen-correu funciona: bé
+· xen-api respon i demana sessió: bé
+· Caddy funciona: bé
+· les pantalles de l'alta se serveixen bé: bé
+· el tallafoc de les places: bé
+· la còpia diària: bé
+· el Xen #1 és com abans: binaris, unitats i motor
+
+Beta instal·lada, amb les altes TANCADES. Segueix el runbook 05 §4.
+   BÉ   beta instal·lada, amb les altes tancades
+  bé: installa (0)
+  bé: les altes, tancades (altes: tancades)
+-- revisa
+   BÉ   els 50 motors funcionen
+   BÉ   els 50 cicles estan programats
+   BÉ   el Xen #1 continua programat
+   BÉ   la pantalla de l'alta respon a https://app.assaig.localhost/beta
+   BÉ   la tasca que esborra comptes està programada
+   BÉ   disc: admet trim (/: 0 B (0 bytes) trimmed)
+   BÉ   el token no veu cap repositori privat
+   BÉ   les altes són tancades
+   BÉ   cap servei fallat
+  bé: revisa (0)
+-- prova
+altes: obertes
+   BÉ   altes obertes fins a les 18:05. Es tanquen soles
+  bé: prova (0)
+  ha trigat 531 segons en aquesta màquina, que és lenta
+== després
+  bé: els mateixos comptes i places (b01 b02 b03 x1 )
+  bé: els organismes són iguals, byte a byte (sí)
+  bé: el token desat és el mateix fitxer (sí)
+  bé: el Xen #1 és com abans, i el motor no s'ha reiniciat (sí)
+  bé: el servidor no s'ha reiniciat (sí)
+  bé: les altes, obertes (altes: obertes)
+  entra 1: bé; plaça b01; segon factor totp
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 1: 200, 3 blocs, {'51134342-39fd-4429-a50f-a0b54cb9a52c'}
+  entra 2: bé; plaça b02; segon factor totp
+  avui 2: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 2: 200, 3 blocs, {'6f50b009-10e6-4b10-97f5-93ad9557c3f9'}
+  entra 3: bé; plaça b03; segon factor totp
+  avui 3: 200 ['agenda', 'cec', 'cicle', 'data']
+  exporta 3: 200, 3 blocs, {'ec8eeea5-8677-488f-b317-23ad43f1696d'}
+  avui u: 200 ['agenda', 'cec', 'cicle', 'data']
+  bé: cap servei fallat ()
+  bé: el token no surt al registre (0)
+actualitza: 0
+######## reinici durant els 45 minuts
+  estat: obertes
+  compte 6: segon factor correu; plaça b04
+altes: obertes
+Wed 2026-12-23 17:04:59 UTC 43min - - xen-beta-tanca.timer xen-beta-tanca.service

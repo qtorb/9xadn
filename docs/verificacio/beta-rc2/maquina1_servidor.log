@@ -100,3 +100,15 @@ neix-estat.json; motors actius: 50; altes: altes: tancades
   avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
   exporta 1: 200, 3 blocs, {'51134342-39fd-4429-a50f-a0b54cb9a52c'}
 == una instal·lació que falla al final, amb places ocupades
+· xen-correu funciona: bé
+install-beta.sh: xen-api respon i demana sessió
+install-beta.sh: ha fallat; es desfà
+xen-beta-desfes: fet. Les altes són tancades.
+install-beta.sh: el Xen #1 és com abans
+  comptes: b01 b02 b03 b04 x1 
+  organisme de b01: 51134342-39fd-4429-a50f-a0b54cb9a52c
+neix-estat.json; motors actius: 50; altes: altes: tancades
+  fallides: 
+  entra 1: bé; plaça b01; segon factor totp
+  avui 1: 200 ['agenda', 'cec', 'cicle', 'data']
+== una actualització que falla mentre algú obre les altes: xen-id no es toca

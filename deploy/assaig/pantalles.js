@@ -201,15 +201,30 @@ async function main() {
     const t = await g.locator('#avui').innerText()
     for (const x of noms) if (!t.includes(x)) throw new Error(`a Fitxes no hi ha ${x}: ${t.slice(0, 200)}`)
     await foto('avui_fitxes')
-    for (const [nom, ext] of [['CSV', 'csv'], ['PDF', 'pdf']]) {
-      const abans = errors.length
-      const espera = g.waitForEvent('download')
-      await g.getByRole('button', { name: new RegExp(nom) }).or(g.getByRole('link', { name: new RegExp(nom) })).first().click()
-      const d = await espera
-      await d.saveAs(`${process.env.CAPTURES}/baixat.${ext}`)
-      await g.waitForTimeout(1500)
-      be(`${nom}: baixat com a ${d.suggestedFilename()}, des de ${d.url().slice(0, 40)}; errors i peticions a fora: ${errors.length - abans}`)
-    }
+    if (!g.url().includes('#fitxes')) throw new Error("el mode no és a l'adreça: " + g.url())
+    const boto = nom => g.getByRole('button', { name: new RegExp(nom) }).or(g.getByRole('link', { name: new RegExp(nom) })).first()
+    let abans = errors.length
+    const espera = g.waitForEvent('download')
+    await boto('CSV').click()
+    const d = await espera
+    await d.saveAs(`${process.env.CAPTURES}/baixat.csv`)
+    await g.waitForTimeout(1500)
+    be(`CSV: baixat com a ${d.suggestedFilename()}, des de ${d.url().slice(0, 40)}; errors i peticions a fora: ${errors.length - abans}`)
+    // El PDF el fa el diàleg d'imprimir del navegador, que sense finestra no
+    // surt: es compta que la pantalla el demana i s'imprimeix tal com ha quedat.
+    abans = errors.length
+    await g.evaluate(() => { window.impres = 0; window.print = () => { window.impres++ } })
+    await boto('PDF').click()
+    await g.waitForFunction(() => window.impres === 1)
+    await g.pdf({ path: `${process.env.CAPTURES}/baixat.pdf`, format: 'A4' })
+    await g.waitForTimeout(1500)
+    be(`PDF: la pantalla demana imprimir un cop, i imprès; errors i peticions a fora: ${errors.length - abans}`)
+    const desat = await g.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, (await caches.keys()).length, document.cookie.length])
+    if (desat.some(x => x)) throw new Error('desa coses al dispositiu: ' + desat)
+    be('res desat al dispositiu')
+    await g.reload()
+    await boto('CSV').waitFor()
+    be("recarregat, continua a Fitxes, per l'adreça")
     be('fitxes: ' + t.replace(/\s+/g, ' ').slice(0, 400))
     await g.setViewportSize({ width: 1280, height: 800 })
     await g.waitForTimeout(500)

@@ -184,3 +184,44 @@ endema: 0
 ######## curta.py, topall
 xen-beta-obre: unitats que han fallat: xen-beta-esborra.service 
 xen-beta-obre: les altes NO s'han obert
+== 60 codis per hora, entre tots els comptes
+  bé: codis enviats (60)
+  bé: el 61è, d'un compte que no n'havia demanat cap (429 espera)
+  bé: i un altre cop (429 espera)
+  bé: amb una contrasenya dolenta no es nota (401 credencials)
+  bé: un sol avís a l'operador (1)
+  bé: les altes no es tanquen (obertes)
+  el compte d'administració entra
+  bé: i qui entra amb l'app no en depèn (True)
+topall: 0
+######## bretxa.sh
+  entra 1: bé; plaça b01; segon factor totp
+  BÉ · abans, altes: altes: obertes · 0 s
+  BÉ · abans, la web: 200 · 1 s
+  BÉ · altes: altes: tancades · 2 s
+  BÉ · accés de fora: 000 · 3 s
+  BÉ · el Xen #1 continua programat: active · 3 s
+  Sessions tancades: 24, de 19 comptes.
+  BÉ · sessions tancades: sí · 6 s
+  BÉ · ja no en queda cap: sí · 8 s
+  BÉ · la base verifica: sí · 8 s
+  BÉ · torna la web: 200 · 15 s
+  MAL (volia «altes: obertes») · tornen les altes: altes: tancades · 22 s
+  BÉ · i es deixen tancades: altes: tancades · 22 s
+bretxa: 1
+######## curta.py, caducat
+== un codi caducat
+  bé: 11 minuts després ja no val (400 enllac)
+caducat: 0
+######## +7 dies
+Confirmat. Els esborrats pendents continuen a la passada següent.
+Job for xen-beta-esborra.service failed because the control process exited with error code.
+See "systemctl status xen-beta-esborra.service" and "journalctl -xeu xen-beta-esborra.service" for details.
+exit-code
+######## pantalles.js, tancat
+  bé: el compte ja no hi és. La pantalla diu: No has pogut entrar. Revisa el correu i la contrasenya.
+  bé: cap error de la pàgina
+pantalles, tancat: 0
+######## esborra.sh
+== tres comptes amb organisme i còpia
+  altes: obertes
