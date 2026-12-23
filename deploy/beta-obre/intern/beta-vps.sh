@@ -2,7 +2,7 @@
 # 9xADN · la beta amb compte al VPS, amb un doble clic (runbooks 05 i 06 de
 # docs/ops). CTO, 23/12/2026. L'engega beta.ps1 des de l'ordinador d'Albert.
 #
-#   sudo bash beta-vps.sh estat      hi ha el token? (només mira)
+#   sudo bash beta-vps.sh estat      hi ha el token i serveix? (només mira)
 #   sudo bash beta-vps.sh installa   instal·la la beta, amb les altes tancades
 #   sudo bash beta-vps.sh comprova   mira que tot funciona i envia un avís de prova
 #   sudo bash beta-vps.sh revisa     el mateix, sense l'avís (després d'actualitzar)
@@ -32,13 +32,23 @@ nota() { printf '   NOTA %s\n' "$*"; }
 falla() { printf '   MAL  %s\n' "$*"; exit 1; }
 
 estat() {
-	# Un token desat que ja no serveix es torna a demanar.
+	local i
 	if [ ! -s "$CRED" ]; then
 		echo TOKEN-NO
-	elif [ -x /usr/local/sbin/xen-beta-token ] && ! /usr/local/sbin/xen-beta-token >/dev/null 2>&1; then
-		echo TOKEN-NO
+		return
+	fi
+	# Si GitHub cau un moment, el token no té la culpa: es prova tres vegades.
+	if [ -x /usr/local/sbin/xen-beta-token ]; then
+		for i in 1 2 3; do
+			if /usr/local/sbin/xen-beta-token >/dev/null 2>&1; then
+				echo TOKEN-SI
+				return
+			fi
+			[ "$i" -eq 3 ] || sleep 10
+		done
+		echo TOKEN-FALLA
 	else
-		echo TOKEN-SI
+		echo TOKEN-SI # encara no hi ha amb què comprovar-lo: ho fa installa
 	fi
 }
 

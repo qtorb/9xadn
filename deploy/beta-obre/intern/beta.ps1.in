@@ -164,7 +164,10 @@ function Installa {
     $r = Bytes 'ssh' ('xen "' + (Ordre 'estat') + '"') $null
     $t = [Text.Encoding]::UTF8.GetString($r.Surt)
     $b = ''
-    if ($t -match 'TOKEN-NO') {
+    if ($Pas -eq 'actualitza' -and $t -match 'TOKEN-FALLA') { Atura 'no s''ha pogut comprovar el token amb GitHub. No ha canviat res; potser GitHub no respon' }
+    if ($Pas -eq 'actualitza' -and $t -match 'TOKEN-NO') { Atura 'el servidor no té el token de la beta. No ha canviat res' }
+    # En actualitzar, el quadre del token no s'obre mai.
+    if ($t -match 'TOKEN-(NO|FALLA)') {
         Write-Host '   Omple el quadre que s''ha obert (potser és darrere d''una altra finestra).'
         # Va xifrat per l'SSH i per l'entrada del programa: ni a la línia d'ordres ni a cap fitxer.
         $b = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes((QuadreToken)))
