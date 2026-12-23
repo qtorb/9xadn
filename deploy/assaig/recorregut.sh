@@ -11,7 +11,9 @@ echo "== el compte d'administració veu el Xen #1"
 p u
 echo "== altes tancades, i després obertes"
 p tancada
-xen-id altes obre --fitxer $altes | sed 's/^/  /'
+xen-beta-obre 2>&1 | sed 's/^/  /'
+[ ! -e $altes ] || echo "  MAL: s'han obert sense política"
+sh "$here/obre.sh"
 for n in 1 2 3; do p alta $n; done
 xen-id altes tanca --fitxer $altes | sed 's/^/  /'
 echo "== plaça buida"

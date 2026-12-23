@@ -16,7 +16,7 @@ done
 mkdir "$dest/deploy" "$dest/web-xen"
 cp deploy/beta/* "$dest/deploy/"
 for f in web/xen/*; do
-	case "$f" in *.py) continue ;; esac
+	case "$f" in *.py | */qr_check.mjs) continue ;; esac
 	cp "$f" "$dest/web-xen/"
 done
 (cd "$dest" && sha256sum xen-run xen-motor xen-id xen-api deploy/* web-xen/* >SHA256SUMS && sha256sum SHA256SUMS)

@@ -1,5 +1,6 @@
 # 9xADN · Caddy de l'app del Xen #1 (E21b, doc 25 §2, doc 21 §4.2).
-# Còpia de deploy/e21 amb una sola diferència: el tipus de ninex.mjs (B9).
+# Còpia de deploy/e21 amb dues diferències (B9): el tipus dels fitxers de
+# JavaScript, i /beta, que serveix les pantalles de l'alta (beta.html).
 # install-beta.sh hi posa el domini comprovat. Sense API d'administració: per
 # aplicar un canvi, systemctl restart caddy (no reload).
 {
@@ -59,8 +60,9 @@
 		}
 		# Amb nosniff, un mòdul sense tipus de JavaScript no s'executa: el
 		# tipus no pot dependre del mime.types del servidor.
-		@modul path *.mjs
+		@modul path *.js *.mjs
 		header @modul Content-Type "text/javascript; charset=utf-8"
+		rewrite /beta /beta.html
 		file_server
 	}
 	# Les respostes d'error (404, 413…) també porten les capçaleres.

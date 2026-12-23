@@ -62,14 +62,17 @@ sudo sh ~/beta-paquet/deploy/install-beta.sh ~/beta-paquet
 2. `systemctl --failed` ha de sortir buit.
 3. **Reinicia el servidor** i repeteix 1 i 2.
    Després, `sudo systemctl start xen-avis@prova.service`: ha d'arribar un correu a `XEN_ALERTA`. Prova la cua i `xen-correu` de punta a punta.
-4. Obre les altes, fes una alta nova des del mòbil amb un correu de veritat i torna-les a tancar.
+4. Obre `https://DOMINI/beta`: hi han de sortir les pantalles de l'alta. Obre les altes (§5), fes una alta nova des del mòbil amb un correu de veritat i torna-les a tancar.
 5. Des del mòbil, demana una contrasenya nova i obre l'enllaç del correu (B7: només s'ha provat amb un navegador emulat).
+6. **SPF, DKIM i DMARC.** Fes que una de les dues proves d'abans vagi a un correu de fora, per exemple de Gmail. A Gmail, «Mostra l'original» ha de dir `PASS` a les tres línies. No es pot assajar a la màquina virtual, que no té internet: es fa aquí, abans d'obrir.
 
 ## 5. L'interruptor
 
 ```bash
-sudo xen-id altes obre --fitxer /etc/xen-run/altes
+sudo /usr/local/sbin/xen-beta-obre
 ```
+
+No obre si a `beta.js` hi falta l'adreça de la política de privacitat en algun idioma, si algun servei o motor no funciona o si hi ha cap unitat fallida. No facis servir `xen-id altes obre` directament.
 
 ```bash
 sudo xen-id altes tanca --fitxer /etc/xen-run/altes

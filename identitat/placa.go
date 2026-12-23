@@ -26,15 +26,20 @@ func (s *Servei) PosaPlaca(ref, placa string) (nova bool, err error) {
 		} else if err != nil {
 			return false, err
 		}
-		switch {
-		case ref != "" && c.Ref == ref:
+		if ref != "" && c.Ref == ref {
 			id = i
-		case c.Placa == placa:
-			return false, ErrPlacaOcupada
 		}
 	}
 	if id == "" {
 		return false, ErrNoTrobat
+	}
+	// The list of places rules, and Desa checks it again when it writes.
+	places, err := s.p.Comptes.Places()
+	if err != nil {
+		return false, err
+	}
+	if de, ok := places[placa]; ok && de != id {
+		return false, ErrPlacaOcupada
 	}
 	defer s.panys.agafa(id)()
 	c, err := s.p.Comptes.Llegeix(id)

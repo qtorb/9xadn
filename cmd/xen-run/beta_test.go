@@ -6,7 +6,9 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -143,7 +145,8 @@ func TestBetaComptes(t *testing.T) {
 	}
 	for _, f := range files {
 		for _, l := range directives(deployFile(t, "beta/"+f.Name())) {
-			if strings.Contains(l, "altes obre") {
+			// xen-beta-obre is the order that opens them, and only if all is well.
+			if strings.Contains(l, "altes obre") && f.Name() != "xen-beta-obre" {
 				t.Errorf("%s opens the sign-ups: %q", f.Name(), l)
 			}
 		}
@@ -187,15 +190,53 @@ func TestBetaFirewall(t *testing.T) {
 	}
 }
 
-// Caddy is the one of E21 but for the type of ninex.mjs.
+// Caddy is the one of E21 but for the type of the scripts and /beta.
 func TestBetaCaddy(t *testing.T) {
 	var is []string
 	for _, l := range directives(deployFile(t, "beta/Caddyfile.in")) {
-		if l != "@modul path *.mjs" && l != `header @modul Content-Type "text/javascript; charset=utf-8"` {
+		if l != "@modul path *.js *.mjs" && l != "rewrite /beta /beta.html" && l != `header @modul Content-Type "text/javascript; charset=utf-8"` {
 			is = append(is, l)
 		}
 	}
-	if !slices.Equal(is, directives(deployFile(t, "e21/Caddyfile.in"))) || !strings.Contains(deployFile(t, "beta/Caddyfile.in"), "@modul path *.mjs") {
-		t.Error("beta/Caddyfile.in differs from e21/Caddyfile.in in more than ninex.mjs")
+	if !slices.Equal(is, directives(deployFile(t, "e21/Caddyfile.in"))) || len(is)+3 != len(directives(deployFile(t, "beta/Caddyfile.in"))) {
+		t.Error("beta/Caddyfile.in differs from e21/Caddyfile.in in more than the type of the scripts and /beta")
+	}
+}
+
+// The sign-ups do not open while a language has no address of the privacy
+// policy, whatever else is right.
+func TestBetaObre(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil || runtime.GOOS == "windows" {
+		t.Skip("no sh here")
+	}
+	b, err := os.ReadFile(filepath.Join("..", "..", "web", "xen", "beta.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var linia string
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(l), "politica: { ca: '") {
+			linia = l
+		}
+	}
+	if linia == "" {
+		t.Fatal("beta.js no longer has the line that xen-beta-obre reads")
+	}
+	const be = "https://9xadn.com/p"
+	for _, x := range []struct {
+		ca, es, en string
+		obre       bool
+	}{{be, be, be, true}, {"", "", "", false}, {be, "", be, false}, {be, be, "#", false}, {"http://9xadn.com/p", be, be, false}} {
+		dir := t.TempDir()
+		nova := "  politica: { ca: '" + x.ca + "', es: '" + x.es + "', en: '" + x.en + "' },"
+		if err := os.WriteFile(filepath.Join(dir, "beta.js"), []byte(strings.Replace(string(b), linia, nova, 1)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(sh, filepath.Join("..", "..", "deploy", "beta", "xen-beta-obre"), "--nomes-politica")
+		cmd.Env = append(os.Environ(), "XEN_BETA_APP="+dir)
+		if out, err := cmd.CombinedOutput(); (err == nil) != x.obre {
+			t.Errorf("%+v: %v\n%s", x, err, out)
+		}
 	}
 }

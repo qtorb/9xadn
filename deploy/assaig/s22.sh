@@ -43,7 +43,7 @@ runuser -u xen-b45 -- touch $v/b45/orfe
 sh "$bindir/deploy/install-beta.sh" "$bindir" 2>&1 | tail -n 4
 rm -f $v/b45/orfe; estat
 echo "== una alta nova"
-xen-id altes obre --fitxer /etc/xen-run/altes >/dev/null
+sh "$here/obre.sh"
 p alta 9
 xen-id altes tanca --fitxer /etc/xen-run/altes >/dev/null
 p avui 9

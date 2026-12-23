@@ -52,7 +52,7 @@ comprova() {
 [ -f "$sums" ] || falla "falta $sums"
 [ "$here" = "$bindir/deploy" ] || falla "aquest script ha de ser a BINDIR/deploy"
 for b in xen-run xen-motor xen-id xen-api; do comprova "$b"; done
-[ -f "$bindir/web-xen/index.html" ] || falla "falta l'app a $bindir/web-xen"
+[ -f "$bindir/web-xen/index.html" ] && [ -f "$bindir/web-xen/beta.html" ] || falla "falta l'app a $bindir/web-xen"
 for d in deploy web-xen; do
 	for f in "$bindir/$d"/* "$bindir/$d"/.[!.]*; do
 		[ -e "$f" ] || continue
@@ -156,7 +156,7 @@ mkdir -m 0700 "$copia"
 : >"$copia/hi-ha"
 gestionats() {
 	printf '%s\n' /usr/local/bin/xen-id /usr/local/bin/xen-api "$lib" \
-		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia \
+		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre \
 		"$unitats/xen-motor@.service" "$unitats/xen@.service" "$unitats/xen@.timer" \
 		"$unitats/xen-beta.slice" "$unitats/var-lib-xens.mount" \
 		"$unitats/xen-api.service.d/beta.conf" "$unitats/xen-id.service.d/beta.conf" \
@@ -267,7 +267,7 @@ done
 install -d -m 0755 -o root -g root "$lib"
 for b in xen-run xen-motor; do install -m 0755 -o root -g root "$bindir/$b" "$lib/$b"; done
 install -m 0755 -o root -g root "$here/xen-cicle" "$lib/xen-cicle"
-for s in xen-beta-token xen-beta-desfes xen-beta-copia; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
+for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
 
 printf '# UID de xenapi: cada motor de plaça només respon a aquest usuari.\nXEN_API_UID=%s\n' "$(id -u xenapi)" >/etc/xen-run/beta.env
 {
@@ -357,6 +357,12 @@ prova "xen-id respon i les altes són tancades" altes_tancades
 prova "xen-correu funciona" systemctl is-active --quiet xen-correu.service
 prova "xen-api respon i demana sessió" api_demana_sessio
 prova "Caddy funciona" systemctl is-active --quiet caddy.service
+pantalles() { # /beta i els seus mòduls, com els rep un navegador
+	for x in beta:text/html beta.js:text/javascript qr.mjs:text/javascript ninex.mjs:text/javascript; do
+		curl -sSk --max-time 5 --resolve "$host:443:127.0.0.1" -o /dev/null -w '%{http_code} %{content_type}' "$origen/${x%%:*}" | grep -q "^200 ${x#*:}" || return 1
+	done
+}
+prova "les pantalles de l'alta se serveixen bé" pantalles
 # Una plaça no arriba a cap servei del mateix servidor: Caddy hi escolta.
 if runuser -u xen-b01 -- timeout 5 bash -c '</dev/tcp/127.0.0.1/443' 2>/dev/null; then
 	falla "el tallafoc deixa entrar una plaça als serveis locals"

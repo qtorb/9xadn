@@ -3,7 +3,7 @@
 màquina virtual, que no té sortida a internet.
 
   falsos.py github IP CERT CLAU ESTAT   api.github.com fals, TLS al 443
-  falsos.py smtp   IP CERT CLAU BÚSTIA  SMTP amb STARTTLS (TLS 1.3) al 587
+  falsos.py smtp   IP CERT CLAU BÚSTIA  SMTP amb STARTTLS (TLS 1.2) al 587
 
 ESTAT/privat fa que el token «vegi» un repo privat; ESTAT/gran, que cada
 resposta pesi gairebé 8 MiB (S10)."""
@@ -121,7 +121,7 @@ if mode == "github":
     s = ThreadingHTTPServer((ip, 443), GitHub)
     s.socket = ctx.wrap_socket(s.socket, server_side=True, do_handshake_on_connect=False)
 else:
-    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+    ctx.minimum_version = ctx.maximum_version = ssl.TLSVersion.TLSv1_2  # com OVHcloud (PR 202)
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     s = socketserver.ThreadingTCPServer((ip, 587), SMTP)
 s.serve_forever()

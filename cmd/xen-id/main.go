@@ -36,6 +36,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -591,6 +592,16 @@ func places(db string, stdout, stderr io.Writer) int {
 			return falla(stderr, "places", err)
 		}
 		fmt.Fprintln(stdout, cmp.Or(k.Placa, "-"))
+	}
+	// A place kept for an account that is no longer there: still not free.
+	de, err := c.Places()
+	if err != nil {
+		return falla(stderr, "places", err)
+	}
+	for p, id := range de {
+		if !slices.Contains(ids, id) {
+			fmt.Fprintln(stdout, p)
+		}
 	}
 	return 0
 }
