@@ -16,7 +16,7 @@ Dos senyals per a 9xadn.com/{ca,es,en}/signals/: la prova 1, canviar i apagar el
 
 Dates de les proves: [PR 144](https://github.com/qtorb/9xadn/pull/144), encara per fusionar el 23/12. La prova 1 es preveu el 23/12, o el 24/12 si falten les claus, i la prova 2, del 23 al 25/12. Són previsions.
 
-**L'E23 no està fet** (comprovat el 23/12 a `main`, 40289ad, i a totes les branques): no hi ha carpeta `signals/`, ni `comprova.py`, ni el generador dels senyals. No té data nova. Mentre no hi sigui, el text omplert es pot posar a mà com una fitxa de `docs/gtm/02_web/signals.py`, que ja té tots els camps que calen. El text és fix i els buits surten del fitxer, com demana la SIG6. Aquesta PR no s'obre fins que l'Albert ho digui.
+**L'E23 no està fet** (comprovat el 23/12 a `main`, 40289ad, i a totes les branques): no hi ha carpeta `signals/`, ni `comprova.py`, ni el generador dels senyals. No té data nova. Mentre no hi sigui, el text omplert es pot posar a mà com una fitxa de `docs/gtm/02_web/signals.py`, que ja té tots els camps que calen. El text és fix i els buits surten del fitxer, com demana la SIG6. La PR que els posi a la web no s'obre fins que l'Albert ho digui.
 
 ## 1. Prova 1 · Canviar i apagar el model
 
