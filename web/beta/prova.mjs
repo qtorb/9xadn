@@ -31,6 +31,7 @@ const REPOS = {
   "exemple/avui": { pulls: [pr(1, 1), pr(9, 30, true)], runs: [run(1, 3, "success"), run(2, 0, "failure")], issues: [issue(1)] },
   "exemple/trenta": { pulls: Array.from({ length: 30 }, (_, i) => pr(i + 1, 1)), runs: [], issues: [] },
   "exemple/esborranys": { pulls: [pr(1, 30, true)], runs: [], issues: [] },
+  "exemple/plena": { pulls: Array.from({ length: 30 }, (_, i) => pr(i + 1, 1, true)), runs: [], issues: [] },
   "exemple/mitges": { pulls: [], runs: 500, issues: [] },
   "exemple/buit": { pulls: [], runs: [], issues: [] },
 };
@@ -111,9 +112,10 @@ const proves = {
   async "frases segons el que s'ha llegit"() {
     const p = await nou();
     for (const [repo, ...res] of [
-      ["exemple/avui", /única oberta.*Els esborranys no els compta/, /ha fallat avui/, /N’ha llegit 1,/],
+      ["exemple/avui", /única oberta.*Els esborranys no els compta/, /d’un workflow ha fallat avui/, /N’ha llegit 1\./],
       ["exemple/trenta", /les 30 més noves/, /cap execució acabada/],
       ["exemple/esborranys", /Només hi ha esborranys/],
+      ["exemple/plena", /les 30 més noves.*Els esborranys no els compta/],
       ["exemple/mitges", /No n’hi ha cap d’oberta/, /no ha deixat llegir-lo/],
     ]) {
       await resultat(p, repo);
@@ -174,6 +176,8 @@ const proves = {
     await p.waitForSelector(".b-exemple");
     assert.match(await text(p, ".b-exemple"), /Exemple real/i);
     assert.ok((await p.locator("#r-troballes article").count()) > 0);
+    const ex = JSON.parse(await readFile(path.join(arrel, "beta/exemple.json"), "utf8"));
+    assert.equal(ex.mirat.length + ex.passos.length, 0, "l'exemple porta dades que no s'ensenyen");
     assert.equal(await p.locator("#r-troballes button").count(), 0);
     for (const s of ["#b-continua", "#b-esborra", "#b-altre", "#estat"]) assert.ok(!(await visible(p, s)), s);
     await foto(p, "exemple");

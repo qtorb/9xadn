@@ -324,8 +324,9 @@
     const quietes = prs.filter((x) => avui - x.atrs.updated_day >= 7);
     if (quietes.length === 1) return ["!", T.cPR1quieta(quietes[0].ref, dataDia(quietes[0].atrs.updated_day))];
     if (quietes.length) return ["!", T.cPRquietes(quietes.length)];
-    if (!prs.length) return ["–", esborranys ? T.cPResborranys : T.cPRcap];
-    const text = totes.length >= 30 ? T.cPR30 : prs.length === 1 ? T.cPR1 : T.cPRs(prs.length);
+    const plena = totes.length >= 30; // una pàgina: n'hi pot haver més
+    if (!prs.length && !plena) return ["–", esborranys ? T.cPResborranys : T.cPRcap];
+    const text = plena ? T.cPR30 : prs.length === 1 ? T.cPR1 : T.cPRs(prs.length);
     return ["✓", esborranys ? `${text} ${T.cSenseEsborranys}` : text];
   }
   function compCI(v, runs, avui) {
@@ -467,7 +468,8 @@
   }
 
   // ---- Exemple ----
-  // exemple.json és la vista que el motor va donar per a un projecte públic
+  // exemple.json és la vista que el motor va donar per a un projecte públic,
+  // sense les llistes (passos i mirat), que l'exemple no ensenya
   // (vegeu build.sh): no gasta peticions, no necessita el motor i no s'escriu a
   // cap registre.
   let abans = "inici";
