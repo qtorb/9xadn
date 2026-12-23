@@ -17,7 +17,7 @@ Your organism is the 9xADN program that looks at the repositories you choose and
 
 ## What data we have
 
-- **Your account:** your email, your protected password (we can't see it) and what we need to check your sign-in codes. Also when you said you are 18 or older, and which version of the notice you read.
+- **Your account:** your email, your protected password (we can't see it) and the last sign-in code we sent you, also protected. Each code works for 10 minutes. Also when you said you are 18 or older, and which version of this policy was in place.
 - **The repositories you choose:** up to 3, and they must be public. We don't ask for access to your GitHub account.
 - **Your organism's log:** what it looked at, what it found and what you answered. From GitHub it keeps repository and file names, titles, numbers, states and dates. It does not keep code, issue text, comments or authors' names.
 - **Account security:** sign-ins and changes, with the date and IP address.
@@ -73,7 +73,7 @@ If we wanted to extend the beta, we would ask you first. Unless you say yes, the
 
 ## What can go wrong
 
-- **You can lose access.** Keep the 10 codes somewhere other than your phone. If you lose your password, your phone and your codes, you get your account back in 7 days, or in 14 if there are many requests at once. Meanwhile we notify you by email, and you can stop it if it wasn't you who asked.
+- **Access depends on your email.** To sign in you need your password and a code we send to your email. If you forget your password, you change it with a link we send you. Anyone who can read your email can do that too, so protect it well.
 - **Part of the log can be lost.** If the server's disk fails, up to about 7 days can be lost, or all of it if the backup fails too. Download it from time to time.
 - **There can be a security incident.** If it could harm you, we will tell you as soon as we can: what happened, what data it affects and what you can do.
 
