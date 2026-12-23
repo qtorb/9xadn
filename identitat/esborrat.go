@@ -20,7 +20,7 @@ import (
 //     from here nothing stops the erasure and nobody signs in. The server
 //     never does it by itself: after a copy is restored, somebody who had
 //     stopped an erasure would come back with it over, and the task waits
-//     for an administrator (S32).
+//     for an administrator (S32), who starts the wait again (Reprograma).
 //  4. The task empties the folder of the place, checks that it is empty, and
 //     only then says so with Buidada.
 //  5. The next round writes the reference where a restored copy of the
@@ -31,6 +31,9 @@ import (
 // account. Each step can be cut and is taken again by the next round.
 const (
 	esperaEsborrat = 7 * dia
+	// margeReprogramat is what the owner has to stop it, after a restored
+	// copy, from the moment the new mail is on its way.
+	margeReprogramat = 3 * dia
 	// CopiesEsborrat is the promise of the privacy policy: this long after
 	// the request, no copy holds the account or the organism.
 	CopiesEsborrat = 30 * dia
@@ -83,6 +86,12 @@ type Esborrat struct {
 	// Restaurat: the account had been erased and a copy of the database
 	// brought it back. It goes again, with no wait and no mail.
 	Restaurat bool `json:",omitempty"`
+	// Reprogramat: a copy of the database was restored with the erasure in
+	// progress, and the owner may have stopped it since. It is when the wait
+	// started again; Avisar is true until its mail is on its way, and until
+	// then nobody closes the account.
+	Reprogramat int64 `json:",omitempty"`
+	Avisar      bool  `json:",omitempty"`
 }
 
 // tancat says whether the account is closed for good: it is only waiting for
@@ -99,9 +108,11 @@ func (s *Servei) llegeixViu(id string) (Compte, error) {
 	return c, err
 }
 
-// copiesDe is the day by which no copy is left.
+// copiesDe is the day by which no copy is left. It counts from the day of the
+// erasure, 7 days after the request: only one that waited again after a
+// restored copy goes later than what the policy promises, and its mail says so.
 func (s *Servei) copiesDe(e *Esborrat) int64 {
-	t := e.Demanat + CopiesEsborrat
+	t := e.Fi + recordEsborrat
 	if s.cfg.CopiesFins > 0 {
 		t = min(t, s.cfg.CopiesFins)
 	}
@@ -197,6 +208,9 @@ func (s *Servei) esborratDe(c *Compte, ara int64) (esborrat bool, err error) {
 	if s.p.Esborrats == nil || !PlacaAlta(c.Placa) {
 		return false, ErrProtegit
 	}
+	if e.Avisar {
+		return false, s.avisaReprogramat(c, ara)
+	}
 	if e.Tancat == 0 {
 		return false, s.miraAtura(c, ara) // only the task closes it
 	}
@@ -239,7 +253,7 @@ func (s *Servei) TancaVencuts() error {
 	var vencuts []string
 	ara := s.p.Rellotge.Ara()
 	err := s.perPlaca(func(c *Compte) {
-		if c.Esborrat != nil && !c.tancat() && ara >= c.Esborrat.Fi {
+		if c.vencut(ara) {
 			vencuts = append(vencuts, c.Placa)
 		}
 	})
@@ -247,13 +261,69 @@ func (s *Servei) TancaVencuts() error {
 	for _, p := range vencuts {
 		errs = append(errs, s.feinaFeta(p, func(c *Compte) error {
 			// Read again: its owner may have stopped it in between.
-			if c.Esborrat != nil && !c.tancat() && ara >= c.Esborrat.Fi {
+			if c.vencut(ara) {
 				c.tanca(ara)
 			}
 			return nil
 		}))
 	}
 	return errors.Join(errs...)
+}
+
+// vencut says whether the account is to be closed now.
+func (c *Compte) vencut(ara int64) bool {
+	return c.Esborrat != nil && !c.tancat() && !c.Esborrat.Avisar && ara >= c.Esborrat.Fi
+}
+
+// Reprograma starts the wait again of every erasure in progress, and returns
+// how many there are. An administrator orders it after restoring a copy of the
+// server: whoever stopped an erasure after that copy comes back with it on. It
+// only marks the accounts, from another process than the server, which sends
+// the mails. An account that was closed already in the copy goes on: nobody
+// could have stopped it. Twice is another mail and another 3 days.
+func (s *Servei) Reprograma() (n int, err error) {
+	var places []string
+	ara := s.p.Rellotge.Ara()
+	err = s.perPlaca(func(c *Compte) {
+		if c.Esborrat != nil && !c.tancat() {
+			places = append(places, c.Placa)
+		}
+	})
+	errs := []error{err}
+	for _, p := range places {
+		fet := false
+		err := s.feinaFeta(p, func(c *Compte) error {
+			// Read again: its owner may have stopped it in between.
+			if fet = c.Esborrat != nil && !c.tancat(); fet {
+				c.Esborrat.reprograma(ara)
+				c.Esborrat.Avisar = true
+			}
+			return nil
+		})
+		if err == nil && fet {
+			n++
+		}
+		errs = append(errs, err)
+	}
+	return n, errors.Join(errs...)
+}
+
+// reprograma leaves at least the margin from ara, and never less than there was.
+func (e *Esborrat) reprograma(ara int64) {
+	e.Reprogramat, e.Fi, e.AturaMirat = ara, max(e.Fi, ara+margeReprogramat), false
+}
+
+// avisaReprogramat sends the mail of an erasure whose wait starts again, with a
+// new link. If it cannot, the next round tries, and the margin counts from then.
+func (s *Servei) avisaReprogramat(c *Compte, ara int64) error {
+	e := c.Esborrat
+	e.reprograma(ara)
+	testimoni, h := nouTestimoni(s.p.Atzar)
+	if err := s.envia("esborrat_reprogramat", c.Correu, map[string]string{"testimoni": testimoni, "fi": strconv.FormatInt(e.Fi, 10)}); err != nil {
+		return err
+	}
+	e.Atura, e.Avisar, c.PausaPendent = h, false, true
+	return s.desa(c, "esborrat_reprogramat", "", "ok")
 }
 
 // tanca closes the account for good: no link, session or recovery is left.
@@ -269,17 +339,22 @@ type CorreuEnEspera interface {
 	Espera(plantilla, a string) (bool, error)
 }
 
-// miraAtura looks once, a day after the request, whether the mail that stops
+// miraAtura looks once, a day after the request or after it was scheduled
+// again, whether the mail that stops
 // the erasure went out. It is the only warning the owner gets if somebody
 // else asked: if it still waits, it goes to the log and to the administrator,
 // with days left to act. The queue goes on trying.
 func (s *Servei) miraAtura(c *Compte, ara int64) error {
 	e := c.Esborrat
 	q, ok := s.p.Correu.(CorreuEnEspera)
-	if !ok || e.AturaMirat || ara < e.Demanat+dia {
+	des, plantilla := e.Demanat, "esborrat_demanat"
+	if e.Reprogramat != 0 {
+		des, plantilla = e.Reprogramat, "esborrat_reprogramat"
+	}
+	if !ok || e.AturaMirat || ara < des+dia {
 		return nil
 	}
-	espera, err := q.Espera("esborrat_demanat", c.Correu)
+	espera, err := q.Espera(plantilla, c.Correu)
 	if err != nil {
 		return err
 	}

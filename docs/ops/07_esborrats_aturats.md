@@ -8,7 +8,7 @@
 
 Passa, amb algun esborrat pendent, en tres casos:
 
-- **S'ha restaurat una còpia.** **No confirmis.** Segueix el §5 del [runbook 06](06_copies_beta.md): algú podria haver aturat el seu esborrat després de la còpia. L'ordre que torna a programar els pendents, amb un correu nou i 3 dies de marge, ha de ser a `main` el 29/12/2026. Fins llavors no n'ha vençut cap.
+- **S'ha restaurat una còpia.** **No confirmis.** Segueix el §5 del [runbook 06](06_copies_beta.md): algú podria haver aturat el seu esborrat després de la còpia. En lloc de confirmar, el pas 8 els torna a programar tots, amb un correu nou i 3 dies de marge.
 - **El servidor ha estat parat més de 3 hores**, o la tasca ha estat aturada (`xen-beta-desfes`), sense restaurar res. Es pot confirmar.
 - **No hi ha cap hora desada**, perquè no s'ha fet la passada del final de la instal·lació. Comprova que és això i confirma.
 

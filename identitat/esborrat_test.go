@@ -54,7 +54,7 @@ type correuTrencat struct {
 }
 
 func (c *correuTrencat) Espera(plantilla, a string) (bool, error) {
-	return c.espera && plantilla == "esborrat_demanat" && a == nova, nil
+	return c.espera && (plantilla == "esborrat_demanat" || plantilla == "esborrat_reprogramat") && a == nova, nil
 }
 
 func (c *correuTrencat) Envia(m identitat.Missatge) error {
