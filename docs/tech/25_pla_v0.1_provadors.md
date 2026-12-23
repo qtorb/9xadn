@@ -30,6 +30,8 @@
 6. BUILDER212, 213 i 214.
 7. Una revisió de seguretat feta per un Claude que no hagi escrit el codi, i cap troballa alta oberta.
 
+L'encàrrec al Builder per a C és el doc 33. L'últim dia de la beta continua sent el Dg 28/2/2027 per lectura del CTO: Albert el va triar per al pilot i no l'ha repetit per a la beta.
+
 **Fora del camí:** provadors, validació de 14 dies, prova de migració, auditoria externa com a condició (es farà després), telemetria, GitHub App i la pàgina que obre el fitxer.
 
 **Permís temporal, fins que C sigui oberta.** El CTO pot posar l'etiqueta `seguretat-revisada`, fusionar i publicar sense esperar Albert, però només el que és d'A, B i C, que hagi revisat ell i que tingui les proves en verd. La revisió no se salta mai. Quan C s'obre, el permís s'acaba.
