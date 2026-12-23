@@ -47,11 +47,20 @@ type Compte struct {
 	Recuperacio   *Recuperacio
 	Recuperacions []int64 // requests, last 30 days
 	RecBloqFins   int64   // no new request before this
+
+	// Esborrat is the erasure in progress of the account and its organism
+	// (B6 of doc 33). PausaPendent: the organism must be paused and the task
+	// of the server has not said yet that it is.
+	Esborrat     *Esborrat `json:",omitempty"`
+	PausaPendent bool      `json:",omitempty"`
+	// AvisExportacio is when the last mail about a download of the organism
+	// went out: at most one a day (S17).
+	AvisExportacio int64 `json:",omitempty"`
 }
 
 // Testimonis lists the hash of every token of the account: sessions, the
-// challenge between the two factors, and the links of a reset and of a
-// recovery. It is what an adapter indexes for Comptes.PerTestimoni.
+// challenge between the two factors, and the links of a reset, of a
+// recovery and of an erasure. It is what an adapter indexes for Comptes.PerTestimoni.
 func (c *Compte) Testimonis() [][]byte {
 	var hs [][]byte
 	add := func(h []byte) {
@@ -70,6 +79,9 @@ func (c *Compte) Testimonis() [][]byte {
 		}
 		add(r.Confirma)
 		add(hashDe(r.Allibera))
+	}
+	if c.Esborrat != nil {
+		add(c.Esborrat.Atura)
 	}
 	return hs
 }
@@ -118,4 +130,9 @@ type Vista struct {
 	CodisRestants int
 	Diferida      bool
 	Recuperacio   int64 // end of a delayed recovery in progress, or 0
+	// Esborrat is when the account and its organism will be erased, and
+	// EsborratCopies when no copy is left; left out if nobody asked for it.
+	// With it, the organism can only be downloaded.
+	Esborrat       int64 `json:",omitempty"`
+	EsborratCopies int64 `json:",omitempty"`
 }
