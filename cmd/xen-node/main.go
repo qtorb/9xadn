@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const us = "xen-node: ús: inicialitza | aparella | germina | pols | delta | completa | aprova | repren | estat | panell | vigila | mcp (amb --casa D)"
+const us = "xen-node: ús: inicialitza | aparella | germina | pols | delta | completa | aprova | repren | estat | panell | vigila | mcp | audita (amb --casa D)"
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
@@ -318,6 +318,24 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		return n.mcpCmd(ctx, *bustiaDir, *addr, os.Stdin, stdout, stderr)
+
+	case "audita":
+		c := afegeixComuns(fl, false)
+		repo := fl.String("repo", "", "repositori Git local que s'audita (només lectura)")
+		treu := fl.Bool("treu", false, "deixa d'auditar el repositori")
+		if fl.Parse(rest) != nil || fl.NArg() != 0 || *c.casa == "" || *repo == "" {
+			return usErr()
+		}
+		n, ok := c.obre(stderr)
+		if !ok {
+			return 1
+		}
+		res, err := n.auditaCmd(ctx, *repo, *treu)
+		if err != nil {
+			return falla(err)
+		}
+		escriuJSON(stdout, res)
+		return 0
 
 	case "panell":
 		c := afegeixComuns(fl, true)

@@ -74,6 +74,27 @@
       </form>
     </section>
 
+    <section id="f-agents-sec" class="fitxa blanca" aria-labelledby="f-agents-titol">
+      <h2 id="f-agents-titol">Agents i leases actius</h2>
+      <div id="f-agents"></div>
+    </section>
+
+    <section id="f-auditoria-sec" class="fitxa clara" aria-labelledby="f-auditoria-titol">
+      <h2 id="f-auditoria-titol">Auditoria d'agents</h2>
+      <div id="f-auditoria"></div>
+      <form id="form-audita" class="formulari" novalidate hidden>
+        <p class="subtitol">Audita un repositori Git</p>
+        <label for="in-repo">Carpeta del repositori Git (només es llegeix, mai es modifica)</label>
+        <input id="in-repo" name="repo" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/projectes/el-meu-repo" required>
+        <p class="ajuda">Escriu la ruta completa. Ha de ser un repositori Git local i no pot contenir la carpeta privada del node.</p>
+        <p id="form-audita-error" class="error" role="alert" hidden></p>
+        <div class="botons">
+          <button type="submit" class="boto">Afegeix el repositori</button>
+          <button type="button" id="b-cancela-audita" class="boto vora">Cancel·la</button>
+        </div>
+      </form>
+    </section>
+
     <section class="fitxa clara" aria-labelledby="f-brots-titol">
       <h2 id="f-brots-titol">Brots i colònia</h2>
       <div id="f-brots"></div>

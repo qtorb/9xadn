@@ -137,6 +137,38 @@ func (p *panell) handler() http.Handler {
 		}
 		escriuResp(w, http.StatusOK, res)
 	})
+	// Afegeix o treu un repositori Git de l'auditoria d'agents des del panell, amb la mateixa validació que la CLI "audita".
+	m.HandleFunc("POST /api/audita", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Repo string `json:"repo"`
+			Treu bool   `json:"treu"`
+		}
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&cos); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		cos.Repo = strings.TrimSpace(cos.Repo)
+		if cos.Repo == "" || !filepath.IsAbs(cos.Repo) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cal la ruta absoluta del repositori"})
+			return
+		}
+		if _, err := p.n.configuraAudita(cos.Repo, cos.Treu); err != nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
+			return
+		}
+		res, err := p.n.estat(r.Context(), p.bustia)
+		if err != nil {
+			escriuResp(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		escriuResp(w, http.StatusOK, res)
+	})
 	m.HandleFunc("POST /api/atura-tot", func(w http.ResponseWriter, r *http.Request) {
 		if err := p.n.aprova(r.Context(), p.bustia, "", "atura_tot"); err != nil {
 			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
