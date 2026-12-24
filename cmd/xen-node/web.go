@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -97,14 +98,33 @@ func (p *panell) handler() http.Handler {
 			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return
 		}
-		escriuResp(w, http.StatusOK, map[string]bool{"ok": true})
+		// PR 11: el sí s'executa tot seguit (la còpia aprovada es fa ara), amb el mateix pols de sempre.
+		res := map[string]any{"ok": true}
+		if rp, err := p.n.pols(r.Context(), p.bustia, p.o); err == nil {
+			res["pols"] = rp
+			if rp.Fitxers != nil && cos.Decisio == "aprova" {
+				res["copia_feta"] = rp.Fitxers.Estat == "copiat" || rp.Fitxers.Estat == "copiat_aturat"
+			}
+		}
+		escriuResp(w, http.StatusOK, res)
+	})
+	// Selector visual de carpetes (PR 11): només noms de subcarpetes, només lectura.
+	m.HandleFunc("GET /api/carpetes", func(w http.ResponseWriter, r *http.Request) {
+		res, err := p.n.carpetesPerTriar(strings.TrimSpace(r.URL.Query().Get("ruta")))
+		if err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		escriuResp(w, http.StatusOK, res)
 	})
 	// Configura o treu la carpeta vigilada des del panell, amb la mateixa validació que la CLI "vigila" (configuraFitxers). Torna l'estat del panell.
 	m.HandleFunc("POST /api/vigila", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
-			Origen string `json:"origen"`
-			Desti  string `json:"desti"`
-			Treu   bool   `json:"treu"`
+			Origen  string `json:"origen"`
+			Desti   string `json:"desti"`
+			Treu    bool   `json:"treu"`
+			Defecte bool   `json:"desti_per_defecte"`
+			Activa  bool   `json:"activa"`
 		}
 		dec := json.NewDecoder(r.Body)
 		dec.DisallowUnknownFields()
@@ -122,13 +142,43 @@ func (p *panell) handler() http.Handler {
 				escriuResp(w, http.StatusBadRequest, map[string]string{"error": "amb treu no es donen carpetes"})
 				return
 			}
-		} else if cos.Origen == "" || cos.Desti == "" || !filepath.IsAbs(cos.Origen) || !filepath.IsAbs(cos.Desti) {
+		} else if cos.Activa {
+			if cos.Origen != "" || cos.Desti != "" {
+				escriuResp(w, http.StatusBadRequest, map[string]string{"error": "amb activa no es donen carpetes"})
+				return
+			}
+		} else if cos.Origen == "" || (cos.Desti == "" && !cos.Defecte) || !filepath.IsAbs(cos.Origen) || (cos.Desti != "" && !filepath.IsAbs(cos.Desti)) {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cal la ruta absoluta de la carpeta d'origen i de la de destí"})
 			return
 		}
-		if _, err := p.n.configuraFitxers(cos.Origen, cos.Desti, cos.Treu); err != nil {
-			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		if !cos.Treu {
+			// PR 11: des del panell, el clic explícit activa l'òrgan i la vigilància local.
+			if err := p.n.activaOrganFitxers(); err != nil {
+				escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
+				return
+			}
+			if cos.Desti == "" && cos.Defecte {
+				d, err := p.n.destiPerDefecte(cos.Origen)
+				if err != nil {
+					escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
+					return
+				}
+				cos.Desti = d
+			}
+		}
+		if !cos.Activa {
+			if _, err := p.n.configuraFitxers(cos.Origen, cos.Desti, cos.Treu); err != nil {
+				escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
+				return
+			}
+		} else if t, err := p.n.carregaFitxers(); err != nil || t == nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": ErrSenseTascaFitxers.Error()})
 			return
+		}
+
+		if !cos.Treu {
+			_ = p.n.asseguraVigilanciaLocal(r.Context(), p.bustia, p.o, false)
+			_, _ = p.n.pols(r.Context(), p.bustia, p.o)
 		}
 		res, err := p.n.estat(r.Context(), p.bustia)
 		if err != nil {
@@ -234,12 +284,21 @@ func (n *node) panell(ctx context.Context, dirBustia, addr string, o opcions, st
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	defer l.Close()
 	host := l.Addr().String()
 	if h, _, err := net.SplitHostPort(addr); err == nil && h == "localhost" {
 		_, port, _ := net.SplitHostPort(host)
 		host = net.JoinHostPort("localhost", port)
 	}
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	fmt.Fprintf(stdout, "Panell del node %s: http://%s\n", n.cfg.Node, host)
+	return n.serveixPanell(ctx, dirBustia, l, host, o, stderr, false)
+}
+
+// serveixPanell serveix el panell fins que ctx s'atura. Amb fons, fa un pols
+// suau periòdic (mode aplicació i, si es demana, qualsevol panell).
+func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listener, host string, o opcions, stderr io.Writer, fons bool) int {
+	defer l.Close()
 	p := &panell{n: n, bustia: dirBustia, o: o, host: host, log: stderr}
 	srv := &http.Server{
 		Handler:           p.handler(),
@@ -249,15 +308,17 @@ func (n *node) panell(ctx context.Context, dirBustia, addr string, o opcions, st
 		IdleTimeout:       time.Minute,
 		MaxHeaderBytes:    16 << 10,
 	}
-	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if fons || os.Getenv("XEN_NODE_POLS_FONS") != "" {
+		go p.polsDeFons(ctx)
+	}
 	go func() {
 		<-ctx.Done()
-		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
+		c, ccancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer ccancel()
 		_ = srv.Shutdown(c)
 	}()
-	fmt.Fprintf(stdout, "Panell del node %s: http://%s\n", n.cfg.Node, host)
 	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintln(stderr, "xen-node: panell aturat")
 		return 1

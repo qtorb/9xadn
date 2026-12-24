@@ -1,0 +1,242 @@
+//go:build !js
+
+package main
+
+// Mode aplicació (PR 11): «xen-node» sense arguments, per a qui l'obre amb un
+// doble clic. Prepara una carpeta privada per a aquest usuari (casa del node +
+// bústia local), hi crea el node si encara no hi és, obre el panell local a
+// loopback i l'ensenya al navegador per defecte. Si ja hi ha un panell obert
+// per a aquesta carpeta, només torna a obrir el navegador. Cap ordre de la
+// CLI no canvia: totes continuen demanant --casa i --bustia explícits.
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"syscall"
+	"time"
+)
+
+const (
+	nodeAppDefecte  = "dispositiu:el-meu-pc"
+	portApp         = 8790
+	portsAppProva   = 20
+	fitxerPanellURL = "panell.url"
+	// XEN_NODE_SENSE_NAVEGADOR=1: no obre el navegador (proves, equips sense entorn gràfic).
+	envSenseNavegador = "XEN_NODE_SENSE_NAVEGADOR"
+	// XEN_NODE_DADES: carpeta de dades del mode aplicació (opcional).
+	envDadesApp = "XEN_NODE_DADES"
+)
+
+// carpetaDadesApp tria la carpeta privada per usuari del mode aplicació.
+func carpetaDadesApp() (string, error) {
+	if d := strings.TrimSpace(os.Getenv(envDadesApp)); d != "" {
+		return filepath.Abs(d)
+	}
+	home, _ := os.UserHomeDir()
+	switch runtime.GOOS {
+	case "windows":
+		if d := os.Getenv("LOCALAPPDATA"); d != "" && filepath.IsAbs(d) {
+			return filepath.Join(d, "9xADN"), nil
+		}
+		if d, err := os.UserCacheDir(); err == nil {
+			return filepath.Join(d, "9xADN"), nil
+		}
+	case "darwin":
+		if d, err := os.UserConfigDir(); err == nil { // ~/Library/Application Support
+			return filepath.Join(d, "9xADN"), nil
+		}
+	default:
+		if d := os.Getenv("XDG_DATA_HOME"); d != "" && filepath.IsAbs(d) {
+			return filepath.Join(d, "9xadn"), nil
+		}
+		if home != "" {
+			return filepath.Join(home, ".local", "share", "9xadn"), nil
+		}
+	}
+	if home != "" {
+		return filepath.Join(home, ".9xadn"), nil
+	}
+	return "", errors.New("xen-node: no s'ha pogut trobar la carpeta personal de l'usuari")
+}
+
+type dadesApp struct {
+	arrel, casa, bustia string
+	creat               bool
+}
+
+func carpetaPrivada(p string) error {
+	if fi, err := os.Lstat(p); err == nil {
+		if !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
+			return errors.New("xen-node: la carpeta de dades no és una carpeta segura")
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := os.MkdirAll(p, 0o700); err != nil {
+		return err
+	}
+	if runtime.GOOS != "windows" {
+		_ = os.Chmod(p, 0o700)
+	}
+	return nil
+}
+
+// preparaApp crea (si cal) la carpeta de dades i el node per defecte. És idempotent.
+func preparaApp(arrel string) (dadesApp, error) {
+	d := dadesApp{arrel: arrel, casa: filepath.Join(arrel, "casa"), bustia: filepath.Join(arrel, "bustia")}
+	for _, p := range []string{arrel, d.casa, d.bustia} {
+		if err := carpetaPrivada(p); err != nil {
+			return d, err
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(d.casa, fitxerNode)); err == nil {
+		return d, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return d, err
+	}
+	var r [8]byte
+	if _, err := rand.Read(r[:]); err != nil {
+		return d, err
+	}
+	if _, err := inicialitza(d.casa, nodeAppDefecte, "propietari-local-"+hex.EncodeToString(r[:]), organFitxers, "dispositiu"); err != nil {
+		if errors.Is(err, ErrJaInicialitzat) {
+			return d, nil // un altre doble clic l'ha creat alhora
+		}
+		return d, err
+	}
+	d.creat = true
+	return d, nil
+}
+
+// urlPanellViu llegeix panell.url i comprova que hi ha un panell d'aquest node responent a loopback.
+func urlPanellViu(arrel string) string {
+	raw, err := llegeixPrivat(arrel, fitxerPanellURL)
+	if err != nil {
+		return ""
+	}
+	u := strings.TrimSpace(string(raw))
+	host, ok := strings.CutPrefix(u, "http://")
+	if !ok {
+		return ""
+	}
+	host = strings.TrimSuffix(host, "/")
+	h, _, err := net.SplitHostPort(host)
+	if err != nil || (h != "127.0.0.1" && h != "::1" && h != "localhost") || !adrecaLoopback(host) {
+		return ""
+	}
+	c := &http.Client{Timeout: 1500 * time.Millisecond, Transport: &http.Transport{Proxy: nil},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := c.Get("http://" + host + "/api/estat")
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+	var e struct {
+		Node string `json:"node"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&e) != nil || e.Node == "" {
+		return ""
+	}
+	return "http://" + host + "/"
+}
+
+// escoltaApp agafa 127.0.0.1:8790 o el primer port lliure següent.
+func escoltaApp() (net.Listener, error) {
+	var err error
+	for i := 0; i < portsAppProva; i++ {
+		var l net.Listener
+		if l, err = escolta(fmt.Sprintf("127.0.0.1:%d", portApp+i)); err == nil {
+			return l, nil
+		}
+	}
+	return nil, err
+}
+
+func senseNavegador() bool {
+	if os.Getenv(envSenseNavegador) != "" {
+		return true
+	}
+	if runtime.GOOS == "linux" && os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+		return true
+	}
+	return false
+}
+
+// obreNavegador obre una URL local al navegador per defecte, sense shell.
+func obreNavegador(u string) {
+	if senseNavegador() || !strings.HasPrefix(u, "http://") {
+		return
+	}
+	var c *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		c = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+	case "darwin":
+		c = exec.Command("open", u)
+	default:
+		c = exec.Command("xdg-open", u)
+	}
+	if err := c.Start(); err == nil {
+		go func() { _ = c.Wait() }()
+	}
+}
+
+func modeApp(stdout, stderr io.Writer) int {
+	arrel, err := carpetaDadesApp()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if u := urlPanellViu(arrel); u != "" {
+		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+		obreNavegador(u)
+		return 0
+	}
+	d, err := preparaApp(arrel)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	n, err := obreNode(d.casa, "", stderr)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	l, err := escoltaApp()
+	if err != nil {
+		fmt.Fprintln(stderr, "xen-node: no s'ha pogut obrir el panell local:", err)
+		return 1
+	}
+	host := l.Addr().String()
+	u := "http://" + host + "/"
+	_ = escriuPrivat(d.arrel, fitxerPanellURL, []byte(u+"\n"))
+	defer func() {
+		if raw, err := llegeixPrivat(d.arrel, fitxerPanellURL); err == nil && strings.TrimSpace(string(raw)) == u {
+			_ = os.Remove(filepath.Join(d.arrel, fitxerPanellURL))
+		}
+	}()
+	if d.creat {
+		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
+	}
+	fmt.Fprintf(stdout, "9xADN és obert a %s (tanca aquesta finestra per aturar-lo).\n", u)
+	obreNavegador(u)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
+}

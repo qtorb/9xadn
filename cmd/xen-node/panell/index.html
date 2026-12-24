@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>9xADN · el teu node</title>
+<title>9xADN · el meu ordinador</title>
 <link rel="stylesheet" href="/panell.css">
 <script src="/panell.js" defer></script>
 </head>
@@ -12,15 +12,15 @@
 <header class="cap">
   <div class="marca">
     <span class="logo" aria-hidden="true">9<span class="x">x</span>ADN</span>
-    <span id="nom-node" class="nom-node">el teu node</span>
+    <span id="nom-node" class="nom-node">El meu ordinador</span>
   </div>
   <div id="commutador" class="commutador" role="group" aria-label="Com ho vols veure">
-    <button type="button" id="mode-grafic" aria-pressed="true">Gràfic</button>
-    <button type="button" id="mode-fitxes" aria-pressed="false">Fitxes</button>
+    <button type="button" id="mode-fitxes" aria-pressed="true">Tasques</button>
+    <button type="button" id="mode-grafic" aria-pressed="false">Vista visual</button>
   </div>
   <div class="controls">
     <span id="pastilla" class="pastilla" role="status">Carregant…</span>
-    <button type="button" id="b-pols" class="boto">Pols ara</button>
+    <button type="button" id="b-pols" class="boto avancat">Pols ara</button>
     <button type="button" id="b-atura" class="boto vora perill">Atura tot</button>
   </div>
 </header>
@@ -30,16 +30,63 @@
 <div id="aturada" class="aturada" hidden>
   <div>
     <strong>Tot està aturat.</strong>
-    <span>Cap brot no fa res i no es copia cap fitxer fins que ho reprenguis.</span>
+    <span>No es copia cap fitxer i cap assistent d'IA no rep cap sí fins que ho reprenguis.</span>
   </div>
   <button type="button" id="b-repren" class="boto">Reprèn</button>
 </div>
 
+<!-- Assistent de primera vegada (PR 11) -->
+<div id="assistent" class="assistent" role="dialog" aria-modal="true" aria-labelledby="ass-titol" hidden>
+  <div class="ass-caixa">
+    <div class="ass-cap">
+      <span class="logo" aria-hidden="true">9<span class="x">x</span>ADN</span>
+      <span id="ass-pas" class="meta">Pas 1 de 3</span>
+      <button type="button" id="ass-salta" class="boto vora petit">Salta</button>
+    </div>
+    <section id="ass-1">
+      <h1 id="ass-titol">Hola!</h1>
+      <p class="gran">9xADN vigila les teves carpetes i els teus assistents d'IA, i no fa res sense el teu sí.</p>
+      <p class="suau">Tot passa en aquest ordinador. Res no surt d'aquí sense que tu ho aprovis.</p>
+      <div class="botons"><button type="button" id="ass-comenca" class="boto gran-boto">Comença</button></div>
+    </section>
+    <section id="ass-2" hidden>
+      <h1>Què vols activar?</h1>
+      <p class="suau">Pots triar-ne més d'una. Ho podràs canviar quan vulguis.</p>
+      <div class="tries">
+        <button type="button" class="tria" id="tria-carpetes" aria-pressed="false">
+          <strong>Còpia de seguretat d'una carpeta</strong>
+          <span>Tria una carpeta (Documents, fotos…). Quan hi hagi fitxers nous, et demanarem el sí abans de copiar-los.</span>
+        </button>
+        <button type="button" class="tria" id="tria-ia" aria-pressed="false">
+          <strong>Connectar els meus assistents d'IA</strong>
+          <span>Claude, Cursor i altres et demanaran permís aquí abans de fer accions.</span>
+        </button>
+        <button type="button" class="tria" id="tria-codi" aria-pressed="false">
+          <strong>Revisar canvis de codi</strong>
+          <span>Per a qui programa: avisa si dos assistents han tocat el mateix fitxer d'un projecte.</span>
+        </button>
+      </div>
+      <div class="botons">
+        <button type="button" id="ass-continua" class="boto">Continua</button>
+        <button type="button" id="ass-torna-1" class="boto vora">Enrere</button>
+      </div>
+    </section>
+    <section id="ass-3" hidden>
+      <h1>Configura-ho</h1>
+      <div id="ass-config"></div>
+      <div class="botons">
+        <button type="button" id="ass-fet" class="boto">Fet</button>
+        <button type="button" id="ass-torna-2" class="boto vora">Enrere</button>
+      </div>
+    </section>
+  </div>
+</div>
+
 <main>
-  <!-- Mode Gràfic: l'empremta per llegir l'estat en 2 segons + l'acció a fer ara -->
-  <div id="vista-grafic" class="grafic">
+  <!-- Vista visual: l'empremta + l'acció a fer ara -->
+  <div id="vista-grafic" class="grafic" hidden>
     <section class="escena" aria-labelledby="frase">
-      <p id="frase" class="frase">Llegint l'estat del node…</p>
+      <p id="frase" class="frase">Llegint l'estat…</p>
       <div id="escenari" class="escenari"></div>
       <ul id="llegenda" class="llegenda"></ul>
     </section>
@@ -49,38 +96,53 @@
     </section>
   </div>
 
-  <!-- Mode Fitxes: les mateixes dades en paraules -->
-  <div id="vista-fitxes" class="fitxes" hidden>
-    <section id="f-pendents-sec" class="fitxa negra" aria-labelledby="f-pendents-titol" hidden>
-      <h2 id="f-pendents-titol">Pendents del teu sí</h2>
+  <!-- Tasques: targetes en paraules senzilles -->
+  <div id="vista-fitxes" class="fitxes">
+    <section id="accio-simple" class="accio" aria-labelledby="accio-simple-titol" tabindex="-1">
+      <h2 id="accio-simple-titol" class="etiqueta-seccio">Acció ara</h2>
+      <div id="accio-simple-cos"></div>
+    </section>
+
+    <section id="f-pendents-sec" class="fitxa negra avancat" aria-labelledby="f-pendents-titol" hidden>
+      <h2 id="f-pendents-titol">Esperen la teva aprovació</h2>
       <div id="f-pendents"></div>
     </section>
 
-    <section class="fitxa blanca" aria-labelledby="f-carpetes-titol">
-      <h2 id="f-carpetes-titol">Carpetes vigilades</h2>
-      <div id="f-carpetes"></div>
-      <form id="form-vigila" class="formulari" novalidate hidden>
-        <p id="form-titol" class="subtitol">Vigila una carpeta</p>
-        <label for="in-origen">Carpeta d'origen (la que es mira)</label>
-        <input id="in-origen" name="origen" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Documents" required>
-        <label for="in-desti">Carpeta de destí (on es desen les còpies aprovades)</label>
-        <input id="in-desti" name="desti" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Copia" required>
-        <p class="ajuda">Escriu la ruta completa. Les dues carpetes han d'existir, no poden ser l'una dins l'altra i no poden contenir la carpeta privada del node.</p>
-        <p id="form-error" class="error" role="alert" hidden></p>
-        <div class="botons">
-          <button type="submit" class="boto">Desa la carpeta</button>
-          <button type="button" id="b-cancela" class="boto vora" hidden>Cancel·la</button>
-        </div>
-      </form>
-    </section>
+    <div class="graella-tasques">
+      <section class="fitxa blanca" aria-labelledby="f-carpetes-titol">
+        <h2 id="f-carpetes-titol">Carpetes amb còpia</h2>
+        <div id="f-carpetes"></div>
+        <div id="tria-carpeta" class="selector" hidden></div>
+        <form id="form-vigila" class="formulari avancat" novalidate hidden>
+          <p id="form-titol" class="subtitol">Vigila una carpeta</p>
+          <label for="in-origen">Carpeta d'origen (la que es mira)</label>
+          <input id="in-origen" name="origen" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Documents" required>
+          <label for="in-desti">Carpeta de destí (on es desen les còpies aprovades)</label>
+          <input id="in-desti" name="desti" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Copia" required>
+          <p class="ajuda">Escriu la ruta completa. Les dues carpetes han d'existir, no poden ser l'una dins l'altra i no poden contenir la carpeta privada del node.</p>
+          <p id="form-error" class="error" role="alert" hidden></p>
+          <div class="botons">
+            <button type="submit" class="boto">Desa la carpeta</button>
+            <button type="button" id="b-cancela" class="boto vora" hidden>Cancel·la</button>
+          </div>
+        </form>
+      </section>
 
-    <section id="f-agents-sec" class="fitxa blanca" aria-labelledby="f-agents-titol">
+      <section class="fitxa blanca" aria-labelledby="f-ia-titol">
+        <h2 id="f-ia-titol">Assistents d'IA</h2>
+        <div id="f-ia"></div>
+        <div id="connecta-ia" class="connecta"></div>
+      </section>
+    </div>
+
+    <section id="f-agents-sec" class="fitxa blanca avancat" aria-labelledby="f-agents-titol">
       <h2 id="f-agents-titol">Agents i leases actius</h2>
       <div id="f-agents"></div>
     </section>
 
     <section id="f-auditoria-sec" class="fitxa clara" aria-labelledby="f-auditoria-titol">
       <h2 id="f-auditoria-titol">Auditoria d'agents</h2>
+      <p class="meta">Revisar canvis de codi · per a qui programa</p>
       <div id="f-auditoria"></div>
       <form id="form-audita" class="formulari" novalidate hidden>
         <p class="subtitol">Audita un repositori Git</p>
@@ -95,11 +157,21 @@
       </form>
     </section>
 
-    <section class="fitxa clara" aria-labelledby="f-brots-titol">
+    <section class="fitxa clara avancat" aria-labelledby="f-brots-titol">
       <h2 id="f-brots-titol">Brots i colònia</h2>
       <div id="f-brots"></div>
     </section>
+
+    <section class="fitxa clara avancat" aria-labelledby="f-cli-titol">
+      <h2 id="f-cli-titol">Ordres de terminal</h2>
+      <p class="meta">Per a ús avançat. <span class="codi">xen-node --help</span> mostra totes les ordres: inicialitza, aparella, germina, pols, aprova, vigila, audita, mcp, panell.</p>
+    </section>
   </div>
+
+  <footer class="peu">
+    <label class="interruptor"><input type="checkbox" id="mode-avancat"> Mode avançat</label>
+    <button type="button" id="b-assistent" class="boto vora petit">Torna a l'assistent</button>
+  </footer>
 </main>
 </body>
 </html>

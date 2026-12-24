@@ -5,6 +5,9 @@ package main
 import (
 	"context"
 	"maps"
+	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 
 	"github.com/qtorb/9xadn/adapter/ninex"
@@ -56,22 +59,35 @@ type pendentVista struct {
 
 // resum is what estat and the panel show. It never contains private keys.
 type resum struct {
-	Node        string          `json:"node"`
-	Versio      string          `json:"versio,omitempty"`
-	Propietari  string          `json:"propietari"`
-	Dia         int             `json:"dia"`
-	Aturat      bool            `json:"aturat"`
-	Cadena      string          `json:"cadena"`
-	Entrades    int             `json:"entrades_registre"`
-	Nodes       []nodeVista     `json:"nodes"`
-	Brots       []brotVista     `json:"brots"`
-	PerEstat    map[string]int  `json:"brots_per_estat"`
-	Pendents    []pendentVista  `json:"aprovacions_pendents"`
-	DarrerPols  string          `json:"darrer_pols,omitempty"`
-	Notificador bool            `json:"notificador_remot"`
-	Fitxers     *fitxersVista   `json:"fitxers,omitempty"`
-	MCP         *mcpVista       `json:"mcp,omitempty"`
-	Auditoria   *auditoriaVista `json:"auditoria,omitempty"`
+	Node          string          `json:"node"`
+	Versio        string          `json:"versio,omitempty"`
+	Propietari    string          `json:"propietari"`
+	Dia           int             `json:"dia"`
+	Aturat        bool            `json:"aturat"`
+	Cadena        string          `json:"cadena"`
+	Entrades      int             `json:"entrades_registre"`
+	Nodes         []nodeVista     `json:"nodes"`
+	Brots         []brotVista     `json:"brots"`
+	PerEstat      map[string]int  `json:"brots_per_estat"`
+	Pendents      []pendentVista  `json:"aprovacions_pendents"`
+	DarrerPols    string          `json:"darrer_pols,omitempty"`
+	Notificador   bool            `json:"notificador_remot"`
+	Fitxers       *fitxersVista   `json:"fitxers,omitempty"`
+	MCP           *mcpVista       `json:"mcp,omitempty"`
+	Auditoria     *auditoriaVista `json:"auditoria,omitempty"`
+	ConnexioMCP   *connexioMCP    `json:"connexio_mcp,omitempty"`
+	CarpetaCopies string          `json:"carpeta_copies,omitempty"`
+}
+
+// connexioMCP prepara les dades per connectar assistents d'IA.
+func (n *node) connexioMCP(dirBustia string) *connexioMCP {
+	exe, err := os.Executable()
+	if err != nil {
+		exe = "xen-node"
+	}
+	casa, _ := filepath.Abs(n.casa)
+	b, _ := filepath.Abs(dirBustia)
+	return &connexioMCP{Executable: exe, Casa: casa, Bustia: b, Arguments: []string{"mcp", "--casa", casa, "--bustia", b}, Sistema: runtime.GOOS}
 }
 
 func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
@@ -125,6 +141,7 @@ func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
 	r.Fitxers = vistaFitxers(t, e, l, n.cfg.Node, d)
 	r.MCP = n.vistaMCP(e, d)
 	r.Auditoria = n.vistaAuditoria(ctx, r.MCP)
+	r.ConnexioMCP = n.connexioMCP(dirBustia)
 	propostesMCP := propostesPerID(r.MCP)
 	for _, id := range slices.Sorted(maps.Keys(e.Pendents)) {
 		s := e.Pendents[id]

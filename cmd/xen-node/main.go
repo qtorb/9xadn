@@ -74,8 +74,13 @@ func (c *comuns) obre(stderr io.Writer) (*node, bool) {
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, us)
-		return 2
+		// Doble clic: mode aplicació (PR 11).
+		return modeApp(stdout, stderr)
+	}
+	switch args[0] {
+	case "--help", "-h", "ajuda", "help":
+		fmt.Fprintln(stdout, us)
+		return 0
 	}
 	cmd, rest := args[0], args[1:]
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)

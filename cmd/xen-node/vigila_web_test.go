@@ -140,17 +140,21 @@ func TestPanellVigila(t *testing.T) {
 		t.Errorf("treu sense carpeta: %d", code)
 	}
 
-	// Sense l'òrgan fitxers_locals: refusat.
+	// Sense l'òrgan fitxers_locals: la CLI el refusa, però des del panell (PR 11) el clic explícit l'activa
+	// i deixa la vigilància local activa en un sol ordinador.
+	if code, _, _ := cli(t, "vigila", "--casa", e.casa("a"), "--origen", origen, "--desti", desti); code == 0 {
+		t.Fatal("la CLI vigila ha acceptat un node sense l'òrgan")
+	}
 	ca, tancaA := obrePanell(t, e, "a")
 	defer tancaA()
-	if code, body := ca.fes("POST", "/api/vigila", "", "http://"+ca.host, "same-origin", "application/json", string(j)); code != 409 || !strings.Contains(body, "fitxers_locals") {
-		t.Fatalf("sense òrgan: %d %s", code, body)
+	if code, body := ca.fes("POST", "/api/vigila", "", "http://"+ca.host, "same-origin", "application/json", string(j)); code != 200 || !strings.Contains(body, "fitxers_locals") {
+		t.Fatalf("sense òrgan des del panell: %d %s", code, body)
 	}
-	if code, _ := ca.fes("POST", "/api/vigila", "", "http://"+ca.host, "", "application/json", `{"treu":true}`); code != 409 {
-		t.Errorf("treu sense òrgan: %d", code)
+	if r := e.estat("a"); r.Fitxers == nil || r.Fitxers.Brot == "" {
+		t.Fatalf("vigilància local no activada: %+v", r.Fitxers)
 	}
-	if existeix(filepath.Join(e.casa("a"), fitxerFitxers)) {
-		t.Fatal("s'ha desat fitxers.json sense l'òrgan")
+	if fi, err := os.Stat(filepath.Join(e.casa("a"), fitxerFitxers)); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("fitxers.json del node activat des del panell: %v", err)
 	}
 }
 
@@ -163,7 +167,7 @@ func TestPanellEmpremta(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("GET /: %d", code)
 	}
-	for _, cal := range []string{"Gràfic", "Fitxes", "Pols ara", "Atura tot", "Reprèn", "Acció ara", "Pendents del teu sí", "Carpetes vigilades", "Brots i colònia", "/panell.js", "/panell.css"} {
+	for _, cal := range []string{"Vista visual", "Tasques", "Pols ara", "Atura tot", "Reprèn", "Acció ara", "Esperen la teva aprovació", "Carpetes amb còpia", "Mode avançat", "Brots i colònia", "/panell.js", "/panell.css"} {
 		if !strings.Contains(pag, cal) {
 			t.Errorf("falta %q a la pàgina", cal)
 		}

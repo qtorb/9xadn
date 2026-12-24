@@ -267,10 +267,10 @@ func TestOrganFitxersUnSolNode(t *testing.T) {
 		h.ServeHTTP(w, r)
 		return w
 	}
-	if w := post("/api/aprova", `{"solicitud":"`+sol+`","decisio":"aprova"}`); w.Code != 200 {
+	if w := post("/api/aprova", `{"solicitud":"`+sol+`","decisio":"aprova"}`); w.Code != 200 || !strings.Contains(w.Body.String(), `"copia_feta":true`) {
 		t.Fatalf("aprova panell: %d %s", w.Code, w.Body.String())
 	}
-	if w := post("/api/pols", "{}"); w.Code != 200 || !strings.Contains(w.Body.String(), `"copiat"`) {
+	if w := post("/api/pols", "{}"); w.Code != 200 || !strings.Contains(w.Body.String(), `"res_a_copiar"`) {
 		t.Fatalf("pols panell: %d %s", w.Code, w.Body.String())
 	}
 	if b, _ := os.ReadFile(filepath.Join(desti, "a.txt")); string(b) != "a" {
