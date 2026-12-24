@@ -432,7 +432,7 @@ func (p *portaMCP) estat(ctx context.Context) mcp.Result {
 			if x.Node == p.n.cfg.Node {
 				continue
 			}
-			if !perimetre.LeaseSegur(x) || perimetre.ComparaInstantsRFC3339(x.Caduca, ara(p.n.ara())) <= 0 {
+			if !perimetre.LeaseSegur(x) || perimetre.ComparaInstantsRFC3339(x.Caduca, ara(p.n.ara())) <= 0 || !perimetre.LeaseDinsTTL(x, ara(p.n.ara())) {
 				continue
 			}
 			leasesMap[x.Recurs] = map[string]any{
@@ -781,7 +781,6 @@ func (n *node) mcpCmd(ctx context.Context, dirBustia, addr string, stdin io.Read
 	return 0
 }
 
-
 // ---- sincronització E2E de la capa MCP amb la colònia (PR 10) ----
 
 // sincronitzaMCP importa la memòria compartida dels parells dins memoria.json
@@ -813,9 +812,57 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 			SHA256:      x.SHA256,
 		}
 	}
-	fusionada := perimetre.FusionaMemoriaMCP(locals, e.MemoriaMCP)
-	canviat := false
+	// Descarta entrades remotes amb Actualitzat massa al futur (> ara + 5 min):
+	// un parell no pot imposar-se per sempre amb una marca futura.
+	remots := make(map[string]perimetre.MemoriaMCP, len(e.MemoriaMCP))
+	for k, x := range e.MemoriaMCP {
+		if perimetre.InstantPosteriorA(x.Actualitzat, araStr, perimetre.MaxFuturMemoriaMCP) {
+			continue
+		}
+		remots[k] = x
+	}
+	// Entrades locals vàlides: mai no s'esborren de memoria.json per culpa
+	// d'entrades remotes que empenyin la fusió més enllà dels límits.
+	localsSegurs := map[string]perimetre.MemoriaMCP{}
+	for k, x := range locals {
+		if x.Clau == "" {
+			x.Clau = k
+		}
+		x.Clau = strings.TrimSpace(x.Clau)
+		if perimetre.MemoriaSegura(x) {
+			localsSegurs[x.Clau] = x
+		}
+	}
+	fusionada := perimetre.FusionaMemoriaMCP(localsSegurs, remots)
+	resultat := maps.Clone(localsSegurs)
+	var noves []perimetre.MemoriaMCP
 	for k, x := range fusionada {
+		if _, local := localsSegurs[k]; local {
+			resultat[k] = x // pot ser la versió remota més recent
+			continue
+		}
+		noves = append(noves, x)
+	}
+	slices.SortFunc(noves, func(a, b perimetre.MemoriaMCP) int {
+		if c := perimetre.ComparaInstantsRFC3339(b.Actualitzat, a.Actualitzat); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Clau, b.Clau)
+	})
+	bytesTotal := 0
+	for _, x := range resultat {
+		bytesTotal += len(x.Clau) + len(x.Valor)
+	}
+	for _, x := range noves {
+		mida := len(x.Clau) + len(x.Valor)
+		if len(resultat) >= perimetre.MaxMemoriaMCP || bytesTotal+mida > perimetre.MaxBytesMemoriaMCP {
+			continue
+		}
+		bytesTotal += mida
+		resultat[x.Clau] = x
+	}
+	canviat := false
+	for k, x := range resultat {
 		prev, ok := m.Entrades[k]
 		if !ok || prev.Valor != x.Valor || prev.Actualitzat != x.Actualitzat || prev.Versio != x.Versio || prev.Autor != x.Autor || prev.NodeOrigen != x.NodeOrigen {
 			if !ok || prev.Actualitzat != x.Actualitzat || prev.Valor != x.Valor {
@@ -842,11 +889,14 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 			canviat = true
 		}
 	}
-	// Si una entrada local contenia un secret o excedia els límits, es descarta també.
+	// Només es descarten entrades locals que contenen un secret o no són vàlides.
 	for k := range m.Entrades {
-		if _, ok := fusionada[k]; !ok {
-			delete(m.Entrades, k)
-			canviat = true
+		clau := strings.TrimSpace(k)
+		if _, ok := resultat[clau]; !ok {
+			if _, ok2 := resultat[k]; !ok2 {
+				delete(m.Entrades, k)
+				canviat = true
+			}
 		}
 	}
 	if canviat {
@@ -854,7 +904,11 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 			return 0, 0, 0, err
 		}
 	}
-	e.MemoriaMCP = fusionada
+	if len(resultat) == 0 {
+		e.MemoriaMCP = nil
+	} else {
+		e.MemoriaMCP = perimetre.FusionaMemoriaMCP(resultat)
+	}
 
 	// 2. Leases actius: compta remots vigents i publica NOMÉS els locals sense token.
 	for _, rl := range perimetre.PodaLeasesMCP(e.LeasesMCP, araStr) {

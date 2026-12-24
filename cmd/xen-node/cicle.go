@@ -217,22 +217,22 @@ func (n *node) germina(ctx context.Context, dirBustia string, p peticioGermina, 
 
 // resultatPols is the summary of one pulse.
 type resultatPols struct {
-	Node        string        `json:"node"`
-	Aturat      bool          `json:"aturat"`
-	OrdresNoves int           `json:"ordres_atura_tot_noves"`
-	Rebuts      int           `json:"brots_rebuts"`
-	Activats    int           `json:"brots_activats"`
-	Pendents    []string      `json:"aprovacions_pendents,omitempty"`
-	Germinats   []string      `json:"brots_germinats,omitempty"`
-	Caducats    int           `json:"brots_caducats"`
-	Descartats  int           `json:"descartats"`
-	Deltas      int           `json:"deltes_absorbits"`
-	DeltasIgnor int           `json:"deltes_ignorats"`
-	CadenaOK            bool          `json:"cadena_verificada"`
-	Fitxers             *resumFitxers `json:"fitxers,omitempty"`
-	MemoriaSincronitzada int          `json:"memoria_sincronitzada,omitempty"`
-	LeasesPublicats     int           `json:"leases_publicats,omitempty"`
-	LeasesRemots        int           `json:"leases_remots,omitempty"`
+	Node                 string        `json:"node"`
+	Aturat               bool          `json:"aturat"`
+	OrdresNoves          int           `json:"ordres_atura_tot_noves"`
+	Rebuts               int           `json:"brots_rebuts"`
+	Activats             int           `json:"brots_activats"`
+	Pendents             []string      `json:"aprovacions_pendents,omitempty"`
+	Germinats            []string      `json:"brots_germinats,omitempty"`
+	Caducats             int           `json:"brots_caducats"`
+	Descartats           int           `json:"descartats"`
+	Deltas               int           `json:"deltes_absorbits"`
+	DeltasIgnor          int           `json:"deltes_ignorats"`
+	CadenaOK             bool          `json:"cadena_verificada"`
+	Fitxers              *resumFitxers `json:"fitxers,omitempty"`
+	MemoriaSincronitzada int           `json:"memoria_sincronitzada,omitempty"`
+	LeasesPublicats      int           `json:"leases_publicats,omitempty"`
+	LeasesRemots         int           `json:"leases_remots,omitempty"`
 }
 
 // pols is one pull-first pulse.

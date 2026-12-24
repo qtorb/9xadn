@@ -645,6 +645,22 @@ func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.Est
 	}
 
 	var shards []estatDesat
+	afegeix := func(ed estatDesat) {
+		// Cada shard només pot publicar leases del seu propi node (signant verificat).
+		if ed.Estat != nil && len(ed.Estat.LeasesMCP) > 0 {
+			nets := make(map[string]perimetre.ResumLeaseMCP, len(ed.Estat.LeasesMCP))
+			for k, l := range ed.Estat.LeasesMCP {
+				if ed.Node != "" && l.Node == ed.Node {
+					nets[k] = l
+				}
+			}
+			if len(nets) == 0 {
+				nets = nil
+			}
+			ed.Estat.LeasesMCP = nets
+		}
+		shards = append(shards, ed)
+	}
 	if b.segellador != nil {
 		for _, f := range fitxers {
 			signant, pla, err := b.segellador.Obre(ctx, f.raw)
@@ -655,7 +671,7 @@ func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.Est
 			if err != nil {
 				return nil, err
 			}
-			shards = append(shards, ed)
+			afegeix(ed)
 		}
 	} else {
 		for _, f := range fitxers {
@@ -663,14 +679,14 @@ func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.Est
 			if err != nil || ed.Node == "" || clau(ed.Node) != f.stem {
 				return nil, ErrEstatNoValid
 			}
-			shards = append(shards, ed)
+			afegeix(ed)
 		}
 		if legacyRaw != nil {
 			ed, err := decodificaEstat(legacyRaw, propietari, "")
 			if err != nil {
 				return nil, err
 			}
-			shards = append(shards, ed)
+			afegeix(ed)
 		}
 	}
 

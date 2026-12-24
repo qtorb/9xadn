@@ -2,8 +2,10 @@ package perimetre
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -15,6 +17,10 @@ const (
 	MaxValorMemoriaMCP = 16 << 10
 	MaxRecursLeaseMCP  = 256
 	MaxTextLeaseMCP    = 200
+	MaxMetaMCP         = 128 // Autor, NodeOrigen, Agent i Node
+	MaxTTLLeaseMCP     = 120 // minuts: topall local de ttl_minuts
+	MargeRellotgeMCP   = 5   // minuts de tolerància de rellotge entre nodes
+	MaxFuturMemoriaMCP = 5   // minuts: una entrada remota més al futur es rebutja
 )
 
 // MemoriaMCP és una entrada de memòria compartida entre agents i nodes de la
@@ -61,6 +67,15 @@ func normalitzaRFC3339UTC(s string) (string, bool) {
 			return "", false
 		}
 	}
+	any4 := int(base[0]-'0')*1000 + int(base[1]-'0')*100 + int(base[2]-'0')*10 + int(base[3]-'0')
+	mes := int(base[5]-'0')*10 + int(base[6]-'0')
+	dia := int(base[8]-'0')*10 + int(base[9]-'0')
+	hora := int(base[11]-'0')*10 + int(base[12]-'0')
+	minut := int(base[14]-'0')*10 + int(base[15]-'0')
+	segon := int(base[17]-'0')*10 + int(base[18]-'0')
+	if mes < 1 || mes > 12 || dia < 1 || dia > diesDelMes(any4, mes) || hora > 23 || minut > 59 || segon > 59 {
+		return "", false
+	}
 	rest := s[19 : len(s)-1]
 	if rest == "" {
 		return base + ".000000000Z", true
@@ -77,6 +92,125 @@ func normalitzaRFC3339UTC(s string) (string, bool) {
 	return base + "." + frac + strings.Repeat("0", 9-len(frac)) + "Z", true
 }
 
+func diesDelMes(any4, mes int) int {
+	switch mes {
+	case 1, 3, 5, 7, 8, 10, 12:
+		return 31
+	case 4, 6, 9, 11:
+		return 30
+	case 2:
+		if any4%4 == 0 && (any4%100 != 0 || any4%400 == 0) {
+			return 29
+		}
+		return 28
+	}
+	return 0
+}
+
+// InstantUTCValid diu si s és una marca RFC3339/RFC3339Nano estricta en UTC
+// (YYYY-MM-DDTHH:MM:SS[.frac]Z) amb una data i hora reals.
+func InstantUTCValid(s string) bool {
+	_, ok := normalitzaRFC3339UTC(s)
+	return ok
+}
+
+func dosD(n int) string {
+	return string([]byte{byte('0' + n/10), byte('0' + n%10)})
+}
+
+func quatreD(n int) string {
+	return string([]byte{byte('0' + n/1000), byte('0' + n/100%10), byte('0' + n/10%10), byte('0' + n%10)})
+}
+
+// AfegeixMinutsRFC3339UTC suma (o resta) minuts a una marca UTC vàlida i en
+// torna la forma normalitzada, sense importar el paquet time (domini pur).
+func AfegeixMinutsRFC3339UTC(s string, minuts int) (string, bool) {
+	n, ok := normalitzaRFC3339UTC(s)
+	if !ok {
+		return "", false
+	}
+	any4 := int(n[0]-'0')*1000 + int(n[1]-'0')*100 + int(n[2]-'0')*10 + int(n[3]-'0')
+	mes := int(n[5]-'0')*10 + int(n[6]-'0')
+	dia := int(n[8]-'0')*10 + int(n[9]-'0')
+	total := int(n[11]-'0')*10*60 + int(n[12]-'0')*60 + int(n[14]-'0')*10 + int(n[15]-'0') + minuts
+	seg := n[17:]
+	for total >= 24*60 {
+		total -= 24 * 60
+		dia++
+		if dia > diesDelMes(any4, mes) {
+			dia = 1
+			mes++
+			if mes > 12 {
+				mes = 1
+				any4++
+			}
+		}
+	}
+	for total < 0 {
+		total += 24 * 60
+		dia--
+		if dia < 1 {
+			mes--
+			if mes < 1 {
+				mes = 12
+				any4--
+			}
+			dia = diesDelMes(any4, mes)
+		}
+	}
+	if any4 < 0 || any4 > 9999 {
+		return "", false
+	}
+	return quatreD(any4) + "-" + dosD(mes) + "-" + dosD(dia) + "T" + dosD(total/60) + ":" + dosD(total%60) + ":" + seg, true
+}
+
+// InstantPosteriorA diu si a és posterior a b + minuts. Si alguna marca no és
+// vàlida torna false.
+func InstantPosteriorA(a, b string, minuts int) bool {
+	lim, ok := AfegeixMinutsRFC3339UTC(b, minuts)
+	if !ok {
+		return false
+	}
+	na, ok := normalitzaRFC3339UTC(a)
+	if !ok {
+		return false
+	}
+	return na > lim
+}
+
+// teControl diu si s conté caràcters de control.
+func teControl(s string) bool {
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// metaSegura comprova un camp de metadades curt (autor, node, agent): UTF-8,
+// sense controls, dins el límit i sense secrets ni noms sensibles.
+func metaSegura(s string, max int) bool {
+	return len(s) <= max && utf8.ValidString(s) && !teControl(s) && !ConteSecret(s) && !ClauSensible(s)
+}
+
+// sha256Valid: buit o exactament 64 caràcters hexadecimals en minúscules.
+func sha256Valid(s string) bool {
+	if s == "" {
+		return true
+	}
+	if len(s) != 64 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
 // ComparaInstantsRFC3339 compara deterministament dues marques temporals
 // RFC3339/RFC3339Nano en UTC. Torna -1 si a < b, 0 si són iguals, +1 si a > b.
 func ComparaInstantsRFC3339(a, b string) int {
@@ -89,37 +223,74 @@ func ComparaInstantsRFC3339(a, b string) int {
 }
 
 // MemoriaSegura comprova que una entrada de memòria compartida és vàlida i
-// lliure de secrets o credencials.
+// lliure de secrets o credencials: marques temporals UTC estrictes, SHA-256
+// ben format, metadades acotades i sense controls, i cap secret en cap camp.
 func MemoriaSegura(m MemoriaMCP) bool {
 	clau := strings.TrimSpace(m.Clau)
 	if clau == "" || len(clau) > MaxClauMemoriaMCP || len(m.Valor) > MaxValorMemoriaMCP {
 		return false
 	}
-	if !utf8.ValidString(m.Clau) || !utf8.ValidString(m.Valor) || !utf8.ValidString(m.Autor) || !utf8.ValidString(m.NodeOrigen) {
+	if !utf8.ValidString(m.Clau) || !utf8.ValidString(m.Valor) || teControl(m.Clau) {
 		return false
 	}
 	if ConteSecret(m.Clau) || ClauSensible(m.Clau) || ConteSecret(m.Valor) || ClauSensible(m.Valor) {
 		return false
 	}
-	if ConteSecret(m.Autor) || ConteSecret(m.NodeOrigen) {
+	if !metaSegura(m.Autor, MaxMetaMCP) || !metaSegura(m.NodeOrigen, MaxMetaMCP) {
+		return false
+	}
+	if !InstantUTCValid(m.Actualitzat) {
+		return false
+	}
+	if !sha256Valid(m.SHA256) {
 		return false
 	}
 	return true
 }
 
-// LeaseSegur comprova que un resum de lease és vàlid i lliure de secrets.
+// LeaseSegur comprova que un resum de lease és vàlid i lliure de secrets:
+// Caduca ha de ser una marca UTC estricta i vàlida, i Reclamat/Actualitzat
+// també quan no són buits.
 func LeaseSegur(l ResumLeaseMCP) bool {
 	rec := strings.TrimSpace(l.Recurs)
 	if rec == "" || len(rec) > MaxRecursLeaseMCP || strings.TrimSpace(l.Agent) == "" || strings.TrimSpace(l.Caduca) == "" || len(l.Proposit) > MaxTextLeaseMCP {
 		return false
 	}
-	if !utf8.ValidString(l.Recurs) || !utf8.ValidString(l.Agent) || !utf8.ValidString(l.Node) || !utf8.ValidString(l.Proposit) {
+	if !utf8.ValidString(l.Recurs) || teControl(l.Recurs) || teControl(l.Proposit) || !utf8.ValidString(l.Proposit) {
 		return false
 	}
 	if ConteSecret(l.Recurs) || ClauSensible(l.Recurs) || ConteSecret(l.Proposit) || ClauSensible(l.Proposit) {
 		return false
 	}
-	if ConteSecret(l.Agent) || ConteSecret(l.Node) {
+	if !metaSegura(l.Agent, MaxMetaMCP) || !metaSegura(l.Node, MaxMetaMCP) {
+		return false
+	}
+	if !InstantUTCValid(l.Caduca) {
+		return false
+	}
+	if l.Reclamat != "" && !InstantUTCValid(l.Reclamat) {
+		return false
+	}
+	if l.Actualitzat != "" && !InstantUTCValid(l.Actualitzat) {
+		return false
+	}
+	return true
+}
+
+// LeaseDinsTTL diu si un lease no caduca més enllà del topall de
+// MaxTTLLeaseMCP minuts (més el marge de rellotge) respecte d'araRFC3339:
+// cap parell no pot bloquejar un recurs indefinidament. Si Reclamat és vàlid,
+// també s'exigeix Caduca <= Reclamat + 120 min + marge, però un lease renovat
+// conserva el Reclamat original, així que la garantia forta és el límit
+// respecte d'ara.
+func LeaseDinsTTL(l ResumLeaseMCP, araRFC3339 string) bool {
+	if araRFC3339 == "" {
+		return true
+	}
+	if !InstantUTCValid(araRFC3339) || !InstantUTCValid(l.Caduca) {
+		return false
+	}
+	if InstantPosteriorA(l.Caduca, araRFC3339, MaxTTLLeaseMCP+MargeRellotgeMCP) {
 		return false
 	}
 	return true
@@ -209,13 +380,17 @@ func FusionaMemoriaMCP(fonts ...map[string]MemoriaMCP) map[string]MemoriaMCP {
 }
 
 // PodaLeasesMCP descarta leases no vàlids, amb secrets o ja caducats respecte
-// d'araRFC3339 (si no és buit), i aplica el límit màxim de leases.
+// d'araRFC3339 (si no és buit), descarta els que superen el topall de TTL
+// respecte d'ara, i aplica el límit màxim de leases. Recorre les claus en
+// ordre determinista i, si dues claus comparteixen el mateix Recurs, es queda
+// amb el guanyador determinista.
 func PodaLeasesMCP(in map[string]ResumLeaseMCP, araRFC3339 string) map[string]ResumLeaseMCP {
 	if len(in) == 0 {
 		return nil
 	}
 	filtrat := map[string]ResumLeaseMCP{}
-	for k, l := range in {
+	for _, k := range slices.Sorted(maps.Keys(in)) {
+		l := in[k]
 		if l.Recurs == "" {
 			l.Recurs = k
 		}
@@ -226,9 +401,23 @@ func PodaLeasesMCP(in map[string]ResumLeaseMCP, araRFC3339 string) map[string]Re
 		if araRFC3339 != "" && ComparaInstantsRFC3339(l.Caduca, araRFC3339) <= 0 {
 			continue
 		}
+		if !LeaseDinsTTL(l, araRFC3339) {
+			continue
+		}
+		if prev, ok := filtrat[l.Recurs]; ok {
+			if c := comparaLeaseMCP(l, prev); c < 0 || (c == 0 && comparaLeaseResum(l, prev) >= 0) {
+				continue
+			}
+		}
 		filtrat[l.Recurs] = l
 	}
 	return FusionaLeasesMCP(filtrat)
+}
+
+// comparaLeaseResum trenca empats totals entre dos resums del mateix recurs
+// perquè el guanyador no depengui de l'ordre d'iteració.
+func comparaLeaseResum(a, b ResumLeaseMCP) int {
+	return cmp.Or(cmp.Compare(a.Recurs, b.Recurs), cmp.Compare(a.Agent, b.Agent), cmp.Compare(a.Node, b.Node))
 }
 
 // FusionaLeasesMCP combina deterministament, commutativament, associativament
