@@ -220,3 +220,35 @@ details .tecnic { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; f
 .ample-6 { width: 60%; } .ample-7 { width: 70%; } .ample-8 { width: 80%; } .ample-9 { width: 90%; } .ample-10 { width: 100%; }
 .repo-auditat { padding: 8px 0; }
 .repo-auditat + .repo-auditat { border-top: 1px solid rgba(127, 127, 127, .25); }
+
+/* PR 11: ús senzill per a persones no tècniques */
+body:not(.avancat) .avancat { display: none !important; }
+.peu { max-width: 1440px; margin: 8px auto 32px; padding: 0 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.interruptor { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 600; }
+.interruptor input { width: 20px; height: 20px; accent-color: var(--turquesa-fosc); }
+.graella-tasques { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+#accio-simple { margin-bottom: 16px; }
+.selector { margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--boira); }
+.selector .opcions, .connecta .pestanyes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.carpeta-tria { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; min-height: 44px; padding: 8px 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.3); background: var(--blanc); font: inherit; cursor: pointer; color: var(--tinta); }
+.carpeta-tria:hover, .carpeta-tria:focus-visible { border-color: var(--turquesa-fosc); }
+.llista-carpetes { display: grid; gap: 6px; margin-top: 8px; max-height: 320px; overflow: auto; }
+.config-ia { margin: 8px 0; padding: 12px 14px; border-radius: 14px; background: var(--boira); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+.assistent { position: fixed; inset: 0; background: rgba(11,11,11,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; overflow: auto; }
+.ass-caixa { background: var(--blanc); color: var(--tinta); border-radius: var(--radi); padding: 24px; width: min(720px, 100%); max-height: 95vh; overflow: auto; }
+.ass-cap { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 12px; }
+.ass-caixa h1 { font-size: 30px; letter-spacing: -.02em; margin: 8px 0; }
+.tries { display: grid; gap: 10px; margin: 14px 0; }
+.tria { display: grid; gap: 4px; text-align: left; padding: 16px 18px; border-radius: 18px; border: 2px solid rgba(127,127,127,.25); background: var(--blanc); font: inherit; cursor: pointer; color: var(--tinta); }
+.tria span { color: var(--suau); }
+.tria[aria-pressed="true"] { border-color: var(--turquesa-fosc); background: var(--aigua); }
+.gran-boto { min-height: 52px; padding: 0 28px; font-size: 18px; }
+@media (max-width: 520px) { .ass-caixa { padding: 18px; } .ass-caixa h1 { font-size: 26px; } }
+#vista-fitxes.fitxes { grid-template-columns: minmax(0, 1fr); }
+#vista-fitxes .fitxa, #accio-simple { min-width: 0; }
+@media (max-width: 520px) {
+  .cap { padding: 12px 14px; }
+  .controls { min-width: 0; }
+  .pastilla { white-space: normal; font-size: 14px; }
+  main { padding-left: 12px; padding-right: 12px; }
+}

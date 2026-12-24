@@ -158,8 +158,12 @@ func TestPanellSeguretatIFlux(t *testing.T) {
 		t.Fatalf("decisió no permesa per /api/aprova: %d %s", code, body)
 	}
 	code, body = c.fes("POST", "/api/pols", "", "http://"+host, "", "application/json", "{}")
-	if code != 200 || !strings.Contains(body, `"brots_activats":1`) {
+	// PR 11: aprovar des del panell ja fa el pols, així que l'activació passa en aprovar.
+	if code != 200 || !strings.Contains(body, `"brots_activats":0`) {
 		t.Fatalf("activació pel panell: %d %s", code, body)
+	}
+	if rb := e.estat("b"); len(rb.Brots) != 1 || rb.Brots[0].Estat != "actiu" {
+		t.Fatalf("el brot no s'ha activat en aprovar: %+v", rb.Brots)
 	}
 
 	// Cap resposta no porta claus privades.

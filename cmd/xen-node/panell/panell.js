@@ -57,7 +57,8 @@ function quan(s) {
 
 // ---------- estat de la interfície ----------
 let estat = null;          // darrer /api/estat
-let mode = "grafic";
+let mode = "fitxes";
+let avancat = false;
 let seleccio = null;       // element de l'empremta triat: {tipus, id}
 let formulariObert = false;
 let formulariAuditaObert = false;
@@ -67,7 +68,7 @@ function desaMode(m) { try { localStorage.setItem(CLAU_MODE, m); } catch (_) { /
 function llegeixMode() { try { return localStorage.getItem(CLAU_MODE); } catch (_) { return null; } }
 
 function aplicaMode(m) {
-  mode = m === "fitxes" ? "fitxes" : "grafic";
+  mode = m === "grafic" ? "grafic" : "fitxes";
   $("vista-grafic").hidden = mode !== "grafic";
   $("vista-fitxes").hidden = mode !== "fitxes";
   $("mode-grafic").setAttribute("aria-pressed", String(mode === "grafic"));
@@ -151,9 +152,10 @@ function botonsDecisio(s, e, fosc) {
   const grup = el("div", null, "botons");
   const a = el("button", s.fitxers ? "Aprova la còpia" : "Aprova", "boto" + (fosc ? " blanc" : ""));
   a.type = "button";
+  let res = null;
   a.onclick = () => accio(
-    () => api("/api/aprova", { solicitud: s.id, decisio: "aprova" }),
-    s.fitxers ? "Aprovat — prem Pols ara per executar la còpia" : s.mcp ? "Aprovat — l'agent " + s.mcp.agent + " ho veurà quan consulti l'estat" : "Aprovat — prem Pols ara perquè s'executi",
+    async () => (res = await api("/api/aprova", { solicitud: s.id, decisio: "aprova" })),
+    () => s.fitxers ? (res && res.copia_feta ? "Fet: còpia aplicada" : "Aprovat: la còpia es farà a la propera comprovació") : s.mcp ? "Aprovat: l'agent " + s.mcp.agent + " ho veurà quan consulti l'estat" : "Aprovat: es farà tot seguit",
   );
   const d = el("button", "Denega", "boto " + (fosc ? "vora-blanc" : "vora"));
   d.type = "button";
@@ -199,7 +201,7 @@ function targetaPendent(s, e, fosc) {
     if (fx.origen) t.append(el("p", nomCurt(fx.origen) + " → " + nomCurt(fx.desti), "rutes-sentit"));
     if (fx.origen) t.append(el("p", fx.origen + " → " + fx.desti, "meta"));
     t.append(llistaRutes(s.fitxers));
-    t.append(el("p", "No es copia res fins que ho aprovis. La còpia es fa al Pols ara següent.", "meta"));
+    t.append(el("p", "No es copia res fins que ho aprovis. Quan premis Aprova, la còpia es fa tot seguit.", "meta"));
   } else {
     t.append(el("p", s.cuc_id + " demana «" + s.tipus + "» a " + s.desti_id + ".", "meta"));
   }
@@ -260,7 +262,7 @@ function pintaAccio(e) {
       return;
     }
     if (f.fitxers) cos.append(el("p", plural(f.fitxers.fitxers, "fitxer", "fitxers") + " · " + mida(f.fitxers.bytes)));
-    cos.append(el("p", "Prem Pols ara i es farà.", "suau"));
+    cos.append(el("p", avancat ? "Prem Pols ara i es farà." : "Es farà a la propera comprovació automàtica.", "suau"));
     const b = el("button", "Pols ara", "boto");
     b.type = "button";
     b.onclick = pols;
@@ -273,11 +275,11 @@ function pintaAccio(e) {
   const fx = e.fitxers;
   if (fx) {
     cos.append(el("p", nomCurt(fx.origen) + " → " + nomCurt(fx.desti), "rutes-sentit"));
-    cos.append(el("p", fx.brot_actiu ? "Hi ha un brot actiu que vigila la carpeta." : "Cap brot actiu no vigila la carpeta encara: no es proposarà cap còpia.", "suau"));
+    if (avancat) cos.append(el("p", fx.brot_actiu ? "Hi ha un brot actiu que vigila la carpeta." : "Cap brot actiu no vigila la carpeta encara: no es proposarà cap còpia.", "suau"));
     const u = resumUltimaCopia(e);
     cos.append(el("p", u ? "Última còpia: " + u : "Encara no s'ha fet cap còpia.", "suau"));
   } else if (teOrganFitxers(e)) {
-    cos.append(el("p", "Encara no vigiles cap carpeta. Tria quina carpeta vols tenir copiada i on.", "suau"));
+    cos.append(el("p", "Encara no fas còpia de cap carpeta. Tria quina carpeta vols tenir copiada.", "suau"));
   } else {
     cos.append(el("p", "Aquest node no té l'òrgan de fitxers locals: no pot vigilar carpetes.", "suau"));
   }
@@ -296,7 +298,7 @@ function pintaAccio(e) {
   if (teOrganFitxers(e)) {
     const b = el("button", fx ? "Canvia la carpeta" : "Configura carpeta", "boto vora");
     b.type = "button";
-    b.onclick = () => obreFormulari();
+    b.onclick = () => (avancat ? obreFormulari() : (aplicaMode("fitxes"), obreSelector(false)));
     const g = el("div", null, "botons"); g.append(b);
     cos.append(g);
   }
@@ -654,7 +656,7 @@ function pintaFrase(e) {
   else if (pend.length === 1) f.textContent = pend[0].mcp ? "L'agent " + pend[0].mcp.agent + " espera el teu sí." : pend[0].fitxers ? plural(pend[0].fitxers.fitxers, "fitxer espera", "fitxers esperen") + " el teu sí." : "Una cosa espera el teu sí.";
   else if (pend.length > 1) f.textContent = plural(pend.length, "cosa espera", "coses esperen") + " el teu sí.";
   else if (aprovadesPerFer(e).length && aprovadesPerFer(e).every((x) => x.mcp)) f.textContent = "Proposta aprovada. L'agent ho veurà quan en consulti l'estat.";
-  else if (aprovadesPerFer(e).length) f.textContent = "Aprovat. Prem Pols ara per fer-ho.";
+  else if (aprovadesPerFer(e).length) f.textContent = avancat ? "Aprovat. Prem Pols ara per fer-ho." : "Aprovat. Es farà a la propera comprovació automàtica.";
   else if (colisions(e).length) f.textContent = plural(colisions(e).length, "fitxer tocat", "fitxers tocats") + " per més d'un agent.";
   else if (e.fitxers) f.textContent = "Tot al dia.";
   else f.textContent = "El teu organisme és a " + plural(n, "dispositiu", "dispositius") + ".";
@@ -680,7 +682,7 @@ function pintaFitxes(e) {
     }
     t.append(el("p", s.fitxers ? "Còpia aprovada, pendent d'executar" : "Aprovat, pendent d'executar", "gran"));
     if (s.fitxers) t.append(el("p", plural(s.fitxers.fitxers, "fitxer", "fitxers") + " · " + mida(s.fitxers.bytes)));
-    t.append(el("p", e.aturat ? "Tot està aturat: no es farà fins que ho reprenguis." : "Prem Pols ara i es farà.", "meta"));
+    t.append(el("p", e.aturat ? "Tot està aturat: no es farà fins que ho reprenguis." : avancat ? "Prem Pols ara i es farà." : "Es farà a la propera comprovació automàtica.", "meta"));
     fp.append(t);
   }
   $("f-pendents-titol").textContent = pend.length ? "Pendents del teu sí" : fetes.length && fetes.every((x) => x.mcp) ? "Propostes aprovades" : "Aprovat, pendent d'executar";
@@ -960,12 +962,12 @@ function pinta() {
   const e = estat;
   if (!e) return;
   const sit = situacio(e);
-  document.body.className = "estat-" + sit;
-  $("nom-node").textContent = e.node;
+  document.body.className = "estat-" + sit + (avancat ? " avancat" : "");
+  $("nom-node").textContent = avancat ? e.node : "El meu ordinador";
   const p = $("pastilla");
   const pend = pendents(e);
   p.className = "pastilla " + sit;
-  p.textContent = sit === "aturat" ? "Aturat" : sit === "espera" ? "Espera el teu sí" + (pend.length > 1 ? " (" + pend.length + ")" : "") : aprovadesPerFer(e).length ? (aprovadesPerFer(e).every((x) => x.mcp) ? "Proposta aprovada" : "Aprovat · falta Pols ara") : "Tranquil";
+  p.textContent = sit === "aturat" ? "Aturat" : sit === "espera" ? "Esperen la teva aprovació" + (pend.length > 1 ? " (" + pend.length + ")" : "") : "Tot bé" + (e.darrer_pols ? " · Última comprovació " + quan(e.darrer_pols) : "");
   $("aturada").hidden = !e.aturat;
   $("b-atura").hidden = !!e.aturat;
   pintaFrase(e);
@@ -1039,7 +1041,8 @@ function errorFormulari(t) {
 
 window.addEventListener("DOMContentLoaded", () => {
   const m = llegeixMode();
-  aplicaMode(m === "fitxes" ? "fitxes" : "grafic");
+  aplicaMode(m === "grafic" ? "grafic" : "fitxes");
+  aplicaAvancat(llegeixAvancat());
   $("mode-grafic").onclick = () => { aplicaMode("grafic"); desaMode("grafic"); };
   $("mode-fitxes").onclick = () => { aplicaMode("fitxes"); desaMode("fitxes"); };
   $("b-pols").onclick = pols;
@@ -1058,7 +1061,7 @@ window.addEventListener("DOMContentLoaded", () => {
       formulariObert = false;
       $("in-origen").value = "";
       $("in-desti").value = "";
-      avis("Carpeta vigilada desada. Prem Pols ara per mirar-la.");
+      avis("Carpeta desada. Si hi ha fitxers nous, et demanarem el sí.");
       pinta();
     } catch (err) {
       const m = err.message || "";
@@ -1093,3 +1096,303 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert) refresca(); else if (!ocupat) api("/api/estat").then((e) => { estat = e; /* no repintem mentre s'escriu el formulari */ }).catch(() => {}); }, 5000);
 });
+
+// ---------- PR 11: ús senzill per a persones no tècniques ----------
+const CLAU_AVANCAT = "xen-node.avancat";
+const CLAU_ASSISTENT = "xen-node.assistent-vist";
+
+function llegeixAvancat() { try { return localStorage.getItem(CLAU_AVANCAT) === "1"; } catch (_) { return false; } }
+function assistentVist() { try { return localStorage.getItem(CLAU_ASSISTENT) === "1"; } catch (_) { return false; } }
+function marcaAssistentVist() { try { localStorage.setItem(CLAU_ASSISTENT, "1"); } catch (_) { /* sense localStorage */ } }
+
+function aplicaAvancat(v) {
+  avancat = !!v;
+  document.body.classList.toggle("avancat", avancat);
+  const c = $("mode-avancat");
+  if (c) c.checked = avancat;
+  try { localStorage.setItem(CLAU_AVANCAT, avancat ? "1" : "0"); } catch (_) { /* sense localStorage */ }
+  if (estat) pinta();
+}
+
+function boto(text, cls, fn) {
+  const b = el("button", text, "boto" + (cls ? " " + cls : ""));
+  b.type = "button";
+  b.onclick = fn;
+  return b;
+}
+
+// «Acció ara» també a la vista de tasques (mateix contingut que a la vista visual).
+function pintaAccioSimple() {
+  const origen = $("accio-cos"), desti = $("accio-simple-cos");
+  if (!origen || !desti) return;
+  desti.replaceChildren(...Array.from(origen.childNodes).map((n) => n.cloneNode(true)));
+  // Els clons no porten els escoltadors: es tornen a lligar pel text del botó.
+  const orig = Array.from(origen.querySelectorAll("button"));
+  Array.from(desti.querySelectorAll("button")).forEach((b, i) => { if (orig[i]) { b.onclick = orig[i].onclick; b.disabled = orig[i].disabled; } });
+  $("accio-simple").className = $("accio").className;
+}
+
+// ---------- selector visual de carpetes ----------
+let selector = { obert: false, ruta: "", triada: null, dades: null, error: "" };
+
+async function carregaCarpetes(ruta) {
+  selector.error = "";
+  try {
+    selector.dades = await api("/api/carpetes" + (ruta ? "?ruta=" + encodeURIComponent(ruta) : ""));
+    selector.ruta = ruta || "";
+  } catch (err) {
+    selector.error = "No s'ha pogut obrir aquesta carpeta.";
+  }
+}
+
+function pintaSelector(caixa, enTriar) {
+  caixa.replaceChildren();
+  const d = selector.dades || { suggerits: [], carpetes: [] };
+  if (selector.triada) {
+    caixa.append(el("p", "Carpeta triada: " + selector.triada.nom, "gran"));
+    caixa.append(el("p", selector.triada.ruta, "meta avancat"));
+    caixa.append(el("p", "Les còpies es desaran en una carpeta nova, «Copies 9xADN», dins la teva carpeta personal. No es copia res sense el teu sí.", "suau"));
+    const g = el("div", null, "botons");
+    g.append(boto("Sí, fes còpia d'aquesta carpeta", "", async () => {
+      const ruta = selector.triada.ruta;
+      await accio(() => api("/api/vigila", { origen: ruta, desti_per_defecte: true }), "Carpeta amb còpia activada. Si hi ha fitxers nous, et demanarem el sí.");
+      const eraAssistent = selector.assistent;
+      selector = { obert: false, ruta: "", triada: null, dades: null, error: "" };
+      if (eraAssistent && estat && estat.fitxers) tancaAssistent();
+      if (enTriar) enTriar();
+      pinta();
+    }));
+    g.append(boto("Tria'n una altra", "vora", () => { selector.triada = null; pinta(); pintaSelectorsOberts(); }));
+    caixa.append(g);
+    return;
+  }
+  if (!selector.ruta) {
+    caixa.append(el("p", "Quina carpeta vols tenir copiada?", "subtitol"));
+    const op = el("div", null, "opcions");
+    for (const s of d.suggerits || []) op.append(boto(s.nom, "vora", () => triaCarpeta(s, enTriar)));
+    caixa.append(op);
+    const casa = (d.suggerits || [])[0];
+    if (casa) caixa.append(boto("Mira dins de " + casa.nom.toLowerCase() + "…", "vora petit", async () => { await carregaCarpetes(casa.ruta); pintaSelectorsOberts(); }));
+  } else {
+    const nav = el("div", null, "botons");
+    nav.append(boto("‹ Enrere", "vora petit", async () => {
+      const pare = d.pare;
+      const casa = ((await api("/api/carpetes").catch(() => ({}))).suggerits || [])[0];
+      if (!pare || (casa && d.ruta === casa.ruta) || !casa) await carregaCarpetes("");
+      else await carregaCarpetes(pare);
+      pintaSelectorsOberts();
+    }));
+    nav.append(boto("Tria aquesta carpeta", "petit", () => triaCarpeta({ nom: nomCurt(d.ruta), ruta: d.ruta }, enTriar)));
+    caixa.append(nav);
+    caixa.append(el("p", d.ruta, "meta"));
+    const llista = el("div", null, "llista-carpetes");
+    for (const c of d.carpetes || []) {
+      const b = el("button", null, "carpeta-tria");
+      b.type = "button";
+      b.append(el("span", c.nom), el("span", "obre ›", "meta"));
+      b.onclick = async () => { await carregaCarpetes(c.ruta); pintaSelectorsOberts(); };
+      llista.append(b);
+    }
+    if (!(d.carpetes || []).length) llista.append(el("p", "Aquesta carpeta no té subcarpetes.", "meta"));
+    caixa.append(llista);
+  }
+  if (selector.error) caixa.append(el("p", selector.error, "error"));
+  caixa.append(boto("Cancel·la", "vora petit", () => { selector.obert = false; selector.assistent = false; pinta(); pintaSelectorsOberts(); }));
+}
+
+function triaCarpeta(c, enTriar) { selector.triada = c; pintaSelectorsOberts(); void enTriar; }
+
+function pintaSelectorsOberts() {
+  const caixa = $("tria-carpeta");
+  if (caixa) {
+    caixa.hidden = !(selector.obert && !selector.assistent);
+    if (!caixa.hidden) pintaSelector(caixa);
+  }
+  const ass = $("ass-selector");
+  if (ass && selector.assistent) pintaSelector(ass, () => { selector.assistent = false; });
+}
+
+async function obreSelector(assistent) {
+  selector = { obert: true, ruta: "", triada: null, dades: null, error: "", assistent: !!assistent };
+  await carregaCarpetes("");
+  pinta();
+  pintaSelectorsOberts();
+}
+
+// ---------- carpetes amb còpia (vista senzilla) ----------
+function pintaCarpetesSimple(e) {
+  const fc = $("f-carpetes");
+  if (!fc || avancat) return;
+  const fx = e.fitxers;
+  // Es deixa el contingut avançat (rutes) i s'hi afegeix la versió senzilla al davant.
+  const simple = el("div", null, "simple");
+  if (fx) {
+    simple.append(el("p", nomCurt(fx.origen), "sentit"));
+    simple.append(el("p", "Les còpies es desen a «" + nomCurt(fx.desti) + "».", "suau"));
+    const u = resumUltimaCopia(e);
+    simple.append(el("p", u ? "Última còpia: " + u : "Encara no s'ha fet cap còpia.", "suau"));
+    if (!fx.brot_actiu && !e.aturat) {
+      simple.append(el("p", "La vigilància d'aquesta carpeta està aturada.", "suau"));
+      simple.append(boto("Torna a activar la còpia", "", () => accio(() => api("/api/vigila", { activa: true }), "Còpia de la carpeta activada")));
+    }
+    const g = el("div", null, "botons");
+    g.append(boto("Canvia la carpeta", "vora petit", () => obreSelector(false)));
+    g.append(boto("Deixa de fer còpies", "vora petit", () => {
+      if (confirm("Deixar de fer còpies d'aquesta carpeta? Les còpies ja fetes no s'esborren.")) accio(() => api("/api/vigila", { treu: true }), "Carpeta treta");
+    }));
+    simple.append(g);
+  } else {
+    simple.append(el("p", "Encara no fas còpia de cap carpeta. Tria'n una i et demanarem el sí abans de copiar res.", "suau"));
+    if (!selector.obert || selector.assistent) simple.append(boto("Tria una carpeta", "", () => obreSelector(false)));
+  }
+  for (const n of Array.from(fc.childNodes)) n.remove();
+  $("form-vigila").hidden = true;
+  fc.append(simple);
+}
+
+// ---------- connecta els assistents d'IA ----------
+function configIA(e, app) {
+  const c = e.connexio_mcp;
+  if (!c) return "";
+  const servidor = { command: c.executable, args: c.arguments || ["mcp", "--casa", c.casa, "--bustia", c.bustia] };
+  const arrel = app === "cursor" ? { mcpServers: { "9xadn": servidor } } : { mcpServers: { "9xadn": servidor } };
+  return JSON.stringify(arrel, null, 2);
+}
+
+async function copiaText(t) {
+  try { await navigator.clipboard.writeText(t); avis("Copiat. Enganxa-ho a la configuració de l'assistent."); }
+  catch (_) { avis("No s'ha pogut copiar sol: selecciona el text i copia'l.", "error"); }
+}
+
+function pintaConnectaIA(caixa, e) {
+  caixa.replaceChildren();
+  if (!e.connexio_mcp) return;
+  let app = caixa.dataset.app || "claude";
+  caixa.append(el("p", "Connecta els teus assistents d'IA", "subtitol"));
+  const pest = el("div", null, "pestanyes");
+  for (const [id, nom] of [["claude", "Claude Desktop"], ["cursor", "Cursor"]]) {
+    const b = boto(nom, "petit " + (app === id ? "" : "vora"), () => { caixa.dataset.app = id; pintaConnectaIA(caixa, estat); });
+    b.setAttribute("aria-pressed", String(app === id));
+    pest.append(b);
+  }
+  caixa.append(pest);
+  caixa.append(el("p", app === "claude"
+    ? "1. Obre Claude Desktop → Configuració → Desenvolupador → Edita la configuració. 2. Enganxa-hi aquest text (si ja hi ha contingut, afegeix «9xadn» dins de mcpServers). 3. Desa i torna a obrir Claude."
+    : "1. Obre Cursor → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Cursor.", "suau"));
+  const pre = el("pre", configIA(e, app), "config-ia");
+  caixa.append(pre);
+  caixa.append(boto("Copia", "petit", () => copiaText(configIA(estat, caixa.dataset.app || "claude"))));
+  caixa.append(el("p", "Quan l'assistent vulgui fer una acció, te la proposarà aquí i no farà res sense el teu sí.", "meta"));
+}
+
+function pintaIA(e) {
+  const f = $("f-ia");
+  if (!f) return;
+  f.replaceChildren();
+  const m = mcpDe(e);
+  const altres = (e.nodes || []).filter((n) => !n.local).length;
+  if (!m) f.append(el("p", "Encara no hi ha cap assistent d'IA connectat.", "suau"));
+  else {
+    const pend = (m.propostes_pendents || []).length;
+    f.append(el("p", pend ? plural(pend, "proposta espera", "propostes esperen") + " la teva aprovació." : "Cap proposta pendent dels assistents d'IA.", "suau"));
+    if ((m.leases_actius || []).length) f.append(el("p", plural(m.leases_actius.length, "tasca reservada", "tasques reservades") + " ara mateix per un assistent.", "meta"));
+  }
+  if (altres) f.append(el("p", "Els teus dispositius: " + plural(altres + 1, "dispositiu", "dispositius") + " connectats.", "meta"));
+  const c = $("connecta-ia");
+  if (c) pintaConnectaIA(c, e);
+}
+
+// ---------- assistent de primera vegada ----------
+let assPas = 1;
+const assTries = { carpetes: false, ia: false, codi: false };
+
+function resConfigurat(e) {
+  if (!e) return false;
+  const m = e.mcp;
+  const aud = e.auditoria && (e.auditoria.repos || []).length;
+  return !e.fitxers && !aud && !(m && ((m.propostes_pendents || []).length || (m.propostes_recents || []).length || (m.leases_actius || []).length || m.memoria_entrades));
+}
+
+function mostraPas(n) {
+  assPas = n;
+  for (const i of [1, 2, 3]) $("ass-" + i).hidden = i !== n;
+  $("ass-pas").textContent = "Pas " + n + " de 3";
+  if (n === 3) pintaAssConfig();
+}
+
+function pintaAssConfig() {
+  const c = $("ass-config");
+  c.replaceChildren();
+  const e = estat || {};
+  if (!assTries.carpetes && !assTries.ia && !assTries.codi) assTries.carpetes = true;
+  if (assTries.carpetes) {
+    const s = el("div", null, "selector");
+    if (e.fitxers) s.append(el("p", "Carpeta amb còpia: " + nomCurt(e.fitxers.origen), "gran"));
+    else {
+      s.id = "ass-selector";
+      selector.assistent = true;
+      selector.obert = true;
+      pintaSelector(s, () => {});
+    }
+    c.append(s);
+  }
+  if (assTries.ia) {
+    const s = el("div", null, "connecta");
+    pintaConnectaIA(s, e);
+    c.append(s);
+  }
+  if (assTries.codi) {
+    c.append(el("p", "Per revisar canvis de codi, tanca l'assistent i afegeix el teu projecte a «Auditoria d'agents».", "suau"));
+  }
+}
+
+function obreAssistent() {
+  $("assistent").hidden = false;
+  mostraPas(1);
+  $("ass-comenca").focus();
+}
+
+function tancaAssistent() {
+  marcaAssistentVist();
+  $("assistent").hidden = true;
+  selector.assistent = false;
+  pinta();
+}
+
+function preparaAssistent() {
+  $("ass-comenca").onclick = () => mostraPas(2);
+  $("ass-salta").onclick = tancaAssistent;
+  $("ass-torna-1").onclick = () => mostraPas(1);
+  $("ass-torna-2").onclick = () => mostraPas(2);
+  $("ass-continua").onclick = async () => {
+    if (assTries.carpetes) { await carregaCarpetes(""); selector.triada = null; selector.ruta = ""; }
+    mostraPas(3);
+  };
+  $("ass-fet").onclick = tancaAssistent;
+  for (const [id, k] of [["tria-carpetes", "carpetes"], ["tria-ia", "ia"], ["tria-codi", "codi"]]) {
+    $(id).onclick = () => { assTries[k] = !assTries[k]; $(id).setAttribute("aria-pressed", String(assTries[k])); };
+  }
+  $("b-assistent").onclick = obreAssistent;
+  $("mode-avancat").onchange = (ev) => aplicaAvancat(ev.target.checked);
+}
+
+// ---------- ganxo al pintat ----------
+const pintaBase = pinta;
+pinta = function () {
+  pintaBase();
+  if (!estat) return;
+  pintaAccioSimple();
+  pintaCarpetesSimple(estat);
+  pintaIA(estat);
+  pintaSelectorsOberts();
+  if (!$("assistent").hidden && assPas === 3 && !selector.triada) {
+    // No es repinta la configuració mentre es tria una carpeta: es faria perdre el pas.
+  }
+  if (!finestra.assistentComprovat && $("assistent").hidden) {
+    finestra.assistentComprovat = true;
+    if (!assistentVist() && resConfigurat(estat)) obreAssistent();
+  }
+};
+const finestra = { assistentComprovat: false };
+
+window.addEventListener("DOMContentLoaded", () => preparaAssistent());
