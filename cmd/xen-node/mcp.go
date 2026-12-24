@@ -1,0 +1,734 @@
+//go:build !js
+
+package main
+
+// xen-node mcp: the local MCP gate for the owner's agents on any LLM
+// (PR 8). The model only proposes; xen-node enforces:
+//   - shared memory (memoria.json, 0600) that every agent reads and writes,
+//     refusing secrets before anything is persisted;
+//   - ARTEX-style intent leases (leases.json, 0600) so two agents do not
+//     work on the same resource at once;
+//   - action proposals that open a real perimeter approval (executa) in the
+//     colony state: only the owner approves, with xen-node aprova or the panel;
+//   - Atura tot: every write, claim or proposal is refused while the colony
+//     is frozen or a signed freeze order is waiting in the mailbox.
+//
+//	xen-node mcp --casa D [--bustia B] [--addr 127.0.0.1:8792]
+//
+// Without --addr it speaks MCP over stdio; with --addr, over loopback HTTP.
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"os"
+	"os/signal"
+	"slices"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unicode/utf8"
+
+	"github.com/qtorb/9xadn/adapter/bustia"
+	"github.com/qtorb/9xadn/adapter/mcp"
+	"github.com/qtorb/9xadn/brot"
+	"github.com/qtorb/9xadn/perimetre"
+)
+
+const (
+	fitxerMemoria = "memoria.json"
+	fitxerLeases  = "leases.json"
+	fitxerMCP     = "mcp-porta.json"
+	versioMCP     = 1
+	cucMCP        = "mcp"
+
+	maxClauMemoria  = 128
+	maxValorMemoria = 16 << 10
+	maxEntradesMem  = 1000
+	maxAgent        = 64
+	maxRecurs       = 256
+	maxTextMCP      = 200
+	maxLeases       = 500
+	maxPropostes    = 500
+
+	ttlLeaseDefecte = 30
+	ttlLeaseMin     = 1
+	ttlLeaseMax     = 120
+)
+
+// Structured error codes returned to the agents.
+const (
+	errAturat        = "aturat_pel_propietari"
+	errSecret        = "secret_detectat"
+	errArguments     = "arguments_no_valids"
+	errCalBustia     = "cal_bustia"
+	errNoDisponible  = "estat_no_disponible"
+	errNoTrobat      = "no_trobat"
+	errNoTitular     = "no_ets_el_titular"
+	errMassaEntrades = "limit_assolit"
+)
+
+type entradaMemoria struct {
+	Clau        string `json:"clau"`
+	Valor       string `json:"valor"`
+	Autor       string `json:"autor"`
+	Actualitzat string `json:"actualitzat"`
+	Versio      int    `json:"versio"`
+	SHA256      string `json:"sha256"`
+}
+
+type fitxerMemoriaJSON struct {
+	Versio   int                       `json:"versio"`
+	Entrades map[string]entradaMemoria `json:"entrades"`
+}
+
+type lease struct {
+	Recurs   string `json:"recurs"`
+	Agent    string `json:"agent"`
+	Proposit string `json:"proposit"`
+	Reclamat string `json:"reclamat"`
+	Caduca   string `json:"caduca"`
+	Token    string `json:"token"`
+	caduca   time.Time
+}
+
+type fitxerLeasesJSON struct {
+	Versio int              `json:"versio"`
+	Leases map[string]lease `json:"leases"`
+}
+
+// propostaMCP is what an agent proposed, kept locally so the owner can see
+// it; the colony state only keeps the approval request itself.
+type propostaMCP struct {
+	Solicitud string `json:"solicitud"`
+	Agent     string `json:"agent"`
+	Accio     string `json:"accio"`
+	Recurs    string `json:"recurs,omitempty"`
+	Resum     string `json:"resum"`
+	Creada    string `json:"creada"`
+}
+
+type fitxerMCPJSON struct {
+	Versio    int                    `json:"versio"`
+	Propostes map[string]propostaMCP `json:"propostes"`
+}
+
+// portaMCP is the Handler of the MCP server for one node.
+type portaMCP struct {
+	n      *node
+	bustia string
+	mu     sync.Mutex
+}
+
+func esquema(props map[string]any, req ...string) map[string]any {
+	m := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	if len(req) > 0 {
+		m["required"] = req
+	}
+	return m
+}
+
+var (
+	propText  = map[string]any{"type": "string"}
+	propEnter = map[string]any{"type": "integer", "minimum": ttlLeaseMin, "maximum": ttlLeaseMax}
+)
+
+func (p *portaMCP) Tools() []mcp.Tool {
+	return []mcp.Tool{
+		{Name: "9x_estat", Description: "Estat del node: identificador, si Atura tot és actiu, brots actius, aprovacions pendents, leases d'intents actius i entrades de memòria. Mai claus ni continguts.", InputSchema: esquema(map[string]any{})},
+		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau i/o text contingut.", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText})},
+		{Name: "9x_memoria_desa", Description: "Desa o actualitza una entrada de la memòria compartida. Refusa secrets, tokens i claus, i queda bloquejat si Atura tot és actiu.", InputSchema: esquema(map[string]any{"clau": propText, "valor": propText, "agent": propText}, "clau", "valor", "agent")},
+		{Name: "9x_intent_reclama", Description: "Reclama un lease d'intent sobre un recurs (p. ex. un fitxer) perquè dos agents no hi treballin alhora. Si un altre agent el té vigent, torna conflicte.", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "proposit": propText, "ttl_minuts": propEnter}, "recurs", "agent", "proposit")},
+		{Name: "9x_intent_allibera", Description: "Allibera un lease d'intent; només el pot alliberar l'agent que el té (i amb el token, si es dona).", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "token": propText}, "recurs", "agent")},
+		{Name: "9x_accio_proposa", Description: "Proposa una acció al propietari. Obre una sol·licitud d'aprovació real al perímetre; l'agent mai no l'aprova.", InputSchema: esquema(map[string]any{"agent": propText, "accio": propText, "recurs": propText, "resum": propText}, "agent", "accio", "resum")},
+		{Name: "9x_accio_estat", Description: "Consulta si el propietari ha aprovat, denegat o encara no ha decidit una sol·licitud.", InputSchema: esquema(map[string]any{"solicitud": propText}, "solicitud")},
+	}
+}
+
+func fallada(codi, detall string) mcp.Result {
+	m := map[string]any{"error": codi}
+	if detall != "" {
+		m["detall"] = detall
+	}
+	return mcp.Result{Valor: m, Error: true}
+}
+
+func reixit(v any) mcp.Result { return mcp.Result{Valor: v} }
+
+// arguments decodes tool arguments strictly.
+func arguments(raw json.RawMessage, v any) bool {
+	if len(raw) == 0 || string(raw) == "null" {
+		raw = []byte("{}")
+	}
+	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return false
+	}
+	_, err := dec.Token()
+	return err == io.EOF
+}
+
+func textValid(s string, max int, buit bool) bool {
+	if !utf8.ValidString(s) || len(s) > max || (!buit && strings.TrimSpace(s) == "") {
+		return false
+	}
+	for _, r := range s {
+		if r < 0x20 && r != '\n' && r != '\t' || r == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
+func agentValid(a string) bool {
+	if a == "" || len(a) > maxAgent {
+		return false
+	}
+	for _, r := range a {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == '.' || r == ':') {
+			return false
+		}
+	}
+	return !perimetre.ConteSecret(a)
+}
+
+func teSecret(ss ...string) bool {
+	for _, s := range ss {
+		if perimetre.ConteSecret(s) || perimetre.ClauSensible(s) {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *portaMCP) Call(ctx context.Context, name string, args json.RawMessage) mcp.Result {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	deixa, err := p.n.pany()
+	if err != nil {
+		return fallada(errNoDisponible, "node ocupat")
+	}
+	defer deixa()
+	switch name {
+	case "9x_estat":
+		return p.estat(ctx)
+	case "9x_memoria_llegeix":
+		return p.memoriaLlegeix(args)
+	case "9x_memoria_desa":
+		return p.memoriaDesa(ctx, args)
+	case "9x_intent_reclama":
+		return p.intentReclama(ctx, args)
+	case "9x_intent_allibera":
+		return p.intentAllibera(ctx, args)
+	case "9x_accio_proposa":
+		return p.accioProposa(ctx, args)
+	case "9x_accio_estat":
+		return p.accioEstat(ctx, args)
+	}
+	return fallada(errArguments, "eina desconeguda")
+}
+
+// ---- perimeter state ----
+
+// obrePerimetre loads the colony state. ok is false when no mailbox is
+// configured. It never applies a freeze order: it only reports it.
+func (p *portaMCP) obrePerimetre(ctx context.Context) (b *bustia.Bustia, e *perimetre.EstatColonia, l *estatLocal, configurada bool, err error) {
+	if p.bustia == "" {
+		return nil, nil, nil, false, nil
+	}
+	b, e, err = p.n.obreBustia(ctx, p.bustia)
+	if err != nil {
+		return nil, nil, nil, true, err
+	}
+	l, err = p.n.carregaLocal()
+	if err != nil {
+		_ = b.Tanca()
+		return nil, nil, nil, true, err
+	}
+	return b, e, l, true, nil
+}
+
+// aturat reports whether Atura tot is active: the colony is frozen, or a
+// signed freeze order not yet acknowledged is in the mailbox. Without a
+// mailbox it cannot be known and writes fail closed.
+func (p *portaMCP) aturat(ctx context.Context, b *bustia.Bustia, e *perimetre.EstatColonia, l *estatLocal) (bool, error) {
+	if e.Perimetre.Aturat {
+		return true, nil
+	}
+	noves, err := p.n.ordresNoves(ctx, b, l)
+	if err != nil {
+		return false, err
+	}
+	return len(noves) > 0, nil
+}
+
+// escriptura checks the kill switch before any write. It returns the open
+// mailbox and state, or a refusal.
+func (p *portaMCP) escriptura(ctx context.Context) (*bustia.Bustia, *perimetre.EstatColonia, *estatLocal, *mcp.Result) {
+	b, e, l, cfg, err := p.obrePerimetre(ctx)
+	if !cfg {
+		r := fallada(errCalBustia, "cal --bustia per comprovar Atura tot abans d'escriure")
+		return nil, nil, nil, &r
+	}
+	if err != nil {
+		r := fallada(errNoDisponible, "no s'ha pogut llegir l'estat del perímetre")
+		return nil, nil, nil, &r
+	}
+	at, err := p.aturat(ctx, b, e, l)
+	if err != nil {
+		_ = b.Tanca()
+		r := fallada(errNoDisponible, "no s'ha pogut llegir la bústia")
+		return nil, nil, nil, &r
+	}
+	if at {
+		_ = b.Tanca()
+		r := fallada(errAturat, "el propietari ha premut Atura tot")
+		return nil, nil, nil, &r
+	}
+	return b, e, l, nil
+}
+
+// anotaCadena appends one audit entry to the colony's SHA-256 chain, with
+// the same hash as perimetre (seq, previous hash, JSON of the entry).
+func anotaCadena(e *perimetre.EstatColonia, tipus perimetre.TipusAccio, desti string, res perimetre.ResultatAvaluacio, d, cicle int) {
+	prev := ""
+	if n := len(e.Registre); n > 0 {
+		prev = e.Registre[n-1].Hash
+	}
+	ent := perimetre.EntradaRegistre{Seq: len(e.Registre) + 1, Dia: d, Cicle: cicle, CucID: cucMCP, Tipus: tipus, DestiID: desti, Resultat: res, HashAnterior: prev}
+	raw, _ := json.Marshal(ent)
+	sum := sha256.Sum256(raw)
+	ent.Hash = hex.EncodeToString(sum[:])
+	e.Registre = append(e.Registre, ent)
+}
+
+// ---- local files ----
+
+func (p *portaMCP) carregaMemoria() (*fitxerMemoriaJSON, error) {
+	m := &fitxerMemoriaJSON{Versio: versioMCP, Entrades: map[string]entradaMemoria{}}
+	raw, err := llegeixPrivat(p.n.casa, fitxerMemoria)
+	if errors.Is(err, os.ErrNotExist) {
+		return m, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := descodificaEstricte(raw, m); err != nil || m.Versio != versioMCP {
+		return nil, ErrFitxerNoSegur
+	}
+	if m.Entrades == nil {
+		m.Entrades = map[string]entradaMemoria{}
+	}
+	return m, nil
+}
+
+func (p *portaMCP) carregaLeases() (*fitxerLeasesJSON, error) {
+	f := &fitxerLeasesJSON{Versio: versioMCP, Leases: map[string]lease{}}
+	raw, err := llegeixPrivat(p.n.casa, fitxerLeases)
+	if errors.Is(err, os.ErrNotExist) {
+		return f, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := descodificaEstricte(raw, f); err != nil || f.Versio != versioMCP {
+		return nil, ErrFitxerNoSegur
+	}
+	if f.Leases == nil {
+		f.Leases = map[string]lease{}
+	}
+	// Prune expired leases.
+	ara := p.n.ara()
+	for k, ls := range f.Leases {
+		t, err := time.Parse(time.RFC3339Nano, ls.Caduca)
+		if err != nil || !t.After(ara) {
+			delete(f.Leases, k)
+			continue
+		}
+		ls.caduca = t
+		f.Leases[k] = ls
+	}
+	return f, nil
+}
+
+func (p *portaMCP) carregaPropostes() (*fitxerMCPJSON, error) {
+	f := &fitxerMCPJSON{Versio: versioMCP, Propostes: map[string]propostaMCP{}}
+	raw, err := llegeixPrivat(p.n.casa, fitxerMCP)
+	if errors.Is(err, os.ErrNotExist) {
+		return f, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := descodificaEstricte(raw, f); err != nil || f.Versio != versioMCP {
+		return nil, ErrFitxerNoSegur
+	}
+	if f.Propostes == nil {
+		f.Propostes = map[string]propostaMCP{}
+	}
+	return f, nil
+}
+
+func ara(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+// ---- tools ----
+
+func (p *portaMCP) estat(ctx context.Context) mcp.Result {
+	b, e, l, cfg, err := p.obrePerimetre(ctx)
+	if err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut llegir l'estat del perímetre")
+	}
+	out := map[string]any{"node": p.n.cfg.Node, "bustia_configurada": cfg}
+	if cfg {
+		defer b.Tanca()
+		at, err := p.aturat(ctx, b, e, l)
+		if err != nil {
+			return fallada(errNoDisponible, "no s'ha pogut llegir la bústia")
+		}
+		d := dia(p.n.ara())
+		actius, pendents := 0, 0
+		for _, bl := range l.Brots {
+			if bl.Brot.Manifest.Estat == brot.EstatActiu {
+				actius++
+			}
+		}
+		for _, s := range e.Pendents {
+			if !s.Consumida && !s.Denegada && !s.Aprovada && d <= s.CaducitatDia {
+				pendents++
+			}
+		}
+		cadena := "verificada"
+		if perimetre.VerificaCadena(e.Registre) != nil {
+			cadena = "alterada"
+		}
+		out["aturat"] = at
+		out["brots_actius"] = actius
+		out["aprovacions_pendents"] = pendents
+		out["cadena"] = cadena
+	} else {
+		out["aturat"] = nil
+	}
+	ls, err := p.carregaLeases()
+	if err != nil {
+		return fallada(errNoDisponible, "leases")
+	}
+	m, err := p.carregaMemoria()
+	if err != nil {
+		return fallada(errNoDisponible, "memoria")
+	}
+	leases := []map[string]any{}
+	for _, k := range slices.Sorted(maps.Keys(ls.Leases)) {
+		x := ls.Leases[k]
+		leases = append(leases, map[string]any{"recurs": x.Recurs, "agent": x.Agent, "proposit": x.Proposit, "caduca": x.Caduca})
+	}
+	out["leases_actius"] = leases
+	out["memoria_entrades"] = len(m.Entrades)
+	return reixit(out)
+}
+
+func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
+	var in struct {
+		Prefix string `json:"prefix"`
+		Cerca  string `json:"cerca"`
+	}
+	if !arguments(args, &in) || !textValid(in.Prefix, maxClauMemoria, true) || !textValid(in.Cerca, maxTextMCP, true) {
+		return fallada(errArguments, "prefix o cerca no vàlids")
+	}
+	m, err := p.carregaMemoria()
+	if err != nil {
+		return fallada(errNoDisponible, "memoria")
+	}
+	out := []entradaMemoria{}
+	cerca := strings.ToLower(in.Cerca)
+	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
+		x := m.Entrades[k]
+		if !strings.HasPrefix(k, in.Prefix) {
+			continue
+		}
+		if cerca != "" && !strings.Contains(strings.ToLower(k), cerca) && !strings.Contains(strings.ToLower(x.Valor), cerca) {
+			continue
+		}
+		out = append(out, x)
+	}
+	return reixit(map[string]any{"entrades": out, "total": len(out)})
+}
+
+func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Result {
+	var in struct {
+		Clau  string `json:"clau"`
+		Valor string `json:"valor"`
+		Agent string `json:"agent"`
+	}
+	if !arguments(args, &in) || !textValid(in.Clau, maxClauMemoria, false) || !textValid(in.Valor, maxValorMemoria, true) || !agentValid(in.Agent) {
+		return fallada(errArguments, "cal clau, valor i agent vàlids")
+	}
+	in.Clau = strings.TrimSpace(in.Clau)
+	if teSecret(in.Clau, in.Valor) {
+		return fallada(errSecret, "la memòria compartida no pot contenir secrets, tokens ni claus")
+	}
+	b, e, l, ref := p.escriptura(ctx)
+	if ref != nil {
+		return *ref
+	}
+	defer b.Tanca()
+	m, err := p.carregaMemoria()
+	if err != nil {
+		return fallada(errNoDisponible, "memoria")
+	}
+	prev, existeix := m.Entrades[in.Clau]
+	if !existeix && len(m.Entrades) >= maxEntradesMem {
+		return fallada(errMassaEntrades, "memòria plena")
+	}
+	sum := sha256.Sum256([]byte(in.Valor))
+	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, Actualitzat: ara(p.n.ara()), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:])}
+	m.Entrades[in.Clau] = ent
+	if err := desaJSON(p.n.casa, fitxerMemoria, m); err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut desar")
+	}
+	anotaCadena(e, perimetre.TipusExplora, p.n.cfg.Node, perimetre.ResultatExit, dia(p.n.ara()), l.Cicle)
+	if err := b.Desa(ctx, e); err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut registrar a la cadena")
+	}
+	return reixit(map[string]any{"desat": true, "entrada": ent})
+}
+
+func tokenNou() (string, error) {
+	var r [16]byte
+	if _, err := rand.Read(r[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(r[:]), nil
+}
+
+func (p *portaMCP) intentReclama(ctx context.Context, args json.RawMessage) mcp.Result {
+	var in struct {
+		Recurs   string `json:"recurs"`
+		Agent    string `json:"agent"`
+		Proposit string `json:"proposit"`
+		TTL      *int   `json:"ttl_minuts"`
+	}
+	if !arguments(args, &in) || !textValid(in.Recurs, maxRecurs, false) || !agentValid(in.Agent) || !textValid(in.Proposit, maxTextMCP, false) {
+		return fallada(errArguments, "cal recurs, agent i proposit vàlids")
+	}
+	in.Recurs = strings.TrimSpace(in.Recurs)
+	if teSecret(in.Recurs, in.Proposit) {
+		return fallada(errSecret, "el lease no pot contenir secrets")
+	}
+	ttl := ttlLeaseDefecte
+	if in.TTL != nil {
+		ttl = min(max(*in.TTL, ttlLeaseMin), ttlLeaseMax)
+	}
+	b, _, _, ref := p.escriptura(ctx)
+	if ref != nil {
+		return *ref
+	}
+	b.Tanca()
+	f, err := p.carregaLeases()
+	if err != nil {
+		return fallada(errNoDisponible, "leases")
+	}
+	araT := p.n.ara()
+	if ls, ok := f.Leases[in.Recurs]; ok && ls.Agent != in.Agent {
+		return reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": ls.Agent, "proposit": ls.Proposit, "caduca": ls.Caduca})
+	}
+	if _, ok := f.Leases[in.Recurs]; !ok && len(f.Leases) >= maxLeases {
+		return fallada(errMassaEntrades, "massa leases actius")
+	}
+	tok, err := tokenNou()
+	if err != nil {
+		return fallada(errNoDisponible, "atzar")
+	}
+	prev, renovat := f.Leases[in.Recurs]
+	reclamat := ara(araT)
+	if renovat {
+		reclamat = prev.Reclamat
+	}
+	caduca := araT.Add(time.Duration(ttl) * time.Minute)
+	f.Leases[in.Recurs] = lease{Recurs: in.Recurs, Agent: in.Agent, Proposit: in.Proposit, Reclamat: reclamat, Caduca: ara(caduca), Token: tok}
+	if err := desaJSON(p.n.casa, fitxerLeases, f); err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut desar")
+	}
+	return reixit(map[string]any{"concedit": true, "conflicte": false, "renovat": renovat, "recurs": in.Recurs, "agent": in.Agent, "caduca": ara(caduca), "token": tok})
+}
+
+func (p *portaMCP) intentAllibera(ctx context.Context, args json.RawMessage) mcp.Result {
+	var in struct {
+		Recurs string `json:"recurs"`
+		Agent  string `json:"agent"`
+		Token  string `json:"token"`
+	}
+	if !arguments(args, &in) || !textValid(in.Recurs, maxRecurs, false) || !agentValid(in.Agent) || !textValid(in.Token, 64, true) {
+		return fallada(errArguments, "cal recurs i agent vàlids")
+	}
+	in.Recurs = strings.TrimSpace(in.Recurs)
+	b, _, _, ref := p.escriptura(ctx)
+	if ref != nil {
+		return *ref
+	}
+	b.Tanca()
+	f, err := p.carregaLeases()
+	if err != nil {
+		return fallada(errNoDisponible, "leases")
+	}
+	ls, ok := f.Leases[in.Recurs]
+	if !ok {
+		_ = desaJSON(p.n.casa, fitxerLeases, f)
+		return reixit(map[string]any{"alliberat": false, "motiu": errNoTrobat, "recurs": in.Recurs})
+	}
+	if ls.Agent != in.Agent || (in.Token != "" && in.Token != ls.Token) {
+		return mcp.Result{Valor: map[string]any{"error": errNoTitular, "alliberat": false, "recurs": in.Recurs}, Error: true}
+	}
+	delete(f.Leases, in.Recurs)
+	if err := desaJSON(p.n.casa, fitxerLeases, f); err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut desar")
+	}
+	return reixit(map[string]any{"alliberat": true, "recurs": in.Recurs})
+}
+
+func (p *portaMCP) accioProposa(ctx context.Context, args json.RawMessage) mcp.Result {
+	var in struct {
+		Agent  string `json:"agent"`
+		Accio  string `json:"accio"`
+		Recurs string `json:"recurs"`
+		Resum  string `json:"resum"`
+	}
+	if !arguments(args, &in) || !agentValid(in.Agent) || !textValid(in.Accio, maxTextMCP, false) || !textValid(in.Recurs, maxRecurs, true) || !textValid(in.Resum, maxTextMCP, false) {
+		return fallada(errArguments, "cal agent, accio i resum vàlids")
+	}
+	if teSecret(in.Accio, in.Recurs, in.Resum) {
+		return fallada(errSecret, "la proposta no pot contenir secrets, tokens ni claus")
+	}
+	b, e, l, ref := p.escriptura(ctx)
+	if ref != nil {
+		return *ref
+	}
+	defer b.Tanca()
+	f, err := p.carregaPropostes()
+	if err != nil {
+		return fallada(errNoDisponible, "propostes")
+	}
+	d := dia(p.n.ara())
+	// Unique summary: the same proposal twice is two requests, not "already tried".
+	nonce, err := tokenNou()
+	if err != nil {
+		return fallada(errNoDisponible, "atzar")
+	}
+	sum := sha256.Sum256([]byte(in.Agent + "|" + in.Accio + "|" + in.Recurs + "|" + in.Resum + "|" + nonce))
+	dec := e.Avalua(perimetre.Peticio{
+		CucID: cucMCP + ":" + strings.ToLower(in.Agent), Tipus: perimetre.TipusExecuta, DestiID: p.n.cfg.Node,
+		ResumEstat: "mcp-" + hex.EncodeToString(sum[:16]), Dia: d, Cicle: l.Cicle, Dispositiu: perimetre.EstatDispositiu{BateriaPct: -1},
+	})
+	if dec.Resultat != perimetre.ResultatPendent || dec.Solicitud == nil {
+		_ = b.Desa(ctx, e) // the denial is part of the audit chain
+		motiu := string(dec.Motiu)
+		if dec.Motiu == perimetre.MotiuAturadaEmergencia {
+			return fallada(errAturat, "el propietari ha premut Atura tot")
+		}
+		return mcp.Result{Valor: map[string]any{"estat": "no_proposat", "motiu": motiu}, Error: true}
+	}
+	if err := b.Desa(ctx, e); err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut desar la sol·licitud")
+	}
+	if len(f.Propostes) >= maxPropostes {
+		// Drop the oldest proposals already decided or expired.
+		for _, k := range slices.Sorted(maps.Keys(f.Propostes)) {
+			s, ok := e.Pendents[k]
+			if !ok || s.Consumida || s.Denegada || d > s.CaducitatDia {
+				delete(f.Propostes, k)
+			}
+		}
+	}
+	pr := propostaMCP{Solicitud: dec.Solicitud.ID, Agent: in.Agent, Accio: in.Accio, Recurs: in.Recurs, Resum: in.Resum, Creada: ara(p.n.ara())}
+	f.Propostes[pr.Solicitud] = pr
+	if err := desaJSON(p.n.casa, fitxerMCP, f); err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut desar la proposta")
+	}
+	p.n.avisa(ctx, *dec.Solicitud)
+	return reixit(map[string]any{"estat": "pendent_aprovacio", "solicitud": pr.Solicitud, "caduca_dia": dec.Solicitud.CaducitatDia})
+}
+
+func (p *portaMCP) accioEstat(ctx context.Context, args json.RawMessage) mcp.Result {
+	var in struct {
+		Solicitud string `json:"solicitud"`
+	}
+	if !arguments(args, &in) || !textValid(in.Solicitud, 64, false) {
+		return fallada(errArguments, "cal solicitud")
+	}
+	b, e, l, cfg, err := p.obrePerimetre(ctx)
+	if !cfg {
+		return fallada(errCalBustia, "cal --bustia")
+	}
+	if err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut llegir l'estat del perímetre")
+	}
+	defer b.Tanca()
+	at, err := p.aturat(ctx, b, e, l)
+	if err != nil {
+		return fallada(errNoDisponible, "no s'ha pogut llegir la bústia")
+	}
+	if at {
+		return fallada(errAturat, "el propietari ha premut Atura tot")
+	}
+	s, ok := e.Pendents[in.Solicitud]
+	if !ok {
+		return fallada(errNoTrobat, "sol·licitud desconeguda")
+	}
+	d := dia(p.n.ara())
+	estat := "pendent_aprovacio"
+	switch {
+	case s.Denegada:
+		estat = "denegada"
+	case s.Aprovada:
+		estat = "aprovada"
+	case d > s.CaducitatDia:
+		estat = "caducada"
+	}
+	if s.Consumida && estat == "aprovada" {
+		estat = "aprovada"
+	}
+	out := map[string]any{"solicitud": s.ID, "estat": estat, "tipus": s.Tipus, "caduca_dia": s.CaducitatDia}
+	if f, err := p.carregaPropostes(); err == nil {
+		if pr, ok := f.Propostes[s.ID]; ok {
+			out["proposta"] = pr
+		}
+	}
+	return reixit(out)
+}
+
+// mcpCmd runs xen-node mcp.
+func (n *node) mcpCmd(ctx context.Context, dirBustia, addr string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if addr != "" && !mcp.EsLoopback(addr) {
+		fmt.Fprintln(stderr, mcp.ErrNoLoopback)
+		return 2
+	}
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	s := &mcp.Servidor{H: &portaMCP{n: n, bustia: dirBustia}, Info: mcp.Info{Name: "xen-node", Version: "0.1.2"}}
+	if addr == "" {
+		if err := s.ServeStdio(ctx, stdin, stdout); err != nil && ctx.Err() == nil {
+			fmt.Fprintln(stderr, "xen-node: mcp stdio aturat")
+			return 1
+		}
+		return 0
+	}
+	l, err := mcp.Escolta(addr)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
+	defer l.Close()
+	fmt.Fprintf(stderr, "xen-node mcp (HTTP loopback): http://%s/mcp\n", l.Addr())
+	if err := s.ServeHTTP(ctx, l); err != nil {
+		fmt.Fprintln(stderr, "xen-node: mcp http aturat")
+		return 1
+	}
+	return 0
+}
