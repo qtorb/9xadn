@@ -20,6 +20,8 @@ type EstatColonia struct {
 	Pendents              map[string]SolicitudAprovacio `json:"pendents"`
 	AprovacionsConsumides map[string]bool               `json:"aprovacions_consumides"`
 	Registre              []EntradaRegistre             `json:"registre"`
+	MemoriaMCP            map[string]MemoriaMCP         `json:"memoria_mcp,omitempty"`
+	LeasesMCP             map[string]ResumLeaseMCP      `json:"leases_mcp,omitempty"`
 }
 
 // NouEstat crea una colònia personal buida, tancada per defecte al propietari.

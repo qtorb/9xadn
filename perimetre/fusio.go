@@ -51,6 +51,8 @@ func FusionaEstats(estats ...*EstatColonia) (*EstatColonia, error) {
 		Pendents:              fusionaPendents(estats),
 		AprovacionsConsumides: fusionaConsumides(estats),
 		Registre:              fusionaRegistres(estats),
+		MemoriaMCP:            fusionaMemoriaEstats(estats),
+		LeasesMCP:             fusionaLeasesEstats(estats),
 	}
 	for id := range out.AprovacionsConsumides {
 		if sol, ok := out.Pendents[id]; ok && !sol.Consumida {
@@ -378,4 +380,24 @@ func fusionaRegistres(estats []*EstatColonia) []EntradaRegistre {
 		out = append(out, ent)
 	}
 	return out
+}
+
+func fusionaMemoriaEstats(estats []*EstatColonia) map[string]MemoriaMCP {
+	fonts := make([]map[string]MemoriaMCP, 0, len(estats))
+	for _, e := range estats {
+		if len(e.MemoriaMCP) > 0 {
+			fonts = append(fonts, e.MemoriaMCP)
+		}
+	}
+	return FusionaMemoriaMCP(fonts...)
+}
+
+func fusionaLeasesEstats(estats []*EstatColonia) map[string]ResumLeaseMCP {
+	fonts := make([]map[string]ResumLeaseMCP, 0, len(estats))
+	for _, e := range estats {
+		if len(e.LeasesMCP) > 0 {
+			fonts = append(fonts, e.LeasesMCP)
+		}
+	}
+	return FusionaLeasesMCP(fonts...)
 }

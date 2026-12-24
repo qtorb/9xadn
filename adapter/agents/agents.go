@@ -50,7 +50,10 @@ const (
 	TempsMaxim   = 20 * time.Second
 )
 
-const assumpteAmagat = "[amagat: l'assumpte sembla contenir un secret]"
+const (
+	assumpteAmagat = "[amagat: l'assumpte sembla contenir un secret]"
+	brancaAmagada  = "[amagat: la branca sembla contenir un secret]"
+)
 
 var (
 	ErrNoRepo    = errors.New("agents: la carpeta no és un repositori Git local")
@@ -292,6 +295,13 @@ func assumpteSegur(s string) string {
 	return neteja(s)
 }
 
+func brancaSegura(s string) string {
+	if perimetre.ConteSecret(s) {
+		return brancaAmagada
+	}
+	return neteja(s)
+}
+
 // Audita llegeix els últims MaxCommits commits dels últims DiesFinestra dies
 // de l'arbre de treball de dir i en fa l'informe. leases són els leases
 // d'intents actius de la porta MCP (opcional) per creuar-los amb les col·lisions.
@@ -303,8 +313,10 @@ func Audita(ctx context.Context, dir string, ara time.Time, leases []Lease) (*In
 	ctx, cancel := context.WithTimeout(ctx, TempsMaxim)
 	defer cancel()
 	inf := &Informe{Arrel: arrel, Commits: []Commit{}, Activitat: []Activitat{}, Colisions: []Colisio{}}
+	brancaCrua := ""
 	if out, err := git(ctx, arrel, "symbolic-ref", "--short", "-q", "HEAD"); err == nil {
-		inf.Branca = neteja(strings.TrimSpace(string(out)))
+		brancaCrua = strings.TrimSpace(string(out))
+		inf.Branca = brancaSegura(brancaCrua)
 	} else {
 		inf.Branca = "(HEAD separat)"
 	}
@@ -321,7 +333,7 @@ func Audita(ctx context.Context, dir string, ara time.Time, leases []Lease) (*In
 		}
 		return nil, err
 	}
-	inf.Commits = parseja(out, inf.Branca)
+	inf.Commits = parseja(out, brancaCrua)
 	inf.Activitat, inf.Colisions = resumeix(inf.Commits, leases)
 	return inf, nil
 }

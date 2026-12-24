@@ -349,6 +349,7 @@ function detallSeleccio(e, sel) {
     const out = [el("h3", "Lease d'intent")];
     const dl = el("dl", null, "dades");
     dl.append(el("dt", "Recurs"), el("dd", l.recurs), el("dt", "Agent"), el("dd", l.agent));
+    if (l.node) dl.append(el("dt", "Node"), el("dd", l.node + (l.remot ? " (remot)" : " (aquest node)")));
     dl.append(el("dt", "Propòsit"), el("dd", l.proposit || "—"), el("dt", "Reservat"), el("dd", textLease(l)));
     out.push(dl);
     out.push(el("p", "Mentre duri, cap altre agent no pot reclamar aquest recurs per la porta MCP.", "suau"));
@@ -802,7 +803,8 @@ function pintaAgents(e) {
   for (const l of ls) {
     const li = el("li");
     li.append(el("strong", l.agent), document.createTextNode(" té reservat "), codi(l.recurs));
-    li.append(el("div", textLease(l) + (l.proposit ? " · " + l.proposit : ""), "meta"));
+    const nodeTxt = l.remot && l.node ? " · node " + l.node + " (remot)" : "";
+    li.append(el("div", textLease(l) + nodeTxt + (l.proposit ? " · " + l.proposit : ""), "meta"));
     ul.append(li);
   }
   if (!ls.length) ul.append(el("li", "cap lease actiu: cap agent no té cap recurs reservat ara mateix", "meta"));
@@ -814,7 +816,8 @@ function pintaAgents(e) {
     const um = el("ul", null, "llista");
     for (const x of m.memoria_recent) {
       const li = el("li");
-      li.append(codi(x.clau), document.createTextNode(" · " + x.autor + (x.actualitzat ? " · " + quan(x.actualitzat) : "")));
+      const origTxt = x.node_origen && x.node_origen !== e.node ? " · " + x.node_origen : "";
+      li.append(codi(x.clau), document.createTextNode(" · " + x.autor + origTxt + (x.actualitzat ? " · " + quan(x.actualitzat) : "")));
       um.append(li);
     }
     fa.append(el("p", "Últimes entrades (només la clau i qui la va desar):", "meta"), um);

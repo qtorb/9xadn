@@ -484,11 +484,27 @@ func (b *Bustia) Desa(ctx context.Context, estat *perimetre.EstatColonia) error 
 		versio = 1
 	}
 
+	// Còpia superficial per filtrar secrets de la capa MCP i garantir que en
+	// mode per-node cada shard només publica els leases propis del seu node.
+	estatSegur := *estat
+	estatSegur.MemoriaMCP = perimetre.FiltraMemoriaMCP(estat.MemoriaMCP)
+	if b.node != "" && len(estat.LeasesMCP) > 0 {
+		propis := make(map[string]perimetre.ResumLeaseMCP, len(estat.LeasesMCP))
+		for k, l := range estat.LeasesMCP {
+			if l.Node == b.node {
+				propis[k] = l
+			}
+		}
+		estatSegur.LeasesMCP = perimetre.PodaLeasesMCP(propis, "")
+	} else {
+		estatSegur.LeasesMCP = perimetre.PodaLeasesMCP(estat.LeasesMCP, "")
+	}
+
 	raw, err := json.Marshal(estatDesat{
 		Propietari:   prop,
 		Node:         b.node,
 		AturatVersio: versio,
-		Estat:        estat,
+		Estat:        &estatSegur,
 	})
 	if err != nil {
 		return ErrEstatNoValid
