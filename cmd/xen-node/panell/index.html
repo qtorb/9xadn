@@ -13,15 +13,23 @@
   <div class="marca">
     <span class="logo" aria-hidden="true">9<span class="x">x</span>ADN</span>
     <span id="nom-node" class="nom-node">El meu ordinador</span>
+    <span id="pastilla" class="pastilla" role="status">Carregant…</span>
   </div>
-  <div id="commutador" class="commutador" role="group" aria-label="Com ho vols veure">
+  <div id="commutador" class="commutador" role="group" aria-label="Com ho vols veure" hidden>
     <button type="button" id="mode-fitxes" aria-pressed="true">Tasques</button>
     <button type="button" id="mode-grafic" aria-pressed="false">Vista visual</button>
   </div>
   <div class="controls">
-    <span id="pastilla" class="pastilla" role="status">Carregant…</span>
-    <button type="button" id="b-pols" class="boto avancat">Pols ara</button>
-    <button type="button" id="b-atura" class="boto vora perill">Atura tot</button>
+    <button type="button" id="b-pols" class="boto vora petit avancat">Pols ara</button>
+    <button type="button" id="b-atura" class="boto pausa" title="Atura tot"><span class="ico-pausa" aria-hidden="true"></span><span class="txt-llarg">Pausa la coordinació</span><span class="txt-curt">Pausa</span></button>
+    <span class="tanca-grup">
+      <button type="button" id="b-tanca" class="boto discret petit" aria-expanded="false" aria-controls="confirma-tanca">Tanca 9xADN</button>
+      <span id="confirma-tanca" class="confirma-tanca" role="group" aria-labelledby="confirma-tanca-text" hidden>
+        <span id="confirma-tanca-text">Vols tancar 9xADN?</span>
+        <button type="button" id="b-tanca-si" class="boto petit">Sí, tanca</button>
+        <button type="button" id="b-tanca-no" class="boto vora petit">Cancel·la</button>
+      </span>
+    </span>
   </div>
 </header>
 
@@ -45,8 +53,8 @@
     </div>
     <section id="ass-1">
       <h1 id="ass-titol">Hola!</h1>
-      <p class="gran">9xADN vigila les teves carpetes i els teus assistents d'IA, i no fa res sense el teu sí.</p>
-      <p class="suau">Tot passa en aquest ordinador. Res no surt d'aquí sense que tu ho aprovis.</p>
+      <p class="gran">9xADN et dona una memòria compartida per als teus assistents d'IA i et deixa aprovar les accions que et proposen per la connexió MCP.</p>
+      <p class="suau">Tot passa en aquest ordinador. És un govern cooperatiu: els assistents que passen per 9xADN et demanen el sí aquí.</p>
       <div class="botons"><button type="button" id="ass-comenca" class="boto gran-boto">Comença</button></div>
     </section>
     <section id="ass-2" hidden>
@@ -59,7 +67,7 @@
         </button>
         <button type="button" class="tria" id="tria-ia" aria-pressed="false">
           <strong>Connectar els meus assistents d'IA</strong>
-          <span>Claude, Cursor i altres et demanaran permís aquí abans de fer accions.</span>
+          <span>Claude, Cursor i altres et proposaran accions aquí per la connexió MCP.</span>
         </button>
         <button type="button" class="tria" id="tria-codi" aria-pressed="false">
           <strong>Revisar canvis de codi</strong>
@@ -83,86 +91,141 @@
 </div>
 
 <main>
-  <!-- Vista visual: l'empremta + l'acció a fer ara -->
-  <div id="vista-grafic" class="grafic" hidden>
-    <section class="escena" aria-labelledby="frase">
+  <!-- Hub visual d'assistents (Opció B) -->
+  <section id="hub" class="hub" aria-labelledby="hub-titol">
+    <h1 id="hub-titol" class="sr">Els teus assistents d'IA i 9xADN</h1>
+    <div class="hub-cap">
       <p id="frase" class="frase">Llegint l'estat…</p>
+      <ul class="llegenda-hub" aria-label="Llegenda de les línies">
+        <li><span class="mostra-linia"></span>Memòria compartida i activitat</li>
+        <li><span class="mostra-linia ambre"></span>Espera el teu sí</li>
+      </ul>
+    </div>
+    <div id="hub-escena" class="hub-escena">
+      <svg id="hub-linies" class="hub-linies" aria-hidden="true" focusable="false"></svg>
+      <div id="hub-assistents" class="hub-assistents"></div>
+      <div class="hub-centre-col">
+        <div id="hub-centre" class="hub-centre">
+          <span class="logo" aria-hidden="true">9<span class="x">x</span>ADN</span>
+          <small>El teu ordinador</small>
+          <span id="hub-memoria" class="hub-xifra">.9x local</span>
+          <span id="hub-leases" class="hub-xifra secundari"></span>
+        </div>
+      </div>
+      <div id="hub-memoria-caixa" class="hub-memoria-col"></div>
+    </div>
+    <p class="hub-nota">9xADN coordina els assistents que es connecten per la porta MCP local. No és un antivirus: no controla el que un assistent faci fora d'aquesta connexió.</p>
+  </section>
+
+  <!-- Franja d'aprovacions -->
+  <section id="accio" class="accio franja" aria-labelledby="accio-titol" tabindex="-1">
+    <div class="franja-cap">
+      <h2 id="accio-titol" class="etiqueta-seccio">Acció ara</h2>
+      <span id="franja-compte" class="compte" hidden></span>
+    </div>
+    <div id="accio-cos"></div>
+  </section>
+
+  <!-- Vista visual antiga (l'empremta): es manté al DOM però no es mostra -->
+  <div id="vista-grafic" class="grafic" hidden>
+    <section class="escena">
       <div id="escenari" class="escenari"></div>
       <ul id="llegenda" class="llegenda"></ul>
     </section>
-    <section id="accio" class="accio" aria-labelledby="accio-titol" tabindex="-1">
-      <h2 id="accio-titol" class="etiqueta-seccio">Acció ara</h2>
-      <div id="accio-cos"></div>
-    </section>
   </div>
 
-  <!-- Tasques: targetes en paraules senzilles -->
+  <!-- Seccions secundàries en pestanyes -->
   <div id="vista-fitxes" class="fitxes">
-    <section id="accio-simple" class="accio" aria-labelledby="accio-simple-titol" tabindex="-1">
-      <h2 id="accio-simple-titol" class="etiqueta-seccio">Acció ara</h2>
-      <div id="accio-simple-cos"></div>
-    </section>
+    <div class="pestanyes-sec" role="tablist" aria-label="Seccions del panell">
+      <button type="button" role="tab" id="tab-memoria" aria-controls="pan-memoria" aria-selected="true">Memòria compartida <span class="codi">(.9x)</span></button>
+      <button type="button" role="tab" id="tab-reserves" aria-controls="pan-reserves" aria-selected="false" tabindex="-1">Reserves i activitat</button>
+      <button type="button" role="tab" id="tab-carpetes" aria-controls="pan-carpetes" aria-selected="false" tabindex="-1">Carpetes i sincronització</button>
+      <button type="button" role="tab" id="tab-connecta" aria-controls="pan-connecta" aria-selected="false" tabindex="-1">Connectar assistents (MCP)</button>
+    </div>
 
-    <section id="f-pendents-sec" class="fitxa negra avancat" aria-labelledby="f-pendents-titol" hidden>
-      <h2 id="f-pendents-titol">Esperen la teva aprovació</h2>
-      <div id="f-pendents"></div>
-    </section>
+    <div id="pan-memoria" class="panell-sec" role="tabpanel" aria-labelledby="tab-memoria">
+      <section class="fitxa blanca" aria-labelledby="f-memoria-titol">
+        <h2 id="f-memoria-titol">Memòria compartida <span class="codi">(.9x)</span></h2>
+        <p class="meta">El que els teus assistents desen perquè un altre ho pugui reprendre. Per privadesa, aquí només es mostren la clau, qui la va desar i quan; mai el contingut.</p>
+        <div id="f-memoria"></div>
+      </section>
+    </div>
 
-    <div class="graella-tasques">
-      <section class="fitxa blanca" aria-labelledby="f-carpetes-titol">
-        <h2 id="f-carpetes-titol">Carpetes amb còpia</h2>
-        <div id="f-carpetes"></div>
-        <div id="tria-carpeta" class="selector" hidden></div>
-        <form id="form-vigila" class="formulari avancat" novalidate hidden>
-          <p id="form-titol" class="subtitol">Vigila una carpeta</p>
-          <label for="in-origen">Carpeta d'origen (la que es mira)</label>
-          <input id="in-origen" name="origen" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Documents" required>
-          <label for="in-desti">Carpeta de destí (on es desen les còpies aprovades)</label>
-          <input id="in-desti" name="desti" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Copia" required>
-          <p class="ajuda">Escriu la ruta completa. Les dues carpetes han d'existir, no poden ser l'una dins l'altra i no poden contenir la carpeta privada del node.</p>
-          <p id="form-error" class="error" role="alert" hidden></p>
-          <div class="botons">
-            <button type="submit" class="boto">Desa la carpeta</button>
-            <button type="button" id="b-cancela" class="boto vora" hidden>Cancel·la</button>
-          </div>
-        </form>
+    <div id="pan-reserves" class="panell-sec" role="tabpanel" aria-labelledby="tab-reserves" hidden>
+      <div class="graella-tasques">
+        <section id="f-agents-sec" class="fitxa blanca" aria-labelledby="f-agents-titol">
+          <h2 id="f-agents-titol">Agents i leases actius</h2>
+          <div id="f-agents"></div>
+        </section>
+
+        <section id="f-auditoria-sec" class="fitxa clara" aria-labelledby="f-auditoria-titol">
+          <h2 id="f-auditoria-titol">Auditoria d'agents</h2>
+          <p class="meta">Revisar canvis de codi · per a qui programa</p>
+          <div id="f-auditoria"></div>
+          <form id="form-audita" class="formulari" novalidate hidden>
+            <p class="subtitol">Audita un repositori Git</p>
+            <label for="in-repo">Carpeta del repositori Git (només es llegeix, mai es modifica)</label>
+            <input id="in-repo" name="repo" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/projectes/el-meu-repo" required>
+            <p class="ajuda">Escriu la ruta completa. Ha de ser un repositori Git local i no pot contenir la carpeta privada del node.</p>
+            <p id="form-audita-error" class="error" role="alert" hidden></p>
+            <div class="botons">
+              <button type="submit" class="boto">Afegeix el repositori</button>
+              <button type="button" id="b-cancela-audita" class="boto vora">Cancel·la</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section id="f-pendents-sec" class="fitxa negra avancat" aria-labelledby="f-pendents-titol" hidden>
+        <h2 id="f-pendents-titol">Esperen la teva aprovació</h2>
+        <div id="f-pendents"></div>
       </section>
 
+      <section id="accio-simple" class="accio avancat" aria-labelledby="accio-simple-titol" tabindex="-1" hidden>
+        <h2 id="accio-simple-titol" class="etiqueta-seccio">Acció ara</h2>
+        <div id="accio-simple-cos"></div>
+      </section>
+    </div>
+
+    <div id="pan-carpetes" class="panell-sec" role="tabpanel" aria-labelledby="tab-carpetes" hidden>
+      <div class="graella-tasques">
+        <section class="fitxa blanca" aria-labelledby="f-carpetes-titol">
+          <h2 id="f-carpetes-titol">Carpetes amb còpia</h2>
+          <div id="f-carpetes"></div>
+          <div id="tria-carpeta" class="selector" hidden></div>
+          <form id="form-vigila" class="formulari avancat" novalidate hidden>
+            <p id="form-titol" class="subtitol">Vigila una carpeta</p>
+            <label for="in-origen">Carpeta d'origen (la que es mira)</label>
+            <input id="in-origen" name="origen" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Documents" required>
+            <label for="in-desti">Carpeta de destí (on es desen les còpies aprovades)</label>
+            <input id="in-desti" name="desti" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/Copia" required>
+            <p class="ajuda">Escriu la ruta completa. Les dues carpetes han d'existir, no poden ser l'una dins l'altra i no poden contenir la carpeta privada del node.</p>
+            <p id="form-error" class="error" role="alert" hidden></p>
+            <div class="botons">
+              <button type="submit" class="boto">Desa la carpeta</button>
+              <button type="button" id="b-cancela" class="boto vora" hidden>Cancel·la</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="fitxa clara avancat" aria-labelledby="f-brots-titol">
+          <h2 id="f-brots-titol">Brots i colònia</h2>
+          <p class="meta">Els teus dispositius i la sincronització entre ells.</p>
+          <div id="f-brots"></div>
+        </section>
+      </div>
+    </div>
+
+    <div id="pan-connecta" class="panell-sec" role="tabpanel" aria-labelledby="tab-connecta" hidden>
       <section class="fitxa blanca" aria-labelledby="f-ia-titol">
         <h2 id="f-ia-titol">Assistents d'IA</h2>
         <div id="f-ia"></div>
         <div id="connecta-ia" class="connecta"></div>
+        <p class="meta nota-honesta">Els assistents connectats per MCP et proposen accions i tu les aproves o les rebutges. Si un assistent té accés directe als teus fitxers per fora de 9xADN, aquesta aprovació no el controla.</p>
       </section>
     </div>
 
-    <section id="f-agents-sec" class="fitxa blanca avancat" aria-labelledby="f-agents-titol">
-      <h2 id="f-agents-titol">Agents i leases actius</h2>
-      <div id="f-agents"></div>
-    </section>
-
-    <section id="f-auditoria-sec" class="fitxa clara" aria-labelledby="f-auditoria-titol">
-      <h2 id="f-auditoria-titol">Auditoria d'agents</h2>
-      <p class="meta">Revisar canvis de codi · per a qui programa</p>
-      <div id="f-auditoria"></div>
-      <form id="form-audita" class="formulari" novalidate hidden>
-        <p class="subtitol">Audita un repositori Git</p>
-        <label for="in-repo">Carpeta del repositori Git (només es llegeix, mai es modifica)</label>
-        <input id="in-repo" name="repo" type="text" autocomplete="off" spellcheck="false" placeholder="/home/tu/projectes/el-meu-repo" required>
-        <p class="ajuda">Escriu la ruta completa. Ha de ser un repositori Git local i no pot contenir la carpeta privada del node.</p>
-        <p id="form-audita-error" class="error" role="alert" hidden></p>
-        <div class="botons">
-          <button type="submit" class="boto">Afegeix el repositori</button>
-          <button type="button" id="b-cancela-audita" class="boto vora">Cancel·la</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="fitxa clara avancat" aria-labelledby="f-brots-titol">
-      <h2 id="f-brots-titol">Brots i colònia</h2>
-      <div id="f-brots"></div>
-    </section>
-
-    <section class="fitxa clara avancat" aria-labelledby="f-cli-titol">
+    <section class="fitxa clara avancat ordres" aria-labelledby="f-cli-titol">
       <h2 id="f-cli-titol">Ordres de terminal</h2>
       <p class="meta">Per a ús avançat. <span class="codi">xen-node --help</span> mostra totes les ordres: inicialitza, aparella, germina, pols, aprova, vigila, audita, mcp, panell.</p>
     </section>
@@ -171,14 +234,6 @@
   <footer class="peu">
     <label class="interruptor"><input type="checkbox" id="mode-avancat"> Mode avançat</label>
     <button type="button" id="b-assistent" class="boto vora petit">Torna a l'assistent</button>
-    <span class="tanca-grup">
-      <button type="button" id="b-tanca" class="boto discret petit" aria-expanded="false" aria-controls="confirma-tanca">Tanca 9xADN</button>
-      <span id="confirma-tanca" class="confirma-tanca" role="group" aria-labelledby="confirma-tanca-text" hidden>
-        <span id="confirma-tanca-text">Vols tancar 9xADN?</span>
-        <button type="button" id="b-tanca-si" class="boto petit">Sí, tanca</button>
-        <button type="button" id="b-tanca-no" class="boto vora petit">Cancel·la</button>
-      </span>
-    </span>
   </footer>
 </main>
 
