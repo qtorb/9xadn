@@ -68,9 +68,10 @@ function desaMode(m) { try { localStorage.setItem(CLAU_MODE, m); } catch (_) { /
 function llegeixMode() { try { return localStorage.getItem(CLAU_MODE); } catch (_) { return null; } }
 
 function aplicaMode(m) {
-  mode = m === "grafic" ? "grafic" : "fitxes";
-  $("vista-grafic").hidden = mode !== "grafic";
-  $("vista-fitxes").hidden = mode !== "fitxes";
+  // Hub visual (Opció B): una sola vista. L'empremta antiga queda amagada.
+  mode = "fitxes";
+  $("vista-grafic").hidden = true;
+  $("vista-fitxes").hidden = false;
   $("mode-grafic").setAttribute("aria-pressed", String(mode === "grafic"));
   $("mode-fitxes").setAttribute("aria-pressed", String(mode === "fitxes"));
   if (estat) pinta();
@@ -157,9 +158,9 @@ function botonsDecisio(s, e, fosc) {
     async () => (res = await api("/api/aprova", { solicitud: s.id, decisio: "aprova" })),
     () => s.fitxers ? (res && res.copia_feta ? "Fet: còpia aplicada" : "Aprovat: la còpia es farà a la propera comprovació") : s.mcp ? "Aprovat: l'agent " + s.mcp.agent + " ho veurà quan consulti l'estat" : "Aprovat: es farà tot seguit",
   );
-  const d = el("button", "Denega", "boto " + (fosc ? "vora-blanc" : "vora"));
+  const d = el("button", "Rebutja", "boto rebutja " + (fosc ? "vora-blanc" : "vora"));
   d.type = "button";
-  d.onclick = () => accio(() => api("/api/aprova", { solicitud: s.id, decisio: "denega" }), "Denegat — no es farà res");
+  d.onclick = () => accio(() => api("/api/aprova", { solicitud: s.id, decisio: "denega" }), "Rebutjat: no es farà res");
   if (e.aturat) { a.disabled = true; d.disabled = true; }
   grup.append(a, d);
   return grup;
@@ -291,14 +292,14 @@ function pintaAccio(e) {
     cos.append(a);
     const b = el("button", "Mira l'auditoria", "boto vora");
     b.type = "button";
-    b.onclick = () => { aplicaMode("fitxes"); desaMode("fitxes"); $("f-auditoria-sec").scrollIntoView({ block: "start", behavior: "smooth" }); };
+    b.onclick = () => { obrePestanya("reserves"); $("f-auditoria-sec").scrollIntoView({ block: "start", behavior: "smooth" }); };
     const g = el("div", null, "botons"); g.append(b);
     cos.append(g);
   }
   if (teOrganFitxers(e)) {
     const b = el("button", fx ? "Canvia la carpeta" : "Configura carpeta", "boto vora");
     b.type = "button";
-    b.onclick = () => (avancat ? obreFormulari() : (aplicaMode("fitxes"), obreSelector(false)));
+    b.onclick = () => { obrePestanya("carpetes"); if (avancat) obreFormulari(); else obreSelector(false); };
     const g = el("div", null, "botons"); g.append(b);
     cos.append(g);
   }
@@ -659,7 +660,7 @@ function pintaFrase(e) {
   else if (aprovadesPerFer(e).length) f.textContent = avancat ? "Aprovat. Prem Pols ara per fer-ho." : "Aprovat. Es farà a la propera comprovació automàtica.";
   else if (colisions(e).length) f.textContent = plural(colisions(e).length, "fitxer tocat", "fitxers tocats") + " per més d'un agent.";
   else if (e.fitxers) f.textContent = "Tot al dia.";
-  else f.textContent = "El teu organisme és a " + plural(n, "dispositiu", "dispositius") + ".";
+  else f.textContent = "Els teus assistents d'IA i la memòria compartida, en aquest ordinador.";
 }
 
 // ---------- Mode Fitxes ----------
@@ -1026,7 +1027,7 @@ function repren() {
 
 function obreFormulari(queda) {
   formulariObert = true;
-  if (!queda) aplicaMode("fitxes"), desaMode("fitxes");
+  obrePestanya("carpetes");
   pinta();
   const f = $("form-vigila");
   f.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -1041,13 +1042,13 @@ function errorFormulari(t) {
 
 window.addEventListener("DOMContentLoaded", () => {
   const m = llegeixMode();
-  aplicaMode(m === "grafic" ? "grafic" : "fitxes");
+  aplicaMode("fitxes");
   aplicaAvancat(llegeixAvancat());
   $("mode-grafic").onclick = () => { aplicaMode("grafic"); desaMode("grafic"); };
   $("mode-fitxes").onclick = () => { aplicaMode("fitxes"); desaMode("fitxes"); };
   $("b-pols").onclick = pols;
   $("b-atura").onclick = () => {
-    if (confirm("Aturar tota la colònia a tots els nodes personals?")) accio(() => api("/api/atura-tot", {}), "Tot aturat: cap brot no fa res fins que ho reprenguis");
+    if (confirm("Pausar la coordinació (Atura tot)? Cap còpia ni cap sí als assistents fins que ho reprenguis.")) accio(() => api("/api/atura-tot", {}), "Coordinació pausada: res no es fa fins que ho reprenguis");
   };
   $("b-repren").onclick = repren;
   $("b-cancela").onclick = () => { formulariObert = false; errorFormulari(""); pinta(); };
@@ -1439,3 +1440,342 @@ $("b-tanca-si").addEventListener("click", async () => {
     avis("No s'ha pogut tancar 9xADN. Torna-ho a provar.", "error");
   }
 });
+
+// ---------- Hub visual d'assistents (Opció B) ----------
+// Tot es construeix amb createElement/textContent i SVG amb createElementNS.
+const PESTANYES = ["memoria", "reserves", "carpetes", "connecta"];
+let pestanya = "memoria";
+
+function obrePestanya(id, focus) {
+  if (!PESTANYES.includes(id)) id = "memoria";
+  pestanya = id;
+  for (const p of PESTANYES) {
+    const b = $("tab-" + p), pan = $("pan-" + p);
+    if (!b || !pan) continue;
+    const sel = p === id;
+    b.setAttribute("aria-selected", String(sel));
+    b.tabIndex = sel ? 0 : -1;
+    pan.hidden = !sel;
+    if (sel && focus) b.focus();
+  }
+}
+
+function preparaPestanyes() {
+  const llista = PESTANYES.map((p) => $("tab-" + p)).filter(Boolean);
+  llista.forEach((b, i) => {
+    b.onclick = () => obrePestanya(PESTANYES[i]);
+    b.onkeydown = (ev) => {
+      let j = null;
+      if (ev.key === "ArrowRight") j = (i + 1) % llista.length;
+      if (ev.key === "ArrowLeft") j = (i - 1 + llista.length) % llista.length;
+      if (ev.key === "Home") j = 0;
+      if (ev.key === "End") j = llista.length - 1;
+      if (j !== null) { ev.preventDefault(); obrePestanya(PESTANYES[j], true); }
+    };
+  });
+  obrePestanya(pestanya);
+}
+
+const NOM_ASSISTENT = { claude: "Claude", cursor: "Cursor", codex: "Codex", grok: "Grok", copilot: "Copilot", chatgpt: "ChatGPT", huma: "Tu" };
+function nomAssistent(a) {
+  const k = String(a || "").toLowerCase().trim();
+  return NOM_ASSISTENT[k] || (a ? String(a) : "Assistent");
+}
+function classeAssistent(a) {
+  const k = String(a || "").toLowerCase().trim();
+  return ["claude", "cursor", "codex", "grok", "copilot", "huma"].includes(k) ? k : "";
+}
+function inicials(a) {
+  const n = nomAssistent(a);
+  if (classeAssistent(a) === "cursor") return "Cu";
+  return n.slice(0, 1).toUpperCase() + (n.length > 1 && n === n.toUpperCase() ? n.slice(1, 2).toLowerCase() : "");
+}
+function avatar(a, petit) {
+  return el("span", inicials(a), "av " + classeAssistent(a) + (petit ? " petit" : ""));
+}
+
+function fa(s) {
+  if (!s) return "";
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return "";
+  const min = Math.round((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return "ara mateix";
+  if (min < 60) return "fa " + plural(min, "min", "min");
+  if (min < 60 * 24) return "fa " + plural(Math.round(min / 60), "h", "h");
+  return quan(s);
+}
+
+// Assistents que han fet servir la porta MCP: autors de memòria, propostes i reserves.
+function assistentsHub(e) {
+  const m = mcpDe(e) || {};
+  const mapa = new Map();
+  const toca = (nom, quanS, tipus) => {
+    if (!nom) return;
+    const k = String(nom).toLowerCase().trim();
+    if (!k) return;
+    const a = mapa.get(k) || { id: k, nom, memoria: 0, pendents: 0, reserves: 0, propostes: 0, ultim: "" };
+    if (tipus === "memoria") a.memoria++;
+    if (tipus === "pendent") a.pendents++;
+    if (tipus === "reserva") a.reserves++;
+    if (tipus === "proposta") a.propostes++;
+    if (quanS && (!a.ultim || new Date(quanS) > new Date(a.ultim))) a.ultim = quanS;
+    mapa.set(k, a);
+  };
+  for (const x of m.memoria_recent || []) toca(x.autor, x.actualitzat, "memoria");
+  for (const p of m.propostes_recents || []) toca(p.agent, p.creada, "proposta");
+  for (const l of m.leases_actius || []) toca(l.agent, "", "reserva");
+  for (const s of pendents(e)) if (s.mcp) toca(s.mcp.agent, s.mcp.creada, "pendent");
+  const out = Array.from(mapa.values());
+  out.sort((a, b) => (b.pendents - a.pendents) || String(b.ultim).localeCompare(String(a.ultim)));
+  return out;
+}
+
+function estatAssistent(a, e) {
+  if (e.aturat) return { txt: "Coordinació pausada", cls: "pausat" };
+  if (a.pendents) return { txt: plural(a.pendents, "acció espera el teu sí", "accions esperen el teu sí") + (a.reserves ? " · reserva activa" : ""), cls: "pendent" };
+  const parts = [];
+  if (a.memoria) parts.push("Ha desat " + plural(a.memoria, "entrada", "entrades") + " a la memòria");
+  else if (a.reserves) parts.push("Reserva activa");
+  else if (a.propostes) parts.push("Ha fet propostes");
+  else parts.push("Connectat");
+  if (a.reserves && a.memoria) parts.push("reserva activa");
+  const f = fa(a.ultim);
+  if (f) parts.push(f);
+  return { txt: parts.join(" · "), cls: "" };
+}
+
+function pintaHub(e) {
+  const caixa = $("hub-assistents");
+  if (!caixa) return;
+  caixa.replaceChildren();
+  const tots = assistentsHub(e);
+  const MAX = 4;
+  const llista = tots.slice(0, MAX);
+  if (!llista.length) {
+    caixa.append(el("p", "Encara no hi ha cap assistent que hagi fet servir 9xADN.", "hub-buit-text"));
+  }
+  for (const a of llista) {
+    const est = estatAssistent(a, e);
+    const n = el("div", null, "hub-node" + (a.pendents && !e.aturat ? " pendent" : "") + (e.aturat ? " pausat" : ""));
+    n.dataset.hub = "assistent";
+    n.dataset.estat = e.aturat ? "pausat" : a.pendents ? "pendent" : "actiu";
+    n.append(avatar(a.id));
+    const info = el("div", null, "info");
+    info.append(el("b", nomAssistent(a.nom)));
+    info.append(el("div", null, "st " + est.cls));
+    info.lastChild.append(el("i"), document.createTextNode(est.txt));
+    n.append(info);
+    caixa.append(n);
+  }
+  if (tots.length > MAX) caixa.append(el("p", "I " + plural(tots.length - MAX, "assistent més", "assistents més") + " (mira «Reserves i activitat»).", "hub-buit-text"));
+  const mes = el("button", null, "hub-node buit");
+  mes.type = "button";
+  mes.dataset.hub = "connecta";
+  mes.append(el("span", "+", "av"));
+  const inf = el("div", null, "info");
+  inf.append(el("b", llista.length ? "Connecta un altre assistent" : "+ Connecta un assistent"));
+  inf.append(el("div", llista.length ? "ChatGPT, Codex, Grok…" : "Claude Desktop, Cursor i altres, per MCP", "st"));
+  mes.append(inf);
+  mes.onclick = () => { obrePestanya("connecta"); $("pan-connecta").scrollIntoView({ block: "start", behavior: "smooth" }); };
+  caixa.append(mes);
+
+  const m = mcpDe(e) || {};
+  const notes = Number(m.memoria_entrades) || 0;
+  const leases = leasesActius(e).length;
+  $("hub-memoria").textContent = ".9x local · " + plural(notes, "nota compartida", "notes compartides");
+  $("hub-leases").textContent = plural(leases, "reserva activa", "reserves actives");
+
+  const mc = $("hub-memoria-caixa");
+  mc.replaceChildren();
+  const card = el("div", null, "hub-mem");
+  card.append(el("div", "Últim a la memòria", "tit"));
+  const rec = m.memoria_recent || [];
+  if (rec.length) {
+    const x = rec[0];
+    card.append(el("div", x.clau, "clau codi"));
+    const peu = el("div", null, "peu-mem");
+    const tag = el("span", null, "tag");
+    tag.append(avatar(x.autor, true), document.createTextNode(nomAssistent(x.autor)));
+    peu.append(tag);
+    const f = fa(x.actualitzat);
+    if (f) peu.append(document.createTextNode(f));
+    card.append(peu);
+  } else {
+    card.append(el("div", "Encara no hi ha cap entrada.", "meta"));
+  }
+  mc.append(card);
+  dibuixaLiniesHub();
+}
+
+// Línies de cada targeta d'assistent al node central, sense creuar-se:
+// cada línia surt del seu punt i arriba a un punt propi del cercle, en ordre.
+function dibuixaLiniesHub() {
+  const svgEl = $("hub-linies"), escena = $("hub-escena"), centre = $("hub-centre");
+  if (!svgEl || !escena || !centre) return;
+  svgEl.replaceChildren();
+  const base = escena.getBoundingClientRect();
+  if (!base.width) return;
+  svgEl.setAttribute("viewBox", "0 0 " + Math.round(base.width) + " " + Math.round(base.height));
+  const c = centre.getBoundingClientRect();
+  const cx = c.left + c.width / 2 - base.left, cy = c.top + c.height / 2 - base.top, R = c.width / 2;
+  const nodes = Array.from($("hub-assistents").querySelectorAll(".hub-node"));
+  if (!nodes.length) return;
+  const primer = nodes[0].getBoundingClientRect();
+  const vertical = primer.bottom - base.top <= c.top - base.top + 1; // mòbil: assistents a sobre del centre
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const n = nodes.length;
+  nodes.forEach((nd, i) => {
+    const b = nd.getBoundingClientRect();
+    const t = n === 1 ? 0.5 : (i + 0.5) / n;
+    let x1, y1, x2, y2, d;
+    if (vertical) {
+      x1 = b.left + b.width * (n === 1 ? 0.5 : 0.2 + 0.6 * t) - base.left;
+      y1 = b.bottom - base.top;
+      // Arc superior del cercle: d'esquerra (t=0) a dreta (t=1), en el mateix ordre que les targetes.
+      const ang = Math.PI * (1.22 + 0.56 * t);
+      x2 = cx + R * Math.cos(ang);
+      y2 = cy + R * Math.sin(ang);
+      const my = (y1 + y2) / 2;
+      d = "M" + r1(x1) + " " + r1(y1) + " C " + r1(x1) + " " + r1(my) + ", " + r1(x2) + " " + r1(my) + ", " + r1(x2) + " " + r1(y2);
+    } else {
+      x1 = b.right - base.left;
+      y1 = b.top + b.height / 2 - base.top;
+      // Arc esquerre del cercle, de dalt (t=0) a baix (t=1): mateix ordre que les targetes, sense creuar-se.
+      const ang = Math.PI * (1.34 - 0.68 * t);
+      x2 = cx + R * Math.cos(ang);
+      y2 = cy + R * Math.sin(ang);
+      const mx = (x1 + x2) / 2;
+      d = "M" + r1(x1) + " " + r1(y1) + " C " + r1(mx) + " " + r1(y1) + ", " + r1(mx) + " " + r1(y2) + ", " + r1(x2) + " " + r1(y2);
+    }
+    const est = nd.dataset.estat || "actiu";
+    const attrs = { d, fill: "none", "stroke-width": 2.2, "stroke-linecap": "round" };
+    if (nd.dataset.hub === "connecta") { attrs.stroke = "#d1d5db"; attrs["stroke-dasharray"] = "2 6"; attrs["stroke-width"] = 1.8; }
+    else if (est === "pausat") { attrs.stroke = "#c4c9d1"; }
+    else if (est === "pendent") { attrs.stroke = "#d97706"; attrs["stroke-dasharray"] = "6 5"; }
+    else { attrs.stroke = "#00a39a"; }
+    svgEl.append(svg("path", attrs));
+    svgEl.append(svg("circle", { cx: r1(x2), cy: r1(y2), r: 3.2, fill: attrs.stroke }));
+  });
+}
+
+window.addEventListener("resize", () => { if (estat) dibuixaLiniesHub(); });
+
+// ---------- Franja d'aprovacions ----------
+function filaAprovacio(s, e, feta) {
+  const t = el("div", null, "aprovacio" + (feta ? " feta" : ""));
+  const cos = el("div", null, "cos");
+  const qui = el("div", null, "qui");
+  if (s.mcp) {
+    qui.append(avatar(s.mcp.agent, true), el("strong", nomAssistent(s.mcp.agent)));
+    qui.append(document.createTextNode(feta ? "proposta aprovada" : "proposa una acció"));
+    const f = fa(s.mcp.creada);
+    if (f) qui.append(el("span", "·"), el("span", f));
+  } else if (s.fitxers) {
+    qui.append(el("strong", "Còpia de carpeta"), document.createTextNode(feta ? "aprovada" : "espera el teu sí"));
+  } else {
+    qui.append(el("strong", "Brot"), document.createTextNode(feta ? "aprovat" : "espera el teu sí"));
+  }
+  cos.append(qui);
+  const intern = targetaPendent(s, e, false);
+  if (feta) {
+    intern.querySelectorAll(".botons").forEach((b) => b.remove());
+    if (s.mcp) intern.prepend(el("p", "L'agent ho veurà quan consulti l'estat de la proposta.", "meta"));
+  }
+  cos.append(intern);
+  t.append(cos);
+  // Els botons surten a la dreta a l'escriptori.
+  const botons = intern.querySelector(".botons");
+  if (botons) t.append(botons);
+  return t;
+}
+
+function pintaFranja(e) {
+  const cos = $("accio-cos");
+  if (!cos) return;
+  const pend = pendents(e);
+  const fetes = aprovadesPerFer(e);
+  const compte = $("franja-compte");
+  const titol = $("accio-titol");
+  $("accio").classList.remove("decisio", "aturat");
+  compte.hidden = true;
+  if (e.aturat) {
+    titol.textContent = "Coordinació pausada";
+    cos.replaceChildren();
+    const b = el("div", null, "franja-buida");
+    b.append(el("span", "❚❚", "ok"), el("span", "Cap acció no s'aprova ni es fa mentre estigui pausada. Prem «Reprèn» per continuar."));
+    cos.append(b);
+    return;
+  }
+  if (pend.length) {
+    titol.textContent = "Pendent d'aprovació";
+    compte.textContent = String(pend.length);
+    compte.hidden = false;
+    const llista = el("div", null, "llista-aprovacions");
+    for (const s of pend) llista.append(filaAprovacio(s, e, false));
+    cos.replaceChildren(llista);
+    return;
+  }
+  if (fetes.length) {
+    titol.textContent = fetes.every((x) => x.mcp) ? "Propostes aprovades" : "Aprovat, pendent d'executar";
+    const llista = el("div", null, "llista-aprovacions");
+    for (const s of fetes) llista.append(filaAprovacio(s, e, true));
+    if (!fetes.every((x) => x.mcp)) {
+      const p = el("p", avancat ? "Prem «Pols ara» i es farà." : "Es farà a la propera comprovació automàtica.", "meta");
+      llista.append(p);
+    }
+    cos.replaceChildren(llista);
+    return;
+  }
+  titol.textContent = "Aprovacions";
+  cos.replaceChildren();
+  const b = el("div", null, "franja-buida");
+  b.append(el("span", "✓", "ok"), el("span", "Tot al dia · Cap acció pendent"));
+  cos.append(b);
+  const col = colisions(e);
+  if (col.length) {
+    const a = el("p", null, "avis-col");
+    a.append(document.createTextNode(plural(col.length, "fitxer tocat", "fitxers tocats") + " per més d'un agent: "), codi(col[0].fitxer), document.createTextNode(" (" + llistaAgents(col[0].agents) + ")"));
+    cos.append(a);
+    cos.append(boto("Mira l'auditoria", "vora petit", () => { obrePestanya("reserves"); $("f-auditoria-sec").scrollIntoView({ block: "start", behavior: "smooth" }); }));
+  }
+}
+
+// ---------- Memòria compartida (pestanya) ----------
+function pintaMemoria(e) {
+  const fm = $("f-memoria");
+  if (!fm) return;
+  fm.replaceChildren();
+  const m = mcpDe(e);
+  if (!m || !m.memoria_entrades) {
+    fm.append(el("p", "Encara no hi ha cap entrada a la memòria compartida. Quan un assistent connectat per MCP hi desi alguna cosa, la veuràs aquí i els altres assistents la podran llegir.", "suau"));
+    fm.append(boto("Com connectar un assistent", "vora petit", () => obrePestanya("connecta", true)));
+    return;
+  }
+  fm.append(el("p", plural(m.memoria_entrades, "entrada desada", "entrades desades") + " pels teus assistents."));
+  const ul = el("ul", null, "mem-llista");
+  for (const x of m.memoria_recent || []) {
+    const li = el("li");
+    li.append(el("span", x.clau, "clau codi"));
+    const tag = el("span", null, "tag");
+    tag.append(avatar(x.autor, true), document.createTextNode(nomAssistent(x.autor)));
+    li.append(tag);
+    const origTxt = x.node_origen && x.node_origen !== e.node ? " · " + x.node_origen : "";
+    li.append(el("span", (x.actualitzat ? quan(x.actualitzat) : "") + origTxt, "meta"));
+    ul.append(li);
+  }
+  fm.append(ul);
+  if (m.memoria_entrades > (m.memoria_recent || []).length) fm.append(el("p", "Es mostren les " + (m.memoria_recent || []).length + " entrades més recents.", "meta"));
+}
+
+const pintaHubBase = pinta;
+pinta = function () {
+  pintaHubBase();
+  if (!estat) return;
+  pintaHub(estat);
+  pintaFranja(estat);
+  pintaMemoria(estat);
+  const p = $("pastilla");
+  if (estat.aturat) p.textContent = "Coordinació pausada";
+};
+
+window.addEventListener("DOMContentLoaded", () => preparaPestanyes());
