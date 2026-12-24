@@ -45,6 +45,7 @@ type brotVista struct {
 type pendentVista struct {
 	ID        string               `json:"id"`
 	Fitxers   *propostaVista       `json:"fitxers,omitempty"`
+	MCP       *propostaMCPVista    `json:"mcp,omitempty"`
 	CucID     string               `json:"cuc_id"`
 	Tipus     perimetre.TipusAccio `json:"tipus"`
 	DestiID   string               `json:"desti_id"`
@@ -55,19 +56,21 @@ type pendentVista struct {
 
 // resum is what estat and the panel show. It never contains private keys.
 type resum struct {
-	Node        string         `json:"node"`
-	Propietari  string         `json:"propietari"`
-	Dia         int            `json:"dia"`
-	Aturat      bool           `json:"aturat"`
-	Cadena      string         `json:"cadena"`
-	Entrades    int            `json:"entrades_registre"`
-	Nodes       []nodeVista    `json:"nodes"`
-	Brots       []brotVista    `json:"brots"`
-	PerEstat    map[string]int `json:"brots_per_estat"`
-	Pendents    []pendentVista `json:"aprovacions_pendents"`
-	DarrerPols  string         `json:"darrer_pols,omitempty"`
-	Notificador bool           `json:"notificador_remot"`
-	Fitxers     *fitxersVista  `json:"fitxers,omitempty"`
+	Node        string          `json:"node"`
+	Propietari  string          `json:"propietari"`
+	Dia         int             `json:"dia"`
+	Aturat      bool            `json:"aturat"`
+	Cadena      string          `json:"cadena"`
+	Entrades    int             `json:"entrades_registre"`
+	Nodes       []nodeVista     `json:"nodes"`
+	Brots       []brotVista     `json:"brots"`
+	PerEstat    map[string]int  `json:"brots_per_estat"`
+	Pendents    []pendentVista  `json:"aprovacions_pendents"`
+	DarrerPols  string          `json:"darrer_pols,omitempty"`
+	Notificador bool            `json:"notificador_remot"`
+	Fitxers     *fitxersVista   `json:"fitxers,omitempty"`
+	MCP         *mcpVista       `json:"mcp,omitempty"`
+	Auditoria   *auditoriaVista `json:"auditoria,omitempty"`
 }
 
 func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
@@ -119,12 +122,15 @@ func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
 		return resum{}, err
 	}
 	r.Fitxers = vistaFitxers(t, e, l, n.cfg.Node, d)
+	r.MCP = n.vistaMCP(e, d)
+	r.Auditoria = n.vistaAuditoria(ctx, r.MCP)
+	propostesMCP := propostesPerID(r.MCP)
 	for _, id := range slices.Sorted(maps.Keys(e.Pendents)) {
 		s := e.Pendents[id]
 		if s.Consumida || s.Denegada || d > s.CaducitatDia {
 			continue
 		}
-		pv := pendentVista{ID: s.ID, CucID: s.CucID, Tipus: s.Tipus, DestiID: s.DestiID, CreatDia: s.CreatDia, CaducaDia: s.CaducitatDia, Aprovada: s.Aprovada}
+		pv := pendentVista{ID: s.ID, MCP: propostesMCP[s.ID], CucID: s.CucID, Tipus: s.Tipus, DestiID: s.DestiID, CreatDia: s.CreatDia, CaducaDia: s.CaducitatDia, Aprovada: s.Aprovada}
 		if r.Fitxers != nil && r.Fitxers.Proposta != nil && r.Fitxers.Proposta.Solicitud == s.ID {
 			pv.Fitxers = r.Fitxers.Proposta
 		}

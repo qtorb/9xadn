@@ -60,6 +60,7 @@ let estat = null;          // darrer /api/estat
 let mode = "grafic";
 let seleccio = null;       // element de l'empremta triat: {tipus, id}
 let formulariObert = false;
+let formulariAuditaObert = false;
 let ocupat = false;
 
 function desaMode(m) { try { localStorage.setItem(CLAU_MODE, m); } catch (_) { /* sense localStorage */ } }
@@ -93,7 +94,49 @@ function situacio(e) {
   return "tranquil";
 }
 
+// ---------- PR 9: porta MCP i auditoria d'agents ----------
+function mcpDe(e) { return e.mcp || null; }
+function leasesActius(e) { return (e.mcp && e.mcp.leases_actius) || []; }
+function auditoria(e) { return e.auditoria || null; }
+function colisions(e) {
+  const out = [];
+  for (const r of (e.auditoria && e.auditoria.repos) || []) for (const c of r.colisions || []) out.push({ repo: r.repo, ...c });
+  return out;
+}
+
+const NOM_AGENT = { claude: "Claude", cursor: "Cursor", codex: "Codex", grok: "Grok", copilot: "Copilot", huma: "persona" };
+function nomAgent(a) { return NOM_AGENT[a] || a; }
+function llistaAgents(as) {
+  const n = (as || []).map(nomAgent);
+  if (n.length <= 1) return n.join("");
+  return n.slice(0, -1).join(", ") + " i " + n[n.length - 1];
+}
+
+function codi(t) { return el("span", t, "codi"); }
+
+// «L'agent claude proposa accio sobre recurs»
+function fraseProposta(m) {
+  const p = el("p", null, "gran");
+  p.append(document.createTextNode("L'agent "), codi(m.agent), document.createTextNode(" proposa "), codi(m.accio));
+  if (m.recurs) p.append(document.createTextNode(" sobre "), codi(m.recurs));
+  return p;
+}
+
+function minutsFins(s) {
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return null;
+  return Math.round((d.getTime() - Date.now()) / 60000);
+}
+
+function textLease(l) {
+  const m = minutsFins(l.caduca);
+  let t = "fins a les " + new Date(l.caduca).toLocaleTimeString("ca", { hour: "2-digit", minute: "2-digit" });
+  if (m !== null && m >= 0) t += " (" + (m < 1 ? "menys d'1 min" : plural(m, "minut", "minuts")) + ")";
+  return t;
+}
+
 function textPendent(s, e) {
+  if (s.mcp) return "L'agent " + s.mcp.agent + " proposa " + s.mcp.accio + (s.mcp.recurs ? " sobre " + s.mcp.recurs : "");
   if (s.fitxers) {
     const fx = e.fitxers || {};
     return plural(s.fitxers.fitxers, "fitxer nou o canviat", "fitxers nous o canviats") + " per copiar";
@@ -110,7 +153,7 @@ function botonsDecisio(s, e, fosc) {
   a.type = "button";
   a.onclick = () => accio(
     () => api("/api/aprova", { solicitud: s.id, decisio: "aprova" }),
-    s.fitxers ? "Aprovat — prem Pols ara per executar la còpia" : "Aprovat — prem Pols ara perquè s'executi",
+    s.fitxers ? "Aprovat — prem Pols ara per executar la còpia" : s.mcp ? "Aprovat — l'agent " + s.mcp.agent + " ho veurà quan consulti l'estat" : "Aprovat — prem Pols ara perquè s'executi",
   );
   const d = el("button", "Denega", "boto " + (fosc ? "vora-blanc" : "vora"));
   d.type = "button";
@@ -132,6 +175,19 @@ function llistaRutes(f) {
 
 function targetaPendent(s, e, fosc) {
   const t = el("div", null, "targeta-pendent");
+  if (s.mcp) {
+    t.append(fraseProposta(s.mcp));
+    if (s.mcp.resum) {
+      const r = el("p", null, "resum-proposta");
+      r.append(document.createTextNode("Resum de l'agent: "), document.createTextNode(s.mcp.resum));
+      t.append(r);
+    }
+    t.append(el("p", "L'agent no fa res fins que ho aprovis. Aprovar només li dona el sí: l'acció la fa l'agent.", "meta"));
+    const dies = Number(s.caducitat_dia) - Number(e.dia);
+    if (Number.isFinite(dies)) t.append(el("p", dies <= 0 ? "Caduca avui." : "Caduca d'aquí a " + plural(dies, "dia", "dies") + ".", "meta"));
+    t.append(botonsDecisio(s, e, fosc));
+    return t;
+  }
   t.append(el("p", textPendent(s, e), "gran"));
   if (s.fitxers) {
     const fx = e.fitxers || {};
@@ -197,7 +253,12 @@ function pintaAccio(e) {
 
   if (fetes.length) {
     const f = fetes[0];
-    cos.append(el("h3", f.fitxers ? "Còpia aprovada, pendent d'executar" : "Aprovat, pendent d'executar"));
+    cos.append(el("h3", f.fitxers ? "Còpia aprovada, pendent d'executar" : f.mcp ? "Proposta de " + f.mcp.agent + " aprovada" : "Aprovat, pendent d'executar"));
+    if (f.mcp) {
+      cos.append(fraseProposta(f.mcp));
+      cos.append(el("p", "L'agent ho veurà quan consulti l'estat de la proposta.", "suau"));
+      return;
+    }
     if (f.fitxers) cos.append(el("p", plural(f.fitxers.fitxers, "fitxer", "fitxers") + " · " + mida(f.fitxers.bytes)));
     cos.append(el("p", "Prem Pols ara i es farà.", "suau"));
     const b = el("button", "Pols ara", "boto");
@@ -219,6 +280,18 @@ function pintaAccio(e) {
     cos.append(el("p", "Encara no vigiles cap carpeta. Tria quina carpeta vols tenir copiada i on.", "suau"));
   } else {
     cos.append(el("p", "Aquest node no té l'òrgan de fitxers locals: no pot vigilar carpetes.", "suau"));
+  }
+  const col = colisions(e);
+  if (col.length) {
+    const c = col[0];
+    const a = el("p", null, "avis-col");
+    a.append(document.createTextNode(plural(col.length, "fitxer tocat", "fitxers tocats") + " per més d'un agent: "), codi(c.fitxer), document.createTextNode(" (" + llistaAgents(c.agents) + ")"));
+    cos.append(a);
+    const b = el("button", "Mira l'auditoria", "boto vora");
+    b.type = "button";
+    b.onclick = () => { aplicaMode("fitxes"); desaMode("fitxes"); $("f-auditoria-sec").scrollIntoView({ block: "start", behavior: "smooth" }); };
+    const g = el("div", null, "botons"); g.append(b);
+    cos.append(g);
   }
   if (teOrganFitxers(e)) {
     const b = el("button", fx ? "Canvia la carpeta" : "Configura carpeta", "boto vora");
@@ -267,6 +340,37 @@ function detallSeleccio(e, sel) {
     const out = [el("h3", b.proposit || "Brot"), el("p", "Estat: " + estatBrot(b.estat), "suau")];
     out.push(el("p", b.node_origen + " → " + b.node_desti + " · " + (b.estat === "actiu" ? "li queden " + plural(b.ttl_dies, "dia", "dies") : "sense temps restant"), "suau"));
     if (b.motiu) out.push(el("p", b.motiu, "suau"));
+    out.push(g);
+    return out;
+  }
+  if (sel.tipus === "lease") {
+    const l = leasesActius(e).find((x) => x.recurs === sel.id);
+    if (!l) return null;
+    const out = [el("h3", "Lease d'intent")];
+    const dl = el("dl", null, "dades");
+    dl.append(el("dt", "Recurs"), el("dd", l.recurs), el("dt", "Agent"), el("dd", l.agent));
+    dl.append(el("dt", "Propòsit"), el("dd", l.proposit || "—"), el("dt", "Reservat"), el("dd", textLease(l)));
+    out.push(dl);
+    out.push(el("p", "Mentre duri, cap altre agent no pot reclamar aquest recurs per la porta MCP.", "suau"));
+    out.push(g);
+    return out;
+  }
+  if (sel.tipus === "colisio") {
+    const c = colisions(e).find((x) => x.repo + "\u0000" + x.fitxer === sel.id);
+    if (!c) return null;
+    const out = [el("h3", "Dos agents han tocat el mateix fitxer")];
+    out.push(el("p", c.fitxer, "rutes-sentit"));
+    out.push(el("p", "Hi han fet commits " + llistaAgents(c.agents) + " (" + plural(c.commits, "commit", "commits") + "). Revisa que els canvis no es contradiguin.", "suau"));
+    if (c.lease_agent) out.push(el("p", "Ara mateix l'agent " + c.lease_agent + " té un lease sobre " + c.lease_recurs + ".", "suau"));
+    out.push(el("p", "Repositori: " + c.repo, "suau"));
+    out.push(g);
+    return out;
+  }
+  if (sel.tipus === "auditoria") {
+    const a = auditoria(e);
+    if (!a) return null;
+    const out = [el("h3", "Auditoria d'agents")];
+    out.push(...resumAuditoria(a, false));
     out.push(g);
     return out;
   }
@@ -426,8 +530,20 @@ function pintaEmpremta(e) {
     const bs = (e.brots || []).filter((b) => b.node_origen === n.id || b.node_desti === n.id);
     sat.push({ tipus: "node", id: n.id, nom: n.id, estat: "dispositiu teu", bandes: [[bs.filter((b) => b.estat === "actiu").length], [bs.length]], pal: null });
   }
-  // Els que esperen el teu sí, primer i més a prop de «Acció ara» (a la dreta).
-  sat.sort((a, b) => Number(!!b.pendent) - Number(!!a.pendent));
+  // PR 9: propostes MCP pendents, col·lisions entre agents i leases d'intents actius.
+  const pendMCP = pend.filter((p) => p.mcp);
+  for (const p of pendMCP) {
+    sat.push({ tipus: "mcp", id: p.id, nom: "Agent " + p.mcp.agent, estat: "proposa " + p.mcp.accio, pendent: true, bandes: [[1], [0]], pal: "troballa" });
+  }
+  const cols = colisions(e);
+  for (const c of cols) {
+    sat.push({ tipus: "colisio", id: c.repo + "\u0000" + c.fitxer, nom: "Col·lisió: " + nomCurt(c.fitxer), estat: llistaAgents(c.agents), pendent: false, bandes: [[c.agents.length], [Math.min(c.commits, 12)]], pal: "blanc", alerta: true });
+  }
+  for (const l of leasesActius(e)) {
+    sat.push({ tipus: "lease", id: l.recurs, nom: "Lease: " + l.agent, estat: nomCurt(l.recurs), pendent: false, bandes: [[1], [0]], pal: null });
+  }
+  // Els que esperen el teu sí, primer i més a prop de «Acció ara» (a la dreta); després, les col·lisions.
+  sat.sort((a, b) => Number(!!b.pendent) - Number(!!a.pendent) || Number(!!b.alerta) - Number(!!a.alerta));
   sat.splice(5);
 
   const cx = W / 2, cy = 200;
@@ -534,9 +650,11 @@ function pintaFrase(e) {
   const pend = pendents(e);
   const n = (e.nodes || []).length;
   if (e.aturat) f.textContent = "Tot està aturat.";
-  else if (pend.length === 1) f.textContent = pend[0].fitxers ? plural(pend[0].fitxers.fitxers, "fitxer espera", "fitxers esperen") + " el teu sí." : "Una cosa espera el teu sí.";
+  else if (pend.length === 1) f.textContent = pend[0].mcp ? "L'agent " + pend[0].mcp.agent + " espera el teu sí." : pend[0].fitxers ? plural(pend[0].fitxers.fitxers, "fitxer espera", "fitxers esperen") + " el teu sí." : "Una cosa espera el teu sí.";
   else if (pend.length > 1) f.textContent = plural(pend.length, "cosa espera", "coses esperen") + " el teu sí.";
+  else if (aprovadesPerFer(e).length && aprovadesPerFer(e).every((x) => x.mcp)) f.textContent = "Proposta aprovada. L'agent ho veurà quan en consulti l'estat.";
   else if (aprovadesPerFer(e).length) f.textContent = "Aprovat. Prem Pols ara per fer-ho.";
+  else if (colisions(e).length) f.textContent = plural(colisions(e).length, "fitxer tocat", "fitxers tocats") + " per més d'un agent.";
   else if (e.fitxers) f.textContent = "Tot al dia.";
   else f.textContent = "El teu organisme és a " + plural(n, "dispositiu", "dispositius") + ".";
 }
@@ -552,12 +670,19 @@ function pintaFitxes(e) {
   for (const s of pend) fp.append(targetaPendent(s, e, true));
   for (const s of fetes) {
     const t = el("div", null, "targeta-pendent");
+    if (s.mcp) {
+      t.append(el("p", "Proposta de " + s.mcp.agent + " aprovada", "gran"));
+      t.append(fraseProposta(s.mcp));
+      t.append(el("p", "L'agent ho veurà quan consulti l'estat de la proposta.", "meta"));
+      fp.append(t);
+      continue;
+    }
     t.append(el("p", s.fitxers ? "Còpia aprovada, pendent d'executar" : "Aprovat, pendent d'executar", "gran"));
     if (s.fitxers) t.append(el("p", plural(s.fitxers.fitxers, "fitxer", "fitxers") + " · " + mida(s.fitxers.bytes)));
     t.append(el("p", e.aturat ? "Tot està aturat: no es farà fins que ho reprenguis." : "Prem Pols ara i es farà.", "meta"));
     fp.append(t);
   }
-  $("f-pendents-titol").textContent = pend.length ? "Pendents del teu sí" : "Aprovat, pendent d'executar";
+  $("f-pendents-titol").textContent = pend.length ? "Pendents del teu sí" : fetes.length && fetes.every((x) => x.mcp) ? "Propostes aprovades" : "Aprovat, pendent d'executar";
 
   // Carpetes vigilades
   const fc = $("f-carpetes");
@@ -618,6 +743,9 @@ function pintaFitxes(e) {
     if (!$("in-desti").value && document.activeElement !== $("in-desti")) $("in-desti").placeholder = fx.desti;
   }
 
+  pintaAgents(e);
+  pintaAuditoria(e);
+
   // Brots i colònia
   const fb = $("f-brots");
   fb.replaceChildren();
@@ -659,6 +787,171 @@ function pintaFitxes(e) {
   fb.append(det);
 }
 
+// ---------- Mode Fitxes: agents, leases i auditoria (PR 9) ----------
+function pintaAgents(e) {
+  const fa = $("f-agents");
+  fa.replaceChildren();
+  const m = mcpDe(e);
+  const ls = leasesActius(e);
+  if (!m) {
+    fa.append(el("p", "Cap agent no s'ha connectat encara a la porta MCP d'aquest node (xen-node mcp). Quan un agent de qualsevol LLM hi desi memòria, reclami un lease o et proposi una acció, ho veuràs aquí.", "meta"));
+    return;
+  }
+  fa.append(el("h3", "Leases d'intents actius"));
+  const ul = el("ul", null, "llista");
+  for (const l of ls) {
+    const li = el("li");
+    li.append(el("strong", l.agent), document.createTextNode(" té reservat "), codi(l.recurs));
+    li.append(el("div", textLease(l) + (l.proposit ? " · " + l.proposit : ""), "meta"));
+    ul.append(li);
+  }
+  if (!ls.length) ul.append(el("li", "cap lease actiu: cap agent no té cap recurs reservat ara mateix", "meta"));
+  fa.append(ul);
+
+  fa.append(el("h3", "Memòria compartida"));
+  fa.append(el("p", m.memoria_entrades ? plural(m.memoria_entrades, "entrada desada", "entrades desades") + " pels teus agents." : "Encara no hi ha cap entrada."));
+  if ((m.memoria_recent || []).length) {
+    const um = el("ul", null, "llista");
+    for (const x of m.memoria_recent) {
+      const li = el("li");
+      li.append(codi(x.clau), document.createTextNode(" · " + x.autor + (x.actualitzat ? " · " + quan(x.actualitzat) : "")));
+      um.append(li);
+    }
+    fa.append(el("p", "Últimes entrades (només la clau i qui la va desar):", "meta"), um);
+  }
+
+  if ((m.propostes_recents || []).length) {
+    fa.append(el("h3", "Últimes propostes dels agents"));
+    const up = el("ul", null, "llista");
+    const ESTAT = { aprovada: "aprovada", denegada: "denegada", caducada: "caducada", feta: "feta", tancada: "tancada" };
+    for (const p of m.propostes_recents) {
+      const li = el("li");
+      li.append(el("span", ESTAT[p.estat] || p.estat || "", "insig " + (p.estat || "")), el("strong", p.agent), document.createTextNode(" · "), codi(p.accio));
+      if (p.recurs) li.append(document.createTextNode(" sobre "), codi(p.recurs));
+      if (p.resum) li.append(el("div", p.resum, "meta"));
+      up.append(li);
+    }
+    fa.append(up);
+  }
+}
+
+function resumAuditoria(a) {
+  const out = [];
+  for (const r of (a && a.repos) || []) {
+    const caixa = el("div", null, "repo-auditat");
+    const nom = el("p", null, "sentit");
+    nom.append(el("strong", nomCurt(r.repo)));
+    if (r.branca) nom.append(document.createTextNode(" · branca " + r.branca));
+    caixa.append(nom, el("p", r.repo, "meta"));
+    if (r.error) {
+      caixa.append(el("p", "No s'ha pogut llegir aquest repositori.", "error"));
+      out.push(caixa);
+      continue;
+    }
+    const cols = r.colisions || [];
+    if (cols.length) {
+      for (const c of cols) {
+        const d = el("div", null, "colisio");
+        const t = el("strong");
+        t.append(document.createTextNode("⚠ "), codi(c.fitxer));
+        d.append(t);
+        d.append(el("div", "Tocat per " + llistaAgents(c.agents) + " · " + plural(c.commits, "commit", "commits")));
+        if (c.lease_agent) d.append(el("div", "Ara l'agent " + c.lease_agent + " té un lease sobre aquest recurs.", "meta"));
+        caixa.append(d);
+      }
+    } else {
+      caixa.append(el("p", "Cap fitxer tocat per més d'un agent."));
+    }
+    caixa.append(el("p", r.commits ? plural(r.commits, "commit recent", "commits recents") + " (últims 7 dies, màxim 20)" : "Cap commit als últims 7 dies.", "meta"));
+    if ((r.activitat || []).length) {
+      const max = Math.max(...r.activitat.map((x) => x.commits));
+      const ul = el("ul", null, "barres");
+      for (const x of r.activitat) {
+        const li = el("li");
+        const b = el("div", null, "barra");
+        const fill = el("span");
+        // Amplada per classes de 10 en 10 % (sense estils en línia, per la CSP).
+        fill.className = "ample-" + Math.max(1, Math.round((x.commits / max) * 10));
+        b.append(fill);
+        li.append(el("span", nomAgent(x.agent)), b, el("span", plural(x.commits, "commit", "commits")));
+        ul.append(li);
+      }
+      caixa.append(ul);
+    }
+    if ((r.commits_recents || []).length) {
+      const det = el("details");
+      det.append(el("summary", "Últims commits"));
+      const uc = el("ul", null, "llista");
+      for (const c of r.commits_recents) {
+        const li = el("li");
+        li.append(el("span", llistaAgents(c.agents), "insig"), document.createTextNode(c.assumpte));
+        li.append(el("div", plural(c.fitxers, "fitxer", "fitxers") + (c.quan ? " · " + quan(c.quan) : ""), "meta"));
+        uc.append(li);
+      }
+      det.append(uc);
+      caixa.append(det);
+    }
+    out.push(caixa);
+  }
+  return out;
+}
+
+function pintaAuditoria(e) {
+  const fa = $("f-auditoria");
+  fa.replaceChildren();
+  const a = auditoria(e);
+  const form = $("form-audita");
+  if (a && (a.repos || []).length) {
+    if (a.colisions) {
+      const p = el("p", null, "avis-col");
+      p.textContent = plural(a.colisions, "fitxer tocat", "fitxers tocats") + " per més d'un agent: revisa'ls.";
+      fa.append(p);
+    }
+    fa.append(...resumAuditoria(a, true));
+    const g = el("div", null, "botons");
+    if (!formulariAuditaObert) {
+      const b = el("button", "Afegeix un repositori", "boto vora petit");
+      b.type = "button";
+      b.onclick = () => obreFormulariAudita();
+      g.append(b);
+    }
+    for (const r of a.repos) {
+      const tr = el("button", "Deixa d'auditar " + nomCurt(r.repo), "boto vora petit");
+      tr.type = "button";
+      tr.onclick = () => {
+        if (confirm("Deixar d'auditar " + nomCurt(r.repo) + "? El repositori no es modifica.")) {
+          accio(() => api("/api/audita", { repo: r.repo, treu: true }), "Repositori tret de l'auditoria");
+        }
+      };
+      g.append(tr);
+    }
+    fa.append(g);
+  } else {
+    fa.append(el("p", "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Cursor, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res."));
+    if (!formulariAuditaObert) {
+      const b = el("button", "Afegeix un repositori", "boto");
+      b.type = "button";
+      b.onclick = () => obreFormulariAudita();
+      const g = el("div", null, "botons"); g.append(b);
+      fa.append(g);
+    }
+  }
+  form.hidden = !formulariAuditaObert;
+}
+
+function obreFormulariAudita() {
+  formulariAuditaObert = true;
+  pinta();
+  $("form-audita").scrollIntoView({ block: "center", behavior: "smooth" });
+  $("in-repo").focus({ preventScroll: true });
+}
+
+function errorFormulariAudita(t) {
+  const x = $("form-audita-error");
+  x.textContent = t || "";
+  x.hidden = !t;
+}
+
 // ---------- pintat general ----------
 function pinta() {
   const e = estat;
@@ -669,7 +962,7 @@ function pinta() {
   const p = $("pastilla");
   const pend = pendents(e);
   p.className = "pastilla " + sit;
-  p.textContent = sit === "aturat" ? "Aturat" : sit === "espera" ? "Espera el teu sí" + (pend.length > 1 ? " (" + pend.length + ")" : "") : aprovadesPerFer(e).length ? "Aprovat · falta Pols ara" : "Tranquil";
+  p.textContent = sit === "aturat" ? "Aturat" : sit === "espera" ? "Espera el teu sí" + (pend.length > 1 ? " (" + pend.length + ")" : "") : aprovadesPerFer(e).length ? (aprovadesPerFer(e).every((x) => x.mcp) ? "Proposta aprovada" : "Aprovat · falta Pols ara") : "Tranquil";
   $("aturada").hidden = !e.aturat;
   $("b-atura").hidden = !!e.aturat;
   pintaFrase(e);
@@ -774,5 +1067,26 @@ window.addEventListener("DOMContentLoaded", () => {
     }
   });
   refresca();
-  setInterval(() => { if (!ocupat && !formulariObert) refresca(); else if (!ocupat) api("/api/estat").then((e) => { estat = e; /* no repintem mentre s'escriu el formulari */ }).catch(() => {}); }, 5000);
+  $("b-cancela-audita").onclick = () => { formulariAuditaObert = false; errorFormulariAudita(""); pinta(); };
+  $("form-audita").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    errorFormulariAudita("");
+    const repo = $("in-repo").value.trim();
+    if (!repo) { errorFormulariAudita("Escriu la ruta completa del repositori."); return; }
+    try {
+      estat = await api("/api/audita", { repo });
+      formulariAuditaObert = false;
+      $("in-repo").value = "";
+      avis("Repositori afegit a l'auditoria d'agents.");
+      pinta();
+    } catch (err) {
+      const m = err.message || "";
+      errorFormulariAudita(
+        m.includes("absoluta") ? "Escriu la ruta completa (començant per / o per la lletra de la unitat)." :
+        m.includes("repositori") ? "No s'ha acceptat: ha de ser un repositori Git local i no pot contenir ni ser dins de la carpeta privada del node." :
+        m.includes("massa") ? "Ja audites el màxim de repositoris." :
+        "No s'ha pogut afegir: " + m);
+    }
+  });
+  setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert) refresca(); else if (!ocupat) api("/api/estat").then((e) => { estat = e; /* no repintem mentre s'escriu el formulari */ }).catch(() => {}); }, 5000);
 });

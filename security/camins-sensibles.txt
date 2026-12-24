@@ -36,3 +36,4 @@ adapter/notifica/
 cmd/xen-node/
 adapter/fitxers/
 adapter/mcp/
+adapter/agents/
