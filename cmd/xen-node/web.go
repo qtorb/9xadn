@@ -15,6 +15,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -43,6 +44,8 @@ type panell struct {
 	o      opcions
 	host   string // exact Host of every request
 	log    io.Writer
+	// alTancar atura el panell (botó «Tanca 9xADN»). Nil si el panell no es pot tancar des de la web.
+	alTancar func()
 }
 
 func (p *panell) handler() http.Handler {
@@ -226,6 +229,25 @@ func (p *panell) handler() http.Handler {
 		}
 		escriuResp(w, http.StatusOK, map[string]bool{"ok": true})
 	})
+	// «Tanca 9xADN» des del panell: respon primer i, un cop enviada la resposta,
+	// demana l'aturada neta. Només un cop, encara que arribin diverses peticions.
+	m.HandleFunc("POST /api/tanca", func(w http.ResponseWriter, r *http.Request) {
+		if p.alTancar == nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": "aquest panell no es pot tancar des d'aquí"})
+			return
+		}
+		escriuResp(w, http.StatusOK, map[string]bool{"tancat": true})
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		tanca := p.alTancar
+		time.AfterFunc(retardTanca, tanca)
+	})
+	// Altres mètodes a /api/tanca: 405 (el middleware ja ha comprovat l'origen).
+	m.HandleFunc("/api/tanca", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Allow", "POST")
+		escriuResp(w, http.StatusMethodNotAllowed, map[string]string{"error": "metode"})
+	})
 	m.HandleFunc("POST /api/repren", func(w http.ResponseWriter, r *http.Request) {
 		if err := p.n.repren(r.Context(), p.bustia); err != nil {
 			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
@@ -295,6 +317,9 @@ func (n *node) panell(ctx context.Context, dirBustia, addr string, o opcions, st
 	return n.serveixPanell(ctx, dirBustia, l, host, o, stderr, false)
 }
 
+// retardTanca dona temps al navegador de rebre la resposta de /api/tanca abans de tancar les connexions.
+const retardTanca = 100 * time.Millisecond
+
 // serveixPanell serveix el panell fins que ctx s'atura. Amb fons, fa un pols
 // suau periòdic (mode aplicació i, si es demana, qualsevol panell).
 func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listener, host string, o opcions, stderr io.Writer, fons bool) int {
@@ -310,6 +335,8 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	var unCop sync.Once
+	p.alTancar = func() { unCop.Do(cancel) }
 	if fons || os.Getenv("XEN_NODE_POLS_FONS") != "" {
 		go p.polsDeFons(ctx)
 	}
