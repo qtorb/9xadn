@@ -484,11 +484,27 @@ func (b *Bustia) Desa(ctx context.Context, estat *perimetre.EstatColonia) error 
 		versio = 1
 	}
 
+	// Còpia superficial per filtrar secrets de la capa MCP i garantir que en
+	// mode per-node cada shard només publica els leases propis del seu node.
+	estatSegur := *estat
+	estatSegur.MemoriaMCP = perimetre.FiltraMemoriaMCP(estat.MemoriaMCP)
+	if b.node != "" && len(estat.LeasesMCP) > 0 {
+		propis := make(map[string]perimetre.ResumLeaseMCP, len(estat.LeasesMCP))
+		for k, l := range estat.LeasesMCP {
+			if l.Node == b.node {
+				propis[k] = l
+			}
+		}
+		estatSegur.LeasesMCP = perimetre.PodaLeasesMCP(propis, "")
+	} else {
+		estatSegur.LeasesMCP = perimetre.PodaLeasesMCP(estat.LeasesMCP, "")
+	}
+
 	raw, err := json.Marshal(estatDesat{
 		Propietari:   prop,
 		Node:         b.node,
 		AturatVersio: versio,
-		Estat:        estat,
+		Estat:        &estatSegur,
 	})
 	if err != nil {
 		return ErrEstatNoValid
@@ -629,6 +645,22 @@ func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.Est
 	}
 
 	var shards []estatDesat
+	afegeix := func(ed estatDesat) {
+		// Cada shard només pot publicar leases del seu propi node (signant verificat).
+		if ed.Estat != nil && len(ed.Estat.LeasesMCP) > 0 {
+			nets := make(map[string]perimetre.ResumLeaseMCP, len(ed.Estat.LeasesMCP))
+			for k, l := range ed.Estat.LeasesMCP {
+				if ed.Node != "" && l.Node == ed.Node {
+					nets[k] = l
+				}
+			}
+			if len(nets) == 0 {
+				nets = nil
+			}
+			ed.Estat.LeasesMCP = nets
+		}
+		shards = append(shards, ed)
+	}
 	if b.segellador != nil {
 		for _, f := range fitxers {
 			signant, pla, err := b.segellador.Obre(ctx, f.raw)
@@ -639,7 +671,7 @@ func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.Est
 			if err != nil {
 				return nil, err
 			}
-			shards = append(shards, ed)
+			afegeix(ed)
 		}
 	} else {
 		for _, f := range fitxers {
@@ -647,14 +679,14 @@ func (b *Bustia) Carrega(ctx context.Context, propietari string) (*perimetre.Est
 			if err != nil || ed.Node == "" || clau(ed.Node) != f.stem {
 				return nil, ErrEstatNoValid
 			}
-			shards = append(shards, ed)
+			afegeix(ed)
 		}
 		if legacyRaw != nil {
 			ed, err := decodificaEstat(legacyRaw, propietari, "")
 			if err != nil {
 				return nil, err
 			}
-			shards = append(shards, ed)
+			afegeix(ed)
 		}
 	}
 

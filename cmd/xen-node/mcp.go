@@ -79,6 +79,7 @@ type entradaMemoria struct {
 	Clau        string `json:"clau"`
 	Valor       string `json:"valor"`
 	Autor       string `json:"autor"`
+	NodeOrigen  string `json:"node_origen,omitempty"`
 	Actualitzat string `json:"actualitzat"`
 	Versio      int    `json:"versio"`
 	SHA256      string `json:"sha256"`
@@ -424,10 +425,40 @@ func (p *portaMCP) estat(ctx context.Context) mcp.Result {
 	if err != nil {
 		return fallada(errNoDisponible, "memoria")
 	}
-	leases := []map[string]any{}
+	leasesMap := map[string]map[string]any{}
+	if cfg && e != nil {
+		for _, k := range slices.Sorted(maps.Keys(e.LeasesMCP)) {
+			x := e.LeasesMCP[k]
+			if x.Node == p.n.cfg.Node {
+				continue
+			}
+			if !perimetre.LeaseSegur(x) || perimetre.ComparaInstantsRFC3339(x.Caduca, ara(p.n.ara())) <= 0 || !perimetre.LeaseDinsTTL(x, ara(p.n.ara())) {
+				continue
+			}
+			leasesMap[x.Recurs] = map[string]any{
+				"recurs":   x.Recurs,
+				"agent":    x.Agent,
+				"node":     x.Node,
+				"remot":    true,
+				"proposit": x.Proposit,
+				"caduca":   x.Caduca,
+			}
+		}
+	}
 	for _, k := range slices.Sorted(maps.Keys(ls.Leases)) {
 		x := ls.Leases[k]
-		leases = append(leases, map[string]any{"recurs": x.Recurs, "agent": x.Agent, "proposit": x.Proposit, "caduca": x.Caduca})
+		leasesMap[x.Recurs] = map[string]any{
+			"recurs":   x.Recurs,
+			"agent":    x.Agent,
+			"node":     p.n.cfg.Node,
+			"remot":    false,
+			"proposit": x.Proposit,
+			"caduca":   x.Caduca,
+		}
+	}
+	leases := make([]map[string]any, 0, len(leasesMap))
+	for _, k := range slices.Sorted(maps.Keys(leasesMap)) {
+		leases = append(leases, leasesMap[k])
 	}
 	out["leases_actius"] = leases
 	out["memoria_entrades"] = len(m.Entrades)
@@ -488,11 +519,18 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 		return fallada(errMassaEntrades, "memòria plena")
 	}
 	sum := sha256.Sum256([]byte(in.Valor))
-	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, Actualitzat: ara(p.n.ara()), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:])}
+	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, NodeOrigen: p.n.cfg.Node, Actualitzat: ara(p.n.ara()), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:])}
 	m.Entrades[in.Clau] = ent
 	if err := desaJSON(p.n.casa, fitxerMemoria, m); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut desar")
 	}
+	e.MemoriaMCP = perimetre.FusionaMemoriaMCP(e.MemoriaMCP, map[string]perimetre.MemoriaMCP{
+		ent.Clau: {
+			Clau: ent.Clau, Valor: ent.Valor, Autor: ent.Autor,
+			NodeOrigen: ent.NodeOrigen, Actualitzat: ent.Actualitzat,
+			Versio: ent.Versio, SHA256: ent.SHA256,
+		},
+	})
 	anotaCadena(e, perimetre.TipusExplora, p.n.cfg.Node, perimetre.ResultatExit, dia(p.n.ara()), l.Cicle)
 	if err := b.Desa(ctx, e); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut registrar a la cadena")
@@ -526,7 +564,7 @@ func (p *portaMCP) intentReclama(ctx context.Context, args json.RawMessage) mcp.
 	if in.TTL != nil {
 		ttl = min(max(*in.TTL, ttlLeaseMin), ttlLeaseMax)
 	}
-	b, _, _, ref := p.escriptura(ctx)
+	b, e, _, ref := p.escriptura(ctx)
 	if ref != nil {
 		return *ref
 	}
@@ -537,7 +575,12 @@ func (p *portaMCP) intentReclama(ctx context.Context, args json.RawMessage) mcp.
 	}
 	araT := p.n.ara()
 	if ls, ok := f.Leases[in.Recurs]; ok && ls.Agent != in.Agent {
-		return reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": ls.Agent, "proposit": ls.Proposit, "caduca": ls.Caduca})
+		return reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": ls.Agent, "node": p.n.cfg.Node, "remot": false, "proposit": ls.Proposit, "caduca": ls.Caduca})
+	}
+	if remots := perimetre.PodaLeasesMCP(e.LeasesMCP, ara(araT)); len(remots) > 0 {
+		if rl, ok := remots[in.Recurs]; ok && rl.Node != p.n.cfg.Node {
+			return reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": rl.Agent, "node": rl.Node, "remot": true, "proposit": rl.Proposit, "caduca": rl.Caduca})
+		}
 	}
 	if _, ok := f.Leases[in.Recurs]; !ok && len(f.Leases) >= maxLeases {
 		return fallada(errMassaEntrades, "massa leases actius")
@@ -569,7 +612,7 @@ func (p *portaMCP) intentAllibera(ctx context.Context, args json.RawMessage) mcp
 		return fallada(errArguments, "cal recurs i agent vàlids")
 	}
 	in.Recurs = strings.TrimSpace(in.Recurs)
-	b, _, _, ref := p.escriptura(ctx)
+	b, e, _, ref := p.escriptura(ctx)
 	if ref != nil {
 		return *ref
 	}
@@ -581,6 +624,11 @@ func (p *portaMCP) intentAllibera(ctx context.Context, args json.RawMessage) mcp
 	ls, ok := f.Leases[in.Recurs]
 	if !ok {
 		_ = desaJSON(p.n.casa, fitxerLeases, f)
+		if remots := perimetre.PodaLeasesMCP(e.LeasesMCP, ara(p.n.ara())); len(remots) > 0 {
+			if rl, ok := remots[in.Recurs]; ok && rl.Node != p.n.cfg.Node {
+				return mcp.Result{Valor: map[string]any{"error": errNoTitular, "alliberat": false, "recurs": in.Recurs, "node": rl.Node, "remot": true, "detall": "el lease pertany a un altre node de la colònia"}, Error: true}
+			}
+		}
 		return reixit(map[string]any{"alliberat": false, "motiu": errNoTrobat, "recurs": in.Recurs})
 	}
 	if ls.Agent != in.Agent || (in.Token != "" && in.Token != ls.Token) {
@@ -711,7 +759,7 @@ func (n *node) mcpCmd(ctx context.Context, dirBustia, addr string, stdin io.Read
 	}
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	s := &mcp.Servidor{H: &portaMCP{n: n, bustia: dirBustia}, Info: mcp.Info{Name: "xen-node", Version: "0.1.2"}}
+	s := &mcp.Servidor{H: &portaMCP{n: n, bustia: dirBustia}, Info: mcp.Info{Name: "xen-node", Version: versioApp}}
 	if addr == "" {
 		if err := s.ServeStdio(ctx, stdin, stdout); err != nil && ctx.Err() == nil {
 			fmt.Fprintln(stderr, "xen-node: mcp stdio aturat")
@@ -731,4 +779,164 @@ func (n *node) mcpCmd(ctx context.Context, dirBustia, addr string, stdin io.Read
 		return 1
 	}
 	return 0
+}
+
+// ---- sincronització E2E de la capa MCP amb la colònia (PR 10) ----
+
+// sincronitzaMCP importa la memòria compartida dels parells dins memoria.json
+// (rebutjant qualsevol secret i fusionant deterministament) i publica a e la
+// memòria fusionada i els resums actius no secrets dels leases locals d'aquest
+// node (mai el token).
+func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesPublicats, leasesRemots int, err error) {
+	p := &portaMCP{n: n}
+	araStr := ara(n.ara())
+
+	// 1. Memòria compartida: fusiona local + colònia, rebutjant secrets.
+	m, err := p.carregaMemoria()
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	locals := make(map[string]perimetre.MemoriaMCP, len(m.Entrades))
+	for k, x := range m.Entrades {
+		orig := x.NodeOrigen
+		if orig == "" {
+			orig = n.cfg.Node
+		}
+		locals[k] = perimetre.MemoriaMCP{
+			Clau:        x.Clau,
+			Valor:       x.Valor,
+			Autor:       x.Autor,
+			NodeOrigen:  orig,
+			Actualitzat: x.Actualitzat,
+			Versio:      x.Versio,
+			SHA256:      x.SHA256,
+		}
+	}
+	// Descarta entrades remotes amb Actualitzat massa al futur (> ara + 5 min):
+	// un parell no pot imposar-se per sempre amb una marca futura.
+	remots := make(map[string]perimetre.MemoriaMCP, len(e.MemoriaMCP))
+	for k, x := range e.MemoriaMCP {
+		if perimetre.InstantPosteriorA(x.Actualitzat, araStr, perimetre.MaxFuturMemoriaMCP) {
+			continue
+		}
+		remots[k] = x
+	}
+	// Entrades locals vàlides: mai no s'esborren de memoria.json per culpa
+	// d'entrades remotes que empenyin la fusió més enllà dels límits.
+	localsSegurs := map[string]perimetre.MemoriaMCP{}
+	for k, x := range locals {
+		if x.Clau == "" {
+			x.Clau = k
+		}
+		x.Clau = strings.TrimSpace(x.Clau)
+		if perimetre.MemoriaSegura(x) {
+			localsSegurs[x.Clau] = x
+		}
+	}
+	fusionada := perimetre.FusionaMemoriaMCP(localsSegurs, remots)
+	resultat := maps.Clone(localsSegurs)
+	var noves []perimetre.MemoriaMCP
+	for k, x := range fusionada {
+		if _, local := localsSegurs[k]; local {
+			resultat[k] = x // pot ser la versió remota més recent
+			continue
+		}
+		noves = append(noves, x)
+	}
+	slices.SortFunc(noves, func(a, b perimetre.MemoriaMCP) int {
+		if c := perimetre.ComparaInstantsRFC3339(b.Actualitzat, a.Actualitzat); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Clau, b.Clau)
+	})
+	bytesTotal := 0
+	for _, x := range resultat {
+		bytesTotal += len(x.Clau) + len(x.Valor)
+	}
+	for _, x := range noves {
+		mida := len(x.Clau) + len(x.Valor)
+		if len(resultat) >= perimetre.MaxMemoriaMCP || bytesTotal+mida > perimetre.MaxBytesMemoriaMCP {
+			continue
+		}
+		bytesTotal += mida
+		resultat[x.Clau] = x
+	}
+	canviat := false
+	for k, x := range resultat {
+		prev, ok := m.Entrades[k]
+		if !ok || prev.Valor != x.Valor || prev.Actualitzat != x.Actualitzat || prev.Versio != x.Versio || prev.Autor != x.Autor || prev.NodeOrigen != x.NodeOrigen {
+			if !ok || prev.Actualitzat != x.Actualitzat || prev.Valor != x.Valor {
+				memImportades++
+			}
+			sha := x.SHA256
+			if sha == "" {
+				sum := sha256.Sum256([]byte(x.Valor))
+				sha = hex.EncodeToString(sum[:])
+			}
+			ver := x.Versio
+			if ver <= 0 {
+				ver = 1
+			}
+			m.Entrades[k] = entradaMemoria{
+				Clau:        x.Clau,
+				Valor:       x.Valor,
+				Autor:       x.Autor,
+				NodeOrigen:  x.NodeOrigen,
+				Actualitzat: x.Actualitzat,
+				Versio:      ver,
+				SHA256:      sha,
+			}
+			canviat = true
+		}
+	}
+	// Només es descarten entrades locals que contenen un secret o no són vàlides.
+	for k := range m.Entrades {
+		clau := strings.TrimSpace(k)
+		if _, ok := resultat[clau]; !ok {
+			if _, ok2 := resultat[k]; !ok2 {
+				delete(m.Entrades, k)
+				canviat = true
+			}
+		}
+	}
+	if canviat {
+		if err := desaJSON(n.casa, fitxerMemoria, m); err != nil {
+			return 0, 0, 0, err
+		}
+	}
+	if len(resultat) == 0 {
+		e.MemoriaMCP = nil
+	} else {
+		e.MemoriaMCP = perimetre.FusionaMemoriaMCP(resultat)
+	}
+
+	// 2. Leases actius: compta remots vigents i publica NOMÉS els locals sense token.
+	for _, rl := range perimetre.PodaLeasesMCP(e.LeasesMCP, araStr) {
+		if rl.Node != n.cfg.Node {
+			leasesRemots++
+		}
+	}
+	ls, err := p.carregaLeases()
+	if err != nil {
+		return memImportades, 0, leasesRemots, err
+	}
+	propis := make(map[string]perimetre.ResumLeaseMCP, len(ls.Leases))
+	for _, x := range ls.Leases {
+		act := x.Reclamat
+		if act == "" {
+			act = araStr
+		}
+		propis[x.Recurs] = perimetre.ResumLeaseMCP{
+			Recurs:      x.Recurs,
+			Agent:       x.Agent,
+			Node:        n.cfg.Node,
+			Proposit:    x.Proposit,
+			Reclamat:    x.Reclamat,
+			Caduca:      x.Caduca,
+			Actualitzat: act,
+		}
+	}
+	e.LeasesMCP = perimetre.PodaLeasesMCP(propis, araStr)
+	leasesPublicats = len(e.LeasesMCP)
+	return memImportades, leasesPublicats, leasesRemots, nil
 }

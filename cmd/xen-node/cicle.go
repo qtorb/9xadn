@@ -217,19 +217,22 @@ func (n *node) germina(ctx context.Context, dirBustia string, p peticioGermina, 
 
 // resultatPols is the summary of one pulse.
 type resultatPols struct {
-	Node        string        `json:"node"`
-	Aturat      bool          `json:"aturat"`
-	OrdresNoves int           `json:"ordres_atura_tot_noves"`
-	Rebuts      int           `json:"brots_rebuts"`
-	Activats    int           `json:"brots_activats"`
-	Pendents    []string      `json:"aprovacions_pendents,omitempty"`
-	Germinats   []string      `json:"brots_germinats,omitempty"`
-	Caducats    int           `json:"brots_caducats"`
-	Descartats  int           `json:"descartats"`
-	Deltas      int           `json:"deltes_absorbits"`
-	DeltasIgnor int           `json:"deltes_ignorats"`
-	CadenaOK    bool          `json:"cadena_verificada"`
-	Fitxers     *resumFitxers `json:"fitxers,omitempty"`
+	Node                 string        `json:"node"`
+	Aturat               bool          `json:"aturat"`
+	OrdresNoves          int           `json:"ordres_atura_tot_noves"`
+	Rebuts               int           `json:"brots_rebuts"`
+	Activats             int           `json:"brots_activats"`
+	Pendents             []string      `json:"aprovacions_pendents,omitempty"`
+	Germinats            []string      `json:"brots_germinats,omitempty"`
+	Caducats             int           `json:"brots_caducats"`
+	Descartats           int           `json:"descartats"`
+	Deltas               int           `json:"deltes_absorbits"`
+	DeltasIgnor          int           `json:"deltes_ignorats"`
+	CadenaOK             bool          `json:"cadena_verificada"`
+	Fitxers              *resumFitxers `json:"fitxers,omitempty"`
+	MemoriaSincronitzada int           `json:"memoria_sincronitzada,omitempty"`
+	LeasesPublicats      int           `json:"leases_publicats,omitempty"`
+	LeasesRemots         int           `json:"leases_remots,omitempty"`
 }
 
 // pols is one pull-first pulse.
@@ -437,6 +440,15 @@ func (n *node) polsSensePany(ctx context.Context, dirBustia string, o opcions) (
 		if rf.Solicitud != "" && rf.Estat == "proposta_nova" {
 			out.Pendents = append(out.Pendents, rf.Solicitud)
 		}
+	}
+
+	// 7. Sincronització E2E de la memòria compartida i resums de leases MCP (PR 10).
+	if memImp, leasesPub, leasesRem, err := n.sincronitzaMCP(e); err != nil {
+		return out, err
+	} else {
+		out.MemoriaSincronitzada = memImp
+		out.LeasesPublicats = leasesPub
+		out.LeasesRemots = leasesRem
 	}
 
 	out.CadenaOK = perimetre.VerificaCadena(e.Registre) == nil

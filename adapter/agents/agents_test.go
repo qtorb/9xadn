@@ -194,3 +194,35 @@ func TestNoRepo(t *testing.T) {
 		t.Fatalf("repo buit audita: %v %+v", err, inf)
 	}
 }
+
+func TestAuditaBrancaAmagaSecret(t *testing.T) {
+	dir := nouRepo(t)
+	secret := "ghp_" + "prova_branca_1234"
+	gitT(t, dir, "checkout", "-q", "-b", "claude/fix-"+secret)
+	commit(t, dir, "Albert", "a@example.com", "a.txt", "hola", "canvi normal")
+
+	inf, err := Audita(context.Background(), dir, time.Now(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inf.Branca != brancaAmagada {
+		t.Fatalf("esperava branca amagada %q, tinc %q", brancaAmagada, inf.Branca)
+	}
+	if strings.Contains(inf.Branca, secret) {
+		t.Fatal("el secret de la branca s'ha filtrat a l'informe")
+	}
+	// La classificació d'agent pel prefix "claude/" continua funcionant sense exposar la branca.
+	if len(inf.Commits) != 1 || !slices.Equal(inf.Commits[0].Agents, []string{AgentClaude}) {
+		t.Fatalf("classificació inesperada: %+v", inf.Commits)
+	}
+
+	// Una branca normal (inclosa una que contingui la paraula "token") no es censura.
+	gitT(t, dir, "checkout", "-q", "-b", "feat/refresh-token")
+	inf2, err := Audita(context.Background(), dir, time.Now(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inf2.Branca != "feat/refresh-token" {
+		t.Fatalf("branca normal censurada indegudament: %q", inf2.Branca)
+	}
+}

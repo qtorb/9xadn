@@ -154,6 +154,8 @@ type propostaMCPVista struct {
 type leaseVista struct {
 	Recurs   string `json:"recurs"`
 	Agent    string `json:"agent"`
+	Node     string `json:"node,omitempty"`
+	Remot    bool   `json:"remot,omitempty"`
 	Proposit string `json:"proposit"`
 	Caduca   string `json:"caduca"`
 }
@@ -161,6 +163,7 @@ type leaseVista struct {
 type memoriaVista struct {
 	Clau        string `json:"clau"`
 	Autor       string `json:"autor"`
+	NodeOrigen  string `json:"node_origen,omitempty"`
 	Actualitzat string `json:"actualitzat"`
 }
 
@@ -213,30 +216,66 @@ func (n *node) vistaMCP(e *perimetre.EstatColonia, d int) *mcpVista {
 			hiHa = true
 		}
 	}
+	araStr := ara(n.ara())
+	var remots map[string]perimetre.ResumLeaseMCP
+	var memColonia map[string]perimetre.MemoriaMCP
+	if e != nil {
+		remots = perimetre.PodaLeasesMCP(e.LeasesMCP, araStr)
+		memColonia = perimetre.FiltraMemoriaMCP(e.MemoriaMCP)
+	}
+	for _, rl := range remots {
+		if rl.Node != n.cfg.Node {
+			hiHa = true
+			break
+		}
+	}
+	if len(memColonia) > 0 {
+		hiHa = true
+	}
 	if !hiHa {
 		return nil
+	}
+	leasesByRec := map[string]leaseVista{}
+	for _, k := range slices.Sorted(maps.Keys(remots)) {
+		x := remots[k]
+		if x.Node == n.cfg.Node {
+			continue
+		}
+		leasesByRec[x.Recurs] = leaseVista{Recurs: amaga(x.Recurs), Agent: x.Agent, Node: x.Node, Remot: true, Proposit: amaga(x.Proposit), Caduca: x.Caduca}
 	}
 	if ls, err := p.carregaLeases(); err == nil {
 		for _, k := range slices.Sorted(maps.Keys(ls.Leases)) {
 			x := ls.Leases[k]
-			v.Leases = append(v.Leases, leaseVista{Recurs: amaga(x.Recurs), Agent: x.Agent, Proposit: amaga(x.Proposit), Caduca: x.Caduca})
+			leasesByRec[x.Recurs] = leaseVista{Recurs: amaga(x.Recurs), Agent: x.Agent, Node: n.cfg.Node, Remot: false, Proposit: amaga(x.Proposit), Caduca: x.Caduca}
 		}
 	}
+	for _, k := range slices.Sorted(maps.Keys(leasesByRec)) {
+		v.Leases = append(v.Leases, leasesByRec[k])
+	}
+	localsMem := map[string]perimetre.MemoriaMCP{}
 	if m, err := p.carregaMemoria(); err == nil {
-		v.MemoriaEntrades = len(m.Entrades)
-		ents := make([]entradaMemoria, 0, len(m.Entrades))
-		for _, x := range m.Entrades {
-			ents = append(ents, x)
-		}
-		sort.Slice(ents, func(i, j int) bool {
-			if ents[i].Actualitzat != ents[j].Actualitzat {
-				return ents[i].Actualitzat > ents[j].Actualitzat
+		for k, x := range m.Entrades {
+			orig := x.NodeOrigen
+			if orig == "" {
+				orig = n.cfg.Node
 			}
-			return ents[i].Clau < ents[j].Clau
-		})
-		for _, x := range ents[:min(len(ents), maxMemoriaRecent)] {
-			v.MemoriaRecent = append(v.MemoriaRecent, memoriaVista{Clau: amaga(x.Clau), Autor: x.Autor, Actualitzat: x.Actualitzat})
+			localsMem[k] = perimetre.MemoriaMCP{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: orig, Actualitzat: x.Actualitzat, Versio: x.Versio, SHA256: x.SHA256}
 		}
+	}
+	fusionadaMem := perimetre.FusionaMemoriaMCP(localsMem, memColonia)
+	v.MemoriaEntrades = len(fusionadaMem)
+	ents := make([]perimetre.MemoriaMCP, 0, len(fusionadaMem))
+	for _, x := range fusionadaMem {
+		ents = append(ents, x)
+	}
+	sort.Slice(ents, func(i, j int) bool {
+		if c := perimetre.ComparaInstantsRFC3339(ents[i].Actualitzat, ents[j].Actualitzat); c != 0 {
+			return c > 0
+		}
+		return ents[i].Clau < ents[j].Clau
+	})
+	for _, x := range ents[:min(len(ents), maxMemoriaRecent)] {
+		v.MemoriaRecent = append(v.MemoriaRecent, memoriaVista{Clau: amaga(x.Clau), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat})
 	}
 	if f, err := p.carregaPropostes(); err == nil {
 		totes := []propostaMCP{}

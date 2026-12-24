@@ -57,6 +57,7 @@ type pendentVista struct {
 // resum is what estat and the panel show. It never contains private keys.
 type resum struct {
 	Node        string          `json:"node"`
+	Versio      string          `json:"versio,omitempty"`
 	Propietari  string          `json:"propietari"`
 	Dia         int             `json:"dia"`
 	Aturat      bool            `json:"aturat"`
@@ -89,7 +90,7 @@ func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
 		return resum{}, err
 	}
 	d := dia(n.ara())
-	r := resum{Node: n.cfg.Node, Propietari: n.cfg.Propietari, Dia: d, Aturat: e.Perimetre.Aturat,
+	r := resum{Node: n.cfg.Node, Versio: versioApp, Propietari: n.cfg.Propietari, Dia: d, Aturat: e.Perimetre.Aturat,
 		Entrades: len(e.Registre), PerEstat: map[string]int{}, DarrerPols: l.DarrerPols, Notificador: n.avis != nil,
 		Nodes: []nodeVista{}, Brots: []brotVista{}, Pendents: []pendentVista{}}
 	r.Cadena = "verificada"
