@@ -95,7 +95,7 @@ func TestPanellSeguretatIFlux(t *testing.T) {
 
 	// Pàgina i estat.
 	code, body := c.fes("GET", "/", "", "", "", "", "")
-	if code != 200 || !strings.Contains(body, "Atura tot") || !strings.Contains(body, "Fes un pols ara") {
+	if code != 200 || !strings.Contains(body, "Atura tot") || !strings.Contains(body, "Pols ara") {
 		t.Fatalf("GET /: %d", code)
 	}
 	if code, _ := c.fes("GET", "/panell.css", "", "", "", "", ""); code != 200 {
