@@ -86,10 +86,9 @@ func TestAjudaCLI(t *testing.T) {
 			t.Errorf("%s: %d %q", a, code, out)
 		}
 	}
-	if code, _, errs := cli(t); code != 2 || !strings.Contains(errs, "xen-node: ús:") {
-		// sense arguments ara és el mode aplicació; aquí només comprovem que no peta si no hi ha carpeta personal
-		_ = code
-	}
+	// Sense arguments ara és el mode aplicació (doble clic), que serveix el panell
+	// fins que s'atura: no es pot cridar run() sense arguments des d'una prova.
+	// El mode aplicació es prova a TestModeApp* amb peces cancel·lables.
 }
 
 func TestUnSolPCVigilaIAprovaCopia(t *testing.T) {
