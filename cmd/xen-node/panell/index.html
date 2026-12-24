@@ -171,7 +171,23 @@
   <footer class="peu">
     <label class="interruptor"><input type="checkbox" id="mode-avancat"> Mode avançat</label>
     <button type="button" id="b-assistent" class="boto vora petit">Torna a l'assistent</button>
+    <span class="tanca-grup">
+      <button type="button" id="b-tanca" class="boto discret petit" aria-expanded="false" aria-controls="confirma-tanca">Tanca 9xADN</button>
+      <span id="confirma-tanca" class="confirma-tanca" role="group" aria-labelledby="confirma-tanca-text" hidden>
+        <span id="confirma-tanca-text">Vols tancar 9xADN?</span>
+        <button type="button" id="b-tanca-si" class="boto petit">Sí, tanca</button>
+        <button type="button" id="b-tanca-no" class="boto vora petit">Cancel·la</button>
+      </span>
+    </span>
   </footer>
 </main>
+
+<div id="tancat" class="tancat" role="status" aria-live="polite" hidden>
+  <div class="tancat-caixa">
+    <span class="logo" aria-hidden="true">9<span class="x">x</span>ADN</span>
+    <h1 id="tancat-titol" tabindex="-1">9xADN s'ha tancat</h1>
+    <p>Ja pots tancar aquesta pestanya. Per tornar-lo a obrir, fes doble clic a 9xADN.</p>
+  </div>
+</div>
 </body>
 </html>

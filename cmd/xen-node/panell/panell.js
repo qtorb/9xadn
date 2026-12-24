@@ -1094,7 +1094,7 @@ window.addEventListener("DOMContentLoaded", () => {
         "No s'ha pogut afegir: " + m);
     }
   });
-  setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert) refresca(); else if (!ocupat) api("/api/estat").then((e) => { estat = e; /* no repintem mentre s'escriu el formulari */ }).catch(() => {}); }, 5000);
+  temporitzador = setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert) refresca(); else if (!ocupat) api("/api/estat").then((e) => { estat = e; /* no repintem mentre s'escriu el formulari */ }).catch(() => {}); }, 5000);
 });
 
 // ---------- PR 11: ús senzill per a persones no tècniques ----------
@@ -1396,3 +1396,46 @@ pinta = function () {
 const finestra = { assistentComprovat: false };
 
 window.addEventListener("DOMContentLoaded", () => preparaAssistent());
+
+// ---------- «Tanca 9xADN» des del panell ----------
+let temporitzador = null; // refresc periòdic (cada 5 s)
+let tancant = false;
+
+function mostraConfirmacioTanca(mostra) {
+  $("confirma-tanca").hidden = !mostra;
+  $("b-tanca").hidden = mostra;
+  $("b-tanca").setAttribute("aria-expanded", String(mostra));
+  ($(mostra ? "b-tanca-si" : "b-tanca")).focus();
+}
+
+function mostraTancat() {
+  if (temporitzador !== null) { clearInterval(temporitzador); temporitzador = null; }
+  $("tancat").hidden = false;
+  document.title = "9xADN s'ha tancat";
+  $("tancat-titol").focus();
+}
+
+$("b-tanca").addEventListener("click", () => mostraConfirmacioTanca(true));
+$("b-tanca-no").addEventListener("click", () => mostraConfirmacioTanca(false));
+$("confirma-tanca").addEventListener("keydown", (ev) => { if (ev.key === "Escape") mostraConfirmacioTanca(false); });
+$("b-tanca-si").addEventListener("click", async () => {
+  if (tancant) return;
+  tancant = true;
+  $("b-tanca-si").disabled = true;
+  if (temporitzador !== null) { clearInterval(temporitzador); temporitzador = null; }
+  try {
+    const r = await api("/api/tanca", {});
+    if (!r.tancat) throw new Error("no tancat");
+    mostraTancat();
+  } catch (err) {
+    if (err.status === undefined) {
+      // La connexió s'ha tallat: comprovem si 9xADN encara respon.
+      try { await api("/api/estat"); } catch (e2) { if (e2.status === undefined) { mostraTancat(); return; } }
+    }
+    tancant = false;
+    $("b-tanca-si").disabled = false;
+    mostraConfirmacioTanca(false);
+    if (temporitzador === null) temporitzador = setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert) refresca(); }, 5000);
+    avis("No s'ha pogut tancar 9xADN. Torna-ho a provar.", "error");
+  }
+});

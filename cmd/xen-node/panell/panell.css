@@ -252,3 +252,15 @@ body:not(.avancat) .avancat { display: none !important; }
   .pastilla { white-space: normal; font-size: 14px; }
   main { padding-left: 12px; padding-right: 12px; }
 }
+
+/* «Tanca 9xADN»: discret al peu, amb confirmació en dos passos i pantalla de tancament tranquil·la. */
+.tanca-grup { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.boto.discret { background: transparent; color: var(--suau); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.boto.discret:hover { color: var(--tinta); }
+.confirma-tanca { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.tancat { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--boira); color: var(--tinta); }
+.tancat-caixa { max-width: 520px; text-align: center; background: var(--blanc); border-radius: var(--radi); padding: 40px 32px; }
+.tancat-caixa .logo { font-size: 22px; }
+.tancat-caixa h1 { font-size: 30px; letter-spacing: -.02em; margin: 16px 0 8px; }
+.tancat-caixa h1:focus { outline: none; }
+.tancat-caixa p { color: var(--suau); font-size: 18px; margin: 0; }
