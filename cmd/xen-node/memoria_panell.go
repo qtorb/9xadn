@@ -1,0 +1,266 @@
+//go:build !js
+
+package main
+
+// Memòria compartida editable des del panell local (el propietari humà).
+// El propietari pot llegir el contingut de cada nota, crear-ne, editar-ne el
+// valor, marcar-la com a «només lectura» (els assistents la poden llegir però
+// 9x_memoria_desa no la pot sobreescriure) i esborrar-la.
+//
+//	GET  /api/memoria   totes les notes amb el contingut (només loopback, mateix origen)
+//	POST /api/memoria   {"accio":"crea"|"edita"|"esborra", "clau", "valor", "nomes_lectura"}
+//
+// /api/estat continua sense mostrar mai el contingut de la memòria.
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"maps"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+const fitxerEsborrades = "memoria-esborrades.json"
+
+// fitxerEsborradesJSON recorda les notes que el propietari ha esborrat des del
+// panell, perquè la sincronització amb la colònia no les torni a importar.
+type fitxerEsborradesJSON struct {
+	Versio     int               `json:"versio"`
+	Esborrades map[string]string `json:"esborrades"`
+}
+
+func (p *portaMCP) carregaEsborrades() (*fitxerEsborradesJSON, error) {
+	f := &fitxerEsborradesJSON{Versio: versioMCP, Esborrades: map[string]string{}}
+	raw, err := llegeixPrivat(p.n.casa, fitxerEsborrades)
+	if errors.Is(err, os.ErrNotExist) {
+		return f, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := descodificaEstricte(raw, f); err != nil || f.Versio != versioMCP {
+		return nil, ErrFitxerNoSegur
+	}
+	if f.Esborrades == nil {
+		f.Esborrades = map[string]string{}
+	}
+	return f, nil
+}
+
+func (p *portaMCP) desaEsborrades(f *fitxerEsborradesJSON) error {
+	if len(f.Esborrades) == 0 {
+		err := os.Remove(filepath.Join(p.n.casa, fitxerEsborrades))
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	return desaJSON(p.n.casa, fitxerEsborrades, f)
+}
+
+// oblidaEsborrada treu la marca d'esborrat d'una clau que es torna a desar.
+func (p *portaMCP) oblidaEsborrada(clau string) error {
+	f, err := p.carregaEsborrades()
+	if err != nil {
+		return err
+	}
+	if _, ok := f.Esborrades[clau]; !ok {
+		return nil
+	}
+	delete(f.Esborrades, clau)
+	return p.desaEsborrades(f)
+}
+
+// notaPanell és una nota tal com la veu el propietari al panell.
+type notaPanell struct {
+	Clau         string `json:"clau"`
+	Valor        string `json:"valor"`
+	Autor        string `json:"autor"`
+	NodeOrigen   string `json:"node_origen,omitempty"`
+	Actualitzat  string `json:"actualitzat"`
+	Versio       int    `json:"versio"`
+	NomesLectura bool   `json:"nomes_lectura"`
+}
+
+func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
+	p := &portaMCP{n: n}
+	m, err := p.carregaMemoria()
+	if err != nil {
+		return nil, err
+	}
+	out := []notaPanell{}
+	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
+		x := m.Entrades[k]
+		out = append(out, notaPanell{Clau: amaga(x.Clau), Valor: amaga(x.Valor), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, NomesLectura: x.NomesLectura})
+	}
+	return out, nil
+}
+
+var (
+	errMemoriaPeticio  = errors.New("petició no vàlida")
+	errMemoriaSecret   = errors.New("la memòria compartida no pot contenir secrets, tokens ni claus")
+	errMemoriaExisteix = errors.New("ja hi ha una nota amb aquesta clau")
+	errMemoriaNoHi     = errors.New("aquesta nota ja no existeix")
+	errMemoriaPlena    = errors.New("la memòria compartida és plena")
+)
+
+type peticioMemoria struct {
+	Accio        string  `json:"accio"`
+	Clau         string  `json:"clau"`
+	Valor        *string `json:"valor"`
+	NomesLectura *bool   `json:"nomes_lectura"`
+}
+
+// canviaMemoriaPanell aplica una acció del propietari sobre memoria.json.
+// El propietari pot editar també els blocs «només lectura»: la marca només
+// frena els assistents.
+func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
+	in.Clau = strings.TrimSpace(in.Clau)
+	if !textValid(in.Clau, maxClauMemoria, false) {
+		return errMemoriaPeticio
+	}
+	if in.Valor != nil && !textValid(*in.Valor, maxValorMemoria, true) {
+		return errMemoriaPeticio
+	}
+	if in.Accio != "crea" && in.Accio != "edita" && in.Accio != "esborra" {
+		return errMemoriaPeticio
+	}
+	if in.Accio == "crea" && in.Valor == nil {
+		return errMemoriaPeticio
+	}
+	valor := ""
+	if in.Valor != nil {
+		valor = *in.Valor
+	}
+	if in.Accio != "esborra" && teSecret(in.Clau, valor) {
+		return errMemoriaSecret
+	}
+	deixa, err := n.pany()
+	if err != nil {
+		return err
+	}
+	defer deixa()
+	p := &portaMCP{n: n}
+	m, err := p.carregaMemoria()
+	if err != nil {
+		return err
+	}
+	prev, existeix := m.Entrades[in.Clau]
+	araStr := ara(n.ara())
+	switch in.Accio {
+	case "crea":
+		if existeix {
+			return errMemoriaExisteix
+		}
+		if len(m.Entrades) >= maxEntradesMem {
+			return errMemoriaPlena
+		}
+		sum := sha256.Sum256([]byte(valor))
+		nl := in.NomesLectura != nil && *in.NomesLectura
+		m.Entrades[in.Clau] = entradaMemoria{Clau: in.Clau, Valor: valor, Autor: autorHuma, NodeOrigen: n.cfg.Node, Actualitzat: araStr, Versio: 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: nl}
+		if err := p.oblidaEsborrada(in.Clau); err != nil {
+			return err
+		}
+	case "edita":
+		if !existeix {
+			return errMemoriaNoHi
+		}
+		if in.Valor == nil && in.NomesLectura == nil {
+			return errMemoriaPeticio
+		}
+		if in.Valor != nil && valor != prev.Valor {
+			sum := sha256.Sum256([]byte(valor))
+			prev.Valor = valor
+			prev.SHA256 = hex.EncodeToString(sum[:])
+			prev.Autor = autorHuma
+			prev.NodeOrigen = n.cfg.Node
+			prev.Actualitzat = araStr
+			prev.Versio++
+		}
+		if in.NomesLectura != nil {
+			prev.NomesLectura = *in.NomesLectura
+		}
+		m.Entrades[in.Clau] = prev
+	case "esborra":
+		if !existeix {
+			return errMemoriaNoHi
+		}
+		delete(m.Entrades, in.Clau)
+		esb, err := p.carregaEsborrades()
+		if err != nil {
+			return err
+		}
+		esb.Esborrades[in.Clau] = araStr
+		if err := p.desaEsborrades(esb); err != nil {
+			return err
+		}
+	}
+	return desaJSON(n.casa, fitxerMemoria, m)
+}
+
+// registraMemoria afegeix els endpoints de la memòria editable al panell.
+func (p *panell) registraMemoria(m *http.ServeMux) {
+	m.HandleFunc("GET /api/memoria", func(w http.ResponseWriter, r *http.Request) {
+		deixa, err := p.n.pany()
+		if err != nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": "node ocupat"})
+			return
+		}
+		notes, err := p.n.llistaMemoriaPanell()
+		deixa()
+		if err != nil {
+			escriuResp(w, http.StatusInternalServerError, map[string]string{"error": "no s'ha pogut llegir la memòria"})
+			return
+		}
+		escriuResp(w, http.StatusOK, map[string]any{"notes": notes, "total": len(notes)})
+	})
+	m.HandleFunc("POST /api/memoria", func(w http.ResponseWriter, r *http.Request) {
+		var cos peticioMemoria
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&cos); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		switch err := p.n.canviaMemoriaPanell(cos); {
+		case err == nil:
+		case errors.Is(err, errMemoriaPeticio), errors.Is(err, errMemoriaSecret), errors.Is(err, errMemoriaExisteix):
+			codi := "peticio"
+			if errors.Is(err, errMemoriaSecret) {
+				codi = errSecret
+			} else if errors.Is(err, errMemoriaExisteix) {
+				codi = "ja_existeix"
+			}
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "codi": codi})
+			return
+		case errors.Is(err, errMemoriaNoHi):
+			escriuResp(w, http.StatusNotFound, map[string]string{"error": err.Error(), "codi": errNoTrobat})
+			return
+		default:
+			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
+			return
+		}
+		deixa, err := p.n.pany()
+		if err != nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": "node ocupat"})
+			return
+		}
+		notes, err := p.n.llistaMemoriaPanell()
+		deixa()
+		if err != nil {
+			escriuResp(w, http.StatusInternalServerError, map[string]string{"error": "no s'ha pogut llegir la memòria"})
+			return
+		}
+		escriuResp(w, http.StatusOK, map[string]any{"ok": true, "notes": notes, "total": len(notes)})
+	})
+}
