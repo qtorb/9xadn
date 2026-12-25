@@ -88,6 +88,8 @@ type notaPanell struct {
 	NomesLectura bool   `json:"nomes_lectura"`
 	// Projecte és el projecte de la nota (criteri estructurat o camp desat).
 	Projecte string `json:"projecte,omitempty"`
+	// Versions és el nombre de versions anteriors desades a l'historial.
+	Versions int `json:"versions"`
 }
 
 func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
@@ -96,10 +98,11 @@ func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
 	if err != nil {
 		return nil, err
 	}
+	versions := n.versionsPerClau()
 	out := []notaPanell{}
 	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
 		x := m.Entrades[k]
-		out = append(out, notaPanell{Clau: amaga(x.Clau), Valor: amaga(x.Valor), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x))})
+		out = append(out, notaPanell{Clau: amaga(x.Clau), Valor: amaga(x.Valor), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x)), Versions: versions[k]})
 	}
 	return out, nil
 }
@@ -188,6 +191,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		if in.Valor == nil && in.NomesLectura == nil && in.Projecte == nil {
 			return errMemoriaPeticio
 		}
+		abans := prev
 		if in.Valor != nil && valor != prev.Valor {
 			sum := sha256.Sum256([]byte(valor))
 			prev.Valor = valor
@@ -203,11 +207,15 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		if in.Projecte != nil {
 			prev.Projecte = strings.TrimSpace(*in.Projecte)
 		}
+		if !mateixContingut(abans, prev) {
+			n.afegeixVersio(abans, motiuActualitzada)
+		}
 		m.Entrades[in.Clau] = prev
 	case "esborra":
 		if !existeix {
 			return errMemoriaNoHi
 		}
+		n.afegeixVersio(prev, motiuEsborrada)
 		delete(m.Entrades, in.Clau)
 		esb, err := p.carregaEsborrades()
 		if err != nil {
