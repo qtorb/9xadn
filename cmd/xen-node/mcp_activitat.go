@@ -36,6 +36,10 @@ type registreActivitat struct {
 	Eina   string `json:"eina,omitempty"`
 	Agent  string `json:"agent,omitempty"`
 	Quan   string `json:"quan"`
+	// UltimaLecturaMemoria és l'hora de l'última lectura correcta i no buida
+	// de la memòria compartida (9x_memoria_llegeix) d'aquest client. Només
+	// l'hora: mai la nota, la cerca ni cap argument.
+	UltimaLecturaMemoria string `json:"ultima_lectura_memoria,omitempty"`
 }
 
 type fitxerActivitatJSON struct {
@@ -62,10 +66,23 @@ func (p *portaMCP) carregaActivitat() *fitxerActivitatJSON {
 		if c == "" || !horaValida(r.Quan) {
 			continue
 		}
-		if prev, ok := f.Clients[c]; ok && prev.Quan >= r.Quan {
-			continue
+		lect := r.UltimaLecturaMemoria
+		if !horaValida(lect) {
+			lect = ""
 		}
-		f.Clients[c] = registreActivitat{Client: c, Metode: metodeActivitat(r.Metode), Eina: einaActivitat(r.Eina), Quan: r.Quan}
+		if prev, ok := f.Clients[c]; ok {
+			// Dues claus antigues poden normalitzar-se al mateix client:
+			// es conserva la lectura més recent de totes dues.
+			if prev.UltimaLecturaMemoria > lect {
+				lect = prev.UltimaLecturaMemoria
+			}
+			if prev.Quan >= r.Quan {
+				prev.UltimaLecturaMemoria = lect
+				f.Clients[c] = prev
+				continue
+			}
+		}
+		f.Clients[c] = registreActivitat{Client: c, Metode: metodeActivitat(r.Metode), Eina: einaActivitat(r.Eina), Quan: r.Quan, UltimaLecturaMemoria: lect}
 	}
 	if horaValida(llegit.Darrera) {
 		f.Darrera = llegit.Darrera
@@ -135,6 +152,14 @@ func clientDeNom(nom string) string {
 }
 
 func (p *portaMCP) registraActivitat(client, metode, eina, agent string) {
+	p.registraActivitatLectura(client, metode, eina, agent, false)
+}
+
+// registraActivitatLectura registra l'activitat i, si lectura és cert (una
+// crida correcta i no buida a 9x_memoria_llegeix), actualitza també l'hora
+// de l'última lectura de memòria del client. Les altres operacions
+// (initialize, 9x_estat, desades…) conserven la lectura anterior.
+func (p *portaMCP) registraActivitatLectura(client, metode, eina, agent string, lectura bool) {
 	if p.n == nil || p.n.casa == "" {
 		return
 	}
@@ -158,9 +183,33 @@ func (p *portaMCP) registraActivitat(client, metode, eina, agent string) {
 	}
 	// No es desa el nom d'agent: per atribuir l'activitat n'hi ha prou amb
 	// l'identificador de client sanejat.
-	f.Clients[clau] = registreActivitat{Client: clau, Metode: metodeActivitat(metode), Eina: einaActivitat(eina), Quan: araStr}
+	lect := f.Clients[clau].UltimaLecturaMemoria
+	if lectura {
+		lect = araStr
+	}
+	f.Clients[clau] = registreActivitat{Client: clau, Metode: metodeActivitat(metode), Eina: einaActivitat(eina), Quan: araStr, UltimaLecturaMemoria: lect}
 	f.Darrera = araStr
 	_ = desaJSON(p.n.casa, fitxerActivitatMCP, f)
+}
+
+// lecturaMemoriaCorrecta és cert només si la crida és 9x_memoria_llegeix,
+// ha acabat sense error i ha tornat almenys una nota. No mira ni desa el
+// contingut: només el recompte.
+func lecturaMemoriaCorrecta(name string, r mcp.Result) bool {
+	if name != "9x_memoria_llegeix" || r.Error {
+		return false
+	}
+	m, ok := r.Valor.(map[string]any)
+	if !ok {
+		return false
+	}
+	switch n := m["total"].(type) {
+	case int:
+		return n > 0
+	case float64:
+		return n > 0
+	}
+	return false
 }
 
 // portaObservada embolcalla la porta MCP per registrar l'activitat real.
@@ -181,7 +230,7 @@ func (o *portaObservada) Call(ctx context.Context, name string, args json.RawMes
 	if !agentValid(agent) {
 		agent = ""
 	}
-	o.p.registraActivitat(o.client, "tools/call", name, agent)
+	o.p.registraActivitatLectura(o.client, "tools/call", name, agent, lecturaMemoriaCorrecta(name, r))
 	return r
 }
 
