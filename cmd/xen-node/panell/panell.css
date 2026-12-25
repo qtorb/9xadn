@@ -640,3 +640,5 @@ li.es-criteri { border-left: 3px solid #067069; }
 .descart-resum { margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }
 .descart-condicio { margin: 4px 0; }
 @media (max-width: 900px), (pointer: coarse) { .pill-projecte { min-height: 44px; } }
+
+.instruccio-assistent { margin-top: 12px; display: grid; gap: 6px; justify-items: start; }
