@@ -1606,7 +1606,7 @@ function assistentsHub(e) {
     if (quanS && (!a.ultim || new Date(quanS) > new Date(a.ultim))) a.ultim = quanS;
     mapa.set(k, a);
   };
-  for (const x of m.memoria_recent || []) toca(x.autor, x.actualitzat, "memoria");
+  for (const x of m.memoria_recent || []) if (String(x.autor).toLowerCase() !== "huma") toca(x.autor, x.actualitzat, "memoria");
   for (const p of m.propostes_recents || []) toca(p.agent, p.creada, "proposta");
   for (const l of m.leases_actius || []) toca(l.agent, "", "reserva");
   for (const s of pendents(e)) if (s.mcp) toca(s.mcp.agent, s.mcp.creada, "pendent");
@@ -2696,3 +2696,1267 @@ for (const nom of ["pintaMemoria", "pintaIA", "pintaConnectaIA", "pintaAssConfig
     case "avis": avis = embolcall; break;
   }
 }
+
+// ======================================================================
+// Auditoria UX/UI: onboarding guiat, estats honestos, quadern de memòria,
+// jerarquia de decisions, navegació simplificada i i18n semàntic CA/ES/EN.
+// Tot el DOM es crea amb createElement/textContent (mai innerHTML).
+// ======================================================================
+
+const MSG = {
+  "nav.skip": { ca: "Vés a l'acció", es: "Ir a la acción", en: "Skip to the action" },
+  "node.name": { ca: "El meu ordinador", es: "Mi ordenador", en: "My computer" },
+  "status.loading": { ca: "Carregant…", es: "Cargando…", en: "Loading…" },
+  "status.paused": { ca: "Coordinació pausada", es: "Coordinación pausada", en: "Coordination paused" },
+  "status.pending": { ca: "Necessita la teva aprovació", es: "Necesita tu aprobación", en: "Requires your approval" },
+  "status.lastCheck": { ca: "Última comprovació {t}", es: "Última comprobación {t}", en: "Last check {t}" },
+  "status.ok": { ca: "Tot al dia", es: "Todo al día", en: "All up to date" },
+  "header.refresh": { ca: "Actualitza", es: "Actualizar", en: "Refresh" },
+  "header.pause": { ca: "Pausa la coordinació", es: "Pausar la coordinación", en: "Pause coordination" },
+  "header.pauseShort": { ca: "Pausa", es: "Pausa", en: "Pause" },
+  "header.quit": { ca: "Tanca 9xADN", es: "Cerrar 9xADN", en: "Quit 9xADN" },
+  "header.quitAsk": { ca: "Vols tancar 9xADN?", es: "¿Quieres cerrar 9xADN?", en: "Quit 9xADN?" },
+  "header.quitYes": { ca: "Sí, tanca", es: "Sí, cerrar", en: "Yes, quit" },
+  "common.cancel": { ca: "Cancel·la", es: "Cancelar", en: "Cancel" },
+  "lang.label": { ca: "Idioma", es: "Idioma", en: "Language" },
+
+  "pause.title": { ca: "La coordinació de 9xADN està pausada.", es: "La coordinación de 9xADN está pausada.", en: "9xADN coordination is paused." },
+  "pause.body": { ca: "Els assistents no poden desar notes, reservar recursos ni presentar noves propostes a través de 9xADN. Poden continuar treballant fora d'aquesta connexió.", es: "Los asistentes no pueden guardar notas, reservar recursos ni presentar nuevas propuestas a través de 9xADN. Pueden seguir trabajando fuera de esta conexión.", en: "Assistants cannot save notes, reserve resources or submit new proposals through 9xADN. They can keep working outside this connection." },
+  "pause.resume": { ca: "Reprèn la coordinació", es: "Reanudar la coordinación", en: "Resume coordination" },
+  "pause.confirm": { ca: "Vols pausar la coordinació de 9xADN? Els assistents no podran desar notes, reservar recursos ni presentar propostes a través de 9xADN fins que la reprenguis.", es: "¿Quieres pausar la coordinación de 9xADN? Los asistentes no podrán guardar notas, reservar recursos ni presentar propuestas a través de 9xADN hasta que la reanudes.", en: "Pause 9xADN coordination? Assistants will not be able to save notes, reserve resources or submit proposals through 9xADN until you resume it." },
+  "pause.done": { ca: "Coordinació pausada.", es: "Coordinación pausada.", en: "Coordination paused." },
+  "pause.resumeConfirm": { ca: "Vols reprendre la coordinació de 9xADN?", es: "¿Quieres reanudar la coordinación de 9xADN?", en: "Resume 9xADN coordination?" },
+  "pause.resumed": { ca: "Coordinació represa.", es: "Coordinación reanudada.", en: "Coordination resumed." },
+
+  "tab.home": { ca: "Inici", es: "Inicio", en: "Home" },
+  "tab.memory": { ca: "Memòria", es: "Memoria", en: "Memory" },
+  "tab.assistants": { ca: "Assistents", es: "Asistentes", en: "Assistants" },
+  "tab.activity": { ca: "Activitat", es: "Actividad", en: "Activity" },
+  "tab.settings": { ca: "Configuració", es: "Configuración", en: "Settings" },
+  "tabs.label": { ca: "Seccions del panell", es: "Secciones del panel", en: "Panel sections" },
+
+  "hub.phrase": { ca: "Els teus assistents d'IA i la memòria compartida, en aquest ordinador.", es: "Tus asistentes de IA y la memoria compartida, en este ordenador.", en: "Your AI assistants and the shared memory, on this computer." },
+  "hub.title": { ca: "Els teus assistents d'IA i 9xADN", es: "Tus asistentes de IA y 9xADN", en: "Your AI assistants and 9xADN" },
+  "hub.legendMemory": { ca: "Memòria compartida i activitat", es: "Memoria compartida y actividad", en: "Shared memory and activity" },
+  "hub.legendPending": { ca: "Necessita la teva aprovació", es: "Necesita tu aprobación", en: "Requires your approval" },
+  "hub.legendLabel": { ca: "Llegenda de les línies", es: "Leyenda de las líneas", en: "Line legend" },
+  "hub.computer": { ca: "El teu ordinador", es: "Tu ordenador", en: "Your computer" },
+  "hub.openMemory": { ca: "Obre la memòria compartida", es: "Abrir la memoria compartida", en: "Open the shared memory" },
+  "hub.notes": { ca: "{n} nota compartida", es: "{n} nota compartida", en: "{n} shared note" },
+  "hub.notesPlural": { ca: "{n} notes compartides", es: "{n} notas compartidas", en: "{n} shared notes" },
+  "hub.reservations": { ca: "{n} reserva temporal", es: "{n} reserva temporal", en: "{n} temporary reservation" },
+  "hub.reservationsPlural": { ca: "{n} reserves temporals", es: "{n} reservas temporales", en: "{n} temporary reservations" },
+  "hub.empty": { ca: "Encara no hi ha cap assistent que hagi fet servir 9xADN.", es: "Todavía no hay ningún asistente que haya usado 9xADN.", en: "No assistant has used 9xADN yet." },
+  "hub.connect": { ca: "Connecta un assistent", es: "Conecta un asistente", en: "Connect an assistant" },
+  "hub.connectMore": { ca: "Connecta un altre assistent", es: "Conecta otro asistente", en: "Connect another assistant" },
+  "hub.connectHint": { ca: "Claude Desktop, Cursor i altres", es: "Claude Desktop, Cursor y otros", en: "Claude Desktop, Cursor and others" },
+  "hub.more": { ca: "I {n} més (mira «Activitat»)", es: "Y {n} más (mira «Actividad»)", en: "And {n} more (see “Activity”)" },
+  "hub.lastNote": { ca: "Última nota a la memòria", es: "Última nota en la memoria", en: "Latest note in memory" },
+  "hub.noNotes": { ca: "Encara no hi ha cap nota.", es: "Todavía no hay ninguna nota.", en: "No notes yet." },
+  "hub.note": { ca: "9xADN coordina els assistents que es connecten per la porta MCP local. No és un antivirus: no controla el que un assistent faci fora d'aquesta connexió.", es: "9xADN coordina los asistentes que se conectan por la puerta MCP local. No es un antivirus: no controla lo que un asistente haga fuera de esta conexión.", en: "9xADN coordinates the assistants that connect through the local MCP connection. It is not an antivirus: it does not control what an assistant does outside this connection." },
+  "hub.paused": { ca: "Coordinació pausada", es: "Coordinación pausada", en: "Coordination paused" },
+  "hub.pendingN": { ca: "{n} acció necessita la teva aprovació", es: "{n} acción necesita tu aprobación", en: "{n} action requires your approval" },
+  "hub.pendingNPlural": { ca: "{n} accions necessiten la teva aprovació", es: "{n} acciones necesitan tu aprobación", en: "{n} actions require your approval" },
+  "hub.savedN": { ca: "Ha desat {n} nota a la memòria", es: "Ha guardado {n} nota en la memoria", en: "Saved {n} note to memory" },
+  "hub.savedNPlural": { ca: "Ha desat {n} notes a la memòria", es: "Ha guardado {n} notas en la memoria", en: "Saved {n} notes to memory" },
+  "hub.reserved": { ca: "Té una reserva temporal", es: "Tiene una reserva temporal", en: "Has a temporary reservation" },
+  "hub.proposed": { ca: "Ha fet propostes", es: "Ha hecho propuestas", en: "Has made proposals" },
+  "hub.used": { ca: "Ha fet servir 9xADN", es: "Ha usado 9xADN", en: "Has used 9xADN" },
+  "hub.showMap": { ca: "Veure mapa d'assistents", es: "Ver mapa de asistentes", en: "Show assistant map" },
+  "hub.summaryAssistants": { ca: "Assistents", es: "Asistentes", en: "Assistants" },
+  "hub.summaryMemory": { ca: "Memòria compartida", es: "Memoria compartida", en: "Shared memory" },
+  "hub.summaryNone": { ca: "Cap encara", es: "Ninguno todavía", en: "None yet" },
+  "time.now": { ca: "ara mateix", es: "ahora mismo", en: "just now" },
+  "time.ago": { ca: "fa {t}", es: "hace {t}", en: "{t} ago" },
+
+  "approval.title": { ca: "Aprovacions", es: "Aprobaciones", en: "Approvals" },
+  "approval.pendingTitle": { ca: "Necessita la teva aprovació", es: "Necesita tu aprobación", en: "Requires your approval" },
+  "approval.asks": { ca: "{qui} et demana permís", es: "{qui} te pide permiso", en: "{qui} is asking for your permission" },
+  "approval.action": { ca: "Acció proposada", es: "Acción propuesta", en: "Proposed action" },
+  "approval.reason": { ca: "Motiu que dona l'assistent", es: "Motivo que da el asistente", en: "Reason given by the assistant" },
+  "approval.target": { ca: "Sobre", es: "Sobre", en: "Target" },
+  "approval.noTarget": { ca: "L'assistent no ha indicat cap fitxer ni recurs concret.", es: "El asistente no ha indicado ningún archivo ni recurso concreto.", en: "The assistant did not specify any particular file or resource." },
+  "approval.scope": { ca: "Aprovar només dona el sí a aquesta proposta dins de 9xADN. L'assistent no fa res amb aquesta proposta fins que l'aprovis.", es: "Aprobar solo da el sí a esta propuesta dentro de 9xADN. El asistente no hace nada con esta propuesta hasta que la apruebes.", en: "Approving only gives the go-ahead for this proposal within 9xADN. The assistant does nothing with this proposal until you approve it." },
+  "approval.approve": { ca: "Aprova", es: "Aprobar", en: "Approve" },
+  "approval.reject": { ca: "Rebutja", es: "Rechazar", en: "Reject" },
+  "approval.approved": { ca: "Has aprovat la proposta de {qui}. L'assistent ho veurà quan consulti l'estat de la proposta.", es: "Has aprobado la propuesta de {qui}. El asistente lo verá cuando consulte el estado de la propuesta.", en: "You approved the proposal from {qui}. The assistant will see it when it checks the proposal status." },
+  "approval.rejected": { ca: "Has rebutjat la proposta de {qui}. No es farà a través de 9xADN.", es: "Has rechazado la propuesta de {qui}. No se hará a través de 9xADN.", en: "You rejected the proposal from {qui}. It will not happen through 9xADN." },
+  "approval.approvedShort": { ca: "Has aprovat la proposta de {qui}.", es: "Has aprobado la propuesta de {qui}.", en: "You approved the proposal from {qui}." },
+  "approval.rejectedShort": { ca: "Has rebutjat la proposta de {qui}.", es: "Has rechazado la propuesta de {qui}.", en: "You rejected the proposal from {qui}." },
+  "approval.doneTitle": { ca: "Decisió presa", es: "Decisión tomada", en: "Decision made" },
+  "approval.allGood": { ca: "Tot al dia · Cap acció pendent", es: "Todo al día · Ninguna acción pendiente", en: "All up to date · No pending actions" },
+  "approval.pausedNote": { ca: "Mentre estigui pausada, no es pot aprovar cap proposta.", es: "Mientras esté pausada, no se puede aprobar ninguna propuesta.", en: "While paused, no proposal can be approved." },
+  "approval.files": { ca: "Còpia de carpeta: {n} fitxers nous o canviats", es: "Copia de carpeta: {n} archivos nuevos o cambiados", en: "Folder backup: {n} new or changed files" },
+  "approval.other": { ca: "Una acció de la colònia espera la teva decisió", es: "Una acción de la colonia espera tu decisión", en: "A colony action is waiting for your decision" },
+  "approval.expires": { ca: "Caduca d'aquí a {n} dies", es: "Caduca dentro de {n} días", en: "Expires in {n} days" },
+  "approval.expiresOne": { ca: "Caduca d'aquí a 1 dia", es: "Caduca dentro de 1 día", en: "Expires in 1 day" },
+  "approval.expiresToday": { ca: "Caduca avui", es: "Caduca hoy", en: "Expires today" },
+
+  "memory.title": { ca: "Memòria compartida", es: "Memoria compartida", en: "Shared memory" },
+  "memory.intro": { ca: "El quadern que els teus assistents d'IA poden llegir i on poden desar coses perquè un altre les reprengui. Aquí ho pots llegir, crear, editar i esborrar. Pots protegir les notes que no vols que els assistents canviïn.", es: "El cuaderno que tus asistentes de IA pueden leer y donde pueden guardar cosas para que otro las retome. Aquí puedes leerlo, crear, editar y borrar. Puedes proteger las notas que no quieres que los asistentes cambien.", en: "The notebook your AI assistants can read and write to, so another one can pick up where they left off. Here you can read, create, edit and delete notes. You can protect notes you don't want assistants to change." },
+  "memory.new": { ca: "+ Nova nota", es: "+ Nueva nota", en: "+ New note" },
+  "memory.newTitle": { ca: "Nova nota", es: "Nueva nota", en: "New note" },
+  "memory.editTitle": { ca: "Edita la nota", es: "Editar la nota", en: "Edit note" },
+  "memory.noteTitle": { ca: "Títol de la nota", es: "Título de la nota", en: "Note title" },
+  "memory.titlePlaceholder": { ca: "Per exemple: Com m'agrada treballar", es: "Por ejemplo: Cómo me gusta trabajar", en: "For example: How I like to work" },
+  "memory.content": { ca: "Contingut", es: "Contenido", en: "Content" },
+  "memory.keyDetail": { ca: "Nom intern (per a ús avançat)", es: "Nombre interno (para uso avanzado)", en: "Internal name (advanced)" },
+  "memory.keyHelp": { ca: "Els assistents fan servir aquest nom per trobar la nota. Es crea sol a partir del títol.", es: "Los asistentes usan este nombre para encontrar la nota. Se crea solo a partir del título.", en: "Assistants use this name to find the note. It is created automatically from the title." },
+  "memory.protect": { ca: "Impedeix que els assistents modifiquin aquesta nota", es: "Impide que los asistentes modifiquen esta nota", en: "Prevent assistants from changing this note" },
+  "memory.protected": { ca: "Protegida contra canvis de les IA", es: "Protegida contra cambios de las IA", en: "Protected from AI edits" },
+  "memory.protectHelp": { ca: "Evita que els assistents canviïn el text a través de 9xADN. No garanteix que segueixin sempre la instrucció.", es: "Evita que los asistentes cambien el texto a través de 9xADN. No garantiza que sigan siempre la instrucción.", en: "Stops assistants from changing the text through 9xADN. It does not guarantee they will always follow the instruction." },
+  "memory.save": { ca: "Desa la nota", es: "Guardar la nota", en: "Save note" },
+  "memory.saved": { ca: "Nota desada a la memòria compartida.", es: "Nota guardada en la memoria compartida.", en: "Note saved to the shared memory." },
+  "memory.updated": { ca: "Nota actualitzada.", es: "Nota actualizada.", en: "Note updated." },
+  "memory.deleted": { ca: "Nota esborrada.", es: "Nota borrada.", en: "Note deleted." },
+  "memory.needTitle": { ca: "Escriu un títol per a la nota.", es: "Escribe un título para la nota.", en: "Write a title for the note." },
+  "memory.needContent": { ca: "Escriu el contingut de la nota.", es: "Escribe el contenido de la nota.", en: "Write the content of the note." },
+  "memory.exists": { ca: "Ja hi ha una nota amb aquest títol. Edita-la en lloc de crear-ne una de nova.", es: "Ya hay una nota con este título. Edítala en lugar de crear una nueva.", en: "There is already a note with this title. Edit it instead of creating a new one." },
+  "memory.secret": { ca: "No s'ha desat: sembla que conté un secret, un token o una clau. La memòria compartida no en pot guardar.", es: "No se ha guardado: parece que contiene un secreto, un token o una clave. La memoria compartida no puede guardarlos.", en: "Not saved: it looks like it contains a secret, a token or a key. The shared memory cannot store those." },
+  "memory.saveError": { ca: "No s'ha pogut desar: {e}", es: "No se ha podido guardar: {e}", en: "Could not save: {e}" },
+  "memory.count": { ca: "{n} nota", es: "{n} nota", en: "{n} note" },
+  "memory.countPlural": { ca: "{n} notes", es: "{n} notas", en: "{n} notes" },
+  "memory.empty": { ca: "Encara no hi ha cap nota. Comença amb una d'aquestes plantilles o crea'n una de nova:", es: "Todavía no hay ninguna nota. Empieza con una de estas plantillas o crea una nueva:", en: "No notes yet. Start with one of these templates or create a new one:" },
+  "memory.tpl1": { ca: "Com m'agrada treballar", es: "Cómo me gusta trabajar", en: "How I like to work" },
+  "memory.tpl1Text": { ca: "Escriu sempre en català, amb frases curtes i un to proper.", es: "Escribe siempre en castellano, con frases cortas y un tono cercano.", en: "Always write in English, with short sentences and a friendly tone." },
+  "memory.tpl2": { ca: "Context d'un projecte", es: "Contexto de un proyecto", en: "Project context" },
+  "memory.tpl2Text": { ca: "Projecte: [nom]. Objectiu: [què volem aconseguir]. Estat actual: [on som]. Proper pas: [què toca ara].", es: "Proyecto: [nombre]. Objetivo: [qué queremos conseguir]. Estado actual: [dónde estamos]. Siguiente paso: [qué toca ahora].", en: "Project: [name]. Goal: [what we want to achieve]. Current status: [where we are]. Next step: [what comes next]." },
+  "memory.tpl3": { ca: "Criteris que cal mantenir", es: "Criterios que hay que mantener", en: "Criteria to keep" },
+  "memory.tpl3Text": { ca: "Abans d'enviar una proposta a un client, revisa preus, terminis i condicions amb mi.", es: "Antes de enviar una propuesta a un cliente, revisa precios, plazos y condiciones conmigo.", en: "Before sending a proposal to a client, check prices, deadlines and terms with me." },
+  "memory.edit": { ca: "Edita", es: "Editar", en: "Edit" },
+  "memory.delete": { ca: "Esborra", es: "Borrar", en: "Delete" },
+  "memory.deleteAsk": { ca: "Vols esborrar aquesta nota? Els assistents deixaran de veure-la.", es: "¿Quieres borrar esta nota? Los asistentes dejarán de verla.", en: "Delete this note? Assistants will no longer see it." },
+  "memory.deleteYes": { ca: "Sí, esborra", es: "Sí, borrar", en: "Yes, delete" },
+  "memory.protectAction": { ca: "Protegeix contra canvis de les IA", es: "Proteger contra cambios de las IA", en: "Protect from AI edits" },
+  "memory.unprotectAction": { ca: "Permet que les IA la modifiquin", es: "Permitir que las IA la modifiquen", en: "Allow AI edits" },
+  "memory.protectedDone": { ca: "Nota protegida contra canvis de les IA.", es: "Nota protegida contra cambios de las IA.", en: "Note protected from AI edits." },
+  "memory.unprotectedDone": { ca: "Els assistents ja poden tornar a modificar aquesta nota.", es: "Los asistentes ya pueden volver a modificar esta nota.", en: "Assistants can change this note again." },
+  "memory.byYou": { ca: "Tu", es: "Tú", en: "You" },
+  "memory.empty2": { ca: "(buida)", es: "(vacía)", en: "(empty)" },
+
+  "assist.title": { ca: "Assistents d'IA", es: "Asistentes de IA", en: "AI assistants" },
+  "assist.intro": { ca: "Configura Claude Desktop o Cursor perquè puguin llegir i desar notes a la memòria compartida i proposar-te accions.", es: "Configura Claude Desktop o Cursor para que puedan leer y guardar notas en la memoria compartida y proponerte acciones.", en: "Set up Claude Desktop or Cursor so they can read and save notes in the shared memory and propose actions to you." },
+  "assist.auto": { ca: "Configuració automàtica", es: "Configuración automática", en: "Automatic setup" },
+  "assist.disconnect": { ca: "Desconnecta", es: "Desconectar", en: "Disconnect" },
+  "assist.disconnectAsk": { ca: "Traurem la connexió de 9xADN de la configuració de {nom}. Les notes compartides es conservaran.", es: "Quitaremos la conexión de 9xADN de la configuración de {nom}. Las notas compartidas se conservarán.", en: "We will remove the 9xADN connection from {nom}'s configuration. Shared notes will be kept." },
+  "assist.disconnectYes": { ca: "Sí, desconnecta", es: "Sí, desconectar", en: "Yes, disconnect" },
+  "assist.disconnected": { ca: "9xADN s'ha tret de la configuració de {nom}. Tanca'l i torna'l a obrir perquè deixi de veure'l. Les notes compartides es conserven.", es: "9xADN se ha quitado de la configuración de {nom}. Ciérralo y vuelve a abrirlo para que deje de verlo. Las notas compartidas se conservan.", en: "9xADN was removed from {nom}'s configuration. Quit and reopen it so it stops seeing 9xADN. Shared notes are kept." },
+  "assist.alreadyDisconnected": { ca: "{nom} ja no tenia 9xADN a la seva configuració.", es: "{nom} ya no tenía 9xADN en su configuración.", en: "{nom} no longer had 9xADN in its configuration." },
+  "assist.disconnectError": { ca: "No s'ha pogut desconnectar: {e}", es: "No se ha podido desconectar: {e}", en: "Could not disconnect: {e}" },
+  "assist.setupAsk": { ca: "9xADN afegirà la seva connexió a la configuració de {nom}. Abans en desarà una còpia de seguretat i no tocarà els altres servidors que hi tinguis.", es: "9xADN añadirá su conexión a la configuración de {nom}. Antes guardará una copia de seguridad y no tocará los demás servidores que tengas.", en: "9xADN will add its connection to {nom}'s configuration. It will save a backup first and will not touch the other servers you have." },
+  "assist.setupYes": { ca: "Sí, configura", es: "Sí, configurar", en: "Yes, set up" },
+  "assist.whatCan": { ca: "Què podrà fer {nom} amb 9xADN?", es: "¿Qué podrá hacer {nom} con 9xADN?", en: "What will {nom} be able to do with 9xADN?" },
+  "assist.can1": { ca: "Llegir les notes de la memòria compartida i desar-n'hi de noves.", es: "Leer las notas de la memoria compartida y guardar otras nuevas.", en: "Read the notes in the shared memory and save new ones." },
+  "assist.can2": { ca: "Proposar-te accions, que tu aproves o rebutges des d'Inici.", es: "Proponerte acciones, que tú apruebas o rechazas desde Inicio.", en: "Propose actions to you, which you approve or reject from Home." },
+  "assist.can3": { ca: "No podrà modificar les notes protegides contra canvis de les IA.", es: "No podrá modificar las notas protegidas contra cambios de las IA.", en: "It will not be able to change notes protected from AI edits." },
+  "assist.notConfigured": { ca: "No configurat", es: "No configurado", en: "Not set up" },
+  "assist.detected": { ca: "Detectat · no configurat", es: "Detectado · no configurado", en: "Detected · not set up" },
+  "assist.awaiting": { ca: "Configurat · pendent de comprovació", es: "Configurado · pendiente de comprobación", en: "Set up · awaiting verification" },
+  "assist.verified": { ca: "Connexió verificada", es: "Conexión verificada", en: "Connection verified" },
+  "assist.error": { ca: "Error de configuració", es: "Error de configuración", en: "Configuration error" },
+  "assist.restart": { ca: "Tanca completament {nom} i torna'l a obrir perquè reconegui 9xADN. Després demana-li que consulti la memòria compartida.", es: "Cierra completamente {nom} y vuelve a abrirlo para que reconozca 9xADN. Después pídele que consulte la memoria compartida.", en: "Fully quit {nom} and open it again so it recognises 9xADN. Then ask it to check the shared memory." },
+  "assist.lastActivity": { ca: "Última activitat: {t}", es: "Última actividad: {t}", en: "Last activity: {t}" },
+  "assist.unattributed": { ca: "Hi ha activitat MCP d'un assistent que no s'ha identificat ({t}). Encara no podem confirmar que sigui {nom}.", es: "Hay actividad MCP de un asistente que no se ha identificado ({t}). Todavía no podemos confirmar que sea {nom}.", en: "There is MCP activity from an assistant that did not identify itself ({t}). We cannot yet confirm it is {nom}." },
+  "assist.detectedYes": { ca: "{nom} detectat en aquest ordinador.", es: "{nom} detectado en este ordenador.", en: "{nom} detected on this computer." },
+  "assist.detectedNo": { ca: "No s'ha detectat {nom} en aquest ordinador; el pots configurar igualment.", es: "No se ha detectado {nom} en este ordenador; puedes configurarlo igualmente.", en: "{nom} was not detected on this computer; you can still set it up." },
+  "assist.invalid": { ca: "El fitxer de configuració no és JSON vàlid. 9xADN no el modificarà: revisa'l o fes servir la configuració manual (JSON) de Configuració.", es: "El archivo de configuración no es JSON válido. 9xADN no lo modificará: revísalo o usa la configuración manual (JSON) de Configuración.", en: "The configuration file is not valid JSON. 9xADN will not change it: check it or use the manual setup (JSON) in Settings." },
+  "assist.setupDone": { ca: "Configurat. Tanca completament {nom} i torna'l a obrir perquè reconegui 9xADN.", es: "Configurado. Cierra completamente {nom} y vuelve a abrirlo para que reconozca 9xADN.", en: "Set up. Fully quit {nom} and open it again so it recognises 9xADN." },
+  "assist.alreadySetup": { ca: "Ja estava configurat: no ha calgut canviar res.", es: "Ya estaba configurado: no ha hecho falta cambiar nada.", en: "Already set up: nothing needed to change." },
+  "assist.setupError": { ca: "No s'ha pogut configurar: {e}", es: "No se ha podido configurar: {e}", en: "Could not set up: {e}" },
+  "assist.backup": { ca: "Còpia de seguretat: {r}", es: "Copia de seguridad: {r}", en: "Backup: {r}" },
+  "assist.check": { ca: "Comprova la connexió", es: "Comprobar la conexión", en: "Check connection" },
+  "assist.none": { ca: "No s'ha pogut comprovar la configuració dels assistents.", es: "No se ha podido comprobar la configuración de los asistentes.", en: "Could not check the assistants' configuration." },
+  "assist.honest": { ca: "Els assistents connectats per MCP et proposen accions i tu les aproves o les rebutges. Si un assistent té accés directe als teus fitxers per fora de 9xADN, aquesta aprovació no el controla.", es: "Los asistentes conectados por MCP te proponen acciones y tú las apruebas o las rechazas. Si un asistente tiene acceso directo a tus archivos fuera de 9xADN, esta aprobación no lo controla.", en: "Assistants connected through MCP propose actions to you, and you approve or reject them. If an assistant has direct access to your files outside 9xADN, this approval does not control it." },
+  "assist.pendingN": { ca: "{n} proposta espera la teva aprovació.", es: "{n} propuesta espera tu aprobación.", en: "{n} proposal is waiting for your approval." },
+  "assist.pendingNPlural": { ca: "{n} propostes esperen la teva aprovació.", es: "{n} propuestas esperan tu aprobación.", en: "{n} proposals are waiting for your approval." },
+  "assist.noPending": { ca: "Cap proposta pendent dels assistents d'IA.", es: "Ninguna propuesta pendiente de los asistentes de IA.", en: "No pending proposals from AI assistants." },
+  "assist.manualMoved": { ca: "La configuració manual (JSON) és a Configuració.", es: "La configuración manual (JSON) está en Configuración.", en: "Manual setup (JSON) is in Settings." },
+
+  "activity.reservations": { ca: "Reserves temporals", es: "Reservas temporales", en: "Temporary reservations" },
+  "activity.reservationsIntro": { ca: "Quan un assistent reserva un recurs (per exemple, un fitxer), els altres ho veuen i no hi treballen alhora.", es: "Cuando un asistente reserva un recurso (por ejemplo, un archivo), los demás lo ven y no trabajan en él a la vez.", en: "When an assistant reserves a resource (for example, a file), the others see it and do not work on it at the same time." },
+  "activity.noReservations": { ca: "Cap reserva temporal activa ara mateix.", es: "Ninguna reserva temporal activa ahora mismo.", en: "No active temporary reservations right now." },
+  "activity.reserves": { ca: "té reservat", es: "tiene reservado", en: "has reserved" },
+  "activity.history": { ca: "Historial de propostes", es: "Historial de propuestas", en: "Proposal history" },
+  "activity.noHistory": { ca: "Encara no hi ha cap proposta dels assistents.", es: "Todavía no hay ninguna propuesta de los asistentes.", en: "No proposals from assistants yet." },
+  "activity.noAssistants": { ca: "Cap assistent no ha fet servir encara 9xADN.", es: "Ningún asistente ha usado todavía 9xADN.", en: "No assistant has used 9xADN yet." },
+  "state.aprovada": { ca: "aprovada", es: "aprobada", en: "approved" },
+  "state.denegada": { ca: "rebutjada", es: "rechazada", en: "rejected" },
+  "state.caducada": { ca: "caducada", es: "caducada", en: "expired" },
+  "state.feta": { ca: "feta", es: "hecha", en: "done" },
+  "state.tancada": { ca: "tancada", es: "cerrada", en: "closed" },
+  "state.pendent": { ca: "pendent", es: "pendiente", en: "pending" },
+
+  "settings.title": { ca: "Configuració", es: "Configuración", en: "Settings" },
+  "settings.intro": { ca: "Opcions addicionals. No cal tocar-les per compartir memòria entre assistents.", es: "Opciones adicionales. No hace falta tocarlas para compartir memoria entre asistentes.", en: "Additional options. You don't need them to share memory between assistants." },
+  "settings.wizard": { ca: "Torna a l'assistent de primera vegada", es: "Volver al asistente de primera vez", en: "Restart the first-time guide" },
+  "settings.advanced": { ca: "Mostra detalls tècnics", es: "Mostrar detalles técnicos", en: "Show technical details" },
+  "settings.folders": { ca: "Carpetes i còpies", es: "Carpetas y copias", en: "Folders and backups" },
+  "settings.audit": { ca: "Auditoria Git (per a qui programa)", es: "Auditoría Git (para quien programa)", en: "Git audit (for developers)" },
+  "settings.manual": { ca: "Configuració manual dels assistents (JSON)", es: "Configuración manual de los asistentes (JSON)", en: "Manual assistant setup (JSON)" },
+  "settings.manualIntro": { ca: "Si la configuració automàtica no funciona, pots afegir 9xADN a mà.", es: "Si la configuración automática no funciona, puedes añadir 9xADN a mano.", en: "If automatic setup does not work, you can add 9xADN by hand." },
+  "settings.copy": { ca: "Copia", es: "Copiar", en: "Copy" },
+  "settings.copied": { ca: "Copiat.", es: "Copiado.", en: "Copied." },
+  "settings.copyFail": { ca: "No s'ha pogut copiar sol: selecciona el text i copia'l.", es: "No se ha podido copiar solo: selecciona el texto y cópialo.", en: "Could not copy automatically: select the text and copy it." },
+  "footer.local": { ca: "9xADN funciona només en aquest ordinador. No envia telemetria.", es: "9xADN funciona solo en este ordenador. No envía telemetría.", en: "9xADN runs only on this computer. It sends no telemetry." },
+
+  "onb.step": { ca: "Pas {n} de 4", es: "Paso {n} de 4", en: "Step {n} of 4" },
+  "onb.explore": { ca: "Explora el panell pel teu compte", es: "Explorar el panel por tu cuenta", en: "Explore the panel on your own" },
+  "onb.welcome": { ca: "Deixa de repetir-te cada vegada que canvies d'IA", es: "Deja de repetirte cada vez que cambias de IA", en: "Stop repeating yourself every time you switch AI" },
+  "onb.welcomeBody": { ca: "9xADN desa en aquest ordinador una memòria compartida que els teus assistents d'IA poden llegir i ampliar. Tu decideixes què hi ha i aproves les accions que et proposen a través de 9xADN.", es: "9xADN guarda en este ordenador una memoria compartida que tus asistentes de IA pueden leer y ampliar. Tú decides qué hay y apruebas las acciones que te proponen a través de 9xADN.", en: "9xADN keeps a shared memory on this computer that your AI assistants can read and add to. You decide what is in it and approve the actions they propose through 9xADN." },
+  "onb.connectFirst": { ca: "Connecta el primer assistent", es: "Conectar el primer asistente", en: "Connect your first assistant" },
+  "onb.connectTitle": { ca: "Connecta el primer assistent", es: "Conecta el primer asistente", en: "Connect your first assistant" },
+  "onb.pick": { ca: "Tria l'assistent que fas servir més.", es: "Elige el asistente que usas más.", en: "Choose the assistant you use most." },
+  "onb.reopened": { ca: "Ja l'he tornat a obrir", es: "Ya lo he vuelto a abrir", en: "I've opened it again" },
+  "onb.restart": { ca: "Tanca completament {nom} i torna'l a obrir perquè reconegui 9xADN", es: "Cierra completamente {nom} y vuelve a abrirlo para que reconozca 9xADN", en: "Fully quit {nom} and open it again so it recognises 9xADN" },
+  "onb.back": { ca: "Enrere", es: "Atrás", en: "Back" },
+  "onb.noteTitle": { ca: "Què vols que recordin els teus assistents?", es: "¿Qué quieres que recuerden tus asistentes?", en: "What do you want your assistants to remember?" },
+  "onb.noteHint": { ca: "Tria un exemple per començar o escriu la teva nota.", es: "Elige un ejemplo para empezar o escribe tu nota.", en: "Pick an example to start or write your own note." },
+  "onb.ex1": { ca: "Escriu sempre en català", es: "Escribe siempre en castellano", en: "Always write in English" },
+  "onb.ex1Text": { ca: "Escriu sempre en català, amb frases curtes i clares.", es: "Escribe siempre en castellano, con frases cortas y claras.", en: "Always write in English, with short, clear sentences." },
+  "onb.ex2": { ca: "Quan preparis una proposta comercial…", es: "Cuando prepares una propuesta comercial…", en: "When you prepare a sales proposal…" },
+  "onb.ex2Text": { ca: "Quan preparis una proposta comercial, inclou sempre l'objectiu, l'abast, el preu i el termini.", es: "Cuando prepares una propuesta comercial, incluye siempre el objetivo, el alcance, el precio y el plazo.", en: "When you prepare a sales proposal, always include the goal, the scope, the price and the deadline." },
+  "onb.ex3": { ca: "El projecte de demostració es diu Tramuntana", es: "El proyecto de demostración se llama Tramuntana", en: "The demo project is called Tramuntana" },
+  "onb.ex3Text": { ca: "El projecte de demostració es diu Tramuntana.", es: "El proyecto de demostración se llama Tramuntana.", en: "The demo project is called Tramuntana." },
+  "onb.saveNote": { ca: "Desa la nota i continua", es: "Guardar la nota y continuar", en: "Save the note and continue" },
+  "onb.skipNote": { ca: "Continua sense crear cap nota", es: "Continuar sin crear ninguna nota", en: "Continue without creating a note" },
+  "onb.checkTitle": { ca: "Comprova-ho amb el teu assistent", es: "Compruébalo con tu asistente", en: "Check it with your assistant" },
+  "onb.checkBody": { ca: "Obre {nom}, enganxa-hi aquesta pregunta i envia-la:", es: "Abre {nom}, pega esta pregunta y envíala:", en: "Open {nom}, paste this question and send it:" },
+  "onb.prompt": { ca: "Consulta la memòria compartida de 9xADN i digues-me com es diu el projecte de demostració.", es: "Consulta la memoria compartida de 9xADN y dime cómo se llama el proyecto de demostración.", en: "Check the 9xADN shared memory and tell me the name of the demo project." },
+  "onb.promptGeneric": { ca: "Consulta la memòria compartida de 9xADN i digues-me quines notes hi ha.", es: "Consulta la memoria compartida de 9xADN y dime qué notas hay.", en: "Check the 9xADN shared memory and tell me which notes are there." },
+  "onb.copyPrompt": { ca: "Copia la pregunta", es: "Copiar la pregunta", en: "Copy the question" },
+  "onb.verified": { ca: "Connexió verificada: {nom} ha fet servir 9xADN ({t}).", es: "Conexión verificada: {nom} ha usado 9xADN ({t}).", en: "Connection verified: {nom} has used 9xADN ({t})." },
+  "onb.notYet": { ca: "Encara no hem registrat cap consulta de {nom}. Si ja li has fet la pregunta, espera uns segons i torna-ho a comprovar.", es: "Todavía no hemos registrado ninguna consulta de {nom}. Si ya le has hecho la pregunta, espera unos segundos y vuelve a comprobarlo.", en: "We haven't recorded any request from {nom} yet. If you already asked it, wait a few seconds and check again." },
+  "onb.unattributed": { ca: "Hem registrat activitat d'un assistent que no s'ha identificat. Si {nom} t'ha respost amb la nota, la connexió funciona.", es: "Hemos registrado actividad de un asistente que no se ha identificado. Si {nom} te ha respondido con la nota, la conexión funciona.", en: "We recorded activity from an assistant that did not identify itself. If {nom} answered you with the note, the connection works." },
+  "onb.goHub": { ca: "Vés a Inici", es: "Ir a Inicio", en: "Go to Home" },
+  "onb.noAssistant": { ca: "el teu assistent", es: "tu asistente", en: "your assistant" },
+};
+
+function t(key, vars) {
+  const row = MSG[key];
+  let s = row ? (row[idioma] || row.ca) : key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split("{" + k + "}").join(String(v));
+  return s;
+}
+function tn(key, n, vars) {
+  return t(n === 1 ? key : key + "Plural", Object.assign({ n }, vars || {}));
+}
+// Element amb text semàntic: es torna a traduir quan canvia l'idioma.
+function te(tag, key, cls, vars) {
+  const e = el(tag, t(key, vars), cls);
+  e.dataset.t = key;
+  if (vars) e.dataset.tv = JSON.stringify(vars);
+  if (cls && /\b(boto|hub-node)\b/.test(cls)) e.type = "button";
+  return e;
+}
+function marca(e, key, vars) {
+  e.dataset.t = key;
+  if (vars) e.dataset.tv = JSON.stringify(vars); else delete e.dataset.tv;
+  return e;
+}
+function botoT(key, cls, fn, vars) {
+  const b = te("button", key, "boto" + (cls ? " " + cls : ""), vars);
+  b.type = "button";
+  if (fn) b.onclick = fn;
+  return b;
+}
+
+// Textos estàtics de l'HTML: selector -> clau semàntica (i atribut opcional).
+const ESTATICS = [
+  [".salta", "nav.skip"], ["#nom-node", "node.name"], ["#b-pols", "header.refresh"],
+  [".txt-llarg", "header.pause"], [".txt-curt", "header.pauseShort"], ["#b-tanca", "header.quit"],
+  ["#confirma-tanca-text", "header.quitAsk"], ["#b-tanca-si", "header.quitYes"], ["#b-tanca-no", "common.cancel"],
+  ["#idioma", "lang.label", "aria-label"],
+  ["#aturada strong", "pause.title"], ["#aturada span", "pause.body"], ["#b-repren", "pause.resume"],
+  ["#ass-salta", "onb.explore"],
+  ["#tab-inici", "tab.home"], ["#tab-memoria", "tab.memory"], ["#tab-connecta", "tab.assistants"],
+  ["#tab-reserves", "tab.activity"], ["#tab-config", "tab.settings"], [".pestanyes-sec", "tabs.label", "aria-label"],
+  ["#hub-titol", "hub.title"], [".llegenda-hub li:nth-child(1)", "hub.legendMemory", "cua"], [".llegenda-hub li:nth-child(2)", "hub.legendPending", "cua"],
+  [".llegenda-hub", "hub.legendLabel", "aria-label"], [".hub-centre small", "hub.computer"], ["#hub-centre", "hub.openMemory", "aria-label"],
+  [".hub-nota", "hub.note"],
+  ["#f-memoria-titol", "memory.title"], ["#pan-memoria .fitxa > .meta", "memory.intro"],
+  ["#f-ia-titol", "assist.title"], ["#pan-connecta .nota-honesta", "assist.honest"],
+  ["#f-agents-titol", "activity.reservations"], ["#f-agents-sec > .meta", "activity.reservationsIntro"], ["#f-historial-titol", "activity.history"],
+  ["#f-config-titol", "settings.title"], ["#pan-config > .fitxa > .meta", "settings.intro"], ["#b-assistent", "settings.wizard"],
+  ["#det-carpetes > summary", "settings.folders"], ["#det-auditoria > summary", "settings.audit"], ["#det-manual > summary", "settings.manual"],
+  [".peu span", "footer.local"],
+];
+
+function aplicaSemantics() {
+  document.documentElement.lang = idioma;
+  for (const b of document.querySelectorAll("#idioma button")) b.setAttribute("aria-pressed", String(b.dataset.lang === idioma));
+  for (const [sel, key, attr] of ESTATICS) {
+    const e = document.querySelector(sel);
+    if (!e) continue;
+    if (attr && attr !== "cua") { e.setAttribute(attr, t(key)); continue; }
+    if (attr === "cua") {
+      // Conserva l'element de mostra de la línia.
+      const mostra = e.querySelector(".mostra-linia");
+      e.replaceChildren();
+      if (mostra) e.append(mostra);
+      e.append(document.createTextNode(t(key)));
+      continue;
+    }
+    e.textContent = t(key);
+  }
+  const av = document.querySelector("#mode-avancat");
+  if (av && av.parentElement && av.parentElement.lastChild && av.parentElement.lastChild.nodeType === 3) av.parentElement.lastChild.nodeValue = " " + t("settings.advanced");
+  for (const e of document.querySelectorAll("[data-t]")) {
+    let vars = null;
+    if (e.dataset.tv) { try { vars = JSON.parse(e.dataset.tv); } catch (_) { vars = null; } }
+    const t2 = vars && vars.__plural !== undefined ? tn(e.dataset.t, vars.__plural, vars) : t(e.dataset.t, vars);
+    if (e.dataset.tattr) e.setAttribute(e.dataset.tattr, t2); else e.textContent = t2;
+  }
+}
+
+// ---------- utilitats ----------
+function quanT(s) {
+  if (!s) return "";
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return "";
+  const min = Math.round((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return t("time.now");
+  let txt;
+  if (min < 60) txt = min + " min";
+  else if (min < 60 * 24) txt = Math.round(min / 60) + " h";
+  else return d.toLocaleString(idioma, { dateStyle: "short", timeStyle: "short" });
+  return t("time.ago", { t: txt });
+}
+function dataHora(s) {
+  const d = new Date(s);
+  if (!s || isNaN(d.getTime())) return "";
+  return d.toLocaleString(idioma, { dateStyle: "short", timeStyle: "short" });
+}
+function nomVisible(a) {
+  const k = String(a || "").toLowerCase().trim();
+  if (k === "huma" || k === "humà") return t("memory.byYou");
+  return nomAssistent(a);
+}
+function pluralN(key, n) { return tn(key, n); }
+
+// ---------- clients MCP (estats honestos) ----------
+let clientsMCPCarregats = false;
+async function refrescaClients() {
+  try { clientsMCP = (await api("/api/mcp/clients")).clients || []; }
+  catch (_) { if (clientsMCP === null) clientsMCP = []; }
+  clientsMCPCarregats = true;
+}
+function clientPerId(id) { return (clientsMCP || []).find((c) => c.id === id) || null; }
+function estatClient(c) {
+  if (!c) return "no_configurat";
+  if (c.estat) return c.estat;
+  if (c.config_invalida) return "error";
+  return c.configurat ? "configurat" : "no_configurat";
+}
+function etiquetaEstat(c) {
+  const st = estatClient(c);
+  if (st === "error") return { txt: t("assist.error"), cls: " avis" };
+  if (st === "verificada") return { txt: t("assist.verified"), cls: " ok" };
+  if (st === "configurat") return { txt: t("assist.awaiting"), cls: " espera" };
+  return { txt: c && c.instalat ? t("assist.detected") : t("assist.notConfigured"), cls: "" };
+}
+
+const confirmaDesconnexio = {};
+
+async function desconnectaMCP(id) {
+  confirmaDesconnexio[id] = false;
+  const nom = nomClientMCP(id);
+  try {
+    const r = await api("/api/mcp/desconnecta", { client: id });
+    resultatMCP[id] = Object.assign({ desconnexio: true }, r);
+  } catch (err) {
+    const cos = err && err.cos && err.cos.estat ? err.cos : { estat: "error", detall: err.message };
+    resultatMCP[id] = Object.assign({ desconnexio: true }, cos);
+  }
+  await refrescaClients();
+  repintaAssistents();
+  void nom;
+}
+
+function repintaAssistents() {
+  if (estat) { pintaAssistents(estat); pintaManual(); }
+  if (!$("assistent").hidden) pintaOnboarding();
+  aplicaSemantics();
+}
+
+function resumCapacitats(nom) {
+  const d = el("details", null, "capacitats");
+  d.append(te("summary", "assist.whatCan", null, { nom }));
+  const ul = el("ul");
+  for (const k of ["assist.can1", "assist.can2", "assist.can3"]) ul.append(te("li", k));
+  d.append(ul);
+  return d;
+}
+
+function targetaAssistent(c) {
+  const nom = c.nom || nomClientMCP(c.id);
+  const st = estatClient(c);
+  const card = el("div", null, "client-mcp");
+  card.dataset.client = c.id;
+  const cap = el("div", null, "client-mcp-cap");
+  cap.append(avatar(c.id, false), el("strong", nom));
+  const et = etiquetaEstat(c);
+  const ins = el("span", et.txt, "insig-estat" + et.cls);
+  cap.append(ins);
+  card.append(cap);
+  card.append(te("p", c.instalat ? "assist.detectedYes" : "assist.detectedNo", "meta", { nom }));
+
+  if (st === "error") card.append(te("p", "assist.invalid", "error"));
+  if (st === "configurat") {
+    card.append(te("p", "assist.restart", "suau avis-reinici", { nom }));
+    if (c.activitat_sense_atribuir) card.append(te("p", "assist.unattributed", "meta", { nom, t: dataHora(c.activitat_sense_atribuir) }));
+  }
+  if (st === "verificada" && c.ultima_activitat) card.append(te("p", "assist.lastActivity", "meta", { t: dataHora(c.ultima_activitat) }));
+  if (st !== "configurat" && st !== "verificada" && st !== "error") card.append(resumCapacitats(nom));
+  if (c.ruta && avancat) card.append(el("p", c.ruta, "meta codi ruta-mcp"));
+
+  const bs = el("div", null, "botons");
+  if (confirmaDesconnexio[c.id]) {
+    card.append(te("p", "assist.disconnectAsk", "suau confirma-inline", { nom }));
+    bs.append(botoT("assist.disconnectYes", "petit perill", () => { void desconnectaMCP(c.id); }));
+    bs.append(botoT("common.cancel", "vora petit", () => { confirmaDesconnexio[c.id] = false; repintaAssistents(); }));
+  } else if (confirmaMCP[c.id]) {
+    card.append(te("p", "assist.setupAsk", "suau confirma-inline", { nom }));
+    bs.append(botoT("assist.setupYes", "petit", () => { void connectaAssistent(c.id); }));
+    bs.append(botoT("common.cancel", "vora petit", () => { confirmaMCP[c.id] = false; repintaAssistents(); }));
+  } else if (st === "configurat" || st === "verificada") {
+    if (st === "configurat") bs.append(botoT("assist.check", "petit", async () => { await refrescaClients(); repintaAssistents(); }));
+    bs.append(botoT("assist.disconnect", "vora petit", () => { confirmaDesconnexio[c.id] = true; confirmaMCP[c.id] = false; repintaAssistents(); }));
+  } else if (st !== "error") {
+    bs.append(botoT("assist.auto", "petit", () => { confirmaMCP[c.id] = true; repintaAssistents(); }));
+  }
+  card.append(bs);
+
+  const r = resultatMCP[c.id];
+  if (r) {
+    let p;
+    if (r.desconnexio) {
+      if (r.estat === "desconnectat") p = te("p", "assist.disconnected", "resultat-mcp", { nom });
+      else if (r.estat === "ja_desconnectat") p = te("p", "assist.alreadyDisconnected", "resultat-mcp", { nom });
+      else p = te("p", "assist.disconnectError", "resultat-mcp error", { e: r.detall || "" });
+    } else if (r.estat === "connectat") p = te("p", "assist.setupDone", "resultat-mcp", { nom });
+    else if (r.estat === "ja_connectat") p = te("p", "assist.alreadySetup", "resultat-mcp");
+    else p = te("p", "assist.setupError", "resultat-mcp error", { e: r.detall || "" });
+    p.setAttribute("role", "status");
+    card.append(p);
+    if (r.copia) card.append(te("p", "assist.backup", "meta codi ruta-mcp", { r: r.copia }));
+  }
+  return card;
+}
+
+async function connectaAssistent(id) {
+  confirmaMCP[id] = false;
+  try { resultatMCP[id] = await api("/api/mcp/connecta", { client: id }); }
+  catch (err) { resultatMCP[id] = (err && err.cos && err.cos.estat) ? err.cos : { estat: "error", detall: err.message }; }
+  await refrescaClients();
+  repintaAssistents();
+}
+
+function pintaAssistents(e) {
+  const f = $("f-ia");
+  if (f) {
+    f.replaceChildren();
+    f.append(te("p", "assist.intro", "suau"));
+    const m = mcpDe(e);
+    const pend = m ? (m.propostes_pendents || []).length : 0;
+    if (pend) f.append(te("p", pend === 1 ? "assist.pendingN" : "assist.pendingNPlural", "meta", { n: pend }));
+  }
+  const caixa = $("connecta-ia");
+  if (!caixa) return;
+  if (!clientsMCPCarregats) { void refrescaClients().then(repintaAssistents); }
+  // No destrueixis una confirmació oberta? Les confirmacions són estat propi, es repinten igual.
+  caixa.replaceChildren();
+  const g = el("div", null, "clients-mcp");
+  for (const c of clientsMCP || []) g.append(targetaAssistent(c));
+  if (clientsMCPCarregats && !(clientsMCP || []).length) g.append(te("p", "assist.none", "meta"));
+  caixa.append(g);
+  caixa.append(te("p", "assist.manualMoved", "meta"));
+}
+
+function pintaManual() {
+  const caixa = $("manual-mcp");
+  if (!caixa || !estat || !estat.connexio_mcp) return;
+  const app = caixa.dataset.app || "claude";
+  caixa.replaceChildren();
+  caixa.append(te("p", "settings.manualIntro", "suau"));
+  const pest = el("div", null, "pestanyes botons");
+  for (const [id, nom] of [["claude", "Claude Desktop"], ["cursor", "Cursor"]]) {
+    const b = boto(nom, "petit " + (app === id ? "" : "vora"), () => { caixa.dataset.app = id; pintaManual(); aplicaSemantics(); });
+    b.setAttribute("aria-pressed", String(app === id));
+    pest.append(b);
+  }
+  caixa.append(pest);
+  caixa.append(el("pre", configIA(estat, app), "config-ia"));
+  caixa.append(botoT("settings.copy", "petit", async () => {
+    try { await navigator.clipboard.writeText(configIA(estat, caixa.dataset.app || "claude")); avis(t("settings.copied")); }
+    catch (_) { avis(t("settings.copyFail"), "error"); }
+  }));
+}
+
+// ---------- Memòria: quadern diari ----------
+let notaEsborrany = null; // {titol, valor, protegeix, clau, clauManual}
+
+function clauDesDeTitol(titol) {
+  let s = String(titol || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  s = s.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  if (!s) s = "nota";
+  return s.slice(0, 120);
+}
+function clauLliure(base, notes) {
+  const ocupades = new Set((notes || []).map((x) => x.clau));
+  if (!ocupades.has(base)) return base;
+  for (let i = 2; i < 1000; i++) if (!ocupades.has(base + "-" + i)) return base + "-" + i;
+  return base + "-" + Date.now();
+}
+function titolDeNota(x) {
+  // Notes antigues amb claus tipus «projecte/objectiu»: es mostren llegibles.
+  return x.clau;
+}
+
+function obreNotaNova(titol, valor, protegeix) {
+  memoriaForm = { mode: "nova" };
+  memoriaEsborra = "";
+  memoriaError = "";
+  notaEsborrany = { titol: titol || "", valor: valor || "", protegeix: !!protegeix, clau: "", clauManual: false };
+  pintaMemoriaNova();
+  aplicaSemantics();
+  const i = $("nota-titol");
+  if (i) { i.focus(); if (titol) { const v = $("nota-valor"); if (v) v.focus(); } }
+}
+
+function llegeixEsborrany() {
+  if (!memoriaForm) return;
+  const a = $("nota-titol"), v = $("nota-valor"), c = $("nota-protegeix"), k = $("nota-clau-interna");
+  if (!notaEsborrany) notaEsborrany = { titol: "", valor: "", protegeix: false, clau: "", clauManual: false };
+  if (a) notaEsborrany.titol = a.value;
+  if (v) notaEsborrany.valor = v.value;
+  if (c) notaEsborrany.protegeix = c.checked;
+  if (k && notaEsborrany.clauManual) notaEsborrany.clau = k.value;
+}
+
+function formulariNotaNova(nota) {
+  const nova = !nota;
+  if (!notaEsborrany) notaEsborrany = { titol: nota ? nota.clau : "", valor: nota ? nota.valor : "", protegeix: !!(nota && nota.nomes_lectura), clau: nota ? nota.clau : "", clauManual: false };
+  const d = notaEsborrany;
+  const f = el("form", null, "formulari nota-form");
+  f.noValidate = true;
+  f.append(te("p", nova ? "memory.newTitle" : "memory.editTitle", "subtitol"));
+
+  const w = el("div", null, "camp");
+  const l = te("label", "memory.noteTitle");
+  l.htmlFor = "nota-titol";
+  const ti = el("input");
+  ti.type = "text"; ti.id = "nota-titol"; ti.value = d.titol; ti.autocomplete = "off";
+  ti.placeholder = t("memory.titlePlaceholder");
+  ti.dataset.t = "memory.titlePlaceholder"; ti.dataset.tattr = "placeholder";
+  w.append(l, ti);
+  f.append(w);
+
+  const wv = el("div", null, "camp");
+  const lv = te("label", "memory.content");
+  lv.htmlFor = "nota-valor";
+  const va = el("textarea");
+  va.id = "nota-valor"; va.value = d.valor;
+  wv.append(lv, va);
+  f.append(wv);
+
+  const det = el("details", null, "clau-interna avancat");
+  det.append(te("summary", "memory.keyDetail"));
+  const ki = el("input");
+  ki.type = "text"; ki.id = "nota-clau-interna"; ki.autocomplete = "off"; ki.spellcheck = false;
+  ki.value = nova ? (d.clauManual ? d.clau : clauDesDeTitol(d.titol)) : nota.clau;
+  if (!nova) ki.readOnly = true;
+  ki.addEventListener("input", () => { d.clauManual = true; d.clau = ki.value; });
+  det.append(ki, te("p", "memory.keyHelp", "ajuda"));
+  if (!nova || avancat) f.append(det);
+  ti.addEventListener("input", () => { if (!d.clauManual) ki.value = clauDesDeTitol(ti.value); });
+
+  const lab = el("label", null, "casella");
+  const chk = el("input");
+  chk.type = "checkbox"; chk.id = "nota-protegeix"; chk.checked = !!d.protegeix;
+  lab.append(chk, te("span", "memory.protect"));
+  f.append(lab, te("p", "memory.protectHelp", "ajuda ajuda-proteccio"));
+
+  const err = el("p", null, "error");
+  err.id = "nota-error";
+  err.setAttribute("role", "alert");
+  err.hidden = true;
+  f.append(err);
+  const bs = el("div", null, "botons");
+  const desa = te("button", "memory.save", "boto");
+  desa.type = "submit";
+  bs.append(desa, botoT("common.cancel", "vora", () => { memoriaForm = null; notaEsborrany = null; memoriaError = ""; pintaMemoriaNova(); aplicaSemantics(); }));
+  f.append(bs);
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    llegeixEsborrany();
+    const titol = d.titol.trim();
+    if (nova && !titol) { err.textContent = t("memory.needTitle"); err.hidden = false; ti.focus(); return; }
+    let cos;
+    if (nova) {
+      const base = d.clauManual && d.clau.trim() ? d.clau.trim() : clauDesDeTitol(titol);
+      const clau = d.clauManual ? base : clauLliure(base, memoriaNotes);
+      cos = { accio: "crea", clau, valor: d.valor, nomes_lectura: !!d.protegeix };
+    } else {
+      cos = { accio: "edita", clau: nota.clau, valor: d.valor, nomes_lectura: !!d.protegeix };
+    }
+    try {
+      const r = await api("/api/memoria", cos);
+      memoriaNotes = r.notes || [];
+      memoriaForm = null; notaEsborrany = null; memoriaError = "";
+      avis(t(nova ? "memory.saved" : "memory.updated"));
+    } catch (e2) {
+      if (e2 && e2.codi === "secret_detectat") memoriaError = t("memory.secret");
+      else if (e2 && e2.codi === "ja_existeix") memoriaError = t("memory.exists");
+      else memoriaError = t("memory.saveError", { e: e2 ? e2.message : "" });
+    }
+    pintaMemoriaNova();
+    aplicaSemantics();
+    void refresca();
+  };
+  return f;
+}
+
+function plantilles() {
+  const g = el("div", null, "plantilles");
+  for (const n of [1, 2, 3]) {
+    const b = el("button", null, "plantilla");
+    b.type = "button";
+    b.append(te("strong", "memory.tpl" + n), te("span", "memory.tpl" + n + "Text"));
+    b.onclick = () => obreNotaNova(t("memory.tpl" + n), t("memory.tpl" + n + "Text"), n === 3);
+    g.append(b);
+  }
+  return g;
+}
+
+function pintaMemoriaNova() {
+  const fm = $("f-memoria");
+  if (!fm) return;
+  if (memoriaNotes === null && !memoriaError) { void carregaMemoria(); }
+  llegeixEsborrany();
+  const act = document.activeElement;
+  const focusId = act && fm.contains(act) ? act.id : "";
+  const sel = focusId && typeof act.selectionStart === "number" ? [act.selectionStart, act.selectionEnd] : null;
+  fm.replaceChildren();
+  const cap = el("div", null, "mem-cap");
+  const notes = memoriaNotes || [];
+  cap.append(notes.length ? te("p", notes.length === 1 ? "memory.count" : "memory.countPlural", "suau", { n: notes.length }) : el("p", "", "suau"));
+  if (!memoriaForm) cap.append(botoT("memory.new", "petit", () => obreNotaNova()));
+  fm.append(cap);
+  if (memoriaError) { const p = el("p", memoriaError, "error"); p.setAttribute("role", "alert"); fm.append(p); }
+  if (memoriaForm && memoriaForm.mode === "nova") fm.append(formulariNotaNova(null));
+  if (!notes.length && !memoriaForm) {
+    fm.append(te("p", "memory.empty", "suau"));
+    fm.append(plantilles());
+  } else if (notes.length) {
+    const ul = el("ul", null, "mem-llista editable quadern");
+    for (const x of notes) {
+      const li = el("li");
+      if (memoriaForm && memoriaForm.mode === "edita" && memoriaForm.clau === x.clau) {
+        li.className = "editant";
+        li.append(formulariNotaNova(x));
+        ul.append(li);
+        continue;
+      }
+      li.append(el("h3", titolDeNota(x), "nota-titol codi clau"));
+      li.append(el("p", x.valor === "" ? t("memory.empty2") : x.valor, "mem-valor"));
+      const fila = el("div", null, "mem-fila");
+      const tag = el("span", null, "tag");
+      tag.append(avatar(x.autor, true), document.createTextNode(nomVisible(x.autor)));
+      fila.append(tag);
+      if (x.nomes_lectura) fila.append(te("span", "memory.protected", "insig-ro"));
+      const origTxt = x.node_origen && estat && x.node_origen !== estat.node ? " · " + x.node_origen : "";
+      fila.append(el("span", (x.actualitzat ? dataHora(x.actualitzat) : "") + origTxt, "meta"));
+      li.append(fila);
+      const acc = el("div", null, "mem-accions");
+      if (memoriaEsborra === x.clau) {
+        acc.append(te("span", "memory.deleteAsk", "meta"));
+        acc.append(botoT("memory.deleteYes", "petit perill", () => { void accioNota({ accio: "esborra", clau: x.clau }, "memory.deleted"); }));
+        acc.append(botoT("common.cancel", "vora petit", () => { memoriaEsborra = ""; pintaMemoriaNova(); aplicaSemantics(); }));
+      } else {
+        acc.append(botoT("memory.edit", "vora petit", () => { memoriaForm = { mode: "edita", clau: x.clau }; notaEsborrany = null; memoriaEsborra = ""; memoriaError = ""; pintaMemoriaNova(); aplicaSemantics(); const i = $("nota-valor"); if (i) i.focus(); }));
+        acc.append(botoT(x.nomes_lectura ? "memory.unprotectAction" : "memory.protectAction", "vora petit", () => { void accioNota({ accio: "edita", clau: x.clau, nomes_lectura: !x.nomes_lectura }, x.nomes_lectura ? "memory.unprotectedDone" : "memory.protectedDone"); }));
+        acc.append(botoT("memory.delete", "vora petit", () => { memoriaEsborra = x.clau; memoriaForm = null; notaEsborrany = null; pintaMemoriaNova(); aplicaSemantics(); }));
+      }
+      li.append(acc);
+      ul.append(li);
+    }
+    fm.append(ul);
+  }
+  if (focusId) {
+    const e = document.getElementById(focusId);
+    if (e && fm.contains(e)) {
+      e.focus();
+      if (sel && typeof e.setSelectionRange === "function") { try { e.setSelectionRange(sel[0], sel[1]); } catch (_) { /* tipus sense selecció */ } }
+    }
+  }
+}
+
+async function accioNota(cos, okKey) {
+  try {
+    const r = await api("/api/memoria", cos);
+    memoriaNotes = r.notes || [];
+    memoriaEsborra = "";
+    memoriaError = "";
+    avis(t(okKey));
+  } catch (e2) {
+    memoriaError = t("memory.saveError", { e: e2 ? e2.message : "" });
+  }
+  pintaMemoriaNova();
+  aplicaSemantics();
+  void refresca();
+}
+
+// ---------- Decisions (aprovacions) ----------
+const decisionsPreses = {}; // solicitud -> "aprova" | "denega"
+let darreraDecisio = null;  // {qui, decisio}
+
+function textCaducitat(s, e) {
+  const dies = Number(s.caducitat_dia) - Number(e.dia);
+  if (!Number.isFinite(dies)) return null;
+  if (dies <= 0) return te("p", "approval.expiresToday", "meta");
+  return te("p", dies === 1 ? "approval.expiresOne" : "approval.expires", "meta", { n: dies });
+}
+
+function targetaDecisio(s, e) {
+  const card = el("article", null, "decisio-targeta");
+  const qui = s.mcp ? nomAssistent(s.mcp.agent) : "";
+  const cap = el("div", null, "qui");
+  if (s.mcp) {
+    cap.append(avatar(s.mcp.agent, true));
+    cap.append(te("strong", "approval.asks", null, { qui }));
+    const f = quanT(s.mcp.creada);
+    if (f) cap.append(el("span", "· " + f, "meta"));
+  } else if (s.fitxers) {
+    cap.append(te("strong", "approval.files", null, { n: s.fitxers.fitxers }));
+  } else {
+    cap.append(te("strong", "approval.other"));
+  }
+  card.append(cap);
+  if (s.mcp) {
+    const dl = el("dl", null, "decisio-detall");
+    dl.append(te("dt", "approval.action"), el("dd", s.mcp.accio, "codi"));
+    if (s.mcp.resum) dl.append(te("dt", "approval.reason"), el("dd", s.mcp.resum));
+    dl.append(te("dt", "approval.target"));
+    dl.append(s.mcp.recurs ? el("dd", s.mcp.recurs, "codi") : te("dd", "approval.noTarget", "meta"));
+    card.append(dl);
+    card.append(te("p", "approval.scope", "meta"));
+  } else {
+    const intern = targetaPendent(s, e, false);
+    intern.querySelectorAll(".botons").forEach((b) => b.remove());
+    card.append(intern);
+  }
+  const cad = textCaducitat(s, e);
+  if (cad && s.mcp) card.append(cad);
+  const bs = el("div", null, "botons decisio-botons");
+  const a = botoT("approval.approve", "", () => decideix(s, "aprova"));
+  const d = botoT("approval.reject", "rebutja", () => decideix(s, "denega"));
+  if (e.aturat) { a.disabled = true; d.disabled = true; }
+  bs.append(a, d);
+  card.append(bs);
+  return card;
+}
+
+async function decideix(s, decisio) {
+  if (ocupat) return;
+  ocupat = true;
+  try {
+    await api("/api/aprova", { solicitud: s.id, decisio });
+    decisionsPreses[s.id] = decisio;
+    darreraDecisio = { qui: s.mcp ? nomAssistent(s.mcp.agent) : "", decisio, mcp: !!s.mcp };
+  } catch (err) {
+    avis(t("memory.saveError", { e: err.message }), "error");
+  }
+  ocupat = false;
+  await refresca();
+}
+
+function pintaDecisions(e) {
+  const cos = $("accio-cos");
+  if (!cos) return;
+  const pend = pendents(e);
+  const compte = $("franja-compte");
+  const titol = $("accio-titol");
+  const sec = $("accio");
+  sec.classList.toggle("decisio", pend.length > 0 && !e.aturat);
+  sec.classList.toggle("amb-decisio", pend.length > 0);
+  compte.hidden = true;
+  cos.replaceChildren();
+  if (pend.length) {
+    marca(titol, "approval.pendingTitle");
+    titol.textContent = t("approval.pendingTitle");
+    compte.textContent = String(pend.length);
+    compte.hidden = false;
+    const llista = el("div", null, "llista-decisions");
+    for (const s of pend) llista.append(targetaDecisio(s, e));
+    cos.append(llista);
+    if (e.aturat) cos.append(te("p", "approval.pausedNote", "meta"));
+  } else {
+    marca(titol, "approval.title");
+    titol.textContent = t("approval.title");
+  }
+  if (darreraDecisio && darreraDecisio.mcp) {
+    const p = te("p", darreraDecisio.decisio === "aprova" ? "approval.approved" : "approval.rejected", "decisio-feta", { qui: darreraDecisio.qui });
+    p.setAttribute("role", "status");
+    cos.append(p);
+  }
+  if (!pend.length) {
+    const b = el("div", null, "franja-buida");
+    b.append(el("span", "✓", "ok"), te("span", "approval.allGood"));
+    cos.append(b);
+  }
+  // Ordre: decisió pendent (o pausa) damunt del Hub.
+  const hub = $("hub");
+  const inici = $("pan-inici");
+  const resum = $("resum-mobil");
+  if (pend.length && !e.aturat) {
+    inici.insertBefore(sec, hub);
+    inici.insertBefore(resum, hub);
+  } else {
+    inici.insertBefore(resum, sec);
+    inici.insertBefore(hub, resum);
+  }
+  const ban = $("aturada");
+  if (ban) inici.insertBefore(ban, inici.firstChild);
+}
+
+// ---------- Hub ----------
+function estatAssistentT(a, e) {
+  if (e.aturat) return { txt: t("hub.paused"), cls: "pausat" };
+  if (a.pendents) return { txt: tn("hub.pendingN", a.pendents), cls: "pendent" };
+  const parts = [];
+  if (a.memoria) parts.push(tn("hub.savedN", a.memoria));
+  else if (a.reserves) parts.push(t("hub.reserved"));
+  else if (a.propostes) parts.push(t("hub.proposed"));
+  else parts.push(t("hub.used"));
+  const f = quanT(a.ultim);
+  if (f) parts.push(f);
+  return { txt: parts.join(" · "), cls: "" };
+}
+
+function pintaHubNou(e) {
+  const caixa = $("hub-assistents");
+  if (!caixa) return;
+  caixa.replaceChildren();
+  const tots = assistentsHub(e);
+  const MAX = 4;
+  const llista = tots.slice(0, MAX);
+  if (!llista.length) caixa.append(te("p", "hub.empty", "hub-buit-text"));
+  for (const a of llista) {
+    const est = estatAssistentT(a, e);
+    const n = el("button", null, "hub-node" + (a.pendents && !e.aturat ? " pendent" : "") + (e.aturat ? " pausat" : ""));
+    n.type = "button";
+    n.dataset.hub = "assistent";
+    n.dataset.estat = e.aturat ? "pausat" : a.pendents ? "pendent" : "actiu";
+    n.append(avatar(a.id));
+    const info = el("div", null, "info");
+    info.append(el("b", nomAssistent(a.nom)));
+    const st = el("div", null, "st " + est.cls);
+    st.append(el("i"), document.createTextNode(est.txt));
+    info.append(st);
+    n.append(info);
+    n.onclick = () => { if (a.pendents) { obrePestanya("inici"); $("accio").scrollIntoView({ block: "start" }); } else { obrePestanya("connecta", true); } };
+    caixa.append(n);
+  }
+  if (tots.length > MAX) caixa.append(te("p", "hub.more", "hub-buit-text", { n: tots.length - MAX }));
+  const mes = el("button", null, "hub-node buit");
+  mes.type = "button";
+  mes.dataset.hub = "connecta";
+  mes.append(el("span", "+", "av"));
+  const inf = el("div", null, "info");
+  inf.append(te("b", llista.length ? "hub.connectMore" : "hub.connect"));
+  inf.append(te("div", "hub.connectHint", "st"));
+  mes.append(inf);
+  mes.onclick = () => obrePestanya("connecta", true);
+  caixa.append(mes);
+
+  const m = mcpDe(e) || {};
+  const notes = Number(m.memoria_entrades) || 0;
+  const leases = leasesActius(e).length;
+  $("hub-memoria").textContent = ".9x local · " + tn("hub.notes", notes);
+  $("hub-leases").textContent = tn("hub.reservations", leases);
+  const centre = $("hub-centre");
+  centre.onclick = () => obrePestanya("memoria", true);
+
+  const mc = $("hub-memoria-caixa");
+  mc.replaceChildren();
+  const card = el("button", null, "hub-mem");
+  card.type = "button";
+  card.onclick = () => obrePestanya("memoria", true);
+  card.append(te("div", "hub.lastNote", "tit"));
+  const rec = m.memoria_recent || [];
+  if (rec.length) {
+    const x = rec[0];
+    card.append(el("div", x.clau, "clau codi"));
+    const peu = el("div", null, "peu-mem");
+    const tag = el("span", null, "tag");
+    tag.append(avatar(x.autor, true), document.createTextNode(nomVisible(x.autor)));
+    peu.append(tag);
+    const f = quanT(x.actualitzat);
+    if (f) peu.append(document.createTextNode(f));
+    card.append(peu);
+  } else {
+    card.append(te("div", "hub.noNotes", "meta"));
+  }
+  mc.append(card);
+  dibuixaLiniesHub();
+  pintaResumMobil(e, tots, notes);
+}
+
+let mapaObert = false;
+function pintaResumMobil(e, tots, notes) {
+  const r = $("resum-mobil");
+  if (!r) return;
+  r.replaceChildren();
+  const c1 = el("button", null, "resum-item");
+  c1.type = "button";
+  c1.append(te("span", "hub.summaryAssistants", "tit"));
+  const noms = tots.map((a) => nomAssistent(a.nom)).join(", ");
+  if (noms) c1.append(el("strong", noms)); else c1.append(te("strong", "hub.summaryNone"));
+  c1.onclick = () => obrePestanya("connecta", true);
+  const c2 = el("button", null, "resum-item");
+  c2.type = "button";
+  c2.append(te("span", "hub.summaryMemory", "tit"));
+  c2.append(el("strong", tn("hub.notes", notes)));
+  c2.onclick = () => obrePestanya("memoria", true);
+  r.append(c1, c2);
+  const b = botoT("hub.showMap", "vora petit resum-mapa", () => {
+    mapaObert = !mapaObert;
+    $("hub").classList.toggle("mapa-obert", mapaObert);
+    b.setAttribute("aria-expanded", String(mapaObert));
+    dibuixaLiniesHub();
+  });
+  b.setAttribute("aria-expanded", String(mapaObert));
+  b.setAttribute("aria-controls", "hub");
+  r.append(b);
+  $("hub").classList.toggle("mapa-obert", mapaObert);
+}
+
+// ---------- Activitat ----------
+function pintaActivitat(e) {
+  const fa = $("f-agents");
+  if (fa) {
+    fa.replaceChildren();
+    const ls = leasesActius(e);
+    if (!ls.length) fa.append(te("p", "activity.noReservations", "meta"));
+    const ul = el("ul", null, "llista");
+    for (const l of ls) {
+      const li = el("li");
+      li.append(el("strong", nomAssistent(l.agent)), document.createTextNode(" "), te("span", "activity.reserves"), document.createTextNode(" "), codi(l.recurs));
+      if (l.proposit) li.append(el("div", l.proposit, "meta"));
+      if (l.caduca) li.append(el("div", dataHora(l.caduca), "meta"));
+      ul.append(li);
+    }
+    if (ls.length) fa.append(ul);
+  }
+  const h = $("f-historial");
+  if (h) {
+    h.replaceChildren();
+    const m = mcpDe(e) || {};
+    const rec = m.propostes_recents || [];
+    if (!rec.length) { h.append(te("p", "activity.noHistory", "meta")); return; }
+    const ul = el("ul", null, "llista");
+    for (const p of rec) {
+      const li = el("li");
+      const est = decisionsPreses[p.solicitud] === "denega" ? "denegada" : p.estat;
+      li.append(te("span", "state." + (MSG["state." + est] ? est : "pendent"), "insig " + (est || "")), el("strong", nomAssistent(p.agent)), document.createTextNode(" · "), codi(p.accio));
+      if (p.recurs) li.append(document.createTextNode(" · "), codi(p.recurs));
+      if (p.resum) li.append(el("div", p.resum, "meta"));
+      if (p.creada) li.append(el("div", dataHora(p.creada), "meta"));
+      ul.append(li);
+    }
+    h.append(ul);
+  }
+}
+
+// ---------- Onboarding guiat (4 passos) ----------
+let onbPas = 1;
+let onbClient = "";
+let onbNota = { titol: "", valor: "", protegeix: false };
+let onbDesada = false;
+let onbComprovat = "";
+
+function mostraOnboarding(pas) {
+  onbPas = pas;
+  $("assistent").hidden = false;
+  pintaOnboarding();
+  aplicaSemantics();
+}
+
+function tancaOnboarding() {
+  marcaAssistentVist();
+  $("assistent").hidden = true;
+  pinta();
+}
+
+function pintaOnboarding() {
+  const cos = $("ass-cos");
+  if (!cos) return;
+  // Conserva el que s'escriu a la nota.
+  const vt = $("onb-titol"), vv = $("onb-valor"), vp = $("onb-protegeix");
+  if (vt) onbNota.titol = vt.value;
+  if (vv) onbNota.valor = vv.value;
+  if (vp) onbNota.protegeix = vp.checked;
+  const act = document.activeElement;
+  const focusId = act && cos.contains(act) ? act.id : "";
+  cos.replaceChildren();
+  $("ass-pas").textContent = t("onb.step", { n: onbPas });
+  const nom = onbClient ? nomClientMCP(onbClient) : t("onb.noAssistant");
+  const titol = (key, vars) => { const h = te("h1", key, null, vars); h.id = "ass-titol"; h.tabIndex = -1; return h; };
+  const botons = () => el("div", null, "botons");
+
+  if (onbPas === 1) {
+    cos.append(titol("onb.welcome"), te("p", "onb.welcomeBody", "gran"));
+    const bs = botons();
+    bs.append(botoT("onb.connectFirst", "gran-boto", () => mostraOnboarding(2)));
+    cos.append(bs);
+    return;
+  }
+  if (onbPas === 2) {
+    cos.append(titol("onb.connectTitle"), te("p", "onb.pick", "suau"));
+    const g = el("div", null, "clients-mcp");
+    for (const c of clientsMCP || []) {
+      const card = targetaAssistent(c);
+      // En triar un assistent, el recordem per als passos següents.
+      card.addEventListener("click", () => { onbClient = c.id; }, true);
+      g.append(card);
+    }
+    if (!clientsMCPCarregats) { void refrescaClients().then(() => { if (!$("assistent").hidden) { pintaOnboarding(); aplicaSemantics(); } }); }
+    cos.append(g);
+    const triat = onbClient ? clientPerId(onbClient) : null;
+    const configurat = triat && ["configurat", "verificada"].includes(estatClient(triat));
+    if (false && configurat) {
+      const avisR = te("p", "onb.restart", "gran avis-reinici", { nom });
+      avisR.setAttribute("role", "status");
+      cos.append(avisR);
+    }
+    const bs = botons();
+    if (configurat) bs.append(botoT("onb.reopened", "", () => mostraOnboarding(3)));
+    bs.append(botoT("onb.back", "vora", () => mostraOnboarding(1)));
+    cos.append(bs);
+    return;
+  }
+  if (onbPas === 3) {
+    cos.append(titol("onb.noteTitle"), te("p", "onb.noteHint", "suau"));
+    const g = el("div", null, "plantilles");
+    for (const n of [1, 2, 3]) {
+      const b = el("button", null, "plantilla");
+      b.type = "button";
+      b.append(te("strong", "onb.ex" + n));
+      b.onclick = () => {
+        onbNota = { titol: t("onb.ex" + n), valor: t("onb.ex" + n + "Text"), protegeix: n !== 3 ? onbNota.protegeix : false };
+        const a = $("onb-titol"), v = $("onb-valor");
+        if (a) a.value = onbNota.titol;
+        if (v) v.value = onbNota.valor;
+        if (v) v.focus();
+      };
+      g.append(b);
+    }
+    cos.append(g);
+    const f = el("form", null, "formulari nota-form");
+    f.noValidate = true;
+    const w = el("div", null, "camp");
+    const l = te("label", "memory.noteTitle"); l.htmlFor = "onb-titol";
+    const ti = el("input"); ti.type = "text"; ti.id = "onb-titol"; ti.value = onbNota.titol; ti.autocomplete = "off";
+    w.append(l, ti);
+    const wv = el("div", null, "camp");
+    const lv = te("label", "memory.content"); lv.htmlFor = "onb-valor";
+    const va = el("textarea"); va.id = "onb-valor"; va.value = onbNota.valor;
+    wv.append(lv, va);
+    f.append(w, wv);
+    const lab = el("label", null, "casella");
+    const chk = el("input"); chk.type = "checkbox"; chk.id = "onb-protegeix"; chk.checked = !!onbNota.protegeix;
+    lab.append(chk, te("span", "memory.protect"));
+    f.append(lab, te("p", "memory.protectHelp", "ajuda ajuda-proteccio"));
+    const err = el("p", null, "error"); err.id = "onb-error"; err.setAttribute("role", "alert"); err.hidden = true;
+    f.append(err);
+    const bs = botons();
+    const desa = te("button", "onb.saveNote", "boto"); desa.type = "submit";
+    bs.append(desa, botoT("onb.skipNote", "vora", () => mostraOnboarding(4)), botoT("onb.back", "vora", () => mostraOnboarding(2)));
+    f.append(bs);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      onbNota = { titol: ti.value, valor: va.value, protegeix: chk.checked };
+      if (!ti.value.trim()) { err.textContent = t("memory.needTitle"); err.hidden = false; ti.focus(); return; }
+      if (!va.value.trim()) { err.textContent = t("memory.needContent"); err.hidden = false; va.focus(); return; }
+      const clau = clauLliure(clauDesDeTitol(ti.value), memoriaNotes);
+      try {
+        const r = await api("/api/memoria", { accio: "crea", clau, valor: va.value, nomes_lectura: chk.checked });
+        memoriaNotes = r.notes || [];
+        onbDesada = true;
+        onbNota = { titol: "", valor: "", protegeix: false };
+        mostraOnboarding(4);
+        void refresca();
+      } catch (e2) {
+        err.textContent = e2 && e2.codi === "secret_detectat" ? t("memory.secret") : t("memory.saveError", { e: e2.message });
+        err.hidden = false;
+      }
+    };
+    cos.append(f);
+    return;
+  }
+  // Pas 4: comprovació
+  cos.append(titol("onb.checkTitle"), te("p", "onb.checkBody", "suau", { nom }));
+  const prompt = t(onbDesada ? "onb.prompt" : "onb.promptGeneric");
+  const pre = el("pre", prompt, "prompt-prova");
+  cos.append(pre);
+  const bs0 = botons();
+  bs0.append(botoT("onb.copyPrompt", "vora petit", async () => {
+    try { await navigator.clipboard.writeText(prompt); avis(t("settings.copied")); } catch (_) { avis(t("settings.copyFail"), "error"); }
+  }));
+  bs0.append(botoT("assist.check", "petit", async () => { await refrescaClients(); onbComprovat = "fet"; pintaOnboarding(); aplicaSemantics(); }));
+  cos.append(bs0);
+  const c = onbClient ? clientPerId(onbClient) : null;
+  const st = estatClient(c);
+  const res = el("div", null, "onb-resultat");
+  res.setAttribute("role", "status");
+  res.setAttribute("aria-live", "polite");
+  if (st === "verificada") res.append(te("p", "onb.verified", "resultat-mcp", { nom, t: dataHora(c.ultima_activitat) }));
+  else if (c && c.activitat_sense_atribuir) res.append(te("p", "onb.unattributed", "suau", { nom }));
+  else if (onbComprovat) res.append(te("p", "onb.notYet", "suau", { nom }));
+  cos.append(res);
+  const bs = botons();
+  bs.append(botoT("onb.goHub", st === "verificada" ? "" : "vora", () => { tancaOnboarding(); obrePestanya("inici"); }));
+  bs.append(botoT("onb.back", "vora", () => mostraOnboarding(3)));
+  cos.append(bs);
+  if (focusId) { const e = document.getElementById(focusId); if (e) e.focus(); }
+}
+
+// ---------- Navegació ----------
+const PESTANYES_NOVES = ["inici", "memoria", "connecta", "reserves", "config"];
+
+function obrePestanyaNova(id, focus) {
+  if (id === "carpetes") id = "config";
+  if (!PESTANYES_NOVES.includes(id)) id = "inici";
+  pestanya = id;
+  for (const p of PESTANYES_NOVES) {
+    const b = $("tab-" + p), pan = $("pan-" + p);
+    if (!b || !pan) continue;
+    const sel = p === id;
+    b.setAttribute("aria-selected", String(sel));
+    b.tabIndex = sel ? 0 : -1;
+    pan.hidden = !sel;
+    if (sel && focus) b.focus();
+  }
+  if (id === "inici" && estat) dibuixaLiniesHub();
+  if (id === "memoria" && estat) { pintaMemoriaNova(); aplicaSemantics(); }
+  if (id === "connecta") { void refrescaClients().then(repintaAssistents); }
+}
+
+function preparaPestanyesNoves() {
+  const llista = PESTANYES_NOVES.map((p) => $("tab-" + p)).filter(Boolean);
+  llista.forEach((b, i) => {
+    b.onclick = () => obrePestanyaNova(PESTANYES_NOVES[i]);
+    b.onkeydown = (ev) => {
+      let j = null;
+      if (ev.key === "ArrowRight") j = (i + 1) % llista.length;
+      if (ev.key === "ArrowLeft") j = (i - 1 + llista.length) % llista.length;
+      if (ev.key === "Home") j = 0;
+      if (ev.key === "End") j = llista.length - 1;
+      if (j !== null) { ev.preventDefault(); obrePestanyaNova(PESTANYES_NOVES[j], true); }
+    };
+  });
+  obrePestanyaNova("inici");
+}
+
+// ---------- Substitucions de les funcions antigues ----------
+obrePestanya = obrePestanyaNova;
+preparaPestanyes = preparaPestanyesNoves;
+pintaMemoria = function () { pintaMemoriaNova(); };
+pintaIA = function (e) { pintaAssistents(e); };
+pintaConnectaIA = function () { pintaManual(); };
+pintaAssConfig = function () {};
+mostraPas = function (n) { mostraOnboarding(Math.min(4, Math.max(1, n))); };
+obreAssistent = function () { onbPas = 1; mostraOnboarding(1); };
+tancaAssistent = tancaOnboarding;
+preparaAssistent = function () {
+  $("ass-salta").onclick = tancaOnboarding;
+  $("b-assistent").onclick = () => { onbPas = 1; onbComprovat = ""; mostraOnboarding(1); };
+  $("mode-avancat").onchange = (ev) => { aplicaAvancat(ev.target.checked); pinta(); };
+};
+pintaHub = pintaHubNou;
+pintaFranja = pintaDecisions;
+repren = function () {
+  if (confirm(t("pause.resumeConfirm"))) accio(() => api("/api/repren", {}), t("pause.resumed"));
+};
+
+// Refresc periòdic: no repintis un formulari obert ni mentre s'escriu.
+refresca = async function () {
+  try {
+    estat = await api("/api/estat");
+    const act = document.activeElement;
+    const escrivint = act && (act.tagName === "INPUT" || act.tagName === "TEXTAREA" || act.tagName === "SELECT") && act.type !== "checkbox";
+    if (escrivint && !$("assistent").hidden) {
+      // Onboarding: actualitza només l'estat de comprovació si som al pas 4 i no s'escriu.
+      return;
+    }
+    pinta();
+    if (clientsMCPCarregats) { await refrescaClients(); repintaAssistents(); }
+  } catch (err) {
+    avis("No s'ha pogut llegir l'estat: " + err.message, "error");
+  }
+};
+
+const pintaUX = pinta;
+pinta = function () {
+  // Evita repintar la memòria antiga.
+  pintaUX();
+  if (!estat) return;
+  const e = estat;
+  $("aturada").hidden = !e.aturat;
+  const p = $("pastilla");
+  const pend = pendents(e);
+  if (e.aturat) { p.textContent = t("status.paused"); }
+  else if (pend.length) { p.textContent = t("status.pending") + (pend.length > 1 ? " (" + pend.length + ")" : ""); }
+  pintaActivitat(e);
+  pintaManual();
+  if (!$("assistent").hidden && onbPas === 4) { /* no es repinta el pas 4 per no perdre el focus */ }
+  aplicaSemantics();
+};
+
+// Idioma: substitueix el recorregut antic basat en coincidències de text català.
+aplicaIdioma = function () { aplicaSemantics(); };
+tradueixText = function (s) { return s; };
+canviaIdioma = function (l) {
+  if (l !== "ca" && l !== "es" && l !== "en") return;
+  idioma = l;
+  try { localStorage.setItem(CLAU_LANG, l); } catch (_) { /* sense localStorage */ }
+  const act = document.activeElement;
+  const focusId = act && act.id;
+  if (estat) pinta();
+  if (!$("assistent").hidden) pintaOnboarding();
+  aplicaSemantics();
+  if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus();
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  preparaPestanyesNoves();
+  $("b-atura").onclick = () => {
+    if (confirm(t("pause.confirm"))) accio(() => api("/api/atura-tot", {}), t("pause.done"));
+  };
+  $("b-repren").onclick = () => repren();
+  aplicaSemantics();
+});
+
+pintaFrase = function (e) {
+  const f = $("frase");
+  if (!f) return;
+  const pend = pendents(e);
+  if (e.aturat) { marca(f, "hub.paused"); f.textContent = t("hub.paused"); return; }
+  if (pend.length) {
+    marca(f, pend.length === 1 ? "hub.pendingN" : "hub.pendingNPlural", { n: pend.length });
+    f.textContent = tn("hub.pendingN", pend.length);
+    return;
+  }
+  marca(f, "hub.phrase");
+  f.textContent = t("hub.phrase");
+};
+
+const pintaPill = pinta;
+pinta = function () {
+  pintaPill();
+  if (!estat) return;
+  const p = $("pastilla");
+  if (!estat.aturat && !pendents(estat).length) {
+    p.textContent = t("status.ok") + (estat.darrer_pols ? " · " + t("status.lastCheck", { t: dataHora(estat.darrer_pols) }) : "");
+  }
+};

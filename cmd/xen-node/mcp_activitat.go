@@ -1,0 +1,195 @@
+//go:build !js
+
+package main
+
+// Activitat real de la porta MCP local, per distingir al panell un assistent
+// «configurat» (l'entrada 9xadn és al seu fitxer) d'una «connexió verificada»
+// (l'assistent ha parlat de debò amb 9xADN).
+//
+// Es desa a mcp-activitat.json (0600) dins la carpeta privada del node:
+// només un identificador sanejat («claude», «cursor» o «desconegut»), el
+// mètode, l'eina (només si és una de les conegudes) i l'hora. Mai el nom
+// lliure del client, noms d'agent, arguments, continguts de memòria ni tokens.
+// El registre té com a molt 3 entrades.
+//
+// Un client que no s'identifica (ni clientInfo ni un agent que es digui
+// claude/cursor) compta com a activitat «desconeguda»: el panell no l'atribueix
+// a cap assistent concret i ho diu.
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/qtorb/9xadn/adapter/mcp"
+)
+
+const (
+	fitxerActivitatMCP  = "mcp-activitat.json"
+	maxClientsActivitat = 32
+)
+
+type registreActivitat struct {
+	Client string `json:"client,omitempty"`
+	Metode string `json:"metode"`
+	Eina   string `json:"eina,omitempty"`
+	Agent  string `json:"agent,omitempty"`
+	Quan   string `json:"quan"`
+}
+
+type fitxerActivitatJSON struct {
+	Versio  int                          `json:"versio"`
+	Darrera string                       `json:"darrera,omitempty"`
+	Clients map[string]registreActivitat `json:"clients"`
+}
+
+func (p *portaMCP) carregaActivitat() *fitxerActivitatJSON {
+	f := &fitxerActivitatJSON{Versio: versioMCP, Clients: map[string]registreActivitat{}}
+	raw, err := llegeixPrivat(p.n.casa, fitxerActivitatMCP)
+	if err != nil {
+		return f
+	}
+	var llegit fitxerActivitatJSON
+	if json.Unmarshal(raw, &llegit) != nil || llegit.Versio != versioMCP {
+		return f
+	}
+	// El fitxer es torna a sanejar en llegir-lo: només identificadors de la
+	// llista permesa, eines conegudes i hores vàlides. Així un fitxer antic
+	// (o manipulat) no pot fer créixer el registre ni tornar noms arbitraris.
+	for clau, r := range llegit.Clients {
+		c := clientDesat(clau)
+		if c == "" || !horaValida(r.Quan) {
+			continue
+		}
+		if prev, ok := f.Clients[c]; ok && prev.Quan >= r.Quan {
+			continue
+		}
+		f.Clients[c] = registreActivitat{Client: c, Metode: metodeActivitat(r.Metode), Eina: einaActivitat(r.Eina), Quan: r.Quan}
+	}
+	if horaValida(llegit.Darrera) {
+		f.Darrera = llegit.Darrera
+	}
+	return f
+}
+
+// clientDesat normalitza una clau llegida del fitxer a «claude», «cursor» o
+// «desconegut» (buit si no és un identificador acceptable).
+func clientDesat(clau string) string {
+	if len(clau) > maxAgent || !agentValid(clau) {
+		return ""
+	}
+	c := clientDeNom(clau)
+	if c == "" || c == autorHuma {
+		return ""
+	}
+	return c
+}
+
+func horaValida(s string) bool {
+	if s == "" || len(s) > len(time.RFC3339Nano)+8 {
+		return false
+	}
+	_, err := time.Parse(time.RFC3339Nano, s)
+	return err == nil
+}
+
+// metodeActivitat només deixa passar els dos mètodes que es registren.
+func metodeActivitat(m string) string {
+	if m == "initialize" || m == "tools/call" {
+		return m
+	}
+	return ""
+}
+
+// einaActivitat només desa el nom d'una eina coneguda de 9xADN; qualsevol
+// altre nom (que el client pot triar lliurement) es desa com a «altra».
+func einaActivitat(nom string) string {
+	switch nom {
+	case "":
+		return ""
+	case "9x_estat", "9x_memoria_llegeix", "9x_memoria_desa", "9x_intent_reclama", "9x_intent_allibera", "9x_accio_proposa", "9x_accio_estat":
+		return nom
+	}
+	return "altra"
+}
+
+// clientDeNom normalitza un nom de client MCP o d'agent a «claude», «cursor»
+// o el nom en minúscules (buit si no n'hi ha).
+func clientDeNom(nom string) string {
+	n := strings.ToLower(strings.TrimSpace(nom))
+	switch {
+	case n == "":
+		return ""
+	case strings.Contains(n, "claude"):
+		return "claude"
+	case strings.Contains(n, "cursor"):
+		return "cursor"
+	case n == autorHuma:
+		return autorHuma
+	}
+	// Qualsevol altre nom (el client el tria lliurement i podria ser
+	// arbitràriament llarg o contenir dades sensibles) no es desa mai tal
+	// qual: compta com a activitat «desconeguda».
+	return "desconegut"
+}
+
+func (p *portaMCP) registraActivitat(client, metode, eina, agent string) {
+	if p.n == nil || p.n.casa == "" {
+		return
+	}
+	deixa, err := p.n.pany()
+	if err != nil {
+		return
+	}
+	defer deixa()
+	f := p.carregaActivitat()
+	araStr := ara(p.n.ara())
+	clau := client
+	if clau == "" {
+		clau = clientDeNom(agent)
+	}
+	if clau == "" || clau == autorHuma {
+		clau = "desconegut"
+	}
+	clau = clientDeNom(clau)
+	if _, ok := f.Clients[clau]; !ok && len(f.Clients) >= maxClientsActivitat {
+		return
+	}
+	// No es desa el nom d'agent: per atribuir l'activitat n'hi ha prou amb
+	// l'identificador de client sanejat.
+	f.Clients[clau] = registreActivitat{Client: clau, Metode: metodeActivitat(metode), Eina: einaActivitat(eina), Quan: araStr}
+	f.Darrera = araStr
+	_ = desaJSON(p.n.casa, fitxerActivitatMCP, f)
+}
+
+// portaObservada embolcalla la porta MCP per registrar l'activitat real.
+type portaObservada struct {
+	p      *portaMCP
+	client string
+}
+
+func (o *portaObservada) Tools() []mcp.Tool { return o.p.Tools() }
+
+func (o *portaObservada) Call(ctx context.Context, name string, args json.RawMessage) mcp.Result {
+	r := o.p.Call(ctx, name, args)
+	var in struct {
+		Agent string `json:"agent"`
+	}
+	_ = json.Unmarshal(args, &in)
+	agent := in.Agent
+	if !agentValid(agent) {
+		agent = ""
+	}
+	o.p.registraActivitat(o.client, "tools/call", name, agent)
+	return r
+}
+
+func (o *portaObservada) MCPInicialitzat(clientInfo json.RawMessage) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	_ = json.Unmarshal(clientInfo, &in)
+	o.client = clientDeNom(in.Name)
+	o.p.registraActivitat(o.client, "initialize", "", "")
+}

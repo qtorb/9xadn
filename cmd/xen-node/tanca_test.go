@@ -156,7 +156,15 @@ func TestPanellTeBotoTanca(t *testing.T) {
 	}
 	// La confirmació és en línia (dos passos), no window.confirm.
 	i := strings.Index(js, "«Tanca 9xADN» des del panell")
-	if i < 0 || strings.Contains(js[i:], "confirm(") {
+	// Només la secció del botó «Tanca 9xADN» (fins a la secció següent).
+	seccio := ""
+	if i >= 0 {
+		seccio = js[i:]
+		if j := strings.Index(seccio[5:], "\n// ----------"); j >= 0 {
+			seccio = seccio[:j+5]
+		}
+	}
+	if i < 0 || strings.Contains(seccio, "confirm(") {
 		t.Error("«Tanca 9xADN» fa servir window.confirm o no hi és")
 	}
 }

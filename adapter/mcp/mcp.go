@@ -86,6 +86,13 @@ type Servidor struct {
 	Info Info
 }
 
+// Inicialitzat és opcional: si el Handler la implementa, se la crida amb el
+// «clientInfo» (JSON tal com l'envia el client, o null) de cada «initialize».
+// Serveix per saber quin assistent s'ha connectat; no canvia la resposta.
+type Inicialitzat interface {
+	MCPInicialitzat(clientInfo json.RawMessage)
+}
+
 func errResp(id json.RawMessage, code int, msg string) resposta {
 	if len(id) == 0 {
 		id = json.RawMessage("null")
@@ -129,9 +136,13 @@ func (s *Servidor) Processa(ctx context.Context, raw []byte) []byte {
 	switch p.Method {
 	case "initialize":
 		var in struct {
-			ProtocolVersion string `json:"protocolVersion"`
+			ProtocolVersion string          `json:"protocolVersion"`
+			ClientInfo      json.RawMessage `json:"clientInfo"`
 		}
 		_ = json.Unmarshal(p.Params, &in)
+		if o, ok := s.H.(Inicialitzat); ok {
+			o.MCPInicialitzat(in.ClientInfo)
+		}
 		versio := VersioProtocol
 		for _, v := range versionsConeixedes {
 			if in.ProtocolVersion == v {
