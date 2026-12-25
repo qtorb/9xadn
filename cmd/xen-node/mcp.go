@@ -91,6 +91,9 @@ type entradaMemoria struct {
 	// el poden llegir però 9x_memoria_desa no el pot sobreescriure. Les
 	// entrades antigues no el tenen i val false.
 	NomesLectura bool `json:"nomes_lectura,omitempty"`
+	// Projecte: projecte opcional assignat en desar la nota (9x_memoria_desa
+	// o el panell). En un criteri estructurat mana la línia «Projecte:».
+	Projecte string `json:"projecte,omitempty"`
 }
 
 // entradaLlegida és el que torna 9x_memoria_llegeix: l'entrada i sempre
@@ -104,6 +107,9 @@ type entradaLlegida struct {
 	Versio       int    `json:"versio"`
 	SHA256       string `json:"sha256"`
 	NomesLectura bool   `json:"nomes_lectura"`
+	// Projecte és el projecte de l'entrada (del criteri estructurat o del
+	// camp desat). Buit si no en té.
+	Projecte string `json:"projecte,omitempty"`
 }
 
 type fitxerMemoriaJSON struct {
@@ -165,8 +171,8 @@ var (
 func (p *portaMCP) Tools() []mcp.Tool {
 	return []mcp.Tool{
 		{Name: "9x_estat", Description: "Estat del node: identificador, si Atura tot és actiu, brots actius, aprovacions pendents, leases d'intents actius i entrades de memòria. Mai claus ni continguts.", InputSchema: esquema(map[string]any{})},
-		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau i/o text contingut. Cada entrada indica nomes_lectura: si és true, el propietari l'ha marcada com a regla fixa i no es pot canviar.", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText})},
-		{Name: "9x_memoria_desa", Description: "Desa o actualitza una entrada de la memòria compartida. Refusa secrets, tokens i claus, queda bloquejat si Atura tot és actiu i no pot sobreescriure un bloc marcat com a només lectura pel propietari.", InputSchema: esquema(map[string]any{"clau": propText, "valor": propText, "agent": propText}, "clau", "valor", "agent")},
+		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau, text contingut i/o projecte. Amb «projecte», només torna les entrades d'aquell projecte (el del criteri estructurat «Projecte: …» o el desat amb la nota); «-» torna només les que no tenen projecte. Cada entrada indica nomes_lectura: si és true, el propietari l'ha marcada com a regla fixa i no es pot canviar.", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText, "projecte": propText})},
+		{Name: "9x_memoria_desa", Description: "Desa o actualitza una entrada de la memòria compartida. Refusa secrets, tokens i claus, queda bloquejat si Atura tot és actiu i no pot sobreescriure un bloc marcat com a només lectura pel propietari. Amb «projecte» (opcional) assigna la nota a un projecte; si no es dona, conserva el projecte que ja tenia.", InputSchema: esquema(map[string]any{"clau": propText, "valor": propText, "agent": propText, "projecte": propText}, "clau", "valor", "agent")},
 		{Name: "9x_intent_reclama", Description: "Reclama un lease d'intent sobre un recurs (p. ex. un fitxer) perquè dos agents no hi treballin alhora. Si un altre agent el té vigent, torna conflicte.", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "proposit": propText, "ttl_minuts": propEnter}, "recurs", "agent", "proposit")},
 		{Name: "9x_intent_allibera", Description: "Allibera un lease d'intent; només el pot alliberar l'agent que el té (i amb el token, si es dona).", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "token": propText}, "recurs", "agent")},
 		{Name: "9x_accio_proposa", Description: "Proposa una acció al propietari. Obre una sol·licitud d'aprovació real al perímetre; l'agent mai no l'aprova.", InputSchema: esquema(map[string]any{"agent": propText, "accio": propText, "recurs": propText, "resum": propText}, "agent", "accio", "resum")},
@@ -488,11 +494,19 @@ func (p *portaMCP) estat(ctx context.Context) mcp.Result {
 
 func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 	var in struct {
-		Prefix string `json:"prefix"`
-		Cerca  string `json:"cerca"`
+		Prefix   string  `json:"prefix"`
+		Cerca    string  `json:"cerca"`
+		Projecte *string `json:"projecte"`
 	}
 	if !arguments(args, &in) || !textValid(in.Prefix, maxClauMemoria, true) || !textValid(in.Cerca, maxTextMCP, true) {
 		return fallada(errArguments, "prefix o cerca no vàlids")
+	}
+	filtre := ""
+	if in.Projecte != nil {
+		filtre = strings.TrimSpace(*in.Projecte)
+		if filtre == "" || !projecteValid(filtre, false) {
+			return fallada(errArguments, "projecte no vàlid")
+		}
 	}
 	m, err := p.carregaMemoria()
 	if err != nil {
@@ -508,19 +522,33 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 		if cerca != "" && !strings.Contains(strings.ToLower(k), cerca) && !strings.Contains(strings.ToLower(x.Valor), cerca) {
 			continue
 		}
-		out = append(out, entradaLlegida{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, SHA256: x.SHA256, NomesLectura: x.NomesLectura})
+		if filtre != "" && !coincideixProjecte(x, filtre) {
+			continue
+		}
+		out = append(out, entradaLlegida{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, SHA256: x.SHA256, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x))})
 	}
-	return reixit(map[string]any{"entrades": out, "total": len(out)})
+	res := map[string]any{"entrades": out, "total": len(out)}
+	if filtre != "" {
+		res["projecte"] = filtre
+	}
+	return reixit(res)
 }
 
 func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Result {
 	var in struct {
-		Clau  string `json:"clau"`
-		Valor string `json:"valor"`
-		Agent string `json:"agent"`
+		Clau     string  `json:"clau"`
+		Valor    string  `json:"valor"`
+		Agent    string  `json:"agent"`
+		Projecte *string `json:"projecte"`
 	}
 	if !arguments(args, &in) || !textValid(in.Clau, maxClauMemoria, false) || !textValid(in.Valor, maxValorMemoria, true) || !agentValid(in.Agent) {
 		return fallada(errArguments, "cal clau, valor i agent vàlids")
+	}
+	if in.Projecte != nil && !projecteValid(*in.Projecte, true) {
+		return fallada(errArguments, "projecte no vàlid")
+	}
+	if in.Projecte != nil && teSecret(*in.Projecte) {
+		return fallada(errSecret, "la memòria compartida no pot contenir secrets, tokens ni claus")
 	}
 	in.Clau = strings.TrimSpace(in.Clau)
 	if teSecret(in.Clau, in.Valor) {
@@ -543,7 +571,10 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 		return fallada(errMassaEntrades, "memòria plena")
 	}
 	sum := sha256.Sum256([]byte(in.Valor))
-	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, NodeOrigen: p.n.cfg.Node, Actualitzat: ara(p.n.ara()), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:])}
+	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, NodeOrigen: p.n.cfg.Node, Actualitzat: ara(p.n.ara()), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: prev.NomesLectura, Projecte: prev.Projecte}
+	if in.Projecte != nil {
+		ent.Projecte = strings.TrimSpace(*in.Projecte)
+	}
 	m.Entrades[in.Clau] = ent
 	if err := p.oblidaEsborrada(in.Clau); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut desar")
@@ -938,6 +969,7 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 				Versio:       ver,
 				SHA256:       sha,
 				NomesLectura: ok && prev.NomesLectura,
+				Projecte:     prev.Projecte,
 			}
 			canviat = true
 		}

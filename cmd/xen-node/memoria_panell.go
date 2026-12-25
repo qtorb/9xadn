@@ -86,6 +86,8 @@ type notaPanell struct {
 	Actualitzat  string `json:"actualitzat"`
 	Versio       int    `json:"versio"`
 	NomesLectura bool   `json:"nomes_lectura"`
+	// Projecte és el projecte de la nota (criteri estructurat o camp desat).
+	Projecte string `json:"projecte,omitempty"`
 }
 
 func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
@@ -97,7 +99,7 @@ func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
 	out := []notaPanell{}
 	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
 		x := m.Entrades[k]
-		out = append(out, notaPanell{Clau: amaga(x.Clau), Valor: amaga(x.Valor), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, NomesLectura: x.NomesLectura})
+		out = append(out, notaPanell{Clau: amaga(x.Clau), Valor: amaga(x.Valor), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x))})
 	}
 	return out, nil
 }
@@ -115,6 +117,7 @@ type peticioMemoria struct {
 	Clau         string  `json:"clau"`
 	Valor        *string `json:"valor"`
 	NomesLectura *bool   `json:"nomes_lectura"`
+	Projecte     *string `json:"projecte,omitempty"`
 }
 
 // canviaMemoriaPanell aplica una acció del propietari sobre memoria.json.
@@ -138,7 +141,13 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 	if in.Valor != nil {
 		valor = *in.Valor
 	}
+	if in.Projecte != nil && (in.Accio == "esborra" || !projecteValid(*in.Projecte, true)) {
+		return errMemoriaPeticio
+	}
 	if in.Accio != "esborra" && teSecret(in.Clau, valor) {
+		return errMemoriaSecret
+	}
+	if in.Projecte != nil && teSecret(*in.Projecte) {
 		return errMemoriaSecret
 	}
 	deixa, err := n.pany()
@@ -164,6 +173,11 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		sum := sha256.Sum256([]byte(valor))
 		nl := in.NomesLectura != nil && *in.NomesLectura
 		m.Entrades[in.Clau] = entradaMemoria{Clau: in.Clau, Valor: valor, Autor: autorHuma, NodeOrigen: n.cfg.Node, Actualitzat: araStr, Versio: 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: nl}
+		if in.Projecte != nil {
+			x := m.Entrades[in.Clau]
+			x.Projecte = strings.TrimSpace(*in.Projecte)
+			m.Entrades[in.Clau] = x
+		}
 		if err := p.oblidaEsborrada(in.Clau); err != nil {
 			return err
 		}
@@ -171,7 +185,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		if !existeix {
 			return errMemoriaNoHi
 		}
-		if in.Valor == nil && in.NomesLectura == nil {
+		if in.Valor == nil && in.NomesLectura == nil && in.Projecte == nil {
 			return errMemoriaPeticio
 		}
 		if in.Valor != nil && valor != prev.Valor {
@@ -185,6 +199,9 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		}
 		if in.NomesLectura != nil {
 			prev.NomesLectura = *in.NomesLectura
+		}
+		if in.Projecte != nil {
+			prev.Projecte = strings.TrimSpace(*in.Projecte)
 		}
 		m.Entrades[in.Clau] = prev
 	case "esborra":

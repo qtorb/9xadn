@@ -152,64 +152,123 @@ function textPendent(s, e) {
 
 // ---------- Aprova / Denega ----------
 function botonsDecisio(s, e, fosc) {
-  const grup = el("div", null, "botons");
-  const a = el("button", s.fitxers ? "Aprova la còpia" : "Aprova", "boto" + (fosc ? " blanc" : ""));
+  const grup = elT("div", null, "botons");
+  const a = elT("button", s.fitxers ? "Aprova la còpia" : "Aprova", "boto" + (fosc ? " blanc" : ""));
   a.type = "button";
   let res = null;
   a.onclick = () => accio(
     async () => (res = await api("/api/aprova", { solicitud: s.id, decisio: "aprova" })),
     () => s.fitxers ? (res && res.copia_feta ? "Fet: còpia aplicada" : "Aprovat: la còpia es farà a la propera comprovació") : s.mcp ? "Aprovat: l'agent " + s.mcp.agent + " ho veurà quan consulti l'estat" : "Aprovat: es farà tot seguit",
   );
-  const d = el("button", "Rebutja", "boto rebutja " + (fosc ? "vora-blanc" : "vora"));
+  const d = elT("button", "Rebutja", "boto rebutja " + (fosc ? "vora-blanc" : "vora"));
   d.type = "button";
-  d.onclick = () => accio(() => api("/api/aprova", { solicitud: s.id, decisio: "denega" }), "Rebutjat: no es farà res");
+  d.onclick = () => {
+    // Primer clic: ofereix «Reconsidera si…» (opcional). El segon clic o Retorn rebutja.
+    rebuigObert = s.id;
+    rebuigText = "";
+    if (estat) pinta();
+    aplicaIdioma();
+    const i = [...document.querySelectorAll("input.reconsidera-si")].find((x) => x.offsetParent !== null);
+    if (i) i.focus();
+  };
   if (e.aturat) { a.disabled = true; d.disabled = true; }
   grup.append(a, d);
+  if (rebuigObert === s.id) {
+    const f = formulariRebuig(s);
+    const w = elT("div", null, "rebuig-caixa");
+    w.append(grup, f);
+    return w;
+  }
   return grup;
 }
 
+// Memòria de descartes: rebuig en curs (id de la sol·licitud) i text escrit.
+let rebuigObert = "";
+let rebuigText = "";
+
+function formulariRebuig(s) {
+  const f = elT("form", null, "formulari rebuig-form");
+  f.noValidate = true;
+  const w = elT("div", null, "camp");
+  const l = elT("label", "Reconsidera si… (opcional)");
+  formulariRebuig.n = (formulariRebuig.n || 0) + 1;
+  const idCamp = "reconsidera-si-" + formulariRebuig.n;
+  l.htmlFor = idCamp;
+  
+  const i = elT("input");
+  i.classList.add("reconsidera-si");
+  i.id = idCamp;
+  i.type = "text";
+  i.maxLength = 300;
+  i.autocomplete = "off";
+  i.value = rebuigText;
+  i.placeholder = tx("P. ex. si arriben 3 peticions de clients");
+  i.addEventListener("input", () => { rebuigText = i.value; });
+  w.append(l, i);
+  f.append(w);
+  f.append(elT("p", "Pots deixar-ho en blanc: prem Retorn o «Confirma el rebuig».", "meta"));
+  const err = elT("p", null, "error");
+  err.setAttribute("role", "alert");
+  err.hidden = true;
+  f.append(err);
+  const bs = elT("div", null, "botons");
+  const ok = elT("button", "Confirma el rebuig", "boto rebutja vora");
+  ok.type = "submit";
+  bs.append(ok, botoX("Cancel·la", "vora", () => { rebuigObert = ""; rebuigText = ""; if (estat) pinta(); aplicaIdioma(); }));
+  f.append(bs);
+  f.onsubmit = (ev) => {
+    ev.preventDefault();
+    const cond = i.value.replace(/\s+/g, " ").trim();
+    if ([...cond].length > 300) { err.textContent = tx("La condició pot tenir com a molt 300 caràcters."); err.hidden = false; return; }
+    rebuigObert = "";
+    rebuigText = "";
+    void accio(() => api("/api/aprova", { solicitud: s.id, decisio: "denega", reconsiderar_si: cond }), "Rebutjat: no es farà res. Ho trobaràs a «Descartes i reconsideració».").then(() => { void carregaDescartes(); });
+  };
+  return f;
+}
+
 function llistaRutes(f) {
-  const ul = el("ul", null, "rutes");
+  const ul = elT("ul", null, "rutes");
   for (const x of f.mostra || []) {
-    ul.append(el("li", x.ruta + " · " + mida(x.mida) + (x.substitueix ? " · substitueix la versió del destí" : " · nou")));
+    ul.append(elT("li", x.ruta + " · " + mida(x.mida) + (x.substitueix ? " · substitueix la versió del destí" : " · nou")));
   }
   const mes = f.fitxers - (f.mostra || []).length;
-  if (mes > 0) ul.append(el("li", "… i " + plural(mes, "més", "més"), "meta"));
+  if (mes > 0) ul.append(elT("li", "… i " + plural(mes, "més", "més"), "meta"));
   return ul;
 }
 
 function targetaPendent(s, e, fosc) {
-  const t = el("div", null, "targeta-pendent");
+  const t = elT("div", null, "targeta-pendent");
   if (s.mcp) {
     t.append(fraseProposta(s.mcp));
     if (s.mcp.resum) {
-      const r = el("p", null, "resum-proposta");
-      r.append(document.createTextNode("Resum de l'agent: "), document.createTextNode(s.mcp.resum));
+      const r = elT("p", null, "resum-proposta");
+      r.append(document.createTextNode(tx("Resum de l'agent: ")), document.createTextNode(s.mcp.resum));
       t.append(r);
     }
-    t.append(el("p", "L'agent no fa res fins que ho aprovis. Aprovar només li dona el sí: l'acció la fa l'agent.", "meta"));
+    t.append(elT("p", "L'agent no fa res fins que ho aprovis. Aprovar només li dona el sí: l'acció la fa l'agent.", "meta"));
     const dies = Number(s.caducitat_dia) - Number(e.dia);
-    if (Number.isFinite(dies)) t.append(el("p", dies <= 0 ? "Caduca avui." : "Caduca d'aquí a " + plural(dies, "dia", "dies") + ".", "meta"));
+    if (Number.isFinite(dies)) t.append(elT("p", dies <= 0 ? "Caduca avui." : "Caduca d'aquí a " + plural(dies, "dia", "dies") + ".", "meta"));
     t.append(botonsDecisio(s, e, fosc));
     return t;
   }
-  t.append(el("p", textPendent(s, e), "gran"));
+  t.append(elT("p", textPendent(s, e), "gran"));
   if (s.fitxers) {
     const fx = e.fitxers || {};
-    const x = el("div", null, "xifres");
-    const x1 = el("div", null, "xifra"); x1.append(el("div", s.fitxers.fitxers, "n"), el("div", s.fitxers.fitxers === 1 ? "fitxer" : "fitxers", "t"));
-    const x2 = el("div", null, "xifra"); x2.append(el("div", mida(s.fitxers.bytes), "n"), el("div", "en total", "t"));
+    const x = elT("div", null, "xifres");
+    const x1 = elT("div", null, "xifra"); x1.append(elT("div", s.fitxers.fitxers, "n"), elT("div", s.fitxers.fitxers === 1 ? "fitxer" : "fitxers", "t"));
+    const x2 = elT("div", null, "xifra"); x2.append(elT("div", mida(s.fitxers.bytes), "n"), elT("div", "en total", "t"));
     x.append(x1, x2);
     t.append(x);
-    if (fx.origen) t.append(el("p", nomCurt(fx.origen) + " → " + nomCurt(fx.desti), "rutes-sentit"));
-    if (fx.origen) t.append(el("p", fx.origen + " → " + fx.desti, "meta"));
+    if (fx.origen) t.append(elT("p", nomCurt(fx.origen) + " → " + nomCurt(fx.desti), "rutes-sentit"));
+    if (fx.origen) t.append(elT("p", fx.origen + " → " + fx.desti, "meta"));
     t.append(llistaRutes(s.fitxers));
-    t.append(el("p", "No es copia res fins que ho aprovis. Quan premis Aprova, la còpia es fa tot seguit.", "meta"));
+    t.append(elT("p", "No es copia res fins que ho aprovis. Quan premis Aprova, la còpia es fa tot seguit.", "meta"));
   } else {
-    t.append(el("p", s.cuc_id + " demana «" + s.tipus + "» a " + s.desti_id + ".", "meta"));
+    t.append(elT("p", s.cuc_id + " demana «" + s.tipus + "» a " + s.desti_id + ".", "meta"));
   }
   const dies = Number(s.caducitat_dia) - Number(e.dia);
-  if (Number.isFinite(dies)) t.append(el("p", dies <= 0 ? "Caduca avui." : "Caduca d'aquí a " + plural(dies, "dia", "dies") + ".", "meta"));
+  if (Number.isFinite(dies)) t.append(elT("p", dies <= 0 ? "Caduca avui." : "Caduca d'aquí a " + plural(dies, "dia", "dies") + ".", "meta"));
   t.append(botonsDecisio(s, e, fosc));
   return t;
 }
@@ -1097,7 +1156,7 @@ window.addEventListener("DOMContentLoaded", () => {
         "No s'ha pogut afegir: " + m);
     }
   });
-  temporitzador = setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert) refresca(); else if (!ocupat) api("/api/estat").then((e) => { estat = e; /* no repintem mentre s'escriu el formulari */ }).catch(() => {}); }, 5000);
+  temporitzador = setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert && !rebuigObert) refresca(); else if (!ocupat) api("/api/estat").then((e) => { estat = e; /* no repintem mentre s'escriu el formulari */ }).catch(() => {}); }, 5000);
 });
 
 // ---------- PR 11: ús senzill per a persones no tècniques ----------
@@ -1521,7 +1580,7 @@ $("b-tanca-si").addEventListener("click", async () => {
     tancant = false;
     $("b-tanca-si").disabled = false;
     mostraConfirmacioTanca(false);
-    if (temporitzador === null) temporitzador = setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert) refresca(); }, 5000);
+    if (temporitzador === null) temporitzador = setInterval(() => { if (!ocupat && !formulariObert && !formulariAuditaObert && !rebuigObert) refresca(); }, 5000);
     avis("No s'ha pogut tancar 9xADN. Torna-ho a provar.", "error");
   }
 });
@@ -1849,7 +1908,7 @@ async function carregaMemoria() {
     memoriaError = "No s'ha pogut llegir la memòria: " + err.message;
   }
   memoriaCarregant = false;
-  if (estat) pintaMemoria(estat);
+  if (estat) repintaMemoria();
   aplicaIdioma();
 }
 
@@ -1869,7 +1928,7 @@ async function desaNota(cos, ok) {
   } catch (err) {
     memoriaError = errorMemoria(err);
   }
-  if (estat) pintaMemoria(estat);
+  if (estat) repintaMemoria();
   aplicaIdioma();
   void refresca();
 }
@@ -1912,7 +1971,7 @@ function formulariNota(nota) {
   const bs = el("div", null, "botons");
   const desa = el("button", "Desa la nota", "boto");
   desa.type = "submit";
-  bs.append(desa, boto("Cancel·la", "vora", () => { memoriaForm = null; memoriaError = ""; if (estat) pintaMemoria(estat); }));
+  bs.append(desa, boto("Cancel·la", "vora", () => { memoriaForm = null; memoriaError = ""; if (estat) repintaMemoria(); }));
   f.append(bs);
   f.onsubmit = (ev) => {
     ev.preventDefault();
@@ -1943,22 +2002,28 @@ function pintaMemoria(e) {
   }
   fm.replaceChildren();
   const cap = el("div", null, "mem-cap");
-  const notes = memoriaNotes || [];
-  cap.append(el("p", notes.length ? plural(notes.length, "nota a la memòria compartida", "notes a la memòria compartida") + "." : "", "suau"));
+  const totes = memoriaNotes || [];
+  const notes = totes.filter(notaAlFiltre);
+  cap.append(el("p", totes.length ? plural(totes.length, "nota a la memòria compartida", "notes a la memòria compartida") + "." : "", "suau"));
   if (!memoriaForm) {
     const grup = el("div", null, "mem-botons");
-    grup.append(boto("+ Nou criteri", "petit", () => { memoriaForm = { mode: "nou-criteri" }; memoriaEsborra = ""; memoriaError = ""; pintaMemoria(estat); const i = $("criteri-projecte"); if (i) i.focus(); }));
-    grup.append(boto("+ Nova nota", "vora petit", () => { memoriaForm = { mode: "nova" }; memoriaEsborra = ""; memoriaError = ""; pintaMemoria(estat); const i = $("nota-clau"); if (i) i.focus(); }));
-    if (notes.length) grup.append(boto("Copia resum en Markdown", "vora petit", () => { void copiaResum(notes); }));
+    grup.append(boto("+ Nou criteri", "petit", () => { memoriaForm = { mode: "nou-criteri" }; memoriaEsborra = ""; memoriaError = ""; repintaMemoria(); const i = $("criteri-projecte"); if (i) i.focus(); }));
+    grup.append(boto("+ Nova nota", "vora petit", () => { memoriaForm = { mode: "nova" }; memoriaEsborra = ""; memoriaError = ""; repintaMemoria(); const i = $("nota-clau"); if (i) i.focus(); }));
+    grup.append(boto("Per què ha tornat a passar?", "vora petit", () => { diagnosticObert = !diagnosticObert; diagnosticResultat = null; repintaMemoria(); aplicaIdioma(); }));
+    if (notes.length) grup.append(boto("Copia resum en Markdown", "vora petit", () => { void copiaResum(notes, nomFiltreProjecte()); }));
     cap.append(grup);
   }
   fm.append(cap);
+  if (totes.length) fm.append(barraProjectes(totes));
+  if (diagnosticObert) fm.append(caixaDiagnostic(totes));
   if (memoriaError) { const p = el("p", memoriaError, "error"); p.setAttribute("role", "alert"); fm.append(p); }
   if (memoriaForm && memoriaForm.mode === "nova") fm.append(formulariNota(null));
   if (memoriaForm && memoriaForm.mode === "nou-criteri") fm.append(formulariCriteri(null));
   if (!notes.length && !memoriaForm) {
     fm.append(el("p", "Encara no hi ha cap nota a la memòria compartida. Crea'n una amb «+ Nova nota» o connecta un assistent perquè n'hi desi.", "suau"));
     fm.append(boto("Com connectar un assistent", "vora petit", () => obrePestanya("connecta", true)));
+  } else if (!notes.length && totes.length && !memoriaForm) {
+    fm.append(el("p", "No hi ha cap nota en aquest projecte.", "suau"));
   } else if (notes.length) {
   const ul = el("ul", null, "mem-llista editable");
   for (const x of notes) {
@@ -1985,12 +2050,12 @@ function pintaMemoria(e) {
     if (memoriaEsborra === x.clau) {
       acc.append(el("span", "Vols esborrar aquesta nota? Els assistents deixaran de veure-la.", "meta"));
       acc.append(boto("Sí, esborra", "petit perill", () => { void desaNota({ accio: "esborra", clau: x.clau }, "Nota esborrada."); }));
-      acc.append(boto("Cancel·la", "vora petit", () => { memoriaEsborra = ""; pintaMemoria(estat); }));
+      acc.append(boto("Cancel·la", "vora petit", () => { memoriaEsborra = ""; repintaMemoria(); }));
     } else {
-      acc.append(boto("Edita", "vora petit", () => { memoriaForm = { mode: "edita", clau: x.clau }; memoriaEsborra = ""; memoriaError = ""; pintaMemoria(estat); const i = $(crit ? "criteri-regla" : "nota-valor"); if (i) i.focus(); }));
-      acc.append(boto("Copia en Markdown", "vora petit", () => { void copiaResum([x]); }));
+      acc.append(boto("Edita", "vora petit", () => { memoriaForm = { mode: "edita", clau: x.clau }; memoriaEsborra = ""; memoriaError = ""; repintaMemoria(); const i = $(crit ? "criteri-regla" : "nota-valor"); if (i) i.focus(); }));
+      acc.append(boto("Copia en Markdown", "vora petit", () => { void copiaResum([x], ""); }));
       acc.append(boto(x.nomes_lectura ? "Permet canvis dels assistents" : "Marca com a només lectura", "vora petit", () => { void desaNota({ accio: "edita", clau: x.clau, nomes_lectura: !x.nomes_lectura }, x.nomes_lectura ? "Els assistents ja poden tornar a canviar aquesta nota." : "Nota marcada com a només lectura."); }));
-      acc.append(boto("Esborra", "vora petit", () => { memoriaEsborra = x.clau; memoriaForm = null; pintaMemoria(estat); }));
+      acc.append(boto("Esborra", "vora petit", () => { memoriaEsborra = x.clau; memoriaForm = null; repintaMemoria(); }));
     }
     li.append(acc);
     ul.append(li);
@@ -2048,36 +2113,43 @@ function clauCriteri(projecte) {
 
 function formulariCriteri(nota) {
   const previ = nota ? parseCriteri(nota.valor) : null;
-  const f = el("form", null, "formulari nota-form criteri-form");
+  const f = elT("form", null, "formulari nota-form criteri-form");
   f.noValidate = true;
-  f.append(el("p", nota ? "Edita el criteri" : "Nou criteri", "subtitol"));
-  f.append(el("p", "Un criteri té un projecte, la regla i, si cal, una excepció. Els assistents el llegeixen sencer des de la memòria compartida.", "suau"));
-  const p = campText("criteri-projecte", "Projecte", previ ? previ.projecte : "", { placeholder: "Tramuntana" });
+  f.append(elT("p", nota ? "Edita el criteri" : "Nou criteri", "subtitol"));
+  f.append(elT("p", "Un criteri té un projecte, la regla i, si cal, una excepció. Els assistents el llegeixen sencer des de la memòria compartida.", "suau"));
+  const p = campText("criteri-projecte", "Projecte", previ ? previ.projecte : (filtreProjecte && filtreProjecte !== SENSE_PROJECTE ? nomFiltreProjecte() : ""), { placeholder: "Tramuntana" });
   const r = campText("criteri-regla", "Regla", previ ? previ.regla : "", { placeholder: "14 dies de prova només per a clients nous" });
   const x = campText("criteri-excepcio", "Excepció o abast (opcional)", previ ? previ.excepcio : "", { placeholder: "Els clients actuals mantenen 30 dies" });
+  for (const c of [p, r, x]) {
+    const lab = c.w.querySelector("label");
+    const k = lab && X47[lab.textContent];
+    if (k) { lab.dataset.t = k; lab.textContent = t(k); }
+    const pk = X47[c.i.placeholder];
+    if (pk) { c.i.dataset.t = pk; c.i.dataset.tattr = "placeholder"; c.i.placeholder = t(pk); }
+  }
   f.append(p.w, r.w, x.w);
-  const lab = el("label", null, "casella");
-  const chk = el("input");
+  const lab = elT("label", null, "casella");
+  const chk = elT("input");
   chk.type = "checkbox";
   chk.id = "criteri-nomes-lectura";
   chk.checked = !!(nota && nota.nomes_lectura);
-  lab.append(chk, el("span", "Només lectura (els assistents la poden llegir però no canviar)"));
+  lab.append(chk, elT("span", "Només lectura (els assistents la poden llegir però no canviar)"));
   f.append(lab);
-  const err = el("p", null, "error");
+  const err = elT("p", null, "error");
   err.setAttribute("role", "alert");
   err.hidden = true;
   f.append(err);
-  const bs = el("div", null, "botons");
-  const desa = el("button", "Desa el criteri", "boto");
+  const bs = elT("div", null, "botons");
+  const desa = elT("button", "Desa el criteri", "boto");
   desa.type = "submit";
-  bs.append(desa, boto("Cancel·la", "vora", () => { memoriaForm = null; memoriaError = ""; if (estat) pintaMemoria(estat); }));
+  bs.append(desa, botoX("Cancel·la", "vora", () => { memoriaForm = null; memoriaError = ""; if (estat) repintaMemoria(); }));
   f.append(bs);
   f.onsubmit = (ev) => {
     ev.preventDefault();
     const projecte = unaLinia(p.i.value);
     const regla = unaLinia(r.i.value);
-    if (!projecte) { err.textContent = "Escriu el projecte del criteri."; err.hidden = false; p.i.focus(); return; }
-    if (!regla) { err.textContent = "Escriu la regla del criteri."; err.hidden = false; r.i.focus(); return; }
+    if (!projecte) { err.textContent = tx("Escriu el projecte del criteri."); err.hidden = false; p.i.focus(); return; }
+    if (!regla) { err.textContent = tx("Escriu la regla del criteri."); err.hidden = false; r.i.focus(); return; }
     const valor = formatCriteri({ projecte, regla, excepcio: x.i.value });
     let clau = nota ? nota.clau : clauCriteri(projecte);
     if (!nota) {
@@ -2092,10 +2164,299 @@ function formulariCriteri(nota) {
   return f;
 }
 
+// ---------- Filtre per projecte ----------
+// El projecte d'una nota és el del criteri estructurat («Projecte: …») o, si
+// no, el camp «projecte» desat amb la nota (el servidor el torna a «projecte»).
+const SENSE_PROJECTE = "\u0000sense";
+let filtreProjecte = ""; // "" = tots, SENSE_PROJECTE = sense projecte, o el nom normalitzat
+
+function normProjecte(s) { return unaLinia(s).toLowerCase(); }
+
+function projecteNota(x) {
+  const c = parseCriteri(x.valor);
+  if (c && c.projecte) return unaLinia(c.projecte);
+  return unaLinia(x.projecte || "");
+}
+
+// Projectes detectats: [{clau, nom}], ordenats pel nom.
+function projectesDetectats(notes) {
+  const m = new Map();
+  for (const x of notes) {
+    const p = projecteNota(x);
+    if (p && !m.has(normProjecte(p))) m.set(normProjecte(p), p);
+  }
+  return [...m.entries()].map(([clau, nom]) => ({ clau, nom })).sort((a, b) => a.nom.localeCompare(b.nom));
+}
+
+function notaAlFiltre(x) {
+  if (!filtreProjecte) return true;
+  const p = normProjecte(projecteNota(x));
+  if (filtreProjecte === SENSE_PROJECTE) return p === "";
+  return p === filtreProjecte;
+}
+
+// Nom del projecte filtrat per a la capçalera del Markdown ("" si no n'hi ha).
+function nomFiltreProjecte() {
+  if (!filtreProjecte) return "";
+  if (filtreProjecte === SENSE_PROJECTE) return tx("Sense projecte");
+  const p = projectesDetectats(memoriaNotes || []).find((q) => q.clau === filtreProjecte);
+  return p ? p.nom : filtreProjecte;
+}
+
+
+// Traducció semàntica dels textos nous (projectes, descartes, diagnòstic, criteris).
+const X47 = {"Reconsidera si… (opcional)": "x47.s01", "P. ex. si arriben 3 peticions de clients": "x47.s02", "Pots deixar-ho en blanc: prem Retorn o «Confirma el rebuig».": "x47.s03", "Confirma el rebuig": "x47.s04", "La condició pot tenir com a molt 300 caràcters.": "x47.s05", "Rebutjat: no es farà res. Ho trobaràs a «Descartes i reconsideració».": "x47.s06", "Descartes i reconsideració": "x47.s07", "Propostes que has rebutjat i, si la vas escriure, la condició per tornar-les a plantejar. Desat només al teu ordinador.": "x47.s08", "No s'han pogut llegir els descartes.": "x47.s09", "Encara no has rebutjat cap proposta.": "x47.s10", "Reconsidera si…": "x47.s11", "No s'han pogut esborrar els descartes.": "x47.s12", "Vols esborrar tots els descartes?": "x47.s13", "Sí, esborra-ho tot": "x47.s14", "Esborra tots els descartes": "x47.s15", "Tots": "x47.s16", "Sense projecte": "x47.s17", "Filtra per projecte": "x47.s18", "No hi ha cap nota en aquest projecte.": "x47.s19", "Per què ha tornat a passar?": "x47.s20", "Diagnòstic local a partir del que 9xADN ja registra: les notes desades i l'última lectura de la memòria de cada assistent. No s'envia res enlloc.": "x47.s21", "Assistent": "x47.s22", "Projecte o regla (opcional)": "x47.s23", "Tots els projectes": "x47.s24", "Fes el diagnòstic": "x47.s25", "Tanca": "x47.s26", "No s'ha pogut fer el diagnòstic.": "x47.s27", "Projecte": "x47.s28", "El criteri no s'ha desat mai": "x47.s29", "No hi ha cap nota ni criteri desat": "x47.s30", " a la memòria compartida.": "x47.s31", "Desa primer el criteri al projecte ": "x47.s32", "Desa primer el criteri amb «+ Nou criteri».": "x47.s33", "L'assistent no ha llegit mai la memòria compartida": "x47.s34", "no té cap lectura registrada de la memòria compartida de 9xADN.": "x47.s35", "Demana a ": "x47.s36", " que llegeixi la teva memòria de 9xADN.": "x47.s37", "L'assistent va llegir una versió antiga": "x47.s38", "va llegir la memòria per última vegada abans de l'últim canvi del criteri.": "x47.s39", " que torni a llegir la teva memòria de 9xADN.": "x47.s40", "Hi ha criteris que es poden trepitjar": "x47.s41", "Hi ha dues o més notes al mateix projecte": "x47.s42", ". Revisa-les i unifica-les si es contradiuen.": "x47.s43", "Revisa les notes llistades i deixa'n una de sola per projecte si diuen coses diferents.": "x47.s44", "L'assistent va llegir la versió vigent": "x47.s45", "va llegir la memòria després de l'últim canvi. Pot ser que el model no hagi aplicat el criteri, o que l'acció passés fora de 9xADN: amb el registre local de MCP no hi ha més evidència.": "x47.s46", "Recorda a ": "x47.s47", " el criteri vigent i, si cal, marca'l com a només lectura.": "x47.s48", "Última lectura de la memòria": "x47.s49", "Últim canvi del criteri": "x47.s50", "Cap lectura registrada": "x47.s51", "Notes del mateix projecte:": "x47.s52", "Següent pas: ": "x47.s53", "+ Nou criteri": "x47.s54", "Copia resum en Markdown": "x47.s55", "Copia en Markdown": "x47.s56", "Edita el criteri": "x47.s57", "Nou criteri": "x47.s58", "Un criteri té un projecte, la regla i, si cal, una excepció. Els assistents el llegeixen sencer des de la memòria compartida.": "x47.s59", "Regla": "x47.s60", "Excepció o abast (opcional)": "x47.s61", "Excepció": "x47.s62", "Només lectura (els assistents la poden llegir però no canviar)": "x47.s63", "Desa el criteri": "x47.s64", "Escriu el projecte del criteri.": "x47.s65", "Escriu la regla del criteri.": "x47.s66", "Criteri actualitzat.": "x47.s67", "Criteri desat a la memòria compartida.": "x47.s68", "Resum en Markdown copiat. Enganxa'l a ChatGPT, a Gemini o envia'l a un col·laborador.": "x47.s69", "No s'ha pogut copiar sol: selecciona el text i copia'l.": "x47.s70", "14 dies de prova només per a clients nous": "x47.s71", "Els clients actuals mantenen 30 dies": "x47.s72", "Cancel·la": "common.cancel", "Rebutja": "approval.reject", "Aprova": "x47.s73", "Aprova la còpia": "x47.s74"};
+function tx(s) { const k = X47[s]; return k ? t(k) : s; }
+function elT(tag, text, cls) { const e = el(tag, typeof text === "string" ? tx(text) : text, cls); const k = typeof text === "string" ? X47[text] : null; if (k) e.dataset.t = k; return e; }
+function botoX(text, cls, fn) { const b = boto(tx(text), cls, fn); const k = X47[text]; if (k) b.dataset.t = k; return b; }
+
+function repintaMemoria() { pintaMemoriaNova(); aplicaSemantics(); aplicaIdioma(); }
+
+function barraProjectes(totes) {
+  const projectes = projectesDetectats(totes);
+  if (filtreProjecte && filtreProjecte !== SENSE_PROJECTE && !projectes.some((p) => p.clau === filtreProjecte)) filtreProjecte = "";
+  const nav = elT("div", null, "filtre-projectes");
+  nav.setAttribute("role", "group");
+  nav.setAttribute("aria-label", tx("Filtra per projecte"));
+  const pill = (clau, text, dades) => {
+    const b = elT("button", text, "pill-projecte" + (filtreProjecte === clau ? " triat" : ""));
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(filtreProjecte === clau));
+    if (dades) b.setAttribute("data-notr", "");
+    b.onclick = () => { filtreProjecte = clau; diagnosticResultat = null; repintaMemoria(); aplicaIdioma(); };
+    nav.append(b);
+  };
+  pill("", "Tots");
+  for (const p of projectes) {
+    const b = elT("button", p.nom, "pill-projecte" + (filtreProjecte === p.clau ? " triat" : ""));
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(filtreProjecte === p.clau));
+    b.onclick = () => { filtreProjecte = p.clau; diagnosticResultat = null; repintaMemoria(); aplicaIdioma(); };
+    nav.append(b);
+  }
+  if (totes.some((x) => !projecteNota(x))) pill(SENSE_PROJECTE, "Sense projecte");
+  return nav;
+}
+
+// ---------- «Per què ha tornat a passar?» (diagnòstic local) ----------
+let diagnosticObert = false;
+let diagnosticResultat = null; // {codi, …} o {error}
+let diagnosticClient = "claude";
+let diagnosticAbast = null; // null = segueix el filtre actiu; "" = tots; nom de projecte; o "clau:<clau>"
+
+function campSeleccio(id, etiqueta, opcions, valor) {
+  const w = elT("div", null, "camp");
+  const l = elT("label", etiqueta);
+  l.htmlFor = id;
+  const s = elT("select");
+  s.id = id;
+  for (const [v, txt, notr] of opcions) {
+    const o = elT("option", txt);
+    o.value = v;
+    if (notr) o.setAttribute("data-notr", "");
+    s.append(o);
+  }
+  s.value = valor;
+  w.append(l, s);
+  return { w, s };
+}
+
+function caixaDiagnostic(totes) {
+  const caixa = elT("div", null, "diagnostic");
+  caixa.append(elT("p", "Per què ha tornat a passar?", "subtitol"));
+  caixa.append(elT("p", "Diagnòstic local a partir del que 9xADN ja registra: les notes desades i l'última lectura de la memòria de cada assistent. No s'envia res enlloc.", "suau"));
+  const a = campSeleccio("diag-assistent", "Assistent", [["claude", "Claude Desktop", true], ["grok-build", "Grok Build", true]], diagnosticClient);
+  a.s.onchange = () => { diagnosticClient = a.s.value; };
+  const opcions = [["", "Tots els projectes"]];
+  for (const p of projectesDetectats(totes)) opcions.push(["p:" + p.nom, p.nom, true]);
+  if (totes.some((x) => !projecteNota(x))) opcions.push(["p:-", "Sense projecte"]);
+  for (const x of totes) opcions.push(["clau:" + x.clau, x.clau, true]);
+  let valor = diagnosticAbast;
+  if (valor === null) {
+    valor = "";
+    if (filtreProjecte === SENSE_PROJECTE) valor = "p:-";
+    else if (filtreProjecte) { const p = projectesDetectats(totes).find((q) => q.clau === filtreProjecte); if (p) valor = "p:" + p.nom; }
+  }
+  if (!opcions.some(([v]) => v === valor)) valor = "";
+  const b = campSeleccio("diag-abast", "Projecte o regla (opcional)", opcions, valor);
+  b.s.onchange = () => { diagnosticAbast = b.s.value; };
+  const camps = elT("div", null, "diag-camps");
+  camps.append(a.w, b.w);
+  caixa.append(camps);
+  const bs = elT("div", null, "botons");
+  bs.append(botoX("Fes el diagnòstic", "petit", () => { diagnosticClient = a.s.value; diagnosticAbast = b.s.value; void fesDiagnostic(); }));
+  bs.append(botoX("Tanca", "vora petit", () => { diagnosticObert = false; diagnosticResultat = null; repintaMemoria(); aplicaIdioma(); }));
+  caixa.append(bs);
+  if (diagnosticResultat) caixa.append(resultatDiagnostic(diagnosticResultat));
+  return caixa;
+}
+
+async function fesDiagnostic() {
+  const q = new URLSearchParams({ client: diagnosticClient });
+  const ab = diagnosticAbast || "";
+  if (ab.startsWith("p:")) q.set("projecte", ab.slice(2));
+  else if (ab.startsWith("clau:")) q.set("clau", ab.slice(5));
+  try {
+    diagnosticResultat = await api("/api/diagnostic?" + q.toString());
+  } catch (err) {
+    diagnosticResultat = { error: err.message || "error" };
+  }
+  repintaMemoria();
+  aplicaIdioma();
+}
+
+function nomDiag(c) { return c === "grok-build" ? "Grok Build" : "Claude Desktop"; }
+
+function resultatDiagnostic(d) {
+  const box = elT("div", null, "diag-resultat");
+  box.setAttribute("role", "status");
+  if (d.error) { box.append(elT("p", "No s'ha pogut fer el diagnòstic.", "error")); return box; }
+  const nom = nomDiag(d.client);
+  const sense = d.projecte === "-";
+  const abast = () => {
+    const sp = elT("span");
+    if (d.projecte) {
+      sp.append(document.createTextNode(tx(" (")), document.createTextNode(tx("Projecte")), document.createTextNode(tx(": ")));
+      const n = elT("span", sense ? "Sense projecte" : d.projecte);
+      if (!sense) n.setAttribute("data-notr", "");
+      sp.append(n, document.createTextNode(tx(")")));
+    } else if (d.clau) {
+      const n = elT("span", " (" + d.clau + ")");
+      n.setAttribute("data-notr", "");
+      sp.append(n);
+    }
+    return sp;
+  };
+  const frase = (cls, parts) => {
+    const p = elT("p", null, cls);
+    for (const x of parts) p.append(typeof x === "string" ? document.createTextNode(tx(x)) : x);
+    return p;
+  };
+  let titol = "", detall = [], accio = [];
+  switch (d.codi) {
+    case "criteri_no_desat":
+      titol = "El criteri no s'ha desat mai";
+      detall = ["No hi ha cap nota ni criteri desat", abast(), " a la memòria compartida."];
+      accio = d.projecte && !sense ? ["Desa primer el criteri al projecte ", Object.assign(elT("span", d.projecte), {}), "."] : ["Desa primer el criteri amb «+ Nou criteri»."];
+      if (d.projecte && !sense) accio[1].setAttribute("data-notr", "");
+      break;
+    case "sense_lectura_mcp":
+      titol = "L'assistent no ha llegit mai la memòria compartida";
+      detall = [nom + " ", "no té cap lectura registrada de la memòria compartida de 9xADN."];
+      accio = ["Demana a ", nom, " que llegeixi la teva memòria de 9xADN."];
+      break;
+    case "versio_antiga":
+      titol = "L'assistent va llegir una versió antiga";
+      detall = [nom + " ", "va llegir la memòria per última vegada abans de l'últim canvi del criteri."];
+      accio = ["Demana a ", nom, " que torni a llegir la teva memòria de 9xADN."];
+      break;
+    case "possible_conflicte":
+      titol = "Hi ha criteris que es poden trepitjar";
+      detall = ["Hi ha dues o més notes al mateix projecte", abast(), ". Revisa-les i unifica-les si es contradiuen."];
+      accio = ["Revisa les notes llistades i deixa'n una de sola per projecte si diuen coses diferents."];
+      break;
+    default:
+      titol = "L'assistent va llegir la versió vigent";
+      detall = [nom + " ", "va llegir la memòria després de l'últim canvi. Pot ser que el model no hagi aplicat el criteri, o que l'acció passés fora de 9xADN: amb el registre local de MCP no hi ha més evidència."];
+      accio = ["Recorda a ", nom, " el criteri vigent i, si cal, marca'l com a només lectura."];
+  }
+  box.dataset.codi = d.codi || "";
+  box.append(elT("p", titol, "diag-titol"));
+  box.append(frase("", detall));
+  if (d.codi !== "criteri_no_desat") {
+    const dl = elT("dl", null, "diag-hores");
+    const dd1 = elT("dd", d.ultima_lectura_memoria ? dataHora(d.ultima_lectura_memoria) : "Cap lectura registrada");
+    if (d.ultima_lectura_memoria) dd1.setAttribute("data-notr", "");
+    const dd2 = elT("dd", d.ultima_modificacio ? dataHora(d.ultima_modificacio) : "—");
+    dd2.setAttribute("data-notr", "");
+    dl.append(elT("dt", "Última lectura de la memòria"), dd1, elT("dt", "Últim canvi del criteri"), dd2);
+    box.append(dl);
+  }
+  if ((d.conflictes || []).length >= 2 && d.codi !== "criteri_no_desat") {
+    box.append(elT("p", "Notes del mateix projecte:", "meta"));
+    const ul = elT("ul", null, "diag-conflictes");
+    for (const c of d.conflictes) {
+      const li = elT("li", c.clau + (c.projecte ? " · " + c.projecte : "") + (c.actualitzat ? " · " + dataHora(c.actualitzat) : ""));
+      li.setAttribute("data-notr", "");
+      ul.append(li);
+    }
+    box.append(ul);
+  }
+  const p = frase("diag-accio", accio);
+  p.prepend(elT("strong", "Següent pas: "));
+  box.append(p);
+  return box;
+}
+
+// ---------- Descartes i reconsideració ----------
+let descartes = null;
+let descartesObert = false;
+let descartesBuida = false;
+
+async function carregaDescartes() {
+  try { const r = await api("/api/descartes"); descartes = r.descartes || []; } catch (_) { descartes = null; }
+  pintaDescartes();
+  aplicaIdioma();
+}
+
+function pintaDescartes() {
+  const caixa = $("f-descartes");
+  if (!caixa) return;
+  caixa.replaceChildren();
+  const d = elT("details", null, "us-local descartes");
+  d.open = descartesObert;
+  d.addEventListener("toggle", () => { descartesObert = d.open; });
+  const llista = descartes || [];
+  const sm = elT("summary", "Descartes i reconsideració");
+  if (llista.length) { const n = elT("span", " (" + llista.length + ")"); n.setAttribute("data-notr", ""); sm.append(n); }
+  d.append(sm);
+  d.append(elT("p", "Propostes que has rebutjat i, si la vas escriure, la condició per tornar-les a plantejar. Desat només al teu ordinador.", "suau"));
+  if (descartes === null) {
+    d.append(elT("p", "No s'han pogut llegir els descartes.", "suau"));
+  } else if (!llista.length) {
+    d.append(elT("p", "Encara no has rebutjat cap proposta.", "suau"));
+  } else {
+    const ul = elT("ul", null, "descartes-llista");
+    for (const x of llista) {
+      const li = elT("li");
+      const r = elT("p", null, "descart-resum");
+      r.setAttribute("data-notr", "");
+      r.textContent = x.resum || "";
+      li.append(r);
+      const meta = [x.assistent ? nomAssistent(x.assistent) : "", x.quan ? dataHora(x.quan) : ""].filter(Boolean).join(" · ");
+      if (meta) li.append(elT("p", meta, "meta"));
+      if (x.reconsiderar_si) {
+        const c = elT("p", null, "descart-condicio");
+        c.append(elT("strong", "Reconsidera si…"), document.createTextNode(" " + x.reconsiderar_si));
+        li.append(c);
+      }
+      li.append(botoT("memory.delete", "vora petit", async () => {
+        try { const r = await api("/api/descartes", { accio: "esborra", id: x.id }); descartes = r.descartes || []; } catch (_) { avis("No s'han pogut esborrar els descartes.", "error"); }
+        pintaDescartes(); aplicaIdioma();
+      }));
+      ul.append(li);
+    }
+    d.append(ul);
+    if (descartesBuida) {
+      const c = elT("div", null, "confirma-inline");
+      c.append(elT("span", "Vols esborrar tots els descartes?"));
+      c.append(botoX("Sí, esborra-ho tot", "petit perill", async () => {
+        try { const r = await api("/api/descartes", { accio: "buida" }); descartes = r.descartes || []; } catch (_) { avis("No s'han pogut esborrar els descartes.", "error"); }
+        descartesBuida = false; pintaDescartes(); aplicaIdioma();
+      }));
+      c.append(botoX("Cancel·la", "vora petit", () => { descartesBuida = false; pintaDescartes(); aplicaIdioma(); }));
+      d.append(c);
+    } else {
+      d.append(botoX("Esborra tots els descartes", "vora petit", () => { descartesBuida = true; pintaDescartes(); aplicaIdioma(); }));
+    }
+  }
+  caixa.append(d);
+}
+
 function mostraCriteri(li, c) {
-  const dl = el("dl", null, "criteri");
+  const dl = elT("dl", null, "criteri");
   const fila = (etiq, val, cls) => {
-    dl.append(el("dt", etiq, "criteri-etiqueta " + cls), el("dd", val, "criteri-valor"));
+    dl.append(elT("dt", etiq, "criteri-etiqueta " + cls), elT("dd", val, "criteri-valor"));
   };
   fila("Projecte", c.projecte, "criteri-projecte");
   fila("Regla", c.regla, "criteri-regla");
@@ -2113,9 +2474,9 @@ const TEXT_RESUM = {
 function mdText(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
 
 // Només el contingut triat: mai dates, autors, rutes ni identificadors interns.
-function resumMarkdown(notes, lang) {
+function resumMarkdown(notes, lang, projecte) {
   const tx = TEXT_RESUM[lang] || TEXT_RESUM.en;
-  const out = [tx.titol, ""];
+  const out = [tx.titol + (projecte ? " · " + tx.projecte + ": " + mdText(projecte) : ""), ""];
   for (const n of notes) {
     const c = parseCriteri(n.valor);
     if (c) {
@@ -2138,7 +2499,7 @@ async function copiaAlPortaretalls(text) {
       return true;
     }
   } catch (_) { /* provem el mètode alternatiu */ }
-  const ta = el("textarea");
+  const ta = elT("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "");
   ta.style.position = "fixed";
@@ -2151,14 +2512,14 @@ async function copiaAlPortaretalls(text) {
   return ok;
 }
 
-async function copiaResum(notes) {
-  const ok = await copiaAlPortaretalls(resumMarkdown(notes, idioma));
+async function copiaResum(notes, projecte) {
+  const ok = await copiaAlPortaretalls(resumMarkdown(notes, idioma, projecte || ""));
   if (ok) {
-    avis(tradueixText("Resum en Markdown copiat. Enganxa'l a ChatGPT, a Gemini o envia'l a un col·laborador."));
+    avis(tx("Resum en Markdown copiat. Enganxa'l a ChatGPT, a Gemini o envia'l a un col·laborador."));
     try { await api("/api/comptadors/copia", { fet: true }); } catch (_) { /* comptador opcional */ }
     void carregaComptadors();
   } else {
-    avis(tradueixText("No s'ha pogut copiar sol: selecciona el text i copia'l."), "error");
+    avis(tx("No s'ha pogut copiar sol: selecciona el text i copia'l."), "error");
   }
 }
 
@@ -2219,8 +2580,9 @@ pinta = function () {
   pintaHub(estat);
   pintaFranja(estat);
   void carregaMemoria();
-  pintaMemoria(estat);
+  repintaMemoria();
   void carregaComptadors();
+  void carregaDescartes();
   const p = $("pastilla");
   if (estat.aturat) p.textContent = "Coordinació pausada";
 };
@@ -2536,6 +2898,57 @@ const I18N = {
  "Reinicia els comptadors": "Reiniciar los contadores",
  "Comptadors locals reiniciats.": "Contadores locales reiniciados.",
  "No s'han pogut reiniciar els comptadors locals.": "No se han podido reiniciar los contadores locales.",
+ "Reconsidera si… (opcional)": "Reconsiderar si… (opcional)",
+ "P. ex. si arriben 3 peticions de clients": "P. ej., si llegan 3 peticiones de clientes",
+ "Pots deixar-ho en blanc: prem Retorn o «Confirma el rebuig».": "Puedes dejarlo en blanco: pulsa Intro o «Confirmar el rechazo».",
+ "Confirma el rebuig": "Confirmar el rechazo",
+ "La condició pot tenir com a molt 300 caràcters.": "La condición puede tener como máximo 300 caracteres.",
+ "Rebutjat: no es farà res. Ho trobaràs a «Descartes i reconsideració».": "Rechazado: no se hará nada. Lo encontrarás en «Descartes y reconsideración».",
+ "Descartes i reconsideració": "Descartes y reconsideración",
+ "Propostes que has rebutjat i, si la vas escriure, la condició per tornar-les a plantejar. Desat només al teu ordinador.": "Propuestas que has rechazado y, si la escribiste, la condición para volver a plantearlas. Guardado solo en tu ordenador.",
+ "No s'han pogut llegir els descartes.": "No se han podido leer los descartes.",
+ "Encara no has rebutjat cap proposta.": "Todavía no has rechazado ninguna propuesta.",
+ "Reconsidera si…": "Reconsiderar si…",
+ "No s'han pogut esborrar els descartes.": "No se han podido borrar los descartes.",
+ "Vols esborrar tots els descartes?": "¿Quieres borrar todos los descartes?",
+ "Sí, esborra-ho tot": "Sí, borrarlo todo",
+ "Esborra tots els descartes": "Borrar todos los descartes",
+ "Tots": "Todos",
+ "Sense projecte": "Sin proyecto",
+ "Filtra per projecte": "Filtrar por proyecto",
+ "No hi ha cap nota en aquest projecte.": "No hay ninguna nota en este proyecto.",
+ "Per què ha tornat a passar?": "¿Por qué ha vuelto a pasar?",
+ "Diagnòstic local a partir del que 9xADN ja registra: les notes desades i l'última lectura de la memòria de cada assistent. No s'envia res enlloc.": "Diagnóstico local a partir de lo que 9xADN ya registra: las notas guardadas y la última lectura de la memoria de cada asistente. No se envía nada a ningún sitio.",
+ "Projecte o regla (opcional)": "Proyecto o regla (opcional)",
+ "Tots els projectes": "Todos los proyectos",
+ "Fes el diagnòstic": "Hacer el diagnóstico",
+ "Tanca": "Cerrar",
+ "No s'ha pogut fer el diagnòstic.": "No se ha podido hacer el diagnóstico.",
+ "El criteri no s'ha desat mai": "El criterio nunca se guardó",
+ "No hi ha cap nota ni criteri desat": "No hay ninguna nota ni criterio guardado",
+ " a la memòria compartida.": " en la memoria compartida.",
+ "Desa primer el criteri al projecte ": "Guarda primero el criterio en el proyecto ",
+ "Desa primer el criteri amb «+ Nou criteri».": "Guarda primero el criterio con «+ Nuevo criterio».",
+ "L'assistent no ha llegit mai la memòria compartida": "El asistente nunca ha leído la memoria compartida",
+ "no té cap lectura registrada de la memòria compartida de 9xADN.": "no tiene ninguna lectura registrada de la memoria compartida de 9xADN.",
+ "Demana a ": "Pide a ",
+ " que llegeixi la teva memòria de 9xADN.": " que lea tu memoria de 9xADN.",
+ "L'assistent va llegir una versió antiga": "El asistente leyó una versión antigua",
+ "va llegir la memòria per última vegada abans de l'últim canvi del criteri.": "leyó la memoria por última vez antes del último cambio del criterio.",
+ " que torni a llegir la teva memòria de 9xADN.": " que vuelva a leer tu memoria de 9xADN.",
+ "Hi ha criteris que es poden trepitjar": "Hay criterios que pueden solaparse",
+ "Hi ha dues o més notes al mateix projecte": "Hay dos o más notas en el mismo proyecto",
+ ". Revisa-les i unifica-les si es contradiuen.": ". Revísalas y unifícalas si se contradicen.",
+ "Revisa les notes llistades i deixa'n una de sola per projecte si diuen coses diferents.": "Revisa las notas listadas y deja solo una por proyecto si dicen cosas distintas.",
+ "L'assistent va llegir la versió vigent": "El asistente leyó la versión vigente",
+ "va llegir la memòria després de l'últim canvi. Pot ser que el model no hagi aplicat el criteri, o que l'acció passés fora de 9xADN: amb el registre local de MCP no hi ha més evidència.": "leyó la memoria después del último cambio. Puede que el modelo no haya aplicado el criterio, o que la acción ocurriera fuera de 9xADN: con el registro local de MCP no hay más evidencia.",
+ "Recorda a ": "Recuerda a ",
+ " el criteri vigent i, si cal, marca'l com a només lectura.": " el criterio vigente y, si hace falta, márcalo como solo lectura.",
+ "Última lectura de la memòria": "Última lectura de la memoria",
+ "Últim canvi del criteri": "Último cambio del criterio",
+ "Cap lectura registrada": "Ninguna lectura registrada",
+ "Notes del mateix projecte:": "Notas del mismo proyecto:",
+ "Següent pas: ": "Siguiente paso: ",
 },
   en: {
  "9xADN · el meu ordinador": "9xADN · my computer",
@@ -2840,11 +3253,62 @@ const I18N = {
  "Reinicia els comptadors": "Reset counters",
  "Comptadors locals reiniciats.": "Local counters reset.",
  "No s'han pogut reiniciar els comptadors locals.": "Could not reset the local counters.",
+ "Reconsidera si… (opcional)": "Reconsider if… (optional)",
+ "P. ex. si arriben 3 peticions de clients": "E.g. if 3 customer requests come in",
+ "Pots deixar-ho en blanc: prem Retorn o «Confirma el rebuig».": "You can leave it blank: press Enter or “Confirm rejection”.",
+ "Confirma el rebuig": "Confirm rejection",
+ "La condició pot tenir com a molt 300 caràcters.": "The condition can be at most 300 characters.",
+ "Rebutjat: no es farà res. Ho trobaràs a «Descartes i reconsideració».": "Rejected: nothing will happen. You will find it under “Rejected & reconsider conditions”.",
+ "Descartes i reconsideració": "Rejected & reconsider conditions",
+ "Propostes que has rebutjat i, si la vas escriure, la condició per tornar-les a plantejar. Desat només al teu ordinador.": "Proposals you rejected and, if you wrote one, the condition for raising them again. Saved only on your computer.",
+ "No s'han pogut llegir els descartes.": "Could not read the rejected proposals.",
+ "Encara no has rebutjat cap proposta.": "You have not rejected any proposal yet.",
+ "Reconsidera si…": "Reconsider if…",
+ "No s'han pogut esborrar els descartes.": "Could not delete the rejected proposals.",
+ "Vols esborrar tots els descartes?": "Delete all rejected proposals?",
+ "Sí, esborra-ho tot": "Yes, delete all",
+ "Esborra tots els descartes": "Delete all rejected proposals",
+ "Tots": "All",
+ "Sense projecte": "No project",
+ "Filtra per projecte": "Filter by project",
+ "No hi ha cap nota en aquest projecte.": "There are no notes in this project.",
+ "Per què ha tornat a passar?": "Why did this happen again?",
+ "Diagnòstic local a partir del que 9xADN ja registra: les notes desades i l'última lectura de la memòria de cada assistent. No s'envia res enlloc.": "Local diagnosis based on what 9xADN already records: the saved notes and each assistant's last memory read. Nothing is sent anywhere.",
+ "Projecte o regla (opcional)": "Project or rule (optional)",
+ "Tots els projectes": "All projects",
+ "Fes el diagnòstic": "Run the diagnosis",
+ "Tanca": "Close",
+ "No s'ha pogut fer el diagnòstic.": "Could not run the diagnosis.",
+ "El criteri no s'ha desat mai": "The rule was never saved",
+ "No hi ha cap nota ni criteri desat": "There is no saved note or rule",
+ " a la memòria compartida.": " in the shared memory.",
+ "Desa primer el criteri al projecte ": "Save the rule under project ",
+ "Desa primer el criteri amb «+ Nou criteri».": "Save the rule first with “+ New rule”.",
+ "L'assistent no ha llegit mai la memòria compartida": "The assistant has never read the shared memory",
+ "no té cap lectura registrada de la memòria compartida de 9xADN.": "has no recorded read of the 9xADN shared memory.",
+ "Demana a ": "Ask ",
+ " que llegeixi la teva memòria de 9xADN.": " to read your 9xADN memory.",
+ "L'assistent va llegir una versió antiga": "The assistant read an older version",
+ "va llegir la memòria per última vegada abans de l'últim canvi del criteri.": "last read the memory before the rule's latest change.",
+ " que torni a llegir la teva memòria de 9xADN.": " to read your 9xADN memory again.",
+ "Hi ha criteris que es poden trepitjar": "Some rules may overlap",
+ "Hi ha dues o més notes al mateix projecte": "There are two or more notes in the same project",
+ ". Revisa-les i unifica-les si es contradiuen.": ". Review them and merge them if they contradict each other.",
+ "Revisa les notes llistades i deixa'n una de sola per projecte si diuen coses diferents.": "Review the listed notes and keep only one per project if they say different things.",
+ "L'assistent va llegir la versió vigent": "The assistant read the current version",
+ "va llegir la memòria després de l'últim canvi. Pot ser que el model no hagi aplicat el criteri, o que l'acció passés fora de 9xADN: amb el registre local de MCP no hi ha més evidència.": "read the memory after the latest change. The model may not have applied the rule, or the action may have happened outside 9xADN: the local MCP record has no further evidence.",
+ "Recorda a ": "Remind ",
+ " el criteri vigent i, si cal, marca'l com a només lectura.": " of the current rule and, if needed, mark it as read-only.",
+ "Última lectura de la memòria": "Last memory read",
+ "Últim canvi del criteri": "Latest rule change",
+ "Cap lectura registrada": "No recorded read",
+ "Notes del mateix projecte:": "Notes in the same project:",
+ "Següent pas: ": "Next step: ",
 },
 };
 const I18N_PATRONS = [["^9xADN afegirà la seva connexió a la configuració de (.+)\\. Abans en desarà una còpia de seguretat i no tocarà els altres servidors que hi tinguis\\.$", "9xADN añadirá su conexión a la configuración de $1. Antes guardará una copia de seguridad y no tocará los demás servidores que tengas.", "9xADN will add its connection to $1's configuration. It will save a backup first and will not touch the other servers you have."], ["^No s'ha desat: sembla que conté un secret, un token o una clau\\. La memòria compartida no en pot guardar\\.$", "No se ha guardado: parece que contiene un secreto, un token o una clave. La memoria compartida no puede guardarlos.", "Not saved: it looks like it contains a secret, a token or a key. The shared memory cannot store those."], ["^Ja hi ha una nota amb aquesta clau\\. Edita-la en lloc de crear-ne una de nova\\.$", "Ya hay una nota con esta clave. Edítala en lugar de crear una nueva.", "There is already a note with this key. Edit it instead of creating a new one."], ["^No s'ha detectat (.+) en aquest ordinador; el pots connectar igualment\\.$", "No se ha detectado $1 en este ordenador; puedes conectarlo igualmente.", "$1 was not detected on this computer; you can still connect it."], ["^(\\d+) (acció espera|accions esperen) el teu sí · reserves? actives?$", "$1 acciones esperan tu sí · reserva activa", "$1 actions waiting for your yes · active reservation"], ["^Connectat\\. Tanca i torna a obrir (.+) perquè vegi 9xADN\\.$", "Conectado. Cierra y vuelve a abrir $1 para que vea 9xADN.", "Connected. Close and reopen $1 so it can see 9xADN."], ["^(\\d+) acció espera el teu sí · (\\d+) reserves? actives?$", "$1 acción espera tu sí · $2 reservas activas", "$1 action is waiting for your yes · $2 active reservations"], ["^(\\d+) tasques reservades ara mateix per un assistent\\.$", "$1 tareas reservadas ahora mismo por un asistente.", "$1 tasks reserved right now by an assistant."], ["^Deixar d'auditar (.+)\\? El repositori no es modifica\\.$", "¿Dejar de auditar $1? El repositorio no se modifica.", "Stop auditing $1? The repository is not modified."], ["^Els teus dispositius: (\\d+) dispositius? connectats\\.$", "Tus dispositivos: $1 dispositivos conectados.", "Your devices: $1 devices connected."], ["^(\\d+) tasca reservada ara mateix per un assistent\\.$", "$1 tarea reservada ahora mismo por un asistente.", "$1 task reserved right now by an assistant."], ["^(\\d+) (fitxer|fitxers) (espera|esperen) el teu sí\\.$", "$1 archivos esperan tu sí.", "$1 files are waiting for your yes."], ["^Ha desat (\\d+) entrades a la memòria · ara mateix$", "Ha guardado $1 entradas en la memoria · ahora mismo", "Saved $1 entries to memory · just now"], ["^(\\d+) accions esperen el teu sí · reserva activa$", "$1 acciones esperan tu sí · reservas activas", "$1 actions are waiting for your yes · active reservations"], ["^Ha desat (\\d+) entrada a la memòria · ara mateix$", "Ha guardado $1 entrada en la memoria · ahora mismo", "Saved $1 entry to memory · just now"], ["^Els teus dispositius: 1 dispositiu connectats\\.$", "Tus dispositivos: 1 dispositivo conectado.", "Your devices: 1 device connected."], ["^Ja estava connectat: no ha calgut canviar res\\.$", "Ya estaba conectado: no ha hecho falta cambiar nada.", "Already connected: nothing needed to change."], ["^(\\d+) acció espera el teu sí · reserva activa$", "$1 acción espera tu sí · reserva activa", "$1 action is waiting for your yes · active reservation"], ["^(\\d+) propostes esperen la teva aprovació\\.$", "$1 propuestas esperan tu aprobación.", "$1 proposals are waiting for your approval."], ["^Es mostren les (\\d+) entrades més recents\\.$", "Se muestran las $1 entradas más recientes.", "Showing the $1 most recent entries."], ["^(\\d+) entrades desades pels teus agents\\.$", "$1 entradas guardadas por tus agentes.", "$1 entries saved by your agents."], ["^(\\d+) proposta espera la teva aprovació\\.$", "$1 propuesta espera tu aprobación.", "$1 proposal is waiting for your approval."], ["^(\\d+) entrada desada pels teus agents\\.$", "$1 entrada guardada por tus agentes.", "$1 entry saved by your agents."], ["^(\\d+) notes a la memòria compartida\\.$", "$1 notas en la memoria compartida.", "$1 notes in the shared memory."], ["^(\\d+) nota a la memòria compartida\\.$", "$1 nota en la memoria compartida.", "$1 note in the shared memory."], ["^\\.9x local · (\\d+) notes compartides$", ".9x local · $1 notas compartidas", ".9x local · $1 shared notes"], ["^Ha desat (\\d+) entrades a la memòria$", "Ha guardado $1 entradas en la memoria", "Saved $1 entries to memory"], ["^Després d'aquesta en queden (\\d+)\\.?$", "Después de esta quedan $1.", "$1 left after this one."], ["^(\\d+) (assistent més|assistents més)$", "$1 asistentes más", "$1 more assistants"], ["^Agent (.+) is waiting for your yes\\.$", "El agente $1 espera tu sí.", "Agent $1 is waiting for your yes."], ["^Esperen la teva aprovació \\((\\d+)\\)$", "Esperan tu aprobación ($1)", "Waiting for your approval ($1)"], ["^Ha desat (\\d+) entrada a la memòria$", "Ha guardado $1 entrada en la memoria", "Saved $1 entry to memory"], ["^(.+) detectat en aquest ordinador\\.$", "$1 detectado en este ordenador.", "$1 detected on this computer."], ["^\\.9x local · (\\d+) nota compartida$", ".9x local · $1 nota compartida", ".9x local · $1 shared note"], ["^El agente (.+) espera el teu sí\\.$", "El agente $1 espera tu sí.", "Agent $1 is waiting for your yes."], ["^(\\d+) accions esperen el teu sí$", "$1 acciones esperan tu sí", "$1 actions are waiting for your yes"], ["^L'agent (.+) espera el teu sí\\.$", "El agente $1 espera tu sí.", "Agent $1 is waiting for your yes."], ["^Caduca d'aquí a (\\d+) dies?\\.$", "Caduca dentro de $1 días.", "Expires in $1 days."], ["^(\\d+) acció espera el teu sí$", "$1 acción espera tu sí", "$1 action is waiting for your yes"], ["^Les còpies es desen a «(.+)»$", "Las copias se guardan en «$1»", "Copies are saved in “$1”"], ["^Proposta de (.+) aprovada$", "Propuesta de $1 aprobada", "Proposal from $1 approved"], ["^(\\d+) reserves? actives?$", "$1 reservas activas", "$1 active reservations"], ["^Caduca d'aquí a 1 dia\\.$", "Caduca dentro de 1 día.", "Expires in 1 day."], ["^(\\d+) reserves actives$", "$1 reservas activas", "$1 active reservations"], ["^Caduca en (\\d+) dies\\.$", "Caduca en $1 días.", "Expires in $1 days."], ["^ · profunditat (\\d+)$", " · profundidad $1", " · depth $1"], ["^(\\d+) reserva activa$", "$1 reserva activa", "$1 active reservation"], ["^Pas (\\d+) de (\\d+)$", "Paso $1 de $2", "Step $1 of $2"], ["^Caduca en 1 dia\\.$", "Caduca en 1 día.", "Expires in 1 day."], ["^1 reserva activa$", "1 reserva activa", "1 active reservation"], ["^(\\d+) min$", "$1 min", "$1 min"], ["^Ha desat (\\d+) entrades a la memòria · fa (.+)$", "Ha guardado $1 entradas en la memoria · hace $2", "Saved $1 entries to memory · $2 ago"], ["^Ha desat (\\d+) entrada a la memòria · fa (.+)$", "Ha guardado $1 entrada en la memoria · hace $2", "Saved $1 entry to memory · $2 ago"], ["^Tot bé · Última comprovació (.+)$", "Todo bien · Última comprobación $1", "All good · Last check $1"], ["^Còpia de seguretat: (.+)$", "Copia de seguridad: $1", "Backup: $1"], ["^Carpeta amb còpia: (.+)$", "Carpeta con copia: $1", "Backed-up folder: $1"], ["^Hi han fet commits (.+)$", "Han hecho commits $1", "Commits by $1"], ["^Ara mateix l'agent (.+)$", "Ahora mismo el agente $1", "Right now agent $1"], ["^Resum de l'agent: (.+)$", "Resumen del agente: $1", "Agent summary: $1"], ["^Aprovat: l'agent (.+)$", "Aprobado: el agente $1", "Approved: agent $1"], ["^Caduca d'aquí a (.+)$", "Caduca en $1", "Expires in $1"], ["^Carpeta triada: (.+)$", "Carpeta elegida: $1", "Chosen folder: $1"], ["^Deixa d'auditar (.+)$", "Dejar de auditar $1", "Stop auditing $1"], ["^Mira dins de (.+)$", "Ver dentro de $1", "Look inside $1"], ["^ · li queden (.+)$", " · le quedan $1", " · $1 left"], ["^Proposta de (.+)$", "Propuesta de $1", "Proposal from $1"], ["^Ara l'agent (.+)$", "Ahora el agente $1", "Now agent $1"], ["^fins a les (.+)$", "hasta las $1", "until $1"], ["^Tocat per (.+)$", "Tocado por $1", "Touched by $1"], ["^Pols fet: (.+)$", "Comprobación hecha: $1", "Check done: $1"], ["^li queden (.+)$", "le quedan $1", "$1 left"], ["^ · branca (.+)$", " · rama $1", " · branch $1"], ["^Fitxer: (.+)$", "Archivo: $1", "File: $1"], ["^L'agent (.+)$", "El agente $1", "Agent $1"], ["^ · node (.+)$", " · nodo $1", " · node $1"], ["^ · pare (.+)$", " · padre $1", " · parent $1"], ["^Òrgans: (.+)$", "Órganos: $1", "Organs: $1"], ["^proposa (.+)$", "propone $1", "proposes $1"], ["^Agent (.+)$", "Agente $1", "Agent $1"], ["^fa (.+)$", "hace $1", "$1 ago"]];
 const I18N_PREFIXOS = {"es": [["No s'ha pogut connectar: ", "No se ha podido conectar: "], ["No s'ha pogut desar: ", "No se ha podido guardar: "], ["No s'ha pogut fer: ", "No se ha podido hacer: "], ["No s'ha pogut llegir l'estat: ", "No se ha podido leer el estado: "], ["No s'ha pogut llegir la memòria: ", "No se ha podido leer la memoria: "], ["No s'ha pogut afegir: ", "No se ha podido añadir: "]], "en": [["No s'ha pogut connectar: ", "Could not connect: "], ["No s'ha pogut desar: ", "Could not save: "], ["No s'ha pogut fer: ", "Could not do it: "], ["No s'ha pogut llegir l'estat: ", "Could not read the status: "], ["No s'ha pogut llegir la memòria: ", "Could not read the memory: "], ["No s'ha pogut afegir: ", "Could not add: "]]};
-const SENSE_TRADUIR = ".mem-valor, .criteri-valor, .clau, .config-ia, .ruta-mcp, .codi.ruta, #nom-node .codi, textarea, script, style";
+const SENSE_TRADUIR = "[data-notr], .mem-valor, .criteri-valor, .clau, .config-ia, .ruta-mcp, .codi.ruta, #nom-node .codi, textarea, script, style";
 
 function idiomaDesat() { try { return localStorage.getItem(CLAU_LANG); } catch (_) { return null; } }
 function triaIdioma() {
@@ -3222,6 +3686,80 @@ const MSG = {
   "onb.bothVerified": { ca: "Fet: tots dos assistents han llegit la memòria compartida.", es: "Hecho: los dos asistentes han leído la memoria compartida.", en: "Done: both assistants have read the shared memory." },
   "assist.scope": { ca: "En aquesta versió, un assistent connectat pot llegir totes les notes compartides d'aquest node (encara no hi ha espais separats per projecte).", es: "En esta versión, un asistente conectado puede leer todas las notas compartidas de este nodo (aún no hay espacios separados por proyecto).", en: "In this version, a connected assistant can read all shared notes on this node (there are no separate per-project spaces yet)." },
   "onb.noAssistant": { ca: "el teu assistent", es: "tu asistente", en: "your assistant" },
+  "x47.s01": { ca: "Reconsidera si… (opcional)", es: "Reconsiderar si… (opcional)", en: "Reconsider if… (optional)" },
+  "x47.s02": { ca: "P. ex. si arriben 3 peticions de clients", es: "P. ej., si llegan 3 peticiones de clientes", en: "E.g. if 3 customer requests come in" },
+  "x47.s03": { ca: "Pots deixar-ho en blanc: prem Retorn o «Confirma el rebuig».", es: "Puedes dejarlo en blanco: pulsa Intro o «Confirmar el rechazo».", en: "You can leave it blank: press Enter or “Confirm rejection”." },
+  "x47.s04": { ca: "Confirma el rebuig", es: "Confirmar el rechazo", en: "Confirm rejection" },
+  "x47.s05": { ca: "La condició pot tenir com a molt 300 caràcters.", es: "La condición puede tener como máximo 300 caracteres.", en: "The condition can be at most 300 characters." },
+  "x47.s06": { ca: "Rebutjat: no es farà res. Ho trobaràs a «Descartes i reconsideració».", es: "Rechazado: no se hará nada. Lo encontrarás en «Descartes y reconsideración».", en: "Rejected: nothing will happen. You will find it under “Rejected & reconsider conditions”." },
+  "x47.s07": { ca: "Descartes i reconsideració", es: "Descartes y reconsideración", en: "Rejected & reconsider conditions" },
+  "x47.s08": { ca: "Propostes que has rebutjat i, si la vas escriure, la condició per tornar-les a plantejar. Desat només al teu ordinador.", es: "Propuestas que has rechazado y, si la escribiste, la condición para volver a plantearlas. Guardado solo en tu ordenador.", en: "Proposals you rejected and, if you wrote one, the condition for raising them again. Saved only on your computer." },
+  "x47.s09": { ca: "No s'han pogut llegir els descartes.", es: "No se han podido leer los descartes.", en: "Could not read the rejected proposals." },
+  "x47.s10": { ca: "Encara no has rebutjat cap proposta.", es: "Todavía no has rechazado ninguna propuesta.", en: "You have not rejected any proposal yet." },
+  "x47.s11": { ca: "Reconsidera si…", es: "Reconsiderar si…", en: "Reconsider if…" },
+  "x47.s12": { ca: "No s'han pogut esborrar els descartes.", es: "No se han podido borrar los descartes.", en: "Could not delete the rejected proposals." },
+  "x47.s13": { ca: "Vols esborrar tots els descartes?", es: "¿Quieres borrar todos los descartes?", en: "Delete all rejected proposals?" },
+  "x47.s14": { ca: "Sí, esborra-ho tot", es: "Sí, borrarlo todo", en: "Yes, delete all" },
+  "x47.s15": { ca: "Esborra tots els descartes", es: "Borrar todos los descartes", en: "Delete all rejected proposals" },
+  "x47.s16": { ca: "Tots", es: "Todos", en: "All" },
+  "x47.s17": { ca: "Sense projecte", es: "Sin proyecto", en: "No project" },
+  "x47.s18": { ca: "Filtra per projecte", es: "Filtrar por proyecto", en: "Filter by project" },
+  "x47.s19": { ca: "No hi ha cap nota en aquest projecte.", es: "No hay ninguna nota en este proyecto.", en: "There are no notes in this project." },
+  "x47.s20": { ca: "Per què ha tornat a passar?", es: "¿Por qué ha vuelto a pasar?", en: "Why did this happen again?" },
+  "x47.s21": { ca: "Diagnòstic local a partir del que 9xADN ja registra: les notes desades i l'última lectura de la memòria de cada assistent. No s'envia res enlloc.", es: "Diagnóstico local a partir de lo que 9xADN ya registra: las notas guardadas y la última lectura de la memoria de cada asistente. No se envía nada a ningún sitio.", en: "Local diagnosis based on what 9xADN already records: the saved notes and each assistant's last memory read. Nothing is sent anywhere." },
+  "x47.s22": { ca: "Assistent", es: "Asistente", en: "Assistant" },
+  "x47.s23": { ca: "Projecte o regla (opcional)", es: "Proyecto o regla (opcional)", en: "Project or rule (optional)" },
+  "x47.s24": { ca: "Tots els projectes", es: "Todos los proyectos", en: "All projects" },
+  "x47.s25": { ca: "Fes el diagnòstic", es: "Hacer el diagnóstico", en: "Run the diagnosis" },
+  "x47.s26": { ca: "Tanca", es: "Cerrar", en: "Close" },
+  "x47.s27": { ca: "No s'ha pogut fer el diagnòstic.", es: "No se ha podido hacer el diagnóstico.", en: "Could not run the diagnosis." },
+  "x47.s28": { ca: "Projecte", es: "Proyecto", en: "Project" },
+  "x47.s29": { ca: "El criteri no s'ha desat mai", es: "El criterio nunca se guardó", en: "The rule was never saved" },
+  "x47.s30": { ca: "No hi ha cap nota ni criteri desat", es: "No hay ninguna nota ni criterio guardado", en: "There is no saved note or rule" },
+  "x47.s31": { ca: " a la memòria compartida.", es: " en la memoria compartida.", en: " in the shared memory." },
+  "x47.s32": { ca: "Desa primer el criteri al projecte ", es: "Guarda primero el criterio en el proyecto ", en: "Save the rule under project " },
+  "x47.s33": { ca: "Desa primer el criteri amb «+ Nou criteri».", es: "Guarda primero el criterio con «+ Nuevo criterio».", en: "Save the rule first with “+ New rule”." },
+  "x47.s34": { ca: "L'assistent no ha llegit mai la memòria compartida", es: "El asistente nunca ha leído la memoria compartida", en: "The assistant has never read the shared memory" },
+  "x47.s35": { ca: "no té cap lectura registrada de la memòria compartida de 9xADN.", es: "no tiene ninguna lectura registrada de la memoria compartida de 9xADN.", en: "has no recorded read of the 9xADN shared memory." },
+  "x47.s36": { ca: "Demana a ", es: "Pide a ", en: "Ask " },
+  "x47.s37": { ca: " que llegeixi la teva memòria de 9xADN.", es: " que lea tu memoria de 9xADN.", en: " to read your 9xADN memory." },
+  "x47.s38": { ca: "L'assistent va llegir una versió antiga", es: "El asistente leyó una versión antigua", en: "The assistant read an older version" },
+  "x47.s39": { ca: "va llegir la memòria per última vegada abans de l'últim canvi del criteri.", es: "leyó la memoria por última vez antes del último cambio del criterio.", en: "last read the memory before the rule's latest change." },
+  "x47.s40": { ca: " que torni a llegir la teva memòria de 9xADN.", es: " que vuelva a leer tu memoria de 9xADN.", en: " to read your 9xADN memory again." },
+  "x47.s41": { ca: "Hi ha criteris que es poden trepitjar", es: "Hay criterios que pueden solaparse", en: "Some rules may overlap" },
+  "x47.s42": { ca: "Hi ha dues o més notes al mateix projecte", es: "Hay dos o más notas en el mismo proyecto", en: "There are two or more notes in the same project" },
+  "x47.s43": { ca: ". Revisa-les i unifica-les si es contradiuen.", es: ". Revísalas y unifícalas si se contradicen.", en: ". Review them and merge them if they contradict each other." },
+  "x47.s44": { ca: "Revisa les notes llistades i deixa'n una de sola per projecte si diuen coses diferents.", es: "Revisa las notas listadas y deja solo una por proyecto si dicen cosas distintas.", en: "Review the listed notes and keep only one per project if they say different things." },
+  "x47.s45": { ca: "L'assistent va llegir la versió vigent", es: "El asistente leyó la versión vigente", en: "The assistant read the current version" },
+  "x47.s46": { ca: "va llegir la memòria després de l'últim canvi. Pot ser que el model no hagi aplicat el criteri, o que l'acció passés fora de 9xADN: amb el registre local de MCP no hi ha més evidència.", es: "leyó la memoria después del último cambio. Puede que el modelo no haya aplicado el criterio, o que la acción ocurriera fuera de 9xADN: con el registro local de MCP no hay más evidencia.", en: "read the memory after the latest change. The model may not have applied the rule, or the action may have happened outside 9xADN: the local MCP record has no further evidence." },
+  "x47.s47": { ca: "Recorda a ", es: "Recuerda a ", en: "Remind " },
+  "x47.s48": { ca: " el criteri vigent i, si cal, marca'l com a només lectura.", es: " el criterio vigente y, si hace falta, márcalo como solo lectura.", en: " of the current rule and, if needed, mark it as read-only." },
+  "x47.s49": { ca: "Última lectura de la memòria", es: "Última lectura de la memoria", en: "Last memory read" },
+  "x47.s50": { ca: "Últim canvi del criteri", es: "Último cambio del criterio", en: "Latest rule change" },
+  "x47.s51": { ca: "Cap lectura registrada", es: "Ninguna lectura registrada", en: "No recorded read" },
+  "x47.s52": { ca: "Notes del mateix projecte:", es: "Notas del mismo proyecto:", en: "Notes in the same project:" },
+  "x47.s53": { ca: "Següent pas: ", es: "Siguiente paso: ", en: "Next step: " },
+  "x47.s54": { ca: "+ Nou criteri", es: "+ Nuevo criterio", en: "+ New rule" },
+  "x47.s55": { ca: "Copia resum en Markdown", es: "Copiar resumen en Markdown", en: "Copy Markdown summary" },
+  "x47.s56": { ca: "Copia en Markdown", es: "Copiar en Markdown", en: "Copy as Markdown" },
+  "x47.s57": { ca: "Edita el criteri", es: "Editar el criterio", en: "Edit rule" },
+  "x47.s58": { ca: "Nou criteri", es: "Nuevo criterio", en: "New rule" },
+  "x47.s59": { ca: "Un criteri té un projecte, la regla i, si cal, una excepció. Els assistents el llegeixen sencer des de la memòria compartida.", es: "Un criterio tiene un proyecto, la regla y, si hace falta, una excepción. Los asistentes lo leen entero desde la memoria compartida.", en: "A rule has a project, the rule itself and, if needed, an exception. Assistants read it in full from the shared memory." },
+  "x47.s60": { ca: "Regla", es: "Regla", en: "Rule" },
+  "x47.s61": { ca: "Excepció o abast (opcional)", es: "Excepción o alcance (opcional)", en: "Exception or scope (optional)" },
+  "x47.s62": { ca: "Excepció", es: "Excepción", en: "Exception" },
+  "x47.s63": { ca: "Només lectura (els assistents la poden llegir però no canviar)", es: "Solo lectura (los asistentes pueden leerla pero no cambiarla)", en: "Read-only (assistants can read it but not change it)" },
+  "x47.s64": { ca: "Desa el criteri", es: "Guardar el criterio", en: "Save rule" },
+  "x47.s65": { ca: "Escriu el projecte del criteri.", es: "Escribe el proyecto del criterio.", en: "Enter the rule's project." },
+  "x47.s66": { ca: "Escriu la regla del criteri.", es: "Escribe la regla del criterio.", en: "Enter the rule." },
+  "x47.s67": { ca: "Criteri actualitzat.", es: "Criterio actualizado.", en: "Rule updated." },
+  "x47.s68": { ca: "Criteri desat a la memòria compartida.", es: "Criterio guardado en la memoria compartida.", en: "Rule saved to the shared memory." },
+  "x47.s69": { ca: "Resum en Markdown copiat. Enganxa'l a ChatGPT, a Gemini o envia'l a un col·laborador.", es: "Resumen en Markdown copiado. Pégalo en ChatGPT, en Gemini o envíalo a un colaborador.", en: "Markdown summary copied. Paste it into ChatGPT or Gemini, or send it to a collaborator." },
+  "x47.s70": { ca: "No s'ha pogut copiar sol: selecciona el text i copia'l.", es: "No se ha podido copiar automáticamente: selecciona el texto y cópialo.", en: "Could not copy automatically: select the text and copy it." },
+  "x47.s71": { ca: "14 dies de prova només per a clients nous", es: "14 días de prueba solo para clientes nuevos", en: "14-day trial for new customers only" },
+  "x47.s72": { ca: "Els clients actuals mantenen 30 dies", es: "Los clientes actuales mantienen 30 días", en: "Existing customers keep 30 days" },
+  "x47.s73": { ca: "Aprova", es: "Aprobar", en: "Approve" },
+  "x47.s74": { ca: "Aprova la còpia", es: "Aprobar la copia", en: "Approve copy" },
 };
 
 function t(key, vars) {
@@ -3630,44 +4168,67 @@ function pintaMemoriaNova() {
   const act = document.activeElement;
   const focusId = act && fm.contains(act) ? act.id : "";
   const sel = focusId && typeof act.selectionStart === "number" ? [act.selectionStart, act.selectionEnd] : null;
+  // Conserva el que s'està escrivint en un criteri si es repinta.
+  const esborranyCriteri = {};
+  if (memoriaForm && (memoriaForm.mode === "nou-criteri" || memoriaForm.mode === "edita")) {
+    for (const id of ["criteri-projecte", "criteri-regla", "criteri-excepcio", "criteri-nomes-lectura"]) {
+      const c = document.getElementById(id);
+      if (c && fm.contains(c)) esborranyCriteri[id] = c.type === "checkbox" ? c.checked : c.value;
+    }
+  }
   fm.replaceChildren();
-  const cap = el("div", null, "mem-cap");
-  const notes = memoriaNotes || [];
-  cap.append(notes.length ? te("p", notes.length === 1 ? "memory.count" : "memory.countPlural", "suau", { n: notes.length }) : el("p", "", "suau"));
-  if (!memoriaForm) cap.append(botoT("memory.new", "petit", () => obreNotaNova()));
+  const cap = elT("div", null, "mem-cap");
+  const totes = memoriaNotes || [];
+  const notes = totes.filter(notaAlFiltre);
+  cap.append(totes.length ? te("p", totes.length === 1 ? "memory.count" : "memory.countPlural", "suau", { n: totes.length }) : elT("p", "", "suau"));
+  if (!memoriaForm) {
+    const grup = elT("div", null, "mem-botons");
+    grup.append(botoX("+ Nou criteri", "petit", () => { memoriaForm = { mode: "nou-criteri" }; notaEsborrany = null; memoriaEsborra = ""; memoriaError = ""; pintaMemoriaNova(); aplicaIdioma(); const i = $("criteri-projecte"); if (i) i.focus(); }));
+    grup.append(botoT("memory.new", "vora petit", () => obreNotaNova()));
+    grup.append(botoX("Per què ha tornat a passar?", "vora petit", () => { diagnosticObert = !diagnosticObert; diagnosticResultat = null; pintaMemoriaNova(); aplicaIdioma(); }));
+    if (notes.length) grup.append(botoX("Copia resum en Markdown", "vora petit", () => { void copiaResum(notes, nomFiltreProjecte()); }));
+    cap.append(grup);
+  }
   fm.append(cap);
-  if (memoriaError) { const p = el("p", memoriaError, "error"); p.setAttribute("role", "alert"); fm.append(p); }
+  if (totes.length) fm.append(barraProjectes(totes));
+  if (diagnosticObert) fm.append(caixaDiagnostic(totes));
+  if (memoriaError) { const p = elT("p", memoriaError, "error"); p.setAttribute("role", "alert"); fm.append(p); }
   if (memoriaForm && memoriaForm.mode === "nova") fm.append(formulariNotaNova(null));
-  if (!notes.length && !memoriaForm) {
+  if (memoriaForm && memoriaForm.mode === "nou-criteri") fm.append(formulariCriteri(null));
+  if (!totes.length && !memoriaForm) {
     fm.append(te("p", "memory.empty", "suau"));
     fm.append(plantilles());
+  } else if (!notes.length && totes.length && !memoriaForm) {
+    fm.append(elT("p", "No hi ha cap nota en aquest projecte.", "suau"));
   } else if (notes.length) {
-    const ul = el("ul", null, "mem-llista editable quadern");
+    const ul = elT("ul", null, "mem-llista editable quadern");
     for (const x of notes) {
-      const li = el("li");
+      const li = elT("li");
+      const crit = parseCriteri(x.valor);
       if (memoriaForm && memoriaForm.mode === "edita" && memoriaForm.clau === x.clau) {
         li.className = "editant";
-        li.append(formulariNotaNova(x));
+        li.append(crit ? formulariCriteri(x) : formulariNotaNova(x));
         ul.append(li);
         continue;
       }
-      li.append(el("h3", titolDeNota(x), "nota-titol codi clau"));
-      li.append(el("p", x.valor === "" ? t("memory.empty2") : x.valor, "mem-valor"));
-      const fila = el("div", null, "mem-fila");
-      const tag = el("span", null, "tag");
+      if (crit) { li.classList.add("es-criteri"); mostraCriteri(li, crit); }
+      else li.append(elT("h3", titolDeNota(x), "nota-titol codi clau"), elT("p", x.valor === "" ? t("memory.empty2") : x.valor, "mem-valor"));
+      const fila = elT("div", null, "mem-fila");
+      const tag = elT("span", null, "tag");
       tag.append(avatar(x.autor, true), document.createTextNode(nomVisible(x.autor)));
       fila.append(tag);
       if (x.nomes_lectura) fila.append(te("span", "memory.protected", "insig-ro"));
       const origTxt = x.node_origen && estat && x.node_origen !== estat.node ? " · " + x.node_origen : "";
-      fila.append(el("span", (x.actualitzat ? dataHora(x.actualitzat) : "") + origTxt, "meta"));
+      fila.append(elT("span", (x.actualitzat ? dataHora(x.actualitzat) : "") + origTxt, "meta"));
       li.append(fila);
-      const acc = el("div", null, "mem-accions");
+      const acc = elT("div", null, "mem-accions");
       if (memoriaEsborra === x.clau) {
         acc.append(te("span", "memory.deleteAsk", "meta"));
         acc.append(botoT("memory.deleteYes", "petit perill", () => { void accioNota({ accio: "esborra", clau: x.clau }, "memory.deleted"); }));
         acc.append(botoT("common.cancel", "vora petit", () => { memoriaEsborra = ""; pintaMemoriaNova(); aplicaSemantics(); }));
       } else {
         acc.append(botoT("memory.edit", "vora petit", () => { memoriaForm = { mode: "edita", clau: x.clau }; notaEsborrany = null; memoriaEsborra = ""; memoriaError = ""; pintaMemoriaNova(); aplicaSemantics(); const i = $("nota-valor"); if (i) i.focus(); }));
+        acc.append(botoX("Copia en Markdown", "vora petit", () => { void copiaResum([x], ""); }));
         acc.append(botoT(x.nomes_lectura ? "memory.unprotectAction" : "memory.protectAction", "vora petit", () => { void accioNota({ accio: "edita", clau: x.clau, nomes_lectura: !x.nomes_lectura }, x.nomes_lectura ? "memory.unprotectedDone" : "memory.protectedDone"); }));
         acc.append(botoT("memory.delete", "vora petit", () => { memoriaEsborra = x.clau; memoriaForm = null; notaEsborrany = null; pintaMemoriaNova(); aplicaSemantics(); }));
       }
@@ -3675,6 +4236,13 @@ function pintaMemoriaNova() {
       ul.append(li);
     }
     fm.append(ul);
+  }
+  if (Object.keys(esborranyCriteri).length) {
+    for (const [id, v] of Object.entries(esborranyCriteri)) {
+      const c = document.getElementById(id);
+      if (!c) continue;
+      if (c.type === "checkbox") c.checked = v; else c.value = v;
+    }
   }
   if (focusId) {
     const e = document.getElementById(focusId);
@@ -3712,14 +4280,14 @@ function textCaducitat(s, e) {
 }
 
 function targetaDecisio(s, e) {
-  const card = el("article", null, "decisio-targeta");
+  const card = elT("article", null, "decisio-targeta");
   const qui = s.mcp ? nomAssistent(s.mcp.agent) : "";
-  const cap = el("div", null, "qui");
+  const cap = elT("div", null, "qui");
   if (s.mcp) {
     cap.append(avatar(s.mcp.agent, true));
     cap.append(te("strong", "approval.asks", null, { qui }));
     const f = quanT(s.mcp.creada);
-    if (f) cap.append(el("span", "· " + f, "meta"));
+    if (f) cap.append(elT("span", "· " + f, "meta"));
   } else if (s.fitxers) {
     cap.append(te("strong", "approval.files", null, { n: s.fitxers.fitxers }));
   } else {
@@ -3727,11 +4295,11 @@ function targetaDecisio(s, e) {
   }
   card.append(cap);
   if (s.mcp) {
-    const dl = el("dl", null, "decisio-detall");
-    dl.append(te("dt", "approval.action"), el("dd", s.mcp.accio, "codi"));
-    if (s.mcp.resum) dl.append(te("dt", "approval.reason"), el("dd", s.mcp.resum));
+    const dl = elT("dl", null, "decisio-detall");
+    dl.append(te("dt", "approval.action"), elT("dd", s.mcp.accio, "codi"));
+    if (s.mcp.resum) dl.append(te("dt", "approval.reason"), elT("dd", s.mcp.resum));
     dl.append(te("dt", "approval.target"));
-    dl.append(s.mcp.recurs ? el("dd", s.mcp.recurs, "codi") : te("dd", "approval.noTarget", "meta"));
+    dl.append(s.mcp.recurs ? elT("dd", s.mcp.recurs, "codi") : te("dd", "approval.noTarget", "meta"));
     card.append(dl);
     card.append(te("p", "approval.scope", "meta"));
   } else {
@@ -3741,12 +4309,22 @@ function targetaDecisio(s, e) {
   }
   const cad = textCaducitat(s, e);
   if (cad && s.mcp) card.append(cad);
-  const bs = el("div", null, "botons decisio-botons");
+  const bs = elT("div", null, "botons decisio-botons");
   const a = botoT("approval.approve", "", () => decideix(s, "aprova"));
   const d = botoT("approval.reject", "rebutja", () => decideix(s, "denega"));
   if (e.aturat) { a.disabled = true; d.disabled = true; }
+  d.onclick = () => {
+    // Primer clic: ofereix «Reconsidera si…» (opcional). El segon clic o Retorn rebutja.
+    rebuigObert = s.id;
+    rebuigText = "";
+    if (estat) pinta();
+    aplicaIdioma();
+    const i = [...document.querySelectorAll("input.reconsidera-si")].find((x) => x.offsetParent !== null);
+    if (i) i.focus();
+  };
   bs.append(a, d);
   card.append(bs);
+  if (rebuigObert === s.id) card.append(formulariRebuig(s));
   return card;
 }
 

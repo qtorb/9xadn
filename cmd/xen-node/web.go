@@ -89,23 +89,48 @@ func (p *panell) handler() http.Handler {
 	})
 	m.HandleFunc("POST /api/aprova", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
-			Solicitud string `json:"solicitud"`
-			Decisio   string `json:"decisio"`
+			Solicitud      string  `json:"solicitud"`
+			Decisio        string  `json:"decisio"`
+			ReconsiderarSi *string `json:"reconsiderar_si"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&cos); err != nil {
-			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+		if !cosJSON(w, r, &cos) {
 			return
 		}
 		if cos.Decisio != "aprova" && cos.Decisio != "denega" {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "decisio"})
 			return
 		}
+		condicio := ""
+		if cos.ReconsiderarSi != nil {
+			if cos.Decisio != "denega" {
+				escriuResp(w, http.StatusBadRequest, map[string]string{"error": "reconsiderar_si només val en rebutjar", "codi": "reconsiderar_si"})
+				return
+			}
+			c, err := reconsiderarValid(*cos.ReconsiderarSi)
+			if err != nil {
+				escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "codi": "reconsiderar_si"})
+				return
+			}
+			condicio = c
+		}
+		var resumDesc, assistentDesc string
+		if cos.Decisio == "denega" {
+			resumDesc, assistentDesc = p.n.dadesSolicitud(r.Context(), p.bustia, cos.Solicitud)
+		}
 		if err := p.n.aprova(r.Context(), p.bustia, cos.Solicitud, cos.Decisio); err != nil {
 			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return
 		}
+		descartDesat := false
+		if cos.Decisio == "denega" {
+			// Memòria de descartes: accessòria; si falla, el rebuig ja és fet.
+			descartDesat = p.n.registraDescart(cos.Solicitud, resumDesc, assistentDesc, condicio) == nil
+		}
 		// PR 11: el sí s'executa tot seguit (la còpia aprovada es fa ara), amb el mateix pols de sempre.
 		res := map[string]any{"ok": true}
+		if cos.Decisio == "denega" {
+			res["descart_desat"] = descartDesat
+		}
 		if rp, err := p.n.pols(r.Context(), p.bustia, p.o); err == nil {
 			res["pols"] = rp
 			if rp.Fitxers != nil && cos.Decisio == "aprova" {
@@ -261,6 +286,8 @@ func (p *panell) handler() http.Handler {
 	p.registraMemoria(m)
 	p.registraClientsMCP(m)
 	p.registraComptadors(m)
+	p.registraDescartes(m)
+	p.registraDiagnostic(m)
 	return p.tanca(m)
 }
 
