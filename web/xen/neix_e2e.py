@@ -198,7 +198,13 @@ with sync_playwright() as p:
     avui_net(("El teu organisme mira alfa.", "La PR 4 no es mou des del 20/12", "trobada el 01/01"), 1)
     captura(g, "avui_sap")
     # Tocar el projecte l'acosta, amb adreça pròpia, i enrere torna a Avui.
-    empremta.press("Enter")
+    # Un canvi de mida refà el dibuix: qui hi va amb el teclat no perd el lloc.
+    empremta.focus()
+    vella = empremta.element_handle()
+    g.set_viewport_size({"width": 320, "height": 839})
+    g.wait_for_function("e => !e.isConnected", arg=vella)
+    assert g.evaluate("document.activeElement.matches('#org .empremta')"), "the redraw dropped the focus"
+    g.keyboard.press("Enter")
     g.get_by_role("heading", name="alfa", exact=True).wait_for()
     assert g.url.endswith("#projecte-1"), g.url
     g.locator("summary", has_text="Tots els detalls").click()
@@ -253,8 +259,9 @@ with sync_playwright() as p:
     assert not re.search(rb"/URI \((?!https://github\.com/)", paper), re.findall(rb"/URI \([^)]*", paper)
     g.unroute("**/api/xen/avui")
     # El dibuix hi cap sempre: tres projectes quiets, o molt actius i sense
-    # llegir, amb noms llargs, en mòbils baixos. I una finestra que s'encongeix
-    # un moment no deixa Avui a les fitxes.
+    # llegir, amb noms llargs, en mòbils baixos. Només surten les fitxes, sense
+    # el botó, si el titular de la pregunta quedaria tapat. I una finestra que
+    # s'encongeix un moment no deixa Avui a les fitxes.
     for n, falla in ((0, False), (90, True)):
         def avui_tres(ruta):
             r = ruta.fetch()
@@ -270,6 +277,11 @@ with sync_playwright() as p:
             g.set_viewport_size({"width": mida[0], "height": mida[1]})
             g.goto(url + "/")
             g.reload()
+            g.locator("#avui-ttl:not(:empty)").wait_for()
+            assert g.evaluate("document.querySelector('#avui-ttl').getBoundingClientRect().bottom <= innerHeight - (innerWidth < 640 ? 60 : 0)"), f"the headline is hidden at {mida}"
+            if n and mida[0] < 412 and g.locator("#avui.graella").count():
+                assert not g.locator("#modes").is_visible(), "a button that does nothing"
+                continue
             g.locator("#org .etiqueta").nth(2).wait_for()
             g.set_viewport_size({"width": 4, "height": 4})
             g.locator("#avui.graella").wait_for(state="attached")
