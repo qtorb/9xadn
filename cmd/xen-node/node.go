@@ -58,7 +58,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.02.10"
+	versioApp    = "0.02.11"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
