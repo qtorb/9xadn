@@ -75,7 +75,7 @@ func motiuValid(m string) bool {
 
 func (n *node) carregaHistorial() (*fitxerHistorialJSON, error) {
 	f := &fitxerHistorialJSON{Versio: versioHistorial, Entrades: []versioMemoria{}}
-	raw, err := llegeixPrivat(n.casa, fitxerHistorial)
+	raw, err := llegeixPrivat(n.casa, n.fitxerHistorialActual())
 	if errors.Is(err, os.ErrNotExist) {
 		return f, nil
 	}
@@ -144,7 +144,7 @@ func (n *node) desaHistorial(f *fitxerHistorialJSON) error {
 	for len(f.Entrades) > 0 && midaHistorial(f) > maxHistorial {
 		f.Entrades = f.Entrades[1:]
 	}
-	return desaJSON(n.casa, fitxerHistorial, f)
+	return desaJSON(n.casa, n.fitxerHistorialActual(), f)
 }
 
 // afegeixVersio desa l'estat anterior d'una nota. Cal tenir el pany del node.
@@ -302,7 +302,7 @@ func (n *node) restauraVersio(clau string, versio int) (notaPanell, error) {
 	if err := p.oblidaEsborrada(clau); err != nil {
 		return notaPanell{}, err
 	}
-	if err := desaJSON(n.casa, fitxerMemoria, m); err != nil {
+	if err := desaJSON(n.casa, (&portaMCP{n: n}).fitxerMemoriaActual(), m); err != nil {
 		return notaPanell{}, err
 	}
 	return notaPanell{Clau: amaga(nova.Clau), Valor: amaga(nova.Valor), Autor: nova.Autor, NodeOrigen: nova.NodeOrigen, Actualitzat: nova.Actualitzat, Versio: nova.Versio, NomesLectura: nova.NomesLectura, Projecte: amaga(projecteDeEntrada(nova))}, nil

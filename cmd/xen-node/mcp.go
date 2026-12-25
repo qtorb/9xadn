@@ -153,6 +153,9 @@ type portaMCP struct {
 	n      *node
 	bustia string
 	mu     sync.Mutex
+	// ambit: organisme la memòria del qual fa servir aquesta porta. Buit =
+	// l'organisme actiu; organismeInicial força els fitxers de sempre (sincronització).
+	ambit string
 }
 
 func esquema(props map[string]any, req ...string) map[string]any {
@@ -171,7 +174,7 @@ var (
 func (p *portaMCP) Tools() []mcp.Tool {
 	return []mcp.Tool{
 		{Name: "9x_estat", Description: "Estat del node: identificador, si Atura tot és actiu, brots actius, aprovacions pendents, leases d'intents actius i entrades de memòria. Mai claus ni continguts.", InputSchema: esquema(map[string]any{})},
-		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau, text contingut i/o projecte. Amb «projecte», només torna les entrades d'aquell projecte (el del criteri estructurat «Projecte: …» o el desat amb la nota); «-» torna només les que no tenen projecte. Cada entrada indica nomes_lectura: si és true, el propietari l'ha marcada com a regla fixa i no es pot canviar.", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText, "projecte": propText})},
+		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau, text contingut i/o projecte. Amb «projecte», només torna les entrades d'aquell projecte (el del criteri estructurat «Projecte: …» o el desat amb la nota); «-» torna només les que no tenen projecte. Cada entrada indica nomes_lectura: si és true, el propietari l'ha marcada com a regla fixa i no es pot canviar. Torna també l'organisme digital actiu (o el demanat amb «organisme») i les seves regles_humanes, marcades read_only: true, que cal respectar i que cap assistent pot canviar.", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText, "projecte": propText, "organisme": propText})},
 		{Name: "9x_memoria_desa", Description: "Desa o actualitza una entrada de la memòria compartida. Refusa secrets, tokens i claus, queda bloquejat si Atura tot és actiu i no pot sobreescriure un bloc marcat com a només lectura pel propietari. Amb «projecte» (opcional) assigna la nota a un projecte; si no es dona, conserva el projecte que ja tenia.", InputSchema: esquema(map[string]any{"clau": propText, "valor": propText, "agent": propText, "projecte": propText}, "clau", "valor", "agent")},
 		{Name: "9x_intent_reclama", Description: "Reclama un lease d'intent sobre un recurs (p. ex. un fitxer) perquè dos agents no hi treballin alhora. Si un altre agent el té vigent, torna conflicte.", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "proposit": propText, "ttl_minuts": propEnter}, "recurs", "agent", "proposit")},
 		{Name: "9x_intent_allibera", Description: "Allibera un lease d'intent; només el pot alliberar l'agent que el té (i amb el token, si es dona).", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "token": propText}, "recurs", "agent")},
@@ -342,7 +345,7 @@ func anotaCadena(e *perimetre.EstatColonia, tipus perimetre.TipusAccio, desti st
 
 func (p *portaMCP) carregaMemoria() (*fitxerMemoriaJSON, error) {
 	m := &fitxerMemoriaJSON{Versio: versioMCP, Entrades: map[string]entradaMemoria{}}
-	raw, err := llegeixPrivat(p.n.casa, fitxerMemoria)
+	raw, err := llegeixPrivat(p.n.casa, p.fitxerMemoriaActual())
 	if errors.Is(err, os.ErrNotExist) {
 		return m, nil
 	}
@@ -494,9 +497,10 @@ func (p *portaMCP) estat(ctx context.Context) mcp.Result {
 
 func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 	var in struct {
-		Prefix   string  `json:"prefix"`
-		Cerca    string  `json:"cerca"`
-		Projecte *string `json:"projecte"`
+		Prefix    string  `json:"prefix"`
+		Cerca     string  `json:"cerca"`
+		Projecte  *string `json:"projecte"`
+		Organisme string  `json:"organisme"`
 	}
 	if !arguments(args, &in) || !textValid(in.Prefix, maxClauMemoria, true) || !textValid(in.Cerca, maxTextMCP, true) {
 		return fallada(errArguments, "prefix o cerca no vàlids")
@@ -508,6 +512,16 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 			return fallada(errArguments, "projecte no vàlid")
 		}
 	}
+	org, err := p.organismePerLlegir(strings.TrimSpace(in.Organisme))
+	if err != nil {
+		if errors.Is(err, errOrgNoHi) || errors.Is(err, errOrgPeticio) {
+			return fallada(errNoTrobat, "organisme digital desconegut")
+		}
+		return fallada(errNoDisponible, "organismes")
+	}
+	ambitAbans := p.ambit
+	p.ambit = org.ID
+	defer func() { p.ambit = ambitAbans }()
 	m, err := p.carregaMemoria()
 	if err != nil {
 		return fallada(errNoDisponible, "memoria")
@@ -531,10 +545,16 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 	if filtre != "" {
 		res["projecte"] = filtre
 	}
+	res["organisme"] = map[string]any{"id": org.ID, "nom": org.Nom, "missio": org.Missio, "estat": org.Estat, "plantilla_origen": org.PlantillaOrigen}
+	res["regles_humanes"] = reglesLlegides(org.ReglesHumanes)
+	res["regles_humanes_nota"] = "regles_humanes are read-only human rules set by the owner in the 9xADN panel. Respect them strictly; assistants can read them but can never create, edit or delete them."
 	return reixit(res)
 }
 
 func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Result {
+	if ref := p.organismeAturat(); ref != nil {
+		return *ref
+	}
 	var in struct {
 		Clau     string  `json:"clau"`
 		Valor    string  `json:"valor"`
@@ -582,16 +602,20 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 	if err := p.oblidaEsborrada(in.Clau); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut desar")
 	}
-	if err := desaJSON(p.n.casa, fitxerMemoria, m); err != nil {
+	if err := desaJSON(p.n.casa, p.fitxerMemoriaActual(), m); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut desar")
 	}
-	e.MemoriaMCP = perimetre.FusionaMemoriaMCP(e.MemoriaMCP, map[string]perimetre.MemoriaMCP{
-		ent.Clau: {
-			Clau: ent.Clau, Valor: ent.Valor, Autor: ent.Autor,
-			NodeOrigen: ent.NodeOrigen, Actualitzat: ent.Actualitzat,
-			Versio: ent.Versio, SHA256: ent.SHA256,
-		},
-	})
+	// Només la memòria de l'organisme inicial es publica a la colònia: la
+	// memòria dels altres organismes es queda en aquest ordinador.
+	if p.n.ambitMemoria(p.ambit) == organismeInicial {
+		e.MemoriaMCP = perimetre.FusionaMemoriaMCP(e.MemoriaMCP, map[string]perimetre.MemoriaMCP{
+			ent.Clau: {
+				Clau: ent.Clau, Valor: ent.Valor, Autor: ent.Autor,
+				NodeOrigen: ent.NodeOrigen, Actualitzat: ent.Actualitzat,
+				Versio: ent.Versio, SHA256: ent.SHA256,
+			},
+		})
+	}
 	anotaCadena(e, perimetre.TipusExplora, p.n.cfg.Node, perimetre.ResultatExit, dia(p.n.ara()), l.Cicle)
 	if err := b.Desa(ctx, e); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut registrar a la cadena")
@@ -608,6 +632,9 @@ func tokenNou() (string, error) {
 }
 
 func (p *portaMCP) intentReclama(ctx context.Context, args json.RawMessage) mcp.Result {
+	if ref := p.organismeAturat(); ref != nil {
+		return *ref
+	}
 	var in struct {
 		Recurs   string `json:"recurs"`
 		Agent    string `json:"agent"`
@@ -703,6 +730,9 @@ func (p *portaMCP) intentAllibera(ctx context.Context, args json.RawMessage) mcp
 }
 
 func (p *portaMCP) accioProposa(ctx context.Context, args json.RawMessage) mcp.Result {
+	if ref := p.organismeAturat(); ref != nil {
+		return *ref
+	}
 	var in struct {
 		Agent  string `json:"agent"`
 		Accio  string `json:"accio"`
@@ -850,7 +880,9 @@ func (n *node) mcpCmd(ctx context.Context, dirBustia, addr string, stdin io.Read
 // memòria fusionada i els resums actius no secrets dels leases locals d'aquest
 // node (mai el token).
 func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesPublicats, leasesRemots int, err error) {
-	p := &portaMCP{n: n}
+	// La sincronització amb la colònia només toca la memòria de l'organisme
+	// inicial (els fitxers de sempre), sigui quin sigui l'organisme actiu.
+	p := &portaMCP{n: n, ambit: organismeInicial}
 	araStr := ara(n.ara())
 
 	// 1. Memòria compartida: fusiona local + colònia, rebutjant secrets.

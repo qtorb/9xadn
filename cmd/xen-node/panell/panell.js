@@ -5306,3 +5306,429 @@ function seccioEsborrades() {
   return d;
 }
 
+
+// ---------- Organismes digitals (v0.03.0): creador i gestor, plantilles .9x i regles humanes ----------
+let orgDades = null;          // darrera resposta de GET /api/organismes
+let orgCarregant = false;
+let orgDialegObert = false;
+let orgDialegTorna = null;    // element que tenia el focus abans d'obrir el diàleg
+let orgError = "";
+let orgEsborra = "";          // id amb la confirmació d'esborrat oberta
+let orgReglaForm = false;     // formulari de regla humana obert
+let orgReglaEsborra = "";     // id de regla amb confirmació
+let orgImportText = "";
+
+const ORG_MSG = {
+  "org.label": { ca: "Organisme digital", es: "Organismo digital", en: "Digital organism" },
+  "org.switch": { ca: "Canvia d'organisme digital", es: "Cambiar de organismo digital", en: "Switch digital organism" },
+  "org.manage": { ca: "Organismes", es: "Organismos", en: "Organisms" },
+  "org.dialogTitle": { ca: "Els teus organismes digitals", es: "Tus organismos digitales", en: "Your digital organisms" },
+  "org.close": { ca: "Tanca", es: "Cerrar", en: "Close" },
+  "org.intro": { ca: "Cada organisme digital té la seva missió, les seves regles humanes i la seva memòria. Els assistents connectats treballen amb l'organisme actiu.", es: "Cada organismo digital tiene su misión, sus reglas humanas y su memoria. Los asistentes conectados trabajan con el organismo activo.", en: "Each digital organism has its own mission, human rules and memory. Connected assistants work with the active organism." },
+  "org.state.actiu": { ca: "Actiu", es: "Activo", en: "Active" },
+  "org.state.pausat": { ca: "Pausat", es: "Pausado", en: "Paused" },
+  "org.state.hibernat": { ca: "Hibernat", es: "Hibernado", en: "Hibernated" },
+  "org.current": { ca: "En ús", es: "En uso", en: "In use" },
+  "org.use": { ca: "Fes-lo servir", es: "Usar este", en: "Use this one" },
+  "org.pause": { ca: "Pausa", es: "Pausar", en: "Pause" },
+  "org.resume": { ca: "Reprèn", es: "Reanudar", en: "Resume" },
+  "org.hibernate": { ca: "Hiberna", es: "Hibernar", en: "Hibernate" },
+  "org.export": { ca: "Exporta la plantilla .9x", es: "Exportar plantilla .9x", en: "Export .9x template" },
+  "org.delete": { ca: "Esborra", es: "Eliminar", en: "Delete" },
+  "org.deleteConfirm": { ca: "Vols esborrar «{nom}» i la seva memòria d'aquest ordinador?", es: "¿Quieres eliminar «{nom}» y su memoria de este ordenador?", en: "Delete “{nom}” and its memory from this computer?" },
+  "org.deleteYes": { ca: "Sí, esborra", es: "Sí, eliminar", en: "Yes, delete" },
+  "org.cancel": { ca: "Cancel·la", es: "Cancelar", en: "Cancel" },
+  "org.createTitle": { ca: "Crea un organisme digital", es: "Crear un organismo digital", en: "Create a digital organism" },
+  "org.createIntro": { ca: "Comença amb una plantilla de sèrie, amb regles humanes d'exemple, o des de zero.", es: "Empieza con una plantilla incluida, con reglas humanas de ejemplo, o desde cero.", en: "Start from a built-in template, with example human rules, or from scratch." },
+  "org.tpl.multi-llm-context": { ca: "Context multi-LLM", es: "Contexto multi-LLM", en: "Multi-LLM Context" },
+  "org.tpl.project-guardian": { ca: "Guardià de projecte o client", es: "Guardián de proyecto o cliente", en: "Project / Client Guardian" },
+  "org.tpl.personal-sentinel": { ca: "Sentinella personal", es: "Centinela personal", en: "Personal Sentinel" },
+  "org.tplText.multi-llm-context": { ca: "Regles i aprovacions compartides entre els teus assistents d'escriptori.", es: "Reglas y aprobaciones compartidas entre tus asistentes de escritorio.", en: "Shared rules and approvals across your desktop assistants." },
+  "org.tplText.project-guardian": { ca: "Comprova preus, abast i decisions abans de lliurar res.", es: "Comprueba precios, alcance y decisiones antes de entregar nada.", en: "Checks prices, scope and decisions before anything is shipped." },
+  "org.tplText.personal-sentinel": { ca: "Carpetes endreçades, cap secret compartit i el teu permís abans de canviar fitxers.", es: "Carpetas ordenadas, ningún secreto compartido y tu permiso antes de cambiar archivos.", en: "Tidy folders, no shared secrets and your approval before file changes." },
+  "org.blankName": { ca: "Nom del nou organisme digital", es: "Nombre del nuevo organismo digital", en: "Name of the new digital organism" },
+  "org.blankMission": { ca: "Missió (opcional)", es: "Misión (opcional)", en: "Mission (optional)" },
+  "org.blankCreate": { ca: "Crea'l des de zero", es: "Crearlo desde cero", en: "Create from scratch" },
+  "org.importTitle": { ca: "Importa una plantilla .9x", es: "Importar una plantilla .9x", en: "Import a .9x template" },
+  "org.importIntro": { ca: "Tria un fitxer .9x-template.json o enganxa'n el contingut. S'importen només el nom, la missió i les regles humanes.", es: "Elige un archivo .9x-template.json o pega su contenido. Solo se importan el nombre, la misión y las reglas humanas.", en: "Choose a .9x-template.json file or paste its contents. Only the name, mission and human rules are imported." },
+  "org.importFile": { ca: "Fitxer de plantilla .9x", es: "Archivo de plantilla .9x", en: ".9x template file" },
+  "org.importPaste": { ca: "O enganxa aquí el contingut de la plantilla", es: "O pega aquí el contenido de la plantilla", en: "Or paste the template contents here" },
+  "org.importDo": { ca: "Importa", es: "Importar", en: "Import" },
+  "org.perimeter": { ca: "Els organismes digitals viuen només en aquest ordinador. Una plantilla .9x només conté dades (nom, missió i regles humanes), mai programes.", es: "Los organismos digitales viven solo en este ordenador. Una plantilla .9x solo contiene datos (nombre, misión y reglas humanas), nunca programas.", en: "Digital organisms live only on this computer. A .9x template holds only data (name, mission and human rules), never programs." },
+  "org.created": { ca: "Organisme digital creat.", es: "Organismo digital creado.", en: "Digital organism created." },
+  "org.imported": { ca: "Plantilla .9x importada.", es: "Plantilla .9x importada.", en: ".9x template imported." },
+  "org.exported": { ca: "Plantilla .9x exportada.", es: "Plantilla .9x exportada.", en: ".9x template exported." },
+  "org.switched": { ca: "Ara fas servir «{nom}».", es: "Ahora usas «{nom}».", en: "You are now using “{nom}”." },
+  "org.deleted": { ca: "Organisme digital esborrat.", es: "Organismo digital eliminado.", en: "Digital organism deleted." },
+  "org.stateChanged": { ca: "Estat actualitzat.", es: "Estado actualizado.", en: "Status updated." },
+  "org.errGeneric": { ca: "No s'ha pogut fer el canvi. Torna-ho a provar.", es: "No se ha podido hacer el cambio. Inténtalo de nuevo.", en: "The change could not be made. Please try again." },
+  "org.errSecret": { ca: "No s'ha desat: sembla que conté un secret, un token o una clau.", es: "No se ha guardado: parece que contiene un secreto, un token o una clave.", en: "Not saved: it seems to contain a secret, token or key." },
+  "org.errTemplate": { ca: "Aquest fitxer no és una plantilla .9x vàlida.", es: "Este archivo no es una plantilla .9x válida.", en: "This file is not a valid .9x template." },
+  "org.errBig": { ca: "La plantilla .9x és massa gran (màxim 64 KiB).", es: "La plantilla .9x es demasiado grande (máximo 64 KiB).", en: "The .9x template is too large (64 KiB maximum)." },
+  "org.errLast": { ca: "No es pot esborrar l'últim organisme digital.", es: "No se puede eliminar el último organismo digital.", en: "The last digital organism cannot be deleted." },
+  "org.errName": { ca: "Escriu un nom per a l'organisme digital.", es: "Escribe un nombre para el organismo digital.", en: "Enter a name for the digital organism." },
+  "org.errLoad": { ca: "No s'han pogut llegir els organismes digitals.", es: "No se han podido leer los organismos digitales.", en: "The digital organisms could not be loaded." },
+  "org.pausedNote": { ca: "Aquest organisme digital està pausat o hibernat: els assistents el poden llegir, però no hi poden desar res ni presentar propostes.", es: "Este organismo digital está pausado o hibernado: los asistentes pueden leerlo, pero no pueden guardar nada ni presentar propuestas.", en: "This digital organism is paused or hibernated: assistants can read it, but cannot save anything or submit proposals." },
+  "rules.title": { ca: "Regles humanes (només lectura per a la IA)", es: "Reglas humanas (solo lectura para la IA)", en: "Human rules (read-only for AI)" },
+  "rules.sub": { ca: "Els assistents connectats sempre llegeixen aquestes regles, però mai no les poden crear, canviar ni esborrar. Només tu les canvies des d'aquí.", es: "Los asistentes conectados siempre leen estas reglas, pero nunca pueden crearlas, cambiarlas ni eliminarlas. Solo tú las cambias desde aquí.", en: "Connected AI assistants always read these rules, but can never create, edit or delete them. Only you change them here." },
+  "rules.empty": { ca: "Encara no hi ha cap regla humana en aquest organisme digital.", es: "Todavía no hay ninguna regla humana en este organismo digital.", en: "This digital organism has no human rules yet." },
+  "rules.add": { ca: "+ Afegeix una regla humana", es: "+ Añadir una regla humana", en: "+ Add a human rule" },
+  "rules.titleField": { ca: "Títol (opcional)", es: "Título (opcional)", en: "Title (optional)" },
+  "rules.ruleField": { ca: "Regla", es: "Regla", en: "Rule" },
+  "rules.excField": { ca: "Excepció (opcional)", es: "Excepción (opcional)", en: "Exception (optional)" },
+  "rules.save": { ca: "Desa la regla", es: "Guardar la regla", en: "Save rule" },
+  "rules.remove": { ca: "Treu", es: "Quitar", en: "Remove" },
+  "rules.removeConfirm": { ca: "Vols treure aquesta regla humana?", es: "¿Quieres quitar esta regla humana?", en: "Remove this human rule?" },
+  "rules.saved": { ca: "Regla humana desada.", es: "Regla humana guardada.", en: "Human rule saved." },
+  "rules.removed": { ca: "Regla humana treta.", es: "Regla humana quitada.", en: "Human rule removed." },
+  "rules.except": { ca: "Excepció: ", es: "Excepción: ", en: "Exception: " },
+  "rules.badge": { ca: "Només lectura per a la IA", es: "Solo lectura para la IA", en: "Read-only for AI" },
+};
+Object.assign(MSG, ORG_MSG);
+
+function orgActiu() {
+  if (!orgDades) return null;
+  return (orgDades.organismes || []).find((o) => o.id === orgDades.actiu_id) || (orgDades.organismes || [])[0] || null;
+}
+
+function orgErrorText(err) {
+  const c = err && err.codi;
+  if (c === "secret_detectat") return t("org.errSecret");
+  if (c === "plantilla_no_valida") return t("org.errTemplate");
+  if (c === "massa_gran" || (err && err.status === 413)) return t("org.errBig");
+  if (c === "ultim_organisme") return t("org.errLast");
+  return t("org.errGeneric");
+}
+
+async function carregaOrganismes() {
+  if (orgCarregant) return;
+  orgCarregant = true;
+  try {
+    orgDades = await api("/api/organismes");
+  } catch (_) {
+    if (!orgDades) orgError = t("org.errLoad");
+  }
+  orgCarregant = false;
+  pintaOrganismes();
+}
+
+function estatBadge(estat) {
+  const s = el("span", t("org.state." + (estat || "actiu")), "org-estat" + (estat && estat !== "actiu" ? " " + estat : ""));
+  return s;
+}
+
+function pintaBarraOrganismes() {
+  const barra = $("barra-organismes");
+  if (!barra) return;
+  const o = orgActiu();
+  if (!o) { barra.hidden = true; return; }
+  barra.hidden = false;
+  $("org-nom").textContent = o.nom;
+  const b = $("org-estat");
+  b.textContent = t("org.state." + o.estat);
+  b.className = "org-estat" + (o.estat !== "actiu" ? " " + o.estat : "");
+  const sel = $("org-tria");
+  if (document.activeElement !== sel) {
+    sel.replaceChildren();
+    for (const x of orgDades.organismes || []) {
+      const op = el("option", x.nom + (x.estat !== "actiu" ? " · " + t("org.state." + x.estat) : ""));
+      op.value = x.id;
+      op.selected = x.id === o.id;
+      sel.append(op);
+    }
+  }
+  sel.hidden = (orgDades.organismes || []).length < 2;
+}
+
+async function refrescaDespresOrganisme() {
+  memoriaNotes = null;
+  await carregaOrganismes();
+  await carregaMemoria();
+  if (estat) pinta();
+}
+
+async function accioOrganisme(fn, okMsg) {
+  orgError = "";
+  try {
+    const r = await fn();
+    await refrescaDespresOrganisme();
+    if (okMsg) avis(typeof okMsg === "function" ? okMsg(r) : okMsg);
+    return r;
+  } catch (err) {
+    orgError = orgErrorText(err);
+  }
+  pintaDialegOrganismes();
+  pintaReglesHumanes();
+  return null;
+}
+
+function pintaOrganismes() {
+  pintaBarraOrganismes();
+  if (orgDialegObert) pintaDialegOrganismes();
+  pintaReglesHumanes();
+}
+
+function botoOrg(key, cls, fn, vars) {
+  return botoT(key, cls, fn, vars);
+}
+
+function pintaDialegOrganismes() {
+  const cos = $("org-dialeg-cos");
+  if (!cos || !orgDades) return;
+  const act = document.activeElement;
+  const focusId = act && cos.contains(act) ? act.id : "";
+  const esborranys = {};
+  for (const id of ["org-nou-nom", "org-nou-missio", "org-importa-text"]) {
+    const c = document.getElementById(id);
+    if (c) esborranys[id] = c.value;
+  }
+  cos.replaceChildren();
+  cos.append(te("p", "org.intro", "org-dialeg-intro"));
+  if (orgError) { const p = el("p", orgError, "error org-avis"); p.setAttribute("role", "alert"); cos.append(p); }
+  const ul = el("ul", null, "org-llista");
+  const tots = orgDades.organismes || [];
+  for (const o of tots) {
+    const li = el("li", null, "org-item" + (o.id === orgDades.actiu_id ? " actiu" : ""));
+    const cap = el("div", null, "org-item-cap");
+    const nom = el("span", o.nom, "org-item-nom");
+    nom.setAttribute("data-notr", "");
+    cap.append(nom, estatBadge(o.estat));
+    if (o.id === orgDades.actiu_id) cap.append(te("span", "org.current", "insig-ro"));
+    li.append(cap);
+    if (o.missio) { const m = el("p", o.missio, "org-item-missio"); m.setAttribute("data-notr", ""); li.append(m); }
+    if (orgEsborra === o.id) {
+      const c = el("div", null, "org-accions");
+      c.append(te("span", "org.deleteConfirm", null, { nom: o.nom }));
+      c.append(botoOrg("org.deleteYes", "rebutja vora petit", () => { orgEsborra = ""; void accioOrganisme(() => api("/api/organismes/elimina", { id: o.id }), t("org.deleted")); }));
+      c.append(botoOrg("org.cancel", "vora petit", () => { orgEsborra = ""; pintaDialegOrganismes(); }));
+      li.append(c);
+    } else {
+      const acc = el("div", null, "org-accions");
+      if (o.id !== orgDades.actiu_id) acc.append(botoOrg("org.use", "petit", () => { void accioOrganisme(() => api("/api/organismes/actiu", { id: o.id }), () => t("org.switched", { nom: o.nom })); }));
+      if (o.estat === "actiu") {
+        acc.append(botoOrg("org.pause", "vora petit", () => { void accioOrganisme(() => api("/api/organismes/estat", { id: o.id, estat: "pausat" }), t("org.stateChanged")); }));
+        acc.append(botoOrg("org.hibernate", "vora petit", () => { void accioOrganisme(() => api("/api/organismes/estat", { id: o.id, estat: "hibernat" }), t("org.stateChanged")); }));
+      } else {
+        acc.append(botoOrg("org.resume", "petit", () => { void accioOrganisme(() => api("/api/organismes/estat", { id: o.id, estat: "actiu" }), t("org.stateChanged")); }));
+      }
+      acc.append(botoOrg("org.export", "vora petit", () => { void exportaPlantilla(o.id); }));
+      if (tots.length > 1) acc.append(botoOrg("org.delete", "discret petit", () => { orgEsborra = o.id; pintaDialegOrganismes(); }));
+      li.append(acc);
+    }
+    ul.append(li);
+  }
+  cos.append(ul);
+
+  const crea = el("section", null, "org-crea");
+  crea.append(te("h3", "org.createTitle"), te("p", "org.createIntro", "sub"));
+  const pl = el("div", null, "org-plantilles");
+  for (const p of orgDades.plantilles || []) {
+    const b = el("button", null, "org-plantilla");
+    b.type = "button";
+    b.append(te("strong", "org.tpl." + p.id), te("span", "org.tplText." + p.id));
+    b.onclick = () => { void accioOrganisme(() => api("/api/organismes", { plantilla_id: p.id }), t("org.created")); };
+    pl.append(b);
+  }
+  crea.append(pl);
+  const cn = el("div", null, "org-camp");
+  const ln = te("label", "org.blankName"); ln.htmlFor = "org-nou-nom";
+  const inn = el("input"); inn.id = "org-nou-nom"; inn.type = "text"; inn.maxLength = 80; inn.autocomplete = "off";
+  cn.append(ln, inn);
+  const cm = el("div", null, "org-camp");
+  const lm = te("label", "org.blankMission"); lm.htmlFor = "org-nou-missio";
+  const inm = el("input"); inm.id = "org-nou-missio"; inm.type = "text"; inm.maxLength = 280; inm.autocomplete = "off";
+  cm.append(lm, inm);
+  crea.append(cn, cm);
+  const bc = botoOrg("org.blankCreate", "petit", () => {
+    const nom = inn.value.trim();
+    if (!nom) { orgError = t("org.errName"); pintaDialegOrganismes(); return; }
+    void accioOrganisme(() => api("/api/organismes", { nom, missio: inm.value.trim() }), t("org.created")).then((r) => { if (r) { inn.value = ""; inm.value = ""; pintaDialegOrganismes(); } });
+  });
+  const gb = el("div", null, "org-accions"); gb.append(bc);
+  crea.append(gb);
+  cos.append(crea);
+
+  const imp = el("section", null, "org-crea org-importa-bloc");
+  imp.append(te("h3", "org.importTitle"), te("p", "org.importIntro", "sub"));
+  const fi = el("div", null, "org-importa");
+  const lf = te("label", "org.importFile"); lf.htmlFor = "org-importa-fitxer";
+  const inf = el("input"); inf.id = "org-importa-fitxer"; inf.type = "file"; inf.accept = ".json,application/json";
+  inf.onchange = async () => {
+    const f = inf.files && inf.files[0];
+    if (!f) return;
+    if (f.size > 64 * 1024) { orgError = t("org.errBig"); pintaDialegOrganismes(); return; }
+    const text = await f.text();
+    void importaPlantilla(text);
+  };
+  fi.append(lf, inf);
+  imp.append(fi);
+  const cp = el("div", null, "org-camp");
+  const lp = te("label", "org.importPaste"); lp.htmlFor = "org-importa-text";
+  const tx = el("textarea"); tx.id = "org-importa-text"; tx.rows = 4;
+  cp.append(lp, tx);
+  imp.append(cp);
+  const bi = botoOrg("org.importDo", "vora petit", () => { void importaPlantilla(tx.value); });
+  const gi = el("div", null, "org-accions"); gi.append(bi);
+  imp.append(gi);
+  imp.append(te("p", "org.perimeter", "meta"));
+  cos.append(imp);
+
+  for (const [id, v] of Object.entries(esborranys)) { const c = document.getElementById(id); if (c && !c.value) c.value = v; }
+  if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus();
+}
+
+async function importaPlantilla(text) {
+  text = String(text || "").trim();
+  if (!text) { orgError = t("org.errTemplate"); pintaDialegOrganismes(); return; }
+  if (new Blob([text]).size > 64 * 1024) { orgError = t("org.errBig"); pintaDialegOrganismes(); return; }
+  let obj;
+  try { obj = JSON.parse(text); } catch (_) { orgError = t("org.errTemplate"); pintaDialegOrganismes(); return; }
+  const r = await accioOrganisme(() => api("/api/organismes/importa", obj), t("org.imported"));
+  if (r) { const c = $("org-importa-text"); if (c) c.value = ""; }
+}
+
+async function exportaPlantilla(id) {
+  orgError = "";
+  try {
+    const r = await fetch("/api/organismes/exporta?id=" + encodeURIComponent(id));
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      const err = new Error(j.error || "error"); err.codi = j.codi || ""; err.status = r.status;
+      throw err;
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = id + ".9x-template.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    avis(t("org.exported"));
+  } catch (err) {
+    orgError = orgErrorText(err);
+    pintaDialegOrganismes();
+  }
+}
+
+function obreDialegOrganismes() {
+  orgDialegObert = true;
+  orgDialegTorna = document.activeElement;
+  orgError = "";
+  orgEsborra = "";
+  $("org-dialeg").hidden = false;
+  if (!orgDades) void carregaOrganismes();
+  pintaDialegOrganismes();
+  $("org-dialeg-titol").focus();
+}
+
+function tancaDialegOrganismes() {
+  orgDialegObert = false;
+  $("org-dialeg").hidden = true;
+  if (orgDialegTorna && orgDialegTorna.focus) orgDialegTorna.focus();
+}
+
+// ---------- Regles humanes (read-only per a la IA) dins la pestanya Memòria ----------
+function pintaReglesHumanes() {
+  const fm = $("f-memoria");
+  if (!fm) return;
+  const antic = fm.querySelector(".regles-humanes");
+  const o = orgActiu();
+  if (!o) { if (antic) antic.remove(); return; }
+  const act = document.activeElement;
+  const dins = antic && act && antic.contains(act) ? act.id : "";
+  const vals = {};
+  if (antic) for (const id of ["regla-titol", "regla-text", "regla-excepcio"]) { const c = document.getElementById(id); if (c) vals[id] = c.value; }
+  const card = el("section", null, "regles-humanes");
+  card.setAttribute("aria-labelledby", "regles-titol");
+  const h = te("h3", "rules.title"); h.id = "regles-titol";
+  card.append(h, te("p", "rules.sub", "sub"));
+  if (o.estat !== "actiu") card.append(te("p", "org.pausedNote", "sub"));
+  const regles = o.regles_humanes || [];
+  if (!regles.length) card.append(te("p", "rules.empty", "suau"));
+  else {
+    const ul = el("ul", null, "regles-llista");
+    for (const r of regles) {
+      const li = el("li", null, "regla-humana");
+      const tx = el("div", null, "regla-text");
+      tx.setAttribute("data-notr", "");
+      if (r.titol) tx.append(el("span", r.titol, "regla-titol"));
+      tx.append(document.createTextNode(r.regla));
+      if (r.excepcio) tx.append(el("span", t("rules.except") + r.excepcio, "regla-exc"));
+      li.append(tx);
+      if (orgReglaEsborra === r.id) {
+        const g = el("div", null, "org-accions");
+        g.append(te("span", "rules.removeConfirm"));
+        g.append(botoOrg("rules.remove", "rebutja vora petit", () => { orgReglaEsborra = ""; void accioOrganisme(() => api("/api/organismes/regles", { organisme: o.id, accio: "esborra", id: r.id }), t("rules.removed")); }));
+        g.append(botoOrg("org.cancel", "vora petit", () => { orgReglaEsborra = ""; pintaReglesHumanes(); }));
+        li.append(g);
+      } else {
+        const b = botoOrg("rules.remove", "discret petit", () => { orgReglaEsborra = r.id; pintaReglesHumanes(); });
+        b.setAttribute("aria-label", t("rules.remove") + ": " + (r.titol || r.regla));
+        li.append(b);
+      }
+      ul.append(li);
+    }
+    card.append(ul);
+  }
+  if (orgReglaForm) {
+    const f = el("form", null, "regla-form");
+    f.noValidate = true;
+    const camps = [["regla-titol", "rules.titleField", 80, false], ["regla-text", "rules.ruleField", 500, true], ["regla-excepcio", "rules.excField", 300, false]];
+    for (const [id, key, max, area] of camps) {
+      const c = el("div", null, "org-camp");
+      const l = te("label", key); l.htmlFor = id;
+      const i = el(area ? "textarea" : "input"); i.id = id; i.maxLength = max; if (!area) i.type = "text"; if (area) i.rows = 2;
+      i.autocomplete = "off";
+      if (vals[id]) i.value = vals[id];
+      c.append(l, i);
+      f.append(c);
+    }
+    const g = el("div", null, "org-accions");
+    const desa = te("button", "rules.save", "boto petit"); desa.type = "submit";
+    g.append(desa, botoOrg("org.cancel", "vora petit", () => { orgReglaForm = false; pintaReglesHumanes(); }));
+    f.append(g);
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      const regla = ($("regla-text").value || "").trim();
+      if (!regla) { $("regla-text").focus(); return; }
+      orgReglaForm = false;
+      void accioOrganisme(() => api("/api/organismes/regles", { organisme: o.id, accio: "crea", titol: ($("regla-titol").value || "").trim(), regla, excepcio: ($("regla-excepcio").value || "").trim() }), t("rules.saved"));
+    };
+    card.append(f);
+  } else {
+    const g = el("div", null, "org-accions");
+    g.append(botoOrg("rules.add", "vora petit", () => { orgReglaForm = true; orgReglaEsborra = ""; pintaReglesHumanes(); const i = $("regla-text"); if (i) i.focus(); }));
+    card.append(g);
+  }
+  if (antic) antic.replaceWith(card); else fm.prepend(card);
+  if (dins && document.getElementById(dins)) document.getElementById(dins).focus();
+}
+
+const pintaMemoriaOrg = pintaMemoriaNova;
+pintaMemoriaNova = function () {
+  pintaMemoriaOrg();
+  pintaReglesHumanes();
+};
+
+const pintaOrg = pinta;
+pinta = function () {
+  pintaOrg();
+  pintaBarraOrganismes();
+  if (orgDialegObert) pintaDialegOrganismes();
+  pintaReglesHumanes();
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  const tria = $("org-tria");
+  if (tria) tria.onchange = () => { const id = tria.value; void accioOrganisme(() => api("/api/organismes/actiu", { id })); };
+  const b = $("b-organismes");
+  if (b) b.onclick = () => obreDialegOrganismes();
+  const c = $("org-tanca");
+  if (c) c.onclick = () => tancaDialegOrganismes();
+  const d = $("org-dialeg");
+  if (d) d.addEventListener("click", (ev) => { if (ev.target === d) tancaDialegOrganismes(); });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && orgDialegObert) tancaDialegOrganismes(); });
+  void carregaOrganismes();
+});

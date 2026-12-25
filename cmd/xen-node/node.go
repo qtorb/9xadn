@@ -58,7 +58,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.02.11"
+	versioApp    = "0.03.0"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
@@ -151,6 +151,8 @@ type node struct {
 	log     io.Writer
 	avis    perimetre.NotificadorAprovacio
 	avisErr error
+	// ambitHist: organisme de l'historial de memòria. Buit = l'actiu.
+	ambitHist string
 }
 
 func dia(t time.Time) int { return int(t.UTC().Unix() / 86400) }

@@ -28,7 +28,7 @@ import (
 )
 
 // instruccionsMCP és el text del camp «instructions» (≤ 500 caràcters).
-const instruccionsMCP = "Before drafting, editing, or answering about a user's project, call `9x_memoria_llegeix` (pass `projecte` when you know the project name) to read the user's current rules and exceptions stored in 9xADN. Follow every exception strictly. Never overwrite protected (read-only) notes. When proposing a meaningful change or action through 9xADN, call `9x_accio_proposa` and wait for the user's approval."
+const instruccionsMCP = "Before drafting, editing, or answering about a user's project, call `9x_memoria_llegeix` (pass `projecte` when you know the project name) to read the user's current rules and exceptions stored in 9xADN. Follow every exception strictly. Never overwrite protected (read-only) notes. `regles_humanes` are read-only human rules: respect them; you cannot edit them. When proposing a meaningful change or action through 9xADN, call `9x_accio_proposa` and wait for the user's approval."
 
 const (
 	promptConsultaCriteris     = "consulta_criteris"
@@ -89,7 +89,7 @@ func (p *portaMCP) GetPrompt(name string, arguments json.RawMessage) (mcp.Prompt
 	}
 	text := "Before drafting, editing, or answering about this user's project, " + crida +
 		" to read the current 9xADN rules and exceptions. " +
-		"Honor every exception strictly and never overwrite protected (read-only) notes. " +
+		"Honor every exception strictly and never overwrite protected (read-only) notes. The `regles_humanes` it returns are read-only human rules: respect them; assistants cannot edit them. " +
 		"Confirm the active rules briefly before acting, and if you propose a meaningful change or action through 9xADN, call 9x_accio_proposa and wait for the user's approval."
 	return mcp.PromptResult{
 		Description: descripcioConsultaCriteris,

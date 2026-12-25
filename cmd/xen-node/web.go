@@ -25,6 +25,9 @@ var panellFS embed.FS
 
 const maxCos = 4 << 10
 
+// maxCosPlantilla: una plantilla .9x pot tenir fins a 64 KiB (més l'embolcall JSON).
+const maxCosPlantilla = maxPlantilla + 1<<10
+
 // maxCosMemoria: una nota pot tenir fins a 16 KiB de contingut.
 const maxCosMemoria = 6*maxValorMemoria + 1<<10
 
@@ -289,6 +292,7 @@ func (p *panell) handler() http.Handler {
 	p.registraComptadors(m)
 	p.registraDescartes(m)
 	p.registraDiagnostic(m)
+	p.registraOrganismes(m)
 	return p.tanca(m)
 }
 

@@ -715,3 +715,51 @@ summary, .us-local > summary, details.avancades > summary, .capacitats summary,
   .hub-centre { width: 160px; height: 160px; }
   .hub-centre .logo { font-size: 21px; }
 }
+
+/* ---------- Organismes digitals (v0.03.0) ---------- */
+.barra-org { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; max-width: 1192px; margin: 16px auto 0; padding: 10px 18px; background: var(--blanc); border: 1px solid var(--vora); border-radius: 18px; }
+.barra-org-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+.barra-org-etq { font-size: 13px; font-weight: 650; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.barra-org-nom { font-size: 17px; overflow-wrap: anywhere; }
+.barra-org-accions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.org-tria { min-height: 44px; max-width: 260px; padding: 6px 12px; border: 1px solid #9ca3af; border-radius: 12px; background: var(--blanc); color: var(--text); font: inherit; }
+.org-estat { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 650; border: 1px solid #9fd8cf; background: var(--teal-clar); color: #0b5f59; }
+.org-estat.pausat { border-color: #f3d19a; background: #fff7e6; color: #7a4300; }
+.org-estat.hibernat { border-color: #c7cdd6; background: #eef0f2; color: #374151; }
+.org-dialeg { z-index: 20; }
+.org-caixa { width: min(760px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.org-caixa h2 { margin: 0; font-size: 20px; }
+.org-dialeg-intro { margin: 8px 0 0; color: var(--text-2); }
+.org-llista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.org-item { border: 1px solid var(--vora); border-radius: 16px; padding: 12px 14px; display: grid; gap: 6px; }
+.org-item.actiu { border-color: var(--teal-fosc); box-shadow: inset 0 0 0 1px var(--teal-fosc); }
+.org-item-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.org-item-nom { font-weight: 700; overflow-wrap: anywhere; }
+.org-item-missio { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.org-accions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.org-accions .boto, .org-crea .boto, .regles-humanes .boto { min-height: 44px; }
+.org-crea { margin-top: 18px; border-top: 1px solid var(--vora); padding-top: 14px; display: grid; gap: 10px; }
+.org-crea h3, .org-importa-bloc h3 { margin: 0; font-size: 17px; }
+.org-plantilles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.org-plantilla { text-align: left; display: grid; gap: 4px; padding: 12px 14px; min-height: 44px; border: 1px solid #9ca3af; border-radius: 14px; background: var(--blanc); color: var(--text); font: inherit; cursor: pointer; }
+.org-plantilla span { color: var(--text-2); font-size: 14px; }
+.org-camp { display: grid; gap: 4px; }
+.org-camp label, .regla-form label { font-weight: 600; font-size: 14px; }
+.org-camp input, .org-camp textarea, .regla-form input, .regla-form textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #9ca3af; border-radius: 12px; font: inherit; color: var(--text); background: var(--blanc); }
+.org-dialeg :focus-visible, .barra-org :focus-visible, .regles-humanes :focus-visible, .org-tria:focus-visible { outline: 3px solid var(--teal-fosc); outline-offset: 2px; }
+.org-importa-bloc { display: grid; gap: 8px; }
+.org-importa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.org-importa input[type=file] { max-width: 100%; min-height: 44px; }
+.regles-humanes { margin: 4px 0 16px; padding: 14px 16px; border: 1px solid #f3d19a; border-left: 5px solid #b45309; border-radius: 16px; background: #fffbf3; display: grid; gap: 8px; }
+.regles-humanes h3 { margin: 0; font-size: 17px; }
+.regles-humanes .sub { margin: 0; color: var(--text-2); font-size: 14px; }
+.regles-llista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.regla-humana { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--blanc); border: 1px solid var(--vora); border-radius: 12px; }
+.regla-humana .regla-text { flex: 1 1 240px; overflow-wrap: anywhere; }
+.regla-humana .regla-titol { font-weight: 650; display: block; }
+.regla-humana .regla-exc { display: block; color: var(--text-2); font-size: 14px; }
+.regla-form { display: grid; gap: 8px; }
+@media (max-width: 640px) {
+  .barra-org { margin: 12px 12px 0; padding: 10px 12px; }
+  .barra-org-accions, .org-tria { width: 100%; max-width: none; }
+}
