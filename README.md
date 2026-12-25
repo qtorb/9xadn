@@ -1,58 +1,62 @@
-# 9xadn · Individu
+# 9xADN
 
-[Laboratorio Xen · Simulación de 365 días](docs/XEN.md)
-[Xen · Lectura de publicaciones reales de arXiv](docs/DIGEST.md)
+**Change your AI, not your mind.**
 
-Experimento local para público general, interfaz en catalán. Esta rama implementa el cambio de producto solicitado tras valorar el GTM. La propuesta defensiva previa se conserva abajo para trazabilidad. No hay diseño aprobado de Qwen para ese encargo en main. Esta prueba independiente no lo implementa ni presupone su aprobación. Licencia pendiente, sin distribución pública.
+9xADN is a local app for Windows, macOS and Linux (the download is named `xen-node`) that gives AI assistants (Claude Desktop, Grok Build and other desktop assistants that support local MCP servers) a shared memory on your computer, stored in `.9x` files. It also gives you a local panel where you approve or reject the actions those assistants propose through 9xADN. There is no mandatory account and no telemetry.
 
-## Probar en local
+- Website: [9xadn.com](https://9xadn.com)
+- Download: [9xadn.com/xen-node](https://9xadn.com/xen-node/)
+- How it works: [9xadn.com/en/how-it-works](https://9xadn.com/en/how-it-works/)
+- Latest release: [github.com/qtorb/9xadn-web/releases/latest](https://github.com/qtorb/9xadn-web/releases/latest)
+- What is real today: [9xadn.com/en/status](https://9xadn.com/en/status/)
 
-Con Go actualizado (mínimo 1.26.12), Node 24, npm y Python 3, desde la raíz:
+The current test release is **v0.02.11**. It is free.
+
+## What v0.02.11 includes today
+
+**Local shared `.9x` memory**
+
+- What one assistant saves, another can read, with no copy and paste. Each entry records which assistant wrote it.
+- Structured rules with a project, the rule and an optional exception, stored as a normal note so assistants read the rule and its exception together.
+- Protected notes: assistants can read them but not overwrite them.
+- An optional project filter, in the MCP memory read and as a filter bar in the panel. It is voluntary, not an access control.
+- One-click Markdown summary of the selected rules and notes, to paste into ChatGPT web, Gemini web or send to a collaborator.
+- Automatic local version history for each note or rule, with a Before / Now comparison and a restore that is itself saved, so it can be undone. Deleted notes can be recovered.
+
+**Cooperative MCP approval panel**
+
+- 7 MCP tools: status, shared memory (read and save), reservations (claim and release) and actions (propose and check status).
+- When an assistant connects, the MCP server sends the standard `instructions` field asking it to read your saved rules and exceptions before working on a project. It also offers the `consulta_criteris` prompt, and the panel has a “Copy assistant instruction” button.
+- Proposed actions wait in the panel. Only you approve or reject them; the assistant never approves its own proposal.
+- Reject works in one click. The optional «Reconsider if…» condition is under “Reject with condition…”, and rejections are saved locally.
+- A deterministic local «Why did this happen again?» diagnostic that runs only on your computer, with no external model and no network.
+- Strictly local usage counters, stored only on your computer, never sent anywhere, and reset in one click.
+- “Pause coordination” suspends coordination that goes through 9xADN. It does not close your assistants.
+
+**Setup and languages**
+
+- A 4-step guided setup on first run, and one-click MCP setup for Claude Desktop and Grok Build that first saves a dated backup of the assistant’s configuration.
+- The panel interface is available in English, Catalan and Spanish.
+
+## Honest limits
+
+- 9xADN is not an antivirus or an operating-system sandbox. Your approval covers only what assistants propose through 9xADN. If an assistant has direct access to your disk outside 9xADN, 9xADN does not stop it.
+- v0.02.11 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
+- ChatGPT on the web and Gemini on the web have no direct local MCP connection today. You can copy the Markdown summary across manually.
+- Validation on real Windows and macOS computers is still pending.
+- Whatever you send to a remote assistant, such as Claude or ChatGPT, still goes to that provider as usual.
+
+## Build and test from source
+
+`cmd/xen-node` uses only the Go standard library. You need Go 1.26.12 or later.
 
 ```sh
-npm ci
-npm run build
-python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+go test ./...
+go build ./cmd/xen-node
 ```
 
-Abre http://127.0.0.1:8080/ en un perfil propio. Tras completar la primera carga se puede recargar sin conexión. Usa siempre el mismo origen y puerto. Pon un nombre, ajusta los intereses y pulsa «Dona-li vida». Elige «Veure descoberta» y «Guarda». Revisa «Memòria» y compara los intereses en «Evolució». En «Opcions» exporta una copia antes de borrar datos o cambiar de dispositivo. Usa otro perfil para probar la restauración.
+The binary is written to `./xen-node`.
 
-[Diseño, límites y amenazas](docs/INDIVIDU.md) · [Pruebas](VERIFICATION.md)
+## License
 
----
-
-## Hipótesis defensiva anterior
-
-# 9xadn
-
-**An open-source collective immune system for AI agents.**
-
-9xadn investiga cómo convertir señales defensivas aportadas voluntariamente en conocimiento colectivo verificable que ayude a los participantes a identificar riesgos de sus agentes de IA.
-
-- Dominio: **9xadn.com**.
-- Estado: nueva hipótesis de producto en validación. No hay un MVP de esta nueva etapa verificado.
-- Independiente de RosmarOps; RosmarOps puede ser una fuente compatible, no un requisito ni una dependencia obligatoria.
-
-## Principio de producto
-
-Una observación de riesgo debidamente validada puede ayudar a otros participantes expuestos al mismo riesgo. Quien participa debe recibir valor defensivo, no solo contribuir datos a un observatorio.
-
-El código y los contratos se conciben abiertos. La licencia definitiva, gobernanza y condiciones de aportación de datos están pendientes de aprobación. Las contribuciones privadas no pasan a ser públicas por el hecho de que el proyecto sea open source.
-
-## Fuente de verdad de la nueva etapa
-
-- [Visión y propuesta de valor](docs/VISION.md)
-- [Brief de diseño técnico — Qwen](docs/BRIEF_QWEN.md)
-- [Brief de construcción — Codex](docs/BRIEF_CODEX.md)
-- [Brief de GTM — LLM responsable de mercado](docs/BRIEF_GTM.md)
-- [AGENTS.md](AGENTS.md)
-
-El diseño y la investigación de mercado deben validarse antes de iniciar la implementación. Los riesgos y alertas son informativos, con evidencia y procedencia, y no deben ejecutar acciones en los dispositivos participantes.
-
-## Antecedentes
-
-La [especificación v0.2](docs/SPECIFICATION.md), [arquitectura anterior](docs/ARCHITECTURE.md) y [revisión técnica](docs/TECHNICAL_REVIEW.md) documentan la etapa de observación de inventarios. No son un mandato de implementación para la nueva visión. Se conservan para trazabilidad y posible reutilización de componentes no incompatibles.
-
-No se contempla instalación o replicación de software entre equipos, exploración de terceros, ocultación, monitorización no consentida ni ejecución remota. Las incorporaciones y aportaciones son voluntarias.
-
-Actualizado: 18 de diciembre de 2026.
+The source code is public. **All rights reserved for now**: no open-source license has been chosen yet.
