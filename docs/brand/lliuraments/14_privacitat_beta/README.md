@@ -4,6 +4,8 @@
 
 Per a l'alta oberta amb compte, amb objectiu el Dl 28/12, 50 places i només repositoris públics de GitHub ([doc 33, PR 157](https://github.com/qtorb/9xadn/pull/157)). La beta al navegador, sense compte, té el seu propi text de privacitat ([PR 170](https://github.com/qtorb/9xadn/pull/170)).
 
+> **L'avís no surt a l'alta** (l'Albert, 23/12/2026 a les 16:27, segons el [CTO](https://github.com/qtorb/9xadn/pull/233)). Hi queda l'enllaç a la política. Els fitxers de l'avís es guarden només com a referència.
+
 - Avís, en mòbil: [català](avis.html), [castellà](avis_es.html), [anglès](avis_en.html)
 - Política: [català](politica_beta.md), [castellà](politica_beta_es.md), [anglès](beta_policy_en.md)
 - [Correus de final](correus_final.md), en els tres idiomes
@@ -25,7 +27,7 @@ Segons el doc 33, la beta no s'obre sense aquestes peces. Si se n'obrís alguna 
 
 ## 2. Punts oberts
 
-**No es pot publicar encara.** El text ja no porta marques i el generador ja no l'atura, però les dates (28/2, 14/2, 14/3 i 30/3) són la MARCA47, que **l'Albert encara ha de confirmar**. També cal la seva ordre per publicar.
+**Les dates** (28/2, 14/2, 14/3 i 30/3) són la MARCA47, confirmada per l'Albert el 23/12 al projecte de l'Advisor, segons l'Advisor.
 
 **La còpia d'OVHcloud.** No sabem quina té el servidor, i el text és cert amb totes dues. Segons la [guia d'OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps) (actualitzada el 16/12/2026):
 
@@ -43,7 +45,7 @@ El text només és cert si es compleix això, que porta el CTO:
 3. **El 14/3 s'esborren a mà totes les còpies xifrades.** Si no, el 30/3 encara n'hi hauria.
 4. **Les entrades de seguretat es treuen als 80 dies,** perquè amb les còpies no passin del que promet el text. Encara no és construït i ha de ser-hi abans del març.
 
-**Quan publicar.** El CTO demana esperar que esborrar (B6) i triar repositoris (B4) siguin a `main`.
+**Quan publicar.** Ja es pot, sense esperar esborrar (B6) ni triar repositoris (B4): ho ha canviat el CTO el 23/12. L'alta sí que els espera.
 
 El correu surt per OVHcloud (doc 33 §6). Si la prova real falla i es fa servir Brevo, s'ha d'afegir a «On són i qui hi intervé».
 
@@ -63,9 +65,9 @@ Són les que ja feia servir el GTM. La pàgina surt d'aquests fitxers amb `gener
 
 **Pot sortir abans que s'obri l'alta**, perquè el doc 35 §4 la vol publicada abans de signar. Amb `POLITICA=1`, el generador només hi afegeix la política i un enllaç a la pàgina de privacitat general: la portada no canvia.
 
-**A l'app** (`web/xen/beta.js`) queden tres coses, per a qui porta B3: posar aquestes adreces a `FORA.politica`, posar les de la beta al navegador a `FORA.navegador`, i posar-hi l'avís v0.3 (dates sense marca, i «o tot si la còpia també falla»), amb `AVIS_VERSIO` a `0.3`.
+**A l'app:** l'alta enllaça aquestes adreces, i el camp `avis` porta la versió de la política vigent (ara, la 0.5).
 
-**Per publicar-la,** amb B4 i B6 a `main` i l'ordre de l'Albert: generar `site/` amb `POLITICA=1`, copiar-la a `qtorb/9xadn-web` sense tocar-hi `beta/`, fusionar a `main` d'aquell repo i comprovar que les tres adreces donen 200.
+**Per publicar-la** (ho fa el fil de la web de l'Advisor): generar `site/` amb `POLITICA=1`, copiar-la a `qtorb/9xadn-web` sense tocar-hi `beta/`, fusionar a `main` d'aquell repo i comprovar que les tres adreces donen 200.
 
 ## 4. Termes
 
@@ -73,7 +75,7 @@ Els del [lliurament 12 §4](../12_privacitat_pilot/README.md#4-termes-que-han-de
 
 ## Tancament
 
-- **Recomanació:** publicar aquests textos amb l'alta, quan l'Albert hagi confirmat les dates.
+- **Recomanació:** mantenir la política publicada al dia amb l'alta.
 - **Risc principal:** que s'obri sense alguna de les peces del §1.
-- **Evidència que falta:** ningú de fora ha llegit l'avís. La prova amb 5 persones és per després d'obrir.
-- **Decisió:** MARCA47.
+- **Evidència que falta:** ningú de fora ha llegit la política, i sense avís pot ser que qui s'hi apunti no sàpiga que podem llegir el registre.
+- **Decisió:** cap de pendent.
