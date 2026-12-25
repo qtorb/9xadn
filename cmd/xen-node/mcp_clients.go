@@ -60,7 +60,16 @@ func rutaConfigClient(client, goos, home, appdata string) (string, error) {
 
 func rutaConfigClientReal(client string) (string, error) {
 	home, _ := os.UserHomeDir()
-	return rutaConfigClient(client, runtime.GOOS, home, os.Getenv("APPDATA"))
+	ruta, err := rutaConfigClient(client, runtime.GOOS, home, os.Getenv("APPDATA"))
+	if err != nil {
+		return "", err
+	}
+	// Sense carpeta d'usuari (o amb una de relativa) la ruta seria relativa al
+	// directori de treball: no s'hi escriu mai res.
+	if !filepath.IsAbs(ruta) {
+		return "", errors.New("no es troba la carpeta d'usuari")
+	}
+	return ruta, nil
 }
 
 // servidorMCP es l'entrada que es desa per a 9xADN (la mateixa que el JSON manual).
@@ -92,7 +101,7 @@ func llegeixConfigClient(ruta string) (cfg map[string]any, existeix bool, err er
 	if fi.Size() > maxConfigClient {
 		return nil, true, errors.New("el fitxer de configuració és massa gran")
 	}
-	raw, err := os.ReadFile(ruta)
+	raw, err := llegeixFitxerNormal(ruta, fi)
 	if err != nil {
 		return nil, true, err
 	}
@@ -111,6 +120,57 @@ func llegeixConfigClient(ruta string) (cfg map[string]any, existeix bool, err er
 		return nil, true, errors.New("el fitxer de configuració existent no és un objecte JSON")
 	}
 	return cfg, true, nil
+}
+
+// llegeixFitxerNormal llegeix el fitxer comprovant que és el mateix fitxer
+// normal que ha vist Lstat (si algú l'ha substituït per un enllaç o un altre
+// fitxer entremig, no es llegeix) i amb un límit de mida.
+func llegeixFitxerNormal(ruta string, fi os.FileInfo) ([]byte, error) {
+	f, err := os.Open(ruta)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	obert, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !obert.Mode().IsRegular() || !os.SameFile(fi, obert) {
+		return nil, errors.New("la ruta de configuració ha canviat mentre es llegia")
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, maxConfigClient+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > maxConfigClient {
+		return nil, errors.New("el fitxer de configuració és massa gran")
+	}
+	return raw, nil
+}
+
+// desaCopiaSeguretat crea la còpia amb O_EXCL: si ja hi ha res amb aquest nom
+// (també un enllaç simbòlic, encara que apunti enlloc), no el segueix ni el
+// sobreescriu i la connexió s'atura sense modificar la configuració.
+func desaCopiaSeguretat(copia string, raw []byte) error {
+	f, err := os.OpenFile(copia, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(raw); err != nil {
+		_ = f.Close()
+		_ = os.Remove(copia)
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		_ = os.Remove(copia)
+		return err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(copia)
+		return err
+	}
+	return os.Chmod(copia, 0o600)
 }
 
 func mateixaEntrada(a any, b map[string]any) bool {
@@ -208,18 +268,25 @@ func connectaClientMCP(client, ruta string, servidor map[string]any, ara time.Ti
 		return res
 	}
 	raw = append(raw, '\n')
+	// Permisos: es conserven els del propietari, però mai els de grup ni els
+	// d'altres usuaris (la configuració pot contenir claus d'altres servidors).
 	perm := os.FileMode(0o600)
 	if existeix {
-		if fi, err := os.Stat(ruta); err == nil {
-			perm = fi.Mode().Perm()
+		fi, err := os.Lstat(ruta)
+		if err != nil || !fi.Mode().IsRegular() {
+			res.Detall = "la ruta de configuració no és un fitxer normal. No s'ha modificat."
+			return res
 		}
-		antic, err := os.ReadFile(ruta)
+		if p := fi.Mode().Perm() & 0o700; p&0o400 != 0 {
+			perm = p
+		}
+		antic, err := llegeixFitxerNormal(ruta, fi)
 		if err != nil {
 			res.Detall = "no s'ha pogut llegir la configuració existent"
 			return res
 		}
 		copia := fmt.Sprintf("%s.%s.9xadn.bak", ruta, ara.Format("20060102-150405"))
-		if err := os.WriteFile(copia, antic, 0o600); err != nil {
+		if err := desaCopiaSeguretat(copia, antic); err != nil {
 			res.Detall = "no s'ha pogut fer la còpia de seguretat; no s'ha modificat res"
 			return res
 		}

@@ -112,8 +112,12 @@ func TestConnectaMCPFusionaIFaCopia(t *testing.T) {
 		t.Fatalf("servidor existent alterat: %v", altre)
 	}
 	if runtime.GOOS != "windows" {
-		if fi, _ := os.Stat(ruta); fi.Mode().Perm() != 0o644 {
-			t.Errorf("permisos canviats: %v", fi.Mode().Perm())
+		// Un 0644 previ es restringeix a 0600: la configuració pot dur claus.
+		if fi, _ := os.Stat(ruta); fi.Mode().Perm() != 0o600 {
+			t.Errorf("permisos massa oberts: %v", fi.Mode().Perm())
+		}
+		if fi, _ := os.Stat(r.Copia); fi.Mode().Perm() != 0o600 {
+			t.Errorf("permisos de la còpia: %v", fi.Mode().Perm())
 		}
 	}
 	// Cap temporal abandonat.
@@ -177,6 +181,134 @@ func TestPanellConnectaMCPEndpoints(t *testing.T) {
 	_, body = cp.fes("GET", "/api/mcp/clients", "", "", "same-origin", "", "")
 	if !strings.Contains(body, `"id":"cursor","nom":"Cursor"`) || !strings.Contains(body, `"configurat":true`) {
 		t.Fatalf("estat després de connectar: %s", body)
+	}
+}
+
+func TestRutaConfigClientRealAbsoluta(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
+	for _, c := range []string{"claude", "cursor"} {
+		ruta, err := rutaConfigClientReal(c)
+		if err != nil || !filepath.IsAbs(ruta) {
+			t.Errorf("%s: %q %v", c, ruta, err)
+		}
+	}
+	// Sense carpeta d'usuari no es torna mai una ruta relativa.
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	t.Setenv("HOMEDRIVE", "")
+	t.Setenv("HOMEPATH", "")
+	t.Setenv("APPDATA", "")
+	for _, c := range []string{"claude", "cursor"} {
+		if ruta, err := rutaConfigClientReal(c); err == nil && !filepath.IsAbs(ruta) {
+			t.Errorf("%s: ruta relativa acceptada: %q", c, ruta)
+		}
+	}
+	t.Setenv("HOME", "relatiu")
+	t.Setenv("USERPROFILE", "relatiu")
+	for _, c := range []string{"claude", "cursor"} {
+		if ruta, err := rutaConfigClientReal(c); err == nil {
+			t.Errorf("%s: carpeta d'usuari relativa acceptada: %q", c, ruta)
+		}
+	}
+}
+
+func TestConnectaMCPCopiaNoSegueixEnllacos(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("els enllaços simbòlics requereixen privilegis a Windows")
+	}
+	ara := time.Date(2026, 12, 25, 9, 0, 0, 0, time.UTC)
+	for _, penjant := range []bool{false, true} {
+		dir := t.TempDir()
+		ruta := filepath.Join(dir, "mcp.json")
+		original := `{"mcpServers":{"altre":{"command":"x"}}}`
+		if err := os.WriteFile(ruta, []byte(original), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		victima := filepath.Join(dir, "victima.txt")
+		if !penjant {
+			if err := os.WriteFile(victima, []byte("original"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		copia := ruta + "." + ara.Format("20060102-150405") + ".9xadn.bak"
+		if err := os.Symlink(victima, copia); err != nil {
+			t.Fatal(err)
+		}
+		r := connectaClientMCP("cursor", ruta, servidorProva, ara)
+		if r.Estat != "error" || r.Copia != "" {
+			t.Errorf("penjant=%v: hauria de refusar: %+v", penjant, r)
+		}
+		if b, _ := os.ReadFile(ruta); string(b) != original {
+			t.Errorf("penjant=%v: la configuració s'ha modificat: %s", penjant, b)
+		}
+		if penjant {
+			if _, err := os.Lstat(victima); !os.IsNotExist(err) {
+				t.Errorf("s'ha creat el fitxer apuntat per l'enllaç penjant: %v", err)
+			}
+		} else if b, _ := os.ReadFile(victima); string(b) != "original" {
+			t.Errorf("s'ha sobreescrit el fitxer apuntat per l'enllaç: %s", b)
+		}
+	}
+}
+
+func TestConnectaMCPRefusaConfigEnllac(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("els enllaços simbòlics requereixen privilegis a Windows")
+	}
+	dir := t.TempDir()
+	real := filepath.Join(dir, "altre.json")
+	original := `{"mcpServers":{}}`
+	if err := os.WriteFile(real, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ruta := filepath.Join(dir, "mcp.json")
+	if err := os.Symlink(real, ruta); err != nil {
+		t.Fatal(err)
+	}
+	if r := connectaClientMCP("cursor", ruta, servidorProva, time.Now()); r.Estat != "error" {
+		t.Errorf("enllaç acceptat: %+v", r)
+	}
+	if b, _ := os.ReadFile(real); string(b) != original {
+		t.Errorf("el destí de l'enllaç s'ha modificat: %s", b)
+	}
+	if fi, err := os.Lstat(ruta); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Errorf("l'enllaç s'ha substituït: %v", err)
+	}
+}
+
+func TestConnectaMCPPermisosRestrictius(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("permisos Unix")
+	}
+	dir := t.TempDir()
+	ruta := filepath.Join(dir, "mcp.json")
+	if err := os.WriteFile(ruta, []byte(`{"mcpServers":{}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(ruta, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	r := connectaClientMCP("cursor", ruta, servidorProva, time.Now())
+	if r.Estat != "connectat" {
+		t.Fatalf("resultat: %+v", r)
+	}
+	fi, _ := os.Stat(ruta)
+	fb, _ := os.Stat(r.Copia)
+	if fi.Mode().Perm()&0o077 != 0 || fb.Mode().Perm() != 0o600 {
+		t.Errorf("permisos: config %v, còpia %v", fi.Mode().Perm(), fb.Mode().Perm())
+	}
+	nova := filepath.Join(t.TempDir(), ".cursor", "mcp.json")
+	if r := connectaClientMCP("cursor", nova, servidorProva, time.Now()); r.Estat != "connectat" {
+		t.Fatalf("nou: %+v", r)
+	}
+	if fi, _ := os.Stat(nova); fi.Mode().Perm() != 0o600 {
+		t.Errorf("fitxer nou: %v", fi.Mode().Perm())
+	}
+	if fi, _ := os.Stat(filepath.Dir(nova)); fi.Mode().Perm()&0o077 != 0 {
+		t.Errorf("carpeta nova: %v", fi.Mode().Perm())
 	}
 }
 
