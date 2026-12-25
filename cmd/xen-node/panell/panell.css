@@ -475,3 +475,21 @@ body.estat-aturat .hub-centre { border-color: #d1d5db; box-shadow: 0 0 0 10px rg
 .pestanyes-sec { max-width: 100%; min-width: 0; }
 #vista-fitxes.fitxes, .panell-sec { min-width: 0; max-width: 100%; }
 @media (max-width: 640px) { .mem-llista .clau { flex-basis: 100%; } }
+
+/* Memòria compartida editable */
+.mem-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+.mem-cap p { margin: 0; }
+.mem-llista.editable li { display: block; }
+.mem-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mem-fila .clau { flex: 1 1 auto; min-width: 0; font-weight: 600; word-break: break-all; }
+.mem-valor { margin: 6px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: #1f2937; }
+.mem-accions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.insig-ro { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; background: #fff7e6; color: #8a4b00; border: 1px solid #f3d19a; }
+.nota-form { margin: 8px 0 12px; }
+.nota-form .camp { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.nota-form input[type="text"], .nota-form textarea { border: 1px solid #d1d5db; border-radius: 9px; min-height: 40px; padding: 8px 10px; font: inherit; width: 100%; }
+.nota-form textarea { min-height: 96px; resize: vertical; }
+.nota-form input[readonly] { background: var(--boira); color: var(--suau); }
+.casella { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; font-size: 14.5px; }
+.casella input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.boto.perill { background: var(--vermell); color: #fff; border-color: var(--vermell); }

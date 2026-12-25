@@ -25,6 +25,9 @@ var panellFS embed.FS
 
 const maxCos = 4 << 10
 
+// maxCosMemoria: una nota pot tenir fins a 16 KiB de contingut.
+const maxCosMemoria = 6*maxValorMemoria + 1<<10
+
 // adrecaLoopback accepts only loopback bind addresses.
 func adrecaLoopback(addr string) bool {
 	h, _, err := net.SplitHostPort(addr)
@@ -255,6 +258,7 @@ func (p *panell) handler() http.Handler {
 		}
 		escriuResp(w, http.StatusOK, map[string]bool{"ok": true})
 	})
+	p.registraMemoria(m)
 	return p.tanca(m)
 }
 
@@ -281,7 +285,11 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 			escriuResp(w, http.StatusUnsupportedMediaType, map[string]string{"error": "tipus"})
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxCos)
+		limit := int64(maxCos)
+		if r.URL.Path == "/api/memoria" {
+			limit = maxCosMemoria
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
 	})
 }

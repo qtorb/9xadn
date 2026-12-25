@@ -28,6 +28,7 @@ async function api(path, body) {
   if (!r.ok) {
     const err = new Error(j.error || ("error " + r.status));
     err.status = r.status;
+    err.codi = j.codi || "";
     throw err;
   }
   return j;
@@ -1741,30 +1742,155 @@ function pintaFranja(e) {
 }
 
 // ---------- Memòria compartida (pestanya) ----------
+let memoriaNotes = null;     // darrera llista de GET /api/memoria
+let memoriaError = "";
+let memoriaForm = null;      // {mode: "nova"} | {mode: "edita", clau}
+let memoriaEsborra = "";     // clau amb la confirmació d'esborrat oberta
+let memoriaCarregant = false;
+
+function origenNota(a) {
+  const k = String(a || "").toLowerCase().trim();
+  if (k === "huma" || k === "humà") return "Humà";
+  return nomAssistent(a);
+}
+
+async function carregaMemoria() {
+  if (memoriaCarregant) return;
+  memoriaCarregant = true;
+  try {
+    const r = await api("/api/memoria");
+    memoriaNotes = r.notes || [];
+    memoriaError = "";
+  } catch (err) {
+    memoriaError = "No s'ha pogut llegir la memòria: " + err.message;
+  }
+  memoriaCarregant = false;
+  if (estat) pintaMemoria(estat);
+}
+
+function errorMemoria(err) {
+  if (err && err.codi === "secret_detectat") return "No s'ha desat: sembla que conté un secret, un token o una clau. La memòria compartida no en pot guardar.";
+  if (err && err.codi === "ja_existeix") return "Ja hi ha una nota amb aquesta clau. Edita-la en lloc de crear-ne una de nova.";
+  return "No s'ha pogut desar: " + (err ? err.message : "");
+}
+
+async function desaNota(cos, ok) {
+  try {
+    const r = await api("/api/memoria", cos);
+    memoriaNotes = r.notes || [];
+    memoriaForm = null;
+    memoriaEsborra = "";
+    avis(ok);
+  } catch (err) {
+    memoriaError = errorMemoria(err);
+  }
+  if (estat) pintaMemoria(estat);
+  void refresca();
+}
+
+function campText(id, etiqueta, valor, opcions) {
+  const w = el("div", null, "camp");
+  const l = el("label", etiqueta);
+  l.htmlFor = id;
+  const i = el(opcions && opcions.area ? "textarea" : "input");
+  i.id = id;
+  if (!(opcions && opcions.area)) i.type = "text";
+  i.value = valor || "";
+  i.autocomplete = "off";
+  i.spellcheck = false;
+  if (opcions && opcions.readonly) i.readOnly = true;
+  if (opcions && opcions.placeholder) i.placeholder = opcions.placeholder;
+  w.append(l, i);
+  return { w, i };
+}
+
+function formulariNota(nota) {
+  const f = el("form", null, "formulari nota-form");
+  f.noValidate = true;
+  const nova = !nota;
+  f.append(el("p", nova ? "Nova nota" : "Edita la nota", "subtitol"));
+  const c = campText("nota-clau", "Clau (un nom curt, p. ex. projecte/objectiu)", nota ? nota.clau : "", { readonly: !nova, placeholder: "projecte/objectiu" });
+  const v = campText("nota-valor", "Contingut", nota ? nota.valor : "", { area: true });
+  f.append(c.w, v.w);
+  const lab = el("label", null, "casella");
+  const chk = el("input");
+  chk.type = "checkbox";
+  chk.id = "nota-nomes-lectura";
+  chk.checked = !!(nota && nota.nomes_lectura);
+  lab.append(chk, el("span", "Només lectura (els assistents la poden llegir però no canviar)"));
+  f.append(lab);
+  const err = el("p", null, "error");
+  err.setAttribute("role", "alert");
+  err.hidden = true;
+  f.append(err);
+  const bs = el("div", null, "botons");
+  const desa = el("button", "Desa la nota", "boto");
+  desa.type = "submit";
+  bs.append(desa, boto("Cancel·la", "vora", () => { memoriaForm = null; memoriaError = ""; if (estat) pintaMemoria(estat); }));
+  f.append(bs);
+  f.onsubmit = (ev) => {
+    ev.preventDefault();
+    const clau = c.i.value.trim();
+    if (!clau) { err.textContent = "Escriu una clau per a la nota."; err.hidden = false; c.i.focus(); return; }
+    const cos = nova ? { accio: "crea", clau, valor: v.i.value, nomes_lectura: chk.checked } : { accio: "edita", clau: nota.clau, valor: v.i.value, nomes_lectura: chk.checked };
+    void desaNota(cos, nova ? "Nota desada a la memòria compartida." : "Nota actualitzada.");
+  };
+  return f;
+}
+
 function pintaMemoria(e) {
   const fm = $("f-memoria");
   if (!fm) return;
+  if (memoriaNotes === null && !memoriaError) { void carregaMemoria(); }
+  // No repintis mentre s'edita una nota (el refresc periòdic no ha d'esborrar el que s'escriu).
+  if (fm.contains(document.activeElement) && document.activeElement !== document.body && memoriaForm) return;
   fm.replaceChildren();
-  const m = mcpDe(e);
-  if (!m || !m.memoria_entrades) {
-    fm.append(el("p", "Encara no hi ha cap entrada a la memòria compartida. Quan un assistent connectat per MCP hi desi alguna cosa, la veuràs aquí i els altres assistents la podran llegir.", "suau"));
+  const cap = el("div", null, "mem-cap");
+  const notes = memoriaNotes || [];
+  cap.append(el("p", notes.length ? plural(notes.length, "nota a la memòria compartida", "notes a la memòria compartida") + "." : "", "suau"));
+  if (!memoriaForm) cap.append(boto("+ Nova nota", "petit", () => { memoriaForm = { mode: "nova" }; memoriaEsborra = ""; memoriaError = ""; pintaMemoria(estat); const i = $("nota-clau"); if (i) i.focus(); }));
+  fm.append(cap);
+  if (memoriaError) { const p = el("p", memoriaError, "error"); p.setAttribute("role", "alert"); fm.append(p); }
+  if (memoriaForm && memoriaForm.mode === "nova") fm.append(formulariNota(null));
+  if (!notes.length && !memoriaForm) {
+    fm.append(el("p", "Encara no hi ha cap nota a la memòria compartida. Crea'n una amb «+ Nova nota» o connecta un assistent perquè n'hi desi.", "suau"));
     fm.append(boto("Com connectar un assistent", "vora petit", () => obrePestanya("connecta", true)));
     return;
   }
-  fm.append(el("p", plural(m.memoria_entrades, "entrada desada", "entrades desades") + " pels teus assistents."));
-  const ul = el("ul", null, "mem-llista");
-  for (const x of m.memoria_recent || []) {
+  if (!notes.length) return;
+  const ul = el("ul", null, "mem-llista editable");
+  for (const x of notes) {
     const li = el("li");
-    li.append(el("span", x.clau, "clau codi"));
+    if (memoriaForm && memoriaForm.mode === "edita" && memoriaForm.clau === x.clau) {
+      li.className = "editant";
+      li.append(formulariNota(x));
+      ul.append(li);
+      continue;
+    }
+    const fila = el("div", null, "mem-fila");
+    fila.append(el("span", x.clau, "clau codi"));
     const tag = el("span", null, "tag");
-    tag.append(avatar(x.autor, true), document.createTextNode(nomAssistent(x.autor)));
-    li.append(tag);
+    tag.append(avatar(x.autor, true), document.createTextNode(origenNota(x.autor)));
+    fila.append(tag);
+    if (x.nomes_lectura) fila.append(el("span", "Només lectura", "insig-ro"));
     const origTxt = x.node_origen && x.node_origen !== e.node ? " · " + x.node_origen : "";
-    li.append(el("span", (x.actualitzat ? quan(x.actualitzat) : "") + origTxt, "meta"));
+    fila.append(el("span", (x.actualitzat ? quan(x.actualitzat) : "") + origTxt, "meta"));
+    li.append(fila);
+    li.append(el("p", x.valor === "" ? "(buida)" : x.valor, "mem-valor"));
+    const acc = el("div", null, "mem-accions");
+    if (memoriaEsborra === x.clau) {
+      acc.append(el("span", "Vols esborrar aquesta nota? Els assistents deixaran de veure-la.", "meta"));
+      acc.append(boto("Sí, esborra", "petit perill", () => { void desaNota({ accio: "esborra", clau: x.clau }, "Nota esborrada."); }));
+      acc.append(boto("Cancel·la", "vora petit", () => { memoriaEsborra = ""; pintaMemoria(estat); }));
+    } else {
+      acc.append(boto("Edita", "vora petit", () => { memoriaForm = { mode: "edita", clau: x.clau }; memoriaEsborra = ""; memoriaError = ""; pintaMemoria(estat); const i = $("nota-valor"); if (i) i.focus(); }));
+      acc.append(boto(x.nomes_lectura ? "Permet canvis dels assistents" : "Marca com a només lectura", "vora petit", () => { void desaNota({ accio: "edita", clau: x.clau, nomes_lectura: !x.nomes_lectura }, x.nomes_lectura ? "Els assistents ja poden tornar a canviar aquesta nota." : "Nota marcada com a només lectura."); }));
+      acc.append(boto("Esborra", "vora petit", () => { memoriaEsborra = x.clau; memoriaForm = null; pintaMemoria(estat); }));
+    }
+    li.append(acc);
     ul.append(li);
   }
   fm.append(ul);
-  if (m.memoria_entrades > (m.memoria_recent || []).length) fm.append(el("p", "Es mostren les " + (m.memoria_recent || []).length + " entrades més recents.", "meta"));
 }
 
 const pintaHubBase = pinta;
@@ -1773,6 +1899,7 @@ pinta = function () {
   if (!estat) return;
   pintaHub(estat);
   pintaFranja(estat);
+  void carregaMemoria();
   pintaMemoria(estat);
   const p = $("pastilla");
   if (estat.aturat) p.textContent = "Coordinació pausada";
