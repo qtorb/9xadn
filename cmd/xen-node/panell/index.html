@@ -54,6 +54,28 @@
   </div>
 </div>
 
+<div id="barra-organismes" class="barra-org" hidden>
+  <div class="barra-org-info">
+    <span class="barra-org-etq" data-t="org.label">Digital organism</span>
+    <strong id="org-nom" class="barra-org-nom" data-notr></strong>
+    <span id="org-estat" class="org-estat"></span>
+  </div>
+  <div class="barra-org-accions">
+    <label class="sr" for="org-tria" data-t="org.switch">Switch digital organism</label>
+    <select id="org-tria" class="org-tria"></select>
+    <button type="button" id="b-organismes" class="boto vora petit" aria-haspopup="dialog" data-t="org.manage">Organisms</button>
+  </div>
+</div>
+<div id="org-dialeg" class="assistent org-dialeg" role="dialog" aria-modal="true" aria-labelledby="org-dialeg-titol" hidden>
+  <div class="ass-caixa org-caixa">
+    <div class="ass-cap">
+      <h2 id="org-dialeg-titol" tabindex="-1" data-t="org.dialogTitle">Your digital organisms</h2>
+      <button type="button" id="org-tanca" class="boto vora petit" data-t="org.close">Close</button>
+    </div>
+    <div id="org-dialeg-cos"></div>
+  </div>
+</div>
+
 <main>
   <!-- Vista visual antiga (l'empremta): es manté al DOM però no es mostra -->
   <div id="vista-grafic" class="grafic" hidden>

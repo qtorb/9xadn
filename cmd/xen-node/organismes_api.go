@@ -1,0 +1,198 @@
+//go:build !js
+
+package main
+
+// API del panell per al creador i gestor d'organismes digitals. Passa pel
+// mateix middleware que la resta de /api/* (només loopback, Host exacte,
+// mateix origen, Origin explícit a les mutacions, JSON).
+//
+//	GET    /api/organismes                 { actiu_id, organismes, plantilles }
+//	POST   /api/organismes                 {"nom", "missio", "plantilla_id"}
+//	POST   /api/organismes/actiu           {"id"}
+//	POST   /api/organismes/estat           {"id", "estat"}
+//	POST   /api/organismes/regles          {"organisme", "accio": "crea"|"edita"|"esborra", "id", "titol", "regla", "excepcio"}
+//	POST   /api/organismes/elimina         {"id"}
+//	DELETE /api/organismes?id=<slug>
+//	GET    /api/organismes/exporta?id=<slug>          baixa <slug>.9x-template.json
+//	GET    /api/organismes/{id}/exporta-plantilla     igual
+//	POST   /api/organismes/importa         la plantilla .9x (o {"plantilla": {...}})
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+)
+
+func (n *node) vistaOrganismes() (map[string]any, error) {
+	deixa, err := n.pany()
+	if err != nil {
+		return nil, err
+	}
+	defer deixa()
+	reg, err := n.carregaOrganismes()
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"actiu_id": reg.ActiuID, "organismes": reg.Organismes, "plantilles": plantillesInicials()}, nil
+}
+
+func codiErrorOrganisme(err error) (int, string) {
+	switch {
+	case errors.Is(err, errOrgNoHi):
+		return http.StatusNotFound, "no_trobat"
+	case errors.Is(err, errOrgSecret):
+		return http.StatusBadRequest, errSecret
+	case errors.Is(err, errOrgUltim):
+		return http.StatusConflict, "ultim_organisme"
+	case errors.Is(err, errOrgMassa), errors.Is(err, errOrgReglesTop):
+		return http.StatusConflict, "limit_assolit"
+	case errors.Is(err, errOrgGran):
+		return http.StatusRequestEntityTooLarge, "massa_gran"
+	case errors.Is(err, errOrgPlantilla):
+		return http.StatusBadRequest, "plantilla_no_valida"
+	case errors.Is(err, errOrgPeticio):
+		return http.StatusBadRequest, "peticio"
+	}
+	return http.StatusConflict, "no_disponible"
+}
+
+func (p *panell) responOrganismes(w http.ResponseWriter, err error, extra map[string]any) {
+	if err != nil {
+		st, codi := codiErrorOrganisme(err)
+		escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+		return
+	}
+	res, err := p.n.vistaOrganismes()
+	if err != nil {
+		escriuResp(w, http.StatusConflict, map[string]string{"error": "no s'ha pogut llegir el registre d'organismes digitals", "codi": "no_disponible"})
+		return
+	}
+	res["ok"] = true
+	for k, v := range extra {
+		res[k] = v
+	}
+	escriuResp(w, http.StatusOK, res)
+}
+
+func (p *panell) exportaOrganisme(w http.ResponseWriter, id string) {
+	slug, raw, err := p.n.exportaPlantilla(id)
+	if err != nil {
+		st, codi := codiErrorOrganisme(err)
+		escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+slug+`.9x-template.json"`)
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(raw)
+}
+
+func (p *panell) eliminaOrganismeHTTP(w http.ResponseWriter, id string) {
+	p.responOrganismes(w, p.n.eliminaOrganisme(id), nil)
+}
+
+func (p *panell) registraOrganismes(m *http.ServeMux) {
+	m.HandleFunc("GET /api/organismes", func(w http.ResponseWriter, r *http.Request) {
+		res, err := p.n.vistaOrganismes()
+		if err != nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": "no s'ha pogut llegir el registre d'organismes digitals", "codi": "no_disponible"})
+			return
+		}
+		escriuResp(w, http.StatusOK, res)
+	})
+	m.HandleFunc("POST /api/organismes", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Nom         string `json:"nom"`
+			Missio      string `json:"missio"`
+			PlantillaID string `json:"plantilla_id"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		id, err := p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
+		p.responOrganismes(w, err, map[string]any{"id": id})
+	})
+	m.HandleFunc("POST /api/organismes/actiu", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			ID string `json:"id"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		p.responOrganismes(w, p.n.activaOrganisme(cos.ID), nil)
+	})
+	m.HandleFunc("POST /api/organismes/estat", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			ID    string `json:"id"`
+			Estat string `json:"estat"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		p.responOrganismes(w, p.n.canviaEstatOrganisme(cos.ID, cos.Estat), nil)
+	})
+	m.HandleFunc("POST /api/organismes/regles", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Organisme string `json:"organisme"`
+			Accio     string `json:"accio"`
+			ID        string `json:"id"`
+			Titol     string `json:"titol"`
+			Regla     string `json:"regla"`
+			Excepcio  string `json:"excepcio"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		p.responOrganismes(w, p.n.canviaReglaHumana(cos.Organisme, cos.Accio, cos.ID, cos.Titol, cos.Regla, cos.Excepcio), nil)
+	})
+	m.HandleFunc("POST /api/organismes/elimina", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			ID string `json:"id"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		p.eliminaOrganismeHTTP(w, cos.ID)
+	})
+	m.HandleFunc("DELETE /api/organismes", func(w http.ResponseWriter, r *http.Request) {
+		p.eliminaOrganismeHTTP(w, r.URL.Query().Get("id"))
+	})
+	m.HandleFunc("GET /api/organismes/exporta", func(w http.ResponseWriter, r *http.Request) {
+		p.exportaOrganisme(w, r.URL.Query().Get("id"))
+	})
+	m.HandleFunc("GET /api/organismes/{id}/exporta-plantilla", func(w http.ResponseWriter, r *http.Request) {
+		p.exportaOrganisme(w, r.PathValue("id"))
+	})
+	m.HandleFunc("POST /api/organismes/importa", func(w http.ResponseWriter, r *http.Request) {
+		raw, err := io.ReadAll(r.Body)
+		if err != nil {
+			var gran *http.MaxBytesError
+			if errors.As(err, &gran) {
+				escriuResp(w, http.StatusRequestEntityTooLarge, map[string]string{"error": errOrgGran.Error(), "codi": "massa_gran"})
+				return
+			}
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos", "codi": "peticio"})
+			return
+		}
+		if len(raw) > maxPlantilla {
+			escriuResp(w, http.StatusRequestEntityTooLarge, map[string]string{"error": errOrgGran.Error(), "codi": "massa_gran"})
+			return
+		}
+		// Accepta la plantilla directament o embolcallada: {"plantilla": {...}}
+		// o {"plantilla": "<text json>"}.
+		var embolcall struct {
+			Plantilla json.RawMessage `json:"plantilla"`
+		}
+		cos := raw
+		if json.Unmarshal(raw, &embolcall) == nil && len(embolcall.Plantilla) > 0 {
+			cos = embolcall.Plantilla
+			var text string
+			if json.Unmarshal(cos, &text) == nil {
+				cos = []byte(text)
+			}
+		}
+		id, err := p.n.importaPlantilla(cos)
+		p.responOrganismes(w, err, map[string]any{"id": id})
+	})
+}

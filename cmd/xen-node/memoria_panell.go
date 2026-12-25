@@ -37,7 +37,7 @@ type fitxerEsborradesJSON struct {
 
 func (p *portaMCP) carregaEsborrades() (*fitxerEsborradesJSON, error) {
 	f := &fitxerEsborradesJSON{Versio: versioMCP, Esborrades: map[string]string{}}
-	raw, err := llegeixPrivat(p.n.casa, fitxerEsborrades)
+	raw, err := llegeixPrivat(p.n.casa, p.fitxerEsborradesActual())
 	if errors.Is(err, os.ErrNotExist) {
 		return f, nil
 	}
@@ -55,13 +55,13 @@ func (p *portaMCP) carregaEsborrades() (*fitxerEsborradesJSON, error) {
 
 func (p *portaMCP) desaEsborrades(f *fitxerEsborradesJSON) error {
 	if len(f.Esborrades) == 0 {
-		err := os.Remove(filepath.Join(p.n.casa, fitxerEsborrades))
+		err := os.Remove(filepath.Join(p.n.casa, p.fitxerEsborradesActual()))
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
 		return err
 	}
-	return desaJSON(p.n.casa, fitxerEsborrades, f)
+	return desaJSON(p.n.casa, p.fitxerEsborradesActual(), f)
 }
 
 // oblidaEsborrada treu la marca d'esborrat d'una clau que es torna a desar.
@@ -226,7 +226,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 			return err
 		}
 	}
-	return desaJSON(n.casa, fitxerMemoria, m)
+	return desaJSON(n.casa, (&portaMCP{n: n}).fitxerMemoriaActual(), m)
 }
 
 // registraMemoria afegeix els endpoints de la memòria editable al panell.
