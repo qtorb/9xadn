@@ -615,3 +615,28 @@ li.es-criteri { border-left: 3px solid #067069; }
 .us-local > summary { cursor: pointer; font-weight: 650; color: #0F766E; min-height: 32px; }
 .us-llista { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 4px; }
 .us-llista strong { color: #0F172A; }
+
+/* Filtre per projecte, diagnòstic local, rebuig amb «Reconsidera si…» i descartes */
+.filtre-projectes { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.pill-projecte { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 14px; border-radius: 999px; border: 1px solid #94a3b8; background: #fff; color: #1f2937; cursor: pointer; }
+.pill-projecte:hover, .pill-projecte:focus-visible { border-color: #0F766E; }
+.pill-projecte.triat { background: #0F766E; border-color: #0F766E; color: #fff; font-weight: 650; }
+.pill-projecte:focus-visible, .diagnostic select:focus-visible, .rebuig-form input:focus-visible { outline: 3px solid #0F766E; outline-offset: 2px; }
+.diagnostic { margin: 8px 0 14px; padding: 12px 14px; border: 1px solid var(--vora); border-radius: 12px; background: #f8fafb; }
+.diag-camps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.diagnostic select { width: 100%; font: inherit; font-size: 15px; min-height: 40px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; color: #111827; }
+.diag-resultat { margin-top: 12px; padding: 10px 12px; border-left: 4px solid #0F766E; background: #fff; border-radius: 8px; color: #111827; }
+.diag-titol { font-weight: 700; margin: 0 0 4px; }
+.diag-hores { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
+.diag-hores dt { color: #374151; }
+.diag-hores dd { margin: 0; font-variant-numeric: tabular-nums; }
+.diag-conflictes { margin: 4px 0 8px; padding-left: 20px; }
+.diag-accio { margin: 8px 0 0; }
+.rebuig-caixa { display: grid; gap: 8px; }
+.rebuig-form { margin-top: 8px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #111827; }
+.rebuig-form input { width: 100%; font: inherit; font-size: 15px; min-height: 40px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 8px; }
+.descartes-llista { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 10px; }
+.descartes-llista li { padding: 8px 10px; border: 1px solid var(--vora); border-radius: 10px; }
+.descart-resum { margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }
+.descart-condicio { margin: 4px 0; }
+@media (max-width: 900px), (pointer: coarse) { .pill-projecte { min-height: 44px; } }
