@@ -2928,6 +2928,19 @@ const MSG = {
   "onb.notYet": { ca: "Encara no hem registrat cap consulta de {nom}. Si ja li has fet la pregunta, espera uns segons i torna-ho a comprovar.", es: "Todavía no hemos registrado ninguna consulta de {nom}. Si ya le has hecho la pregunta, espera unos segundos y vuelve a comprobarlo.", en: "We haven't recorded any request from {nom} yet. If you already asked it, wait a few seconds and check again." },
   "onb.unattributed": { ca: "Hem registrat activitat d'un assistent que no s'ha identificat. Si {nom} t'ha respost amb la nota, la connexió funciona.", es: "Hemos registrado actividad de un asistente que no se ha identificado. Si {nom} te ha respondido con la nota, la conexión funciona.", en: "We recorded activity from an assistant that did not identify itself. If {nom} answered you with the note, the connection works." },
   "onb.goHub": { ca: "Vés a Inici", es: "Ir a Inicio", en: "Go to Home" },
+  "onb.promptLang": { ca: "Consulta la memòria compartida de 9xADN, comprova la preferència d'escriptura i d'idioma que hi ha desada i digues-me quina és.", es: "Consulta la memoria compartida de 9xADN, comprueba la preferencia de escritura e idioma que hay guardada y dime cuál es.", en: "Check the 9xADN shared memory, look up the saved writing and language preference and tell me what it is." },
+  "onb.promptProposal": { ca: "Consulta la memòria compartida de 9xADN, comprova la regla desada sobre les propostes comercials i digues-me com ha de començar una proposta.", es: "Consulta la memoria compartida de 9xADN, comprueba la regla guardada sobre las propuestas comerciales y dime cómo debe empezar una propuesta.", en: "Check the 9xADN shared memory, look up the saved rule about sales proposals and tell me how a proposal should start." },
+  "onb.promptNote": { ca: "Consulta la memòria compartida de 9xADN i resumeix què diu la nota «{titol}».", es: "Consulta la memoria compartida de 9xADN y resume qué dice la nota «{titol}».", en: "Check the 9xADN shared memory and summarise what the note “{titol}” says." },
+  "onb.readVerified": { ca: "Lectura verificada: {nom} ha llegit la memòria compartida després de desar la nota ({t}).", es: "Lectura verificada: {nom} ha leído la memoria compartida después de guardar la nota ({t}).", en: "Read verified: {nom} read the shared memory after the note was saved ({t})." },
+  "onb.notReadYet": { ca: "Encara no hem registrat cap lectura de la memòria compartida feta per {nom} després de desar la nota. Si ja li has fet la pregunta, espera uns segons i torna-ho a comprovar.", es: "Todavía no hemos registrado ninguna lectura de la memoria compartida hecha por {nom} después de guardar la nota. Si ya le has hecho la pregunta, espera unos segundos y vuelve a comprobarlo.", en: "We haven't recorded any read of the shared memory by {nom} since the note was saved. If you already asked it, wait a few seconds and check again." },
+  "onb.connectedNotRead": { ca: "{nom} s'ha connectat a 9xADN, però encara no ha llegit la memòria compartida. Fes-li la pregunta de dalt.", es: "{nom} se ha conectado a 9xADN, pero todavía no ha leído la memoria compartida. Hazle la pregunta de arriba.", en: "{nom} has connected to 9xADN, but hasn't read the shared memory yet. Ask it the question above." },
+  "onb.readUnattributed": { ca: "Hem registrat una lectura de la memòria feta per un assistent que no s'ha identificat. Si {nom} t'ha respost amb la nota, la lectura funciona.", es: "Hemos registrado una lectura de la memoria hecha por un asistente que no se ha identificado. Si {nom} te ha respondido con la nota, la lectura funciona.", en: "We recorded a memory read by an assistant that did not identify itself. If {nom} answered you with the note, reading works." },
+  "onb.tryWith": { ca: "Prova-ho ara amb {nom}", es: "Pruébalo ahora con {nom}", en: "Now try it with {nom}" },
+  "onb.continueOne": { ca: "Continua amb un sol assistent", es: "Continuar con un solo asistente", en: "Continue with one assistant" },
+  "onb.secondIntro": { ca: "Ara comprova que {nom} també pot recuperar la mateixa nota.", es: "Ahora comprueba que {nom} también puede recuperar la misma nota.", en: "Now check that {nom} can also retrieve the same note." },
+  "onb.secondSetup": { ca: "Configura {nom} i torna'l a obrir per provar la mateixa nota.", es: "Configura {nom} y vuelve a abrirlo para probar la misma nota.", en: "Set up {nom} and open it again to try the same note." },
+  "onb.bothVerified": { ca: "Fet: tots dos assistents han llegit la memòria compartida.", es: "Hecho: los dos asistentes han leído la memoria compartida.", en: "Done: both assistants have read the shared memory." },
+  "assist.scope": { ca: "En aquesta versió, un assistent connectat pot llegir totes les notes compartides d'aquest node (encara no hi ha espais separats per projecte).", es: "En esta versión, un asistente conectado puede leer todas las notas compartidas de este nodo (aún no hay espacios separados por proyecto).", en: "In this version, a connected assistant can read all shared notes on this node (there are no separate per-project spaces yet)." },
   "onb.noAssistant": { ca: "el teu assistent", es: "tu asistente", en: "your assistant" },
 };
 
@@ -3099,6 +3112,7 @@ function targetaAssistent(c) {
   cap.append(ins);
   card.append(cap);
   card.append(te("p", c.instalat ? "assist.detectedYes" : "assist.detectedNo", "meta", { nom }));
+  card.append(te("p", "assist.scope", "meta abast-memoria"));
 
   if (st === "error") card.append(te("p", "assist.invalid", "error"));
   if (st === "configurat") {
@@ -3674,6 +3688,53 @@ let onbClient = "";
 let onbNota = { titol: "", valor: "", protegeix: false };
 let onbDesada = false;
 let onbComprovat = "";
+// Nota desada al pas 3: títol i plantilla (1, 2, 3 o 0 si és pròpia), per fer
+// la pregunta del pas 4 sobre aquesta nota concreta.
+let onbDesadaInfo = null;
+// Moment (ISO) a partir del qual una lectura de memòria compta com a prova.
+let onbIniciProva = "";
+// Segon assistent: "" (encara no), l'id del segon assistent mentre es prova, o "fet".
+let onbSegon = "";
+let onbPrimerVerificat = "";
+
+function araISO() { return new Date().toISOString(); }
+
+// plantillaDesada reconeix quina de les 3 plantilles s'ha desat (en qualsevol
+// dels tres idiomes); 0 si és una nota pròpia o modificada.
+function plantillaDesada(titol, valor) {
+  const ti = String(titol || "").trim(), va = String(valor || "").trim();
+  for (const n of [1, 2, 3]) {
+    for (const l of ["ca", "es", "en"]) {
+      if (MSG["onb.ex" + n][l] === ti && MSG["onb.ex" + n + "Text"][l] === va) return n;
+    }
+  }
+  return 0;
+}
+
+function preguntaComprovacio() {
+  if (!onbDesada || !onbDesadaInfo) return t("onb.promptGeneric");
+  if (onbDesadaInfo.plantilla === 1) return t("onb.promptLang");
+  if (onbDesadaInfo.plantilla === 2) return t("onb.promptProposal");
+  if (onbDesadaInfo.plantilla === 3) return t("onb.prompt");
+  return t("onb.promptNote", { titol: onbDesadaInfo.titol });
+}
+
+// posteriorA: l'hora a és estrictament posterior a b.
+function posteriorA(a, b) {
+  if (!a || !b) return false;
+  const ta = new Date(a).getTime(), tb = new Date(b).getTime();
+  return !isNaN(ta) && !isNaN(tb) && ta > tb;
+}
+
+// lecturaVerificada: l'assistent ha llegit de debò la memòria compartida
+// (9x_memoria_llegeix) després de desar la nota. Ni initialize, ni 9x_estat,
+// ni activitat anterior compten.
+function lecturaVerificada(c) {
+  if (!c || !["configurat", "verificada"].includes(estatClient(c))) return false;
+  return posteriorA(c.ultima_lectura_memoria, onbIniciProva);
+}
+
+function altreAssistent(id) { return id === "cursor" ? "claude" : "cursor"; }
 
 function mostraOnboarding(pas) {
   onbPas = pas;
@@ -3713,6 +3774,7 @@ function pintaOnboarding() {
   }
   if (onbPas === 2) {
     cos.append(titol("onb.connectTitle"), te("p", "onb.pick", "suau"));
+    if (onbSegon && onbSegon !== "fet" && onbClient) cos.append(te("p", "onb.secondSetup", "suau", { nom }));
     const g = el("div", null, "clients-mcp");
     for (const c of clientsMCP || []) {
       const card = targetaAssistent(c);
@@ -3730,8 +3792,14 @@ function pintaOnboarding() {
       cos.append(avisR);
     }
     const bs = botons();
-    if (configurat) bs.append(botoT("onb.reopened", "", () => mostraOnboarding(3)));
-    bs.append(botoT("onb.back", "vora", () => mostraOnboarding(1)));
+    if (configurat) bs.append(botoT("onb.reopened", "", () => {
+      if (onbSegon && onbSegon !== "fet" && onbIniciProva) { onbIniciProva = araISO(); onbComprovat = ""; mostraOnboarding(4); }
+      else mostraOnboarding(3);
+    }));
+    bs.append(botoT("onb.back", "vora", () => {
+      if (onbSegon && onbSegon !== "fet") { onbClient = onbPrimerVerificat || altreAssistent(onbClient); onbSegon = ""; mostraOnboarding(4); return; }
+      mostraOnboarding(1);
+    }));
     cos.append(bs);
     return;
   }
@@ -3771,7 +3839,7 @@ function pintaOnboarding() {
     f.append(err);
     const bs = botons();
     const desa = te("button", "onb.saveNote", "boto"); desa.type = "submit";
-    bs.append(desa, botoT("onb.skipNote", "vora", () => mostraOnboarding(4)), botoT("onb.back", "vora", () => mostraOnboarding(2)));
+    bs.append(desa, botoT("onb.skipNote", "vora", () => { onbDesada = false; onbDesadaInfo = null; onbIniciProva = araISO(); onbComprovat = ""; mostraOnboarding(4); }), botoT("onb.back", "vora", () => mostraOnboarding(2)));
     f.append(bs);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
@@ -3783,6 +3851,9 @@ function pintaOnboarding() {
         const r = await api("/api/memoria", { accio: "crea", clau, valor: va.value, nomes_lectura: chk.checked });
         memoriaNotes = r.notes || [];
         onbDesada = true;
+        onbDesadaInfo = { titol: ti.value.trim(), plantilla: plantillaDesada(ti.value, va.value) };
+        onbIniciProva = araISO();
+        onbComprovat = "";
         onbNota = { titol: "", valor: "", protegeix: false };
         mostraOnboarding(4);
         void refresca();
@@ -3795,8 +3866,11 @@ function pintaOnboarding() {
     return;
   }
   // Pas 4: comprovació
+  if (!onbIniciProva) onbIniciProva = araISO();
+  const segon = !!onbSegon && onbSegon !== "fet";
+  if (segon) cos.append(te("p", "onb.secondIntro", "suau", { nom }));
   cos.append(titol("onb.checkTitle"), te("p", "onb.checkBody", "suau", { nom }));
-  const prompt = t(onbDesada ? "onb.prompt" : "onb.promptGeneric");
+  const prompt = preguntaComprovacio();
   const pre = el("pre", prompt, "prompt-prova");
   cos.append(pre);
   const bs0 = botons();
@@ -3807,16 +3881,37 @@ function pintaOnboarding() {
   cos.append(bs0);
   const c = onbClient ? clientPerId(onbClient) : null;
   const st = estatClient(c);
+  const llegit = lecturaVerificada(c);
   const res = el("div", null, "onb-resultat");
   res.setAttribute("role", "status");
   res.setAttribute("aria-live", "polite");
-  if (st === "verificada") res.append(te("p", "onb.verified", "resultat-mcp", { nom, t: dataHora(c.ultima_activitat) }));
-  else if (c && c.activitat_sense_atribuir) res.append(te("p", "onb.unattributed", "suau", { nom }));
-  else if (onbComprovat) res.append(te("p", "onb.notYet", "suau", { nom }));
+  if (llegit) res.append(te("p", "onb.readVerified", "resultat-mcp", { nom, t: dataHora(c.ultima_lectura_memoria) }));
+  else if (c && c.lectura_sense_atribuir && posteriorA(c.lectura_sense_atribuir, onbIniciProva)) res.append(te("p", "onb.readUnattributed", "suau", { nom }));
+  else if (st === "verificada" && c.ultima_activitat && posteriorA(c.ultima_activitat, onbIniciProva)) res.append(te("p", "onb.connectedNotRead", "suau", { nom }));
+  else if (onbComprovat) res.append(te("p", "onb.notReadYet", "suau", { nom }));
+  if (segon && llegit) res.append(te("p", "onb.bothVerified", "resultat-mcp"));
   cos.append(res);
   const bs = botons();
-  bs.append(botoT("onb.goHub", st === "verificada" ? "" : "vora", () => { tancaOnboarding(); obrePestanya("inici"); }));
-  bs.append(botoT("onb.back", "vora", () => mostraOnboarding(3)));
+  const vesAlHub = () => { tancaOnboarding(); obrePestanya("inici"); };
+  if (llegit && !onbSegon && (onbClient === "claude" || onbClient === "cursor")) {
+    const altre = altreAssistent(onbClient);
+    bs.append(botoT("onb.tryWith", "", () => {
+      onbPrimerVerificat = onbClient;
+      onbSegon = altre;
+      onbClient = altre;
+      onbComprovat = "";
+      const ca = clientPerId(altre);
+      if (ca && ["configurat", "verificada"].includes(estatClient(ca))) { onbIniciProva = araISO(); mostraOnboarding(4); }
+      else mostraOnboarding(2);
+    }, { nom: nomClientMCP(altre) }));
+    bs.append(botoT("onb.continueOne", "vora", vesAlHub));
+  } else {
+    bs.append(botoT("onb.goHub", llegit ? "" : "vora", vesAlHub));
+  }
+  bs.append(botoT("onb.back", "vora", () => {
+    if (segon) { onbClient = onbPrimerVerificat || altreAssistent(onbClient); onbSegon = ""; onbComprovat = ""; mostraOnboarding(4); return; }
+    mostraOnboarding(3);
+  }));
   cos.append(bs);
   if (focusId) { const e = document.getElementById(focusId); if (e) e.focus(); }
 }
@@ -3870,7 +3965,7 @@ obreAssistent = function () { onbPas = 1; mostraOnboarding(1); };
 tancaAssistent = tancaOnboarding;
 preparaAssistent = function () {
   $("ass-salta").onclick = tancaOnboarding;
-  $("b-assistent").onclick = () => { onbPas = 1; onbComprovat = ""; mostraOnboarding(1); };
+  $("b-assistent").onclick = () => { onbPas = 1; onbComprovat = ""; onbSegon = ""; onbPrimerVerificat = ""; onbIniciProva = ""; onbDesada = false; onbDesadaInfo = null; mostraOnboarding(1); };
   $("mode-avancat").onchange = (ev) => { aplicaAvancat(ev.target.checked); pinta(); };
 };
 pintaHub = pintaHubNou;

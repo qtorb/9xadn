@@ -370,6 +370,12 @@ type clientMCPVista struct {
 	// ActivitatSenseAtribuir: hi ha activitat MCP d'un client que no s'ha
 	// identificat; no es pot atribuir a aquest assistent.
 	ActivitatSenseAtribuir string `json:"activitat_sense_atribuir,omitempty"`
+	// UltimaLecturaMemoria: hora de l'última lectura correcta i no buida de
+	// la memòria compartida feta per aquest assistent (només l'hora).
+	UltimaLecturaMemoria string `json:"ultima_lectura_memoria,omitempty"`
+	// LecturaSenseAtribuir: hora de l'última lectura de memòria feta per un
+	// client que no s'ha identificat (només l'hora).
+	LecturaSenseAtribuir string `json:"lectura_sense_atribuir,omitempty"`
 }
 
 // llegeixClientMCP descodifica i valida el cos {"client":"claude"|"cursor"}.
@@ -392,6 +398,7 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 	m.HandleFunc("GET /api/mcp/clients", func(w http.ResponseWriter, r *http.Request) {
 		servidor := p.n.servidorMCP(p.bustia)
 		act := p.activitatMCP()
+		reg := (&portaMCP{n: p.n}).carregaActivitat()
 		out := []clientMCPVista{}
 		for _, c := range clientsMCP {
 			v := clientMCPVista{ID: c.ID, Nom: c.Nom, Estat: "no_configurat"}
@@ -412,6 +419,16 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 					v.UltimaActivitat = a.Quan
 				} else if a, ok := act.Clients["desconegut"]; ok {
 					v.ActivitatSenseAtribuir = a.Quan
+				}
+			}
+			// Només del registre de la porta MCP (mai de traces històriques)
+			// i només si l'assistent està configurat.
+			if conf && !inv {
+				if a, ok := reg.Clients[c.ID]; ok {
+					v.UltimaLecturaMemoria = a.UltimaLecturaMemoria
+				}
+				if a, ok := reg.Clients["desconegut"]; ok {
+					v.LecturaSenseAtribuir = a.UltimaLecturaMemoria
 				}
 			}
 			out = append(out, v)
@@ -481,7 +498,9 @@ func (p *panell) activitatMCP() *fitxerActivitatJSON {
 			return
 		}
 		if prev, ok := act.Clients[c]; !ok || quanS > prev.Quan {
-			act.Clients[c] = registreActivitat{Client: c, Quan: quanS}
+			// Les traces històriques no són lectures: es conserva l'hora de
+			// lectura registrada per la porta MCP, si n'hi ha.
+			act.Clients[c] = registreActivitat{Client: c, Quan: quanS, UltimaLecturaMemoria: prev.UltimaLecturaMemoria}
 		}
 	}
 	if m, err := pm.carregaMemoria(); err == nil {
