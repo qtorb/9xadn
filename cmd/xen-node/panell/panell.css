@@ -507,3 +507,10 @@ body.estat-aturat .hub-centre { border-color: #d1d5db; box-shadow: 0 0 0 10px rg
 .manual-mcp { margin-top: 10px; border-top: 1px solid var(--vora-suau); padding-top: 10px; }
 .manual-mcp summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .resultat-mcp { font-weight: 600; }
+
+/* Selector d'idioma CA · ES · EN */
+.idioma { display: inline-flex; align-items: center; gap: 2px; color: var(--text-3, #6b7280); font-size: 12.5px; }
+.idioma button { border: 0; background: transparent; font: inherit; font-weight: 600; color: #6b7280; padding: 6px 5px; min-height: 32px; cursor: pointer; border-radius: 8px; letter-spacing: .02em; }
+.idioma button[aria-pressed="true"] { color: var(--tinta); text-decoration: underline; text-underline-offset: 4px; }
+.idioma button:hover { color: var(--tinta); }
+.idioma button:focus-visible { outline: 2px solid var(--turquesa); outline-offset: 1px; }

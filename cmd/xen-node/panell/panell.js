@@ -54,7 +54,7 @@ function quan(s) {
   if (!s) return "";
   const d = new Date(s);
   if (isNaN(d.getTime())) return String(s);
-  return d.toLocaleString("ca", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(idioma, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 // ---------- estat de la interfície ----------
@@ -134,7 +134,7 @@ function minutsFins(s) {
 
 function textLease(l) {
   const m = minutsFins(l.caduca);
-  let t = "fins a les " + new Date(l.caduca).toLocaleTimeString("ca", { hour: "2-digit", minute: "2-digit" });
+  let t = "fins a les " + new Date(l.caduca).toLocaleTimeString(idioma, { hour: "2-digit", minute: "2-digit" });
   if (m !== null && m >= 0) t += " (" + (m < 1 ? "menys d'1 min" : plural(m, "minut", "minuts")) + ")";
   return t;
 }
@@ -1280,6 +1280,7 @@ async function carregaClientsMCP() {
   catch (_) { clientsMCP = []; }
   clientsMCPCarregant = false;
   if (estat) { pintaIA(estat); pintaAssConfig(); }
+  aplicaIdioma();
 }
 
 async function connectaMCP(id) {
@@ -1291,6 +1292,7 @@ async function connectaMCP(id) {
   }
   try { clientsMCP = (await api("/api/mcp/clients")).clients || []; } catch (_) { /* es manté l'anterior */ }
   if (estat) { pintaIA(estat); pintaAssConfig(); }
+  aplicaIdioma();
 }
 
 function nomClientMCP(id) { return id === "cursor" ? "Cursor" : "Claude Desktop"; }
@@ -1848,6 +1850,7 @@ async function carregaMemoria() {
   }
   memoriaCarregant = false;
   if (estat) pintaMemoria(estat);
+  aplicaIdioma();
 }
 
 function errorMemoria(err) {
@@ -1867,6 +1870,7 @@ async function desaNota(cos, ok) {
     memoriaError = errorMemoria(err);
   }
   if (estat) pintaMemoria(estat);
+  aplicaIdioma();
   void refresca();
 }
 
@@ -1925,7 +1929,18 @@ function pintaMemoria(e) {
   if (!fm) return;
   if (memoriaNotes === null && !memoriaError) { void carregaMemoria(); }
   // No repintis mentre s'edita una nota (el refresc periòdic no ha d'esborrar el que s'escriu).
-  if (fm.contains(document.activeElement) && document.activeElement !== document.body && memoriaForm) return;
+  const act = document.activeElement;
+  if (memoriaForm && act && fm.contains(act) && (act.tagName === "INPUT" || act.tagName === "TEXTAREA")) return;
+  // Conserva el que s'està escrivint a la nota si es repinta (p. ex. en canviar d'idioma).
+  const esborrany = {};
+  let focusNota = "";
+  if (memoriaForm) {
+    for (const id of ["nota-clau", "nota-valor", "nota-nomes-lectura"]) {
+      const c = document.getElementById(id);
+      if (c && fm.contains(c)) esborrany[id] = c.type === "checkbox" ? c.checked : c.value;
+    }
+    if (act && fm.contains(act) && act.id) focusNota = act.id;
+  }
   fm.replaceChildren();
   const cap = el("div", null, "mem-cap");
   const notes = memoriaNotes || [];
@@ -1937,9 +1952,7 @@ function pintaMemoria(e) {
   if (!notes.length && !memoriaForm) {
     fm.append(el("p", "Encara no hi ha cap nota a la memòria compartida. Crea'n una amb «+ Nova nota» o connecta un assistent perquè n'hi desi.", "suau"));
     fm.append(boto("Com connectar un assistent", "vora petit", () => obrePestanya("connecta", true)));
-    return;
-  }
-  if (!notes.length) return;
+  } else if (notes.length) {
   const ul = el("ul", null, "mem-llista editable");
   for (const x of notes) {
     const li = el("li");
@@ -1973,6 +1986,15 @@ function pintaMemoria(e) {
     ul.append(li);
   }
   fm.append(ul);
+  }
+  if (memoriaForm && Object.keys(esborrany).length) {
+    for (const [id, v] of Object.entries(esborrany)) {
+      const c = document.getElementById(id);
+      if (!c) continue;
+      if (c.type === "checkbox") c.checked = v; else c.value = v;
+    }
+    if (focusNota && document.getElementById(focusNota)) document.getElementById(focusNota).focus();
+  }
 }
 
 const pintaHubBase = pinta;
@@ -1988,3 +2010,689 @@ pinta = function () {
 };
 
 window.addEventListener("DOMContentLoaded", () => preparaPestanyes());
+
+// ---------- Idioma del panell: CA · ES · EN ----------
+// El català és el text per defecte de l'HTML i del codi. En ES o EN, després de
+// cada pintat es tradueixen els textos visibles (mai el contingut de les notes,
+// les claus, les rutes ni el JSON de configuració).
+const CLAU_LANG = "9xadn_lang";
+const I18N = {
+  es: {
+ "9xADN · el meu ordinador": "9xADN · mi ordenador",
+ "Vés a l'acció": "Ir a la acción",
+ "El meu ordinador": "Mi ordenador",
+ "Carregant…": "Cargando…",
+ "Tasques": "Tareas",
+ "Vista visual": "Vista visual",
+ "Pols ara": "Comprobar ahora",
+ "Pausa la coordinació": "Pausar coordinación",
+ "Pausa": "Pausa",
+ "Tanca 9xADN": "Cerrar 9xADN",
+ "Vols tancar 9xADN?": "¿Quieres cerrar 9xADN?",
+ "Sí, tanca": "Sí, cerrar",
+ "Cancel·la": "Cancelar",
+ "Tot està aturat.": "Todo está detenido.",
+ "No es copia cap fitxer i cap assistent d'IA no rep cap sí fins que ho reprenguis.": "No se copia ningún archivo y ningún asistente de IA recibe un sí hasta que lo reanudes.",
+ "Reprèn": "Reanudar",
+ "Salta": "Saltar",
+ "Hola!": "¡Hola!",
+ "9xADN et dona una memòria compartida per als teus assistents d'IA i et deixa aprovar les accions que et proposen per la connexió MCP.": "9xADN te da una memoria compartida para tus asistentes de IA y te deja aprobar las acciones que te proponen por la conexión MCP.",
+ "Tot passa en aquest ordinador. És un govern cooperatiu: els assistents que passen per 9xADN et demanen el sí aquí.": "Todo pasa en este ordenador. Es un gobierno cooperativo: los asistentes que pasan por 9xADN te piden el sí aquí.",
+ "Comença": "Empezar",
+ "Què vols activar?": "¿Qué quieres activar?",
+ "Pots triar-ne més d'una. Ho podràs canviar quan vulguis.": "Puedes elegir más de una. Podrás cambiarlo cuando quieras.",
+ "Còpia de seguretat d'una carpeta": "Copia de seguridad de una carpeta",
+ "Tria una carpeta (Documents, fotos…). Quan hi hagi fitxers nous, et demanarem el sí abans de copiar-los.": "Elige una carpeta (Documentos, fotos…). Cuando haya archivos nuevos, te pediremos el sí antes de copiarlos.",
+ "Connectar els meus assistents d'IA": "Conectar mis asistentes de IA",
+ "Claude, Cursor i altres et proposaran accions aquí per la connexió MCP.": "Claude, Cursor y otros te propondrán acciones aquí por la conexión MCP.",
+ "Revisar canvis de codi": "Revisar cambios de código",
+ "Per a qui programa: avisa si dos assistents han tocat el mateix fitxer d'un projecte.": "Para quien programa: avisa si dos asistentes han tocado el mismo archivo de un proyecto.",
+ "Continua": "Continuar",
+ "Enrere": "Atrás",
+ "Configura-ho": "Configúralo",
+ "Fet": "Hecho",
+ "Els teus assistents d'IA i 9xADN": "Tus asistentes de IA y 9xADN",
+ "Llegint l'estat…": "Leyendo el estado…",
+ "Memòria compartida i activitat": "Memoria compartida y actividad",
+ "Espera el teu sí": "Espera tu sí",
+ "El teu ordinador": "Tu ordenador",
+ "9xADN coordina els assistents que es connecten per la porta MCP local. No és un antivirus: no controla el que un assistent faci fora d'aquesta connexió.": "9xADN coordina los asistentes que se conectan por la puerta MCP local. No es un antivirus: no controla lo que un asistente haga fuera de esta conexión.",
+ "Acció ara": "Acción ahora",
+ "Memòria compartida": "Memoria compartida",
+ "Reserves i activitat": "Reservas y actividad",
+ "Carpetes i sincronització": "Carpetas y sincronización",
+ "Connectar assistents (MCP)": "Conectar asistentes (MCP)",
+ "El que els teus assistents desen perquè un altre ho pugui reprendre. Aquí ho pots llegir, crear, editar i esborrar. Marca com a «Només lectura» les regles o criteris que els assistents han de poder llegir però no canviar.": "Lo que tus asistentes guardan para que otro pueda retomarlo. Aquí puedes leerlo, crearlo, editarlo y borrarlo. Marca como «Solo lectura» las reglas o criterios que los asistentes deben poder leer pero no cambiar.",
+ "Agents i leases actius": "Agentes y leases activos",
+ "Auditoria d'agents": "Auditoría de agentes",
+ "Revisar canvis de codi · per a qui programa": "Revisar cambios de código · para quien programa",
+ "Audita un repositori Git": "Auditar un repositorio Git",
+ "Carpeta del repositori Git (només es llegeix, mai es modifica)": "Carpeta del repositorio Git (solo se lee, nunca se modifica)",
+ "Escriu la ruta completa. Ha de ser un repositori Git local i no pot contenir la carpeta privada del node.": "Escribe la ruta completa. Debe ser un repositorio Git local y no puede contener la carpeta privada del nodo.",
+ "Afegeix el repositori": "Añadir el repositorio",
+ "Esperen la teva aprovació": "Esperan tu aprobación",
+ "Carpetes amb còpia": "Carpetas con copia",
+ "Vigila una carpeta": "Vigilar una carpeta",
+ "Carpeta d'origen (la que es mira)": "Carpeta de origen (la que se observa)",
+ "Carpeta de destí (on es desen les còpies aprovades)": "Carpeta de destino (donde se guardan las copias aprobadas)",
+ "Escriu la ruta completa. Les dues carpetes han d'existir, no poden ser l'una dins l'altra i no poden contenir la carpeta privada del node.": "Escribe la ruta completa. Las dos carpetas deben existir, no pueden estar una dentro de la otra y no pueden contener la carpeta privada del nodo.",
+ "Desa la carpeta": "Guardar la carpeta",
+ "Brots i colònia": "Brotes y colonia",
+ "Els teus dispositius i la sincronització entre ells.": "Tus dispositivos y la sincronización entre ellos.",
+ "Assistents d'IA": "Asistentes de IA",
+ "Els assistents connectats per MCP et proposen accions i tu les aproves o les rebutges. Si un assistent té accés directe als teus fitxers per fora de 9xADN, aquesta aprovació no el controla.": "Los asistentes conectados por MCP te proponen acciones y tú las apruebas o las rechazas. Si un asistente tiene acceso directo a tus archivos por fuera de 9xADN, esta aprobación no lo controla.",
+ "Ordres de terminal": "Órdenes de terminal",
+ "Per a ús avançat.": "Para uso avanzado.",
+ "mostra totes les ordres: inicialitza, aparella, germina, pols, aprova, vigila, audita, mcp, panell.": "muestra todas las órdenes: inicialitza, aparella, germina, pols, aprova, vigila, audita, mcp, panell.",
+ "Mode avançat": "Modo avanzado",
+ "Torna a l'assistent": "Volver al asistente",
+ "9xADN s'ha tancat": "9xADN se ha cerrado",
+ "Ja pots tancar aquesta pestanya. Per tornar-lo a obrir, fes doble clic a 9xADN.": "Ya puedes cerrar esta pestaña. Para volver a abrirlo, haz doble clic en 9xADN.",
+ "Com ho vols veure": "Cómo quieres verlo",
+ "Atura tot": "Detener todo",
+ "Llegenda de les línies": "Leyenda de las líneas",
+ "Seccions del panell": "Secciones del panel",
+ "Idioma": "Idioma",
+ "(aquest node)": "(este nodo)",
+ " (aquest node)": " (este nodo)",
+ "Pots fer servir el JSON manual de sota.": "Puedes usar el JSON manual de abajo.",
+ "+ Connecta un assistent": "+ Conectar un asistente",
+ "Connecta un altre assistent": "Conectar otro asistente",
+ "+ Nova nota": "+ Nueva nota",
+ "1. Obre Claude Desktop → Configuració → Desenvolupador → Edita la configuració. 2. Enganxa-hi aquest text (si ja hi ha contingut, afegeix «9xadn» dins de mcpServers). 3. Desa i torna a obrir Claude.": "1. Abre Claude Desktop → Configuración → Desarrollador → Editar la configuración. 2. Pega este texto (si ya hay contenido, añade «9xadn» dentro de mcpServers). 3. Guarda y vuelve a abrir Claude.",
+ "1. Obre Cursor → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Cursor.": "1. Abre Cursor → Configuración → MCP → Añadir un servidor (archivo mcp.json). 2. Pega este texto. 3. Guarda y vuelve a abrir Cursor.",
+ "? El repositori no es modifica.": "? El repositorio no se modifica.",
+ "Afegeix un repositori": "Añadir un repositorio",
+ "Aprovat, pendent d'executar": "Aprobado, pendiente de ejecutar",
+ "Aprovat. Es farà a la propera comprovació automàtica.": "Aprobado. Se hará en la próxima comprobación automática.",
+ "Aprovat. Prem Pols ara per fer-ho.": "Aprobado. Pulsa Comprobar ahora para hacerlo.",
+ "Aprovat: es farà tot seguit": "Aprobado: se hará enseguida",
+ "Aprovat: la còpia es farà a la propera comprovació": "Aprobado: la copia se hará en la próxima comprobación",
+ "Aquest node no té l'òrgan de fitxers locals (fitxers_locals): no pot vigilar carpetes.": "Este nodo no tiene el órgano de archivos locales (fitxers_locals): no puede vigilar carpetas.",
+ "Aquest node no té l'òrgan de fitxers locals.": "Este nodo no tiene el órgano de archivos locales.",
+ "Aquest node no té l'òrgan de fitxers locals: no pot vigilar carpetes.": "Este nodo no tiene el órgano de archivos locales: no puede vigilar carpetas.",
+ "Aquesta carpeta no té subcarpetes.": "Esta carpeta no tiene subcarpetas.",
+ "Brot actiu": "Brote activo",
+ "Cadena d'auditoria": "Cadena de auditoría",
+ "Canvia la carpeta": "Cambiar la carpeta",
+ "Cap acció no s'aprova ni es fa mentre estigui pausada. Prem «Reprèn» per continuar.": "Ninguna acción se aprueba ni se hace mientras esté en pausa. Pulsa «Reanudar» para continuar.",
+ "Cap agent no s'ha connectat encara a la porta MCP d'aquest node (xen-node mcp). Quan un agent de qualsevol LLM hi desi memòria, reclami un lease o et proposi una acció, ho veuràs aquí.": "Ningún agente se ha conectado todavía a la puerta MCP de este nodo (xen-node mcp). Cuando un agente de cualquier LLM guarde memoria, reclame un lease o te proponga una acción, lo verás aquí.",
+ "Cap brot actiu no vigila la carpeta encara: no es proposarà cap còpia.": "Ningún brote activo vigila todavía la carpeta: no se propondrá ninguna copia.",
+ "Cap brot relacionat.": "Ningún brote relacionado.",
+ "Cap commit als últims 7 dies.": "Ningún commit en los últimos 7 días.",
+ "Cap fitxer tocat per més d'un agent.": "Ningún archivo tocado por más de un agente.",
+ "Cap proposta pendent dels assistents d'IA.": "Ninguna propuesta pendiente de los asistentes de IA.",
+ "Carpeta desada. Si hi ha fitxers nous, et demanarem el sí.": "Carpeta guardada. Si hay archivos nuevos, te pediremos el sí.",
+ "Carpeta vigilada": "Carpeta vigilada",
+ "Clau (un nom curt, p. ex. projecte/objectiu)": "Clave (un nombre corto, p. ej. proyecto/objetivo)",
+ "Claude Desktop, Cursor i altres, per MCP": "Claude Desktop, Cursor y otros, por MCP",
+ "Colònia represa": "Colonia reanudada",
+ "Com connectar un assistent": "Cómo conectar un asistente",
+ "Configura carpeta": "Configurar carpeta",
+ "Configuració manual (JSON)": "Configuración manual (JSON)",
+ "Configuració no vàlida": "Configuración no válida",
+ "Connecta els teus assistents d'IA en 1 clic": "Conecta tus asistentes de IA en 1 clic",
+ "Connecta en 1 clic": "Conectar en 1 clic",
+ "Coordinació pausada": "Coordinación pausada",
+ "Coordinació pausada: res no es fa fins que ho reprenguis": "Coordinación pausada: no se hace nada hasta que la reanudes",
+ "Copiat. Enganxa-ho a la configuració de l'assistent.": "Copiado. Pégalo en la configuración del asistente.",
+ "Còpia de carpeta": "Copia de carpeta",
+ "Darrer pols": "Última comprobación",
+ "Deixa de fer còpies": "Dejar de hacer copias",
+ "Deixa de vigilar": "Dejar de vigilar",
+ "Deixar de fer còpies d'aquesta carpeta? Les còpies ja fetes no s'esborren.": "¿Dejar de hacer copias de esta carpeta? Las copias ya hechas no se borran.",
+ "Deixar de vigilar aquesta carpeta? Les còpies ja fetes no s'esborren.": "¿Dejar de vigilar esta carpeta? Las copias ya hechas no se borran.",
+ "Desa la nota": "Guardar la nota",
+ "Detall tècnic del node": "Detalle técnico del nodo",
+ "Detall tècnic": "Detalle técnico",
+ "Dos agents han tocat el mateix fitxer": "Dos agentes han tocado el mismo archivo",
+ "Edita la nota": "Editar la nota",
+ "Nova nota": "Nueva nota",
+ "Els teus assistents d'IA i la memòria compartida, en aquest ordinador.": "Tus asistentes de IA y la memoria compartida, en este ordenador.",
+ "En pausa": "En pausa",
+ "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Cursor, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res.": "Todavía no auditas ningún repositorio. Añade uno y verás qué agentes (Claude, Cursor, Codex, Grok, Copilot o tú) han hecho commits y si dos agentes han tocado el mismo archivo. Solo se lee: nunca se modifica nada.",
+ "Encara no fas còpia de cap carpeta. Tria quina carpeta vols tenir copiada.": "Todavía no haces copia de ninguna carpeta. Elige qué carpeta quieres tener copiada.",
+ "Encara no fas còpia de cap carpeta. Tria'n una i et demanarem el sí abans de copiar res.": "Todavía no haces copia de ninguna carpeta. Elige una y te pediremos el sí antes de copiar nada.",
+ "Encara no hi ha cap assistent d'IA connectat.": "Todavía no hay ningún asistente de IA conectado.",
+ "Encara no hi ha cap assistent que hagi fet servir 9xADN.": "Todavía no hay ningún asistente que haya usado 9xADN.",
+ "Encara no hi ha cap entrada.": "Todavía no hay ninguna entrada.",
+ "Encara no hi ha cap nota a la memòria compartida. Crea'n una amb «+ Nova nota» o connecta un assistent perquè n'hi desi.": "Todavía no hay ninguna nota en la memoria compartida. Crea una con «+ Nueva nota» o conecta un asistente para que guarde alguna.",
+ "Encara no vigiles cap carpeta. Tria'n una d'origen i una de destí: a cada pols, si hi ha fitxers nous o canviats, et demanarà el sí abans de copiar-los.": "Todavía no vigilas ninguna carpeta. Elige una de origen y una de destino: en cada comprobación, si hay archivos nuevos o cambiados, te pedirá el sí antes de copiarlos.",
+ "Entrades del registre": "Entradas del registro",
+ "Es farà a la propera comprovació automàtica.": "Se hará en la próxima comprobación automática.",
+ "Escriu la ruta completa (començant per / o per la lletra de la unitat).": "Escribe la ruta completa (empezando por / o por la letra de la unidad).",
+ "Escriu la ruta completa de l'origen i del destí.": "Escribe la ruta completa del origen y del destino.",
+ "Escriu la ruta completa del repositori.": "Escribe la ruta completa del repositorio.",
+ "Escriu una clau per a la nota.": "Escribe una clave para la nota.",
+ "Fet: còpia aplicada": "Hecho: copia aplicada",
+ "Ha fet propostes": "Ha hecho propuestas",
+ "Ja audites el màxim de repositoris.": "Ya auditas el máximo de repositorios.",
+ "L'agent ho veurà quan consulti l'estat de la proposta.": "El agente lo verá cuando consulte el estado de la propuesta.",
+ "L'agent no fa res fins que ho aprovis. Aprovar només li dona el sí: l'acció la fa l'agent.": "El agente no hace nada hasta que lo apruebes. Aprobar solo le da el sí: la acción la hace el agente.",
+ "La vigilància d'aquesta carpeta està aturada.": "La vigilancia de esta carpeta está detenida.",
+ "Lease d'intent": "Lease de intención",
+ "Leases d'intents actius": "Leases de intención activos",
+ "Les còpies es desaran en una carpeta nova, «Copies 9xADN», dins la teva carpeta personal. No es copia res sense el teu sí.": "Las copias se guardarán en una carpeta nueva, «Copies 9xADN», dentro de tu carpeta personal. No se copia nada sin tu sí.",
+ "Marca com a només lectura": "Marcar como solo lectura",
+ "Mentre duri, cap altre agent no pot reclamar aquest recurs per la porta MCP.": "Mientras dure, ningún otro agente puede reclamar este recurso por la puerta MCP.",
+ "Mira l'auditoria": "Ver la auditoría",
+ "No configurat": "No configurado",
+ "Connectat": "Conectado",
+ "No es copia res fins que ho aprovis. Quan premis Aprova, la còpia es fa tot seguit.": "No se copia nada hasta que lo apruebes. Cuando pulses Aprobar, la copia se hace enseguida.",
+ "No es mira cap carpeta ni es copia res. Quan ho reprenguis, els brots aturats no es reactiven sols.": "No se observa ninguna carpeta ni se copia nada. Cuando lo reanudes, los brotes detenidos no se reactivan solos.",
+ "No s'ha acceptat: ha de ser un repositori Git local i no pot contenir ni ser dins de la carpeta privada del node.": "No se ha aceptado: debe ser un repositorio Git local y no puede contener ni estar dentro de la carpeta privada del nodo.",
+ "No s'ha pogut comprovar la configuració dels assistents. Fes servir el JSON manual.": "No se ha podido comprobar la configuración de los asistentes. Usa el JSON manual.",
+ "No s'ha pogut copiar sol: selecciona el text i copia'l.": "No se ha podido copiar solo: selecciona el texto y cópialo.",
+ "No s'ha pogut llegir aquest repositori.": "No se ha podido leer este repositorio.",
+ "No s'ha pogut obrir aquesta carpeta.": "No se ha podido abrir esta carpeta.",
+ "No s'ha pogut tancar 9xADN. Torna-ho a provar.": "No se ha podido cerrar 9xADN. Vuelve a intentarlo.",
+ "No s'han acceptat les carpetes: han d'existir, ser diferents, no ser l'una dins l'altra i no contenir la carpeta privada del node.": "No se han aceptado las carpetas: deben existir, ser distintas, no estar una dentro de la otra y no contener la carpeta privada del nodo.",
+ "Només lectura (els assistents la poden llegir però no canviar)": "Solo lectura (los asistentes la pueden leer pero no cambiar)",
+ "Només lectura": "Solo lectura",
+ "Nota actualitzada.": "Nota actualizada.",
+ "Nota desada a la memòria compartida.": "Nota guardada en la memoria compartida.",
+ "Nota marcada com a només lectura.": "Nota marcada como solo lectura.",
+ "Nota esborrada.": "Nota borrada.",
+ "Els assistents ja poden tornar a canviar aquesta nota.": "Los asistentes ya pueden volver a cambiar esta nota.",
+ "Pausar la coordinació (Atura tot)? Cap còpia ni cap sí als assistents fins que ho reprenguis.": "¿Pausar la coordinación (Detener todo)? Ninguna copia ni ningún sí a los asistentes hasta que la reanudes.",
+ "Pendent d'aprovació": "Pendiente de aprobación",
+ "Per revisar canvis de codi, tanca l'assistent i afegeix el teu projecte a «Auditoria d'agents».": "Para revisar cambios de código, cierra el asistente y añade tu proyecto en «Auditoría de agentes».",
+ "Permet canvis dels assistents": "Permitir cambios de los asistentes",
+ "Pols fet": "Comprobación hecha",
+ "Pols fet: tot està aturat, no s'ha fet res": "Comprobación hecha: todo está detenido, no se ha hecho nada",
+ "Proposta aprovada. L'agent ho veurà quan en consulti l'estat.": "Propuesta aprobada. El agente lo verá cuando consulte su estado.",
+ "Propostes aprovades": "Propuestas aprobadas",
+ "Quan l'assistent vulgui fer una acció, te la proposarà aquí i no farà res sense el teu sí.": "Cuando el asistente quiera hacer una acción, te la propondrá aquí y no hará nada sin tu sí.",
+ "Quina carpeta vols tenir copiada?": "¿Qué carpeta quieres tener copiada?",
+ "Rebutjat: no es farà res": "Rechazado: no se hará nada",
+ "Repositori afegit a l'auditoria d'agents.": "Repositorio añadido a la auditoría de agentes.",
+ "Reprendre la colònia? Els brots aturats no es reactiven.": "¿Reanudar la colonia? Los brotes detenidos no se reactivan.",
+ "Reserva activa": "Reserva activa",
+ "Sí, fes còpia d'aquesta carpeta": "Sí, haz copia de esta carpeta",
+ "Torna a activar la còpia": "Volver a activar la copia",
+ "Torna a l'acció": "Volver a la acción",
+ "Tot al dia · Cap acció pendent": "Todo al día · Ninguna acción pendiente",
+ "Tot al dia": "Todo al día",
+ "Tot al dia.": "Todo al día.",
+ "Tot bé": "Todo bien",
+ "Tot està aturat": "Todo está detenido",
+ "Tria aquesta carpeta": "Elegir esta carpeta",
+ "Tria una carpeta": "Elegir una carpeta",
+ "Tria'n una altra": "Elegir otra",
+ "Un altre dispositiu teu de la colònia.": "Otro dispositivo tuyo de la colonia.",
+ "Una cosa espera el teu sí.": "Una cosa espera tu sí.",
+ "Vols esborrar aquesta nota? Els assistents deixaran de veure-la.": "¿Quieres borrar esta nota? Los asistentes dejarán de verla.",
+ "Aprova": "Aprobar",
+ "Rebutja": "Rechazar",
+ "Edita": "Editar",
+ "Esborra": "Borrar",
+ "Sí, esborra": "Sí, borrar",
+ "Sí, connecta": "Sí, conectar",
+ "Copia": "Copiar",
+ "Humà": "Humano",
+ "Tu": "Tú",
+ "Assistent": "Asistente",
+ "(buida)": "(vacía)",
+ "aquest node": "este nodo",
+ "ara mateix": "ahora mismo",
+ "dispositiu teu": "dispositivo tuyo",
+ " · dispositiu teu": " · dispositivo tuyo",
+ "en quarantena": "en cuarentena",
+ "en total": "en total",
+ "cap brot": "ningún brote",
+ "cap còpia encara": "ninguna copia todavía",
+ "cap encara": "ninguno todavía",
+ "cap lease actiu: cap agent no té cap recurs reservat ara mateix": "ningún lease activo: ningún agente tiene ningún recurso reservado ahora mismo",
+ "brot activat": "brote activado",
+ "brot rebut": "brote recibido",
+ "brots activats": "brotes activados",
+ "brots rebuts": "brotes recibidos",
+ "brots relacionats": "brotes relacionados",
+ "còpia aprovada": "copia aprobada",
+ "espera el teu sí": "espera tu sí",
+ "proposa una acció": "propone una acción",
+ "proposta aprovada": "propuesta aprobada",
+ "reserva activa": "reserva activa",
+ "reserves actives": "reservas activas",
+ " · reserva activa": " · reserva activa",
+ "sense temps restant": "sin tiempo restante",
+ "toca una etiqueta per veure'n el detall": "toca una etiqueta para ver el detalle",
+ "Últim a la memòria": "Último en la memoria",
+ "Últimes còpies aprovades": "Últimas copias aprobadas",
+ "Últimes entrades (només la clau i qui la va desar):": "Últimas entradas (solo la clave y quién la guardó):",
+ "Últimes propostes dels agents": "Últimas propuestas de los agentes",
+ "Últims commits": "Últimos commits",
+ "commits recents": "commits recientes",
+ "fitxer copiat": "archivo copiado",
+ "fitxers copiats": "archivos copiados",
+ "fitxer tocat": "archivo tocado",
+ "fitxers tocats": "archivos tocados",
+ "saltat perquè havia canviat": "omitido porque había cambiado",
+ "saltats perquè havien canviat": "omitidos porque habían cambiado",
+ "gris: tot està aturat": "gris: todo está detenido",
+ "negre: espera el teu sí": "negro: espera tu sí",
+ "no tancat": "no cerrado",
+ "obre ›": "abrir ›",
+ ".9x local": ".9x local",
+ "L'agent": "El agente",
+ "proposa": "propone",
+ "sobre": "sobre",
+ "Resum de l'agent:": "Resumen del agente:",
+ "Pendents del teu sí": "Pendientes de tu sí",
+ "Propietari": "Propietario",
+ "Dispositius": "Dispositivos",
+ "Brots": "Brotes",
+ "sol·licitud": "solicitud",
+ "té reservat": "tiene reservado",
+ "verificada": "verificada",
+ "alterada": "alterada",
+ "executa": "ejecuta",
+ "· aquest node": "· este nodo",
+ "espera el teu sí.": "espera tu sí."
+},
+  en: {
+ "9xADN · el meu ordinador": "9xADN · my computer",
+ "Vés a l'acció": "Skip to action",
+ "El meu ordinador": "My computer",
+ "Carregant…": "Loading…",
+ "Tasques": "Tasks",
+ "Vista visual": "Visual view",
+ "Pols ara": "Check now",
+ "Pausa la coordinació": "Pause coordination",
+ "Pausa": "Pause",
+ "Tanca 9xADN": "Close 9xADN",
+ "Vols tancar 9xADN?": "Close 9xADN?",
+ "Sí, tanca": "Yes, close",
+ "Cancel·la": "Cancel",
+ "Tot està aturat.": "Everything is paused.",
+ "No es copia cap fitxer i cap assistent d'IA no rep cap sí fins que ho reprenguis.": "No file is copied and no AI assistant gets a yes until you resume.",
+ "Reprèn": "Resume",
+ "Salta": "Skip",
+ "Hola!": "Hello!",
+ "9xADN et dona una memòria compartida per als teus assistents d'IA i et deixa aprovar les accions que et proposen per la connexió MCP.": "9xADN gives your AI assistants a shared memory and lets you approve the actions they propose through the MCP connection.",
+ "Tot passa en aquest ordinador. És un govern cooperatiu: els assistents que passen per 9xADN et demanen el sí aquí.": "Everything happens on this computer. It is cooperative governance: assistants that go through 9xADN ask for your yes here.",
+ "Comença": "Start",
+ "Què vols activar?": "What do you want to turn on?",
+ "Pots triar-ne més d'una. Ho podràs canviar quan vulguis.": "You can pick more than one. You can change this whenever you want.",
+ "Còpia de seguretat d'una carpeta": "Backup of a folder",
+ "Tria una carpeta (Documents, fotos…). Quan hi hagi fitxers nous, et demanarem el sí abans de copiar-los.": "Choose a folder (Documents, photos…). When there are new files, we will ask for your yes before copying them.",
+ "Connectar els meus assistents d'IA": "Connect my AI assistants",
+ "Claude, Cursor i altres et proposaran accions aquí per la connexió MCP.": "Claude, Cursor and others will propose actions here through the MCP connection.",
+ "Revisar canvis de codi": "Review code changes",
+ "Per a qui programa: avisa si dos assistents han tocat el mateix fitxer d'un projecte.": "For people who code: warns if two assistants touched the same file in a project.",
+ "Continua": "Continue",
+ "Enrere": "Back",
+ "Configura-ho": "Set it up",
+ "Fet": "Done",
+ "Els teus assistents d'IA i 9xADN": "Your AI assistants and 9xADN",
+ "Llegint l'estat…": "Reading status…",
+ "Memòria compartida i activitat": "Shared memory and activity",
+ "Espera el teu sí": "Waiting for your yes",
+ "El teu ordinador": "Your computer",
+ "9xADN coordina els assistents que es connecten per la porta MCP local. No és un antivirus: no controla el que un assistent faci fora d'aquesta connexió.": "9xADN coordinates the assistants that connect through the local MCP gate. It is not an antivirus: it does not control what an assistant does outside this connection.",
+ "Acció ara": "Action now",
+ "Memòria compartida": "Shared memory",
+ "Reserves i activitat": "Reservations and activity",
+ "Carpetes i sincronització": "Folders and sync",
+ "Connectar assistents (MCP)": "Connect assistants (MCP)",
+ "El que els teus assistents desen perquè un altre ho pugui reprendre. Aquí ho pots llegir, crear, editar i esborrar. Marca com a «Només lectura» les regles o criteris que els assistents han de poder llegir però no canviar.": "What your assistants save so another one can pick it up. Here you can read, create, edit and delete it. Mark as “Read-only” the rules or criteria that assistants may read but not change.",
+ "Agents i leases actius": "Active agents and leases",
+ "Auditoria d'agents": "Agent audit",
+ "Revisar canvis de codi · per a qui programa": "Review code changes · for people who code",
+ "Audita un repositori Git": "Audit a Git repository",
+ "Carpeta del repositori Git (només es llegeix, mai es modifica)": "Git repository folder (read only, never modified)",
+ "Escriu la ruta completa. Ha de ser un repositori Git local i no pot contenir la carpeta privada del node.": "Enter the full path. It must be a local Git repository and cannot contain the node's private folder.",
+ "Afegeix el repositori": "Add repository",
+ "Esperen la teva aprovació": "Waiting for your approval",
+ "Carpetes amb còpia": "Backed-up folders",
+ "Vigila una carpeta": "Watch a folder",
+ "Carpeta d'origen (la que es mira)": "Source folder (the one being watched)",
+ "Carpeta de destí (on es desen les còpies aprovades)": "Destination folder (where approved copies are saved)",
+ "Escriu la ruta completa. Les dues carpetes han d'existir, no poden ser l'una dins l'altra i no poden contenir la carpeta privada del node.": "Enter the full path. Both folders must exist, neither can be inside the other, and neither can contain the node's private folder.",
+ "Desa la carpeta": "Save folder",
+ "Brots i colònia": "Sprouts and colony",
+ "Els teus dispositius i la sincronització entre ells.": "Your devices and the sync between them.",
+ "Assistents d'IA": "AI assistants",
+ "Els assistents connectats per MCP et proposen accions i tu les aproves o les rebutges. Si un assistent té accés directe als teus fitxers per fora de 9xADN, aquesta aprovació no el controla.": "Assistants connected through MCP propose actions and you approve or reject them. If an assistant has direct access to your files outside 9xADN, this approval does not control it.",
+ "Ordres de terminal": "Terminal commands",
+ "Per a ús avançat.": "For advanced use.",
+ "mostra totes les ordres: inicialitza, aparella, germina, pols, aprova, vigila, audita, mcp, panell.": "lists every command: inicialitza, aparella, germina, pols, aprova, vigila, audita, mcp, panell.",
+ "Mode avançat": "Advanced mode",
+ "Torna a l'assistent": "Back to the setup guide",
+ "9xADN s'ha tancat": "9xADN has closed",
+ "Ja pots tancar aquesta pestanya. Per tornar-lo a obrir, fes doble clic a 9xADN.": "You can close this tab. To open it again, double-click 9xADN.",
+ "Com ho vols veure": "How you want to see it",
+ "Atura tot": "Stop everything",
+ "Llegenda de les línies": "Line legend",
+ "Seccions del panell": "Panel sections",
+ "Idioma": "Language",
+ "(aquest node)": "(this node)",
+ " (aquest node)": " (this node)",
+ "Pots fer servir el JSON manual de sota.": "You can use the manual JSON below.",
+ "+ Connecta un assistent": "+ Connect an assistant",
+ "Connecta un altre assistent": "Connect another assistant",
+ "+ Nova nota": "+ New note",
+ "1. Obre Claude Desktop → Configuració → Desenvolupador → Edita la configuració. 2. Enganxa-hi aquest text (si ja hi ha contingut, afegeix «9xadn» dins de mcpServers). 3. Desa i torna a obrir Claude.": "1. Open Claude Desktop → Settings → Developer → Edit config. 2. Paste this text (if there is already content, add “9xadn” inside mcpServers). 3. Save and reopen Claude.",
+ "1. Obre Cursor → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Cursor.": "1. Open Cursor → Settings → MCP → Add a server (mcp.json file). 2. Paste this text. 3. Save and reopen Cursor.",
+ "? El repositori no es modifica.": "? The repository is not modified.",
+ "Afegeix un repositori": "Add a repository",
+ "Aprovat, pendent d'executar": "Approved, waiting to run",
+ "Aprovat. Es farà a la propera comprovació automàtica.": "Approved. It will run at the next automatic check.",
+ "Aprovat. Prem Pols ara per fer-ho.": "Approved. Press Check now to do it.",
+ "Aprovat: es farà tot seguit": "Approved: it will run right away",
+ "Aprovat: la còpia es farà a la propera comprovació": "Approved: the copy will run at the next check",
+ "Aquest node no té l'òrgan de fitxers locals (fitxers_locals): no pot vigilar carpetes.": "This node does not have the local files organ (fitxers_locals): it cannot watch folders.",
+ "Aquest node no té l'òrgan de fitxers locals.": "This node does not have the local files organ.",
+ "Aquest node no té l'òrgan de fitxers locals: no pot vigilar carpetes.": "This node does not have the local files organ: it cannot watch folders.",
+ "Aquesta carpeta no té subcarpetes.": "This folder has no subfolders.",
+ "Brot actiu": "Active sprout",
+ "Cadena d'auditoria": "Audit chain",
+ "Canvia la carpeta": "Change folder",
+ "Cap acció no s'aprova ni es fa mentre estigui pausada. Prem «Reprèn» per continuar.": "No action is approved or carried out while paused. Press “Resume” to continue.",
+ "Cap agent no s'ha connectat encara a la porta MCP d'aquest node (xen-node mcp). Quan un agent de qualsevol LLM hi desi memòria, reclami un lease o et proposi una acció, ho veuràs aquí.": "No agent has connected to this node's MCP gate yet (xen-node mcp). When an agent from any LLM saves memory, claims a lease or proposes an action, you will see it here.",
+ "Cap brot actiu no vigila la carpeta encara: no es proposarà cap còpia.": "No active sprout is watching the folder yet: no copy will be proposed.",
+ "Cap brot relacionat.": "No related sprouts.",
+ "Cap commit als últims 7 dies.": "No commits in the last 7 days.",
+ "Cap fitxer tocat per més d'un agent.": "No file touched by more than one agent.",
+ "Cap proposta pendent dels assistents d'IA.": "No pending proposals from AI assistants.",
+ "Carpeta desada. Si hi ha fitxers nous, et demanarem el sí.": "Folder saved. If there are new files, we will ask for your yes.",
+ "Carpeta vigilada": "Watched folder",
+ "Clau (un nom curt, p. ex. projecte/objectiu)": "Key (a short name, e.g. project/goal)",
+ "Claude Desktop, Cursor i altres, per MCP": "Claude Desktop, Cursor and others, via MCP",
+ "Colònia represa": "Colony resumed",
+ "Com connectar un assistent": "How to connect an assistant",
+ "Configura carpeta": "Set up folder",
+ "Configuració manual (JSON)": "Manual setup (JSON)",
+ "Configuració no vàlida": "Invalid configuration",
+ "Connecta els teus assistents d'IA en 1 clic": "Connect your AI assistants in 1 click",
+ "Connecta en 1 clic": "Connect in 1 click",
+ "Coordinació pausada": "Coordination paused",
+ "Coordinació pausada: res no es fa fins que ho reprenguis": "Coordination paused: nothing happens until you resume",
+ "Copiat. Enganxa-ho a la configuració de l'assistent.": "Copied. Paste it into the assistant's configuration.",
+ "Còpia de carpeta": "Folder copy",
+ "Darrer pols": "Last check",
+ "Deixa de fer còpies": "Stop backups",
+ "Deixa de vigilar": "Stop watching",
+ "Deixar de fer còpies d'aquesta carpeta? Les còpies ja fetes no s'esborren.": "Stop backing up this folder? Copies already made are not deleted.",
+ "Deixar de vigilar aquesta carpeta? Les còpies ja fetes no s'esborren.": "Stop watching this folder? Copies already made are not deleted.",
+ "Desa la nota": "Save note",
+ "Detall tècnic del node": "Technical details of the node",
+ "Detall tècnic": "Technical details",
+ "Dos agents han tocat el mateix fitxer": "Two agents touched the same file",
+ "Edita la nota": "Edit note",
+ "Nova nota": "New note",
+ "Els teus assistents d'IA i la memòria compartida, en aquest ordinador.": "Your AI assistants and the shared memory, on this computer.",
+ "En pausa": "Paused",
+ "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Cursor, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res.": "You are not auditing any repository yet. Add one and you will see which agents (Claude, Cursor, Codex, Grok, Copilot or you) made commits and whether two agents touched the same file. It is read only: nothing is ever modified.",
+ "Encara no fas còpia de cap carpeta. Tria quina carpeta vols tenir copiada.": "You are not backing up any folder yet. Choose which folder you want copied.",
+ "Encara no fas còpia de cap carpeta. Tria'n una i et demanarem el sí abans de copiar res.": "You are not backing up any folder yet. Choose one and we will ask for your yes before copying anything.",
+ "Encara no hi ha cap assistent d'IA connectat.": "No AI assistant is connected yet.",
+ "Encara no hi ha cap assistent que hagi fet servir 9xADN.": "No assistant has used 9xADN yet.",
+ "Encara no hi ha cap entrada.": "No entries yet.",
+ "Encara no hi ha cap nota a la memòria compartida. Crea'n una amb «+ Nova nota» o connecta un assistent perquè n'hi desi.": "There are no notes in the shared memory yet. Create one with “+ New note” or connect an assistant so it can save one.",
+ "Encara no vigiles cap carpeta. Tria'n una d'origen i una de destí: a cada pols, si hi ha fitxers nous o canviats, et demanarà el sí abans de copiar-los.": "You are not watching any folder yet. Choose a source and a destination: on each check, if there are new or changed files, it will ask for your yes before copying them.",
+ "Entrades del registre": "Log entries",
+ "Es farà a la propera comprovació automàtica.": "It will run at the next automatic check.",
+ "Escriu la ruta completa (començant per / o per la lletra de la unitat).": "Enter the full path (starting with / or the drive letter).",
+ "Escriu la ruta completa de l'origen i del destí.": "Enter the full path of the source and the destination.",
+ "Escriu la ruta completa del repositori.": "Enter the full path of the repository.",
+ "Escriu una clau per a la nota.": "Enter a key for the note.",
+ "Fet: còpia aplicada": "Done: copy applied",
+ "Ha fet propostes": "Has made proposals",
+ "Ja audites el màxim de repositoris.": "You are already auditing the maximum number of repositories.",
+ "L'agent ho veurà quan consulti l'estat de la proposta.": "The agent will see it when it checks the proposal status.",
+ "L'agent no fa res fins que ho aprovis. Aprovar només li dona el sí: l'acció la fa l'agent.": "The agent does nothing until you approve. Approving only gives it your yes: the agent carries out the action.",
+ "La vigilància d'aquesta carpeta està aturada.": "Watching this folder is stopped.",
+ "Lease d'intent": "Intent lease",
+ "Leases d'intents actius": "Active intent leases",
+ "Les còpies es desaran en una carpeta nova, «Copies 9xADN», dins la teva carpeta personal. No es copia res sense el teu sí.": "Copies will be saved in a new folder, “Copies 9xADN”, inside your personal folder. Nothing is copied without your yes.",
+ "Marca com a només lectura": "Mark as read-only",
+ "Mentre duri, cap altre agent no pot reclamar aquest recurs per la porta MCP.": "While it lasts, no other agent can claim this resource through the MCP gate.",
+ "Mira l'auditoria": "View audit",
+ "No configurat": "Not configured",
+ "Connectat": "Connected",
+ "No es copia res fins que ho aprovis. Quan premis Aprova, la còpia es fa tot seguit.": "Nothing is copied until you approve. When you press Approve, the copy is made right away.",
+ "No es mira cap carpeta ni es copia res. Quan ho reprenguis, els brots aturats no es reactiven sols.": "No folder is watched and nothing is copied. When you resume, stopped sprouts do not reactivate on their own.",
+ "No s'ha acceptat: ha de ser un repositori Git local i no pot contenir ni ser dins de la carpeta privada del node.": "Not accepted: it must be a local Git repository and cannot contain or be inside the node's private folder.",
+ "No s'ha pogut comprovar la configuració dels assistents. Fes servir el JSON manual.": "Could not check the assistants' configuration. Use the manual JSON.",
+ "No s'ha pogut copiar sol: selecciona el text i copia'l.": "Could not copy automatically: select the text and copy it.",
+ "No s'ha pogut llegir aquest repositori.": "Could not read this repository.",
+ "No s'ha pogut obrir aquesta carpeta.": "Could not open this folder.",
+ "No s'ha pogut tancar 9xADN. Torna-ho a provar.": "Could not close 9xADN. Try again.",
+ "No s'han acceptat les carpetes: han d'existir, ser diferents, no ser l'una dins l'altra i no contenir la carpeta privada del node.": "The folders were not accepted: they must exist, be different, not be inside each other and not contain the node's private folder.",
+ "Només lectura (els assistents la poden llegir però no canviar)": "Read-only (assistants can read it but not change it)",
+ "Només lectura": "Read-only",
+ "Nota actualitzada.": "Note updated.",
+ "Nota desada a la memòria compartida.": "Note saved to the shared memory.",
+ "Nota marcada com a només lectura.": "Note marked as read-only.",
+ "Nota esborrada.": "Note deleted.",
+ "Els assistents ja poden tornar a canviar aquesta nota.": "Assistants can change this note again.",
+ "Pausar la coordinació (Atura tot)? Cap còpia ni cap sí als assistents fins que ho reprenguis.": "Pause coordination (Stop everything)? No copies and no yes to assistants until you resume.",
+ "Pendent d'aprovació": "Waiting for approval",
+ "Per revisar canvis de codi, tanca l'assistent i afegeix el teu projecte a «Auditoria d'agents».": "To review code changes, close the setup guide and add your project under “Agent audit”.",
+ "Permet canvis dels assistents": "Allow assistant changes",
+ "Pols fet": "Check done",
+ "Pols fet: tot està aturat, no s'ha fet res": "Check done: everything is paused, nothing was done",
+ "Proposta aprovada. L'agent ho veurà quan en consulti l'estat.": "Proposal approved. The agent will see it when it checks the status.",
+ "Propostes aprovades": "Approved proposals",
+ "Quan l'assistent vulgui fer una acció, te la proposarà aquí i no farà res sense el teu sí.": "When the assistant wants to take an action, it will propose it here and do nothing without your yes.",
+ "Quina carpeta vols tenir copiada?": "Which folder do you want backed up?",
+ "Rebutjat: no es farà res": "Rejected: nothing will be done",
+ "Repositori afegit a l'auditoria d'agents.": "Repository added to the agent audit.",
+ "Reprendre la colònia? Els brots aturats no es reactiven.": "Resume the colony? Stopped sprouts are not reactivated.",
+ "Reserva activa": "Active reservation",
+ "Sí, fes còpia d'aquesta carpeta": "Yes, back up this folder",
+ "Torna a activar la còpia": "Turn backup back on",
+ "Torna a l'acció": "Back to action",
+ "Tot al dia · Cap acció pendent": "All up to date · No pending actions",
+ "Tot al dia": "All up to date",
+ "Tot al dia.": "All up to date.",
+ "Tot bé": "All good",
+ "Tot està aturat": "Everything is paused",
+ "Tria aquesta carpeta": "Choose this folder",
+ "Tria una carpeta": "Choose a folder",
+ "Tria'n una altra": "Choose another",
+ "Un altre dispositiu teu de la colònia.": "Another of your devices in the colony.",
+ "Una cosa espera el teu sí.": "One thing is waiting for your yes.",
+ "Vols esborrar aquesta nota? Els assistents deixaran de veure-la.": "Delete this note? Assistants will no longer see it.",
+ "Aprova": "Approve",
+ "Rebutja": "Reject",
+ "Edita": "Edit",
+ "Esborra": "Delete",
+ "Sí, esborra": "Yes, delete",
+ "Sí, connecta": "Yes, connect",
+ "Copia": "Copy",
+ "Humà": "Human",
+ "Tu": "You",
+ "Assistent": "Assistant",
+ "(buida)": "(empty)",
+ "aquest node": "this node",
+ "ara mateix": "right now",
+ "dispositiu teu": "your device",
+ " · dispositiu teu": " · your device",
+ "en quarantena": "quarantined",
+ "en total": "in total",
+ "cap brot": "no sprouts",
+ "cap còpia encara": "no copies yet",
+ "cap encara": "none yet",
+ "cap lease actiu: cap agent no té cap recurs reservat ara mateix": "no active lease: no agent has a resource reserved right now",
+ "brot activat": "sprout activated",
+ "brot rebut": "sprout received",
+ "brots activats": "sprouts activated",
+ "brots rebuts": "sprouts received",
+ "brots relacionats": "related sprouts",
+ "còpia aprovada": "approved copy",
+ "espera el teu sí": "waiting for your yes",
+ "proposa una acció": "proposes an action",
+ "proposta aprovada": "proposal approved",
+ "reserva activa": "active reservation",
+ "reserves actives": "active reservations",
+ " · reserva activa": " · active reservation",
+ "sense temps restant": "no time left",
+ "toca una etiqueta per veure'n el detall": "tap a label to see its details",
+ "Últim a la memòria": "Latest in memory",
+ "Últimes còpies aprovades": "Latest approved copies",
+ "Últimes entrades (només la clau i qui la va desar):": "Latest entries (only the key and who saved it):",
+ "Últimes propostes dels agents": "Latest proposals from agents",
+ "Últims commits": "Latest commits",
+ "commits recents": "recent commits",
+ "fitxer copiat": "file copied",
+ "fitxers copiats": "files copied",
+ "fitxer tocat": "file touched",
+ "fitxers tocats": "files touched",
+ "saltat perquè havia canviat": "skipped because it had changed",
+ "saltats perquè havien canviat": "skipped because they had changed",
+ "gris: tot està aturat": "grey: everything is paused",
+ "negre: espera el teu sí": "black: waiting for your yes",
+ "no tancat": "not closed",
+ "obre ›": "open ›",
+ ".9x local": ".9x local",
+ "L'agent": "Agent",
+ "proposa": "proposes",
+ "sobre": "on",
+ "Resum de l'agent:": "Agent summary:",
+ "Pendents del teu sí": "Waiting for your yes",
+ "Propietari": "Owner",
+ "Dispositius": "Devices",
+ "Brots": "Sprouts",
+ "sol·licitud": "request",
+ "té reservat": "has reserved",
+ "verificada": "verified",
+ "alterada": "altered",
+ "executa": "execute",
+ "· aquest node": "· this node",
+ "espera el teu sí.": "is waiting for your yes."
+},
+};
+const I18N_PATRONS = [["^9xADN afegirà la seva connexió a la configuració de (.+)\\. Abans en desarà una còpia de seguretat i no tocarà els altres servidors que hi tinguis\\.$", "9xADN añadirá su conexión a la configuración de $1. Antes guardará una copia de seguridad y no tocará los demás servidores que tengas.", "9xADN will add its connection to $1's configuration. It will save a backup first and will not touch the other servers you have."], ["^No s'ha desat: sembla que conté un secret, un token o una clau\\. La memòria compartida no en pot guardar\\.$", "No se ha guardado: parece que contiene un secreto, un token o una clave. La memoria compartida no puede guardarlos.", "Not saved: it looks like it contains a secret, a token or a key. The shared memory cannot store those."], ["^Ja hi ha una nota amb aquesta clau\\. Edita-la en lloc de crear-ne una de nova\\.$", "Ya hay una nota con esta clave. Edítala en lugar de crear una nueva.", "There is already a note with this key. Edit it instead of creating a new one."], ["^No s'ha detectat (.+) en aquest ordinador; el pots connectar igualment\\.$", "No se ha detectado $1 en este ordenador; puedes conectarlo igualmente.", "$1 was not detected on this computer; you can still connect it."], ["^(\\d+) (acció espera|accions esperen) el teu sí · reserves? actives?$", "$1 acciones esperan tu sí · reserva activa", "$1 actions waiting for your yes · active reservation"], ["^Connectat\\. Tanca i torna a obrir (.+) perquè vegi 9xADN\\.$", "Conectado. Cierra y vuelve a abrir $1 para que vea 9xADN.", "Connected. Close and reopen $1 so it can see 9xADN."], ["^(\\d+) acció espera el teu sí · (\\d+) reserves? actives?$", "$1 acción espera tu sí · $2 reservas activas", "$1 action is waiting for your yes · $2 active reservations"], ["^(\\d+) tasques reservades ara mateix per un assistent\\.$", "$1 tareas reservadas ahora mismo por un asistente.", "$1 tasks reserved right now by an assistant."], ["^Deixar d'auditar (.+)\\? El repositori no es modifica\\.$", "¿Dejar de auditar $1? El repositorio no se modifica.", "Stop auditing $1? The repository is not modified."], ["^Els teus dispositius: (\\d+) dispositius? connectats\\.$", "Tus dispositivos: $1 dispositivos conectados.", "Your devices: $1 devices connected."], ["^(\\d+) tasca reservada ara mateix per un assistent\\.$", "$1 tarea reservada ahora mismo por un asistente.", "$1 task reserved right now by an assistant."], ["^(\\d+) (fitxer|fitxers) (espera|esperen) el teu sí\\.$", "$1 archivos esperan tu sí.", "$1 files are waiting for your yes."], ["^Ha desat (\\d+) entrades a la memòria · ara mateix$", "Ha guardado $1 entradas en la memoria · ahora mismo", "Saved $1 entries to memory · just now"], ["^(\\d+) accions esperen el teu sí · reserva activa$", "$1 acciones esperan tu sí · reservas activas", "$1 actions are waiting for your yes · active reservations"], ["^Ha desat (\\d+) entrada a la memòria · ara mateix$", "Ha guardado $1 entrada en la memoria · ahora mismo", "Saved $1 entry to memory · just now"], ["^Els teus dispositius: 1 dispositiu connectats\\.$", "Tus dispositivos: 1 dispositivo conectado.", "Your devices: 1 device connected."], ["^Ja estava connectat: no ha calgut canviar res\\.$", "Ya estaba conectado: no ha hecho falta cambiar nada.", "Already connected: nothing needed to change."], ["^(\\d+) acció espera el teu sí · reserva activa$", "$1 acción espera tu sí · reserva activa", "$1 action is waiting for your yes · active reservation"], ["^(\\d+) propostes esperen la teva aprovació\\.$", "$1 propuestas esperan tu aprobación.", "$1 proposals are waiting for your approval."], ["^Es mostren les (\\d+) entrades més recents\\.$", "Se muestran las $1 entradas más recientes.", "Showing the $1 most recent entries."], ["^(\\d+) entrades desades pels teus agents\\.$", "$1 entradas guardadas por tus agentes.", "$1 entries saved by your agents."], ["^(\\d+) proposta espera la teva aprovació\\.$", "$1 propuesta espera tu aprobación.", "$1 proposal is waiting for your approval."], ["^(\\d+) entrada desada pels teus agents\\.$", "$1 entrada guardada por tus agentes.", "$1 entry saved by your agents."], ["^(\\d+) notes a la memòria compartida\\.$", "$1 notas en la memoria compartida.", "$1 notes in the shared memory."], ["^(\\d+) nota a la memòria compartida\\.$", "$1 nota en la memoria compartida.", "$1 note in the shared memory."], ["^\\.9x local · (\\d+) notes compartides$", ".9x local · $1 notas compartidas", ".9x local · $1 shared notes"], ["^Ha desat (\\d+) entrades a la memòria$", "Ha guardado $1 entradas en la memoria", "Saved $1 entries to memory"], ["^Després d'aquesta en queden (\\d+)\\.?$", "Después de esta quedan $1.", "$1 left after this one."], ["^(\\d+) (assistent més|assistents més)$", "$1 asistentes más", "$1 more assistants"], ["^Agent (.+) is waiting for your yes\\.$", "El agente $1 espera tu sí.", "Agent $1 is waiting for your yes."], ["^Esperen la teva aprovació \\((\\d+)\\)$", "Esperan tu aprobación ($1)", "Waiting for your approval ($1)"], ["^Ha desat (\\d+) entrada a la memòria$", "Ha guardado $1 entrada en la memoria", "Saved $1 entry to memory"], ["^(.+) detectat en aquest ordinador\\.$", "$1 detectado en este ordenador.", "$1 detected on this computer."], ["^\\.9x local · (\\d+) nota compartida$", ".9x local · $1 nota compartida", ".9x local · $1 shared note"], ["^El agente (.+) espera el teu sí\\.$", "El agente $1 espera tu sí.", "Agent $1 is waiting for your yes."], ["^(\\d+) accions esperen el teu sí$", "$1 acciones esperan tu sí", "$1 actions are waiting for your yes"], ["^L'agent (.+) espera el teu sí\\.$", "El agente $1 espera tu sí.", "Agent $1 is waiting for your yes."], ["^Caduca d'aquí a (\\d+) dies?\\.$", "Caduca dentro de $1 días.", "Expires in $1 days."], ["^(\\d+) acció espera el teu sí$", "$1 acción espera tu sí", "$1 action is waiting for your yes"], ["^Les còpies es desen a «(.+)»$", "Las copias se guardan en «$1»", "Copies are saved in “$1”"], ["^Proposta de (.+) aprovada$", "Propuesta de $1 aprobada", "Proposal from $1 approved"], ["^(\\d+) reserves? actives?$", "$1 reservas activas", "$1 active reservations"], ["^Caduca d'aquí a 1 dia\\.$", "Caduca dentro de 1 día.", "Expires in 1 day."], ["^(\\d+) reserves actives$", "$1 reservas activas", "$1 active reservations"], ["^Caduca en (\\d+) dies\\.$", "Caduca en $1 días.", "Expires in $1 days."], ["^ · profunditat (\\d+)$", " · profundidad $1", " · depth $1"], ["^(\\d+) reserva activa$", "$1 reserva activa", "$1 active reservation"], ["^Pas (\\d+) de (\\d+)$", "Paso $1 de $2", "Step $1 of $2"], ["^Caduca en 1 dia\\.$", "Caduca en 1 día.", "Expires in 1 day."], ["^1 reserva activa$", "1 reserva activa", "1 active reservation"], ["^(\\d+) min$", "$1 min", "$1 min"], ["^Ha desat (\\d+) entrades a la memòria · fa (.+)$", "Ha guardado $1 entradas en la memoria · hace $2", "Saved $1 entries to memory · $2 ago"], ["^Ha desat (\\d+) entrada a la memòria · fa (.+)$", "Ha guardado $1 entrada en la memoria · hace $2", "Saved $1 entry to memory · $2 ago"], ["^Tot bé · Última comprovació (.+)$", "Todo bien · Última comprobación $1", "All good · Last check $1"], ["^Còpia de seguretat: (.+)$", "Copia de seguridad: $1", "Backup: $1"], ["^Carpeta amb còpia: (.+)$", "Carpeta con copia: $1", "Backed-up folder: $1"], ["^Hi han fet commits (.+)$", "Han hecho commits $1", "Commits by $1"], ["^Ara mateix l'agent (.+)$", "Ahora mismo el agente $1", "Right now agent $1"], ["^Resum de l'agent: (.+)$", "Resumen del agente: $1", "Agent summary: $1"], ["^Aprovat: l'agent (.+)$", "Aprobado: el agente $1", "Approved: agent $1"], ["^Caduca d'aquí a (.+)$", "Caduca en $1", "Expires in $1"], ["^Carpeta triada: (.+)$", "Carpeta elegida: $1", "Chosen folder: $1"], ["^Deixa d'auditar (.+)$", "Dejar de auditar $1", "Stop auditing $1"], ["^Mira dins de (.+)$", "Ver dentro de $1", "Look inside $1"], ["^ · li queden (.+)$", " · le quedan $1", " · $1 left"], ["^Proposta de (.+)$", "Propuesta de $1", "Proposal from $1"], ["^Ara l'agent (.+)$", "Ahora el agente $1", "Now agent $1"], ["^fins a les (.+)$", "hasta las $1", "until $1"], ["^Tocat per (.+)$", "Tocado por $1", "Touched by $1"], ["^Pols fet: (.+)$", "Comprobación hecha: $1", "Check done: $1"], ["^li queden (.+)$", "le quedan $1", "$1 left"], ["^ · branca (.+)$", " · rama $1", " · branch $1"], ["^Fitxer: (.+)$", "Archivo: $1", "File: $1"], ["^L'agent (.+)$", "El agente $1", "Agent $1"], ["^ · node (.+)$", " · nodo $1", " · node $1"], ["^ · pare (.+)$", " · padre $1", " · parent $1"], ["^Òrgans: (.+)$", "Órganos: $1", "Organs: $1"], ["^proposa (.+)$", "propone $1", "proposes $1"], ["^Agent (.+)$", "Agente $1", "Agent $1"], ["^fa (.+)$", "hace $1", "$1 ago"]];
+const I18N_PREFIXOS = {"es": [["No s'ha pogut connectar: ", "No se ha podido conectar: "], ["No s'ha pogut desar: ", "No se ha podido guardar: "], ["No s'ha pogut fer: ", "No se ha podido hacer: "], ["No s'ha pogut llegir l'estat: ", "No se ha podido leer el estado: "], ["No s'ha pogut llegir la memòria: ", "No se ha podido leer la memoria: "], ["No s'ha pogut afegir: ", "No se ha podido añadir: "]], "en": [["No s'ha pogut connectar: ", "Could not connect: "], ["No s'ha pogut desar: ", "Could not save: "], ["No s'ha pogut fer: ", "Could not do it: "], ["No s'ha pogut llegir l'estat: ", "Could not read the status: "], ["No s'ha pogut llegir la memòria: ", "Could not read the memory: "], ["No s'ha pogut afegir: ", "Could not add: "]]};
+const SENSE_TRADUIR = ".mem-valor, .clau, .config-ia, .ruta-mcp, .codi.ruta, #nom-node .codi, textarea, script, style";
+
+function idiomaDesat() { try { return localStorage.getItem(CLAU_LANG); } catch (_) { return null; } }
+function triaIdioma() {
+  const d = idiomaDesat();
+  if (d === "ca" || d === "es" || d === "en") return d;
+  const n = String(navigator.language || "").toLowerCase();
+  if (n.startsWith("es")) return "es";
+  if (n.startsWith("en")) return "en";
+  return "ca";
+}
+let idioma = triaIdioma();
+
+function tradueixText(s) { return tradueixDes(s, idioma); }
+
+function tradueixDes(s, idioma) {
+  if (idioma === "ca" || !s) return s;
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+  const core = m[2].replace(/\s+/g, " ");
+  if (!core) return s;
+  const dic = I18N[idioma];
+  if (Object.prototype.hasOwnProperty.call(dic, core)) return m[1] + dic[core] + m[3];
+  const idx = idioma === "es" ? 1 : 2;
+  for (const p of I18N_PREFIXOS[idioma]) {
+    if (core.startsWith(p[0])) return m[1] + p[1] + core.slice(p[0].length) + m[3];
+  }
+  for (const p of I18N_PATRONS) {
+    const re = new RegExp(p[0]);
+    if (re.test(core)) return m[1] + core.replace(re, p[idx]) + m[3];
+  }
+  return s;
+}
+
+function protegit(node) {
+  const e = node.nodeType === 1 ? node : node.parentElement;
+  return !!(e && e.closest(SENSE_TRADUIR));
+}
+
+// Text català original de cada node, per poder canviar d'idioma sense recarregar.
+const originalText = new WeakMap();
+const originalAttr = new WeakMap();
+
+function aplicaIdioma() {
+  document.documentElement.lang = idioma;
+  document.title = tradueixText("9xADN · el meu ordinador");
+  for (const b of document.querySelectorAll("#idioma button")) b.setAttribute("aria-pressed", String(b.dataset.lang === idioma));
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) {
+    if (protegit(n)) continue;
+    if (!originalText.has(n)) originalText.set(n, n.nodeValue);
+    else {
+      // Si el codi ha canviat el text (no és la traducció que hi vam posar), el nou text és el català original.
+      const base0 = originalText.get(n);
+      if (n.nodeValue !== base0 && n.nodeValue !== tradueixDes(base0, "es") && n.nodeValue !== tradueixDes(base0, "en")) originalText.set(n, n.nodeValue);
+    }
+    const base = originalText.get(n);
+    const t = idioma === "ca" ? base : tradueixText(base);
+    if (t !== n.nodeValue) n.nodeValue = t;
+  }
+  for (const e of document.querySelectorAll("[placeholder], [title], [aria-label]")) {
+    if (e.closest(".mem-valor")) continue;
+    for (const a of ["placeholder", "title", "aria-label"]) {
+      if (e.hasAttribute(a)) {
+        let m = originalAttr.get(e);
+        if (!m) { m = {}; originalAttr.set(e, m); }
+        const v = e.getAttribute(a);
+        if (!(a in m) || (v !== m[a] && v !== tradueixDes(m[a], "es") && v !== tradueixDes(m[a], "en"))) m[a] = v;
+        const t = idioma === "ca" ? m[a] : tradueixText(m[a]);
+        if (t !== v) e.setAttribute(a, t);
+      }
+    }
+  }
+}
+
+function canviaIdioma(l) {
+  if (l !== "ca" && l !== "es" && l !== "en") return;
+  idioma = l;
+  try { localStorage.setItem(CLAU_LANG, l); } catch (_) { /* sense localStorage */ }
+  // Conserva el que s'està escrivint i el focus.
+  const camps = [...document.querySelectorAll("input[id], textarea[id]")].map((e) => [e.id, e.value, e.type === "checkbox" ? e.checked : null]);
+  const focus = document.activeElement && document.activeElement.id;
+  if (estat) pinta();
+  for (const [id, v, c] of camps) {
+    const e = document.getElementById(id);
+    if (!e) continue;
+    if (c !== null) e.checked = c; else if (e.value !== v) e.value = v;
+  }
+  if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  aplicaIdioma();
+}
+
+function preparaIdioma() {
+  for (const b of document.querySelectorAll("#idioma button")) b.addEventListener("click", () => canviaIdioma(b.dataset.lang));
+  aplicaIdioma();
+}
+
+const confirmaOriginal = window.confirm.bind(window);
+window.confirm = (msg) => confirmaOriginal(tradueixText(String(msg)));
+
+const pintaAbansIdioma = pinta;
+pinta = function () {
+  pintaAbansIdioma();
+  aplicaIdioma();
+};
+window.addEventListener("DOMContentLoaded", () => preparaIdioma());
+
+// Qualsevol repintat parcial (memòria, targetes MCP, assistent) també es tradueix.
+for (const nom of ["pintaMemoria", "pintaIA", "pintaConnectaIA", "pintaAssConfig", "pintaSelector", "pintaSelectorsOberts", "obreAssistent", "mostraPas", "obrePestanya", "avis"]) {
+  const original = window[nom];
+  if (typeof original !== "function") continue;
+  const embolcall = function (...args) {
+    const r = original.apply(this, args);
+    aplicaIdioma();
+    return r;
+  };
+  switch (nom) {
+    case "pintaMemoria": pintaMemoria = embolcall; break;
+    case "pintaIA": pintaIA = embolcall; break;
+    case "pintaConnectaIA": pintaConnectaIA = embolcall; break;
+    case "pintaAssConfig": pintaAssConfig = embolcall; break;
+    case "pintaSelector": pintaSelector = embolcall; break;
+    case "pintaSelectorsOberts": pintaSelectorsOberts = embolcall; break;
+    case "obreAssistent": obreAssistent = embolcall; break;
+    case "mostraPas": mostraPas = embolcall; break;
+    case "obrePestanya": obrePestanya = embolcall; break;
+    case "avis": avis = embolcall; break;
+  }
+}
