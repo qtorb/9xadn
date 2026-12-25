@@ -2573,9 +2573,11 @@ function triaIdioma() {
   const d = idiomaDesat();
   if (d === "ca" || d === "es" || d === "en") return d;
   const n = String(navigator.language || "").toLowerCase();
+  // Sense preferència desada: català o castellà segons el navegador;
+  // qualsevol altre idioma (o si no se sap) → anglès per defecte.
+  if (n.startsWith("ca")) return "ca";
   if (n.startsWith("es")) return "es";
-  if (n.startsWith("en")) return "en";
-  return "ca";
+  return "en";
 }
 let idioma = triaIdioma();
 
