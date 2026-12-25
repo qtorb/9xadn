@@ -1,0 +1,36 @@
+{
+ "des_de": "2026-12-23",
+ "dies": 1,
+ "dies_llegits": 1,
+ "projectes_llegits": 3,
+ "canvis": {
+  "total": 174,
+  "commits": 70,
+  "pr": 14,
+  "execucions": 90,
+  "issues": 0
+ },
+ "troballes": {
+  "total": 1,
+  "si": 0,
+  "ara_no": 0,
+  "soroll": 0,
+  "sense_resposta": 1,
+  "resoltes": 0,
+  "comprovables": 1
+ },
+ "avis": {
+  "dies": [],
+  "ja_hi_eren": 1,
+  "no_se_sap": 0
+ },
+ "per_dia": [
+  {
+   "data": "2026-12-23",
+   "llegit": true,
+   "canvis": 174,
+   "troballes": 1,
+   "resoltes": 0
+  }
+ ]
+}
