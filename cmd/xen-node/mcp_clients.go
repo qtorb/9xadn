@@ -238,34 +238,16 @@ func escriuAtomic(ruta string, raw []byte, perm os.FileMode) error {
 	return nil
 }
 
-// connectaClientMCP afegeix o actualitza l'entrada 9xadn al fitxer del client.
-func connectaClientMCP(client, ruta string, servidor map[string]any, ara time.Time) resultatConnexio {
-	res := resultatConnexio{Client: client, Ruta: ruta, Estat: "error"}
-	cfg, existeix, err := llegeixConfigClient(ruta)
-	if err != nil {
-		res.Detall = err.Error() + ". No s'ha modificat: revisa'l o fes servir el JSON manual."
-		return res
-	}
-	var servidors map[string]any
-	if v, ok := cfg["mcpServers"]; ok && v != nil {
-		servidors, ok = v.(map[string]any)
-		if !ok {
-			res.Detall = "«mcpServers» del fitxer de configuració no és un objecte. No s'ha modificat."
-			return res
-		}
-	} else {
-		servidors = map[string]any{}
-	}
-	if ent, ok := servidors["9xadn"]; ok && mateixaEntrada(ent, servidor) {
-		res.Estat = "ja_connectat"
-		return res
-	}
-	servidors["9xadn"] = servidor
-	cfg["mcpServers"] = servidors
+// desaConfigClient desa cfg al fitxer del client amb les mateixes garanties de
+// seguretat tant si es connecta com si es desconnecta: còpia de seguretat amb
+// data creada amb O_EXCL (no segueix enllaços), escriptura atòmica (temporal a
+// la mateixa carpeta, Sync + Close + Rename) i permisos 0600 (mai de grup ni
+// d'altres usuaris). Torna la ruta de la còpia, si n'hi ha.
+func desaConfigClient(ruta string, cfg map[string]any, existeix bool, ara time.Time, res *resultatConnexio) bool {
 	raw, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		res.Detall = "no s'ha pogut preparar la configuració"
-		return res
+		return false
 	}
 	raw = append(raw, '\n')
 	// Permisos: es conserven els del propietari, però mai els de grup ni els
@@ -275,7 +257,7 @@ func connectaClientMCP(client, ruta string, servidor map[string]any, ara time.Ti
 		fi, err := os.Lstat(ruta)
 		if err != nil || !fi.Mode().IsRegular() {
 			res.Detall = "la ruta de configuració no és un fitxer normal. No s'ha modificat."
-			return res
+			return false
 		}
 		if p := fi.Mode().Perm() & 0o700; p&0o400 != 0 {
 			perm = p
@@ -283,26 +265,93 @@ func connectaClientMCP(client, ruta string, servidor map[string]any, ara time.Ti
 		antic, err := llegeixFitxerNormal(ruta, fi)
 		if err != nil {
 			res.Detall = "no s'ha pogut llegir la configuració existent"
-			return res
+			return false
 		}
 		copia := fmt.Sprintf("%s.%s.9xadn.bak", ruta, ara.Format("20060102-150405"))
 		if err := desaCopiaSeguretat(copia, antic); err != nil {
 			res.Detall = "no s'ha pogut fer la còpia de seguretat; no s'ha modificat res"
-			return res
+			return false
 		}
 		res.Copia = copia
 	} else {
 		if err := os.MkdirAll(filepath.Dir(ruta), 0o700); err != nil {
 			res.Detall = "no s'ha pogut crear la carpeta de configuració"
-			return res
+			return false
 		}
 		res.Creat = true
 	}
 	if err := escriuAtomic(ruta, raw, perm); err != nil {
 		res.Detall = "no s'ha pogut desar la configuració"
+		return false
+	}
+	return true
+}
+
+// servidorsDe torna el mapa «mcpServers» del fitxer. ok és fals si hi és però
+// no és un objecte.
+func servidorsDe(cfg map[string]any) (map[string]any, bool) {
+	if v, ok := cfg["mcpServers"]; ok && v != nil {
+		m, ok := v.(map[string]any)
+		return m, ok
+	}
+	return map[string]any{}, true
+}
+
+// connectaClientMCP afegeix o actualitza l'entrada 9xadn al fitxer del client.
+func connectaClientMCP(client, ruta string, servidor map[string]any, ara time.Time) resultatConnexio {
+	res := resultatConnexio{Client: client, Ruta: ruta, Estat: "error"}
+	cfg, existeix, err := llegeixConfigClient(ruta)
+	if err != nil {
+		res.Detall = err.Error() + ". No s'ha modificat: revisa'l o fes servir el JSON manual."
+		return res
+	}
+	servidors, ok := servidorsDe(cfg)
+	if !ok {
+		res.Detall = "«mcpServers» del fitxer de configuració no és un objecte. No s'ha modificat."
+		return res
+	}
+	if ent, ok := servidors["9xadn"]; ok && mateixaEntrada(ent, servidor) {
+		res.Estat = "ja_connectat"
+		return res
+	}
+	servidors["9xadn"] = servidor
+	cfg["mcpServers"] = servidors
+	if !desaConfigClient(ruta, cfg, existeix, ara, &res) {
 		return res
 	}
 	res.Estat = "connectat"
+	return res
+}
+
+// desconnectaClientMCP treu NOMÉS l'entrada «9xadn» de «mcpServers» i deixa
+// intactes totes les altres claus i tots els altres servidors. Si no hi ha
+// fitxer o no hi ha l'entrada, no toca res (ja_desconnectat).
+func desconnectaClientMCP(client, ruta string, ara time.Time) resultatConnexio {
+	res := resultatConnexio{Client: client, Ruta: ruta, Estat: "error"}
+	cfg, existeix, err := llegeixConfigClient(ruta)
+	if err != nil {
+		res.Detall = err.Error() + ". No s'ha modificat: revisa'l o fes servir el JSON manual."
+		return res
+	}
+	if !existeix {
+		res.Estat = "ja_desconnectat"
+		return res
+	}
+	servidors, ok := servidorsDe(cfg)
+	if !ok {
+		res.Detall = "«mcpServers» del fitxer de configuració no és un objecte. No s'ha modificat."
+		return res
+	}
+	if _, ok := servidors["9xadn"]; !ok {
+		res.Estat = "ja_desconnectat"
+		return res
+	}
+	delete(servidors, "9xadn")
+	cfg["mcpServers"] = servidors
+	if !desaConfigClient(ruta, cfg, true, ara, &res) {
+		return res
+	}
+	res.Estat = "desconnectat"
 	return res
 }
 
@@ -313,51 +362,143 @@ type clientMCPVista struct {
 	Instalat   bool   `json:"instalat"`
 	Configurat bool   `json:"configurat"`
 	Invalid    bool   `json:"config_invalida,omitempty"`
+	// Estat honest: no_configurat, configurat (l'entrada hi és però encara no
+	// hi ha cap operació MCP registrada d'aquest assistent), verificada
+	// (operació MCP real registrada) o error (configuració no vàlida).
+	Estat           string `json:"estat"`
+	UltimaActivitat string `json:"ultima_activitat,omitempty"`
+	// ActivitatSenseAtribuir: hi ha activitat MCP d'un client que no s'ha
+	// identificat; no es pot atribuir a aquest assistent.
+	ActivitatSenseAtribuir string `json:"activitat_sense_atribuir,omitempty"`
+}
+
+// llegeixClientMCP descodifica i valida el cos {"client":"claude"|"cursor"}.
+func llegeixClientMCP(r *http.Request) (string, bool) {
+	var cos struct {
+		Client string `json:"client"`
+	}
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&cos); err != nil {
+		return "", false
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return "", false
+	}
+	return cos.Client, true
 }
 
 func (p *panell) registraClientsMCP(m *http.ServeMux) {
 	m.HandleFunc("GET /api/mcp/clients", func(w http.ResponseWriter, r *http.Request) {
 		servidor := p.n.servidorMCP(p.bustia)
+		act := p.activitatMCP()
 		out := []clientMCPVista{}
 		for _, c := range clientsMCP {
+			v := clientMCPVista{ID: c.ID, Nom: c.Nom, Estat: "no_configurat"}
 			ruta, err := rutaConfigClientReal(c.ID)
 			if err != nil {
-				out = append(out, clientMCPVista{ID: c.ID, Nom: c.Nom})
+				out = append(out, v)
 				continue
 			}
 			inst, conf, inv := estatClientMCP(ruta, servidor)
-			out = append(out, clientMCPVista{ID: c.ID, Nom: c.Nom, Ruta: ruta, Instalat: inst, Configurat: conf, Invalid: inv})
+			v.Ruta, v.Instalat, v.Configurat, v.Invalid = ruta, inst, conf, inv
+			switch {
+			case inv:
+				v.Estat = "error"
+			case conf:
+				v.Estat = "configurat"
+				if a, ok := act.Clients[c.ID]; ok && a.Quan != "" {
+					v.Estat = "verificada"
+					v.UltimaActivitat = a.Quan
+				} else if a, ok := act.Clients["desconegut"]; ok {
+					v.ActivitatSenseAtribuir = a.Quan
+				}
+			}
+			out = append(out, v)
 		}
 		escriuResp(w, http.StatusOK, map[string]any{"clients": out})
 	})
 	m.HandleFunc("POST /api/mcp/connecta", func(w http.ResponseWriter, r *http.Request) {
-		var cos struct {
-			Client string `json:"client"`
-		}
-		dec := json.NewDecoder(r.Body)
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&cos); err != nil {
+		client, ok := llegeixClientMCP(r)
+		if !ok {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
 			return
 		}
-		if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+		if client != "claude" && client != "cursor" {
+			escriuResp(w, http.StatusBadRequest, resultatConnexio{Client: client, Estat: "error", Detall: "client desconegut"})
 			return
 		}
-		if cos.Client != "claude" && cos.Client != "cursor" {
-			escriuResp(w, http.StatusBadRequest, resultatConnexio{Client: cos.Client, Estat: "error", Detall: "client desconegut"})
-			return
-		}
-		ruta, err := rutaConfigClientReal(cos.Client)
+		ruta, err := rutaConfigClientReal(client)
 		if err != nil {
-			escriuResp(w, http.StatusConflict, resultatConnexio{Client: cos.Client, Estat: "error", Detall: err.Error()})
+			escriuResp(w, http.StatusConflict, resultatConnexio{Client: client, Estat: "error", Detall: err.Error()})
 			return
 		}
-		res := connectaClientMCP(cos.Client, ruta, p.n.servidorMCP(p.bustia), time.Now())
+		res := connectaClientMCP(client, ruta, p.n.servidorMCP(p.bustia), time.Now())
 		codi := http.StatusOK
 		if res.Estat == "error" {
 			codi = http.StatusConflict
 		}
 		escriuResp(w, codi, res)
 	})
+	// POST /api/mcp/desconnecta {"client":"claude"|"cursor"}: treu només
+	// l'entrada 9xadn de la configuració del client, amb les mateixes
+	// garanties que connecta. Passa pel mateix middleware (loopback, Host,
+	// Origin, Sec-Fetch-Site i Content-Type application/json).
+	m.HandleFunc("POST /api/mcp/desconnecta", func(w http.ResponseWriter, r *http.Request) {
+		client, ok := llegeixClientMCP(r)
+		if !ok {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		if client != "claude" && client != "cursor" {
+			escriuResp(w, http.StatusBadRequest, resultatConnexio{Client: client, Estat: "error", Detall: "client desconegut"})
+			return
+		}
+		ruta, err := rutaConfigClientReal(client)
+		if err != nil {
+			escriuResp(w, http.StatusConflict, resultatConnexio{Client: client, Estat: "error", Detall: err.Error()})
+			return
+		}
+		res := desconnectaClientMCP(client, ruta, time.Now())
+		codi := http.StatusOK
+		if res.Estat == "error" {
+			codi = http.StatusConflict
+		}
+		escriuResp(w, codi, res)
+	})
+}
+
+// activitatMCP combina el registre d'activitat de la porta MCP amb les
+// traces que ja deixen els assistents (notes desades per un assistent,
+// propostes i reserves), perquè una instal·lació anterior també pugui
+// mostrar «connexió verificada». Només noms i hores, mai continguts.
+func (p *panell) activitatMCP() *fitxerActivitatJSON {
+	pm := &portaMCP{n: p.n}
+	act := pm.carregaActivitat()
+	toca := func(agent, quanS string) {
+		c := clientDeNom(agent)
+		if c == "" || c == autorHuma || quanS == "" {
+			return
+		}
+		if prev, ok := act.Clients[c]; !ok || quanS > prev.Quan {
+			act.Clients[c] = registreActivitat{Client: c, Agent: agent, Quan: quanS}
+		}
+	}
+	if m, err := pm.carregaMemoria(); err == nil {
+		for _, x := range m.Entrades {
+			toca(x.Autor, x.Actualitzat)
+		}
+	}
+	if f, err := pm.carregaPropostes(); err == nil {
+		for _, x := range f.Propostes {
+			toca(x.Agent, x.Creada)
+		}
+	}
+	if l, err := pm.carregaLeases(); err == nil {
+		for _, x := range l.Leases {
+			q := x.Reclamat
+			toca(x.Agent, q)
+		}
+	}
+	return act
 }

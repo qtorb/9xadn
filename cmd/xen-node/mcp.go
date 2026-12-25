@@ -786,7 +786,7 @@ func (n *node) mcpCmd(ctx context.Context, dirBustia, addr string, stdin io.Read
 	}
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	s := &mcp.Servidor{H: &portaMCP{n: n, bustia: dirBustia}, Info: mcp.Info{Name: "xen-node", Version: versioApp}}
+	s := &mcp.Servidor{H: &portaObservada{p: &portaMCP{n: n, bustia: dirBustia}}, Info: mcp.Info{Name: "xen-node", Version: versioApp}}
 	if addr == "" {
 		if err := s.ServeStdio(ctx, stdin, stdout); err != nil && ctx.Err() == nil {
 			fmt.Fprintln(stderr, "xen-node: mcp stdio aturat")
