@@ -236,6 +236,7 @@ type flux struct {
 	ultima   projectes.Node // the last finished run
 	primera  projectes.Node // the first failure in a row, when it fails
 	historia []Execucio
+	clar     bool // when it fails: the finished run before primera passed
 }
 
 // nomRe is what a workflow name may be to go inside a sentence, which can end
@@ -277,6 +278,13 @@ func fluxos(l lectura) []flux {
 		w.historia = w.historia[max(0, len(w.historia)-maxHist):]
 		for i := len(runs) - 1; i >= 0 && runs[i].Attrs["conclusion"] == 1; i-- {
 			w.falla, w.primera = true, runs[i]
+			w.clar = false
+			for j := i - 1; j >= 0; j-- {
+				if c := runs[j].Attrs["conclusion"]; c <= 1 {
+					w.clar = c == 0
+					break
+				}
+			}
 		}
 		out = append(out, w)
 	}
