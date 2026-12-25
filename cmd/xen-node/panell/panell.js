@@ -29,6 +29,7 @@ async function api(path, body) {
     const err = new Error(j.error || ("error " + r.status));
     err.status = r.status;
     err.codi = j.codi || "";
+    err.cos = j;
     throw err;
   }
   return j;
@@ -1266,14 +1267,95 @@ async function copiaText(t) {
   catch (_) { avis("No s'ha pogut copiar sol: selecciona el text i copia'l.", "error"); }
 }
 
+// ---------- connexió MCP en 1 clic ----------
+let clientsMCP = null;
+let clientsMCPCarregant = false;
+const resultatMCP = {};   // client -> darrer resultat de POST /api/mcp/connecta
+const confirmaMCP = {};   // client -> confirmació oberta
+
+async function carregaClientsMCP() {
+  if (clientsMCPCarregant) return;
+  clientsMCPCarregant = true;
+  try { clientsMCP = (await api("/api/mcp/clients")).clients || []; }
+  catch (_) { clientsMCP = []; }
+  clientsMCPCarregant = false;
+  if (estat) { pintaIA(estat); pintaAssConfig(); }
+}
+
+async function connectaMCP(id) {
+  confirmaMCP[id] = false;
+  try {
+    resultatMCP[id] = await api("/api/mcp/connecta", { client: id });
+  } catch (err) {
+    resultatMCP[id] = (err && err.cos && err.cos.estat) ? err.cos : { estat: "error", detall: err.message };
+  }
+  try { clientsMCP = (await api("/api/mcp/clients")).clients || []; } catch (_) { /* es manté l'anterior */ }
+  if (estat) { pintaIA(estat); pintaAssConfig(); }
+}
+
+function nomClientMCP(id) { return id === "cursor" ? "Cursor" : "Claude Desktop"; }
+
+function targetaClientMCP(c) {
+  const nom = c.nom || nomClientMCP(c.id);
+  const t = el("div", null, "client-mcp");
+  const cap = el("div", null, "client-mcp-cap");
+  cap.append(avatar(c.id, false), el("strong", nom));
+  let estatTxt = "No configurat", cls = "";
+  if (c.configurat) { estatTxt = "Connectat"; cls = " ok"; }
+  else if (c.config_invalida) { estatTxt = "Configuració no vàlida"; cls = " avis"; }
+  cap.append(el("span", estatTxt, "insig-estat" + cls));
+  t.append(cap);
+  t.append(el("p", c.instalat ? nom + " detectat en aquest ordinador." : "No s'ha detectat " + nom + " en aquest ordinador; el pots connectar igualment.", "meta"));
+  if (c.ruta) t.append(el("p", c.ruta, "meta codi ruta-mcp"));
+  const bs = el("div", null, "botons");
+  if (confirmaMCP[c.id]) {
+    t.append(el("p", "9xADN afegirà la seva connexió a la configuració de " + nom + ". Abans en desarà una còpia de seguretat i no tocarà els altres servidors que hi tinguis.", "suau"));
+    bs.append(boto("Sí, connecta", "petit", () => { void connectaMCP(c.id); }));
+    bs.append(boto("Cancel·la", "vora petit", () => { confirmaMCP[c.id] = false; pintaIA(estat); pintaAssConfig(); }));
+  } else if (!c.configurat) {
+    bs.append(boto("Connecta en 1 clic", "petit", () => { confirmaMCP[c.id] = true; pintaIA(estat); pintaAssConfig(); }));
+  }
+  t.append(bs);
+  const r = resultatMCP[c.id];
+  if (r) {
+    let txt;
+    if (r.estat === "connectat") txt = "Connectat. Tanca i torna a obrir " + nom + " perquè vegi 9xADN.";
+    else if (r.estat === "ja_connectat") txt = "Ja estava connectat: no ha calgut canviar res.";
+    else txt = "No s'ha pogut connectar: " + (r.detall || "error") + " Pots fer servir el JSON manual de sota.";
+    const p = el("p", txt, "resultat-mcp" + (r.estat === "error" ? " error" : ""));
+    p.setAttribute("role", "status");
+    t.append(p);
+    if (r.ruta) t.append(el("p", "Fitxer: " + r.ruta, "meta codi ruta-mcp"));
+    if (r.copia) t.append(el("p", "Còpia de seguretat: " + r.copia, "meta codi ruta-mcp"));
+  }
+  return t;
+}
+
+function pintaClientsMCP(caixa) {
+  if (clientsMCP === null) { void carregaClientsMCP(); }
+  const g = el("div", null, "clients-mcp");
+  for (const c of clientsMCP || []) g.append(targetaClientMCP(c));
+  if (clientsMCP !== null && !clientsMCP.length) g.append(el("p", "No s'ha pogut comprovar la configuració dels assistents. Fes servir el JSON manual.", "meta"));
+  caixa.append(g);
+}
+
 function pintaConnectaIA(caixa, e) {
   caixa.replaceChildren();
   if (!e.connexio_mcp) return;
+
   let app = caixa.dataset.app || "claude";
-  caixa.append(el("p", "Connecta els teus assistents d'IA", "subtitol"));
+  caixa.append(el("p", "Connecta els teus assistents d'IA en 1 clic", "subtitol"));
+  pintaClientsMCP(caixa);
+  const contenidor = caixa;
+  const manual = el("details", null, "manual-mcp");
+  manual.append(el("summary", "Configuració manual (JSON)"));
+  if (contenidor.dataset.manual === "1") manual.open = true;
+  manual.addEventListener("toggle", () => { contenidor.dataset.manual = manual.open ? "1" : "0"; });
+  contenidor.append(manual);
+  caixa = manual;
   const pest = el("div", null, "pestanyes");
   for (const [id, nom] of [["claude", "Claude Desktop"], ["cursor", "Cursor"]]) {
-    const b = boto(nom, "petit " + (app === id ? "" : "vora"), () => { caixa.dataset.app = id; pintaConnectaIA(caixa, estat); });
+    const b = boto(nom, "petit " + (app === id ? "" : "vora"), () => { contenidor.dataset.app = id; pintaConnectaIA(contenidor, estat); });
     b.setAttribute("aria-pressed", String(app === id));
     pest.append(b);
   }
@@ -1283,7 +1365,7 @@ function pintaConnectaIA(caixa, e) {
     : "1. Obre Cursor → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Cursor.", "suau"));
   const pre = el("pre", configIA(e, app), "config-ia");
   caixa.append(pre);
-  caixa.append(boto("Copia", "petit", () => copiaText(configIA(estat, caixa.dataset.app || "claude"))));
+  caixa.append(boto("Copia", "petit", () => copiaText(configIA(estat, contenidor.dataset.app || "claude"))));
   caixa.append(el("p", "Quan l'assistent vulgui fer una acció, te la proposarà aquí i no farà res sense el teu sí.", "meta"));
 }
 

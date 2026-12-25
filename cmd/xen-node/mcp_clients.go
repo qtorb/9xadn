@@ -1,0 +1,296 @@
+//go:build !js
+
+package main
+
+// Connexió MCP en 1 clic per a Claude Desktop i Cursor.
+// Escriu l'entrada "9xadn" dins de "mcpServers" al fitxer de configuració del
+// client, sense tocar cap altra clau ni cap altre servidor:
+//   - si el fitxer existent no és JSON vàlid, no es toca i s'explica;
+//   - abans de modificar un fitxer existent se'n desa una còpia amb data;
+//   - l'escriptura és atòmica (fitxer temporal a la mateixa carpeta + rename).
+//
+//	GET  /api/mcp/clients    clients detectats i si ja tenen 9xADN configurat
+//	POST /api/mcp/connecta   {"client":"claude"|"cursor"}
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"time"
+)
+
+const maxConfigClient = 4 << 20
+
+type clientMCP struct {
+	ID  string
+	Nom string
+}
+
+var clientsMCP = []clientMCP{{ID: "claude", Nom: "Claude Desktop"}, {ID: "cursor", Nom: "Cursor"}}
+
+// rutaConfigClient torna la ruta estàndard del fitxer de configuració MCP del client.
+func rutaConfigClient(client, goos, home, appdata string) (string, error) {
+	switch client {
+	case "claude":
+		switch goos {
+		case "windows":
+			if appdata == "" {
+				if home == "" {
+					return "", errors.New("no es troba la carpeta APPDATA")
+				}
+				appdata = filepath.Join(home, "AppData", "Roaming")
+			}
+			return filepath.Join(appdata, "Claude", "claude_desktop_config.json"), nil
+		case "darwin":
+			return filepath.Join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json"), nil
+		default:
+			return filepath.Join(home, ".config", "Claude", "claude_desktop_config.json"), nil
+		}
+	case "cursor":
+		return filepath.Join(home, ".cursor", "mcp.json"), nil
+	}
+	return "", errors.New("client desconegut")
+}
+
+func rutaConfigClientReal(client string) (string, error) {
+	home, _ := os.UserHomeDir()
+	return rutaConfigClient(client, runtime.GOOS, home, os.Getenv("APPDATA"))
+}
+
+// servidorMCP es l'entrada que es desa per a 9xADN (la mateixa que el JSON manual).
+func (n *node) servidorMCP(dirBustia string) map[string]any {
+	c := n.connexioMCP(dirBustia)
+	exe := c.Executable
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	args := make([]any, len(c.Arguments))
+	for i, a := range c.Arguments {
+		args[i] = a
+	}
+	return map[string]any{"command": exe, "args": args}
+}
+
+// llegeixConfigClient llegeix i descodifica el fitxer. existeix és fals si no hi és.
+func llegeixConfigClient(ruta string) (cfg map[string]any, existeix bool, err error) {
+	fi, err := os.Lstat(ruta)
+	if errors.Is(err, os.ErrNotExist) {
+		return map[string]any{}, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if !fi.Mode().IsRegular() {
+		return nil, true, errors.New("la ruta de configuració no és un fitxer normal")
+	}
+	if fi.Size() > maxConfigClient {
+		return nil, true, errors.New("el fitxer de configuració és massa gran")
+	}
+	raw, err := os.ReadFile(ruta)
+	if err != nil {
+		return nil, true, err
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return map[string]any{}, true, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&cfg); err != nil {
+		return nil, true, errors.New("el fitxer de configuració existent no és JSON vàlid")
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil, true, errors.New("el fitxer de configuració existent no és JSON vàlid")
+	}
+	if cfg == nil {
+		return nil, true, errors.New("el fitxer de configuració existent no és un objecte JSON")
+	}
+	return cfg, true, nil
+}
+
+func mateixaEntrada(a any, b map[string]any) bool {
+	ra, err1 := json.Marshal(a)
+	rb, err2 := json.Marshal(b)
+	return err1 == nil && err2 == nil && bytes.Equal(ra, rb)
+}
+
+// estatClientMCP mira si el client sembla instal·lat i si ja té 9xADN configurat.
+func estatClientMCP(ruta string, servidor map[string]any) (instalat, configurat, invalid bool) {
+	_, errDir := os.Stat(filepath.Dir(ruta))
+	cfg, existeix, err := llegeixConfigClient(ruta)
+	instalat = errDir == nil || existeix
+	if err != nil {
+		return instalat, false, existeix
+	}
+	if srv, ok := cfg["mcpServers"].(map[string]any); ok {
+		if ent, ok := srv["9xadn"]; ok {
+			configurat = mateixaEntrada(ent, servidor)
+		}
+	}
+	return instalat, configurat, false
+}
+
+type resultatConnexio struct {
+	Client string `json:"client"`
+	Estat  string `json:"estat"` // ja_connectat, connectat, error
+	Ruta   string `json:"ruta"`
+	Copia  string `json:"copia,omitempty"`
+	Detall string `json:"detall,omitempty"`
+	Creat  bool   `json:"creat,omitempty"`
+}
+
+func escriuAtomic(ruta string, raw []byte, perm os.FileMode) error {
+	dir := filepath.Dir(ruta)
+	f, err := os.CreateTemp(dir, ".9xadn-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	ok := false
+	defer func() {
+		if !ok {
+			_ = os.Remove(tmp)
+		}
+	}()
+	if _, err := f.Write(raw); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp, perm); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, ruta); err != nil {
+		return err
+	}
+	ok = true
+	return nil
+}
+
+// connectaClientMCP afegeix o actualitza l'entrada 9xadn al fitxer del client.
+func connectaClientMCP(client, ruta string, servidor map[string]any, ara time.Time) resultatConnexio {
+	res := resultatConnexio{Client: client, Ruta: ruta, Estat: "error"}
+	cfg, existeix, err := llegeixConfigClient(ruta)
+	if err != nil {
+		res.Detall = err.Error() + ". No s'ha modificat: revisa'l o fes servir el JSON manual."
+		return res
+	}
+	var servidors map[string]any
+	if v, ok := cfg["mcpServers"]; ok && v != nil {
+		servidors, ok = v.(map[string]any)
+		if !ok {
+			res.Detall = "«mcpServers» del fitxer de configuració no és un objecte. No s'ha modificat."
+			return res
+		}
+	} else {
+		servidors = map[string]any{}
+	}
+	if ent, ok := servidors["9xadn"]; ok && mateixaEntrada(ent, servidor) {
+		res.Estat = "ja_connectat"
+		return res
+	}
+	servidors["9xadn"] = servidor
+	cfg["mcpServers"] = servidors
+	raw, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		res.Detall = "no s'ha pogut preparar la configuració"
+		return res
+	}
+	raw = append(raw, '\n')
+	perm := os.FileMode(0o600)
+	if existeix {
+		if fi, err := os.Stat(ruta); err == nil {
+			perm = fi.Mode().Perm()
+		}
+		antic, err := os.ReadFile(ruta)
+		if err != nil {
+			res.Detall = "no s'ha pogut llegir la configuració existent"
+			return res
+		}
+		copia := fmt.Sprintf("%s.%s.9xadn.bak", ruta, ara.Format("20060102-150405"))
+		if err := os.WriteFile(copia, antic, 0o600); err != nil {
+			res.Detall = "no s'ha pogut fer la còpia de seguretat; no s'ha modificat res"
+			return res
+		}
+		res.Copia = copia
+	} else {
+		if err := os.MkdirAll(filepath.Dir(ruta), 0o700); err != nil {
+			res.Detall = "no s'ha pogut crear la carpeta de configuració"
+			return res
+		}
+		res.Creat = true
+	}
+	if err := escriuAtomic(ruta, raw, perm); err != nil {
+		res.Detall = "no s'ha pogut desar la configuració"
+		return res
+	}
+	res.Estat = "connectat"
+	return res
+}
+
+type clientMCPVista struct {
+	ID         string `json:"id"`
+	Nom        string `json:"nom"`
+	Ruta       string `json:"ruta"`
+	Instalat   bool   `json:"instalat"`
+	Configurat bool   `json:"configurat"`
+	Invalid    bool   `json:"config_invalida,omitempty"`
+}
+
+func (p *panell) registraClientsMCP(m *http.ServeMux) {
+	m.HandleFunc("GET /api/mcp/clients", func(w http.ResponseWriter, r *http.Request) {
+		servidor := p.n.servidorMCP(p.bustia)
+		out := []clientMCPVista{}
+		for _, c := range clientsMCP {
+			ruta, err := rutaConfigClientReal(c.ID)
+			if err != nil {
+				out = append(out, clientMCPVista{ID: c.ID, Nom: c.Nom})
+				continue
+			}
+			inst, conf, inv := estatClientMCP(ruta, servidor)
+			out = append(out, clientMCPVista{ID: c.ID, Nom: c.Nom, Ruta: ruta, Instalat: inst, Configurat: conf, Invalid: inv})
+		}
+		escriuResp(w, http.StatusOK, map[string]any{"clients": out})
+	})
+	m.HandleFunc("POST /api/mcp/connecta", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Client string `json:"client"`
+		}
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&cos); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos"})
+			return
+		}
+		if cos.Client != "claude" && cos.Client != "cursor" {
+			escriuResp(w, http.StatusBadRequest, resultatConnexio{Client: cos.Client, Estat: "error", Detall: "client desconegut"})
+			return
+		}
+		ruta, err := rutaConfigClientReal(cos.Client)
+		if err != nil {
+			escriuResp(w, http.StatusConflict, resultatConnexio{Client: cos.Client, Estat: "error", Detall: err.Error()})
+			return
+		}
+		res := connectaClientMCP(cos.Client, ruta, p.n.servidorMCP(p.bustia), time.Now())
+		codi := http.StatusOK
+		if res.Estat == "error" {
+			codi = http.StatusConflict
+		}
+		escriuResp(w, codi, res)
+	})
+}
