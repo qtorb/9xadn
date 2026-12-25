@@ -603,3 +603,15 @@ details.avancades > summary { cursor: pointer; font-weight: 650; font-size: 16px
 .estat-espera .assistent .logo .x { color: var(--teal); }
 
 #ass-titol:focus:not(:focus-visible) { outline: none; }
+
+/* Criteris estructurats, resum en Markdown i ús local */
+.mem-botons { display: flex; gap: 8px; flex-wrap: wrap; }
+.criteri { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 8px 0 4px; }
+.criteri-etiqueta { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; border: 1px solid #99d5cf; background: #f0fdfa; color: #0F766E; align-self: start; }
+.criteri-etiqueta.criteri-excepcio { border-color: #cbd5e1; background: #f8fafc; color: #334155; }
+.criteri-valor { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+li.es-criteri { border-left: 3px solid #067069; }
+.us-local { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--vora); }
+.us-local > summary { cursor: pointer; font-weight: 650; color: #0F766E; min-height: 32px; }
+.us-llista { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 4px; }
+.us-llista strong { color: #0F172A; }
