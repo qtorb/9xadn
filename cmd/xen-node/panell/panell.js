@@ -162,17 +162,24 @@ function botonsDecisio(s, e, fosc) {
   );
   const d = elT("button", "Rebutja", "boto rebutja " + (fosc ? "vora-blanc" : "vora"));
   d.type = "button";
-  d.onclick = () => {
-    // Primer clic: ofereix «Reconsidera si…» (opcional). El segon clic o Retorn rebutja.
+  const dc = botoT("approval.rejectCond", "discret petit boto-condicio", () => {
+    // Obre el camp opcional «Reconsidera si…».
     rebuigObert = s.id;
     rebuigText = "";
     if (estat) pinta();
     aplicaIdioma();
     const i = [...document.querySelectorAll("input.reconsidera-si")].find((x) => x.offsetParent !== null);
     if (i) i.focus();
+  });
+  d.onclick = () => {
+    // Rebuig immediat amb 1 clic.
+    rebuigObert = "";
+    rebuigText = "";
+    void accio(() => api("/api/aprova", { solicitud: s.id, decisio: "denega" }), "Rebutjat: no es farà res. Ho trobaràs a «Descartes i reconsideració».").then(() => { void carregaDescartes(); });
   };
-  if (e.aturat) { a.disabled = true; d.disabled = true; }
+  if (e.aturat) { a.disabled = true; d.disabled = true; dc.disabled = true; }
   grup.append(a, d);
+  if (rebuigObert !== s.id) grup.append(dc);
   if (rebuigObert === s.id) {
     const f = formulariRebuig(s);
     const w = elT("div", null, "rebuig-caixa");
@@ -2214,6 +2221,61 @@ function botoX(text, cls, fn) { const b = boto(tx(text), cls, fn); const k = X47
 
 function repintaMemoria() { pintaMemoriaNova(); aplicaSemantics(); aplicaIdioma(); }
 
+// La barra de filtre només té sentit si hi ha almenys 2 opcions reals a part de «Tots»:
+// 2 projectes o més, o 1 projecte i alguna nota sense projecte.
+function calFiltreProjectes(totes) {
+  const projectes = projectesDetectats(totes).length;
+  const sense = totes.some((x) => !projecteNota(x));
+  return projectes + (sense ? 1 : 0) >= 2 && projectes >= 1;
+}
+
+// Menú «⋯» de la capçalera de Memòria: accions secundàries (+ Nova nota,
+// Per què ha tornat a passar?, Copia instrucció per a l'assistent).
+let menuMesObert = false;
+function menuMesMemoria() {
+  const d = el("details", null, "menu-mes");
+  d.open = menuMesObert;
+  d.addEventListener("toggle", () => { menuMesObert = d.open; });
+  const sm = te("summary", "memory.more", "boto vora petit menu-mes-boto");
+  sm.setAttribute("aria-label", t("memory.moreLabel"));
+  sm.dataset.t = "memory.moreLabel";
+  sm.dataset.tattr = "aria-label";
+  sm.title = t("memory.moreLabel");
+  d.append(sm);
+  const llista = el("div", null, "menu-mes-llista");
+  const item = (b) => { b.classList.add("menu-mes-item"); llista.append(b); return b; };
+  item(botoT("memory.new", "vora petit", () => { menuMesObert = false; obreNotaNova(); }));
+  const diag = item(botoX("Per què ha tornat a passar?", "vora petit", () => { menuMesObert = false; diagnosticObert = !diagnosticObert; diagnosticResultat = null; pintaMemoriaNova(); aplicaIdioma(); const b = $("diag-assistent"); if (b && diagnosticObert) b.focus(); else { const m = document.querySelector(".menu-mes > summary"); if (m) m.focus(); } }));
+  diag.setAttribute("aria-expanded", String(diagnosticObert));
+  item(botoX("Copia instrucció per a l’assistent", "vora petit", () => { menuMesObert = false; void copiaInstruccioAssistent(); pintaMemoriaNova(); aplicaSemantics(); }));
+  d.append(llista);
+  return d;
+}
+function tancaMenuMes(tornaFocus) {
+  if (!menuMesObert) return;
+  menuMesObert = false;
+  const d = document.querySelector(".menu-mes");
+  if (d) {
+    d.open = false;
+    if (tornaFocus) { const sm = d.querySelector("summary"); if (sm) sm.focus(); }
+  }
+}
+document.addEventListener("click", (ev) => {
+  if (!menuMesObert) return;
+  const d = document.querySelector(".menu-mes");
+  if (d && !d.contains(ev.target)) { menuMesObert = false; d.open = false; }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape") return;
+  if (menuMesObert) { ev.preventDefault(); tancaMenuMes(true); return; }
+  if (rebuigObert) {
+    rebuigObert = "";
+    rebuigText = "";
+    if (estat) pinta();
+    aplicaIdioma();
+  }
+});
+
 function barraProjectes(totes) {
   const projectes = projectesDetectats(totes);
   if (filtreProjecte && filtreProjecte !== SENSE_PROJECTE && !projectes.some((p) => p.clau === filtreProjecte)) filtreProjecte = "";
@@ -2401,6 +2463,18 @@ async function carregaDescartes() {
   aplicaIdioma();
 }
 
+// El resum es desa en català («claude proposa 9x_memoria_desa sobre projecte X: …»).
+// En EN/ES es tradueixen només els connectors fixos; la resta (agent, acció, recurs, resum) no es toca.
+function resumDescartVisible(resum) {
+  const s = String(resum || "");
+  if (idioma === "ca" || !s) return s;
+  const m = /^(\S+) proposa (\S+)(?: sobre (\S+))?([\s\S]*)$/.exec(s);
+  if (!m) return s;
+  const verb = idioma === "es" ? " propone " : " proposes ";
+  const sobre = idioma === "es" ? " sobre " : " on ";
+  return m[1] + verb + m[2] + (m[3] ? sobre + m[3] : "") + (m[4] || "");
+}
+
 function pintaDescartes() {
   const caixa = $("f-descartes");
   if (!caixa) return;
@@ -2423,7 +2497,7 @@ function pintaDescartes() {
       const li = elT("li");
       const r = elT("p", null, "descart-resum");
       r.setAttribute("data-notr", "");
-      r.textContent = x.resum || "";
+      r.textContent = resumDescartVisible(x.resum || "");
       li.append(r);
       const meta = [x.assistent ? nomAssistent(x.assistent) : "", x.quan ? dataHora(x.quan) : ""].filter(Boolean).join(" · ");
       if (meta) li.append(elT("p", meta, "meta"));
@@ -3708,7 +3782,7 @@ const MSG = {
   "onb.secondIntro": { ca: "Ara comprova que {nom} també pot recuperar la mateixa nota.", es: "Ahora comprueba que {nom} también puede recuperar la misma nota.", en: "Now check that {nom} can also retrieve the same note." },
   "onb.secondSetup": { ca: "Configura {nom} i torna'l a obrir per provar la mateixa nota.", es: "Configura {nom} y vuelve a abrirlo para probar la misma nota.", en: "Set up {nom} and open it again to try the same note." },
   "onb.bothVerified": { ca: "Fet: tots dos assistents han llegit la memòria compartida.", es: "Hecho: los dos asistentes han leído la memoria compartida.", en: "Done: both assistants have read the shared memory." },
-  "assist.scope": { ca: "En aquesta versió, un assistent connectat pot llegir totes les notes compartides d'aquest node (encara no hi ha espais separats per projecte).", es: "En esta versión, un asistente conectado puede leer todas las notas compartidas de este nodo (aún no hay espacios separados por proyecto).", en: "In this version, a connected assistant can read all shared notes on this node (there are no separate per-project spaces yet)." },
+  "assist.scope": { ca: "Un assistent connectat pot llegir totes les notes compartides d'aquest node. Si indica un projecte, només llegeix les notes d'aquell projecte; al panell també pots filtrar la memòria per projecte.", es: "Un asistente conectado puede leer todas las notas compartidas de este nodo. Si indica un proyecto, solo lee las notas de ese proyecto; en el panel también puedes filtrar la memoria por proyecto.", en: "A connected assistant can read all shared notes on this node. If it names a project, it reads only that project's notes; in the panel you can also filter the memory by project." },
   "onb.noAssistant": { ca: "el teu assistent", es: "tu asistente", en: "your assistant" },
   "x47.s01": { ca: "Reconsidera si… (opcional)", es: "Reconsiderar si… (opcional)", en: "Reconsider if… (optional)" },
   "x47.s02": { ca: "P. ex. si arriben 3 peticions de clients", es: "P. ej., si llegan 3 peticiones de clientes", en: "E.g. if 3 customer requests come in" },
@@ -3820,6 +3894,12 @@ const MSG = {
   "hist.pillTitle": { ca: "Versió {n} d'aquesta nota", es: "Versión {n} de esta nota", en: "Version {n} of this note" },
   "hist.deleted": { ca: "Notes esborrades ({n})", es: "Notas borradas ({n})", en: "Deleted notes ({n})" },
   "hist.deletedPlural": { ca: "Notes esborrades ({n})", es: "Notas borradas ({n})", en: "Deleted notes ({n})" },
+  "approval.rejectCond": { ca: "Rebutja amb condició…", es: "Rechazar con condición…", en: "Reject with condition…" },
+  "memory.more": { ca: "⋯", es: "⋯", en: "⋯" },
+  "memory.moreLabel": { ca: "Més accions de la memòria", es: "Más acciones de la memoria", en: "More memory actions" },
+  "hist.showAll": { ca: "Mostra tots els camps", es: "Mostrar todos los campos", en: "Show all fields" },
+  "hist.hideAll": { ca: "Mostra només els camps canviats", es: "Mostrar solo los campos cambiados", en: "Show only changed fields" },
+  "activity.moreLabel": { ca: "Ús local i descartes", es: "Uso local y descartes", en: "Local usage and rejected proposals" },
   "hist.deletedIntro": { ca: "Notes que has esborrat i que pots recuperar des de l'historial local.", es: "Notas que has borrado y que puedes recuperar desde el historial local.", en: "Notes you deleted that you can recover from the local history." },
 };
 
@@ -3867,6 +3947,7 @@ const ESTATICS = [
   [".hub-nota", "hub.note"],
   ["#f-memoria-titol", "memory.title"], ["#pan-memoria .fitxa > .meta", "memory.intro"],
   ["#f-ia-titol", "assist.title"], ["#pan-connecta .nota-honesta", "assist.honest"],
+  ["#f-us-descartes-sec", "activity.moreLabel", "aria-label"],
   ["#f-agents-titol", "activity.reservations"], ["#f-agents-sec > .meta", "activity.reservationsIntro"], ["#f-historial-titol", "activity.history"],
   ["#f-config-titol", "settings.title"], ["#pan-config > .fitxa > .meta", "settings.intro"], ["#b-assistent", "settings.wizard"],
   ["#det-carpetes > summary", "settings.folders"], ["#det-auditoria > summary", "settings.audit"], ["#det-manual > summary", "settings.manual"],
@@ -4246,15 +4327,14 @@ function pintaMemoriaNova() {
   cap.append(totes.length ? te("p", totes.length === 1 ? "memory.count" : "memory.countPlural", "suau", { n: totes.length }) : elT("p", "", "suau"));
   if (!memoriaForm) {
     const grup = elT("div", null, "mem-botons");
-    grup.append(botoX("+ Nou criteri", "petit", () => { memoriaForm = { mode: "nou-criteri" }; notaEsborrany = null; memoriaEsborra = ""; memoriaError = ""; pintaMemoriaNova(); aplicaIdioma(); const i = $("criteri-projecte"); if (i) i.focus(); }));
-    grup.append(botoT("memory.new", "vora petit", () => obreNotaNova()));
-    grup.append(botoX("Per què ha tornat a passar?", "vora petit", () => { diagnosticObert = !diagnosticObert; diagnosticResultat = null; pintaMemoriaNova(); aplicaIdioma(); }));
+    grup.append(botoX("+ Nou criteri", "petit", () => { menuMesObert = false; memoriaForm = { mode: "nou-criteri" }; notaEsborrany = null; memoriaEsborra = ""; memoriaError = ""; pintaMemoriaNova(); aplicaIdioma(); const i = $("criteri-projecte"); if (i) i.focus(); }));
     if (notes.length) grup.append(botoX("Copia resum en Markdown", "vora petit", () => { void copiaResum(notes, nomFiltreProjecte()); }));
-    grup.append(botoX("Copia instrucció per a l’assistent", "vora petit", () => { void copiaInstruccioAssistent(); }));
+    grup.append(menuMesMemoria());
     cap.append(grup);
   }
   fm.append(cap);
-  if (totes.length) fm.append(barraProjectes(totes));
+  if (totes.length && calFiltreProjectes(totes)) fm.append(barraProjectes(totes));
+  else if (!calFiltreProjectes(totes)) filtreProjecte = "";
   if (diagnosticObert) fm.append(caixaDiagnostic(totes));
   if (memoriaError) { const p = elT("p", memoriaError, "error"); p.setAttribute("role", "alert"); fm.append(p); }
   if (memoriaForm && memoriaForm.mode === "nova") fm.append(formulariNotaNova(null));
@@ -4282,7 +4362,7 @@ function pintaMemoriaNova() {
       tag.append(avatar(x.autor, true), document.createTextNode(nomVisible(x.autor)));
       fila.append(tag);
       if (x.nomes_lectura) fila.append(te("span", "memory.protected", "insig-ro"));
-      if ((Number(x.versions) || 0) > 0) fila.append(pillVersio(x));
+      if ((Number(x.versions) || 0) + 1 > 1) fila.append(pillVersio(x));
       const origTxt = x.node_origen && estat && x.node_origen !== estat.node ? " · " + x.node_origen : "";
       fila.append(elT("span", (x.actualitzat ? dataHora(x.actualitzat) : "") + origTxt, "meta"));
       li.append(fila);
@@ -4383,16 +4463,24 @@ function targetaDecisio(s, e) {
   const a = botoT("approval.approve", "", () => decideix(s, "aprova"));
   const d = botoT("approval.reject", "rebutja", () => decideix(s, "denega"));
   if (e.aturat) { a.disabled = true; d.disabled = true; }
-  d.onclick = () => {
-    // Primer clic: ofereix «Reconsidera si…» (opcional). El segon clic o Retorn rebutja.
+  const dc = botoT("approval.rejectCond", "discret petit boto-condicio", () => {
+    // Obre el camp opcional «Reconsidera si…».
     rebuigObert = s.id;
     rebuigText = "";
     if (estat) pinta();
     aplicaIdioma();
     const i = [...document.querySelectorAll("input.reconsidera-si")].find((x) => x.offsetParent !== null);
     if (i) i.focus();
+  });
+  d.onclick = () => {
+    // Rebuig immediat amb 1 clic.
+    rebuigObert = "";
+    rebuigText = "";
+    void decideix(s, "denega");
   };
+  if (e.aturat) dc.disabled = true;
   bs.append(a, d);
+  if (rebuigObert !== s.id) bs.append(dc);
   card.append(bs);
   if (rebuigObert === s.id) card.append(formulariRebuig(s));
   return card;
@@ -4937,8 +5025,11 @@ pinta = function () {
 };
 
 // Idioma: substitueix el recorregut antic basat en coincidències de text català.
-aplicaIdioma = function () { aplicaSemantics(); };
-tradueixText = function (s) { return s; };
+// Primer la traducció semàntica (data-t) i després el recorregut de textos
+// catalans originals, que cobreix els textos antics que no tenen clau semàntica
+// (Ús local, Carpetes i còpies, Auditoria Git, avisos, <title>…).
+const aplicaIdiomaTextos = aplicaIdioma;
+aplicaIdioma = function () { aplicaSemantics(); aplicaIdiomaTextos(); };
 canviaIdioma = function (l) {
   if (l !== "ca" && l !== "es" && l !== "en") return;
   idioma = l;
@@ -5030,6 +5121,8 @@ function motiuVersio(m) {
 }
 
 // Comparació Abans (versió desada) / Ara (nota vigent).
+// Per defecte només es mostren els camps canviats; «Mostra tots els camps» els desplega.
+const histTotsCamps = new Set(); // "clau\u0000versio" amb tots els camps visibles
 function comparacioVersio(v, actual) {
   const taula = el("div", null, "hist-compara");
   taula.setAttribute("role", "table");
@@ -5042,7 +5135,9 @@ function comparacioVersio(v, actual) {
   }
   taula.append(cap);
   const fila = (etiqueta, abans, ara, notr) => {
-    const f = el("div", null, "hist-fila" + (String(abans) !== String(ara) ? " canvi" : ""));
+    const canviat = String(abans) !== String(ara);
+    if (canviat) hiHaCanvis = true; else hiHaIguals = true;
+    const f = el("div", null, "hist-fila" + (canviat ? " canvi" : " igual"));
     f.setAttribute("role", "row");
     const e = typeof etiqueta === "string" ? te("span", etiqueta, "hist-etiqueta") : etiqueta;
     e.setAttribute("role", "rowheader");
@@ -5054,6 +5149,8 @@ function comparacioVersio(v, actual) {
     f.append(e, a, n);
     taula.append(f);
   };
+  let hiHaCanvis = false;
+  let hiHaIguals = false;
   const buit = t("hist.emptyValue");
   const siNo = (b) => t(b ? "hist.yes" : "hist.no");
   const ca = parseCriteri(v.valor);
@@ -5071,6 +5168,23 @@ function comparacioVersio(v, actual) {
     fila("hist.text", v.valor === "" ? buit : v.valor, actual ? (actual.valor === "" ? buit : actual.valor) : t("hist.deletedNow"), true);
   }
   fila("hist.readOnly", siNo(v.nomes_lectura), actual ? siNo(actual.nomes_lectura) : buit, false);
+  if (hiHaCanvis && hiHaIguals) {
+    const id = v.clau + "\u0000" + v.versio;
+    const tot = histTotsCamps.has(id);
+    taula.classList.toggle("nomes-canvis", !tot);
+    const b = botoT(tot ? "hist.hideAll" : "hist.showAll", "discret petit hist-tots", () => {
+      if (histTotsCamps.has(id)) histTotsCamps.delete(id); else histTotsCamps.add(id);
+      pintaMemoriaNova();
+      aplicaSemantics();
+      const n = [...document.querySelectorAll(".hist-tots")].find((x) => x.dataset.histId === id);
+      if (n) n.focus();
+    });
+    b.dataset.histId = id;
+    b.setAttribute("aria-expanded", String(tot));
+    const w = el("div", null, "hist-compara-caixa");
+    w.append(taula, b);
+    return w;
+  }
   return taula;
 }
 
