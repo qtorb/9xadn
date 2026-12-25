@@ -231,6 +231,20 @@ func (o *portaObservada) Call(ctx context.Context, name string, args json.RawMes
 		agent = ""
 	}
 	o.p.registraActivitatLectura(o.client, "tools/call", name, agent, lecturaMemoriaCorrecta(name, r))
+	if !r.Error {
+		client := o.client
+		if client == "" {
+			client = agent
+		}
+		if name == "9x_memoria_llegeix" {
+			o.p.n.comptaLecturaMCP(clientDeNom(client))
+		} else {
+			if name == "9x_memoria_desa" {
+				o.p.n.comptaDesat()
+			}
+			o.p.n.comptaCridaMCP(clientDeNom(client))
+		}
+	}
 	return r
 }
 
@@ -241,4 +255,5 @@ func (o *portaObservada) MCPInicialitzat(clientInfo json.RawMessage) {
 	_ = json.Unmarshal(clientInfo, &in)
 	o.client = clientDeNom(in.Name)
 	o.p.registraActivitat(o.client, "initialize", "", "")
+	o.p.n.comptaCridaMCP(o.client)
 }

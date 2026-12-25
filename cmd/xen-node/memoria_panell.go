@@ -234,6 +234,9 @@ func (p *panell) registraMemoria(m *http.ServeMux) {
 		}
 		switch err := p.n.canviaMemoriaPanell(cos); {
 		case err == nil:
+			if (cos.Accio == "crea" || cos.Accio == "edita") && cos.Valor != nil {
+				p.n.comptaDesat()
+			}
 		case errors.Is(err, errMemoriaPeticio), errors.Is(err, errMemoriaSecret), errors.Is(err, errMemoriaExisteix):
 			codi := "peticio"
 			if errors.Is(err, errMemoriaSecret) {

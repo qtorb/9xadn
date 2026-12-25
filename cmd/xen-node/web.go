@@ -260,6 +260,7 @@ func (p *panell) handler() http.Handler {
 	})
 	p.registraMemoria(m)
 	p.registraClientsMCP(m)
+	p.registraComptadors(m)
 	return p.tanca(m)
 }
 
@@ -334,6 +335,7 @@ const retardTanca = 100 * time.Millisecond
 func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listener, host string, o opcions, stderr io.Writer, fons bool) int {
 	defer l.Close()
 	p := &panell{n: n, bustia: dirBustia, o: o, host: host, log: stderr}
+	n.comptaSessio()
 	srv := &http.Server{
 		Handler:           p.handler(),
 		ReadHeaderTimeout: 5 * time.Second,
