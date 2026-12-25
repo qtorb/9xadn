@@ -163,15 +163,20 @@ La còpia que arriba al portàtil (`comptes-latest.db.age`) té un sol compte, i
 - **Una còpia sencera del VPS** (les automàtiques d'OVHcloud) porta la credencial del correu i la clau de `systemd` que l'obre. S'ha de saber qui les pot baixar.
 - **Si `xen-correu` no funciona**, el seu propi avís també espera a la cua fins que torni.
 
-## 9. Ningú no obre cap registre fins que hi hagi la B8
+## 9. Obrir el registre d'una persona: només amb `xen-obre`
 
-La B8 és l'ordre que anota i avisa cada obertura. La política promet totes dues coses i l'ordre encara no hi és. Per això, des de la primera alta:
+La política promet que cada obertura s'anota i s'avisa. Només es pot obrir per dos motius (MARCA40): la persona ho ha demanat (`peticio`) o cal arreglar una avaria (`avaria`).
 
-- **Ningú no obre el registre de cap plaça de la beta** (`b01`–`b50`), ni Albert ni cap Claude. Compta com a obrir: `xen-run show`, `vista`, `exporta` i `explica`; llegir qualsevol fitxer de `/var/lib/xens`; i desxifrar una còpia de `/var/lib/xen-beta-copies`.
-- **Què sí que es pot fer:** l'estat de les unitats, els recomptes que escriuen els cicles, `xen-id places` i les comprovacions d'aquest runbook.
-- **Si una avaria hi obliga** i no hi ha cap altra manera d'arreglar-la, ho decideix Albert. El mateix dia s'anota a la taula i s'escriu a mà a la persona, amb qui ho ha obert, quan i per què.
-- **La B8 ha de ser a `main` el dimecres 30/12/2026** (data proposada pel CTO) i desplegada tot seguit. Aleshores aquesta secció se substitueix per l'ordre.
+```sh
+sudo xen-obre b07 show                          # què ha fet l'organisme
+sudo xen-obre b07 vista                         # les dades del dia d'avui
+sudo xen-obre b07 fitxer CAMÍ                   # un fitxer de la carpeta de la plaça
+```
 
-| Data i hora | Plaça | Qui | Per què | Persona avisada |
-|---|---|---|---|---|
-| | | | | |
+Demana quatre respostes, una per línia: nom i cognoms; `persona`, o `agent` si ho fa un agent d'IA a petició d'aquella persona; el motiu; i una frase concreta. **La persona llegeix la frase**, a l'app i al correu. Digues què ha passat («El cicle del 20/01 es va aturar a mig fer.») i mai què hi ha al registre: ni títols, ni noms de projectes, ni respostes.
+
+- **Primer anota i avisa, després obre.** Si no pot anotar o deixar el correu a la cua, no obre res. Si el servidor de correu falla, la cua ho torna a provar durant 48 hores.
+- **Mai directament:** `xen-run show`, `vista`, `exporta` o `explica` sobre una plaça, llegir `/var/lib/xens` ni desxifrar `/var/lib/xen-beta-copies`. No hi ha res que ho impedeixi a qui té `root`: és un compromís.
+- **Què no és obrir:** l'estat de les unitats, els recomptes que escriuen els cicles, `xen-id places` i `xen-run verify`.
+- **Les còpies no s'obren al portàtil d'Albert, tampoc ara.** Si mai calgués, es restaura i s'obre al servidor (runbooks 06 i 07) i s'anota amb `xen-obre`.
+- **Abans d'aquesta ordre** no s'havia d'obrir cap registre. Si n'hi va haver cap a mà, ha de constar aquí amb la data, la plaça, qui, per què i quan es va avisar la persona.

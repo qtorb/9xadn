@@ -89,6 +89,8 @@ var rutes = []ruta{
 	// Erasing the account and its organism (B6 of doc 33).
 	{"POST", "/api/esborrat", true, true, (*api).esborrat},
 	{"POST", "/api/esborrat/atura", true, false, (*api).esborratAtura},
+	// The owner has seen that somebody opened the journal (B8 of doc 33).
+	{"POST", "/api/obertures/vistes", false, true, (*api).oberturesVistes},
 	// Public sign-up (B3 of doc 33).
 	{"POST", "/api/alta/estat", false, false, (*api).altaEstat},
 	{"POST", "/api/alta", true, false, (*api).alta},
@@ -659,6 +661,18 @@ func (a *api) esborratAtura(w http.ResponseWriter, r *http.Request, _ string) er
 		return identitat.ErrSessio
 	}
 	if err := a.s.AturaEsborratSessio(c.Value, a.ipDe(r)); err != nil {
+		return err
+	}
+	return ok(w)
+}
+
+// oberturesVistes is the «Entesos» of the notice. The list is in /api/estat.
+func (a *api) oberturesVistes(w http.ResponseWriter, r *http.Request, s string) error {
+	var p struct{ Fins int64 }
+	if err := llegeix(r, &p); err != nil {
+		return err
+	}
+	if err := a.s.OberturesVistes(s, p.Fins); err != nil {
 		return err
 	}
 	return ok(w)

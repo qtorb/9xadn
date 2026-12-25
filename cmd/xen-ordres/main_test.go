@@ -124,6 +124,16 @@ func TestSessio(t *testing.T) {
 	}
 }
 
+// The place of somebody else is never served here (doc 31, P4.7).
+func TestNomesXen1(t *testing.T) {
+	for _, d := range []string{"/var/lib/xens/b01", "/var/lib/xens", "/var/lib//xens/b01", "/var/lib/xen/../xens/b01"} {
+		var out, errs strings.Builder
+		if c := run([]string{"--data", d, "--xen", "00000000-0000-0000-0000-000000000001"}, strings.NewReader(""), &out, &errs, 1000); c != 1 || out.Len() != 0 {
+			t.Errorf("%s: %d %q", d, c, out.String())
+		}
+	}
+}
+
 func TestUs(t *testing.T) {
 	good := []string{"--data", "/var/lib/xen", "--xen", testXen}
 	for _, bad := range [][]string{
