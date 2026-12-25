@@ -2,23 +2,34 @@
 # Albert puts the label seguretat-revisada, after reading the CTO's security
 # review. The review approves nothing: Albert still merges.
 #
-# pull_request_target runs THIS file as it is on the base branch, so a PR
-# cannot change the rule that judges it: not this YAML, not xen-gate, not the
-# list of sensitive paths (CTO review of PR 80, points 1 and 5). It is safe
-# here because the job never checks out, builds or runs anything of the PR:
-# it fetches the PR's objects, diffs their names and runs xen-gate built from
-# the base.
+# The trigger is pull_request, not pull_request_target: GitHub does not start
+# pull_request_target workflows on a public repository by default
+# (startup_failure). With pull_request the workflow file, xen-gate and the
+# list of sensitive paths come from the PR's merge commit, so the job takes
+# xen-gate and security/camins-sensibles.txt from the base commit. A PR can
+# still change this workflow file itself; .github/ is a sensitive path, so
+# such a PR needs the label, and Albert sees the change before
+# merging. The job never builds or runs anything of the PR: it fetches the
+# PR's objects and diffs their names.
+#
+# The token is read-only (contents and pull requests), so the job cannot take
+# the label off after a new commit. Instead it reads the PR timeline: the
+# label counts only if it was put on after the last commit of the PR (and
+# after the last force-push). A new commit makes the PR unreviewed again.
 name: Revisió de seguretat
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
-permissions: {}
+permissions:
+  contents: read
+  pull-requests: read
 jobs:
   revisio-seguretat:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,9 +42,8 @@ jobs:
           cache: false
       - name: Gate from the base
         run: go build -o "$RUNNER_TEMP/xen-gate" ./cmd/xen-gate
-      # Only the objects of the PR, never a checkout or a build of them. The
-      # repo is private and the checkout keeps no credentials, so the fetch
-      # gets the read-only token through GIT_CONFIG_* (environment, not argv).
+      # Only the objects of the PR, never a build of them. The read-only token
+      # goes through GIT_CONFIG_* (environment, not argv).
       - name: Fetch the PR head
         env:
           PR: ${{ github.event.pull_request.number }}
@@ -44,30 +54,31 @@ jobs:
           git fetch --no-tags origin "refs/pull/$PR/head"
       # Every changed path, both names of a renamed one (--no-renames, point
       # 3), separated by NUL so that no name is quoted (-z, point 4).
-      # A new commit makes the PR unreviewed again (point 2): on synchronize
-      # the label does not count, and the job below takes it off.
+      # A new commit makes the PR unreviewed again (point 2): if the label was
+      # put on before the last commit (or force-push) of the PR, it does not
+      # count, as "synchronize" tells xen-gate.
       - name: Sensitive paths and label
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           ACTION: ${{ github.event.action }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git diff -z --no-renames --name-only "$BASE...$HEAD" > "$RUNNER_TEMP/changed"
-          "$RUNNER_TEMP/xen-gate" revisio "$LABELS" "$ACTION" < "$RUNNER_TEMP/changed" | tee -a "$GITHUB_STEP_SUMMARY"
+          gate_action="$ACTION"
+          if [ "$ACTION" != "synchronize" ] && [[ ",$LABELS," == *",seguretat-revisada,"* ]]; then
+            gh api --paginate --slurp "repos/$REPO/issues/$PR/timeline?per_page=100" | jq 'add // []' > "$RUNNER_TEMP/timeline.json"
+            # Latest time the label went on, and latest time the head changed.
+            label_at=$(jq -r '[.[] | select(.event == "labeled" and .label.name == "seguretat-revisada") | .created_at] | max // ""' "$RUNNER_TEMP/timeline.json")
+            head_at=$(jq -r '[.[] | select(.event == "committed") | .committer.date] + [.[] | select(.event == "head_ref_force_pushed") | .created_at] | map(select(. != null)) | max // ""' "$RUNNER_TEMP/timeline.json")
+            echo "Etiqueta posada: ${label_at:-mai} · Últim commit o force-push: ${head_at:-cap}"
+            if [ -z "$label_at" ] || { [ -n "$head_at" ] && [[ "$label_at" < "$head_at" ]]; }; then
+              gate_action=synchronize
+              echo "L'etiqueta és anterior a l'últim commit: no compta, cal tornar a revisar."
+            fi
+          fi
+          "$RUNNER_TEMP/xen-gate" revisio "$LABELS" "$gate_action" < "$RUNNER_TEMP/changed" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
-  treu-etiqueta:
-    if: github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'seguretat-revisada')
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Take the label off after a new commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          gh api -X DELETE "repos/$REPO/issues/$PR/labels/seguretat-revisada"
-          echo "Hi ha commits nous després de la revisió: cal tornar-la a fer i tornar a posar l'etiqueta." >> "$GITHUB_STEP_SUMMARY"
