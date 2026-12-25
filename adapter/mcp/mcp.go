@@ -55,6 +55,47 @@ type Handler interface {
 	Call(ctx context.Context, name string, args json.RawMessage) Result
 }
 
+// PromptArgument is one argument of a prompt, as prompts/list returns it.
+type PromptArgument struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Required    bool   `json:"required"`
+}
+
+// Prompt is one prompt as prompts/list returns it.
+type Prompt struct {
+	Name        string           `json:"name"`
+	Description string           `json:"description,omitempty"`
+	Arguments   []PromptArgument `json:"arguments,omitempty"`
+}
+
+// PromptContent is the content of a prompt message (always text here).
+type PromptContent struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+
+// PromptMessage is one message of a prompts/get result.
+type PromptMessage struct {
+	Role    string        `json:"role"`
+	Content PromptContent `json:"content"`
+}
+
+// PromptResult is the result of prompts/get.
+type PromptResult struct {
+	Description string          `json:"description,omitempty"`
+	Messages    []PromptMessage `json:"messages"`
+}
+
+// ProveidorPrompts és opcional: si el Handler la implementa, el servidor
+// atén prompts/list i prompts/get. GetPrompt rep els arguments tal com els
+// envia el client (JSON o nil) i torna un error per a un nom desconegut o
+// uns arguments no vàlids; el servidor el converteix en -32602.
+type ProveidorPrompts interface {
+	Prompts() []Prompt
+	GetPrompt(name string, arguments json.RawMessage) (PromptResult, error)
+}
+
 // Info identifies the server in initialize.
 type Info struct {
 	Name    string `json:"name"`
@@ -84,6 +125,10 @@ type resposta struct {
 type Servidor struct {
 	H    Handler
 	Info Info
+	// Instructions és el camp estàndard «instructions» de la resposta a
+	// initialize: indicacions perquè el model sàpiga com fer servir el
+	// servidor. Buit: no s'inclou.
+	Instructions string
 }
 
 // Inicialitzat és opcional: si el Handler la implementa, se la crida amb el
@@ -149,13 +194,51 @@ func (s *Servidor) Processa(ctx context.Context, raw []byte) []byte {
 				versio = v
 			}
 		}
-		return codifica(okResp(p.ID, map[string]any{
+		res := map[string]any{
 			"protocolVersion": versio,
-			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
-			"serverInfo":      s.Info,
-		}))
+			"capabilities": map[string]any{
+				"tools":   map[string]any{"listChanged": false},
+				"prompts": map[string]any{},
+			},
+			"serverInfo": s.Info,
+		}
+		if s.Instructions != "" {
+			res["instructions"] = s.Instructions
+		}
+		return codifica(okResp(p.ID, res))
 	case "ping":
 		return codifica(okResp(p.ID, map[string]any{}))
+	case "prompts/list":
+		prompts := []Prompt{}
+		if pp, ok := s.H.(ProveidorPrompts); ok {
+			if l := pp.Prompts(); l != nil {
+				prompts = l
+			}
+		}
+		return codifica(okResp(p.ID, map[string]any{"prompts": prompts}))
+	case "prompts/get":
+		pp, ok := s.H.(ProveidorPrompts)
+		if !ok {
+			return codifica(errResp(p.ID, -32602, "prompt desconegut"))
+		}
+		var in struct {
+			Name      string          `json:"name"`
+			Arguments json.RawMessage `json:"arguments"`
+		}
+		if len(p.Params) > 0 && json.Unmarshal(p.Params, &in) != nil {
+			return codifica(errResp(p.ID, -32602, "params no valids"))
+		}
+		if in.Name == "" {
+			return codifica(errResp(p.ID, -32602, "params no valids"))
+		}
+		res, err := pp.GetPrompt(in.Name, in.Arguments)
+		if err != nil {
+			return codifica(errResp(p.ID, -32602, "prompt o arguments no valids"))
+		}
+		if res.Messages == nil {
+			res.Messages = []PromptMessage{}
+		}
+		return codifica(okResp(p.ID, res))
 	case "tools/list":
 		tools := s.H.Tools()
 		if tools == nil {
