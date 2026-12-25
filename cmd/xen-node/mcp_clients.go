@@ -481,7 +481,7 @@ func (p *panell) activitatMCP() *fitxerActivitatJSON {
 			return
 		}
 		if prev, ok := act.Clients[c]; !ok || quanS > prev.Quan {
-			act.Clients[c] = registreActivitat{Client: c, Agent: agent, Quan: quanS}
+			act.Clients[c] = registreActivitat{Client: c, Quan: quanS}
 		}
 	}
 	if m, err := pm.carregaMemoria(); err == nil {

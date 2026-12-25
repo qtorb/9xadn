@@ -7,8 +7,10 @@ package main
 // (l'assistent ha parlat de debò amb 9xADN).
 //
 // Es desa a mcp-activitat.json (0600) dins la carpeta privada del node:
-// només noms de client MCP (clientInfo.name de «initialize») o d'agent, l'eina
-// cridada i l'hora. Mai arguments, continguts de memòria ni tokens.
+// només un identificador sanejat («claude», «cursor» o «desconegut»), el
+// mètode, l'eina (només si és una de les conegudes) i l'hora. Mai el nom
+// lliure del client, noms d'agent, arguments, continguts de memòria ni tokens.
+// El registre té com a molt 3 entrades.
 //
 // Un client que no s'identifica (ni clientInfo ni un agent que es digui
 // claude/cursor) compta com a activitat «desconeguda»: el panell no l'atribueix
@@ -18,6 +20,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"time"
 
 	"github.com/qtorb/9xadn/adapter/mcp"
 )
@@ -51,11 +54,64 @@ func (p *portaMCP) carregaActivitat() *fitxerActivitatJSON {
 	if json.Unmarshal(raw, &llegit) != nil || llegit.Versio != versioMCP {
 		return f
 	}
-	if llegit.Clients != nil {
-		f.Clients = llegit.Clients
+	// El fitxer es torna a sanejar en llegir-lo: només identificadors de la
+	// llista permesa, eines conegudes i hores vàlides. Així un fitxer antic
+	// (o manipulat) no pot fer créixer el registre ni tornar noms arbitraris.
+	for clau, r := range llegit.Clients {
+		c := clientDesat(clau)
+		if c == "" || !horaValida(r.Quan) {
+			continue
+		}
+		if prev, ok := f.Clients[c]; ok && prev.Quan >= r.Quan {
+			continue
+		}
+		f.Clients[c] = registreActivitat{Client: c, Metode: metodeActivitat(r.Metode), Eina: einaActivitat(r.Eina), Quan: r.Quan}
 	}
-	f.Darrera = llegit.Darrera
+	if horaValida(llegit.Darrera) {
+		f.Darrera = llegit.Darrera
+	}
 	return f
+}
+
+// clientDesat normalitza una clau llegida del fitxer a «claude», «cursor» o
+// «desconegut» (buit si no és un identificador acceptable).
+func clientDesat(clau string) string {
+	if len(clau) > maxAgent || !agentValid(clau) {
+		return ""
+	}
+	c := clientDeNom(clau)
+	if c == "" || c == autorHuma {
+		return ""
+	}
+	return c
+}
+
+func horaValida(s string) bool {
+	if s == "" || len(s) > len(time.RFC3339Nano)+8 {
+		return false
+	}
+	_, err := time.Parse(time.RFC3339Nano, s)
+	return err == nil
+}
+
+// metodeActivitat només deixa passar els dos mètodes que es registren.
+func metodeActivitat(m string) string {
+	if m == "initialize" || m == "tools/call" {
+		return m
+	}
+	return ""
+}
+
+// einaActivitat només desa el nom d'una eina coneguda de 9xADN; qualsevol
+// altre nom (que el client pot triar lliurement) es desa com a «altra».
+func einaActivitat(nom string) string {
+	switch nom {
+	case "":
+		return ""
+	case "9x_estat", "9x_memoria_llegeix", "9x_memoria_desa", "9x_intent_reclama", "9x_intent_allibera", "9x_accio_proposa", "9x_accio_estat":
+		return nom
+	}
+	return "altra"
 }
 
 // clientDeNom normalitza un nom de client MCP o d'agent a «claude», «cursor»
@@ -69,11 +125,13 @@ func clientDeNom(nom string) string {
 		return "claude"
 	case strings.Contains(n, "cursor"):
 		return "cursor"
+	case n == autorHuma:
+		return autorHuma
 	}
-	if len(n) > maxAgent {
-		n = n[:maxAgent]
-	}
-	return n
+	// Qualsevol altre nom (el client el tria lliurement i podria ser
+	// arbitràriament llarg o contenir dades sensibles) no es desa mai tal
+	// qual: compta com a activitat «desconeguda».
+	return "desconegut"
 }
 
 func (p *portaMCP) registraActivitat(client, metode, eina, agent string) {
@@ -91,13 +149,16 @@ func (p *portaMCP) registraActivitat(client, metode, eina, agent string) {
 	if clau == "" {
 		clau = clientDeNom(agent)
 	}
-	if clau == "" {
+	if clau == "" || clau == autorHuma {
 		clau = "desconegut"
 	}
+	clau = clientDeNom(clau)
 	if _, ok := f.Clients[clau]; !ok && len(f.Clients) >= maxClientsActivitat {
 		return
 	}
-	f.Clients[clau] = registreActivitat{Client: clau, Metode: metode, Eina: eina, Agent: agent, Quan: araStr}
+	// No es desa el nom d'agent: per atribuir l'activitat n'hi ha prou amb
+	// l'identificador de client sanejat.
+	f.Clients[clau] = registreActivitat{Client: clau, Metode: metodeActivitat(metode), Eina: einaActivitat(eina), Quan: araStr}
 	f.Darrera = araStr
 	_ = desaJSON(p.n.casa, fitxerActivitatMCP, f)
 }
