@@ -179,7 +179,7 @@ func TestPanellConnectaMCPEndpoints(t *testing.T) {
 		t.Fatalf("segon cop: %d %s", code, body)
 	}
 	_, body = cp.fes("GET", "/api/mcp/clients", "", "", "same-origin", "", "")
-	if !strings.Contains(body, `"id":"cursor","nom":"Cursor"`) || !strings.Contains(body, `"configurat":true`) {
+	if !strings.Contains(body, `"id":"cursor","nom":"Grok Build"`) || !strings.Contains(body, `"configurat":true`) {
 		t.Fatalf("estat després de connectar: %s", body)
 	}
 }

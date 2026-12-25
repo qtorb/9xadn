@@ -32,7 +32,7 @@ type clientMCP struct {
 	Nom string
 }
 
-var clientsMCP = []clientMCP{{ID: "claude", Nom: "Claude Desktop"}, {ID: "cursor", Nom: "Cursor"}}
+var clientsMCP = []clientMCP{{ID: "claude", Nom: "Claude Desktop"}, {ID: "cursor", Nom: "Grok Build"}}
 
 // rutaConfigClient torna la ruta estàndard del fitxer de configuració MCP del client.
 func rutaConfigClient(client, goos, home, appdata string) (string, error) {

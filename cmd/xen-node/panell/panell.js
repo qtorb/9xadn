@@ -108,7 +108,7 @@ function colisions(e) {
   return out;
 }
 
-const NOM_AGENT = { claude: "Claude", cursor: "Cursor", codex: "Codex", grok: "Grok", copilot: "Copilot", huma: "persona" };
+const NOM_AGENT = { claude: "Claude", cursor: "Grok Build", codex: "Codex", grok: "Grok", copilot: "Copilot", huma: "persona" };
 function nomAgent(a) { return NOM_AGENT[a] || a; }
 function llistaAgents(as) {
   const n = (as || []).map(nomAgent);
@@ -265,8 +265,8 @@ function pintaAccio(e) {
       return;
     }
     if (f.fitxers) cos.append(el("p", plural(f.fitxers.fitxers, "fitxer", "fitxers") + " · " + mida(f.fitxers.bytes)));
-    cos.append(el("p", avancat ? "Prem Pols ara i es farà." : "Es farà a la propera comprovació automàtica.", "suau"));
-    const b = el("button", "Pols ara", "boto");
+    cos.append(el("p", avancat ? "Prem Actualitza i es farà." : "Es farà a la propera comprovació automàtica.", "suau"));
+    const b = el("button", "Actualitza", "boto");
     b.type = "button";
     b.onclick = pols;
     const g = el("div", null, "botons"); g.append(b);
@@ -659,7 +659,7 @@ function pintaFrase(e) {
   else if (pend.length === 1) f.textContent = pend[0].mcp ? "L'agent " + pend[0].mcp.agent + " espera el teu sí." : pend[0].fitxers ? plural(pend[0].fitxers.fitxers, "fitxer espera", "fitxers esperen") + " el teu sí." : "Una cosa espera el teu sí.";
   else if (pend.length > 1) f.textContent = plural(pend.length, "cosa espera", "coses esperen") + " el teu sí.";
   else if (aprovadesPerFer(e).length && aprovadesPerFer(e).every((x) => x.mcp)) f.textContent = "Proposta aprovada. L'agent ho veurà quan en consulti l'estat.";
-  else if (aprovadesPerFer(e).length) f.textContent = avancat ? "Aprovat. Prem Pols ara per fer-ho." : "Aprovat. Es farà a la propera comprovació automàtica.";
+  else if (aprovadesPerFer(e).length) f.textContent = avancat ? "Aprovat. Prem Actualitza per fer-ho." : "Aprovat. Es farà a la propera comprovació automàtica.";
   else if (colisions(e).length) f.textContent = plural(colisions(e).length, "fitxer tocat", "fitxers tocats") + " per més d'un agent.";
   else if (e.fitxers) f.textContent = "Tot al dia.";
   else f.textContent = "Els teus assistents d'IA i la memòria compartida, en aquest ordinador.";
@@ -685,7 +685,7 @@ function pintaFitxes(e) {
     }
     t.append(el("p", s.fitxers ? "Còpia aprovada, pendent d'executar" : "Aprovat, pendent d'executar", "gran"));
     if (s.fitxers) t.append(el("p", plural(s.fitxers.fitxers, "fitxer", "fitxers") + " · " + mida(s.fitxers.bytes)));
-    t.append(el("p", e.aturat ? "Tot està aturat: no es farà fins que ho reprenguis." : avancat ? "Prem Pols ara i es farà." : "Es farà a la propera comprovació automàtica.", "meta"));
+    t.append(el("p", e.aturat ? "Tot està aturat: no es farà fins que ho reprenguis." : avancat ? "Prem Actualitza i es farà." : "Es farà a la propera comprovació automàtica.", "meta"));
     fp.append(t);
   }
   $("f-pendents-titol").textContent = pend.length ? "Pendents del teu sí" : fetes.length && fetes.every((x) => x.mcp) ? "Propostes aprovades" : "Aprovat, pendent d'executar";
@@ -935,7 +935,7 @@ function pintaAuditoria(e) {
     }
     fa.append(g);
   } else {
-    fa.append(el("p", "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Cursor, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res."));
+    fa.append(el("p", "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Grok Build, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res."));
     if (!formulariAuditaObert) {
       const b = el("button", "Afegeix un repositori", "boto");
       b.type = "button";
@@ -1024,7 +1024,7 @@ function pols() {
 }
 
 function repren() {
-  if (confirm("Reprendre la colònia? Els brots aturats no es reactiven.")) accio(() => api("/api/repren", {}), "Colònia represa");
+  if (confirm("Reprendre la coordinació?")) accio(() => api("/api/repren", {}), "Colònia represa");
 }
 
 function obreFormulari(queda) {
@@ -1050,7 +1050,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("mode-fitxes").onclick = () => { aplicaMode("fitxes"); desaMode("fitxes"); };
   $("b-pols").onclick = pols;
   $("b-atura").onclick = () => {
-    if (confirm("Pausar la coordinació (Atura tot)? Cap còpia ni cap sí als assistents fins que ho reprenguis.")) accio(() => api("/api/atura-tot", {}), "Coordinació pausada: res no es fa fins que ho reprenguis");
+    if (confirm("Pausar la coordinació? Els assistents no podran desar notes ni proposar accions a través de 9xADN fins que ho reprenguis.")) accio(() => api("/api/atura-tot", {}), "Coordinació pausada: res no es fa fins que ho reprenguis");
   };
   $("b-repren").onclick = repren;
   $("b-cancela").onclick = () => { formulariObert = false; errorFormulari(""); pinta(); };
@@ -1295,7 +1295,7 @@ async function connectaMCP(id) {
   aplicaIdioma();
 }
 
-function nomClientMCP(id) { return id === "cursor" ? "Cursor" : "Claude Desktop"; }
+function nomClientMCP(id) { return id === "cursor" ? "Grok Build" : "Claude Desktop"; }
 
 function targetaClientMCP(c) {
   const nom = c.nom || nomClientMCP(c.id);
@@ -1356,7 +1356,7 @@ function pintaConnectaIA(caixa, e) {
   contenidor.append(manual);
   caixa = manual;
   const pest = el("div", null, "pestanyes");
-  for (const [id, nom] of [["claude", "Claude Desktop"], ["cursor", "Cursor"]]) {
+  for (const [id, nom] of [["claude", "Claude Desktop"], ["cursor", "Grok Build"]]) {
     const b = boto(nom, "petit " + (app === id ? "" : "vora"), () => { contenidor.dataset.app = id; pintaConnectaIA(contenidor, estat); });
     b.setAttribute("aria-pressed", String(app === id));
     pest.append(b);
@@ -1364,7 +1364,7 @@ function pintaConnectaIA(caixa, e) {
   caixa.append(pest);
   caixa.append(el("p", app === "claude"
     ? "1. Obre Claude Desktop → Configuració → Desenvolupador → Edita la configuració. 2. Enganxa-hi aquest text (si ja hi ha contingut, afegeix «9xadn» dins de mcpServers). 3. Desa i torna a obrir Claude."
-    : "1. Obre Cursor → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Cursor.", "suau"));
+    : "1. Obre Grok Build → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Grok Build.", "suau"));
   const pre = el("pre", configIA(e, app), "config-ia");
   caixa.append(pre);
   caixa.append(boto("Copia", "petit", () => copiaText(configIA(estat, contenidor.dataset.app || "claude"))));
@@ -1561,7 +1561,7 @@ function preparaPestanyes() {
   obrePestanya(pestanya);
 }
 
-const NOM_ASSISTENT = { claude: "Claude", cursor: "Cursor", codex: "Codex", grok: "Grok", copilot: "Copilot", chatgpt: "ChatGPT", huma: "Tu" };
+const NOM_ASSISTENT = { claude: "Claude", cursor: "Grok Build", codex: "Codex", grok: "Grok", copilot: "Copilot", chatgpt: "ChatGPT", huma: "Tu" };
 function nomAssistent(a) {
   const k = String(a || "").toLowerCase().trim();
   return NOM_ASSISTENT[k] || (a ? String(a) : "Assistent");
@@ -1572,7 +1572,7 @@ function classeAssistent(a) {
 }
 function inicials(a) {
   const n = nomAssistent(a);
-  if (classeAssistent(a) === "cursor") return "Cu";
+  if (classeAssistent(a) === "cursor") return "GB";
   return n.slice(0, 1).toUpperCase() + (n.length > 1 && n === n.toUpperCase() ? n.slice(1, 2).toLowerCase() : "");
 }
 function avatar(a, petit) {
@@ -1659,7 +1659,7 @@ function pintaHub(e) {
   mes.append(el("span", "+", "av"));
   const inf = el("div", null, "info");
   inf.append(el("b", llista.length ? "Connecta un altre assistent" : "+ Connecta un assistent"));
-  inf.append(el("div", llista.length ? "ChatGPT, Codex, Grok…" : "Claude Desktop, Cursor i altres, per MCP", "st"));
+  inf.append(el("div", llista.length ? "ChatGPT, Codex, Grok…" : "Claude Desktop, Grok Build i altres, per MCP", "st"));
   mes.append(inf);
   mes.onclick = () => { obrePestanya("connecta"); $("pan-connecta").scrollIntoView({ block: "start", behavior: "smooth" }); };
   caixa.append(mes);
@@ -1805,7 +1805,7 @@ function pintaFranja(e) {
     const llista = el("div", null, "llista-aprovacions");
     for (const s of fetes) llista.append(filaAprovacio(s, e, true));
     if (!fetes.every((x) => x.mcp)) {
-      const p = el("p", avancat ? "Prem «Pols ara» i es farà." : "Es farà a la propera comprovació automàtica.", "meta");
+      const p = el("p", avancat ? "Prem «Actualitza» i es farà." : "Es farà a la propera comprovació automàtica.", "meta");
       llista.append(p);
     }
     cos.replaceChildren(llista);
@@ -2024,7 +2024,7 @@ const I18N = {
  "Carregant…": "Cargando…",
  "Tasques": "Tareas",
  "Vista visual": "Vista visual",
- "Pols ara": "Comprobar ahora",
+ "Actualitza": "Actualizar",
  "Pausa la coordinació": "Pausar coordinación",
  "Pausa": "Pausa",
  "Tanca 9xADN": "Cerrar 9xADN",
@@ -2044,7 +2044,7 @@ const I18N = {
  "Còpia de seguretat d'una carpeta": "Copia de seguridad de una carpeta",
  "Tria una carpeta (Documents, fotos…). Quan hi hagi fitxers nous, et demanarem el sí abans de copiar-los.": "Elige una carpeta (Documentos, fotos…). Cuando haya archivos nuevos, te pediremos el sí antes de copiarlos.",
  "Connectar els meus assistents d'IA": "Conectar mis asistentes de IA",
- "Claude, Cursor i altres et proposaran accions aquí per la connexió MCP.": "Claude, Cursor y otros te propondrán acciones aquí por la conexión MCP.",
+ "Claude, Grok Build i altres et proposaran accions aquí per la connexió MCP.": "Claude, Grok Build y otros te propondrán acciones aquí por la conexión MCP.",
  "Revisar canvis de codi": "Revisar cambios de código",
  "Per a qui programa: avisa si dos assistents han tocat el mateix fitxer d'un projecte.": "Para quien programa: avisa si dos asistentes han tocado el mismo archivo de un proyecto.",
  "Continua": "Continuar",
@@ -2100,12 +2100,12 @@ const I18N = {
  "Connecta un altre assistent": "Conectar otro asistente",
  "+ Nova nota": "+ Nueva nota",
  "1. Obre Claude Desktop → Configuració → Desenvolupador → Edita la configuració. 2. Enganxa-hi aquest text (si ja hi ha contingut, afegeix «9xadn» dins de mcpServers). 3. Desa i torna a obrir Claude.": "1. Abre Claude Desktop → Configuración → Desarrollador → Editar la configuración. 2. Pega este texto (si ya hay contenido, añade «9xadn» dentro de mcpServers). 3. Guarda y vuelve a abrir Claude.",
- "1. Obre Cursor → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Cursor.": "1. Abre Cursor → Configuración → MCP → Añadir un servidor (archivo mcp.json). 2. Pega este texto. 3. Guarda y vuelve a abrir Cursor.",
+ "1. Obre Grok Build → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Grok Build.": "1. Abre Grok Build → Configuración → MCP → Añadir un servidor (archivo mcp.json). 2. Pega este texto. 3. Guarda y vuelve a abrir Grok Build.",
  "? El repositori no es modifica.": "? El repositorio no se modifica.",
  "Afegeix un repositori": "Añadir un repositorio",
  "Aprovat, pendent d'executar": "Aprobado, pendiente de ejecutar",
  "Aprovat. Es farà a la propera comprovació automàtica.": "Aprobado. Se hará en la próxima comprobación automática.",
- "Aprovat. Prem Pols ara per fer-ho.": "Aprobado. Pulsa Comprobar ahora para hacerlo.",
+ "Aprovat. Prem Actualitza per fer-ho.": "Aprobado. Pulsa Actualizar para hacerlo.",
  "Aprovat: es farà tot seguit": "Aprobado: se hará enseguida",
  "Aprovat: la còpia es farà a la propera comprovació": "Aprobado: la copia se hará en la próxima comprobación",
  "Aquest node no té l'òrgan de fitxers locals (fitxers_locals): no pot vigilar carpetes.": "Este nodo no tiene el órgano de archivos locales (fitxers_locals): no puede vigilar carpetas.",
@@ -2125,7 +2125,7 @@ const I18N = {
  "Carpeta desada. Si hi ha fitxers nous, et demanarem el sí.": "Carpeta guardada. Si hay archivos nuevos, te pediremos el sí.",
  "Carpeta vigilada": "Carpeta vigilada",
  "Clau (un nom curt, p. ex. projecte/objectiu)": "Clave (un nombre corto, p. ej. proyecto/objetivo)",
- "Claude Desktop, Cursor i altres, per MCP": "Claude Desktop, Cursor y otros, por MCP",
+ "Claude Desktop, Grok Build i altres, per MCP": "Claude Desktop, Grok Build y otros, por MCP",
  "Colònia represa": "Colonia reanudada",
  "Com connectar un assistent": "Cómo conectar un asistente",
  "Configura carpeta": "Configurar carpeta",
@@ -2150,7 +2150,7 @@ const I18N = {
  "Nova nota": "Nueva nota",
  "Els teus assistents d'IA i la memòria compartida, en aquest ordinador.": "Tus asistentes de IA y la memoria compartida, en este ordenador.",
  "En pausa": "En pausa",
- "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Cursor, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res.": "Todavía no auditas ningún repositorio. Añade uno y verás qué agentes (Claude, Cursor, Codex, Grok, Copilot o tú) han hecho commits y si dos agentes han tocado el mismo archivo. Solo se lee: nunca se modifica nada.",
+ "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Grok Build, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res.": "Todavía no auditas ningún repositorio. Añade uno y verás qué agentes (Claude, Grok Build, Codex, Grok, Copilot o tú) han hecho commits y si dos agentes han tocado el mismo archivo. Solo se lee: nunca se modifica nada.",
  "Encara no fas còpia de cap carpeta. Tria quina carpeta vols tenir copiada.": "Todavía no haces copia de ninguna carpeta. Elige qué carpeta quieres tener copiada.",
  "Encara no fas còpia de cap carpeta. Tria'n una i et demanarem el sí abans de copiar res.": "Todavía no haces copia de ninguna carpeta. Elige una y te pediremos el sí antes de copiar nada.",
  "Encara no hi ha cap assistent d'IA connectat.": "Todavía no hay ningún asistente de IA conectado.",
@@ -2194,7 +2194,7 @@ const I18N = {
  "Nota marcada com a només lectura.": "Nota marcada como solo lectura.",
  "Nota esborrada.": "Nota borrada.",
  "Els assistents ja poden tornar a canviar aquesta nota.": "Los asistentes ya pueden volver a cambiar esta nota.",
- "Pausar la coordinació (Atura tot)? Cap còpia ni cap sí als assistents fins que ho reprenguis.": "¿Pausar la coordinación (Detener todo)? Ninguna copia ni ningún sí a los asistentes hasta que la reanudes.",
+ "Pausar la coordinació? Els assistents no podran desar notes ni proposar accions a través de 9xADN fins que ho reprenguis.": "¿Pausar la coordinación? Los asistentes no podrán guardar notas ni proponer acciones a través de 9xADN hasta que la reanudes.",
  "Pendent d'aprovació": "Pendiente de aprobación",
  "Per revisar canvis de codi, tanca l'assistent i afegeix el teu projecte a «Auditoria d'agents».": "Para revisar cambios de código, cierra el asistente y añade tu proyecto en «Auditoría de agentes».",
  "Permet canvis dels assistents": "Permitir cambios de los asistentes",
@@ -2206,7 +2206,7 @@ const I18N = {
  "Quina carpeta vols tenir copiada?": "¿Qué carpeta quieres tener copiada?",
  "Rebutjat: no es farà res": "Rechazado: no se hará nada",
  "Repositori afegit a l'auditoria d'agents.": "Repositorio añadido a la auditoría de agentes.",
- "Reprendre la colònia? Els brots aturats no es reactiven.": "¿Reanudar la colonia? Los brotes detenidos no se reactivan.",
+ "Reprendre la coordinació?": "¿Reanudar la coordinación?",
  "Reserva activa": "Reserva activa",
  "Sí, fes còpia d'aquesta carpeta": "Sí, haz copia de esta carpeta",
  "Torna a activar la còpia": "Volver a activar la copia",
@@ -2297,7 +2297,7 @@ const I18N = {
  "Carregant…": "Loading…",
  "Tasques": "Tasks",
  "Vista visual": "Visual view",
- "Pols ara": "Check now",
+ "Actualitza": "Refresh",
  "Pausa la coordinació": "Pause coordination",
  "Pausa": "Pause",
  "Tanca 9xADN": "Close 9xADN",
@@ -2317,7 +2317,7 @@ const I18N = {
  "Còpia de seguretat d'una carpeta": "Backup of a folder",
  "Tria una carpeta (Documents, fotos…). Quan hi hagi fitxers nous, et demanarem el sí abans de copiar-los.": "Choose a folder (Documents, photos…). When there are new files, we will ask for your yes before copying them.",
  "Connectar els meus assistents d'IA": "Connect my AI assistants",
- "Claude, Cursor i altres et proposaran accions aquí per la connexió MCP.": "Claude, Cursor and others will propose actions here through the MCP connection.",
+ "Claude, Grok Build i altres et proposaran accions aquí per la connexió MCP.": "Claude, Grok Build and others will propose actions here through the MCP connection.",
  "Revisar canvis de codi": "Review code changes",
  "Per a qui programa: avisa si dos assistents han tocat el mateix fitxer d'un projecte.": "For people who code: warns if two assistants touched the same file in a project.",
  "Continua": "Continue",
@@ -2373,12 +2373,12 @@ const I18N = {
  "Connecta un altre assistent": "Connect another assistant",
  "+ Nova nota": "+ New note",
  "1. Obre Claude Desktop → Configuració → Desenvolupador → Edita la configuració. 2. Enganxa-hi aquest text (si ja hi ha contingut, afegeix «9xadn» dins de mcpServers). 3. Desa i torna a obrir Claude.": "1. Open Claude Desktop → Settings → Developer → Edit config. 2. Paste this text (if there is already content, add “9xadn” inside mcpServers). 3. Save and reopen Claude.",
- "1. Obre Cursor → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Cursor.": "1. Open Cursor → Settings → MCP → Add a server (mcp.json file). 2. Paste this text. 3. Save and reopen Cursor.",
+ "1. Obre Grok Build → Configuració → MCP → Afegeix un servidor (fitxer mcp.json). 2. Enganxa-hi aquest text. 3. Desa i torna a obrir Grok Build.": "1. Open Grok Build → Settings → MCP → Add a server (mcp.json file). 2. Paste this text. 3. Save and reopen Grok Build.",
  "? El repositori no es modifica.": "? The repository is not modified.",
  "Afegeix un repositori": "Add a repository",
  "Aprovat, pendent d'executar": "Approved, waiting to run",
  "Aprovat. Es farà a la propera comprovació automàtica.": "Approved. It will run at the next automatic check.",
- "Aprovat. Prem Pols ara per fer-ho.": "Approved. Press Check now to do it.",
+ "Aprovat. Prem Actualitza per fer-ho.": "Approved. Press Refresh to do it.",
  "Aprovat: es farà tot seguit": "Approved: it will run right away",
  "Aprovat: la còpia es farà a la propera comprovació": "Approved: the copy will run at the next check",
  "Aquest node no té l'òrgan de fitxers locals (fitxers_locals): no pot vigilar carpetes.": "This node does not have the local files organ (fitxers_locals): it cannot watch folders.",
@@ -2398,7 +2398,7 @@ const I18N = {
  "Carpeta desada. Si hi ha fitxers nous, et demanarem el sí.": "Folder saved. If there are new files, we will ask for your yes.",
  "Carpeta vigilada": "Watched folder",
  "Clau (un nom curt, p. ex. projecte/objectiu)": "Key (a short name, e.g. project/goal)",
- "Claude Desktop, Cursor i altres, per MCP": "Claude Desktop, Cursor and others, via MCP",
+ "Claude Desktop, Grok Build i altres, per MCP": "Claude Desktop, Grok Build and others, via MCP",
  "Colònia represa": "Colony resumed",
  "Com connectar un assistent": "How to connect an assistant",
  "Configura carpeta": "Set up folder",
@@ -2423,7 +2423,7 @@ const I18N = {
  "Nova nota": "New note",
  "Els teus assistents d'IA i la memòria compartida, en aquest ordinador.": "Your AI assistants and the shared memory, on this computer.",
  "En pausa": "Paused",
- "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Cursor, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res.": "You are not auditing any repository yet. Add one and you will see which agents (Claude, Cursor, Codex, Grok, Copilot or you) made commits and whether two agents touched the same file. It is read only: nothing is ever modified.",
+ "Encara no audites cap repositori. Afegeix-ne un i veuràs quins agents (Claude, Grok Build, Codex, Grok, Copilot o tu) hi han fet commits i si dos agents han tocat el mateix fitxer. Només es llegeix: mai es modifica res.": "You are not auditing any repository yet. Add one and you will see which agents (Claude, Grok Build, Codex, Grok, Copilot or you) made commits and whether two agents touched the same file. It is read only: nothing is ever modified.",
  "Encara no fas còpia de cap carpeta. Tria quina carpeta vols tenir copiada.": "You are not backing up any folder yet. Choose which folder you want copied.",
  "Encara no fas còpia de cap carpeta. Tria'n una i et demanarem el sí abans de copiar res.": "You are not backing up any folder yet. Choose one and we will ask for your yes before copying anything.",
  "Encara no hi ha cap assistent d'IA connectat.": "No AI assistant is connected yet.",
@@ -2467,7 +2467,7 @@ const I18N = {
  "Nota marcada com a només lectura.": "Note marked as read-only.",
  "Nota esborrada.": "Note deleted.",
  "Els assistents ja poden tornar a canviar aquesta nota.": "Assistants can change this note again.",
- "Pausar la coordinació (Atura tot)? Cap còpia ni cap sí als assistents fins que ho reprenguis.": "Pause coordination (Stop everything)? No copies and no yes to assistants until you resume.",
+ "Pausar la coordinació? Els assistents no podran desar notes ni proposar accions a través de 9xADN fins que ho reprenguis.": "Pause coordination? Assistants will not be able to save notes or propose actions through 9xADN until you resume it.",
  "Pendent d'aprovació": "Waiting for approval",
  "Per revisar canvis de codi, tanca l'assistent i afegeix el teu projecte a «Auditoria d'agents».": "To review code changes, close the setup guide and add your project under “Agent audit”.",
  "Permet canvis dels assistents": "Allow assistant changes",
@@ -2479,7 +2479,7 @@ const I18N = {
  "Quina carpeta vols tenir copiada?": "Which folder do you want backed up?",
  "Rebutjat: no es farà res": "Rejected: nothing will be done",
  "Repositori afegit a l'auditoria d'agents.": "Repository added to the agent audit.",
- "Reprendre la colònia? Els brots aturats no es reactiven.": "Resume the colony? Stopped sprouts are not reactivated.",
+ "Reprendre la coordinació?": "Resume coordination?",
  "Reserva activa": "Active reservation",
  "Sí, fes còpia d'aquesta carpeta": "Yes, back up this folder",
  "Torna a activar la còpia": "Turn backup back on",
@@ -2751,7 +2751,7 @@ const MSG = {
   "hub.empty": { ca: "Encara no hi ha cap assistent que hagi fet servir 9xADN.", es: "Todavía no hay ningún asistente que haya usado 9xADN.", en: "No assistant has used 9xADN yet." },
   "hub.connect": { ca: "Connecta un assistent", es: "Conecta un asistente", en: "Connect an assistant" },
   "hub.connectMore": { ca: "Connecta un altre assistent", es: "Conecta otro asistente", en: "Connect another assistant" },
-  "hub.connectHint": { ca: "Claude Desktop, Cursor i altres", es: "Claude Desktop, Cursor y otros", en: "Claude Desktop, Cursor and others" },
+  "hub.connectHint": { ca: "Claude Desktop, Grok Build i altres", es: "Claude Desktop, Grok Build y otros", en: "Claude Desktop, Grok Build and others" },
   "hub.more": { ca: "I {n} més (mira «Activitat»)", es: "Y {n} más (mira «Actividad»)", en: "And {n} more (see “Activity”)" },
   "hub.lastNote": { ca: "Última nota a la memòria", es: "Última nota en la memoria", en: "Latest note in memory" },
   "hub.noNotes": { ca: "Encara no hi ha cap nota.", es: "Todavía no hay ninguna nota.", en: "No notes yet." },
@@ -2837,7 +2837,7 @@ const MSG = {
   "memory.empty2": { ca: "(buida)", es: "(vacía)", en: "(empty)" },
 
   "assist.title": { ca: "Assistents d'IA", es: "Asistentes de IA", en: "AI assistants" },
-  "assist.intro": { ca: "Configura Claude Desktop o Cursor perquè puguin llegir i desar notes a la memòria compartida i proposar-te accions.", es: "Configura Claude Desktop o Cursor para que puedan leer y guardar notas en la memoria compartida y proponerte acciones.", en: "Set up Claude Desktop or Cursor so they can read and save notes in the shared memory and propose actions to you." },
+  "assist.intro": { ca: "Configura Claude Desktop o Grok Build perquè puguin llegir i desar notes a la memòria compartida i proposar-te accions.", es: "Configura Claude Desktop o Grok Build para que puedan leer y guardar notas en la memoria compartida y proponerte acciones.", en: "Set up Claude Desktop or Grok Build so they can read and save notes in the shared memory and propose actions to you." },
   "assist.auto": { ca: "Configuració automàtica", es: "Configuración automática", en: "Automatic setup" },
   "assist.disconnect": { ca: "Desconnecta", es: "Desconectar", en: "Disconnect" },
   "assist.disconnectAsk": { ca: "Traurem la connexió de 9xADN de la configuració de {nom}. Les notes compartides es conservaran.", es: "Quitaremos la conexión de 9xADN de la configuración de {nom}. Las notas compartidas se conservarán.", en: "We will remove the 9xADN connection from {nom}'s configuration. Shared notes will be kept." },
@@ -3195,7 +3195,7 @@ function pintaManual() {
   caixa.replaceChildren();
   caixa.append(te("p", "settings.manualIntro", "suau"));
   const pest = el("div", null, "pestanyes botons");
-  for (const [id, nom] of [["claude", "Claude Desktop"], ["cursor", "Cursor"]]) {
+  for (const [id, nom] of [["claude", "Claude Desktop"], ["cursor", "Grok Build"]]) {
     const b = boto(nom, "petit " + (app === id ? "" : "vora"), () => { caixa.dataset.app = id; pintaManual(); aplicaSemantics(); });
     b.setAttribute("aria-pressed", String(app === id));
     pest.append(b);
