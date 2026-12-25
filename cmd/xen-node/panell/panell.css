@@ -659,3 +659,59 @@ li.es-criteri { border-left: 3px solid #067069; }
 .hist-confirma { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .esborrades-hist { margin-top: 14px; }
 @media (max-width: 560px) { .hist-fila { grid-template-columns: 1fr; } }
+
+/* ======================================================================
+   Auditoria UX/UI v2 (v0.02.11): focus visible, contrast AA, controls de
+   44 px, rebuig en 1 clic, menú «⋯» de Memòria, comparador compacte i
+   Activitat amb Ús local i Descartes.
+   ====================================================================== */
+/* Focus amb teclat: anell fosc d'alt contrast, també quan hi ha una aprovació pendent
+   (abans .estat-espera el feia blanc sobre fons clar). */
+.boto:focus-visible, .commutador button:focus-visible, .element:focus-visible, summary:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible,
+[role="tab"]:focus-visible, .hub-node:focus-visible, .hub-centre:focus-visible,
+.pill-projecte:focus-visible, .idioma button:focus-visible,
+.estat-espera .boto:focus-visible, .estat-espera .commutador button:focus-visible,
+.decisio-botons .boto:focus-visible, .decisio-targeta .boto:focus-visible {
+  outline: 3px solid #0F766E;
+  outline-offset: 2px;
+}
+.decisio-botons .boto.rebutja:focus-visible, .boto.rebutja:focus-visible { outline-color: #991b1b; }
+
+/* Contrast AA: cap text normal en turquesa clar sobre fons clar. */
+.criteri-etiqueta { background: #ccfbf1; color: #065f59; border-color: #99d5cf; }
+.cap .logo .x, .estat-espera .cap .logo .x, .hub-centre .logo .x, .estat-espera .assistent .logo .x { color: #067069; }
+
+/* Controls de 44 px com a mínim. */
+.pastilla, .pastilla.espera, .pastilla.aturat { min-height: 44px; }
+.boto, .boto.petit, .idioma button, .pestanyes-sec [role="tab"], .pill-projecte,
+summary, .us-local > summary, details.avancades > summary, .capacitats summary,
+.formulari input, .nota-form input[type="text"], .diagnostic select, .rebuig-form input,
+.menu-mes-item { min-height: 44px; }
+.idioma button { min-width: 44px; }
+
+/* Rebuig amb condició: acció secundària discreta. */
+.boto-condicio { background: transparent; color: #374151; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; font-weight: 550; }
+.boto-condicio:hover:not(:disabled) { background: #f3f4f6; color: #111827; }
+
+/* Menú «⋯» de la capçalera de Memòria. */
+.menu-mes { position: relative; display: inline-block; }
+.menu-mes > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: 0 14px; font-size: 20px; line-height: 1; cursor: pointer; }
+.menu-mes > summary::-webkit-details-marker { display: none; }
+.menu-mes > summary::marker { content: ""; }
+.menu-mes-llista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: flex; flex-direction: column; gap: 4px; min-width: 260px; padding: 6px; background: #fff; border: 1px solid #d1d5db; border-radius: 12px; box-shadow: 0 10px 24px -12px rgba(17,24,39,.35); }
+.menu-mes-item { justify-content: flex-start; text-align: left; width: 100%; border-color: transparent; }
+
+/* Comparador Abans / Ara compacte. */
+.hist-compara.nomes-canvis .hist-fila.igual { display: none; }
+.hist-tots { margin: 2px 0 6px; padding-left: 6px; padding-right: 6px; }
+
+/* Activitat: Ús local i Descartes. */
+.us-descartes .us-local:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Portàtils petits (1024×700). */
+@media (max-width: 1100px) {
+  .hub-escena { gap: 20px 28px; padding: 18px 16px 16px; }
+  .hub-centre { width: 160px; height: 160px; }
+  .hub-centre .logo { font-size: 21px; }
+}
