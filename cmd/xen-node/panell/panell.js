@@ -1904,6 +1904,7 @@ async function carregaMemoria() {
     const r = await api("/api/memoria");
     memoriaNotes = r.notes || [];
     memoriaError = "";
+    await carregaEsborradesHist();
   } catch (err) {
     memoriaError = "No s'ha pogut llegir la memòria: " + err.message;
   }
@@ -1928,6 +1929,7 @@ async function desaNota(cos, ok) {
   } catch (err) {
     memoriaError = errorMemoria(err);
   }
+  await refrescaHistorial();
   if (estat) repintaMemoria();
   aplicaIdioma();
   void refresca();
@@ -2159,7 +2161,7 @@ function formulariCriteri(nota) {
       while (claus.has(clau)) { clau = base + "-" + i; i++; }
     }
     const cos = nota ? { accio: "edita", clau, valor, nomes_lectura: chk.checked } : { accio: "crea", clau, valor, nomes_lectura: chk.checked };
-    void desaNota(cos, nota ? "Criteri actualitzat." : "Criteri desat a la memòria compartida.");
+    void desaNota(cos, nota ? tx("Criteri actualitzat.") : tx("Criteri desat a la memòria compartida."));
   };
   return f;
 }
@@ -2563,7 +2565,7 @@ function pintaUsLocal() {
   const d = el("details", null, "us-local");
   d.open = comptadorsObert;
   d.addEventListener("toggle", () => { comptadorsObert = d.open; });
-  d.append(el("summary", "Ús local"));
+  d.append(te("summary", "usage.title"));
   d.append(el("p", "Desat només al teu ordinador · No s'envia enlloc", "suau"));
   if (!comptadors) {
     d.append(el("p", "No s'han pogut llegir els comptadors locals.", "suau"));
@@ -3785,6 +3787,40 @@ const MSG = {
   "x47.s75": { ca: "Copia instrucció per a l’assistent", es: "Copiar instrucción para el asistente", en: "Copy assistant instruction" },
   "x47.s76": { ca: "Perquè un assistent llegeixi els teus criteris de 9xADN abans de treballar, enganxa aquesta instrucció a les instruccions del projecte o personalitzades de Claude Desktop, o a les regles (Rules) de Grok Build.", es: "Para que un asistente lea tus criterios de 9xADN antes de trabajar, pega esta instrucción en las instrucciones del proyecto o personalizadas de Claude Desktop, o en las reglas (Rules) de Grok Build.", en: "So an assistant reads your 9xADN rules before working, paste this instruction into Claude Desktop’s project or custom instructions, or into Grok Build’s Rules." },
   "x47.s77": { ca: "Instrucció per a l’assistent copiada. Enganxa-la a les instruccions de Claude Desktop o a les regles de Grok Build.", es: "Instrucción para el asistente copiada. Pégala en las instrucciones de Claude Desktop o en las reglas de Grok Build.", en: "Assistant instruction copied. Paste it into Claude Desktop’s instructions or Grok Build’s Rules." },
+  "usage.title": { ca: "Ús local", es: "Uso local", en: "Local usage" },
+  "hist.button": { ca: "Historial ({n})", es: "Historial ({n})", en: "History ({n})" },
+  "hist.buttonPlural": { ca: "Historial ({n})", es: "Historial ({n})", en: "History ({n})" },
+  "hist.title": { ca: "Historial de versions", es: "Historial de versiones", en: "Version history" },
+  "hist.region": { ca: "Historial de versions ({n})", es: "Historial de versiones ({n})", en: "Version history ({n})" },
+  "hist.intro": { ca: "Versions anteriors desades només al teu ordinador. Restaurar també es pot desfer: l'estat actual queda a l'historial.", es: "Versiones anteriores guardadas solo en tu ordenador. Restaurar también se puede deshacer: el estado actual queda en el historial.", en: "Previous versions stored only on your computer. Restoring can also be undone: the current state stays in the history." },
+  "hist.loading": { ca: "Carregant l'historial…", es: "Cargando el historial…", en: "Loading history…" },
+  "hist.error": { ca: "No s'ha pogut llegir l'historial.", es: "No se ha podido leer el historial.", en: "Could not read the history." },
+  "hist.none": { ca: "No hi ha cap versió anterior.", es: "No hay ninguna versión anterior.", en: "No previous versions." },
+  "hist.before": { ca: "Abans", es: "Antes", en: "Before" },
+  "hist.now": { ca: "Ara", es: "Ahora", en: "Now" },
+  "hist.rule": { ca: "Regla", es: "Regla", en: "Rule" },
+  "hist.exception": { ca: "Excepció", es: "Excepción", en: "Exception" },
+  "hist.text": { ca: "Text", es: "Texto", en: "Text" },
+  "hist.readOnly": { ca: "Només lectura", es: "Solo lectura", en: "Read-only" },
+  "hist.yes": { ca: "Sí", es: "Sí", en: "Yes" },
+  "hist.no": { ca: "No", es: "No", en: "No" },
+  "hist.emptyValue": { ca: "(buit)", es: "(vacío)", en: "(empty)" },
+  "hist.deletedNow": { ca: "(esborrada)", es: "(borrada)", en: "(deleted)" },
+  "hist.reasonUpdated": { ca: "substituïda per un canvi", es: "sustituida por un cambio", en: "replaced by an edit" },
+  "hist.reasonDeleted": { ca: "desada en esborrar la nota", es: "guardada al borrar la nota", en: "saved when the note was deleted" },
+  "hist.reasonRestored": { ca: "substituïda en restaurar", es: "sustituida al restaurar", en: "replaced by a restore" },
+  "hist.restore": { ca: "Restaura aquesta versió", es: "Restaurar esta versión", en: "Restore this version" },
+  "hist.restoreLabel": { ca: "Restaura la versió {n}", es: "Restaurar la versión {n}", en: "Restore version {n}" },
+  "hist.restoreAsk": { ca: "Vols restaurar la versió {n}?", es: "¿Quieres restaurar la versión {n}?", en: "Restore version {n}?" },
+  "hist.restoreYes": { ca: "Sí, restaura", es: "Sí, restaurar", en: "Yes, restore" },
+  "hist.restored": { ca: "Versió {n} restaurada. L'estat anterior s'ha desat a l'historial.", es: "Versión {n} restaurada. El estado anterior se ha guardado en el historial.", en: "Version {n} restored. The previous state was kept in the history." },
+  "hist.restoredDeleted": { ca: "Nota recuperada des de la versió {n}.", es: "Nota recuperada desde la versión {n}.", en: "Note recovered from version {n}." },
+  "hist.same": { ca: "La nota ja és exactament aquesta versió.", es: "La nota ya es exactamente esta versión.", en: "The note is already exactly this version." },
+  "hist.restoreError": { ca: "No s'ha pogut restaurar aquesta versió.", es: "No se ha podido restaurar esta versión.", en: "Could not restore this version." },
+  "hist.pillTitle": { ca: "Versió {n} d'aquesta nota", es: "Versión {n} de esta nota", en: "Version {n} of this note" },
+  "hist.deleted": { ca: "Notes esborrades ({n})", es: "Notas borradas ({n})", en: "Deleted notes ({n})" },
+  "hist.deletedPlural": { ca: "Notes esborrades ({n})", es: "Notas borradas ({n})", en: "Deleted notes ({n})" },
+  "hist.deletedIntro": { ca: "Notes que has esborrat i que pots recuperar des de l'historial local.", es: "Notas que has borrado y que puedes recuperar desde el historial local.", en: "Notes you deleted that you can recover from the local history." },
 };
 
 function t(key, vars) {
@@ -4162,6 +4198,7 @@ function formulariNotaNova(nota) {
       memoriaNotes = r.notes || [];
       memoriaForm = null; notaEsborrany = null; memoriaError = "";
       avis(t(nova ? "memory.saved" : "memory.updated"));
+      await refrescaHistorial();
     } catch (e2) {
       if (e2 && e2.codi === "secret_detectat") memoriaError = t("memory.secret");
       else if (e2 && e2.codi === "ja_existeix") memoriaError = t("memory.exists");
@@ -4245,6 +4282,7 @@ function pintaMemoriaNova() {
       tag.append(avatar(x.autor, true), document.createTextNode(nomVisible(x.autor)));
       fila.append(tag);
       if (x.nomes_lectura) fila.append(te("span", "memory.protected", "insig-ro"));
+      if ((Number(x.versions) || 0) > 0) fila.append(pillVersio(x));
       const origTxt = x.node_origen && estat && x.node_origen !== estat.node ? " · " + x.node_origen : "";
       fila.append(elT("span", (x.actualitzat ? dataHora(x.actualitzat) : "") + origTxt, "meta"));
       li.append(fila);
@@ -4258,12 +4296,16 @@ function pintaMemoriaNova() {
         acc.append(botoX("Copia en Markdown", "vora petit", () => { void copiaResum([x], ""); }));
         acc.append(botoT(x.nomes_lectura ? "memory.unprotectAction" : "memory.protectAction", "vora petit", () => { void accioNota({ accio: "edita", clau: x.clau, nomes_lectura: !x.nomes_lectura }, x.nomes_lectura ? "memory.unprotectedDone" : "memory.protectedDone"); }));
         acc.append(botoT("memory.delete", "vora petit", () => { memoriaEsborra = x.clau; memoriaForm = null; notaEsborrany = null; pintaMemoriaNova(); aplicaSemantics(); }));
+        if ((Number(x.versions) || 0) > 0) acc.append(botoHistorial(x));
       }
       li.append(acc);
+      if (historialObert === x.clau && (Number(x.versions) || 0) > 0) li.append(calaixHistorial(x));
       ul.append(li);
     }
     fm.append(ul);
   }
+  const esbSec = seccioEsborrades();
+  if (esbSec) fm.append(esbSec);
   if (Object.keys(esborranyCriteri).length) {
     for (const [id, v] of Object.entries(esborranyCriteri)) {
       const c = document.getElementById(id);
@@ -4290,6 +4332,7 @@ async function accioNota(cos, okKey) {
   } catch (e2) {
     memoriaError = t("memory.saveError", { e: e2 ? e2.message : "" });
   }
+  await refrescaHistorial();
   pintaMemoriaNova();
   aplicaSemantics();
   void refresca();
@@ -4940,3 +4983,212 @@ pinta = function () {
     p.textContent = t("status.ok") + (estat.darrer_pols ? " · " + t("status.lastCheck", { t: dataHora(estat.darrer_pols) }) : "");
   }
 };
+
+// ---------- Memòria versionada: historial, comparació Abans / Ara i restauració ----------
+let historialObert = "";        // clau amb el calaix d'historial obert
+let historialVersions = null;   // versions de la clau oberta (la més nova primer)
+let historialError = false;
+let historialConfirma = "";     // "clau\u0000versio" pendent de confirmar
+let esborradesHist = [];        // última versió de cada nota esborrada recuperable
+let esborradesObert = false;
+let historialCarregant = false;
+
+async function carregaEsborradesHist() {
+  if (historialCarregant) return;
+  historialCarregant = true;
+  try {
+    const r = await api("/api/memoria/historial");
+    esborradesHist = Array.isArray(r.esborrades) ? r.esborrades : [];
+  } catch (_) { esborradesHist = []; }
+  historialCarregant = false;
+}
+
+async function carregaHistorial(clau) {
+  try {
+    const r = await api("/api/memoria/historial?clau=" + encodeURIComponent(clau));
+    if (historialObert !== clau) return;
+    historialVersions = Array.isArray(r.historial) ? r.historial : [];
+    historialError = false;
+  } catch (_) {
+    if (historialObert !== clau) return;
+    historialVersions = [];
+    historialError = true;
+  }
+  pintaMemoriaNova();
+  aplicaSemantics();
+}
+
+async function refrescaHistorial() {
+  await carregaEsborradesHist();
+  if (historialObert) await carregaHistorial(historialObert);
+}
+
+function motiuVersio(m) {
+  if (m === "esborrada") return t("hist.reasonDeleted");
+  if (m === "restaurada") return t("hist.reasonRestored");
+  return t("hist.reasonUpdated");
+}
+
+// Comparació Abans (versió desada) / Ara (nota vigent).
+function comparacioVersio(v, actual) {
+  const taula = el("div", null, "hist-compara");
+  taula.setAttribute("role", "table");
+  const cap = el("div", null, "hist-fila hist-cap");
+  cap.setAttribute("role", "row");
+  for (const k of ["", "hist.before", "hist.now"]) {
+    const c = k ? te("span", k) : el("span", "");
+    c.setAttribute("role", "columnheader");
+    cap.append(c);
+  }
+  taula.append(cap);
+  const fila = (etiqueta, abans, ara, notr) => {
+    const f = el("div", null, "hist-fila" + (String(abans) !== String(ara) ? " canvi" : ""));
+    f.setAttribute("role", "row");
+    const e = typeof etiqueta === "string" ? te("span", etiqueta, "hist-etiqueta") : etiqueta;
+    e.setAttribute("role", "rowheader");
+    const a = el("span", abans, "hist-abans");
+    const n = el("span", ara, "hist-ara");
+    a.setAttribute("role", "cell");
+    n.setAttribute("role", "cell");
+    if (notr) { a.setAttribute("data-notr", ""); n.setAttribute("data-notr", ""); }
+    f.append(e, a, n);
+    taula.append(f);
+  };
+  const buit = t("hist.emptyValue");
+  const siNo = (b) => t(b ? "hist.yes" : "hist.no");
+  const ca = parseCriteri(v.valor);
+  const cn = actual ? parseCriteri(actual.valor) : null;
+  if (ca && cn) {
+    fila("x47.s28", ca.projecte, cn.projecte, true);
+    fila("hist.rule", ca.regla, cn.regla, true);
+    fila("hist.exception", ca.excepcio || buit, cn.excepcio || buit, true);
+  } else {
+    if (ca || cn || v.projecte || (actual && actual.projecte)) {
+      const pa = ca ? ca.projecte : (v.projecte || buit);
+      const pn = actual ? (cn ? cn.projecte : (actual.projecte || buit)) : buit;
+      fila("x47.s28", pa, pn, true);
+    }
+    fila("hist.text", v.valor === "" ? buit : v.valor, actual ? (actual.valor === "" ? buit : actual.valor) : t("hist.deletedNow"), true);
+  }
+  fila("hist.readOnly", siNo(v.nomes_lectura), actual ? siNo(actual.nomes_lectura) : buit, false);
+  return taula;
+}
+
+function botoRestaura(v, cls) {
+  const id = v.clau + "\u0000" + v.versio;
+  if (historialConfirma === id) {
+    const c = el("div", null, "confirma-inline hist-confirma");
+    c.append(te("span", "hist.restoreAsk", null, { n: v.versio }));
+    c.append(botoT("hist.restoreYes", "petit", () => { void restauraVersio(v); }));
+    c.append(botoT("common.cancel", "vora petit", () => { historialConfirma = ""; pintaMemoriaNova(); aplicaSemantics(); }));
+    return c;
+  }
+  const b = botoT("hist.restore", cls || "vora petit", () => { historialConfirma = id; pintaMemoriaNova(); aplicaSemantics(); });
+  b.setAttribute("aria-label", t("hist.restoreLabel", { n: v.versio }));
+  return b;
+}
+
+async function restauraVersio(v) {
+  historialConfirma = "";
+  try {
+    const r = await api("/api/memoria/restaura", { clau: v.clau, versio: v.versio });
+    memoriaNotes = r.notes || [];
+    memoriaError = "";
+    avis(t(v.existeix ? "hist.restored" : "hist.restoredDeleted", { n: v.versio }));
+  } catch (e2) {
+    if (e2 && e2.codi === "sense_canvis") avis(t("hist.same"));
+    else avis(t("hist.restoreError"), "error");
+  }
+  await refrescaHistorial();
+  pintaMemoriaNova();
+  aplicaSemantics();
+  void refresca();
+}
+
+function calaixHistorial(x) {
+  const caixa = el("div", null, "hist-calaix");
+  caixa.setAttribute("role", "region");
+  caixa.setAttribute("aria-label", t("hist.region", { n: x.versions || 0 }));
+  caixa.append(te("h4", "hist.title", "hist-titol"));
+  caixa.append(te("p", "hist.intro", "suau"));
+  if (historialVersions === null) {
+    caixa.append(te("p", "hist.loading", "suau"));
+    return caixa;
+  }
+  if (historialError) {
+    caixa.append(te("p", "hist.error", "error"));
+    return caixa;
+  }
+  if (!historialVersions.length) {
+    caixa.append(te("p", "hist.none", "suau"));
+    return caixa;
+  }
+  const ol = el("ol", null, "hist-llista");
+  for (const v of historialVersions) {
+    const li = el("li", null, "hist-versio");
+    const meta = el("p", null, "hist-meta");
+    const pill = el("span", "v" + v.versio, "pill-versio");
+    pill.setAttribute("data-notr", "");
+    meta.append(pill);
+    const txt = [v.modificat ? dataHora(v.modificat) : "", v.autor ? nomVisible(v.autor) : "", motiuVersio(v.motiu)].filter(Boolean).join(" · ");
+    meta.append(document.createTextNode(" " + txt));
+    li.append(meta);
+    li.append(comparacioVersio(v, x));
+    li.append(botoRestaura(Object.assign({}, v, { existeix: true })));
+    ol.append(li);
+  }
+  caixa.append(ol);
+  return caixa;
+}
+
+function botoHistorial(x) {
+  const n = Number(x.versions) || 0;
+  const obert = historialObert === x.clau;
+  const b = botoT(n === 1 ? "hist.button" : "hist.buttonPlural", "vora petit boto-historial", () => {
+    historialConfirma = "";
+    if (obert) { historialObert = ""; historialVersions = null; pintaMemoriaNova(); aplicaSemantics(); return; }
+    historialObert = x.clau;
+    historialVersions = null;
+    historialError = false;
+    pintaMemoriaNova();
+    aplicaSemantics();
+    void carregaHistorial(x.clau);
+  }, { n });
+  b.setAttribute("aria-expanded", String(obert));
+  return b;
+}
+
+function pillVersio(x) {
+  const p = el("span", "v" + ((Number(x.versions) || 0) + 1), "pill-versio");
+  p.setAttribute("data-notr", "");
+  p.title = t("hist.pillTitle", { n: (Number(x.versions) || 0) + 1 });
+  return p;
+}
+
+function seccioEsborrades() {
+  const llista = (esborradesHist || []).filter((v) => !(memoriaNotes || []).some((x) => x.clau === v.clau));
+  if (!llista.length) return null;
+  const d = el("details", null, "us-local esborrades-hist");
+  d.open = esborradesObert;
+  d.addEventListener("toggle", () => { esborradesObert = d.open; });
+  const sm = te("summary", llista.length === 1 ? "hist.deleted" : "hist.deletedPlural", null, { n: llista.length });
+  d.append(sm);
+  d.append(te("p", "hist.deletedIntro", "suau"));
+  const ul = el("ul", null, "descartes-llista");
+  for (const v of llista) {
+    const li = el("li");
+    const c = parseCriteri(v.valor);
+    const titol = el("p", c ? c.projecte : v.clau, "descart-resum codi");
+    titol.setAttribute("data-notr", "");
+    li.append(titol);
+    const cos = el("p", c ? c.regla + (c.excepcio ? " · " + c.excepcio : "") : v.valor, "mem-valor");
+    li.append(cos);
+    const meta = [v.modificat ? dataHora(v.modificat) : "", v.autor ? nomVisible(v.autor) : ""].filter(Boolean).join(" · ");
+    if (meta) li.append(el("p", meta, "meta"));
+    li.append(botoRestaura(Object.assign({}, v, { existeix: false })));
+    ul.append(li);
+  }
+  d.append(ul);
+  return d;
+}
+

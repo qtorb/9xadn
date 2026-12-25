@@ -284,6 +284,7 @@ func (p *panell) handler() http.Handler {
 		escriuResp(w, http.StatusOK, map[string]bool{"ok": true})
 	})
 	p.registraMemoria(m)
+	p.registraHistorial(m)
 	p.registraClientsMCP(m)
 	p.registraComptadors(m)
 	p.registraDescartes(m)

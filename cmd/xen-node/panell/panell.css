@@ -642,3 +642,20 @@ li.es-criteri { border-left: 3px solid #067069; }
 @media (max-width: 900px), (pointer: coarse) { .pill-projecte { min-height: 44px; } }
 
 .instruccio-assistent { margin-top: 12px; display: grid; gap: 6px; justify-items: start; }
+/* Memòria versionada: píndola de versió, calaix d'historial i comparació Abans / Ara */
+.pill-versio { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 650; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.hist-calaix { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--vora, #d5d9de); border-radius: 12px; background: #f8fafb; }
+.hist-titol { margin: 0 0 4px; font-size: 15px; }
+.hist-llista { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 12px; }
+.hist-versio { padding: 8px 10px; border: 1px solid #d5d9de; border-radius: 10px; background: #fff; }
+.hist-meta { margin: 0 0 6px; font-size: 13px; color: #374151; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.hist-compara { display: grid; gap: 2px; margin: 4px 0 8px; }
+.hist-fila { display: grid; grid-template-columns: minmax(72px, max-content) 1fr 1fr; gap: 4px 10px; padding: 3px 6px; border-radius: 6px; }
+.hist-cap { font-size: 12px; font-weight: 700; color: #374151; }
+.hist-etiqueta { font-size: 12px; font-weight: 650; color: #334155; }
+.hist-abans, .hist-ara { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hist-fila.canvi { background: #fff7e6; }
+.hist-fila.canvi .hist-abans { text-decoration: line-through; text-decoration-color: #8a4b00; color: #5b3a00; }
+.hist-confirma { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.esborrades-hist { margin-top: 14px; }
+@media (max-width: 560px) { .hist-fila { grid-template-columns: 1fr; } }

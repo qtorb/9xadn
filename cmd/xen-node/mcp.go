@@ -575,6 +575,9 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 	if in.Projecte != nil {
 		ent.Projecte = strings.TrimSpace(*in.Projecte)
 	}
+	if existeix && !mateixContingut(prev, ent) {
+		p.n.afegeixVersio(prev, motiuActualitzada)
+	}
 	m.Entrades[in.Clau] = ent
 	if err := p.oblidaEsborrada(in.Clau); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut desar")
