@@ -2,7 +2,7 @@
 
 ## Autoridad, posición y roles
 
-Albert Garcia Pujadas dirige el producto y aprueba prioridades, alcance, privacidad, licencia y lanzamiento. 9xadn es un proyecto open-source de inmunidad colectiva para agentes de IA, en validación.
+Albert Garcia Pujadas dirige el producto y aprueba prioridades, alcance, privacidad, licencia y lanzamiento. 9xADN es una aplicación local y servidor MCP para Windows, macOS y Linux que permite crear, replicar y gobernar organismos digitales personales (`.9x`) en los propios dispositivos autorizados del usuario, en fase de prueba.
 
 Leer README.md. La especificación v0.2 y la arquitectura anterior son antecedentes, no requisitos para empezar a construir el nuevo producto.
 

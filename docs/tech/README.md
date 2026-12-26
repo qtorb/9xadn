@@ -1,6 +1,6 @@
 # docs/tech · Disseny tècnic del CTO
 
-Documents del rol [CTO](../rols/CTO.md). Tot el que hi ha aquí és **proposta** fins que Albert ho aprovi. Les decisions aprovades es copien al [registre](../brand/03_Registre_decisions.md).
+Documents del rol CTO (`docs/rols/CTO.md`, arxivat: retirat de `main`). Tot el que hi ha aquí és **proposta** fins que Albert ho aprovi. Les decisions aprovades es copien al registre de decisions (`docs/brand/03_Registre_decisions.md`, arxivat: retirat de `main`).
 
 **Glossari (CTO67, aprovada el 21/12/2026):** **registre** (es: registro, en: log) = el que abans dèiem «diari» o «log d'activitat» = `Trajectory` (nom del format, v1 i v2) = `Journal` (port del codi). El **registre de decisions** és una altra cosa i sempre es diu amb el nom sencer. Els logs dels serveis són **logs del sistema**. Els documents antics conserven el nom «diari» (són història).
 
