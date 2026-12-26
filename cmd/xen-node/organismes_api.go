@@ -20,6 +20,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"net/http"
 )
@@ -84,6 +85,7 @@ func (p *panell) exportaOrganisme(w http.ResponseWriter, id string) {
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+slug+`.9x-template.json"`)
+	p.n.registraTelemetria(telemetria.EventTemplateExported, map[string]string{"kind": "template"})
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(raw)
 }
@@ -111,6 +113,10 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			return
 		}
 		id, err := p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
+		if err == nil {
+			// Només l'identificador de la plantilla de sèrie (o "custom"): mai el nom ni la missió.
+			p.n.registraTelemetria(telemetria.EventOrganismCreated, map[string]string{"template": cos.PlantillaID})
+		}
 		p.responOrganismes(w, err, map[string]any{"id": id})
 	})
 	m.HandleFunc("POST /api/organismes/edita", func(w http.ResponseWriter, r *http.Request) {
@@ -212,6 +218,9 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 				return
 			}
 			id, err = p.n.importaPlantilla(cos)
+		}
+		if err == nil {
+			p.n.registraTelemetria(telemetria.EventOrganismCreated, map[string]string{"template": "custom"})
 		}
 		p.responOrganismes(w, err, map[string]any{"id": id})
 	})

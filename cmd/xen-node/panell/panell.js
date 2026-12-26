@@ -3373,7 +3373,12 @@ const MSG = {
   "settings.copy": { ca: "Copia", es: "Copiar", en: "Copy" },
   "settings.copied": { ca: "Copiat.", es: "Copiado.", en: "Copied." },
   "settings.copyFail": { ca: "No s'ha pogut copiar sol: selecciona el text i copia'l.", es: "No se ha podido copiar solo: selecciona el texto y cópialo.", en: "Could not copy automatically: select the text and copy it." },
-  "footer.local": { ca: "9xADN funciona només en aquest ordinador. No envia telemetria.", es: "9xADN funciona solo en este ordenador. No envía telemetría.", en: "9xADN runs only on this computer. It sends no telemetry." },
+  "footer.local": { ca: "9xADN funciona només en aquest ordinador.", es: "9xADN funciona solo en este ordenador.", en: "9xADN runs only on this computer." },
+  "telemetry.text": { ca: "Mètriques d'ús anònimes (versió, sistema operatiu, 5 esdeveniments bàsics: sense noms, rutes, regles ni contingut de la memòria)", es: "Métricas de uso anónimas (versión, sistema operativo, 5 eventos básicos: sin nombres, rutas, reglas ni contenido de la memoria)", en: "Anonymous usage metrics (version, OS, 5 basic events — no names, paths, rules, or memory content)" },
+  "telemetry.on": { ca: "Activades", es: "Activadas", en: "On" },
+  "telemetry.off": { ca: "Desactivades", es: "Desactivadas", en: "Off" },
+  "telemetry.env": { ca: "Desactivades per una variable d'entorn (DO_NOT_TRACK=1 o XEN_TELEMETRIA=0).", es: "Desactivadas por una variable de entorno (DO_NOT_TRACK=1 o XEN_TELEMETRIA=0).", en: "Turned off by an environment variable (DO_NOT_TRACK=1 or XEN_TELEMETRIA=0)." },
+  "telemetry.label": { ca: "Mètriques d'ús anònimes", es: "Métricas de uso anónimas", en: "Anonymous usage metrics" },
 
   "onb.step": { ca: "Pas {n} de 4", es: "Paso {n} de 4", en: "Step {n} of 4" },
   "onb.explore": { ca: "Explora el panell pel teu compte", es: "Explorar el panel por tu cuenta", en: "Explore the panel on your own" },
@@ -3585,7 +3590,9 @@ const ESTATICS = [
   ["#f-agents-titol", "activity.reservations"], ["#f-agents-sec > .meta", "activity.reservationsIntro"], ["#f-historial-titol", "activity.history"],
   ["#f-config-titol", "settings.title"], ["#pan-config > .fitxa > .meta", "settings.intro"], ["#b-assistent", "settings.wizard"],
   ["#det-carpetes > summary", "settings.folders"], ["#det-auditoria > summary", "settings.audit"], ["#det-manual > summary", "settings.manual"],
-  [".peu span", "footer.local"],
+  [".peu > span", "footer.local"],
+  ["#telemetria-text", "telemetry.text"],
+  ["#telemetria-env", "telemetry.env"],
 ];
 
 function aplicaSemantics() {
@@ -5773,3 +5780,33 @@ pinta = function () {
 };
 
 window.addEventListener("DOMContentLoaded", () => { void carregaLedger(); });
+
+// v0.04.1: mètriques d'ús anònimes (opt-out), interruptor d'1 clic al peu.
+let telemetriaEstat = null;
+function pintaTelemetria() {
+  const caixa = $("telemetria");
+  if (!caixa || !telemetriaEstat) return;
+  const chk = $("telemetria-activa");
+  caixa.hidden = false;
+  chk.checked = !!telemetriaEstat.activa;
+  chk.disabled = !!telemetriaEstat.bloquejada_env;
+  chk.setAttribute("aria-label", t("telemetry.label"));
+  $("telemetria-estat").textContent = telemetriaEstat.activa ? t("telemetry.on") : t("telemetry.off");
+  $("telemetria-env").hidden = !telemetriaEstat.bloquejada_env;
+}
+async function carregaTelemetria() {
+  try { telemetriaEstat = await api("/api/telemetria"); } catch (_) { telemetriaEstat = null; }
+  pintaTelemetria();
+}
+window.addEventListener("DOMContentLoaded", () => {
+  const chk = $("telemetria-activa");
+  if (!chk) return;
+  chk.addEventListener("change", async () => {
+    const vol = chk.checked;
+    chk.disabled = true;
+    try { telemetriaEstat = await api("/api/telemetria", { activa: vol }); } catch (_) { /* es torna a llegir */ }
+    await carregaTelemetria();
+  });
+  for (const b of document.querySelectorAll("#idioma button")) b.addEventListener("click", () => pintaTelemetria());
+  void carregaTelemetria();
+});

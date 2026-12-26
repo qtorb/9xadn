@@ -250,7 +250,12 @@
   </div>
 
   <footer class="peu">
-    <span>9xADN funciona només en aquest ordinador. No envia telemetria.</span>
+    <span>9xADN funciona només en aquest ordinador.</span>
+    <span id="telemetria" class="telemetria" hidden>
+      <label class="interruptor telemetria-interruptor"><input type="checkbox" id="telemetria-activa" role="switch"> <span id="telemetria-estat"></span></label>
+      <span id="telemetria-text" class="telemetria-text">Mètriques d'ús anònimes (versió, sistema operatiu, 5 esdeveniments bàsics: sense noms, rutes, regles ni contingut de la memòria)</span>
+      <span id="telemetria-env" class="telemetria-text" hidden>Desactivades per una variable d'entorn (DO_NOT_TRACK=1 o XEN_TELEMETRIA=0).</span>
+    </span>
   </footer>
 </main>
 

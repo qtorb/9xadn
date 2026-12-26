@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"os"
 	"os/signal"
@@ -130,7 +131,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if err := n.aparella(ctx, *id, *x, *ed, *classe, *bustiaDir); err != nil {
 			return falla(err)
 		}
+		n.registraTelemetria(telemetria.EventSyncPaired, nil)
 		escriuJSON(stdout, map[string]any{"aparellat": *id, "node": n.cfg.Node})
+		// L'ordre acaba aquí: es dona com a molt el temps màxim d'enviament.
+		n.telemetria().EsperaEnviaments(telemetria.TempsMaxim)
 		return 0
 
 	case "germina":

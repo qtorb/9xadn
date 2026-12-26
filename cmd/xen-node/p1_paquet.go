@@ -22,6 +22,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"maps"
 	"net/http"
@@ -176,6 +177,7 @@ func (p *panell) exportaOrganismeComplet(w http.ResponseWriter, id string) {
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+slug+`.9x.json"`)
+	p.n.registraTelemetria(telemetria.EventTemplateExported, map[string]string{"kind": "organism"})
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(raw)
 }
