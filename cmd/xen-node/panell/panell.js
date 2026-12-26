@@ -5758,17 +5758,41 @@ function pintaReglesHumanes() {
 
 const pintaMemoriaOrg = pintaMemoriaNova;
 pintaMemoriaNova = function () {
+  // v0.03.1: si es repinta la memòria, la targeta de regles humanes es
+  // treu amb ella; conserva el que s'hi estava escrivint i el focus.
+  const fm = $("f-memoria");
+  const card = fm && fm.querySelector(".regles-humanes");
+  const desat = {};
+  let focus = "";
+  if (card) {
+    for (const id of ["regla-titol", "regla-text", "regla-excepcio"]) { const c = document.getElementById(id); if (c && card.contains(c)) desat[id] = c.value; }
+    const act = document.activeElement;
+    if (act && card.contains(act)) focus = act.id;
+  }
   pintaMemoriaOrg();
   pintaReglesHumanes();
+  if (card && fm) {
+    for (const [id, v] of Object.entries(desat)) { const c = document.getElementById(id); if (c && !c.value) c.value = v; }
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  }
 };
 
 const pintaOrg = pinta;
 pinta = function () {
   pintaOrg();
   pintaBarraOrganismes();
+  // v0.03.1: el refresc periòdic no repinta el diàleg d'organismes ni les
+  // regles humanes mentre la persona hi interactua (focus, formulari,
+  // confirmació). Les accions de la persona repinten directament.
+  if (orgDades && organismeInteraccioOberta()) {
+    if (canviPendentInteraccio()) orgPendentPintar = true;
+    return;
+  }
   if (orgDialegObert) pintaDialegOrganismes();
   pintaReglesHumanes();
 };
+
+function canviPendentInteraccio() { return orgDialegObert || orgReglaForm || !!orgReglaEsborra; }
 
 window.addEventListener("DOMContentLoaded", () => {
   const tria = $("org-tria");
