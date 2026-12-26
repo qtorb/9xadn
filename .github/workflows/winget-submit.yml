@@ -1,0 +1,121 @@
+# winget-submit: open the pull request that publishes a released version's
+# manifests to microsoft/winget-pkgs, with Microsoft's wingetcreate.
+# By hand only (Run workflow), launched by Albert. It is the only workflow
+# that submits to winget-pkgs.
+#
+# Adapted from qtorb/rosmarops@e732e36 (.github/workflows/winget-submit.yml),
+# owned by Albert Garcia Pujadas, for the signed brief of 26-12-2026
+# (Windows for v0.04.3).
+#
+# It needs the repository secret WINGET_TOKEN. Without it the job fails at
+# the first step. wingetcreate.exe is downloaded at a fixed version and
+# checked against its pinned SHA-256 before it runs, and the manifests are
+# validated and their InstallerSha256 checked against SHA256SUMS.txt of the
+# release xen-node-v<version> of qtorb/9xadn-web before anything is submitted.
+name: winget-submit
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Released version whose manifests to submit, e.g. 0.04.3"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  winget-submit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      # wingetcreate.exe, pinned (v1.28.1.0). The job verifies this SHA-256 before running it.
+      WINGETCREATE_URL: https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe
+      WINGETCREATE_SHA256: 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413
+    steps:
+      - name: WINGET_TOKEN must be set
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrEmpty($env:WINGET_TOKEN)) {
+            Write-Error "WINGET_TOKEN missing"
+            exit 1
+          }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The version names a manifest folder
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "version must look like X.Y.Z, got '$env:VERSION'" }
+          "MANIFESTS=packaging/winget/$env:VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TAG=xen-node-v$env:VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: The manifests exist
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "$env:MANIFESTS")) { throw "no manifests at $env:MANIFESTS" }
+          Get-ChildItem "$env:MANIFESTS"
+
+      - name: Download wingetcreate and verify its SHA-256
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'wingetcreate.exe'
+          Invoke-WebRequest -Uri $env:WINGETCREATE_URL -OutFile $exe
+          $got = (Get-FileHash -Algorithm SHA256 -Path $exe).Hash
+          if ($got -ne $env:WINGETCREATE_SHA256) {
+            throw "wingetcreate.exe SHA-256 $got does not match the pinned $env:WINGETCREATE_SHA256"
+          }
+          Write-Output "wingetcreate verified: $got"
+
+      - name: winget validate (strict — a warning is a failure)
+        shell: pwsh
+        run: |
+          $w = Get-Command winget -ErrorAction SilentlyContinue
+          if (-not $w) { throw "winget is not on this runner" }
+          winget --version
+          $out = winget validate --manifest "$env:MANIFESTS" 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) { throw "winget validate exited $LASTEXITCODE" }
+          if ($out -match '(?i)warning') { throw "winget validate reported a warning — treated as a failure" }
+
+      - name: The manifest InstallerSha256 matches SHA256SUMS.txt of the 9xadn-web release
+        shell: pwsh
+        run: |
+          $sumsUrl = "https://github.com/qtorb/9xadn-web/releases/download/$env:TAG/SHA256SUMS.txt"
+          $sumsPath = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
+          Invoke-WebRequest -Uri $sumsUrl -OutFile $sumsPath
+          $sums = Get-Content $sumsPath
+          $releaseLine = $sums | Select-String -Pattern '^([0-9a-fA-F]{64})\s+\*?xen-node-windows-amd64\.exe\s*$'
+          if (-not $releaseLine) { throw "no xen-node-windows-amd64.exe line in SHA256SUMS.txt" }
+          $releaseSha = $releaseLine.Matches[0].Groups[1].Value.ToLowerInvariant()
+          $installer = Get-ChildItem "$env:MANIFESTS" -Filter '*.installer.yaml' | Select-Object -First 1
+          $m = (Get-Content $installer.FullName | Select-String -Pattern 'InstallerSha256:\s*([0-9a-fA-F]{64})')
+          if (-not $m) { throw "no InstallerSha256 in the installer manifest" }
+          $manifestSha = $m.Matches[0].Groups[1].Value.ToLowerInvariant()
+          if ($manifestSha -ne $releaseSha) {
+            throw "manifest InstallerSha256 ($manifestSha) does not match the release xen-node-windows-amd64.exe ($releaseSha)"
+          }
+          Write-Output "InstallerSha256 matches the release: $manifestSha"
+
+      - name: Submit to microsoft/winget-pkgs
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'wingetcreate.exe'
+          # The token is read from the environment and passed to --token; it is
+          # never written to the log.
+          & $exe submit --token $env:WINGET_TOKEN "$env:MANIFESTS" 2>&1 |
+            Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP 'submit.log')
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit exited $LASTEXITCODE" }
+          $log = Get-Content (Join-Path $env:RUNNER_TEMP 'submit.log') -Raw
+          $pr = ([regex]'https://github\.com/microsoft/winget-pkgs/pull/\d+').Match($log)
+          if ($pr.Success) {
+            "Opened winget-pkgs PR: $($pr.Value)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          } else {
+            "wingetcreate submit finished; no PR URL found in its output." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }

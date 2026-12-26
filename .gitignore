@@ -16,3 +16,6 @@ public/wasm_exec.js
 
 # Beta pública muntada (web/beta/build.sh)
 /dist-beta/
+
+# Recurs de versio i icona de l exe de Windows (generat per tools/winres)
+cmd/xen-node/rsrc_windows_amd64.syso
