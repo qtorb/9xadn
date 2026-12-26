@@ -402,7 +402,7 @@ func (n *node) fusionaMemoriaOrganisme(id string, r perimetre.OrganismeSyncMCP) 
 			if local.NodeOrigen == "" {
 				local.NodeOrigen = n.cfg.Node
 			}
-			if perimetre.ComparaInstantsRFC3339(x.Actualitzat, prev.Actualitzat) < 0 || (x.Actualitzat == prev.Actualitzat && strings.Compare(x.NodeOrigen, local.NodeOrigen) <= 0 && x.Valor == prev.Valor) {
+			if perimetre.ComparaInstantsRFC3339(x.Actualitzat, prev.Actualitzat) < 0 || (perimetre.ComparaInstantsRFC3339(x.Actualitzat, prev.Actualitzat) == 0 && strings.Compare(x.NodeOrigen, local.NodeOrigen) <= 0) {
 				continue
 			}
 			if x.Valor == prev.Valor && x.Actualitzat == prev.Actualitzat {
