@@ -75,6 +75,7 @@ func (n *node) creaOrganisme(nom, missio, plantillaID string) (string, error) {
 		o := organisme{ID: id, Nom: nom, Missio: missio, Estat: estatOrgActiu, PlantillaOrigen: origen, ReglesHumanes: []reglaHumana{}, CreatEl: araStr, ActualitzatEl: araStr}
 		if base != nil {
 			o.ReglesHumanes = copiaRegles(base.Regles, araStr)
+			o.Governanca = governancaPerDefecte(base.ID)
 		}
 		reg.Organismes = append(reg.Organismes, o)
 		reg.ActiuID = id
@@ -204,11 +205,18 @@ func (n *node) canviaReglaHumana(orgID, accio, reglaID, titol, regla, excepcio s
 			if idx < 0 {
 				return errOrgNoHi
 			}
+			abans := o.ReglesHumanes[idx]
 			if accio == "esborra" {
 				o.ReglesHumanes = append(o.ReglesHumanes[:idx], o.ReglesHumanes[idx+1:]...)
+				// v0.04.0: historial de versions de les regles humanes.
+				n.anotaCanviRegla(o.ID, abans, nil)
 			} else {
 				o.ReglesHumanes[idx].Titol, o.ReglesHumanes[idx].Regla, o.ReglesHumanes[idx].Excepcio = titol, regla, excepcio
 				o.ReglesHumanes[idx].ActualitzatEl = araStr
+				if abans.Titol != titol || abans.Regla != regla || abans.Excepcio != excepcio {
+					despres := o.ReglesHumanes[idx]
+					n.anotaCanviRegla(o.ID, abans, &despres)
+				}
 			}
 		}
 		n.marcaCanviOrganisme(o)
@@ -229,6 +237,8 @@ type organismePlantilla struct {
 	Missio          string           `json:"missio"`
 	PlantillaOrigen string           `json:"plantilla_origen"`
 	ReglesHumanes   []reglaPlantilla `json:"regles_humanes"`
+	// v0.04.0: governança declarativa opcional (només dades).
+	Governanca *governancaOrganisme `json:"governanca,omitempty"`
 }
 
 type fitxerPlantilla struct {
@@ -270,7 +280,7 @@ func (n *node) exportaPlantilla(id string) (string, []byte, error) {
 		regles = append(regles, reglaPlantilla{Titol: r.Titol, Regla: r.Regla, Excepcio: r.Excepcio})
 	}
 	f := fitxerPlantilla{Format: formatPlantilla, SchemaVersion: versioPlantilla, ExportedAt: ara(n.ara()),
-		Organism: organismePlantilla{Nom: o.Nom, Missio: o.Missio, PlantillaOrigen: o.PlantillaOrigen, ReglesHumanes: regles}}
+		Organism: organismePlantilla{Nom: o.Nom, Missio: o.Missio, PlantillaOrigen: o.PlantillaOrigen, ReglesHumanes: regles, Governanca: governancaExportada(*o)}}
 	raw, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return "", nil, err
@@ -325,6 +335,9 @@ func llegeixPlantilla(raw []byte) (*fitxerPlantilla, error) {
 			return nil, errOrgSecret
 		}
 	}
+	if !netejaGovernanca(o.Governanca) {
+		return nil, errOrgPlantilla
+	}
 	return f, nil
 }
 
@@ -352,7 +365,8 @@ func (n *node) importaPlantilla(raw []byte) (string, error) {
 			regles = append(regles, reglaHumana{ID: idReglaNou(), Titol: r.Titol, Regla: r.Regla, Excepcio: r.Excepcio, ActualitzatEl: araStr})
 		}
 		reg.Organismes = append(reg.Organismes, organisme{ID: id, Nom: f.Organism.Nom, Missio: f.Organism.Missio, Estat: estatOrgActiu,
-			PlantillaOrigen: f.Organism.PlantillaOrigen, ReglesHumanes: regles, CreatEl: araStr, ActualitzatEl: araStr})
+			PlantillaOrigen: f.Organism.PlantillaOrigen, ReglesHumanes: regles, CreatEl: araStr, ActualitzatEl: araStr,
+			Governanca: governancaImportada(f.Organism.Governanca, f.Organism.PlantillaOrigen)})
 		reg.ActiuID = id
 		return nil
 	})

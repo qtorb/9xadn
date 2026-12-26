@@ -175,7 +175,7 @@ func (n *node) afegeixVersio(prev entradaMemoria, motiu string) {
 
 // mateixContingut diu si dues entrades tenen el mateix valor, projecte i marca.
 func mateixContingut(a, b entradaMemoria) bool {
-	return a.Valor == b.Valor && strings.TrimSpace(a.Projecte) == strings.TrimSpace(b.Projecte) && a.NomesLectura == b.NomesLectura
+	return a.Valor == b.Valor && strings.TrimSpace(a.Projecte) == strings.TrimSpace(b.Projecte) && a.NomesLectura == b.NomesLectura && tierDe(a) == tierDe(b)
 }
 
 // versioVista és una versió tal com la veu el propietari al panell.

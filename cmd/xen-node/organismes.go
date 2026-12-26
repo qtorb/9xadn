@@ -110,6 +110,9 @@ type organisme struct {
 	// NodeOrigen: node que va fer l'últim canvi de metadades (desempat
 	// determinista de la sincronització). Buit = aquest node.
 	NodeOrigen string `json:"node_origen,omitempty"`
+	// v0.04.0: governança declarativa opcional per organisme (només dades).
+	// Nil = valors per defecte segons la plantilla d'origen.
+	Governanca *governancaOrganisme `json:"governanca,omitempty"`
 }
 
 type registreOrganismes struct {
@@ -213,6 +216,9 @@ func (n *node) carregaOrganismes() (*registreOrganismes, error) {
 		o := &reg.Organismes[i]
 		if !slugOrganismeValid(o.ID) || vist[o.ID] || !estatOrganismeValid(o.Estat) || !origenOrganismeValid(o.PlantillaOrigen) ||
 			!textOrganismeValid(o.Nom, maxNomOrganisme, false) || !textOrganismeValid(o.Missio, maxMissioOrganisme, true) || len(o.ReglesHumanes) > maxReglesHumanes || !tretsOrganismeValids(o) {
+			return nil, ErrFitxerNoSegur
+		}
+		if !governancaValida(o.Governanca) {
 			return nil, ErrFitxerNoSegur
 		}
 		vist[o.ID] = true

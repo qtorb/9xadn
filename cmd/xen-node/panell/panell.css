@@ -763,3 +763,24 @@ summary, .us-local > summary, details.avancades > summary, .capacitats summary,
   .barra-org { margin: 12px 12px 0; padding: 10px 12px; }
   .barra-org-accions, .org-tria { width: 100%; max-width: none; }
 }
+
+/* v0.04.0: consolidació, nivells de memòria, historial de regles i registre de governança */
+.consolidacio { margin: 4px 0 16px; padding: 14px 16px; border: 1px solid #c7d2fe; border-left: 5px solid #4338ca; border-radius: 16px; background: #f8f9ff; display: grid; gap: 8px; }
+.consolidacio h3 { margin: 0; font-size: 17px; }
+.consol-llista, .ledger-llista, .regles-hist-llista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.consol-item { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid #e0e4f5; }
+.consol-text { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.consolidacio .boto, .tier-accio, .regles-historial summary { min-height: 44px; }
+.tier-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; background: #e5e7eb; color: #1f2937; }
+.regles-historial { margin-top: 6px; }
+.regles-historial summary { cursor: pointer; display: flex; align-items: center; font-weight: 600; }
+.regles-hist-llista li { font-size: 14px; overflow-wrap: anywhere; padding: 4px 0; }
+.hist-etq { font-weight: 650; }
+.ledger { grid-column: 1 / -1; }
+.ledger-item { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid #e5e7eb; font-size: 14px; }
+.ledger-res { font-weight: 650; }
+.ledger-res-denegat { color: #9f1239; }
+.ledger-res-pendent { color: #92400e; }
+.ledger-res-permes { color: #166534; }
+.ledger-regla { background: #f3f4f6; padding: 1px 6px; border-radius: 6px; }
+.ledger-detall { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; color: #374151; }

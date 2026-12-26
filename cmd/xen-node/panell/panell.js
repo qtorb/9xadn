@@ -1,12 +1,9 @@
 "use strict";
-// Panell «Empremta» de xen-node (PR 7). Dues vistes de les mateixes dades:
-// Gràfic (l'empremta + «Acció ara») i Fitxes (targetes en paraules).
 // Tot el DOM es construeix amb createElement/textContent i els SVG amb
 // createElementNS: cap dada del node (rutes, noms, identificadors) no passa mai per innerHTML.
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
-const CLAU_MODE = "xen-node.mode";
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -59,25 +56,11 @@ function quan(s) {
 
 // ---------- estat de la interfície ----------
 let estat = null;          // darrer /api/estat
-let mode = "fitxes";
 let avancat = false;
-let seleccio = null;       // element de l'empremta triat: {tipus, id}
 let formulariObert = false;
 let formulariAuditaObert = false;
 let ocupat = false;
 
-function desaMode(m) { try { localStorage.setItem(CLAU_MODE, m); } catch (_) { /* sense localStorage */ } }
-function llegeixMode() { try { return localStorage.getItem(CLAU_MODE); } catch (_) { return null; } }
-
-function aplicaMode(m) {
-  // Hub visual (Opció B): una sola vista. L'empremta antiga queda amagada.
-  mode = "fitxes";
-  $("vista-grafic").hidden = true;
-  $("vista-fitxes").hidden = false;
-  $("mode-grafic").setAttribute("aria-pressed", String(mode === "grafic"));
-  $("mode-fitxes").setAttribute("aria-pressed", String(mode === "fitxes"));
-  if (estat) pinta();
-}
 
 function avis(text, tipus) {
   const a = $("avis");
@@ -311,12 +294,6 @@ function pintaAccio(e) {
     return;
   }
 
-  // Element triat a l'empremta: ensenya'n el detall si no hi ha cap decisió pendent.
-  if (!pend.length && seleccio) {
-    const d = detallSeleccio(e, seleccio);
-    if (d) { cos.append(...d); return; }
-  }
-
   if (pend.length) {
     caixa.classList.add("decisio");
     cos.append(targetaPendent(pend[0], e, true));
@@ -375,348 +352,8 @@ function pintaAccio(e) {
   }
 }
 
-function detallSeleccio(e, sel) {
-  const torna = el("button", "Torna a l'acció", "boto vora petit");
-  torna.type = "button";
-  torna.onclick = () => { seleccio = null; pinta(); };
-  const g = el("div", null, "botons"); g.append(torna);
-  if (sel.tipus === "carpeta" && e.fitxers) {
-    const fx = e.fitxers;
-    const out = [el("h3", "Carpeta vigilada"), el("p", nomCurt(fx.origen) + " → " + nomCurt(fx.desti), "rutes-sentit")];
-    const dl = el("dl", null, "dades");
-    dl.append(el("dt", "Origen"), el("dd", fx.origen), el("dt", "Destí"), el("dd", fx.desti));
-    dl.append(el("dt", "Brot actiu"), el("dd", fx.brot_actiu ? "sí" : "cap encara"));
-    out.push(dl);
-    const u = resumUltimaCopia(e);
-    out.push(el("p", u ? "Última còpia: " + u : "Encara no s'ha fet cap còpia.", "suau"));
-    const b = el("button", "Canvia la carpeta", "boto");
-    b.type = "button";
-    b.onclick = () => obreFormulari();
-    g.prepend(b);
-    out.push(g);
-    return out;
-  }
-  if (sel.tipus === "node") {
-    const n = (e.nodes || []).find((x) => x.id === sel.id);
-    if (!n) return null;
-    const out = [el("h3", n.id + (n.local ? " (aquest node)" : ""))];
-    out.push(el("p", n.local ? "El dispositiu on ets ara." : "Un altre dispositiu teu de la colònia.", "suau"));
-    if (n.organs && n.organs.length) out.push(el("p", "Òrgans: " + n.organs.join(", "), "suau"));
-    const bs = (e.brots || []).filter((b) => b.node_origen === n.id || b.node_desti === n.id);
-    out.push(el("p", bs.length ? plural(bs.length, "brot relacionat", "brots relacionats") + ": " + bs.map((b) => b.estat).join(", ") : "Cap brot relacionat.", "suau"));
-    out.push(g);
-    return out;
-  }
-  if (sel.tipus === "brot") {
-    const b = (e.brots || []).find((x) => x.id === sel.id);
-    if (!b) return null;
-    const out = [el("h3", b.proposit || "Brot"), el("p", "Estat: " + estatBrot(b.estat), "suau")];
-    out.push(el("p", b.node_origen + " → " + b.node_desti + " · " + (b.estat === "actiu" ? "li queden " + plural(b.ttl_dies, "dia", "dies") : "sense temps restant"), "suau"));
-    if (b.motiu) out.push(el("p", b.motiu, "suau"));
-    out.push(g);
-    return out;
-  }
-  if (sel.tipus === "lease") {
-    const l = leasesActius(e).find((x) => x.recurs === sel.id);
-    if (!l) return null;
-    const out = [el("h3", "Lease d'intent")];
-    const dl = el("dl", null, "dades");
-    dl.append(el("dt", "Recurs"), el("dd", l.recurs), el("dt", "Agent"), el("dd", l.agent));
-    if (l.node) dl.append(el("dt", "Node"), el("dd", l.node + (l.remot ? " (remot)" : " (aquest node)")));
-    dl.append(el("dt", "Propòsit"), el("dd", l.proposit || "—"), el("dt", "Reservat"), el("dd", textLease(l)));
-    out.push(dl);
-    out.push(el("p", "Mentre duri, cap altre agent no pot reclamar aquest recurs per la porta MCP.", "suau"));
-    out.push(g);
-    return out;
-  }
-  if (sel.tipus === "colisio") {
-    const c = colisions(e).find((x) => x.repo + "\u0000" + x.fitxer === sel.id);
-    if (!c) return null;
-    const out = [el("h3", "Dos agents han tocat el mateix fitxer")];
-    out.push(el("p", c.fitxer, "rutes-sentit"));
-    out.push(el("p", "Hi han fet commits " + llistaAgents(c.agents) + " (" + plural(c.commits, "commit", "commits") + "). Revisa que els canvis no es contradiguin.", "suau"));
-    if (c.lease_agent) out.push(el("p", "Ara mateix l'agent " + c.lease_agent + " té un lease sobre " + c.lease_recurs + ".", "suau"));
-    out.push(el("p", "Repositori: " + c.repo, "suau"));
-    out.push(g);
-    return out;
-  }
-  if (sel.tipus === "auditoria") {
-    const a = auditoria(e);
-    if (!a) return null;
-    const out = [el("h3", "Auditoria d'agents")];
-    out.push(...resumAuditoria(a, false));
-    out.push(g);
-    return out;
-  }
-  return null;
-}
-
 function estatBrot(s) {
   return { actiu: "actiu", quarantena: "en quarantena", completat: "completat", caducat: "caducat", aturat: "aturat" }[s] || s;
-}
-
-// ---------- Mode Gràfic: l'empremta ----------
-// Dibuix fidel al lliurament 19: anells concèntrics amb un contorn orgànic de
-// nou punts (sempre el mateix per a cada node), la taca que ho envolta tot i
-// etiquetes blanques amb el nom i què hi passa. Negre = aquí hi ha el que
-// espera el teu sí. Cap línia no simula activitat: cada anell és una dada real.
-const TAU = Math.PI * 2;
-const r1 = (n) => Math.round(n * 10) / 10;
-
-function llavor(s) {
-  let h = 2166136261;
-  for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  return h >>> 0;
-}
-function criteriDe(s) {
-  let h = llavor(s) || 1;
-  const c = [];
-  for (let i = 0; i < 9; i++) { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; c.push(h % 101); }
-  return c;
-}
-function contorn(criteri, amp) {
-  const n = 9, a = criteri.map((v) => 1 + ((v - 50) / 50) * amp);
-  return (t) => {
-    const u = ((((t / TAU) % 1) + 1) % 1) * n, i = Math.floor(u), f = u - i, p = (j) => a[(i + j + n) % n];
-    return 0.5 * (2 * p(0) + (p(1) - p(-1)) * f + (2 * p(-1) - 5 * p(0) + 4 * p(1) - p(2)) * f * f + (3 * p(0) - p(-1) - 3 * p(1) + p(2)) * f * f * f);
-  };
-}
-function tancat(p) {
-  let d = "";
-  const n = p.length;
-  for (let i = 0; i < n; i++) {
-    const a = p[(i - 1 + n) % n], b = p[i], c = p[(i + 1) % n], e = p[(i + 2) % n];
-    if (!i) d += "M" + r1(b[0]) + " " + r1(b[1]);
-    d += "C" + r1(b[0] + (c[0] - a[0]) / 6) + " " + r1(b[1] + (c[1] - a[1]) / 6) + " " + r1(c[0] - (e[0] - b[0]) / 6) + " " + r1(c[1] - (e[1] - b[1]) / 6) + " " + r1(c[0]) + " " + r1(c[1]);
-  }
-  return d + "Z";
-}
-function anell(p, f, r) {
-  const o = [];
-  for (let i = 0; i < 36; i++) {
-    const t = (i / 36) * TAU, m = 1 + (f(t) - 1) * Math.min(1, 0.35 + r / 110);
-    o.push([p.x + Math.cos(t) * r * m, p.y + Math.sin(t) * r * m]);
-  }
-  return tancat(o);
-}
-
-const PAL = {
-  viu: { a: ["#073a36", "#0a4a45", "#0c5a54", "#0b6b64", "#08786f", "#067d75"], l: "#4fd8cf", ext: "#ffffff", nucli: "#0b0b0b", mem: ["#14aba2", "#2bb4ac", "#45bfb7"] },
-  calma: { a: ["#067d75", "#00938b", "#00a39a", "#2bb4ac", "#58c5be", "#8ad7d1"], l: "#e2faf8", ext: "#ffffff", nucli: "#073a36", mem: ["#e3eeee", "#d3f1ee", "#bdeae6"] },
-  troballa: { a: ["#0b0b0b", "#0b0b0b", "#0b0b0b", "#0b0b0b", "#0b0b0b", "#0b0b0b"], l: "#2e7f7a", ext: "#0b0b0b", nucli: "#ffffff", mem: null },
-  pausa: { a: ["#7d8088", "#8a8d95", "#989ba2", "#a6a9af", "#b4b7bc", "#c6c8cd"], l: "#e3e5e8", ext: "#f4f5f6", nucli: "#5d6168", mem: ["#d6d9de", "#cdd1d6", "#c3c7cd"] },
-  blanc: { a: ["#d3f1ee", "#d3f1ee", "#d3f1ee", "#d3f1ee", "#d3f1ee", "#d3f1ee"], l: "#00857d", ext: "#d3f1ee", nucli: "#0b0b0b", mem: null },
-};
-
-// Una empremta: el nucli i, cap a fora, una banda per cada grup de dades
-// (bandes = [[quantes línies, és l'última?], ...]).
-function dibuixaEmpremta(g, p, f, pal, bandes) {
-  const q = PAL[pal];
-  const gruixos = bandes.map(([n]) => 7 + Math.min(Math.max(n, 0), 12) * 4.2);
-  let R = p.nucli + gruixos.reduce((a, b) => a + b, 0);
-  p.radi = R;
-  for (let d = bandes.length - 1; d >= 0; d--) {
-    const dins = R - gruixos[d];
-    g.append(svg("path", { d: anell(p, f, R), fill: d === bandes.length - 1 ? q.ext : q.a[d % q.a.length] }));
-    const n = Math.min(Math.max(bandes[d][0], 0), 12);
-    let l = "";
-    for (let c = 1; c <= n; c++) l += anell(p, f, dins + (c * gruixos[d]) / (n + 1));
-    if (l) g.append(svg("path", { d: l, fill: "none", stroke: q.l, "stroke-width": 1.2 }));
-    R = dins;
-  }
-  g.append(svg("path", { d: anell(p, f, p.nucli), fill: q.nucli }));
-}
-
-function amplada(text, midaFont) { return String(text).length * midaFont * 0.56; }
-
-function escapca(t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
-
-// Etiqueta blanca (negra si espera el teu sí) amb el nom i, a sota, què hi passa.
-// Tota etiqueta blanca es toca (lliurament 19, v0.2). També es pot tocar l'empremta.
-function etiqueta(g, x, y, nom, estatTxt, pendent, accio, emp) {
-  const fs = 15, max = 24;
-  const t1 = escapca(nom, max), t2 = estatTxt ? escapca(estatTxt, max + 4) : "";
-  const w = Math.max(amplada(t1, fs), amplada(t2, fs)) + 44, h = t2 ? 50 : 36;
-  const grup = svg("g", { class: "element" + (pendent ? " pendent" : ""), tabindex: "0", role: "button" });
-  if (emp) {
-    grup.append(svg("path", { class: "zona", d: anell(emp, contorn(criteriDe(emp.id || nom), 0.2), emp.radi + 8) }));
-  }
-  const et = svg("g", { class: "etq" + (pendent ? " pendent" : "") });
-  et.append(svg("rect", { x: r1(x - w / 2), y: r1(y), width: r1(w), height: h, rx: t2 ? 16 : 18 }));
-  const tx = svg("text", { x: r1(x - 8), y: r1(y + (t2 ? 21 : 23)), "font-size": fs, "text-anchor": "middle" });
-  tx.textContent = t1;
-  et.append(tx);
-  if (t2) {
-    const t2e = svg("text", { x: r1(x - 8), y: r1(y + 40), "font-size": 14, "text-anchor": "middle", "font-weight": 500, class: "sub" });
-    t2e.textContent = t2;
-    et.append(t2e);
-  }
-  const fx = x + w / 2 - 17, fy = y + h / 2;
-  et.append(svg("path", { d: "M" + r1(fx - 3) + " " + r1(fy - 5) + "l5 5-5 5", fill: "none", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", class: "fletxa" }));
-  grup.append(et);
-  const tit = svg("title", {}); tit.textContent = nom + (estatTxt ? " · " + estatTxt : "");
-  grup.append(tit);
-  grup.setAttribute("aria-label", nom + (estatTxt ? " · " + estatTxt : ""));
-  grup.addEventListener("click", accio);
-  grup.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); accio(); } });
-  g.append(grup);
-  return { w, h };
-}
-
-function vésAccio() {
-  seleccio = null;
-  pinta();
-  const a = $("accio");
-  a.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  a.focus({ preventScroll: true });
-}
-
-function pintaEmpremta(e) {
-  const cont = $("escenari");
-  cont.replaceChildren();
-  const sit = situacio(e);
-  const W = 640, H = 520;
-  const s = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img" });
-  const base = sit === "aturat" ? "pausa" : sit === "espera" ? "viu" : "calma";
-
-  // Elements: aquest node al centre; al voltant, la carpeta vigilada, els altres nodes i els brots.
-  const local = nodeLocal(e);
-  const fx = e.fitxers;
-  const pend = pendents(e);
-  const pendFitxers = pend.find((p) => p.fitxers);
-  const altres = (e.nodes || []).filter((n) => !n.local);
-  const brots = (e.brots || []).filter((b) => b.estat === "actiu" || b.estat === "quarantena").slice(0, 4);
-  const sat = [];
-  if (fx) {
-    const n = fx.proposta ? fx.proposta.fitxers : 0;
-    sat.push({
-      tipus: "carpeta", id: "carpeta", nom: nomCurt(fx.origen) + " → " + nomCurt(fx.desti),
-      estat: pendFitxers ? plural(n, "fitxer espera el teu sí", "fitxers esperen el teu sí") : (fx.proposta && fx.proposta.estat === "aprovada" ? "còpia aprovada" : "vigilada"),
-      pendent: !!pendFitxers, bandes: [[(fx.ultimes_copies || []).length], [n]], pal: pendFitxers ? "troballa" : null,
-    });
-  }
-  if (sit === "aturat") brots.push(...(e.brots || []).filter((b) => b.estat === "aturat").slice(0, 2));
-  for (const b of brots) {
-    const espera = pend.some((p) => !p.fitxers && p.cuc_id === b.id);
-    sat.push({ tipus: "brot", id: b.id, nom: "Brot: " + (b.proposit || "sense propòsit"), estat: espera ? "espera el teu sí" : estatBrot(b.estat), pendent: espera, bandes: [[b.profunditat], [Math.min(b.ttl_dies, 12)]], pal: espera ? "troballa" : b.estat === "quarantena" ? "blanc" : null });
-  }
-  for (const n of altres.slice(0, 3)) {
-    const bs = (e.brots || []).filter((b) => b.node_origen === n.id || b.node_desti === n.id);
-    sat.push({ tipus: "node", id: n.id, nom: n.id, estat: "dispositiu teu", bandes: [[bs.filter((b) => b.estat === "actiu").length], [bs.length]], pal: null });
-  }
-  // PR 9: propostes MCP pendents, col·lisions entre agents i leases d'intents actius.
-  const pendMCP = pend.filter((p) => p.mcp);
-  for (const p of pendMCP) {
-    sat.push({ tipus: "mcp", id: p.id, nom: "Agent " + p.mcp.agent, estat: "proposa " + p.mcp.accio, pendent: true, bandes: [[1], [0]], pal: "troballa" });
-  }
-  const cols = colisions(e);
-  for (const c of cols) {
-    sat.push({ tipus: "colisio", id: c.repo + "\u0000" + c.fitxer, nom: "Col·lisió: " + nomCurt(c.fitxer), estat: llistaAgents(c.agents), pendent: false, bandes: [[c.agents.length], [Math.min(c.commits, 12)]], pal: "blanc", alerta: true });
-  }
-  for (const l of leasesActius(e)) {
-    sat.push({ tipus: "lease", id: l.recurs, nom: "Lease: " + l.agent, estat: nomCurt(l.recurs), pendent: false, bandes: [[1], [0]], pal: null });
-  }
-  // Els que esperen el teu sí, primer i més a prop de «Acció ara» (a la dreta); després, les col·lisions.
-  sat.sort((a, b) => Number(!!b.pendent) - Number(!!a.pendent) || Number(!!b.alerta) - Number(!!a.alerta));
-  sat.splice(5);
-
-  const cx = W / 2, cy = 200;
-  const centre = { x: cx, y: cy, nucli: 28 };
-  const llocs = {
-    1: [[cx, cy + 10]],
-    2: [[500, cy], [140, cy]],
-    3: [[522, 300], [118, 300], [320, 92]],
-    4: [[500, 92], [140, 92], [500, 312], [140, 312]],
-    5: [[528, 190], [112, 190], [490, 330], [150, 330], [320, 80]],
-  };
-  if (sat.length === 1) { centre.x = 190; }
-  const pos = llocs[Math.min(sat.length, 5)] || [];
-  sat.forEach((p, i) => {
-    const [x, y] = pos[i] || [cx, cy];
-    if (sat.length === 1) { p.x = 450; p.y = cy + 10; } else { p.x = x; p.y = y; }
-    p.nucli = 15;
-  });
-
-  // La taca que ho envolta tot (l'organisme). Tres corbes suaus al voltant del conjunt.
-  const mem = PAL[base].mem;
-  const tots = [centre, ...sat];
-  const mx = tots.reduce((a, p) => a + p.x, 0) / tots.length, my = tots.reduce((a, p) => a + p.y, 0) / tots.length;
-  const ext = Math.max(...tots.map((p) => Math.hypot(p.x - mx, p.y - my))) + 120;
-  [1, 0.84, 0.68].forEach((k, i) => {
-    const f = contorn(criteriDe(local.id), 0.12);
-    const pts = [];
-    for (let j = 0; j < 48; j++) {
-      const t = (j / 48) * TAU, m = f(t);
-      pts.push([mx + Math.cos(t) * ext * k * m * 1.25, my + Math.sin(t) * ext * k * m * 0.8]);
-    }
-    s.append(svg("path", { d: tancat(pts), fill: mem[i] }));
-  });
-
-  const descripcions = [];
-  const dibuixa = (p, esCentre) => {
-    const f = contorn(criteriDe(esCentre ? local.id : p.id), 0.2);
-    const pal = sit === "aturat" ? "pausa" : p.pal || (esCentre ? (sit === "espera" ? "viu" : "calma") : "blanc");
-    const g = svg("g", {});
-    dibuixaEmpremta(g, p, f, pal, p.bandes);
-    s.append(g);
-  };
-
-  // Centre: aquest node. Anells: brots actius i entrades del registre (fins a 12 línies cadascun).
-  const actius = (e.brots || []).filter((b) => b.estat === "actiu").length;
-  centre.bandes = [[actius], [e.entrades_registre || 0]];
-  centre.pal = null;
-  dibuixa(centre, true);
-  for (const p of sat) dibuixa(p, false);
-
-  // Selecció: anell puntejat al voltant de l'element triat.
-  const triat = seleccio && (seleccio.tipus === "node" && seleccio.id === local.id ? centre : sat.find((p) => p.tipus === seleccio.tipus && p.id === seleccio.id));
-  if (triat) s.append(svg("path", { d: anell(triat, contorn(criteriDe(triat.id || local.id), 0.2), triat.radi + 12), class: "tria" + (sit === "espera" ? " blanc" : "") }));
-
-  // Etiquetes sota cada empremta (mai damunt de les línies), sense encavalcar-se.
-  const tria = (p) => () => {
-    if (p.pendent) { vésAccio(); return; }
-    seleccio = seleccio && seleccio.tipus === p.tipus && seleccio.id === p.id ? null : { tipus: p.tipus, id: p.id };
-    pinta();
-    $("accio").focus({ preventScroll: true });
-  };
-  const posades = [];
-  const posa = (p, nom, est, pendent, accio) => {
-    const t1 = escapca(nom, 24), t2 = est ? escapca(est, 28) : "";
-    const w = Math.max(amplada(t1, 15), amplada(t2, 14)) + 44, h = t2 ? 50 : 36;
-    let x = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, p.x));
-    let y = p.y + p.radi + 12;
-    for (let intents = 0; intents < 12; intents++) {
-      const xoca = posades.find((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 6 && y < q.y + q.h + 6 && q.y < y + h + 6);
-      if (!xoca) break;
-      y = xoca.y + xoca.h + 6;
-    }
-    posades.push({ x, y, w, h });
-    etiqueta(s, x, y, nom, est, pendent, accio, p);
-  };
-  const elements = [{ p: centre, nom: local.id, est: "aquest node", pendent: false, accio: () => { seleccio = { tipus: "node", id: local.id }; pinta(); } },
-    ...sat.map((p) => ({ p, nom: p.nom, est: p.estat, pendent: !!p.pendent && sit !== "aturat", accio: tria(p) }))];
-  elements.sort((a, b) => a.p.y - b.p.y);
-  for (const x of elements) { posa(x.p, x.nom, x.est, x.pendent, x.accio); descripcions.push(x.nom + ": " + x.est); }
-  const alcada = Math.max(...posades.map((q) => q.y + q.h)) + 24;
-  s.setAttribute("viewBox", "0 0 " + W + " " + alcada);
-  if (sit === "aturat") {
-    const t = svg("text", { x: W / 2, y: 30, "text-anchor": "middle", "font-size": 18, "font-weight": 700, fill: "#5d6168" });
-    t.textContent = "En pausa";
-    s.append(t);
-  }
-  const desc = svg("desc", {});
-  desc.textContent = "Empremta del node. " + descripcions.join(". ") + ".";
-  s.append(desc);
-  cont.append(s);
-
-  const ll = $("llegenda");
-  ll.replaceChildren();
-  const item = (cls, txt) => { const li = el("li"); li.append(el("span", null, "mostra " + cls), document.createTextNode(txt)); return li; };
-  if (sit === "aturat") ll.append(item("gris", "gris: tot està aturat"));
-  else {
-    ll.append(item("negre", "negre: espera el teu sí"));
-  }
-  ll.append(item("blanc", "toca una etiqueta per veure'n el detall"));
 }
 
 function pintaFrase(e) {
@@ -1042,7 +679,6 @@ function pinta() {
   $("aturada").hidden = !e.aturat;
   $("b-atura").hidden = !!e.aturat;
   pintaFrase(e);
-  pintaEmpremta(e);
   pintaAccio(e);
   pintaFitxes(e);
 }
@@ -1111,11 +747,7 @@ function errorFormulari(t) {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  const m = llegeixMode();
-  aplicaMode("fitxes");
   aplicaAvancat(llegeixAvancat());
-  $("mode-grafic").onclick = () => { aplicaMode("grafic"); desaMode("grafic"); };
-  $("mode-fitxes").onclick = () => { aplicaMode("fitxes"); desaMode("fitxes"); };
   $("b-pols").onclick = pols;
   $("b-atura").onclick = () => {
     if (confirm("Pausar la coordinació? Els assistents no podran desar notes ni proposar accions a través de 9xADN fins que ho reprenguis.")) accio(() => api("/api/atura-tot", {}), "Coordinació pausada: res no es fa fins que ho reprenguis");
@@ -4350,6 +3982,7 @@ function pintaMemoriaNova() {
     const ul = elT("ul", null, "mem-llista editable quadern");
     for (const x of notes) {
       const li = elT("li");
+      li.dataset.clau = x.clau;
       const crit = parseCriteri(x.valor);
       if (memoriaForm && memoriaForm.mode === "edita" && memoriaForm.clau === x.clau) {
         li.className = "editant";
@@ -4379,6 +4012,14 @@ function pintaMemoriaNova() {
         acc.append(botoT(x.nomes_lectura ? "memory.unprotectAction" : "memory.protectAction", "vora petit", () => { void accioNota({ accio: "edita", clau: x.clau, nomes_lectura: !x.nomes_lectura }, x.nomes_lectura ? "memory.unprotectedDone" : "memory.protectedDone"); }));
         acc.append(botoT("memory.delete", "vora petit", () => { memoriaEsborra = x.clau; memoriaForm = null; notaEsborrany = null; pintaMemoriaNova(); aplicaSemantics(); }));
         if ((Number(x.versions) || 0) > 0) acc.append(botoHistorial(x));
+      }
+      if (memoriaEsborra !== x.clau) {
+        // v0.04.0: nivell core / archive.
+        const arxiu = x.tier === "archive";
+        if (arxiu) fila.append(te("span", "tier.archive", "tier-badge"));
+        const bt = botoT(arxiu ? "tier.toCore" : "tier.toArchive", "vora petit tier-accio", () => { void canviaTier(x.clau, arxiu ? "core" : "archive"); });
+        bt.setAttribute("aria-label", t(arxiu ? "tier.toCore" : "tier.toArchive") + ": " + x.clau);
+        acc.append(bt);
       }
       li.append(acc);
       if (historialObert === x.clau && (Number(x.versions) || 0) > 0) li.append(calaixHistorial(x));
@@ -5905,3 +5546,230 @@ window.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && orgDialegObert) tancaDialegOrganismes(); });
   void carregaOrganismes();
 });
+
+// ======================================================================
+// v0.04.0: consolidació local proposada (pestanya Memòria), historial de
+// versions de les regles humanes i registre de governança (Coverage Ledger)
+// a la pestanya Activitat. Tot el DOM amb createElement/textContent.
+// ======================================================================
+Object.assign(MSG, {
+  "consol.title": { ca: "Consolidació proposada", es: "Consolidación propuesta", en: "Suggested consolidation" },
+  "consol.sub": { ca: "Revisió local i determinista de la memòria. No es canvia res sense el teu sí.", es: "Revisión local y determinista de la memoria. No se cambia nada sin tu sí.", en: "Local, deterministic review of memory. Nothing changes without your yes." },
+  "consol.apply": { ca: "Aplica", es: "Aplicar", en: "Apply" },
+  "consol.dismiss": { ca: "Descarta", es: "Descartar", en: "Dismiss" },
+  "consol.caducada": { ca: "«{k}» ha caducat: passa-la a l'arxiu.", es: "«{k}» ha caducado: pásala al archivo.", en: "“{k}” has expired: move it to the archive." },
+  "consol.duplicada": { ca: "«{k}» duplica el valor de «{r}»: passa-la a l'arxiu.", es: "«{k}» duplica el valor de «{r}»: pásala al archivo.", en: "“{k}” duplicates the value of “{r}”: move it to the archive." },
+  "consol.substituida": { ca: "«{k}» ha estat substituïda per «{r}»: passa-la a l'arxiu.", es: "«{k}» ha sido sustituida por «{r}»: pásala al archivo.", en: "“{k}” was superseded by “{r}”: move it to the archive." },
+  "consol.rebuig_repetit": { ca: "Rebuig repetit ({n} vegades): converteix-lo en regla humana: {regla}", es: "Rechazo repetido ({n} veces): conviértelo en regla humana: {regla}", en: "Repeated rejection ({n} times): turn it into a human rule: {regla}" },
+  "consol.applied": { ca: "Consolidació aplicada.", es: "Consolidación aplicada.", en: "Consolidation applied." },
+  "consol.dismissed": { ca: "Proposta descartada.", es: "Propuesta descartada.", en: "Suggestion dismissed." },
+  "consol.error": { ca: "No s'ha pogut aplicar la consolidació.", es: "No se ha podido aplicar la consolidación.", en: "Could not apply the consolidation." },
+  "tier.archive": { ca: "Arxiu", es: "Archivo", en: "Archive" },
+  "tier.toArchive": { ca: "Arxiva", es: "Archivar", en: "Archive" },
+  "tier.toCore": { ca: "Torna a core", es: "Volver a core", en: "Move to core" },
+  "rules.history": { ca: "Canvis recents de les regles", es: "Cambios recientes de las reglas", en: "Recent rule changes" },
+  "rules.before": { ca: "Abans", es: "Antes", en: "Before" },
+  "rules.now": { ca: "Ara", es: "Ahora", en: "Now" },
+  "rules.deleted": { ca: "Regla esborrada", es: "Regla borrada", en: "Rule deleted" },
+  "ledger.title": { ca: "Registre de governança (Coverage Ledger)", es: "Registro de gobernanza (Coverage Ledger)", en: "Governance log (Coverage Ledger)" },
+  "ledger.sub": { ca: "Cada decisió de 9xADN i la regla exacta que l'ha permesa, deixada pendent o denegada. Només en aquest ordinador.", es: "Cada decisión de 9xADN y la regla exacta que la ha permitido, dejado pendiente o denegado. Solo en este ordenador.", en: "Every 9xADN decision and the exact rule that allowed, held or denied it. Only on this computer." },
+  "ledger.empty": { ca: "Encara no hi ha cap decisió registrada.", es: "Todavía no hay ninguna decisión registrada.", en: "No decisions recorded yet." },
+  "ledger.permes": { ca: "permès", es: "permitido", en: "allowed" },
+  "ledger.denegat": { ca: "denegat", es: "denegado", en: "denied" },
+  "ledger.pendent": { ca: "pendent del teu sí", es: "pendiente de tu sí", en: "waiting for your yes" },
+});
+
+let consolOrg = "";
+let consolProps = [];
+let consolCarregant = false;
+let reglesHistOrg = "";
+let reglesHist = [];
+let ledgerDec = [];
+let ledgerCarregat = 0;
+
+async function carregaConsolidacio(id) {
+  if (consolCarregant) return;
+  consolCarregant = true;
+  try {
+    const j = await api("/api/organismes/consolidacio?id=" + encodeURIComponent(id));
+    consolProps = j.propostes || [];
+  } catch (_) { consolProps = []; }
+  consolOrg = id;
+  consolCarregant = false;
+  pintaConsolidacio();
+}
+
+async function carregaReglesHist(id) {
+  try {
+    const j = await api("/api/organismes/regles-historial?organisme=" + encodeURIComponent(id));
+    reglesHist = j.canvis || [];
+  } catch (_) { reglesHist = []; }
+  reglesHistOrg = id;
+  pintaReglesHumanes();
+}
+
+async function carregaLedger() {
+  try {
+    const j = await api("/api/harness-decisions?limit=30");
+    ledgerDec = j.decisions || [];
+  } catch (_) { /* sense registre */ }
+  ledgerCarregat = Date.now();
+  pintaLedger();
+}
+
+async function accioConsolidacio(id, proposta, accio) {
+  try {
+    const j = await api("/api/organismes/consolidacio/aplica", { id, proposta, accio });
+    consolProps = j.propostes || [];
+    avis(t(accio === "aplica" ? "consol.applied" : "consol.dismissed"));
+    if (accio === "aplica") { memoriaNotes = null; await carregaOrganismes(); }
+  } catch (_) { avis(t("consol.error"), "error"); }
+  pintaMemoriaNova();
+  aplicaSemantics();
+}
+
+async function canviaTier(clau, tier) {
+  try {
+    const j = await api("/api/memoria", { accio: "edita", clau, tier });
+    if (j.notes) memoriaNotes = j.notes;
+  } catch (_) { avis(t("consol.error"), "error"); }
+  pintaMemoriaNova();
+  aplicaSemantics();
+}
+
+function textPropostaConsol(p) {
+  return t("consol." + p.tipus, { k: p.clau || "", r: p.clau_ref || "", n: p.comptes || 0, regla: p.regla || "" });
+}
+
+function pintaConsolidacio() {
+  const fm = $("f-memoria");
+  if (!fm) return;
+  const antic = fm.querySelector(".consolidacio");
+  const o = orgActiu();
+  if (!o) { if (antic) antic.remove(); return; }
+  if (consolOrg !== o.id) { void carregaConsolidacio(o.id); }
+  if (!consolProps.length || consolOrg !== o.id) { if (antic) antic.remove(); return; }
+  const card = el("section", null, "consolidacio");
+  card.setAttribute("aria-labelledby", "consol-titol");
+  const h = te("h3", "consol.title"); h.id = "consol-titol";
+  card.append(h, te("p", "consol.sub", "sub"));
+  const ul = el("ul", null, "consol-llista");
+  for (const p of consolProps) {
+    const li = el("li", null, "consol-item");
+    const tx = el("span", textPropostaConsol(p), "consol-text");
+    tx.setAttribute("data-notr", "");
+    const g = el("div", null, "org-accions");
+    const a = botoOrg("consol.apply", "petit", () => { void accioConsolidacio(o.id, p.id, "aplica"); });
+    a.setAttribute("aria-label", t("consol.apply") + ": " + textPropostaConsol(p));
+    const d = botoOrg("consol.dismiss", "vora petit", () => { void accioConsolidacio(o.id, p.id, "descarta"); });
+    d.setAttribute("aria-label", t("consol.dismiss") + ": " + textPropostaConsol(p));
+    g.append(a, d);
+    li.append(tx, g);
+    ul.append(li);
+  }
+  card.append(ul);
+  if (antic) antic.replaceWith(card);
+  else {
+    const regles = fm.querySelector(".regles-humanes");
+    if (regles) regles.after(card); else fm.prepend(card);
+  }
+  aplicaIdioma();
+}
+
+// Insígnia d'arxiu i botó per moure notes entre core i arxiu.
+function pintaTiers() {
+  const fm = $("f-memoria");
+  if (!fm || !memoriaNotes) return;
+  const perClau = new Map(memoriaNotes.map((n) => [n.clau, n]));
+  for (const item of fm.querySelectorAll("[data-clau]")) {
+    const n = perClau.get(item.dataset.clau);
+    if (!n || item.querySelector(".tier-accio")) continue;
+    const arxiu = n.tier === "archive";
+    if (arxiu) {
+      const b = te("span", "tier.archive", "tier-badge");
+      (item.querySelector("h3, h4, .nota-clau, strong") || item).append(document.createTextNode(" "), b);
+    }
+    const btn = botoOrg(arxiu ? "tier.toCore" : "tier.toArchive", "discret petit tier-accio", () => { void canviaTier(n.clau, arxiu ? "core" : "archive"); });
+    btn.setAttribute("aria-label", t(arxiu ? "tier.toCore" : "tier.toArchive") + ": " + n.clau);
+    (item.querySelector(".nota-accions, .accions") || item).append(btn);
+  }
+}
+
+function pintaHistorialRegles(card, o) {
+  if (reglesHistOrg !== o.id) { void carregaReglesHist(o.id); return; }
+  if (!reglesHist.length) return;
+  const det = el("details", null, "regles-historial");
+  det.append(te("summary", "rules.history"));
+  const ul = el("ul", null, "regles-hist-llista");
+  for (const c of reglesHist.slice(0, 10)) {
+    const li = el("li");
+    li.setAttribute("data-notr", "");
+    const text = (v) => (v ? (v.titol ? v.titol + ": " : "") + v.regla + (v.excepcio ? " (" + v.excepcio + ")" : "") : "");
+    li.append(el("span", quan(c.quan), "meta"), document.createTextNode(" · "));
+    li.append(el("span", t("rules.before") + ": ", "hist-etq"), document.createTextNode(text(c.abans)));
+    li.append(document.createTextNode(" · "));
+    if (c.ara) li.append(el("span", t("rules.now") + ": ", "hist-etq"), document.createTextNode(text(c.ara)));
+    else li.append(el("span", t("rules.deleted"), "hist-etq"));
+    ul.append(li);
+  }
+  det.append(ul);
+  card.append(det);
+}
+
+function pintaLedger() {
+  const pan = $("pan-reserves");
+  if (!pan) return;
+  let sec = $("f-ledger-sec");
+  if (!sec) {
+    sec = el("section", null, "fitxa clara ledger");
+    sec.id = "f-ledger-sec";
+    sec.setAttribute("aria-labelledby", "f-ledger-titol");
+    pan.append(sec);
+  }
+  sec.replaceChildren();
+  const h = te("h2", "ledger.title"); h.id = "f-ledger-titol";
+  sec.append(h, te("p", "ledger.sub", "meta"));
+  if (!ledgerDec.length) { sec.append(te("p", "ledger.empty", "suau")); aplicaIdioma(); return; }
+  const ul = el("ul", null, "ledger-llista");
+  for (const d of ledgerDec) {
+    const li = el("li", null, "ledger-item ledger-" + d.resultat);
+    li.setAttribute("data-notr", "");
+    li.append(el("span", quan(d.quan), "meta"));
+    li.append(el("span", t("ledger." + d.resultat) || d.resultat, "ledger-res ledger-res-" + d.resultat));
+    const codiE = el("code", d.eina);
+    li.append(codiE);
+    li.append(el("code", d.regla, "ledger-regla"));
+    if (d.organisme_id) li.append(el("span", d.organisme_id, "meta"));
+    if (d.agent) li.append(el("span", d.agent, "meta"));
+    if (d.detall) li.append(el("span", d.detall, "ledger-detall"));
+    ul.append(li);
+  }
+  sec.append(ul);
+  aplicaIdioma();
+}
+
+const pintaMemoriaP2 = pintaMemoriaNova;
+pintaMemoriaNova = function () {
+  pintaMemoriaP2();
+  pintaConsolidacio();
+};
+
+const pintaReglesP2 = pintaReglesHumanes;
+pintaReglesHumanes = function () {
+  pintaReglesP2();
+  const fm = $("f-memoria");
+  const card = fm && fm.querySelector(".regles-humanes");
+  const o = orgActiu();
+  if (!card || !o || card.querySelector(".regles-historial") || orgReglaForm) return;
+  pintaHistorialRegles(card, o);
+};
+
+const pintaP2 = pinta;
+pinta = function () {
+  pintaP2();
+  if (Date.now() - ledgerCarregat > 4500) void carregaLedger();
+  const o = orgActiu();
+  if (o && consolOrg && consolOrg !== o.id) { consolOrg = ""; }
+};
+
+window.addEventListener("DOMContentLoaded", () => { void carregaLedger(); });
