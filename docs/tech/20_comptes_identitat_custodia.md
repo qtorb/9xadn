@@ -271,7 +271,7 @@ Si un dia s'aprova la sincronització (b), és un port nou `Rèplica` (pujar i b
 
 - [02 §1](02_motor_exploracio.md#1-què-ha-de-fer): «Cap servidor de 9xADN guarda res» queda substituït pel marc d'Albert; amb la recomanació, el servidor guarda el compte i la clau embolcallada, no la memòria.
 - `docs/INDIVIDU.md` («Sin API… cuentas ni sincronización»): antecedent del Life v1; no es modifica, la referència nova és aquest document.
-- Instruccions del rol CTO (`docs/rols/CTO.md`, principi «La identitat i la memòria són portables i locals»): caldrà actualitzar-les quan Albert decideixi la CTO30.2; no les toco jo.
+- Instruccions del rol CTO (`docs/rols/CTO.md`, arxivat: retirat de `main`; principi «La identitat i la memòria són portables i locals»): caldrà actualitzar-les quan Albert decideixi la CTO30.2; no les toco jo.
 - [14](14_vps_desplegament.md): el VPS del Xen continua sense servir res a internet (amb l'opció B del §4.1).
 - CTO16: els blocs per pack no canvien; les ranures són a la capçalera.
 

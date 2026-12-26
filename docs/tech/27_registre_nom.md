@@ -1,6 +1,6 @@
 # 27 · El diari passa a dir-se «registre» (CTO67)
 
-21/12/2026 · CTO (Claude) · Estat: **CTO67 aprovada per Albert el 21/12/2026, opció A, amb CTO67.1–CTO67.5 tal com són aquí** ([registre de decisions](../brand/03_Registre_decisions.md), PR 99). Literal: «ok a totes les decisions», a la llista de pendents amb recomanació. Fet pel CTO: glossari a [docs/tech/README](README.md), notes als docs 12 i 26, i encàrrec R1 passat al Builder.
+21/12/2026 · CTO (Claude) · Estat: **CTO67 aprovada per Albert el 21/12/2026, opció A, amb CTO67.1–CTO67.5 tal com són aquí** (registre de decisions, `docs/brand/03_Registre_decisions.md`, arxivat: retirat de `main`; PR 99). Literal: «ok a totes les decisions», a la llista de pendents amb recomanació. Fet pel CTO: glossari a [docs/tech/README](README.md), notes als docs 12 i 26, i encàrrec R1 passat al Builder.
 
 ## Resum
 
@@ -20,7 +20,7 @@
 
 | Nom que ja existeix | Què és | Què proposo |
 |---|---|---|
-| **Registre de decisions** (`docs/brand/03_Registre_decisions.md`) | On Albert decideix | Es queda. Sempre amb el nom sencer, «registre de decisions», mai «el registre» a seques |
+| **Registre de decisions** (`docs/brand/03_Registre_decisions.md`, arxivat: retirat de `main`) | On Albert decideix | Es queda. Sempre amb el nom sencer, «registre de decisions», mai «el registre» a seques |
 | **«Registre del Xen»** dels packs (CTO15, aprovada), amb `xen-run show --registre` i el bloc `registre` del `.9x` (CTO16, aprovada) | La llista petita d'activacions, pauses i retirades de packs. **Encara no existeix en codi** (PK1 pendent) | Passa a dir-se **índex de packs** (en: *pack index*), `xen-run show --packs` i bloc `index` al `.9x`. És un canvi de nom d'una cosa aprovada: per això és la CTO67.2. No canvia cap fitxer existent, perquè encara no n'hi ha cap |
 | «Un diari per pack» (CTO15) | El registre de cada pack | «Un registre per pack». El bloc del `.9x` dissenyat com a `pack/<id>/diari` (no implementat) passa a `pack/<id>/registre` |
 | «Registre de seguretat», «registre d'auditoria», «registre encadenat» (CTO30, CTO31) | Logs dels servidors de comptes i del guardià | Es queden, **sempre amb l'adjectiu**. No són el registre del Xen |
@@ -65,7 +65,7 @@ Una PR pròpia, petita, **sense canvis de format**. Després de fusionar l'E14b 
 
 1. **Sortides de `xen-run`:** `cmd/xen-run/portable.go` («diari» → «registre», dues línies) i el missatge de `app/journal.go` («crida que el diari no registra» → «crida que el registre no recull»). Ajusta les proves que comparen aquests textos.
 2. **Comentaris de paquet:** `adapter/journal/files` i el port a `explore/ports.go` diuen «the log (registre)» la primera vegada. La resta de comentaris, només si ja toques el fitxer.
-3. **Documents vius:** runbook `docs/ops/01_vps_dia0.md`, `VERIFICATION.md` i el comentari de `deploy/xen-run.env` (avui `README.md`, `AGENTS.md` i `docs/rols/Builder.md` no diuen «diari»). Només el nom; no l'adjectiu «diari» (cada dia).
+3. **Documents vius:** runbook `docs/ops/01_vps_dia0.md`, `VERIFICATION.md` i el comentari de `deploy/xen-run.env` (avui `README.md`, `AGENTS.md` i `docs/rols/Builder.md` (arxivat: retirat de `main`) no diuen «diari»). Només el nom; no l'adjectiu «diari» (cada dia).
 4. **Glossari** d'una línia al principi de `docs/builder/` (el primer document que el Builder llegeix, o un `README.md` nou): «registre (en: log) = diari = Trajectory (format) = `Journal` (port del codi)».
 5. **Prova:** a `cmd/xen-run`, cap sortida de cap ordre conté la paraula «diari» com a nom.
 6. **No toquis:** noms de fitxer del disc, blocs del `.9x`, camps JSON, vectors CTO13, hashos, identificadors de Go existents, noms de documents, decisions i encàrrecs tancats, web i Signals.

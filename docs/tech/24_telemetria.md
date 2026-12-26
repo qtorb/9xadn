@@ -1,3 +1,7 @@
+> **Document històric (disseny anterior a la v0.04.1).** Aquest document és una proposta de disseny anterior, del 21/12/2026, pensada per a la telemetria al VPS del Xen.
+> Ha quedat substituït a la **v0.04.1** per la implementació directa amb opt-out a Umami Cloud de `adapter/telemetria`: 5 esdeveniments anònims, interruptor d'un clic al peu del panell i `DO_NOT_TRACK=1` / `XEN_TELEMETRIA=0` (vegeu el [README](../../README.md)).
+> El contingut de sota es conserva tal com era, només com a història.
+
 # 24 · Telemetria: port, catàleg, aïllament i fases, tot al VPS del Xen (CTO40–CTO49)
 
 20/12/2026, actualitzat el 21/12/2026 · CTO (Claude) · Estat: **decidit per Albert el 21/12/2026** ([registre de decisions](../brand/03_Registre_decisions.md), PR 99). CTO40, CTO41 i CTO43–CTO48 **aprovades amb un canvi**: adaptades a la CTO32-tel (tot al VPS del Xen). **CTO42 rebutjada.** **CTO49 aprovada.**

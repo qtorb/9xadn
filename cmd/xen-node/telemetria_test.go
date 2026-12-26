@@ -177,8 +177,27 @@ func TestTelemetriaEsdevenimentsOrganismes(t *testing.T) {
 		t.Fatalf("exporta paquet: %d", code)
 	}
 	noms = esperaN(t, c, u, 4)
-	if noms[2] != "app_template_exported" || !strings.Contains(u.tots()[2], `"kind":"template"`) || !strings.Contains(u.tots()[3], `"kind":"organism"`) {
-		t.Fatalf("exporta: %v", u.tots())
+	// Les dues exportacions envien la telemetria de manera asíncrona i poden
+	// arribar en qualsevol ordre: es comprova el conjunt, no la posició.
+	cossos := u.tots()
+	kinds := map[string]int{}
+	for i := 2; i < 4; i++ {
+		if noms[i] != "app_template_exported" {
+			t.Fatalf("exporta: %v", cossos)
+		}
+		te := strings.Contains(cossos[i], `"kind":"template"`)
+		or := strings.Contains(cossos[i], `"kind":"organism"`)
+		switch {
+		case te && !or:
+			kinds["template"]++
+		case or && !te:
+			kinds["organism"]++
+		default:
+			t.Fatalf("exporta: %v", cossos)
+		}
+	}
+	if kinds["template"] != 1 || kinds["organism"] != 1 {
+		t.Fatalf("exporta: %v", cossos)
 	}
 	tot := strings.Join(u.tots(), "\n")
 	for _, privat := range []string{"secret", "Missi", "personal", o.casa, "nom-personal"} {
