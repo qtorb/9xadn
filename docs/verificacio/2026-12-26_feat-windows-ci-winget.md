@@ -15,7 +15,15 @@
 | passed | `go test . -run TestArchitecture` | ok |
 | passed | `actionlint` sobre els tres workflows nous | sense avisos |
 | passed | `scripts/winget/make-manifests.ps1 -Version 0.04.2` (pwsh 7.4.6, sortida fora del repo) amb la release `xen-node-v0.04.2` | tres fitxers amb la capçalera d'esquema 1.10.0; `InstallerSha256` `381C09AC…7832`, igual que la línia de `xen-node-windows-amd64.exe` de `SHA256SUMS.txt`; mateix resultat amb `-Sha256Sums` local i descarregant |
-| not_run | `windows-exe.yml` en `pull_request`: `build` i `defender` | pendent de l'execució del PR |
+| passed | `windows-exe.yml` en `pull_request`: `build` | [execució 51990646919](https://github.com/qtorb/9xadn/actions/runs/51990646919) (commit `b795912`), versioApp `0.04.2`, artefacte `xen-node-windows-0.04.2`, SHA-256 `e02dcb3db37f1ee38bd17bc557c405fa07d7eae758824682a3be36d1ed15e33a` |
+| passed | `windows-exe.yml` en `pull_request`: `defender` | SHA-256 baixat igual que el de `build`. Abans: AMServiceEnabled True, AntivirusEnabled True, AMRunningMode Normal, RealTimeProtectionEnabled False, AMEngineVersion 1.1.26110.10, AntivirusSignatureVersion 1.467.186.0, AntivirusSignatureLastUpdated 12/26/2026 11:43:35 (hora del runner), ExclusionPath `C:\`, `D:\`. Després de treure-les: cap. `-SignatureUpdate` codi 0; motor i signatures iguals. Control EICAR: codi 2, `Virus:DOS/EICAR_Test_File`. Escaneig de l'exe: codi 0, «found no threats» |
 | not_run | `attest` | fins al pas 2 de l'ordre de la v0.04.3 (execució manual a `main`) |
 | not_run | `winget-check` | fins al pas 4 (manifests de la 0.04.3) |
 | not_run | `winget-submit` | només el llança Albert (pas 5) |
+
+## Notes
+
+- La primera execució de `windows-exe.yml` al PR ([51990488193](https://github.com/qtorb/9xadn/actions/runs/51990488193), commit `577d70f`) va fallar a `build` en pujar l'artefacte: les expressions dels workflows nous tenien una barra invertida literal davant, i el nom de l'artefacte era `xen-node-windows-\0.04.2`. Corregit a `b795912`.
+- `RealTimeProtectionEnabled` és False al runner, però l'escaneig sota demanda funciona: el control EICAR el detecta.
+- `revisio-seguretat` falla perquè el PR toca tres camins sensibles (els tres workflows nous): «Falta la revisió de seguretat del CTO i l'etiqueta seguretat-revisada, que posa Albert.»
+- `tools/winres`: els tests portats s'han adaptat a la icona, els camins i les cadenes de 9xADN. El generador només canvia en els punts del bloc. `ueda el camí arm64 amb `cmd/rosmarops/rsrc_windows_arm64.syso` i els comentaris originals de RosmarOps, sense tocar perquè el bloc limita els canvis; la recepta només fa servir amd64.
