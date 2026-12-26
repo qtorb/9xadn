@@ -483,7 +483,7 @@ func TestOrganismesMCPPausatIHibernat(t *testing.T) {
 	if regles, _ := r["regles_humanes"].([]any); len(regles) != 3 {
 		t.Errorf("regles de la plantilla: %v", r)
 	}
-	if codi := m.codi("9x_memoria_llegeix", map[string]any{"organisme": "../x"}); codi != errNoTrobat {
+	if codi := m.codi("9x_memoria_llegeix", map[string]any{"organisme": "../x"}); codi != errOrganismeNoTrobat {
 		t.Errorf("organisme amb ruta: %s", codi)
 	}
 }

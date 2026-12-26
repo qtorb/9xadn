@@ -102,6 +102,14 @@ type organisme struct {
 	ReglesHumanes   []reglaHumana `json:"regles_humanes"`
 	CreatEl         string        `json:"creat_el"`
 	ActualitzatEl   string        `json:"actualitzat_el"`
+	// v0.03.2: trets declaratius opcionals (patró de caràcter d'ElizaOS).
+	// Només dades: mai codi ni connectors.
+	Estil string   `json:"estil,omitempty"`
+	Temes []string `json:"temes,omitempty"`
+	Trets []string `json:"trets,omitempty"`
+	// NodeOrigen: node que va fer l'últim canvi de metadades (desempat
+	// determinista de la sincronització). Buit = aquest node.
+	NodeOrigen string `json:"node_origen,omitempty"`
 }
 
 type registreOrganismes struct {
@@ -204,7 +212,7 @@ func (n *node) carregaOrganismes() (*registreOrganismes, error) {
 	for i := range reg.Organismes {
 		o := &reg.Organismes[i]
 		if !slugOrganismeValid(o.ID) || vist[o.ID] || !estatOrganismeValid(o.Estat) || !origenOrganismeValid(o.PlantillaOrigen) ||
-			!textOrganismeValid(o.Nom, maxNomOrganisme, false) || !textOrganismeValid(o.Missio, maxMissioOrganisme, true) || len(o.ReglesHumanes) > maxReglesHumanes {
+			!textOrganismeValid(o.Nom, maxNomOrganisme, false) || !textOrganismeValid(o.Missio, maxMissioOrganisme, true) || len(o.ReglesHumanes) > maxReglesHumanes || !tretsOrganismeValids(o) {
 			return nil, ErrFitxerNoSegur
 		}
 		vist[o.ID] = true

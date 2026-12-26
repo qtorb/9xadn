@@ -89,7 +89,11 @@ type notaPanell struct {
 	// Projecte és el projecte de la nota (criteri estructurat o camp desat).
 	Projecte string `json:"projecte,omitempty"`
 	// Versions és el nombre de versions anteriors desades a l'historial.
-	Versions int `json:"versions"`
+	Versions     int    `json:"versions"`
+	ValidFrom    string `json:"valid_from,omitempty"`
+	ValidUntil   string `json:"valid_until,omitempty"`
+	SupersededBy string `json:"superseded_by,omitempty"`
+	Caducada     bool   `json:"caducada,omitempty"`
 }
 
 func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
@@ -102,7 +106,8 @@ func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
 	out := []notaPanell{}
 	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
 		x := m.Entrades[k]
-		out = append(out, notaPanell{Clau: amaga(x.Clau), Valor: amaga(x.Valor), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x)), Versions: versions[k]})
+		out = append(out, notaPanell{Clau: amaga(x.Clau), Valor: amaga(x.Valor), Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x)), Versions: versions[k],
+			ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: amaga(x.SupersededBy), Caducada: caducadaA(x, n.ara()) || x.SupersededBy != ""})
 	}
 	return out, nil
 }
@@ -121,6 +126,9 @@ type peticioMemoria struct {
 	Valor        *string `json:"valor"`
 	NomesLectura *bool   `json:"nomes_lectura"`
 	Projecte     *string `json:"projecte,omitempty"`
+	ValidFrom    *string `json:"valid_from,omitempty"`
+	ValidUntil   *string `json:"valid_until,omitempty"`
+	SupersededBy *string `json:"superseded_by,omitempty"`
 }
 
 // canviaMemoriaPanell aplica una acció del propietari sobre memoria.json.
@@ -153,6 +161,15 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 	if in.Projecte != nil && teSecret(*in.Projecte) {
 		return errMemoriaSecret
 	}
+	if in.Accio == "esborra" && (in.ValidFrom != nil || in.ValidUntil != nil || in.SupersededBy != nil) {
+		return errMemoriaPeticio
+	}
+	switch validaTemporalitat(in.ValidFrom, in.ValidUntil, in.SupersededBy) {
+	case errSecret:
+		return errMemoriaSecret
+	case errArguments:
+		return errMemoriaPeticio
+	}
 	deixa, err := n.pany()
 	if err != nil {
 		return err
@@ -181,6 +198,12 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 			x.Projecte = strings.TrimSpace(*in.Projecte)
 			m.Entrades[in.Clau] = x
 		}
+		x := m.Entrades[in.Clau]
+		aplicaTemporalitat(&x, in.ValidFrom, in.ValidUntil, in.SupersededBy)
+		if !ordreTemporalValid(x) {
+			return errMemoriaPeticio
+		}
+		m.Entrades[in.Clau] = x
 		if err := p.oblidaEsborrada(in.Clau); err != nil {
 			return err
 		}
@@ -188,7 +211,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		if !existeix {
 			return errMemoriaNoHi
 		}
-		if in.Valor == nil && in.NomesLectura == nil && in.Projecte == nil {
+		if in.Valor == nil && in.NomesLectura == nil && in.Projecte == nil && in.ValidFrom == nil && in.ValidUntil == nil && in.SupersededBy == nil {
 			return errMemoriaPeticio
 		}
 		abans := prev
@@ -206,6 +229,10 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		}
 		if in.Projecte != nil {
 			prev.Projecte = strings.TrimSpace(*in.Projecte)
+		}
+		aplicaTemporalitat(&prev, in.ValidFrom, in.ValidUntil, in.SupersededBy)
+		if !ordreTemporalValid(prev) {
+			return errMemoriaPeticio
 		}
 		if !mateixContingut(abans, prev) {
 			n.afegeixVersio(abans, motiuActualitzada)

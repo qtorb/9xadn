@@ -253,6 +253,8 @@ function targetaPendent(s, e, fosc) {
       r.append(document.createTextNode(tx("Resum de l'agent: ")), document.createTextNode(s.mcp.resum));
       t.append(r);
     }
+    const ev1 = llistaEvidencies(s.mcp);
+    if (ev1) t.append(ev1);
     t.append(elT("p", "L'agent no fa res fins que ho aprovis. Aprovar només li dona el sí: l'acció la fa l'agent.", "meta"));
     const dies = Number(s.caducitat_dia) - Number(e.dia);
     if (Number.isFinite(dies)) t.append(elT("p", dies <= 0 ? "Caduca avui." : "Caduca d'aquí a " + plural(dies, "dia", "dies") + ".", "meta"));
@@ -4448,6 +4450,15 @@ function targetaDecisio(s, e) {
     const dl = elT("dl", null, "decisio-detall");
     dl.append(te("dt", "approval.action"), elT("dd", s.mcp.accio, "codi"));
     if (s.mcp.resum) dl.append(te("dt", "approval.reason"), elT("dd", s.mcp.resum));
+    if (Array.isArray(s.mcp.evidencies) && s.mcp.evidencies.length) {
+      dl.append(te("dt", "approval.evidence"));
+      const dd = elT("dd");
+      const ul = elT("ul", null, "evidencies");
+      for (const x of s.mcp.evidencies) { const li = elT("li", String(x)); li.setAttribute("data-notr", ""); ul.append(li); }
+      dd.append(ul);
+      dl.append(dd);
+    }
+    if (s.mcp.organisme_id) { dl.append(te("dt", "approval.organism"), elT("dd", s.mcp.organisme_id, "codi")); }
     dl.append(te("dt", "approval.target"));
     dl.append(s.mcp.recurs ? elT("dd", s.mcp.recurs, "codi") : te("dd", "approval.noTarget", "meta"));
     card.append(dl);
@@ -5367,6 +5378,52 @@ let orgEsborra = "";          // id amb la confirmació d'esborrat oberta
 let orgReglaForm = false;     // formulari de regla humana obert
 let orgReglaEsborra = "";     // id de regla amb confirmació
 let orgImportText = "";
+let orgEdita = "";            // id de l'organisme amb el formulari d'edició obert
+
+function llistaEvidencies(mcp) {
+  if (!mcp || !Array.isArray(mcp.evidencies) || !mcp.evidencies.length) return null;
+  const box = elT("div", null, "evidencies-bloc");
+  box.append(te("p", "approval.evidence", "meta"));
+  const ul = elT("ul", null, "evidencies");
+  for (const x of mcp.evidencies) { const li = elT("li", String(x)); li.setAttribute("data-notr", ""); ul.append(li); }
+  box.append(ul);
+  return box;
+}
+
+function llistaDeComes(v) {
+  return String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+}
+
+function formulariEdicioOrganisme(o) {
+  const f = elT("div", null, "org-edita");
+  f.append(te("h4", "org.editTitle", null, { nom: o.nom }));
+  const camps = [
+    ["org-edita-nom", "org.editName", o.nom || "", 80],
+    ["org-edita-missio", "org.editMission", o.missio || "", 280],
+    ["org-edita-estil", "org.editStyle", o.estil || "", 280],
+    ["org-edita-temes", "org.editTopics", (o.temes || []).join(", "), 1600],
+    ["org-edita-trets", "org.editTraits", (o.trets || []).join(", "), 1600],
+  ];
+  for (const [id, key, val, max] of camps) {
+    const c = elT("div", null, "org-camp");
+    const l = te("label", key); l.htmlFor = id;
+    const i = elT("input"); i.id = id; i.type = "text"; i.maxLength = max; i.autocomplete = "off"; i.value = val;
+    c.append(l, i);
+    f.append(c);
+  }
+  const acc = elT("div", null, "org-accions");
+  acc.append(botoOrg("org.editSave", "petit", () => {
+    const nom = ($("org-edita-nom").value || "").trim();
+    if (!nom) { orgError = t("org.errName"); pintaDialegOrganismes(); return; }
+    const cos = { id: o.id, nom, missio: ($("org-edita-missio").value || "").trim(), estil: ($("org-edita-estil").value || "").trim(),
+      temes: llistaDeComes($("org-edita-temes").value), trets: llistaDeComes($("org-edita-trets").value) };
+    orgEdita = "";
+    void accioOrganisme(() => api("/api/organismes/edita", cos), t("org.edited"));
+  }));
+  acc.append(botoOrg("org.cancel", "vora petit", () => { orgEdita = ""; pintaDialegOrganismes(); }));
+  f.append(acc);
+  return f;
+}
 
 const ORG_MSG = {
   "org.label": { ca: "Organisme digital", es: "Organismo digital", en: "Digital organism" },
@@ -5384,6 +5441,19 @@ const ORG_MSG = {
   "org.resume": { ca: "Reprèn", es: "Reanudar", en: "Resume" },
   "org.hibernate": { ca: "Hiberna", es: "Hibernar", en: "Hibernate" },
   "org.export": { ca: "Exporta la plantilla .9x", es: "Exportar plantilla .9x", en: "Export .9x template" },
+  "org.exportFull": { ca: "Exporta l'organisme complet", es: "Exportar el organismo completo", en: "Export full organism" },
+  "org.exportedFull": { ca: "Organisme .9x complet exportat.", es: "Organismo .9x completo exportado.", en: "Full .9x organism exported." },
+  "org.edit": { ca: "Edita", es: "Editar", en: "Edit" },
+  "org.editTitle": { ca: "Edita «{nom}»", es: "Editar «{nom}»", en: "Edit “{nom}”" },
+  "org.editName": { ca: "Nom", es: "Nombre", en: "Name" },
+  "org.editMission": { ca: "Missió", es: "Misión", en: "Mission" },
+  "org.editStyle": { ca: "Estil (opcional)", es: "Estilo (opcional)", en: "Style (optional)" },
+  "org.editTopics": { ca: "Temes (opcional, separats per comes)", es: "Temas (opcional, separados por comas)", en: "Topics (optional, comma-separated)" },
+  "org.editTraits": { ca: "Trets (opcional, separats per comes)", es: "Rasgos (opcional, separados por comas)", en: "Traits (optional, comma-separated)" },
+  "org.editSave": { ca: "Desa els canvis", es: "Guardar los cambios", en: "Save changes" },
+  "org.edited": { ca: "Organisme digital actualitzat.", es: "Organismo digital actualizado.", en: "Digital organism updated." },
+  "approval.evidence": { ca: "Què diu haver comprovat l'assistent", es: "Qué dice haber comprobado el asistente", en: "What the assistant says it checked" },
+  "approval.organism": { ca: "Organisme digital", es: "Organismo digital", en: "Digital organism" },
   "org.delete": { ca: "Esborra", es: "Eliminar", en: "Delete" },
   "org.deleteConfirm": { ca: "Vols esborrar «{nom}» i la seva memòria d'aquest ordinador?", es: "¿Quieres eliminar «{nom}» y su memoria de este ordenador?", en: "Delete “{nom}” and its memory from this computer?" },
   "org.deleteYes": { ca: "Sí, esborra", es: "Sí, eliminar", en: "Yes, delete" },
@@ -5546,7 +5616,9 @@ function pintaDialegOrganismes() {
     if (o.id === orgDades.actiu_id) cap.append(te("span", "org.current", "insig-ro"));
     li.append(cap);
     if (o.missio) { const m = el("p", o.missio, "org-item-missio"); m.setAttribute("data-notr", ""); li.append(m); }
-    if (orgEsborra === o.id) {
+    if (orgEdita === o.id) {
+      li.append(formulariEdicioOrganisme(o));
+    } else if (orgEsborra === o.id) {
       const c = el("div", null, "org-accions");
       c.append(te("span", "org.deleteConfirm", null, { nom: o.nom }));
       c.append(botoOrg("org.deleteYes", "rebutja vora petit", () => { orgEsborra = ""; void accioOrganisme(() => api("/api/organismes/elimina", { id: o.id }), t("org.deleted")); }));
@@ -5561,7 +5633,9 @@ function pintaDialegOrganismes() {
       } else {
         acc.append(botoOrg("org.resume", "petit", () => { void accioOrganisme(() => api("/api/organismes/estat", { id: o.id, estat: "actiu" }), t("org.stateChanged")); }));
       }
+      acc.append(botoOrg("org.edit", "vora petit", () => { orgEdita = o.id; orgEsborra = ""; pintaDialegOrganismes(); }));
       acc.append(botoOrg("org.export", "vora petit", () => { void exportaPlantilla(o.id); }));
+      acc.append(botoOrg("org.exportFull", "vora petit", () => { void exportaOrganismeComplet(o.id); }));
       if (tots.length > 1) acc.append(botoOrg("org.delete", "discret petit", () => { orgEsborra = o.id; pintaDialegOrganismes(); }));
       li.append(acc);
     }
@@ -5606,7 +5680,7 @@ function pintaDialegOrganismes() {
   inf.onchange = async () => {
     const f = inf.files && inf.files[0];
     if (!f) return;
-    if (f.size > 64 * 1024) { orgError = t("org.errBig"); pintaDialegOrganismes(); return; }
+    if (f.size > 2 * 1024 * 1024) { orgError = t("org.errBig"); pintaDialegOrganismes(); return; }
     const text = await f.text();
     void importaPlantilla(text);
   };
@@ -5630,11 +5704,36 @@ function pintaDialegOrganismes() {
 async function importaPlantilla(text) {
   text = String(text || "").trim();
   if (!text) { orgError = t("org.errTemplate"); pintaDialegOrganismes(); return; }
-  if (new Blob([text]).size > 64 * 1024) { orgError = t("org.errBig"); pintaDialegOrganismes(); return; }
+  if (new Blob([text]).size > 2 * 1024 * 1024) { orgError = t("org.errBig"); pintaDialegOrganismes(); return; }
   let obj;
   try { obj = JSON.parse(text); } catch (_) { orgError = t("org.errTemplate"); pintaDialegOrganismes(); return; }
   const r = await accioOrganisme(() => api("/api/organismes/importa", obj), t("org.imported"));
   if (r) { const c = $("org-importa-text"); if (c) c.value = ""; }
+}
+
+async function exportaOrganismeComplet(id) {
+  orgError = "";
+  try {
+    const r = await fetch("/api/organismes/exporta-complet?id=" + encodeURIComponent(id));
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      const err = new Error(j.error || "error"); err.codi = j.codi || ""; err.status = r.status;
+      throw err;
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = id + ".9x.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    avis(t("org.exportedFull"));
+  } catch (err) {
+    orgError = orgErrorText(err);
+    pintaDialegOrganismes();
+  }
 }
 
 async function exportaPlantilla(id) {
