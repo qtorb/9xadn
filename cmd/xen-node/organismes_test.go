@@ -384,10 +384,11 @@ func TestOrganismesReglesHumanesNomesPanell(t *testing.T) {
 	o := nouEntornOrg(t)
 	code, body := o.post("/api/organismes/regles", `{"accio":"crea","titol":"Pregunta'm","regla":"Pregunta abans de canviar una regla","excepcio":"Mai"}`)
 	v := llegeixVistaOrg(t, body)
-	if code != 200 || len(v.org(organismeInicial).ReglesHumanes) != 1 {
+	// v0.03.1: l'inicial neix amb les 2 regles humanes de sèrie.
+	if code != 200 || len(v.org(organismeInicial).ReglesHumanes) != 3 {
 		t.Fatalf("crea regla: %d %s", code, body)
 	}
-	rid := v.org(organismeInicial).ReglesHumanes[0].ID
+	rid := v.org(organismeInicial).ReglesHumanes[2].ID
 	if code, body := o.post("/api/organismes/regles", `{"accio":"edita","id":"`+rid+`","regla":"Pregunta sempre"}`); code != 200 || !strings.Contains(body, "Pregunta sempre") {
 		t.Fatalf("edita regla: %d %s", code, body)
 	}
@@ -408,10 +409,10 @@ func TestOrganismesReglesHumanesNomesPanell(t *testing.T) {
 		t.Fatalf("organisme a la lectura: %v", r)
 	}
 	regles, _ := r["regles_humanes"].([]any)
-	if len(regles) != 1 {
+	if len(regles) != 3 {
 		t.Fatalf("regles_humanes: %v", r)
 	}
-	if rr, _ := regles[0].(map[string]any); rr["read_only"] != true || rr["regla"] != "Pregunta sempre" {
+	if rr, _ := regles[2].(map[string]any); rr["read_only"] != true || rr["regla"] != "Pregunta sempre" {
 		t.Fatalf("regla llegida: %v", regles[0])
 	}
 	// Cap eina MCP no pot canviar les regles humanes.
@@ -426,7 +427,7 @@ func TestOrganismesReglesHumanesNomesPanell(t *testing.T) {
 	}
 	_, body = o.get("/api/organismes")
 	v = llegeixVistaOrg(t, body)
-	if rs := v.org(organismeInicial).ReglesHumanes; len(rs) != 1 || rs[0].Regla != "Pregunta sempre" {
+	if rs := v.org(organismeInicial).ReglesHumanes; len(rs) != 3 || rs[2].Regla != "Pregunta sempre" {
 		t.Fatalf("les regles humanes han canviat des de MCP: %s", body)
 	}
 	if _, isErr, _ := m.crida("9x_memoria_desa", map[string]any{"clau": "x", "valor": "y", "agent": "claude", "regles_humanes": []any{}}); !isErr {

@@ -5002,6 +5002,7 @@ refresca = async function () {
     }
     pinta();
     if (clientsMCPCarregats) { await refrescaClients(); repintaAssistents(); }
+    await refrescaOrganismesPeriodic();
   } catch (err) {
     avis("No s'ha pogut llegir l'estat: " + err.message, "error");
   }
@@ -5306,6 +5307,55 @@ function seccioEsborrades() {
   return d;
 }
 
+
+// v0.03.1: el refresc periòdic (cada 5 s) també rellegeix /api/organismes i,
+// si ha canviat l'organisme actiu o la memòria, /api/memoria. Mai no
+// repinta mentre hi ha un formulari o un diàleg obert, una confirmació
+// pendent o el focus dins d'un camp, un botó o el diàleg d'organismes: en
+// aquest cas només desa les dades i repinta la barra superior.
+let orgMemoriaVista = null;   // JSON de la darrera memòria vista pel refresc periòdic
+let orgPendentPintar = false; // hi ha canvis d'organismes pendents de repintar
+let orgMemoriaPendent = false; // cal rellegir la memòria quan acabi la interacció
+
+function organismeInteraccioOberta() {
+  if (orgDialegObert || orgReglaForm || orgEsborra || orgReglaEsborra || memoriaForm || memoriaEsborra || diagnosticObert || historialObert) return true;
+  const dialeg = $("org-dialeg");
+  const act = document.activeElement;
+  if (!act || act === document.body) return false;
+  if (dialeg && !dialeg.hidden && dialeg.contains(act)) return true;
+  const tag = act.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || act.isContentEditable) return true;
+  return false;
+}
+
+async function refrescaOrganismesPeriodic() {
+  if (orgCarregant) return;
+  let nou;
+  try { nou = await api("/api/organismes"); } catch (_) { return; }
+  const abans = orgDades;
+  const canviOrg = !abans || JSON.stringify(abans) !== JSON.stringify(nou);
+  const canviActiu = !abans || abans.actiu_id !== nou.actiu_id;
+  let mem = null;
+  try { mem = await api("/api/memoria"); } catch (_) { mem = null; }
+  const memJSON = mem ? JSON.stringify(mem.notes || []) : null;
+  const canviMem = memJSON !== null && orgMemoriaVista !== null && memJSON !== orgMemoriaVista;
+  if (organismeInteraccioOberta()) {
+    // No toquem el DOM que la persona està fent servir: desem les dades i
+    // deixem el repintat per al primer refresc sense interacció.
+    if (canviOrg) { orgDades = nou; orgPendentPintar = true; pintaBarraOrganismes(); }
+    if (canviActiu || canviMem) orgMemoriaPendent = true;
+    return;
+  }
+  if (canviOrg || orgPendentPintar) { orgDades = nou; orgPendentPintar = false; pintaOrganismes(); }
+  if (mem && (canviActiu || canviMem || orgMemoriaPendent || memoriaNotes === null)) {
+    orgMemoriaPendent = false;
+    memoriaNotes = mem.notes || [];
+    memoriaError = "";
+    await carregaEsborradesHist();
+    if (estat) repintaMemoria();
+  }
+  if (memJSON !== null) orgMemoriaVista = memJSON;
+}
 
 // ---------- Organismes digitals (v0.03.0): creador i gestor, plantilles .9x i regles humanes ----------
 let orgDades = null;          // darrera resposta de GET /api/organismes
@@ -5708,17 +5758,41 @@ function pintaReglesHumanes() {
 
 const pintaMemoriaOrg = pintaMemoriaNova;
 pintaMemoriaNova = function () {
+  // v0.03.1: si es repinta la memòria, la targeta de regles humanes es
+  // treu amb ella; conserva el que s'hi estava escrivint i el focus.
+  const fm = $("f-memoria");
+  const card = fm && fm.querySelector(".regles-humanes");
+  const desat = {};
+  let focus = "";
+  if (card) {
+    for (const id of ["regla-titol", "regla-text", "regla-excepcio"]) { const c = document.getElementById(id); if (c && card.contains(c)) desat[id] = c.value; }
+    const act = document.activeElement;
+    if (act && card.contains(act)) focus = act.id;
+  }
   pintaMemoriaOrg();
   pintaReglesHumanes();
+  if (card && fm) {
+    for (const [id, v] of Object.entries(desat)) { const c = document.getElementById(id); if (c && !c.value) c.value = v; }
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  }
 };
 
 const pintaOrg = pinta;
 pinta = function () {
   pintaOrg();
   pintaBarraOrganismes();
+  // v0.03.1: el refresc periòdic no repinta el diàleg d'organismes ni les
+  // regles humanes mentre la persona hi interactua (focus, formulari,
+  // confirmació). Les accions de la persona repinten directament.
+  if (orgDades && organismeInteraccioOberta()) {
+    if (canviPendentInteraccio()) orgPendentPintar = true;
+    return;
+  }
   if (orgDialegObert) pintaDialegOrganismes();
   pintaReglesHumanes();
 };
+
+function canviPendentInteraccio() { return orgDialegObert || orgReglaForm || !!orgReglaEsborra; }
 
 window.addEventListener("DOMContentLoaded", () => {
   const tria = $("org-tria");

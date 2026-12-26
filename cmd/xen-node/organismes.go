@@ -146,12 +146,17 @@ func plantillaInicialPerID(id string) (plantillaInicial, bool) {
 	return plantillaInicial{}, false
 }
 
+// registreInicial sembra l'organisme inicial amb les 2 regles humanes de
+// sèrie de la plantilla Multi-LLM Context (v0.03.1). Són regles humanes
+// normals: la persona les pot editar o treure des del panell. Només
+// s'aplica quan organismes.json encara no existeix; un registre ja desat
+// (amb les regles que la persona hagi deixat) no es toca mai.
 func (n *node) registreInicial() *registreOrganismes {
 	araStr := ara(n.ara())
 	p, _ := plantillaInicialPerID(organismeInicial)
 	return &registreOrganismes{Versio: versioOrganismes, ActiuID: organismeInicial, Organismes: []organisme{{
 		ID: organismeInicial, Nom: p.Nom, Missio: p.Missio, Estat: estatOrgActiu, PlantillaOrigen: organismeInicial,
-		ReglesHumanes: []reglaHumana{}, CreatEl: araStr, ActualitzatEl: araStr,
+		ReglesHumanes: copiaRegles(p.Regles, araStr), CreatEl: araStr, ActualitzatEl: araStr,
 	}}}
 }
 
@@ -391,10 +396,14 @@ func copiaRegles(rs []reglaHumana, quan string) []reglaHumana {
 	return out
 }
 
-// esborraFitxersOrganisme treu els fitxers de memòria propis d'un organisme
-// esborrat. Mai no toca els fitxers de l'organisme inicial.
+// esborraFitxersOrganisme treu els fitxers de memòria d'un organisme
+// esborrat. Des de v0.03.1 també treu els de l'organisme inicial
+// (memoria.json, memoria-historial.json, memoria-esborrades.json), perquè
+// esborrar-lo sigui tan honest com esborrar qualsevol altre: si es torna a
+// crear, comença net i no reapareixen notes fantasma. Només fitxers
+// regulars: un enllaç simbòlic (Lstat) no es toca ni se segueix.
 func (n *node) esborraFitxersOrganisme(id string) {
-	if id == organismeInicial || !slugOrganismeValid(id) {
+	if !slugOrganismeValid(id) {
 		return
 	}
 	for _, mena := range []string{"memoria", "historial", "esborrades"} {
