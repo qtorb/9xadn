@@ -54,6 +54,7 @@ func FusionaEstats(estats ...*EstatColonia) (*EstatColonia, error) {
 		MemoriaMCP:            fusionaMemoriaEstats(estats),
 		LeasesMCP:             fusionaLeasesEstats(estats),
 	}
+	out.OrganismesMCP = fusionaOrganismesEstats(estats)
 	for id := range out.AprovacionsConsumides {
 		if sol, ok := out.Pendents[id]; ok && !sol.Consumida {
 			sol.Consumida = true
@@ -400,4 +401,55 @@ func fusionaLeasesEstats(estats []*EstatColonia) map[string]ResumLeaseMCP {
 		}
 	}
 	return FusionaLeasesMCP(fonts...)
+}
+
+// fusionaOrganismesEstats uneix els organismes digitals de tots els shards:
+// per cada id es queda la versió amb ActualitzatEl (o EsborratEl si és una
+// làpida) més recent, i en cas d'empat el NodeOrigen més gran. Una làpida
+// guanya si és igual o posterior a l'última actualització de l'organisme.
+func fusionaOrganismesEstats(estats []*EstatColonia) map[string]OrganismeSyncMCP {
+	out := map[string]OrganismeSyncMCP{}
+	for _, e := range estats {
+		for _, k := range slices.Sorted(maps.Keys(e.OrganismesMCP)) {
+			o := e.OrganismesMCP[k]
+			if o.ID == "" {
+				o.ID = k
+			}
+			cur, ok := out[o.ID]
+			if !ok || comparaOrganismeSync(o, cur) > 0 {
+				out[o.ID] = o
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func instantOrganismeSync(o OrganismeSyncMCP) string {
+	if o.Esborrat {
+		return o.EsborratEl
+	}
+	return o.ActualitzatEl
+}
+
+func comparaOrganismeSync(a, b OrganismeSyncMCP) int {
+	ia, ib := instantOrganismeSync(a), instantOrganismeSync(b)
+	if c := ComparaInstantsRFC3339(ia, ib); c != 0 {
+		return c
+	}
+	if a.Esborrat != b.Esborrat {
+		if a.Esborrat {
+			return 1
+		}
+		return -1
+	}
+	if c := strings.Compare(a.NodeOrigen, b.NodeOrigen); c != 0 {
+		return c
+	}
+	if a.Esborrat || b.Esborrat {
+		return 0
+	}
+	return strings.Compare(a.Nom+"\x00"+a.Missio+"\x00"+a.Estat, b.Nom+"\x00"+b.Missio+"\x00"+b.Estat)
 }

@@ -33,6 +33,46 @@ type MemoriaMCP struct {
 	Actualitzat string `json:"actualitzat"`
 	Versio      int    `json:"versio,omitempty"`
 	SHA256      string `json:"sha256,omitempty"`
+	// v0.03.2: el bloc «només lectura» del propietari, el projecte i els
+	// camps bi-temporals viatgen amb l'entrada. Opcionals: un node antic
+	// no els escriu i es conserven els locals si el valor no canvia.
+	NomesLectura bool   `json:"nomes_lectura,omitempty"`
+	Projecte     string `json:"projecte,omitempty"`
+	ValidFrom    string `json:"valid_from,omitempty"`
+	ValidUntil   string `json:"valid_until,omitempty"`
+	SupersededBy string `json:"superseded_by,omitempty"`
+}
+
+// OrganismeSyncMCP és l'estat sincronitzable d'un organisme digital entre
+// els dispositius del mateix propietari (v0.03.2): metadades, regles
+// humanes, memòria pròpia (els organismes que no són l'inicial) i, si
+// Esborrat, la làpida d'un organisme esborrat.
+type OrganismeSyncMCP struct {
+	ID              string                `json:"id"`
+	Nom             string                `json:"nom,omitempty"`
+	Missio          string                `json:"missio,omitempty"`
+	Estat           string                `json:"estat,omitempty"`
+	PlantillaOrigen string                `json:"plantilla_origen,omitempty"`
+	Estil           string                `json:"estil,omitempty"`
+	Temes           []string              `json:"temes,omitempty"`
+	Trets           []string              `json:"trets,omitempty"`
+	ReglesHumanes   []ReglaSyncMCP        `json:"regles_humanes,omitempty"`
+	CreatEl         string                `json:"creat_el,omitempty"`
+	ActualitzatEl   string                `json:"actualitzat_el,omitempty"`
+	NodeOrigen      string                `json:"node_origen,omitempty"`
+	Memoria         map[string]MemoriaMCP `json:"memoria,omitempty"`
+	Esborrades      map[string]string     `json:"esborrades,omitempty"`
+	Esborrat        bool                  `json:"esborrat,omitempty"`
+	EsborratEl      string                `json:"esborrat_el,omitempty"`
+}
+
+// ReglaSyncMCP és una regla humana sincronitzada (només dades).
+type ReglaSyncMCP struct {
+	ID            string `json:"id"`
+	Titol         string `json:"titol,omitempty"`
+	Regla         string `json:"regla"`
+	Excepcio      string `json:"excepcio,omitempty"`
+	ActualitzatEl string `json:"actualitzat_el,omitempty"`
 }
 
 // ResumLeaseMCP és el resum no secret d'un lease d'intent actiu d'un agent en

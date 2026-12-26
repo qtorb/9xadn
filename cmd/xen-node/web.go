@@ -323,6 +323,9 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 		if r.URL.Path == "/api/memoria" {
 			limit = maxCosMemoria
 		}
+		if r.URL.Path == "/api/organismes/importa" {
+			limit = maxPaquetOrganisme + 1<<10
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
 	})

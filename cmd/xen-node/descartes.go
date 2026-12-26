@@ -46,6 +46,8 @@ type descart struct {
 	Assistent      string `json:"assistent,omitempty"`
 	Quan           string `json:"quan"`
 	ReconsiderarSi string `json:"reconsiderar_si,omitempty"`
+	// v0.03.2: organisme digital de la proposta rebutjada. Buit = inicial.
+	Organisme string `json:"organisme,omitempty"`
 }
 
 type fitxerDescartesJSON struct {
@@ -113,6 +115,9 @@ func (n *node) carregaDescartes() (*fitxerDescartesJSON, error) {
 		d.ReconsiderarSi = c
 		d.Resum = retalla(amaga(d.Resum), maxResumDescart)
 		d.Assistent = retalla(d.Assistent, maxAgent)
+		if d.Organisme != "" && !slugOrganismeValid(d.Organisme) {
+			d.Organisme = ""
+		}
 		nets = append(nets, d)
 	}
 	if len(nets) > maxEntradesDesc {
@@ -180,8 +185,21 @@ func (n *node) dadesSolicitud(ctx context.Context, dirBustia, solicitud string) 
 	return "", ""
 }
 
+// organismeDeSolicitud torna l'organisme digital d'una proposta MCP (buit si
+// no és una proposta MCP o és de l'organisme inicial).
+func (n *node) organismeDeSolicitud(solicitud string) string {
+	p := &portaMCP{n: n}
+	if f, err := p.carregaPropostes(); err == nil {
+		if x, ok := f.Propostes[solicitud]; ok && x.OrganismeID != organismeInicial {
+			return x.OrganismeID
+		}
+	}
+	return ""
+}
+
 // registraDescart desa un rebuig. Es crida amb el pany del node lliure.
 func (n *node) registraDescart(solicitud, resum, assistent, condicio string) error {
+	orgDesc := n.organismeDeSolicitud(solicitud)
 	deixa, err := n.pany()
 	if err != nil {
 		return err
@@ -198,7 +216,7 @@ func (n *node) registraDescart(solicitud, resum, assistent, condicio string) err
 	if resum == "" {
 		resum = "Proposta rebutjada"
 	}
-	f.Descartes = append(f.Descartes, descart{ID: hex.EncodeToString(r[:]), Solicitud: retalla(solicitud, 128), Resum: resum, Assistent: assistent, Quan: ara(n.ara()), ReconsiderarSi: condicio})
+	f.Descartes = append(f.Descartes, descart{ID: hex.EncodeToString(r[:]), Solicitud: retalla(solicitud, 128), Resum: resum, Assistent: assistent, Quan: ara(n.ara()), ReconsiderarSi: condicio, Organisme: orgDesc})
 	return n.desaDescartes(f)
 }
 

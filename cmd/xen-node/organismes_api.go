@@ -49,7 +49,7 @@ func codiErrorOrganisme(err error) (int, string) {
 		return http.StatusConflict, "limit_assolit"
 	case errors.Is(err, errOrgGran):
 		return http.StatusRequestEntityTooLarge, "massa_gran"
-	case errors.Is(err, errOrgPlantilla):
+	case errors.Is(err, errOrgPlantilla), errors.Is(err, errOrgPaquet):
 		return http.StatusBadRequest, "plantilla_no_valida"
 	case errors.Is(err, errOrgPeticio):
 		return http.StatusBadRequest, "peticio"
@@ -113,6 +113,16 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		id, err := p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
 		p.responOrganismes(w, err, map[string]any{"id": id})
 	})
+	m.HandleFunc("POST /api/organismes/edita", func(w http.ResponseWriter, r *http.Request) {
+		var cos canvisOrganisme
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		p.responOrganismes(w, p.n.editaOrganisme(cos), nil)
+	})
+	m.HandleFunc("GET /api/organismes/exporta-complet", func(w http.ResponseWriter, r *http.Request) {
+		p.exportaOrganismeComplet(w, r.URL.Query().Get("id"))
+	})
 	m.HandleFunc("POST /api/organismes/actiu", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
 			ID string `json:"id"`
@@ -175,7 +185,7 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "cos", "codi": "peticio"})
 			return
 		}
-		if len(raw) > maxPlantilla {
+		if len(raw) > maxPaquetOrganisme {
 			escriuResp(w, http.StatusRequestEntityTooLarge, map[string]string{"error": errOrgGran.Error(), "codi": "massa_gran"})
 			return
 		}
@@ -192,7 +202,17 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 				cos = []byte(text)
 			}
 		}
-		id, err := p.n.importaPlantilla(cos)
+		var id string
+		err = nil
+		if esPaquetComplet(cos) {
+			id, err = p.n.importaPaquet(cos)
+		} else {
+			if len(cos) > maxPlantilla {
+				escriuResp(w, http.StatusRequestEntityTooLarge, map[string]string{"error": errOrgGran.Error(), "codi": "massa_gran"})
+				return
+			}
+			id, err = p.n.importaPlantilla(cos)
+		}
 		p.responOrganismes(w, err, map[string]any{"id": id})
 	})
 }

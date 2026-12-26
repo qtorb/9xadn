@@ -106,7 +106,7 @@ func (n *node) canviaEstatOrganisme(id, estat string) error {
 			return errOrgNoHi
 		}
 		o.Estat = estat
-		o.ActualitzatEl = ara(n.ara())
+		n.marcaCanviOrganisme(o)
 		return nil
 	})
 }
@@ -124,9 +124,11 @@ func (n *node) eliminaOrganisme(id string) error {
 	if err != nil {
 		return err
 	}
-	if trobaOrganisme(reg, id) == nil {
+	esborrat := trobaOrganisme(reg, id)
+	if esborrat == nil {
 		return errOrgNoHi
 	}
+	copiaEsborrat := *esborrat
 	if len(reg.Organismes) <= 1 {
 		return errOrgUltim
 	}
@@ -146,6 +148,9 @@ func (n *node) eliminaOrganisme(id string) error {
 	// Els fitxers de memòria propis només es treuen un cop el registre nou
 	// ja és al disc, i encara amb el pany agafat.
 	n.esborraFitxersOrganisme(id)
+	n.esborraLeasesOrganisme(id)
+	// v0.03.2: làpida perquè la sincronització no el faci reaparèixer.
+	n.desaLapida(id, &copiaEsborrat)
 	return nil
 }
 
@@ -206,7 +211,7 @@ func (n *node) canviaReglaHumana(orgID, accio, reglaID, titol, regla, excepcio s
 				o.ReglesHumanes[idx].ActualitzatEl = araStr
 			}
 		}
-		o.ActualitzatEl = araStr
+		n.marcaCanviOrganisme(o)
 		return nil
 	})
 }
