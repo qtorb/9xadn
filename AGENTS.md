@@ -4,7 +4,7 @@
 
 Albert Garcia Pujadas dirige el producto y aprueba prioridades, alcance, privacidad, licencia y lanzamiento. 9xadn es un proyecto open-source de inmunidad colectiva para agentes de IA, en validación.
 
-Leer README.md, docs/VISION.md, docs/BRIEF_QWEN.md, docs/BRIEF_GTM.md y docs/BRIEF_CODEX.md. La especificación v0.2 y la arquitectura anterior son antecedentes, no requisitos para empezar a construir el nuevo producto.
+Leer README.md. La especificación v0.2 y la arquitectura anterior son antecedentes, no requisitos para empezar a construir el nuevo producto.
 
 - CTO (Claude, proyecto «CTO», D14; antes Qwen): diseñador técnico, propone alternativas y contratos, revisa las PR del builder; no se autoaprueba la implementación. Ver docs/rols/CTO.md.
 - GTM (Claude, proyecto «9xADN GTM», propuesto 19/12/2026; antes Grok): construye y mide canales de distribución; prepara textos, Albert publica. Decisiones GTM1… Ver docs/rols/GTM.md.
