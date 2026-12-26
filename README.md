@@ -1,50 +1,61 @@
 # 9xADN
 
-**Change your AI, not your mind.**
+**Create, replicate, and govern your own digital organisms.**
 
-9xADN is a local app for Windows, macOS and Linux (the download is named `xen-node`) that gives AI assistants (Claude Desktop, Grok Build and other desktop assistants that support local MCP servers) a shared memory on your computer, stored in `.9x` files. It also gives you a local panel where you approve or reject the actions those assistants propose through 9xADN. There is no mandatory account and no telemetry.
+9xADN is a local app for Windows, macOS and Linux (the download is named `xen-node`) to create, switch, pause, hibernate, export and govern personal **digital organisms (`.9x`)** on your own authorized devices. A digital organism is a local entity with its own name, mission, human rules and memory, which desktop AI assistants (Claude Desktop, Grok Build and other desktop assistants that support local MCP servers) can read and work with, always through your approval.
 
-- Website: [9xadn.com](https://9xadn.com)
-- Download: [9xadn.com/xen-node](https://9xadn.com/xen-node/)
+What it replicates between your devices is encrypted `.9x` data only, never executables. There is no mandatory account and no telemetry.
+
+- Website: [9xadn.com/en](https://9xadn.com/en/)
+- Downloads: [9xadn.com/xen-node](https://9xadn.com/xen-node/)
 - How it works: [9xadn.com/en/how-it-works](https://9xadn.com/en/how-it-works/)
-- Latest release: [github.com/qtorb/9xadn-web/releases/latest](https://github.com/qtorb/9xadn-web/releases/latest)
-- What is real today: [9xadn.com/en/status](https://9xadn.com/en/status/)
+- Status: [9xadn.com/en/status](https://9xadn.com/en/status/)
+- Signals: [9xadn.com/en/signals](https://9xadn.com/en/signals/)
+- Latest release: [xen-node-v0.03.0](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.03.0)
 
-The current test release is **v0.02.11**. It is free.
+The current test release is **v0.03.0**. It is free.
 
-## What v0.02.11 includes today
+## Where the ideas come from
 
-**Local shared `.9x` memory**
+- **Letta AI**: persistent shared memory across desktop assistants, versioned history, and `read_only` human rules that AI assistants can read but never modify.
+- **ARTEX**: the model proposes, the harness enforces; knowledge and intent are kept separate (`leases`); secrets are isolated; and every proposed action needs your explicit sign-off in a local approval panel over MCP.
 
-- What one assistant saves, another can read, with no copy and paste. Each entry records which assistant wrote it.
-- Structured rules with a project, the rule and an optional exception, stored as a normal note so assistants read the rule and its exception together.
-- Protected notes: assistants can read them but not overwrite them.
-- An optional project filter, in the MCP memory read and as a filter bar in the panel. It is voluntary, not an access control.
-- One-click Markdown summary of the selected rules and notes, to paste into ChatGPT web, Gemini web or send to a collaborator.
-- Automatic local version history for each note or rule, with a Before / Now comparison and a restore that is itself saved, so it can be undone. Deleted notes can be recovered.
+## What v0.03.0 includes today
 
-**Cooperative MCP approval panel**
+**Digital organism creator and manager**
 
-- 7 MCP tools: status, shared memory (read and save), reservations (claim and release) and actions (propose and check status).
-- When an assistant connects, the MCP server sends the standard `instructions` field asking it to read your saved rules and exceptions before working on a project. It also offers the `consulta_criteris` prompt, and the panel has a “Copy assistant instruction” button.
-- Proposed actions wait in the panel. Only you approve or reject them; the assistant never approves its own proposal.
-- Reject works in one click. The optional «Reconsider if…» condition is under “Reject with condition…”, and rejections are saved locally.
-- A deterministic local «Why did this happen again?» diagnostic that runs only on your computer, with no external model and no network.
-- Strictly local usage counters, stored only on your computer, never sent anywhere, and reset in one click.
-- “Pause coordination” suspends coordination that goes through 9xADN. It does not close your assistants.
+- A local registry (`organismes.json`) lists your organisms. From the panel you can create an organism from scratch or from a template, switch between organisms, and pause, hibernate or delete one.
+- Each organism has a lifecycle state: active, paused or hibernated.
+- Each new organism keeps its own isolated local memory.
+- Backward compatible: your existing memory stays intact inside the starter organism `multi-llm-context`.
+
+**3 free starter templates**
+
+1. **Multi-LLM Context**: *“Change your AI, not your mind.”* Shared criteria and approvals across Claude Desktop, Grok Build and other local MCP clients.
+2. **Project / Client Guardian**: starter rules for checking pricing, scope and decisions.
+3. **Personal Sentinel**: starter rules for local folder hygiene and blocking secret leaks.
+
+Any organism can be exported as a clean `.9x-template.json` file and imported again. An exported template contains only the name, mission and human rules: no private notes, history or secrets. If a rule contains something that looks like a secret, the export is refused.
+
+**Human rules and the approval panel**
+
+- `read_only` human rules, in the style of Letta AI: only you can create, change or delete them in the panel. Assistants receive them over MCP marked as read-only and cannot modify them.
+- When an organism is paused or hibernated, MCP writes, leases and proposals for it are refused until you activate it again.
+- Proposed actions wait in the local panel. Only you approve or reject them; an assistant never approves its own proposal.
+- Shared `.9x` memory with automatic local version history, so changes can be compared and restored.
 
 **Setup and languages**
 
-- A 4-step guided setup on first run, and one-click MCP setup for Claude Desktop and Grok Build that first saves a dated backup of the assistant’s configuration.
-- The panel interface is available in English, Catalan and Spanish.
+- A guided setup on first run, and one-click MCP setup for Claude Desktop and Grok Build that first saves a dated backup of the assistant’s configuration.
+- The panel is available in English (default), Catalan and Spanish.
 
 ## Honest limits
 
-- 9xADN is not an antivirus or an operating-system sandbox. Your approval covers only what assistants propose through 9xADN. If an assistant has direct access to your disk outside 9xADN, 9xADN does not stop it.
-- v0.02.11 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
-- ChatGPT on the web and Gemini on the web have no direct local MCP connection today. You can copy the Markdown summary across manually.
-- Validation on real Windows and macOS computers is still pending.
-- Whatever you send to a remote assistant, such as Claude or ChatGPT, still goes to that provider as usual.
+- 9xADN is cooperative MCP governance, not an antivirus or an operating-system sandbox. Your approval covers only what assistants propose through 9xADN. If an assistant acts directly on your disk outside 9xADN, 9xADN does not stop it.
+- Multi-device end-to-end sync currently covers the initial starter organism (`multi-llm-context`). Additional organisms stay local to the computer where you created them for now.
+- v0.03.0 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
+- Verification on real Windows and macOS computers is still pending.
+- Whatever you send to a remote assistant, such as Claude, still goes to that provider as usual.
 
 ## Build and test from source
 
