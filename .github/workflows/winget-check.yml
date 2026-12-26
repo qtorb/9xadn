@@ -1,0 +1,86 @@
+# winget-check: validate and install the 9xADN winget manifests on a Windows
+# runner, by hand only (Run workflow). It never runs on push or on a tag, and
+# it does NOT submit anything to microsoft/winget-pkgs.
+#
+# Adapted from qtorb/rosmarops@e732e36 (.github/workflows/winget-check.yml),
+# owned by Albert Garcia Pujadas, for the signed brief of 26-12-2026
+# (Windows for v0.04.3).
+name: winget-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Manifest version under packaging/winget/ to check, e.g. 0.04.3"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  winget-check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERSION: \${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The version names a manifest folder
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "version must look like X.Y.Z, got '$env:VERSION'" }
+          "MANIFESTS=packaging/winget/$env:VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: winget must be on the runner
+        shell: pwsh
+        run: |
+          $w = Get-Command winget -ErrorAction SilentlyContinue
+          if (-not $w) { throw "winget is not on this runner — cannot validate or install the manifests" }
+
+      - name: winget version
+        shell: pwsh
+        run: winget --version
+
+      - name: The manifests exist
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "$env:MANIFESTS")) { throw "no manifests at $env:MANIFESTS" }
+          Get-ChildItem "$env:MANIFESTS"
+
+      - name: winget validate (strict — a warning is a failure)
+        shell: pwsh
+        run: |
+          $out = winget validate --manifest "$env:MANIFESTS" 2>&1 | Out-String
+          Write-Output $out
+          $out | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "winget validate exited $LASTEXITCODE" }
+          if ($out -match '(?i)warning') { throw "winget validate reported a warning — treated as a failure" }
+
+      - name: Allow installing from local manifest files
+        shell: pwsh
+        run: |
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw "winget settings exited $LASTEXITCODE" }
+
+      - name: winget install from the local manifest
+        shell: pwsh
+        run: |
+          winget install --manifest "$env:MANIFESTS" --accept-package-agreements --accept-source-agreements
+          if ($LASTEXITCODE -ne 0) { throw "winget install exited $LASTEXITCODE" }
+
+      - name: xen-node is on the PATH and xen-node --help exits 0
+        shell: pwsh
+        run: |
+          # The portable alias is created under %LOCALAPPDATA%\Microsoft\WinGet\Links.
+          $linksDir = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
+          $env:PATH = "$linksDir;$env:PATH"
+          $cmd = Get-Command xen-node -ErrorAction Stop
+          Write-Output "resolved: $($cmd.Source)"
+          & xen-node --help
+          if ($LASTEXITCODE -ne 0) { throw "xen-node --help exited $LASTEXITCODE" }
+          "winget-check $env:VERSION - validate without warnings, install, xen-node --help exited 0" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
