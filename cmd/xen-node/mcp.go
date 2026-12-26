@@ -178,6 +178,10 @@ type portaMCP struct {
 	// ambit: organisme la memòria del qual fa servir aquesta porta. Buit =
 	// l'organisme actiu; organismeInicial força els fitxers de sempre (sincronització).
 	ambit string
+	// Accés mínim per assistent: clientInfo.name normalitzat de l'últim
+	// initialize i conjunt dels assistents vistos en aquesta porta.
+	assistentSessio  string
+	assistentsSessio map[string]bool
 }
 
 func esquema(props map[string]any, req ...string) map[string]any {
@@ -595,18 +599,52 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 			arxiuTotal++
 		}
 	}
+	pol, assistentAcces := p.politicaPerPorta(org)
+	aplicaPol := pol.restringeix()
+	nomesCore := aplicaPol && pol.NivellMaxim == tierCore
+	arxiuDemanat := ambArxiu
+	if nomesCore {
+		ambArxiu = false
+		arxiuTotal = 0
+	}
+	notesOmeses, campsRedactats := 0, 0
+	red := func(s string) string {
+		if !aplicaPol {
+			return s
+		}
+		v, n := pol.redacta(s)
+		campsRedactats += n
+		return v
+	}
 	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
 		x := m.Entrades[k]
+		if aplicaPol && ((nomesCore && tierDe(x) == tierArchive) || !pol.projectePermes(x)) {
+			// Només compta com a omesa si hauria sortit sense la política.
+			if (arxiuDemanat || tierDe(x) != tierArchive) && (clauExacta == "" || k == clauExacta) && strings.HasPrefix(k, in.Prefix) &&
+				(cerca == "" || strings.Contains(strings.ToLower(k), cerca) || strings.Contains(strings.ToLower(x.Valor), cerca)) &&
+				(filtre == "" || coincideixProjecte(x, filtre)) && (!ambAsOf || vigentA(x, asOf)) {
+				notesOmeses++
+			}
+			continue
+		}
 		if !ambArxiu && tierDe(x) == tierArchive {
 			continue
 		}
-		if clauExacta != "" && k != clauExacta {
+		// Amb redacció, la cerca i la clau exacta es comparen amb el text
+		// redactat: així una cerca no pot servir per endevinar un import o
+		// un correu amagat.
+		kv, vv := k, x.Valor
+		if aplicaPol {
+			kv, _ = pol.redacta(k)
+			vv, _ = pol.redacta(x.Valor)
+		}
+		if clauExacta != "" && kv != clauExacta {
 			continue
 		}
-		if !strings.HasPrefix(k, in.Prefix) {
+		if !strings.HasPrefix(kv, in.Prefix) {
 			continue
 		}
-		if cerca != "" && !strings.Contains(strings.ToLower(k), cerca) && !strings.Contains(strings.ToLower(x.Valor), cerca) {
+		if cerca != "" && !strings.Contains(strings.ToLower(kv), cerca) && !strings.Contains(strings.ToLower(vv), cerca) {
 			continue
 		}
 		if filtre != "" && !coincideixProjecte(x, filtre) {
@@ -617,6 +655,14 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 		}
 		el := entradaLlegida{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, SHA256: x.SHA256, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x)),
 			ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: amaga(x.SupersededBy), Tier: tierDe(x)}
+		if aplicaPol {
+			abans := campsRedactats
+			el.Clau, el.Valor, el.Projecte, el.SupersededBy = red(el.Clau), red(el.Valor), red(el.Projecte), red(el.SupersededBy)
+			if campsRedactats != abans {
+				// El SHA-256 és del valor original: no ha de sortir si s'ha redactat.
+				el.SHA256 = ""
+			}
+		}
 		if !ambAsOf {
 			el.Caducada = caducadaA(x, p.n.ara())
 			el.Substituida = x.SupersededBy != ""
@@ -643,7 +689,45 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 		resOrg["trets"] = org.Trets
 	}
 	res["organisme"] = resOrg
-	res["regles_humanes"] = reglesLlegides(org.ReglesHumanes)
+	regles := reglesLlegides(org.ReglesHumanes)
+	if aplicaPol {
+		resOrg["nom"], resOrg["missio"] = red(org.Nom), red(org.Missio)
+		if org.Estil != "" {
+			resOrg["estil"] = red(amagaSecretRegla(org.Estil))
+		}
+		if len(org.Temes) > 0 {
+			ts := make([]string, len(org.Temes))
+			for i, t := range org.Temes {
+				ts[i] = red(t)
+			}
+			resOrg["temes"] = ts
+		}
+		if len(org.Trets) > 0 {
+			ts := make([]string, len(org.Trets))
+			for i, t := range org.Trets {
+				ts[i] = red(t)
+			}
+			resOrg["trets"] = ts
+		}
+		for i := range regles {
+			regles[i].Titol, regles[i].Regla, regles[i].Excepcio = red(regles[i].Titol), red(regles[i].Regla), red(regles[i].Excepcio)
+		}
+		if ds, ok := res["descartes"].([]map[string]any); ok {
+			for _, d := range ds {
+				for _, c := range []string{"resum", "reconsidera_si"} {
+					if s, ok := d[c].(string); ok {
+						d[c] = red(s)
+					}
+				}
+			}
+		}
+		if notesOmeses > 0 || campsRedactats > 0 {
+			res["acces_aplicat"] = map[string]any{"assistent": assistentAcces, "notes_omeses": notesOmeses, "camps_redactats": campsRedactats}
+			p.n.anotaDecisio(decisioHarness{OrganismeID: org.ID, Agent: assistentAcces, Eina: "9x_memoria_llegeix", Resultat: resPermes, Regla: reglaLecturaFiltrada,
+				Detall: "assistent=" + assistentAcces + " notes_omeses=" + fmt.Sprint(notesOmeses) + " camps_redactats=" + fmt.Sprint(campsRedactats)}, false)
+		}
+	}
+	res["regles_humanes"] = regles
 	res["regles_humanes_nota"] = "regles_humanes are read-only human rules set by the owner in the 9xADN panel. Respect them strictly; assistants can read them but can never create, edit or delete them."
 	return reixit(res)
 }

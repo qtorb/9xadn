@@ -5059,6 +5059,7 @@ function formulariEdicioOrganisme(o) {
     c.append(l, i);
     f.append(c);
   }
+  f.append(blocAccesAssistents(o));
   const acc = elT("div", null, "org-accions");
   acc.append(botoOrg("org.editSave", "petit", () => {
     const nom = ($("org-edita-nom").value || "").trim();
@@ -5072,6 +5073,84 @@ function formulariEdicioOrganisme(o) {
   f.append(acc);
   return f;
 }
+
+// Accés mínim per assistent (acces_assistents): secció plegable dins
+// l'edició de l'organisme. Desa només la política de l'assistent triat.
+const ACCESS_ASSISTENTS = [["claude-desktop", "access.claude"], ["grok-build", "access.grok"], ["other", "access.other"], ["*", "access.all"]];
+let orgAccesAssistent = "claude-desktop";
+let orgAccesObert = false;
+
+function blocAccesAssistents(o) {
+  const d = elT("details", null, "org-acces");
+  d.open = orgAccesObert;
+  d.addEventListener("toggle", () => { orgAccesObert = d.open; });
+  d.append(te("summary", "access.title"));
+  d.append(te("p", "access.intro", "sub"));
+  const mapa = (o.governanca && o.governanca.acces_assistents) || {};
+  const fila = elT("div", null, "org-camp");
+  const lab = te("label", "access.assistant"); lab.htmlFor = "org-acces-assistent";
+  const sel = elT("select"); sel.id = "org-acces-assistent";
+  for (const [k, key] of ACCESS_ASSISTENTS) {
+    const op = te("option", key); op.value = k; op.selected = k === orgAccesAssistent;
+    sel.append(op);
+  }
+  fila.append(lab, sel);
+  d.append(fila);
+  const pol = mapa[orgAccesAssistent] || {};
+  const casella = (id, key, val) => {
+    const c = elT("label", null, "org-acces-check");
+    const i = elT("input"); i.type = "checkbox"; i.id = id; i.checked = !!val;
+    c.append(i, te("span", key));
+    return c;
+  };
+  d.append(casella("org-acces-core", "access.coreOnly", pol.nivell_maxim === "core"));
+  const cp = elT("div", null, "org-camp");
+  const lp = te("label", "access.projects"); lp.htmlFor = "org-acces-projectes";
+  const ip = elT("input"); ip.id = "org-acces-projectes"; ip.type = "text"; ip.maxLength = 1200; ip.autocomplete = "off";
+  ip.value = (pol.projectes_permesos || []).join(", ");
+  cp.append(lp, ip);
+  d.append(cp);
+  d.append(casella("org-acces-imports", "access.hideAmounts", pol.amaga_imports));
+  d.append(casella("org-acces-correus", "access.hideEmails", pol.amaga_correus));
+  sel.addEventListener("change", () => { orgAccesAssistent = sel.value; pintaDialegOrganismes(); });
+  const acc = elT("div", null, "org-accions");
+  acc.append(botoOrg("access.save", "vora petit", () => {
+    const nou = {};
+    for (const k of Object.keys(mapa)) nou[k] = mapa[k];
+    const core = $("org-acces-core").checked;
+    const projectes = llistaDeComes($("org-acces-projectes").value);
+    const imports = $("org-acces-imports").checked;
+    const correus = $("org-acces-correus").checked;
+    if (!core && !projectes.length && !imports && !correus) delete nou[orgAccesAssistent];
+    else {
+      const p = {};
+      if (core) p.nivell_maxim = "core";
+      if (projectes.length) p.projectes_permesos = projectes;
+      if (imports) p.amaga_imports = true;
+      if (correus) p.amaga_correus = true;
+      nou[orgAccesAssistent] = p;
+    }
+    void accioOrganisme(() => api("/api/organismes/edita", { id: o.id, acces_assistents: nou }), t("access.saved"));
+  }));
+  d.append(acc);
+  return d;
+}
+
+const ACCESS_MSG = {
+  "access.title": { ca: "Accés per assistent", es: "Acceso por asistente", en: "Access per assistant" },
+  "access.intro": { ca: "Limita què veu cada assistent quan llegeix la memòria d'aquest organisme. Sense cap límit, tots ho veuen tot.", es: "Limita qué ve cada asistente cuando lee la memoria de este organismo. Sin ningún límite, todos lo ven todo.", en: "Limit what each assistant sees when it reads this organism's memory. With no limit, every assistant sees everything." },
+  "access.assistant": { ca: "Assistent", es: "Asistente", en: "Assistant" },
+  "access.claude": { ca: "Claude Desktop", es: "Claude Desktop", en: "Claude Desktop" },
+  "access.grok": { ca: "Grok Build", es: "Grok Build", en: "Grok Build" },
+  "access.other": { ca: "Altres assistents", es: "Otros asistentes", en: "Other assistants" },
+  "access.all": { ca: "Qualsevol assistent sense regla pròpia (*)", es: "Cualquier asistente sin regla propia (*)", en: "Any assistant without its own rule (*)" },
+  "access.coreOnly": { ca: "Només memòria core", es: "Solo memoria core", en: "Core only" },
+  "access.projects": { ca: "Projectes permesos (opcional, separats per comes)", es: "Proyectos permitidos (opcional, separados por comas)", en: "Allowed projects (optional, comma-separated)" },
+  "access.hideAmounts": { ca: "Amaga els imports", es: "Ocultar los importes", en: "Hide amounts" },
+  "access.hideEmails": { ca: "Amaga els correus", es: "Ocultar los correos", en: "Hide emails" },
+  "access.save": { ca: "Desa l'accés", es: "Guardar el acceso", en: "Save access" },
+  "access.saved": { ca: "Accés per assistent desat.", es: "Acceso por asistente guardado.", en: "Access per assistant saved." },
+};
 
 const ORG_MSG = {
   "org.label": { ca: "Organisme digital", es: "Organismo digital", en: "Digital organism" },
@@ -5152,7 +5231,7 @@ const ORG_MSG = {
   "rules.except": { ca: "Excepció: ", es: "Excepción: ", en: "Exception: " },
   "rules.badge": { ca: "Només lectura per a la IA", es: "Solo lectura para la IA", en: "Read-only for AI" },
 };
-Object.assign(MSG, ORG_MSG);
+Object.assign(MSG, ORG_MSG, ACCESS_MSG);
 
 function orgActiu() {
   if (!orgDades) return null;

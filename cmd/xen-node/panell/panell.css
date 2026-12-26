@@ -789,3 +789,9 @@ summary, .us-local > summary, details.avancades > summary, .capacitats summary,
 .telemetria { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .telemetria-interruptor { font-weight: 500; }
 .telemetria-text { color: var(--text-3); }
+
+/* Accés mínim per assistent */
+.org-acces { margin: 10px 0; padding: 8px 10px; border: 1px solid var(--vora, #ddd); border-radius: 8px; }
+.org-acces > summary { cursor: pointer; font-weight: 600; }
+.org-acces-check { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.org-acces select { max-width: 100%; }
