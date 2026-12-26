@@ -23,6 +23,8 @@ type governancaOrganisme struct {
 	VigilaContradiccions *bool `json:"vigila_contradiccions,omitempty"`
 	// VigilaCarpetesISecrets: nil = per defecte (true a personal-sentinel).
 	VigilaCarpetesISecrets *bool `json:"vigila_carpetes_i_secrets,omitempty"`
+	// AccesAssistents: accés mínim per assistent a 9x_memoria_llegeix.
+	AccesAssistents map[string]politicaAssistent `json:"acces_assistents,omitempty"`
 }
 
 const (
@@ -48,7 +50,7 @@ func governancaValida(g *governancaOrganisme) bool {
 		}
 		vist[e] = true
 	}
-	return true
+	return accesAssistentsValid(g.AccesAssistents)
 }
 
 // netejaGovernanca normalitza una governança importada. Torna false si no és vàlida.
@@ -67,6 +69,11 @@ func netejaGovernanca(g *governancaOrganisme) bool {
 		out = nil
 	}
 	g.EinesPermeses = out
+	m, ok := netejaAccesAssistents(g.AccesAssistents)
+	if !ok {
+		return false
+	}
+	g.AccesAssistents = m
 	return governancaValida(g)
 }
 
@@ -84,6 +91,7 @@ func copiaGovernanca(g *governancaOrganisme) *governancaOrganisme {
 		v := *g.VigilaCarpetesISecrets
 		c.VigilaCarpetesISecrets = &v
 	}
+	c.AccesAssistents = copiaAccesAssistents(g.AccesAssistents)
 	return &c
 }
 

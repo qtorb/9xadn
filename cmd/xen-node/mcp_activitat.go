@@ -254,6 +254,7 @@ func (o *portaObservada) MCPInicialitzat(clientInfo json.RawMessage) {
 	}
 	_ = json.Unmarshal(clientInfo, &in)
 	o.client = clientDeNom(in.Name)
+	o.p.anotaAssistentSessio(in.Name)
 	o.p.registraActivitat(o.client, "initialize", "", "")
 	o.p.n.comptaCridaMCP(o.client)
 }

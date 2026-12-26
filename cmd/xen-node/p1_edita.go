@@ -55,13 +55,15 @@ type canvisOrganisme struct {
 	Estil  *string   `json:"estil"`
 	Temes  *[]string `json:"temes"`
 	Trets  *[]string `json:"trets"`
+	// AccesAssistents: nil = no es toca; {} = es treu tot l'accés per assistent.
+	AccesAssistents *map[string]politicaAssistent `json:"acces_assistents"`
 }
 
 func (n *node) editaOrganisme(c canvisOrganisme) error {
 	if !slugOrganismeValid(c.ID) {
 		return errOrgPeticio
 	}
-	if c.Nom == nil && c.Missio == nil && c.Estil == nil && c.Temes == nil && c.Trets == nil {
+	if c.Nom == nil && c.Missio == nil && c.Estil == nil && c.Temes == nil && c.Trets == nil && c.AccesAssistents == nil {
 		return errOrgPeticio
 	}
 	textos := []string{}
@@ -111,6 +113,13 @@ func (n *node) editaOrganisme(c canvisOrganisme) error {
 		c.Trets = &v
 		textos = append(textos, v...)
 	}
+	if c.AccesAssistents != nil {
+		m, ok := netejaAccesAssistents(*c.AccesAssistents)
+		if !ok {
+			return errOrgPeticio
+		}
+		c.AccesAssistents = &m
+	}
 	if teSecretOrganisme(textos...) {
 		return errOrgSecret
 	}
@@ -133,6 +142,16 @@ func (n *node) editaOrganisme(c canvisOrganisme) error {
 			if len(o.Temes) == 0 {
 				o.Temes = nil
 			}
+		}
+		if c.AccesAssistents != nil {
+			// Parteix de la governança exportada perquè els valors de sèrie de la
+			// plantilla (Guardian, Sentinel) no es perdin en desar l'accés.
+			g := governancaExportada(*o)
+			if g == nil {
+				g = &governancaOrganisme{}
+			}
+			g.AccesAssistents = copiaAccesAssistents(*c.AccesAssistents)
+			o.Governanca = g
 		}
 		if c.Trets != nil {
 			o.Trets = *c.Trets
