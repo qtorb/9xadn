@@ -18,7 +18,9 @@ package main
 // nou desa la seva memòria en fitxers propis
 // (organisme-<id>-memoria.json, …), que no se sincronitzen amb la colònia.
 //
-// Només local: cap crida de xarxa ni telemetria.
+// Només local: la gestió d'organismes no fa cap crida de xarxa. Des de
+// v0.04.1 el panell pot comptar l'esdeveniment anònim app_organism_created
+// (només la plantilla de sèrie o "custom"), opt-out; vegeu telemetria.go.
 
 import (
 	"crypto/rand"

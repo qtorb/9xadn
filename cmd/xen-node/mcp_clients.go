@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"net/http"
 	"os"
@@ -451,6 +452,9 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			return
 		}
 		res := connectaClientMCP(client, ruta, p.n.servidorMCP(p.bustia), time.Now())
+		if res.Estat == "connectat" {
+			p.n.registraTelemetria(telemetria.EventAssistantConnected, map[string]string{"assistant": assistentTelemetria(client)})
+		}
 		codi := http.StatusOK
 		if res.Estat == "error" {
 			codi = http.StatusConflict

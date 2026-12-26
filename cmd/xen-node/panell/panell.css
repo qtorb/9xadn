@@ -784,3 +784,8 @@ summary, .us-local > summary, details.avancades > summary, .capacitats summary,
 .ledger-res-permes { color: #166534; }
 .ledger-regla { background: #f3f4f6; padding: 1px 6px; border-radius: 6px; }
 .ledger-detall { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; color: #374151; }
+
+/* v0.04.1: mètriques d'ús anònimes (opt-out) al peu */
+.telemetria { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.telemetria-interruptor { font-weight: 500; }
+.telemetria-text { color: var(--text-3); }

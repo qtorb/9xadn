@@ -267,7 +267,11 @@ func TestArchitecture(t *testing.T) {
 				// which also serves its panel on loopback.
 				dir != "adapter/notifica" && dir != "cmd/xen-node" &&
 				// PR 8: the local MCP gate, which listens on loopback only.
-				dir != "adapter/mcp" {
+				dir != "adapter/mcp" &&
+				// v0.04.1: the anonymous opt-out usage metrics of the desktop app,
+				// one HTTPS POST to the constant endpoint of Umami Cloud, composed
+				// only by cmd/xen-node.
+				dir != "adapter/telemetria" {
 				t.Errorf("%s imports %s", dir, p)
 			}
 		}

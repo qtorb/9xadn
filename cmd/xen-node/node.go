@@ -47,6 +47,7 @@ import (
 	"github.com/qtorb/9xadn/adapter/bustia"
 	"github.com/qtorb/9xadn/adapter/ninex"
 	"github.com/qtorb/9xadn/adapter/notifica"
+	"github.com/qtorb/9xadn/adapter/telemetria"
 	"github.com/qtorb/9xadn/brot"
 	"github.com/qtorb/9xadn/perimetre"
 )
@@ -58,7 +59,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.04.0"
+	versioApp    = "0.04.1"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
@@ -153,6 +154,9 @@ type node struct {
 	avisErr error
 	// ambitHist: organisme de l'historial de memòria. Buit = l'actiu.
 	ambitHist string
+	// v0.04.1: mètriques d'ús anònimes (opt-out).
+	tel      *telemetria.Client
+	telUnCop sync.Once
 }
 
 func dia(t time.Time) int { return int(t.UTC().Unix() / 86400) }

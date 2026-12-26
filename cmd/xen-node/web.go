@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"net"
 	"net/http"
@@ -296,6 +297,7 @@ func (p *panell) handler() http.Handler {
 	p.registraConsolidacio(m)
 	p.registraHarness(m)
 	p.registraReglesHist(m)
+	p.registraTelemetria(m)
 	return p.tanca(m)
 }
 
@@ -374,6 +376,7 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	defer l.Close()
 	p := &panell{n: n, bustia: dirBustia, o: o, host: host, log: stderr}
 	n.comptaSessio()
+	n.registraTelemetria(telemetria.EventAppStart, nil)
 	srv := &http.Server{
 		Handler:           p.handler(),
 		ReadHeaderTimeout: 5 * time.Second,

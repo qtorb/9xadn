@@ -4,7 +4,7 @@
 
 9xADN is a local app for Windows, macOS and Linux (the download is named `xen-node`) to create, switch, pause, hibernate, export and govern personal **digital organisms (`.9x`)** on your own authorized devices. A digital organism is a local entity with its own name, mission, human rules and memory, which desktop AI assistants (Claude Desktop, Grok Build and other desktop assistants that support local MCP servers) can read and work with, always through your approval.
 
-What it replicates between your own authorized devices is encrypted `.9x` data in transit only, never executables. Files stored locally rely on your operating system’s disk encryption. There is no mandatory account and no telemetry.
+What it replicates between your own authorized devices is encrypted `.9x` data in transit only, never executables. Files stored locally rely on your operating system’s disk encryption. There is no mandatory account. The app can send optional anonymous usage metrics (5 counters, opt-out in 1 click from the panel footer, zero PII, respects `DO_NOT_TRACK=1`).
 
 - Website: [9xadn.com/en](https://9xadn.com/en/)
 - Downloads: [9xadn.com/xen-node](https://9xadn.com/xen-node/)
