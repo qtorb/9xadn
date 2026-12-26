@@ -31,8 +31,8 @@ jobs:
     permissions:
       contents: read
     env:
-      VERSION: \${{ inputs.version }}
-      WINGET_TOKEN: \${{ secrets.WINGET_TOKEN }}
+      VERSION: ${{ inputs.version }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
       # wingetcreate.exe, pinned (v1.28.1.0). The job verifies this SHA-256 before running it.
       WINGETCREATE_URL: https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe
       WINGETCREATE_SHA256: 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413

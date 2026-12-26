@@ -27,8 +27,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      sha256: \${{ steps.sum.outputs.sha256 }}
-      version: \${{ steps.version.outputs.version }}
+      sha256: ${{ steps.sum.outputs.sha256 }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,9 +40,9 @@ jobs:
       - name: Version (versioApp; on workflow_dispatch it must be main and match the input)
         id: version
         env:
-          EVENT: \${{ github.event_name }}
-          REF: \${{ github.ref }}
-          INPUT_VERSION: \${{ inputs.version }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           app=$(sed -nE 's/^[[:space:]]*versioApp[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' cmd/xen-node/node.go)
@@ -80,7 +80,7 @@ jobs:
           echo "$sha  dist/xen-node-windows-amd64.exe"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: xen-node-windows-\${{ steps.version.outputs.version }}
+          name: xen-node-windows-${{ steps.version.outputs.version }}
           path: dist/xen-node-windows-amd64.exe
           if-no-files-found: error
           retention-days: 30
@@ -92,12 +92,12 @@ jobs:
     permissions:
       contents: read
     env:
-      VERSION: \${{ needs.build.outputs.version }}
-      EXPECTED_SHA256: \${{ needs.build.outputs.sha256 }}
+      VERSION: ${{ needs.build.outputs.version }}
+      EXPECTED_SHA256: ${{ needs.build.outputs.sha256 }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: xen-node-windows-\${{ needs.build.outputs.version }}
+          name: xen-node-windows-${{ needs.build.outputs.version }}
           path: exe
       - name: The exe is the one build produced
         shell: pwsh
@@ -237,11 +237,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: xen-node-windows-\${{ needs.build.outputs.version }}
+          name: xen-node-windows-${{ needs.build.outputs.version }}
           path: dist
       - name: The exe is the one build produced
         env:
-          EXPECTED_SHA256: \${{ needs.build.outputs.sha256 }}
+          EXPECTED_SHA256: ${{ needs.build.outputs.sha256 }}
         run: |
           set -euo pipefail
           sha=$(sha256sum dist/xen-node-windows-amd64.exe | cut -d' ' -f1)
