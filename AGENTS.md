@@ -6,11 +6,11 @@ Albert Garcia Pujadas dirige el producto y aprueba prioridades, alcance, privaci
 
 Leer README.md. La especificación v0.2 y la arquitectura anterior son antecedentes, no requisitos para empezar a construir el nuevo producto.
 
-- CTO (Claude, proyecto «CTO», D14; antes Qwen): diseñador técnico, propone alternativas y contratos, revisa las PR del builder; no se autoaprueba la implementación. Ver docs/rols/CTO.md.
-- GTM (Claude, proyecto «9xADN GTM», propuesto 19/12/2026; antes Grok): construye y mide canales de distribución; prepara textos, Albert publica. Decisiones GTM1… Ver docs/rols/GTM.md.
-- Marca, UX/UI y diseño (Claude, proyecto «9xADN_Brand_UX/UI»): posicionamiento, voz, identidad, wireframes, UX/UI y telemetría. Decisiones MARCA1… Ver docs/rols/Marca.md.
-- Builder (Claude, proyecto «9xADN Builder», D14; antes Codex): constructor y verificador; inicia implementación solo con alcance escrito y diseño aprobado por Albert. Ver docs/rols/Builder.md.
-- Advisor (Claude, proyecto «9xADN · Project Advisor»; antes ChatGPT): estrategia de conjunto, ayuda a Albert a decidir y prepara instrucciones para cada rol. Ver docs/rols/Advisor.md. Mapa completo: docs/rols/README.md.
+- CTO (Claude, proyecto «CTO», D14; antes Qwen): diseñador técnico, propone alternativas y contratos, revisa las PR del builder; no se autoaprueba la implementación.
+- GTM (Claude, proyecto «9xADN GTM», propuesto 19/12/2026; antes Grok): construye y mide canales de distribución; prepara textos, Albert publica. Decisiones GTM1…
+- Marca, UX/UI y diseño (Claude, proyecto «9xADN_Brand_UX/UI»): posicionamiento, voz, identidad, wireframes, UX/UI y telemetría. Decisiones MARCA1…
+- Builder (Claude, proyecto «9xADN Builder», D14; antes Codex): constructor y verificador; inicia implementación solo con alcance escrito y diseño aprobado por Albert.
+- Advisor (Claude, proyecto «9xADN · Project Advisor»; antes ChatGPT): estrategia de conjunto, ayuda a Albert a decidir y prepara instrucciones para cada rol.
 
 ## Límites no negociables
 
