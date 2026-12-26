@@ -4,23 +4,23 @@
 
 9xADN is a local app for Windows, macOS and Linux (the download is named `xen-node`) to create, switch, pause, hibernate, export and govern personal **digital organisms (`.9x`)** on your own authorized devices. A digital organism is a local entity with its own name, mission, human rules and memory, which desktop AI assistants (Claude Desktop, Grok Build and other desktop assistants that support local MCP servers) can read and work with, always through your approval.
 
-What it replicates between your own authorized devices is encrypted `.9x` data in transit only, never executables. Files stored locally rely on your operating system’s disk encryption. There is no mandatory account. The app can send optional anonymous usage metrics (5 counters, opt-out in 1 click from the panel footer, zero PII, respects `DO_NOT_TRACK=1`).
+What it replicates between your own authorized devices is encrypted `.9x` data in transit only, never executables. Files stored locally rely on your operating system’s disk encryption. There is no mandatory account. Since v0.04.1, the desktop app sends 5 anonymous usage events to Umami Cloud by default, with no personal data. You can turn them off with one click in the panel footer, or with DO_NOT_TRACK=1 or XEN_TELEMETRIA=0.
 
 - Website: [9xadn.com/en](https://9xadn.com/en/)
 - Downloads: [9xadn.com/xen-node](https://9xadn.com/xen-node/)
 - How it works: [9xadn.com/en/how-it-works](https://9xadn.com/en/how-it-works/)
 - Status: [9xadn.com/en/status](https://9xadn.com/en/status/)
 - Signals: [9xadn.com/en/signals](https://9xadn.com/en/signals/)
-- Latest release: [xen-node-v0.04.0](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.0)
+- Latest release: [xen-node-v0.04.1](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.1)
 
-The current test release is **v0.04.0**. It is free.
+The current test release is **v0.04.1**. It is free.
 
 ## Where the ideas come from
 
 - **[Letta AI](https://docs.letta.com/guides/agents/memory-blocks)**: persistent shared memory across desktop assistants, versioned history, `read_only` human rules that AI assistants can read but never modify, and memory organized in `core` and `archive` tiers.
 - The model proposes, the harness enforces: knowledge and intent are kept separate (`leases`); secrets are isolated; and every proposed action needs your explicit sign-off in a local approval panel over MCP.
 
-## What v0.04.0 includes today
+## What v0.04.1 includes today
 
 **Digital organism creator and manager**
 
@@ -66,7 +66,7 @@ Each organism can also carry declarative governance: a list of allowed MCP tools
 
 - 9xADN is cooperative MCP governance, not an antivirus or an operating-system sandbox. Your approval covers only what assistants propose through 9xADN. If an assistant acts directly on your disk outside 9xADN, 9xADN does not stop it.
 - Custom declarative governance (allowed tools, required evidence and the guardian or sentinel checks you changed) is not yet synced between devices. On another device, a synced organism uses the default governance of its source template. It does travel inside a full `.9x` package export and import.
-- v0.04.0 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
+- v0.04.1 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
 - Verification on real Windows and macOS computers is still pending.
 - Whatever you send to a remote assistant, such as Claude, still goes to that provider as usual.
 
