@@ -11,16 +11,16 @@ What it replicates between your own authorized devices is encrypted `.9x` data i
 - How it works: [9xadn.com/en/how-it-works](https://9xadn.com/en/how-it-works/)
 - Status: [9xadn.com/en/status](https://9xadn.com/en/status/)
 - Signals: [9xadn.com/en/signals](https://9xadn.com/en/signals/)
-- Latest release: [xen-node-v0.04.1](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.1)
+- Latest release: [xen-node-v0.04.2](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.2)
 
-The current test release is **v0.04.1**. It is free.
+The current test release is **v0.04.2**. It is free.
 
 ## Where the ideas come from
 
 - **[Letta AI](https://docs.letta.com/guides/agents/memory-blocks)**: persistent shared memory across desktop assistants, versioned history, `read_only` human rules that AI assistants can read but never modify, and memory organized in `core` and `archive` tiers.
 - The model proposes, the harness enforces: knowledge and intent are kept separate (`leases`); secrets are isolated; and every proposed action needs your explicit sign-off in a local approval panel over MCP.
 
-## What v0.04.1 includes today
+## What v0.04.2 includes today
 
 **Digital organism creator and manager**
 
@@ -46,6 +46,8 @@ The current test release is **v0.04.1**. It is free.
 
 Each organism can also carry declarative governance: a list of allowed MCP tools and whether proposals must include evidence.
 
+- **Per-assistant minimum access** (`acces_assistents`): for each assistant (Claude Desktop, Grok Build, other, or all), you can limit what `9x_memoria_llegeix` returns to `core` memory and to allowed projects, and hide amounts and email addresses in the response. The files on disk are never changed, and each filtered read is recorded in the Coverage Ledger with counts only.
+
 **Memory and governance**
 
 - `read_only` human rules, in the style of Letta AI: only you can create, change or delete them in the panel. Assistants receive them over MCP marked as read-only and cannot modify them. Every edit or deletion is kept in a versioned history (`regles-historial.json`) visible in the panel.
@@ -66,7 +68,7 @@ Each organism can also carry declarative governance: a list of allowed MCP tools
 
 - 9xADN is cooperative MCP governance, not an antivirus or an operating-system sandbox. Your approval covers only what assistants propose through 9xADN. If an assistant acts directly on your disk outside 9xADN, 9xADN does not stop it.
 - Custom declarative governance (allowed tools, required evidence and the guardian or sentinel checks you changed) is not yet synced between devices. On another device, a synced organism uses the default governance of its source template. It does travel inside a full `.9x` package export and import.
-- v0.04.1 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
+- v0.04.2 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
 - Verification on real Windows and macOS computers is still pending.
 - Whatever you send to a remote assistant, such as Claude, still goes to that provider as usual.
 
