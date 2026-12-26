@@ -104,7 +104,27 @@ func memoriaSyncDe(x entradaMemoria) perimetre.MemoriaMCP {
 		Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat,
 		Versio: x.Versio, SHA256: x.SHA256, NomesLectura: x.NomesLectura, Projecte: x.Projecte,
 		ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: x.SupersededBy,
+		Tier: tierDesat(x.Tier),
 	}
+}
+
+// tierDesat normalitza el tier per desar-lo o sincronitzar-lo ("" = core).
+func tierDesat(s string) string {
+	t, ok := normalitzaTier(s)
+	if !ok {
+		return ""
+	}
+	return t
+}
+
+// tierSync tria el tier de la versió guanyadora amb el mateix criteri que
+// aplicaExtresSync: si la guanyadora no porta cap extra (node antic) i el
+// valor no ha canviat, es conserva el tier local.
+func tierSync(prev entradaMemoria, ok bool, x perimetre.MemoriaMCP) string {
+	if ok && !x.NomesLectura && x.Projecte == "" && x.ValidFrom == "" && x.ValidUntil == "" && x.SupersededBy == "" && x.Tier == "" && prev.Valor == x.Valor {
+		return prev.Tier
+	}
+	return tierDesat(x.Tier)
 }
 
 // aplicaExtresSync copia nomes_lectura, projecte i camps bi-temporals de la
@@ -429,7 +449,7 @@ func (n *node) fusionaMemoriaOrganisme(id string, r perimetre.OrganismeSyncMCP) 
 		}
 		nl, proj, vf, vu, sb := aplicaExtresSync(prev, ok, x)
 		m.Entrades[k] = entradaMemoria{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: ver, SHA256: sha,
-			NomesLectura: nl, Projecte: proj, ValidFrom: vf, ValidUntil: vu, SupersededBy: sb}
+			NomesLectura: nl, Projecte: proj, ValidFrom: vf, ValidUntil: vu, SupersededBy: sb, Tier: tierSync(prev, ok, x)}
 		canviat = true
 	}
 	for k, t := range r.Esborrades {

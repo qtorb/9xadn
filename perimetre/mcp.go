@@ -41,6 +41,8 @@ type MemoriaMCP struct {
 	ValidFrom    string `json:"valid_from,omitempty"`
 	ValidUntil   string `json:"valid_until,omitempty"`
 	SupersededBy string `json:"superseded_by,omitempty"`
+	// v0.04.0: nivell de memòria "archive" (buit o "core" = core).
+	Tier string `json:"tier,omitempty"`
 }
 
 // OrganismeSyncMCP és l'estat sincronitzable d'un organisme digital entre

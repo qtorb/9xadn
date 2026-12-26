@@ -217,6 +217,12 @@ func (n *node) pasFitxers(ctx context.Context, b *bustia.Bustia, e *perimetre.Es
 	d := dia(n.ara())
 	res := &resumFitxers{}
 	desa := func() error { return desaJSON(n.casa, fitxerFitxers, t) }
+	// v0.04.0: Personal Sentinel.
+	sentID, sentinella, sentAturat := n.estatSentinel()
+	if sentinella && sentAturat {
+		res.Estat = "sentinel_aturat"
+		return res, nil
+	}
 
 	brotID := brotAutoritza(l, n.cfg.Node, d)
 	if brotID == "" {
@@ -263,6 +269,17 @@ func (n *node) pasFitxers(ctx context.Context, b *bustia.Bustia, e *perimetre.Es
 		res.Estat = "denegada"
 		return res, desa()
 	}
+	if sentinella {
+		rutes := make([]string, 0, len(pla.Canvis))
+		for _, c := range pla.Canvis {
+			rutes = append(rutes, c.Ruta)
+		}
+		if amb := secretsEnFitxers(t.Origen, rutes); len(amb) > 0 {
+			res.Estat = "secret_detectat"
+			n.alertaSecretSentinel(sentID, amb, "copy proposal blocked")
+			return res, desa()
+		}
+	}
 	dec := e.Avalua(perimetre.Peticio{
 		CucID: brotID, Tipus: perimetre.TipusExecuta, DestiID: n.cfg.Node,
 		ResumEstat: prefixOrganFitx + pla.Empremta[:32], Dia: d, Cicle: l.Cicle, Dispositiu: o.dispositiu(),
@@ -290,6 +307,20 @@ func (n *node) executaFitxers(ctx context.Context, b *bustia.Bustia, e *perimetr
 	p := t.Proposta
 	d := dia(n.ara())
 	res := &resumFitxers{Solicitud: p.Solicitud}
+	// v0.04.0: Personal Sentinel torna a comprovar els fitxers aprovats
+	// abans de copiar-los (poden haver canviat des de la proposta).
+	if sentID, sentinella, _ := n.estatSentinel(); sentinella {
+		rutes := make([]string, 0, len(p.Fitxers))
+		for _, f := range p.Fitxers {
+			rutes = append(rutes, f.Ruta)
+		}
+		if amb := secretsEnFitxers(t.Origen, rutes); len(amb) > 0 {
+			t.Proposta = nil
+			res.Estat = "secret_detectat"
+			n.alertaSecretSentinel(sentID, amb, "approved copy blocked")
+			return res, desaJSON(n.casa, fitxerFitxers, t)
+		}
+	}
 	if n.aturadaAra(ctx, b, l) || e.Perimetre.Aturat {
 		return res, ErrColoniaAturada
 	}

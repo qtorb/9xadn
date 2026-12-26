@@ -15,10 +15,6 @@
     <span id="nom-node" class="nom-node">El meu ordinador</span>
     <span id="pastilla" class="pastilla" role="status" aria-live="polite">Carregant…</span>
   </div>
-  <div id="commutador" class="commutador" role="group" aria-label="Com ho vols veure" hidden>
-    <button type="button" id="mode-fitxes" aria-pressed="true">Tasques</button>
-    <button type="button" id="mode-grafic" aria-pressed="false">Vista visual</button>
-  </div>
   <div class="controls">
     <div id="idioma" class="idioma" role="group" aria-label="Idioma">
       <button type="button" data-lang="ca" aria-pressed="true" lang="ca">CA</button><span aria-hidden="true">·</span><button type="button" data-lang="es" aria-pressed="false" lang="es">ES</button><span aria-hidden="true">·</span><button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
@@ -77,14 +73,6 @@
 </div>
 
 <main>
-  <!-- Vista visual antiga (l'empremta): es manté al DOM però no es mostra -->
-  <div id="vista-grafic" class="grafic" hidden>
-    <section class="escena">
-      <div id="escenari" class="escenari"></div>
-      <ul id="llegenda" class="llegenda"></ul>
-    </section>
-  </div>
-
   <div id="vista-fitxes" class="fitxes">
     <div class="pestanyes-sec" role="tablist" aria-label="Seccions del panell">
       <button type="button" role="tab" id="tab-inici" aria-controls="pan-inici" aria-selected="true">Inici</button>

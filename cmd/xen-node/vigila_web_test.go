@@ -167,7 +167,7 @@ func TestPanellEmpremta(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("GET /: %d", code)
 	}
-	for _, cal := range []string{"Vista visual", "Tasques", "Actualitza", "Pausa la coordinació", "Reprèn la coordinació", "Necessita la teva aprovació", "Carpetes amb còpia", "Mostra detalls tècnics", "Brots i colònia", "/panell.js", "/panell.css"} {
+	for _, cal := range []string{"Actualitza", "Pausa la coordinació", "Reprèn la coordinació", "Necessita la teva aprovació", "Carpetes amb còpia", "Mostra detalls tècnics", "Brots i colònia", "/panell.js", "/panell.css"} {
 		if !strings.Contains(pag, cal) {
 			t.Errorf("falta %q a la pàgina", cal)
 		}

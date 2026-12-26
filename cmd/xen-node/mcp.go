@@ -100,6 +100,10 @@ type entradaMemoria struct {
 	ValidFrom    string `json:"valid_from,omitempty"`
 	ValidUntil   string `json:"valid_until,omitempty"`
 	SupersededBy string `json:"superseded_by,omitempty"`
+	// v0.04.0: nivell de memòria (patró core/archive de Letta AI). Buit =
+	// "core" (sempre visible); "archive" només es torna sota cerca o amb
+	// inclou_arxiu.
+	Tier string `json:"tier,omitempty"`
 }
 
 // entradaLlegida és el que torna 9x_memoria_llegeix: l'entrada i sempre
@@ -122,6 +126,8 @@ type entradaLlegida struct {
 	SupersededBy string `json:"superseded_by,omitempty"`
 	Caducada     bool   `json:"caducada,omitempty"`
 	Substituida  bool   `json:"substituida,omitempty"`
+	// v0.04.0: "core" o "archive".
+	Tier string `json:"tier,omitempty"`
 }
 
 type fitxerMemoriaJSON struct {
@@ -190,8 +196,8 @@ var (
 func (p *portaMCP) Tools() []mcp.Tool {
 	return []mcp.Tool{
 		{Name: "9x_estat", Description: "Estat del node: identificador, si Atura tot és actiu, brots actius, aprovacions pendents, leases d'intents actius i entrades de memòria. Mai claus ni continguts. Amb «organisme» (opcional; per defecte, l'actiu) mostra els leases i la memòria d'aquell organisme digital.", InputSchema: esquema(map[string]any{"organisme": propText})},
-		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau, text contingut i/o projecte. Amb «projecte», només torna les entrades d'aquell projecte (el del criteri estructurat «Projecte: …» o el desat amb la nota); «-» torna només les que no tenen projecte. Cada entrada indica nomes_lectura: si és true, el propietari l'ha marcada com a regla fixa i no es pot canviar. Torna també l'organisme digital actiu (o el demanat amb «organisme») i les seves regles_humanes, marcades read_only: true, que cal respectar i que cap assistent pot canviar. Torna també els descartes recents d'aquell organisme (propostes que el propietari ha rebutjat, amb la condició «reconsidera_si» si la va escriure). Amb «as_of» (YYYY-MM-DD o RFC3339) només torna les entrades vigents en aquella data; sense «as_of», les entrades amb valid_until passat es marquen caducada: true i les substituïdes, substituida: true (mai no s'esborren).", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText, "projecte": propText, "organisme": propText, "as_of": propText})},
-		{Name: "9x_memoria_desa", Description: "Desa o actualitza una entrada de la memòria compartida. Refusa secrets, tokens i claus, queda bloquejat si Atura tot és actiu i no pot sobreescriure un bloc marcat com a només lectura pel propietari. Amb «projecte» (opcional) assigna la nota a un projecte; si no es dona, conserva el projecte que ja tenia. Amb «organisme» (opcional) desa a la memòria d'aquell organisme digital. Camps bi-temporals opcionals: «valid_from» i «valid_until» (YYYY-MM-DD o RFC3339) i «superseded_by» (clau que substitueix aquesta entrada); si no es donen, es conserven els que ja tenia.", InputSchema: esquema(map[string]any{"clau": propText, "valor": propText, "agent": propText, "projecte": propText, "organisme": propText, "valid_from": propText, "valid_until": propText, "superseded_by": propText}, "clau", "valor", "agent")},
+		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau, text contingut i/o projecte. Amb «projecte», només torna les entrades d'aquell projecte (el del criteri estructurat «Projecte: …» o el desat amb la nota); «-» torna només les que no tenen projecte. Cada entrada indica nomes_lectura: si és true, el propietari l'ha marcada com a regla fixa i no es pot canviar. Torna també l'organisme digital actiu (o el demanat amb «organisme») i les seves regles_humanes, marcades read_only: true, que cal respectar i que cap assistent pot canviar. Torna també els descartes recents d'aquell organisme (propostes que el propietari ha rebutjat, amb la condició «reconsidera_si» si la va escriure). Amb «as_of» (YYYY-MM-DD o RFC3339) només torna les entrades vigents en aquella data; sense «as_of», les entrades amb valid_until passat es marquen caducada: true i les substituïdes, substituida: true (mai no s'esborren). Memòria core/archive: per defecte només torna les entrades core i indica arxiu_total (entrades arxivades); les de l'arxiu surten amb «inclou_arxiu»: true o quan es cerca per «clau», «prefix» o «cerca».", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText, "clau": propText, "inclou_arxiu": map[string]any{"type": "boolean"}, "projecte": propText, "organisme": propText, "as_of": propText})},
+		{Name: "9x_memoria_desa", Description: "Desa o actualitza una entrada de la memòria compartida. Refusa secrets, tokens i claus, queda bloquejat si Atura tot és actiu i no pot sobreescriure un bloc marcat com a només lectura pel propietari. Amb «projecte» (opcional) assigna la nota a un projecte; si no es dona, conserva el projecte que ja tenia. Amb «organisme» (opcional) desa a la memòria d'aquell organisme digital. Camps bi-temporals opcionals: «valid_from» i «valid_until» (YYYY-MM-DD o RFC3339) i «superseded_by» (clau que substitueix aquesta entrada); si no es donen, es conserven els que ja tenia. Amb «tier» («core» o «archive») tries el nivell de memòria; si no es dona, es conserva. Si l'organisme vigila contradiccions (Project / Client Guardian), sobreescriure una decisió activa de preu, abast, termini o decisió amb un valor diferent es refusa amb contradiccio_detectada: proposa el canvi amb 9x_accio_proposa i evidències.", InputSchema: esquema(map[string]any{"clau": propText, "valor": propText, "agent": propText, "projecte": propText, "organisme": propText, "valid_from": propText, "valid_until": propText, "superseded_by": propText, "tier": propText}, "clau", "valor", "agent")},
 		{Name: "9x_intent_reclama", Description: "Reclama un lease d'intent sobre un recurs (p. ex. un fitxer) perquè dos agents no hi treballin alhora. Si un altre agent el té vigent, torna conflicte. Amb «organisme» (opcional) el lease és d'aquell organisme digital: cada organisme té els seus leases i no xoquen entre ells.", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "proposit": propText, "ttl_minuts": propEnter, "organisme": propText}, "recurs", "agent", "proposit")},
 		{Name: "9x_intent_allibera", Description: "Allibera un lease d'intent; només el pot alliberar l'agent que el té (i amb el token, si es dona). Amb «organisme» (opcional) allibera el lease d'aquell organisme digital.", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "token": propText, "organisme": propText}, "recurs", "agent")},
 		{Name: "9x_accio_proposa", Description: "Proposa una acció al propietari. Obre una sol·licitud d'aprovació real al perímetre; l'agent mai no l'aprova. Amb «organisme» (opcional) la proposta queda associada a aquell organisme digital. Amb «evidencies» (opcional, fins a 10 textos) l'assistent indica què ha comprovat abans de proposar, i el propietari ho veu abans d'aprovar.", InputSchema: esquema(map[string]any{"agent": propText, "accio": propText, "recurs": propText, "resum": propText, "organisme": propText, "evidencies": map[string]any{"type": "array", "items": propText, "maxItems": maxEvidencies}}, "agent", "accio", "resum")},
@@ -264,6 +270,16 @@ func (p *portaMCP) Call(ctx context.Context, name string, args json.RawMessage) 
 		return fallada(errNoDisponible, "node ocupat")
 	}
 	defer deixa()
+	if ref := p.einaPermesaPerOrganisme(name, args); ref != nil {
+		p.registraDecisioMCP(name, args, mcpResultat{valor: ref.Valor, err: ref.Error})
+		return *ref
+	}
+	r := p.despatxa(ctx, name, args)
+	p.registraDecisioMCP(name, args, mcpResultat{valor: r.Valor, err: r.Error})
+	return r
+}
+
+func (p *portaMCP) despatxa(ctx context.Context, name string, args json.RawMessage) mcp.Result {
 	switch name {
 	case "9x_estat":
 		return p.estat(ctx, args)
@@ -526,13 +542,15 @@ func (p *portaMCP) estat(ctx context.Context, args json.RawMessage) mcp.Result {
 
 func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 	var in struct {
-		Prefix    string  `json:"prefix"`
-		Cerca     string  `json:"cerca"`
-		Projecte  *string `json:"projecte"`
-		Organisme string  `json:"organisme"`
-		AsOf      string  `json:"as_of"`
+		Prefix      string  `json:"prefix"`
+		Cerca       string  `json:"cerca"`
+		Projecte    *string `json:"projecte"`
+		Organisme   string  `json:"organisme"`
+		AsOf        string  `json:"as_of"`
+		Clau        string  `json:"clau"`
+		InclouArxiu bool    `json:"inclou_arxiu"`
 	}
-	if !arguments(args, &in) || !textValid(in.Prefix, maxClauMemoria, true) || !textValid(in.Cerca, maxTextMCP, true) {
+	if !arguments(args, &in) || !textValid(in.Prefix, maxClauMemoria, true) || !textValid(in.Cerca, maxTextMCP, true) || !textValid(in.Clau, maxClauMemoria, true) {
 		return fallada(errArguments, "prefix o cerca no vàlids")
 	}
 	var asOf time.Time
@@ -567,8 +585,24 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 	}
 	out := []entradaLlegida{}
 	cerca := strings.ToLower(in.Cerca)
+	clauExacta := strings.TrimSpace(in.Clau)
+	// v0.04.0: per defecte només la memòria core; l'arxiu surt amb
+	// inclou_arxiu o quan hi ha una cerca (clau, prefix o cerca).
+	ambArxiu := in.InclouArxiu || clauExacta != "" || strings.TrimSpace(in.Prefix) != "" || strings.TrimSpace(in.Cerca) != ""
+	arxiuTotal := 0
+	for _, x := range m.Entrades {
+		if tierDe(x) == tierArchive {
+			arxiuTotal++
+		}
+	}
 	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
 		x := m.Entrades[k]
+		if !ambArxiu && tierDe(x) == tierArchive {
+			continue
+		}
+		if clauExacta != "" && k != clauExacta {
+			continue
+		}
 		if !strings.HasPrefix(k, in.Prefix) {
 			continue
 		}
@@ -582,14 +616,14 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 			continue
 		}
 		el := entradaLlegida{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio, SHA256: x.SHA256, NomesLectura: x.NomesLectura, Projecte: amaga(projecteDeEntrada(x)),
-			ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: amaga(x.SupersededBy)}
+			ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: amaga(x.SupersededBy), Tier: tierDe(x)}
 		if !ambAsOf {
 			el.Caducada = caducadaA(x, p.n.ara())
 			el.Substituida = x.SupersededBy != ""
 		}
 		out = append(out, el)
 	}
-	res := map[string]any{"entrades": out, "total": len(out)}
+	res := map[string]any{"entrades": out, "total": len(out), "arxiu_total": arxiuTotal, "inclou_arxiu": ambArxiu}
 	if filtre != "" {
 		res["projecte"] = filtre
 	}
@@ -624,6 +658,7 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 		ValidFrom    *string `json:"valid_from"`
 		ValidUntil   *string `json:"valid_until"`
 		SupersededBy *string `json:"superseded_by"`
+		Tier         *string `json:"tier"`
 	}
 	if !arguments(args, &in) || !textValid(in.Clau, maxClauMemoria, false) || !textValid(in.Valor, maxValorMemoria, true) || !agentValid(in.Agent) {
 		return fallada(errArguments, "cal clau, valor i agent vàlids")
@@ -667,12 +702,25 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 	if existeix && prev.NomesLectura {
 		return fallada(errNomesLectura, "aquest bloc de memòria està marcat com a només lectura pel propietari: el pots llegir, però no canviar. Si cal modificar-lo, demana-ho al propietari")
 	}
+	tierNou := prev.Tier
+	if in.Tier != nil {
+		tn, ok := normalitzaTier(*in.Tier)
+		if !ok {
+			return fallada(errArguments, "tier no vàlid: cal «core» o «archive»")
+		}
+		tierNou = tn
+	}
+	if existeix && org.vigilaContradiccions() {
+		if ref := p.contradiccioGuardian(m, prev, in.Clau, in.Valor, in.SupersededBy); ref != nil {
+			return *ref
+		}
+	}
 	if !existeix && len(m.Entrades) >= maxEntradesMem {
 		return fallada(errMassaEntrades, "memòria plena")
 	}
 	sum := sha256.Sum256([]byte(in.Valor))
 	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, NodeOrigen: p.n.cfg.Node, Actualitzat: ara(p.n.ara()), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: prev.NomesLectura, Projecte: prev.Projecte,
-		ValidFrom: prev.ValidFrom, ValidUntil: prev.ValidUntil, SupersededBy: prev.SupersededBy}
+		ValidFrom: prev.ValidFrom, ValidUntil: prev.ValidUntil, SupersededBy: prev.SupersededBy, Tier: tierNou}
 	aplicaTemporalitat(&ent, in.ValidFrom, in.ValidUntil, in.SupersededBy)
 	if ent.ValidFrom != "" && ent.ValidUntil != "" {
 		f, _ := instantMemoria(ent.ValidFrom)
@@ -865,6 +913,9 @@ func (p *portaMCP) accioProposa(ctx context.Context, args json.RawMessage) mcp.R
 	}
 	if ref := p.organismeAturatDe(org); ref != nil {
 		return *ref
+	}
+	if org.requereixEvidencia() && len(evidencies) == 0 {
+		return fallada(errEvidenciaRequerida, "aquest organisme digital exigeix evidències: torna a proposar amb «evidencies» (almenys un text que digui què has comprovat)")
 	}
 	b, e, l, ref := p.escriptura(ctx)
 	if ref != nil {
@@ -1136,6 +1187,7 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 				ValidFrom:    vf,
 				ValidUntil:   vu,
 				SupersededBy: sb,
+				Tier:         tierSync(prev, ok, x),
 			}
 			canviat = true
 		}

@@ -59,6 +59,7 @@ type entradaPaquet struct {
 	ValidFrom    string `json:"valid_from,omitempty"`
 	ValidUntil   string `json:"valid_until,omitempty"`
 	SupersededBy string `json:"superseded_by,omitempty"`
+	Tier         string `json:"tier,omitempty"`
 }
 
 type descartPaquet struct {
@@ -69,19 +70,20 @@ type descartPaquet struct {
 }
 
 type organismePaquet struct {
-	ID              string          `json:"id"`
-	Nom             string          `json:"nom"`
-	Missio          string          `json:"missio"`
-	Estat           string          `json:"estat"`
-	PlantillaOrigen string          `json:"plantilla_origen"`
-	Estil           string          `json:"estil,omitempty"`
-	Temes           []string        `json:"temes,omitempty"`
-	Trets           []string        `json:"trets,omitempty"`
-	ReglesHumanes   []reglaHumana   `json:"regles_humanes"`
-	Memoria         []entradaPaquet `json:"memoria"`
-	Descartes       []descartPaquet `json:"descartes"`
-	CreatEl         string          `json:"creat_el,omitempty"`
-	ActualitzatEl   string          `json:"actualitzat_el,omitempty"`
+	ID              string               `json:"id"`
+	Nom             string               `json:"nom"`
+	Missio          string               `json:"missio"`
+	Estat           string               `json:"estat"`
+	PlantillaOrigen string               `json:"plantilla_origen"`
+	Estil           string               `json:"estil,omitempty"`
+	Temes           []string             `json:"temes,omitempty"`
+	Trets           []string             `json:"trets,omitempty"`
+	ReglesHumanes   []reglaHumana        `json:"regles_humanes"`
+	Memoria         []entradaPaquet      `json:"memoria"`
+	Descartes       []descartPaquet      `json:"descartes"`
+	Governanca      *governancaOrganisme `json:"governanca,omitempty"`
+	CreatEl         string               `json:"creat_el,omitempty"`
+	ActualitzatEl   string               `json:"actualitzat_el,omitempty"`
 }
 
 type fitxerPaquet struct {
@@ -132,7 +134,7 @@ func (n *node) exportaOrganismeComplet(id string) (string, []byte, error) {
 			return "", nil, errOrgSecret
 		}
 		mem = append(mem, entradaPaquet{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio,
-			NomesLectura: x.NomesLectura, Projecte: x.Projecte, ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: x.SupersededBy})
+			NomesLectura: x.NomesLectura, Projecte: x.Projecte, ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: x.SupersededBy, Tier: tierDesat(x.Tier)})
 	}
 	desc := []descartPaquet{}
 	if f, err := n.carregaDescartes(); err == nil {
@@ -149,6 +151,7 @@ func (n *node) exportaOrganismeComplet(id string) (string, []byte, error) {
 	fp := fitxerPaquet{Format: formatPaquet, SchemaVersion: versioPaquet, ExportedAt: ara(n.ara()), Organism: organismePaquet{
 		ID: o.ID, Nom: o.Nom, Missio: o.Missio, Estat: o.Estat, PlantillaOrigen: o.PlantillaOrigen, Estil: o.Estil, Temes: o.Temes, Trets: o.Trets,
 		ReglesHumanes: regles, Memoria: mem, Descartes: desc, CreatEl: o.CreatEl, ActualitzatEl: o.ActualitzatEl,
+		Governanca: copiaGovernanca(o.Governanca),
 	}}
 	raw, err := json.MarshalIndent(fp, "", "  ")
 	if err != nil {
@@ -221,6 +224,9 @@ func llegeixPaquet(raw []byte) (*fitxerPaquet, error) {
 	if !tretsOrganismeValids(&organisme{Estil: o.Estil, Temes: o.Temes, Trets: o.Trets}) {
 		return nil, errOrgPaquet
 	}
+	if !netejaGovernanca(o.Governanca) {
+		return nil, errOrgPaquet
+	}
 	if teSecretOrganisme(o.Nom, o.Missio, o.Estil) || teSecretOrganisme(o.Temes...) || teSecretOrganisme(o.Trets...) {
 		return nil, errOrgSecret
 	}
@@ -255,6 +261,10 @@ func llegeixPaquet(raw []byte) (*fitxerPaquet, error) {
 			return nil, errOrgPaquet
 		}
 		e := entradaMemoria{ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: x.SupersededBy}
+		if _, ok := normalitzaTier(x.Tier); !ok {
+			return nil, errOrgPaquet
+		}
+		x.Tier = tierDesat(x.Tier)
 		if !entradaTemporalValida(e) || !ordreTemporalValid(e) {
 			return nil, errOrgPaquet
 		}
@@ -332,7 +342,8 @@ func (n *node) importaPaquet(raw []byte) (string, error) {
 		creat = araStr
 	}
 	reg.Organismes = append(reg.Organismes, organisme{ID: id, Nom: o.Nom, Missio: o.Missio, Estat: o.Estat, PlantillaOrigen: o.PlantillaOrigen,
-		ReglesHumanes: regles, CreatEl: creat, ActualitzatEl: araStr, Estil: o.Estil, Temes: o.Temes, Trets: o.Trets, NodeOrigen: n.cfg.Node})
+		ReglesHumanes: regles, CreatEl: creat, ActualitzatEl: araStr, Estil: o.Estil, Temes: o.Temes, Trets: o.Trets, NodeOrigen: n.cfg.Node,
+		Governanca: governancaImportada(o.Governanca, o.PlantillaOrigen)})
 	reg.ActiuID = id
 	if err := n.desaOrganismes(reg); err != nil {
 		return "", err
@@ -349,7 +360,7 @@ func (n *node) importaPaquet(raw []byte) (string, error) {
 			autor = autorHuma
 		}
 		m.Entrades[x.Clau] = entradaMemoria{Clau: x.Clau, Valor: x.Valor, Autor: autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: ver, SHA256: hex.EncodeToString(sum[:]),
-			NomesLectura: x.NomesLectura, Projecte: x.Projecte, ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: x.SupersededBy}
+			NomesLectura: x.NomesLectura, Projecte: x.Projecte, ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: x.SupersededBy, Tier: tierDesat(x.Tier)}
 	}
 	if len(m.Entrades) > 0 {
 		if err := desaJSON(n.casa, fitxerMemoriaDe(id, "memoria"), m); err != nil {
