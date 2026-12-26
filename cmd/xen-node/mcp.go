@@ -492,6 +492,7 @@ func (p *portaMCP) estat(ctx context.Context) mcp.Result {
 	}
 	out["leases_actius"] = leases
 	out["memoria_entrades"] = len(m.Entrades)
+	out["organisme"] = p.organismeMCP()
 	return reixit(out)
 }
 
@@ -620,7 +621,7 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 	if err := b.Desa(ctx, e); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut registrar a la cadena")
 	}
-	return reixit(map[string]any{"desat": true, "entrada": ent})
+	return p.ambOrganismeMCP(reixit(map[string]any{"desat": true, "entrada": ent}))
 }
 
 func tokenNou() (string, error) {
@@ -663,11 +664,11 @@ func (p *portaMCP) intentReclama(ctx context.Context, args json.RawMessage) mcp.
 	}
 	araT := p.n.ara()
 	if ls, ok := f.Leases[in.Recurs]; ok && ls.Agent != in.Agent {
-		return reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": ls.Agent, "node": p.n.cfg.Node, "remot": false, "proposit": ls.Proposit, "caduca": ls.Caduca})
+		return p.ambOrganismeMCP(reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": ls.Agent, "node": p.n.cfg.Node, "remot": false, "proposit": ls.Proposit, "caduca": ls.Caduca}))
 	}
 	if remots := perimetre.PodaLeasesMCP(e.LeasesMCP, ara(araT)); len(remots) > 0 {
 		if rl, ok := remots[in.Recurs]; ok && rl.Node != p.n.cfg.Node {
-			return reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": rl.Agent, "node": rl.Node, "remot": true, "proposit": rl.Proposit, "caduca": rl.Caduca})
+			return p.ambOrganismeMCP(reixit(map[string]any{"concedit": false, "conflicte": true, "recurs": in.Recurs, "titular": rl.Agent, "node": rl.Node, "remot": true, "proposit": rl.Proposit, "caduca": rl.Caduca}))
 		}
 	}
 	if _, ok := f.Leases[in.Recurs]; !ok && len(f.Leases) >= maxLeases {
@@ -687,10 +688,15 @@ func (p *portaMCP) intentReclama(ctx context.Context, args json.RawMessage) mcp.
 	if err := desaJSON(p.n.casa, fitxerLeases, f); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut desar")
 	}
-	return reixit(map[string]any{"concedit": true, "conflicte": false, "renovat": renovat, "recurs": in.Recurs, "agent": in.Agent, "caduca": ara(caduca), "token": tok})
+	return p.ambOrganismeMCP(reixit(map[string]any{"concedit": true, "conflicte": false, "renovat": renovat, "recurs": in.Recurs, "agent": in.Agent, "caduca": ara(caduca), "token": tok}))
 }
 
 func (p *portaMCP) intentAllibera(ctx context.Context, args json.RawMessage) mcp.Result {
+	// v0.03.1: un organisme pausat o hibernat no admet cap mutació MCP,
+	// tampoc alliberar un lease.
+	if ref := p.organismeAturat(); ref != nil {
+		return *ref
+	}
 	var in struct {
 		Recurs string `json:"recurs"`
 		Agent  string `json:"agent"`
@@ -717,7 +723,7 @@ func (p *portaMCP) intentAllibera(ctx context.Context, args json.RawMessage) mcp
 				return mcp.Result{Valor: map[string]any{"error": errNoTitular, "alliberat": false, "recurs": in.Recurs, "node": rl.Node, "remot": true, "detall": "el lease pertany a un altre node de la colònia"}, Error: true}
 			}
 		}
-		return reixit(map[string]any{"alliberat": false, "motiu": errNoTrobat, "recurs": in.Recurs})
+		return p.ambOrganismeMCP(reixit(map[string]any{"alliberat": false, "motiu": errNoTrobat, "recurs": in.Recurs}))
 	}
 	if ls.Agent != in.Agent || (in.Token != "" && in.Token != ls.Token) {
 		return mcp.Result{Valor: map[string]any{"error": errNoTitular, "alliberat": false, "recurs": in.Recurs}, Error: true}
@@ -726,7 +732,7 @@ func (p *portaMCP) intentAllibera(ctx context.Context, args json.RawMessage) mcp
 	if err := desaJSON(p.n.casa, fitxerLeases, f); err != nil {
 		return fallada(errNoDisponible, "no s'ha pogut desar")
 	}
-	return reixit(map[string]any{"alliberat": true, "recurs": in.Recurs})
+	return p.ambOrganismeMCP(reixit(map[string]any{"alliberat": true, "recurs": in.Recurs}))
 }
 
 func (p *portaMCP) accioProposa(ctx context.Context, args json.RawMessage) mcp.Result {
@@ -791,7 +797,7 @@ func (p *portaMCP) accioProposa(ctx context.Context, args json.RawMessage) mcp.R
 		return fallada(errNoDisponible, "no s'ha pogut desar la proposta")
 	}
 	p.n.avisa(ctx, *dec.Solicitud)
-	return reixit(map[string]any{"estat": "pendent_aprovacio", "solicitud": pr.Solicitud, "caduca_dia": dec.Solicitud.CaducitatDia})
+	return p.ambOrganismeMCP(reixit(map[string]any{"estat": "pendent_aprovacio", "solicitud": pr.Solicitud, "caduca_dia": dec.Solicitud.CaducitatDia}))
 }
 
 func (p *portaMCP) accioEstat(ctx context.Context, args json.RawMessage) mcp.Result {
@@ -884,6 +890,17 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 	// inicial (els fitxers de sempre), sigui quin sigui l'organisme actiu.
 	p := &portaMCP{n: n, ambit: organismeInicial}
 	araStr := ara(n.ara())
+
+	// v0.03.1: si l'organisme inicial és pausat o hibernat (o s'ha
+	// esborrat), la seva memòria queda congelada: no s'importa ni es
+	// modifica memoria.json. Els leases es continuen publicant.
+	if n.memoriaInicialCongelada() {
+		if err := n.publicaMemoriaLocalMCP(p, e); err != nil {
+			return 0, 0, 0, err
+		}
+		leasesPublicats, leasesRemots, err = n.publicaLeasesMCP(p, e, araStr)
+		return 0, leasesPublicats, leasesRemots, err
+	}
 
 	// 1. Memòria compartida: fusiona local + colònia, rebutjant secrets.
 	m, err := p.carregaMemoria()
@@ -1035,7 +1052,47 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 		e.MemoriaMCP = perimetre.FusionaMemoriaMCP(resultat)
 	}
 
-	// 2. Leases actius: compta remots vigents i publica NOMÉS els locals sense token.
+	leasesPublicats, leasesRemots, err = n.publicaLeasesMCP(p, e, araStr)
+	return memImportades, leasesPublicats, leasesRemots, err
+}
+
+// publicaMemoriaLocalMCP publica a e la memòria local vàlida de l'organisme
+// inicial sense modificar cap fitxer local (organisme congelat). Si
+// l'organisme inicial s'ha esborrat del registre, no publica res.
+func (n *node) publicaMemoriaLocalMCP(p *portaMCP, e *perimetre.EstatColonia) error {
+	if reg, err := n.carregaOrganismes(); err != nil || trobaOrganisme(reg, organismeInicial) == nil {
+		e.MemoriaMCP = nil
+		return nil
+	}
+	m, err := p.carregaMemoria()
+	if err != nil {
+		return err
+	}
+	locals := map[string]perimetre.MemoriaMCP{}
+	for k, x := range m.Entrades {
+		orig := x.NodeOrigen
+		if orig == "" {
+			orig = n.cfg.Node
+		}
+		y := perimetre.MemoriaMCP{Clau: strings.TrimSpace(x.Clau), Valor: x.Valor, Autor: x.Autor, NodeOrigen: orig, Actualitzat: x.Actualitzat, Versio: x.Versio, SHA256: x.SHA256}
+		if y.Clau == "" {
+			y.Clau = strings.TrimSpace(k)
+		}
+		if perimetre.MemoriaSegura(y) {
+			locals[y.Clau] = y
+		}
+	}
+	if len(locals) == 0 {
+		e.MemoriaMCP = nil
+	} else {
+		e.MemoriaMCP = perimetre.FusionaMemoriaMCP(locals)
+	}
+	return nil
+}
+
+// publicaLeasesMCP compta els leases remots vigents i publica a e NOMÉS els
+// resums dels leases locals d'aquest node, sense token.
+func (n *node) publicaLeasesMCP(p *portaMCP, e *perimetre.EstatColonia, araStr string) (leasesPublicats, leasesRemots int, err error) {
 	for _, rl := range perimetre.PodaLeasesMCP(e.LeasesMCP, araStr) {
 		if rl.Node != n.cfg.Node {
 			leasesRemots++
@@ -1043,7 +1100,7 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 	}
 	ls, err := p.carregaLeases()
 	if err != nil {
-		return memImportades, 0, leasesRemots, err
+		return 0, leasesRemots, err
 	}
 	propis := make(map[string]perimetre.ResumLeaseMCP, len(ls.Leases))
 	for _, x := range ls.Leases {
@@ -1063,5 +1120,5 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 	}
 	e.LeasesMCP = perimetre.PodaLeasesMCP(propis, araStr)
 	leasesPublicats = len(e.LeasesMCP)
-	return memImportades, leasesPublicats, leasesRemots, nil
+	return leasesPublicats, leasesRemots, nil
 }
