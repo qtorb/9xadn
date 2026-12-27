@@ -19,7 +19,9 @@ import (
 
 func gitT(t *testing.T, dir string, args ...string) {
 	t.Helper()
-	cmd := exec.Command("git", append([]string{"-c", "user.name=Albert", "-c", "user.email=albert@example.com", "-c", "commit.gpgsign=false", "-C", dir}, args...)...)
+	// Sense manteniment en segon pla: deixaria un maintenance.lock que apareix i
+	// desapareix mentre empremta recorre .git.
+	cmd := exec.Command("git", append([]string{"-c", "user.name=Albert", "-c", "user.email=albert@example.com", "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-C", dir}, args...)...)
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
