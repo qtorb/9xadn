@@ -155,6 +155,9 @@ func (n *node) anotaDecisio(d decisioHarness, ambPany bool) {
 
 // registraDecisioMCP anota el resultat d'una crida MCP. Es crida amb el pany agafat.
 func (p *portaMCP) registraDecisioMCP(name string, args json.RawMessage, r mcpResultat) {
+	if name == "9x_memoria_llegeix" && !r.err {
+		return // memoriaLlegeix ja ha anotat qui ha llegit, sense repetir-ho
+	}
 	var in struct {
 		Agent      string   `json:"agent"`
 		Organisme  string   `json:"organisme"`
