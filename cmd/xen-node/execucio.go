@@ -41,7 +41,7 @@ var (
 	reIDExecucio = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
 	reDominiExec = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$`)
 	inclouAudit  = []string{"robots", "sitemap", "llms", "canonical", "meta", "jsonld", "redireccions"}
-	formatsArtef = []string{"json", "md", "txt"}
+	formatsArtef = []string{formatAdsNegatives, formatAdsBids, formatSEORedirects, formatJSONEvidencia}
 )
 
 // execucioOrganisme és el bloc declaratiu d'un organisme. Nil = sense capacitats.
@@ -379,6 +379,18 @@ func trobaComprovacio(e *execucioOrganisme, id string) *comprovacioExecucio {
 	for i := range e.Comprovacions {
 		if e.Comprovacions[i].ID == id {
 			return &e.Comprovacions[i]
+		}
+	}
+	return nil
+}
+
+func trobaAccioExec(e *execucioOrganisme, id string) *accioExecucio {
+	if e == nil {
+		return nil
+	}
+	for i := range e.Accions {
+		if e.Accions[i].ID == id {
+			return &e.Accions[i]
 		}
 	}
 	return nil

@@ -152,6 +152,8 @@ type propostaMCPVista struct {
 	// v0.03.2: organisme digital de la proposta i evidències declarades.
 	OrganismeID string   `json:"organisme_id,omitempty"`
 	Evidencies  []string `json:"evidencies,omitempty"`
+	// v0.04.4 PR 2: metadades de l'execució proposada (sense continguts sensibles).
+	Execucio map[string]any `json:"execucio,omitempty"`
 }
 
 type leaseVista struct {
@@ -292,7 +294,7 @@ func (n *node) vistaMCP(e *perimetre.EstatColonia, d int) *mcpVista {
 			return totes[i].Solicitud < totes[j].Solicitud
 		})
 		for _, x := range totes {
-			pv := propostaMCPVista{Solicitud: x.Solicitud, Agent: x.Agent, Accio: amaga(x.Accio), Recurs: amaga(x.Recurs), Resum: amaga(x.Resum), Creada: x.Creada, OrganismeID: x.OrganismeID, Evidencies: evidenciesVisibles(x.Evidencies)}
+			pv := propostaMCPVista{Solicitud: x.Solicitud, Agent: x.Agent, Accio: amaga(x.Accio), Recurs: amaga(x.Recurs), Resum: amaga(x.Resum), Creada: x.Creada, OrganismeID: x.OrganismeID, Evidencies: evidenciesVisibles(x.Evidencies), Execucio: n.vistaExecucioPanell(x.Solicitud)}
 			s, ok := e.Pendents[x.Solicitud]
 			switch {
 			case ok && !s.Consumida && !s.Denegada && !s.Aprovada && d <= s.CaducitatDia:

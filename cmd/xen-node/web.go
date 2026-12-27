@@ -119,6 +119,15 @@ func (p *panell) handler() http.Handler {
 			resumDesc, assistentDesc = p.n.dadesSolicitud(r.Context(), p.bustia, cos.Solicitud)
 		}
 		if err := p.n.aprova(r.Context(), p.bustia, cos.Solicitud, cos.Decisio); err != nil {
+			// Reintent idempotent: si ja estava aprovada i hi ha una execució
+			// Tier B, no es torna a executar; es torna l'estat desat.
+			if cos.Decisio == "aprova" {
+				if vista, ok := p.n.execucioDespresAprova(r.Context(), p.bustia, cos.Solicitud, true); ok {
+					res := map[string]any{"ok": true, "execucio": vista}
+					escriuResp(w, http.StatusOK, res)
+					return
+				}
+			}
 			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return
 		}
@@ -129,6 +138,11 @@ func (p *panell) handler() http.Handler {
 		}
 		// PR 11: el sí s'executa tot seguit (la còpia aprovada es fa ara), amb el mateix pols de sempre.
 		res := map[string]any{"ok": true}
+		if cos.Decisio == "aprova" {
+			if vista, ok := p.n.execucioDespresAprova(r.Context(), p.bustia, cos.Solicitud, false); ok {
+				res["execucio"] = vista
+			}
+		}
 		if cos.Decisio == "denega" {
 			res["descart_desat"] = descartDesat
 		}
