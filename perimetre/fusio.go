@@ -407,6 +407,10 @@ func fusionaLeasesEstats(estats []*EstatColonia) map[string]ResumLeaseMCP {
 // per cada id es queda la versió amb ActualitzatEl (o EsborratEl si és una
 // làpida) més recent, i en cas d'empat el NodeOrigen més gran. Una làpida
 // guanya si és igual o posterior a l'última actualització de l'organisme.
+//
+// Això val per a les metadades. Les notes i les marques de nota esborrada es
+// fusionen una per una entre tots els shards vius: canviar una nota no toca
+// ActualitzatEl, i triar un sol shard en perdria les notes dels altres.
 func fusionaOrganismesEstats(estats []*EstatColonia) map[string]OrganismeSyncMCP {
 	out := map[string]OrganismeSyncMCP{}
 	for _, e := range estats {
@@ -424,7 +428,55 @@ func fusionaOrganismesEstats(estats []*EstatColonia) map[string]OrganismeSyncMCP
 	if len(out) == 0 {
 		return nil
 	}
+	for id, o := range out {
+		if o.Esborrat {
+			continue
+		}
+		o.Memoria, o.Esborrades = fusionaNotesOrganisme(estats, id)
+		out[id] = o
+	}
 	return out
+}
+
+// fusionaNotesOrganisme uneix les notes (la més recent de cada clau) i les
+// marques d'esborrat (la més recent de cada clau) d'un organisme viu. Un shard
+// anterior a una làpida del mateix organisme no compta: les seves notes són de
+// l'organisme que es va esborrar.
+func fusionaNotesOrganisme(estats []*EstatColonia, id string) (map[string]MemoriaMCP, map[string]string) {
+	var vius []OrganismeSyncMCP
+	lapida := ""
+	for _, e := range estats {
+		for k, o := range e.OrganismesMCP {
+			if o.ID != id && (o.ID != "" || k != id) {
+				continue
+			}
+			if !o.Esborrat {
+				vius = append(vius, o)
+			} else if lapida == "" || ComparaInstantsRFC3339(o.EsborratEl, lapida) > 0 {
+				lapida = o.EsborratEl
+			}
+		}
+	}
+	var fonts []map[string]MemoriaMCP
+	esborrades := map[string]string{}
+	for _, o := range vius {
+		if lapida != "" && ComparaInstantsRFC3339(o.ActualitzatEl, lapida) <= 0 {
+			continue
+		}
+		fonts = append(fonts, o.Memoria)
+		for k, t := range o.Esborrades {
+			if !InstantUTCValid(t) {
+				continue
+			}
+			if cur, ok := esborrades[k]; !ok || ComparaInstantsRFC3339(t, cur) > 0 {
+				esborrades[k] = t
+			}
+		}
+	}
+	if len(esborrades) == 0 {
+		esborrades = nil
+	}
+	return FusionaMemoriaMCP(fonts...), esborrades
 }
 
 func instantOrganismeSync(o OrganismeSyncMCP) string {
