@@ -1,0 +1,89 @@
+#!/bin/sh
+# 9xADN · l'única manera d'obrir el registre d'una plaça de la beta (doc 33, B8;
+# doc 31, P4; MARCA40). Primer anota qui l'obre i per què i deixa el correu a la
+# persona; si no pot fer totes dues coses, no obre res.
+#
+#   sudo xen-obre bNN show                què ha fet l'organisme
+#   sudo xen-obre bNN vista               les dades del dia d'avui
+#   sudo xen-obre bNN fitxer CAMÍ         un fitxer de la carpeta de la plaça
+#
+# Demana per l'entrada quatre coses, una per línia: nom i cognoms de qui l'obre;
+# «persona», o «agent» si ho fa un agent d'IA perquè aquella persona ho ha
+# demanat; «avaria» o «peticio»; i una frase concreta. No van a la línia de
+# l'ordre perquè sudo i systemd la desen 90 dies al diari del sistema.
+#
+# La frase la llegirà la persona. No diu mai què hi ha al registre: ni títols, ni
+# noms de projectes, ni respostes. Només pot dir què ha passat: «El cicle del
+# 20/01 es va aturar a mig fer.»
+#
+# No és una barrera: root pot llegir els fitxers sense passar per aquí. El Xen #1
+# no hi és. Les còpies xifrades no s'obren amb aquesta ordre (runbooks 06 i 07).
+set -eu
+umask 077
+volum=${XEN_BETA_VOLUM:-/var/lib/xens}
+db=${XEN_BETA_DB:-/var/lib/xen-id/comptes.db}
+cua=${XEN_BETA_CUA:-/var/lib/xen-cua}
+xen_id=${XEN_BETA_ID:-/usr/local/bin/xen-id}
+run=${XEN_BETA_RUN:-/usr/local/lib/xen-beta/xen-run}
+clau=${XEN_BETA_CUA_CLAU:-/run/credentials/xen-obertura.service/cua-clau}
+no() { echo "xen-obre: $*. No s'ha obert res." >&2; exit 1; }
+us() { echo "ús: xen-obre bNN show | vista | fitxer CAMÍ" >&2; exit 2; }
+
+p=${1:-}
+que=${2:-}
+cami=${3:-}
+case "$p" in b0[1-9] | b[1-4][0-9] | b50) ;; *) us ;; esac
+case "$#:$que" in
+2:show | 2:vista) ;;
+3:fitxer) case "/$cami/" in *//* | */../* | */./*) us ;; esac ;;
+*) us ;;
+esac
+d=$volum/$p
+com() {
+	grup=$(id -g "xen-$p") || return 1
+	setpriv --reuid "xen-$p" --regid "$grup" --init-groups -- "$@"
+}
+
+# Es mira abans que hi hagi què obrir: ningú no rep un avís per una errada
+# d'escriptura. Els noms de la carpeta no diuen res de l'organisme.
+mountpoint -q "$volum" || no "el volum de les places no és muntat"
+xen=
+if [ "$que" = fitxer ]; then
+	com test -f "$d/$cami" || no "no hi ha aquest fitxer"
+else
+	for x in $(com ls -A "$d"); do
+		[ ${#x} -eq 36 ] || continue
+		case "$x" in *[!0-9a-f-]*) continue ;; esac
+		[ -z "$xen" ] || no "hi ha més d'un organisme a la plaça"
+		xen=$x
+	done
+	[ -n "$xen" ] || no "la plaça no té cap organisme"
+fi
+
+demana() {
+	echo "$1" >&2
+	IFS= read -r resposta || no "falta una resposta"
+}
+demana "Qui l'obre (nom i cognoms):"
+qui=$resposta
+demana "«persona», o «agent» si ho fa un agent d'IA perquè ho ha demanat:"
+com_ho=$resposta
+demana "Motiu, «avaria» o «peticio»:"
+motiu=$resposta
+demana "Una frase concreta, que la persona llegirà (res del contingut):"
+
+# Amb l'usuari de xen-id i la clau de la cua, com xen-avis@.service.
+printf '%s\n%s\n%s\n%s\n' "$qui" "$com_ho" "$motiu" "$resposta" |
+	systemd-run --quiet --collect --wait --pipe --unit=xen-obertura --description="9xADN: anota una obertura" \
+		-p User=xenid -p Group=xenid-sock -p UMask=0077 -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes \
+		-p PrivateTmp=yes -p PrivateNetwork=yes -p CapabilityBoundingSet= \
+		-p "ReadWritePaths=${db%/*} $cua" -p "InaccessiblePaths=-$volum -/var/lib/xen -/var/lib/xen-beta-copies" \
+		-p LoadCredentialEncrypted=cua-clau:/etc/credstore.encrypted/xen-cua-clau \
+		-- "$xen_id" obertura --db "$db" --placa "$p" --cua-dir "$cua" --cua-clau "$clau" >&2 ||
+	no "no s'ha pogut anotar o avisar"
+
+# El que ve del registre pot portar text de tercers: cap ordre per al terminal.
+case "$que" in
+show | vista) com "$run" "$que" --data "$d" --xen "$xen" ;;
+fitxer) com cat -- "$d/$cami" ;;
+esac | LC_ALL=C tr -d '\000-\010\013-\037\177'

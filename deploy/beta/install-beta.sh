@@ -165,7 +165,7 @@ mkdir -m 0700 "$copia"
 : >"$copia/hi-ha"
 gestionats() {
 	printf '%s\n' /usr/local/bin/xen-id /usr/local/bin/xen-api "$lib" \
-		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre /usr/local/sbin/xen-beta-esborra \
+		/usr/local/sbin/xen-beta-token /usr/local/sbin/xen-beta-desfes /usr/local/sbin/xen-beta-copia /usr/local/sbin/xen-beta-obre /usr/local/sbin/xen-beta-esborra /usr/local/sbin/xen-obre \
 		"$unitats/xen-motor@.service" "$unitats/xen@.service" "$unitats/xen@.timer" \
 		"$unitats/xen-neix@.service" "$unitats/xen-neix@.path" \
 		"$unitats/xen-beta-esborra.service" "$unitats/xen-beta-esborra.path" "$unitats/xen-beta-esborra.timer" \
@@ -287,7 +287,7 @@ done
 
 install -d -m 0755 -o root -g root "$lib"
 for b in xen-run xen-motor; do install -m 0755 -o root -g root "$bindir/$b" "$lib/$b"; done
-for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre xen-beta-esborra; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
+for s in xen-beta-token xen-beta-desfes xen-beta-copia xen-beta-obre xen-beta-esborra xen-obre; do install -m 0755 -o root -g root "$here/$s" "/usr/local/sbin/$s"; done
 
 printf '# UID de xenapi: cada motor de plaça només respon a aquest usuari.\nXEN_API_UID=%s\n' "$(id -u xenapi)" >/etc/xen-run/beta.env
 {
