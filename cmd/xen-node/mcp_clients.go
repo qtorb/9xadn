@@ -414,12 +414,19 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			case inv:
 				v.Estat = "error"
 			case conf:
+				// «Connectat» vol dir que l'assistent ha llegit la memòria
+				// (notes o regles) després de connectar-lo des del panell.
+				// Qualsevol altra activitat el deixa en «configurat».
 				v.Estat = "configurat"
 				if a, ok := act.Clients[c.ID]; ok && a.Quan != "" {
-					v.Estat = "verificada"
 					v.UltimaActivitat = a.Quan
-				} else if a, ok := act.Clients["desconegut"]; ok {
-					v.ActivitatSenseAtribuir = a.Quan
+				}
+				if lecturaPosteriorAConnexio(reg.Clients[c.ID]) {
+					v.Estat = "verificada"
+				} else if v.UltimaActivitat == "" {
+					if a, ok := act.Clients["desconegut"]; ok {
+						v.ActivitatSenseAtribuir = a.Quan
+					}
 				}
 			}
 			// Només del registre de la porta MCP (mai de traces històriques)
@@ -453,6 +460,7 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 		}
 		res := connectaClientMCP(client, ruta, p.n.servidorMCP(p.bustia), time.Now())
 		if res.Estat == "connectat" {
+			(&portaMCP{n: p.n}).marcaConnexioPanell(client, true)
 			p.n.registraTelemetria(telemetria.EventAssistantConnected, map[string]string{"assistant": assistentTelemetria(client)})
 		}
 		codi := http.StatusOK
@@ -481,6 +489,9 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			return
 		}
 		res := desconnectaClientMCP(client, ruta, time.Now())
+		if res.Estat == "desconnectat" || res.Estat == "ja_desconnectat" {
+			(&portaMCP{n: p.n}).marcaConnexioPanell(client, false)
+		}
 		codi := http.StatusOK
 		if res.Estat == "error" {
 			codi = http.StatusConflict
@@ -504,7 +515,7 @@ func (p *panell) activitatMCP() *fitxerActivitatJSON {
 		if prev, ok := act.Clients[c]; !ok || quanS > prev.Quan {
 			// Les traces històriques no són lectures: es conserva l'hora de
 			// lectura registrada per la porta MCP, si n'hi ha.
-			act.Clients[c] = registreActivitat{Client: c, Quan: quanS, UltimaLecturaMemoria: prev.UltimaLecturaMemoria}
+			act.Clients[c] = registreActivitat{Client: c, Quan: quanS, UltimaLecturaMemoria: prev.UltimaLecturaMemoria, ConnectatEl: prev.ConnectatEl}
 		}
 	}
 	if m, err := pm.carregaMemoria(); err == nil {
