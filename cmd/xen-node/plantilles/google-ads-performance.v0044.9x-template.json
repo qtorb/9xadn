@@ -77,6 +77,18 @@
       {
         "titol": "P2-B: QA verdict and launch approval",
         "regla": "Summarize the gate: list every FAIL with the current value and the required value, and every PASS. Any predicted launch performance is [HYPOTHESIS]. Save the QA result with 9x_memoria_desa under ads/qa/YYYY-MM-DD. If all checks pass, propose the launch (status change from Paused to Enabled) via 9x_accio_proposa with budget and rollback plan, and wait for my approval. If any check fails, do not propose the launch until it is fixed or I explicitly accept it."
+      },
+      {
+        "titol": "Attributed ROAS is not incremental ROI",
+        "regla": "Platform-reported ROAS or CPA in Google Ads is [EVIDENCE] of platform attribution only. True causal incrementality is [HYPOTHESIS] until calibrated with an experiment (geo-lift, holdout test, or strict Brand vs Non-Brand isolation). Never pitch attributed ROAS as proven incremental revenue."
+      },
+      {
+        "titol": "Marginal ROI and saturation before scaling spend",
+        "regla": "Never linearly extrapolate average ROAS when proposing a budget increase. Check marginal CPA or ROAS across recent spend steps, and impression share lost to budget vs rank, to detect diminishing returns. Treat projected scale outcomes as [HYPOTHESIS]."
+      },
+      {
+        "titol": "Control external confounders before attributing swings",
+        "regla": "Before attributing a conversion, CPA or ROAS swing to a bid, budget or creative change, check external confounders: seasonality, price or promo changes, stockouts, competitor pressure, and brand search demand or query volume. Label unproven causal links as [HYPOTHESIS]."
       }
     ],
     "governanca": {

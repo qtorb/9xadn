@@ -1,5 +1,5 @@
-// Package telemetria envia les mètriques d'ús anònimes i opt-out de l'app
-// 9xADN a Umami Cloud (v0.04.1).
+// Package telemetria envia les mètriques d'ús anònimes i opt-in de l'app
+// 9xADN a Umami Cloud (v0.04.6: apagades per defecte).
 //
 // Honest i mínim:
 //   - només 5 esdeveniments d'un catàleg tancat (Events);
@@ -8,8 +8,8 @@
 //     qualsevol altre valor es descarta i no surt mai res de l'usuari (noms,
 //     missions, rutes, regles ni contingut de memòria);
 //   - cap identificador d'instal·lació, de node ni de persona;
-//   - actiu per defecte (opt-out), però mai si DO_NOT_TRACK=1, si
-//     XEN_TELEMETRIA=0/false, si la persona l'ha desactivat al panell o si el
+//   - apagat per defecte (opt-in): només s'envia si la persona ho ha activat
+//     al panell, i mai si DO_NOT_TRACK=1, si XEN_TELEMETRIA=0/false, o si el
 //     fitxer de preferència no és un fitxer normal (enllaç simbòlic: Lstat);
 //   - enviament en segon pla, amb temps màxim curt i concurrència limitada:
 //     mai bloqueja ni fa fallar cap acció; els errors de xarxa es descarten;
@@ -137,7 +137,7 @@ type preferencia struct {
 	Activa *bool `json:"activa"`
 }
 
-// Preferencia llegeix la tria desada. Sense fitxer: activa (opt-out).
+// Preferencia llegeix la tria desada. Sense fitxer: apagada (opt-in).
 // Fitxer no normal (enllaç simbòlic), il·legible o mal format: error i, per
 // tant, desactivada.
 func (c *Client) Preferencia() (bool, error) {
@@ -151,7 +151,7 @@ func (c *Client) Preferencia() (bool, error) {
 	defer root.Close()
 	fi, err := root.Lstat(FitxerPreferencia)
 	if errors.Is(err, os.ErrNotExist) {
-		return true, nil
+		return false, nil
 	}
 	if err != nil || !fi.Mode().IsRegular() || fi.Size() > maxPreferencia {
 		return false, ErrPreferenciaNoSegura

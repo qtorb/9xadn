@@ -74,8 +74,11 @@ func TestTelemetriaAPIEstatIToggle(t *testing.T) {
 	o, c, u := entornTelemetria(t)
 	code, body := o.get("/api/telemetria")
 	var e telemetria.Estat
-	if code != 200 || json.Unmarshal([]byte(body), &e) != nil || !e.Activa || e.BloquejadaEnv || len(e.Events) != 5 {
+	if code != 200 || json.Unmarshal([]byte(body), &e) != nil || e.Activa || e.BloquejadaEnv || len(e.Events) != 5 {
 		t.Fatalf("GET: %d %s", code, body)
+	}
+	if code, body := o.post("/api/telemetria", `{"activa":true}`); code != 200 || !strings.Contains(body, `"activa":true`) {
+		t.Fatalf("POST on: %d %s", code, body)
 	}
 	if code, body := o.post("/api/telemetria", `{"activa":false}`); code != 200 || !strings.Contains(body, `"activa":false`) {
 		t.Fatalf("POST off: %d %s", code, body)
@@ -152,6 +155,9 @@ func TestTelemetriaAPIEnllacSimbolic(t *testing.T) {
 
 func TestTelemetriaEsdevenimentsOrganismes(t *testing.T) {
 	o, c, u := entornTelemetria(t)
+	if err := c.DesaPreferencia(true); err != nil {
+		t.Fatal(err)
+	}
 	if code, body := o.post("/api/organismes", `{"nom":"El meu client secret","missio":"Missió privada","plantilla_id":"project-guardian"}`); code != 200 {
 		t.Fatalf("crea: %d %s", code, body)
 	}

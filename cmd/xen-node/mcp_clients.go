@@ -500,9 +500,13 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			return
 		}
 		res := connectaClientMCP(client, ruta, p.n.servidorMCP(p.bustia), time.Now())
-		if res.Estat == "connectat" {
+		if res.Estat == "connectat" || res.Estat == "ja_connectat" {
 			(&portaMCP{n: p.n}).marcaConnexioPanell(client, true)
 			p.n.registraTelemetria(telemetria.EventAssistantConnected, map[string]string{"assistant": assistentTelemetria(client)})
+			_ = p.n.desaIAOnboarding(client)
+			if client == "claude" {
+				_ = p.n.desaClaudeAbans(claudeEnMarxa())
+			}
 		}
 		codi := http.StatusOK
 		if res.Estat == "error" {

@@ -140,6 +140,8 @@ func TestPanellNouSenseHTMLNiRecursosExterns(t *testing.T) {
 		}
 		raw, _ := panellNouFS.ReadFile(f)
 		s := strings.ReplaceAll(string(raw), "http://www.w3.org/2000/svg", "")
+		s = strings.ReplaceAll(s, "https://claude.ai/download", "")
+		s = strings.ReplaceAll(s, "https://grok.com", "")
 		for _, prohibit := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "http://", "https://", "@import", "style=", ".style.", "<script>", " onclick="} {
 			if strings.Contains(s, prohibit) {
 				t.Errorf("%s conté %q", f, prohibit)

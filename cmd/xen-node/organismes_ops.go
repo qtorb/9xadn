@@ -360,7 +360,11 @@ func (n *node) importaPlantilla(raw []byte) (string, error) {
 		return "", err
 	}
 	id := ""
-	err = n.ambPanyOrganismes(func(reg *registreOrganismes) error {
+	pany := n.ambPanyOrganismes
+	if n.senseLlavorMultiLLM() {
+		pany = n.ambPanyOnboardingCrea
+	}
+	err = pany(func(reg *registreOrganismes) error {
 		if len(reg.Organismes) >= maxOrganismesLlista {
 			return errOrgMassa
 		}

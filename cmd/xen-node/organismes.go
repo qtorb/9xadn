@@ -19,8 +19,8 @@ package main
 // (organisme-<id>-memoria.json, …), que no se sincronitzen amb la colònia.
 //
 // Només local: la gestió d'organismes no fa cap crida de xarxa. Des de
-// v0.04.1 el panell pot comptar l'esdeveniment anònim app_organism_created
-// (només la plantilla de sèrie o "custom"), opt-out; vegeu telemetria.go.
+// v0.04.6 el panell pot comptar l'esdeveniment anònim app_organism_created
+// (només la plantilla de sèrie o "custom"), opt-in; vegeu telemetria.go.
 
 import (
 	"crypto/rand"

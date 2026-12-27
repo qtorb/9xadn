@@ -324,9 +324,14 @@ func (n *node) importaPaquet(raw []byte) (string, error) {
 		return "", err
 	}
 	defer deixa()
-	reg, err := n.carregaOrganismes()
-	if err != nil {
-		return "", err
+	var reg *registreOrganismes
+	if n.senseLlavorMultiLLM() && !n.organismesDesats() {
+		reg = n.registreSenseLlavor()
+	} else {
+		reg, err = n.carregaOrganismes()
+		if err != nil {
+			return "", err
+		}
 	}
 	if len(reg.Organismes) >= maxOrganismesLlista {
 		return "", errOrgMassa

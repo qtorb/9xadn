@@ -29,38 +29,46 @@ const (
 	pasReinicia = "reinicia"
 	pasProva    = "prova"
 	pasLlegit   = "llegit"
+	pasAcces    = "acces" // v0.04.6: web + permís en una sola pantalla
 )
 
-var passosOnboarding = []string{pasTria, pasWeb, pasRegla, pasPermis, pasConnecta, pasReinicia, pasProva, pasLlegit}
+var passosOnboarding = []string{pasTria, pasWeb, pasRegla, pasPermis, pasAcces, pasConnecta, pasReinicia, pasProva, pasLlegit}
 
 type estatOnboarding struct {
-	Versio      int    `json:"versio"`
-	Estat       string `json:"estat"`
-	Pas         string `json:"pas,omitempty"`
-	OrganismeID string `json:"organisme_id,omitempty"`
-	Plantilla   string `json:"plantilla,omitempty"`
-	Idioma      string `json:"idioma,omitempty"`
-	Domini      string `json:"domini,omitempty"`
-	Permis      string `json:"permis,omitempty"`
-	IA          string `json:"ia,omitempty"`
-	PasAmagat   bool   `json:"pas_amagat,omitempty"`
+	Versio         int         `json:"versio"`
+	Estat          string      `json:"estat"`
+	Pas            string      `json:"pas,omitempty"`
+	OrganismeID    string      `json:"organisme_id,omitempty"`
+	Plantilla      string      `json:"plantilla,omitempty"`
+	Idioma         string      `json:"idioma,omitempty"`
+	Domini         string      `json:"domini,omitempty"`
+	Permis         string      `json:"permis,omitempty"`
+	IA             string      `json:"ia,omitempty"`
+	PasAmagat      bool        `json:"pas_amagat,omitempty"`
+	SenseWeb       bool        `json:"sense_web,omitempty"`
+	ExecDescartada bool        `json:"exec_descartada,omitempty"`
+	Regla          string      `json:"regla,omitempty"`
+	ClaudeAbans    []procesViu `json:"claude_abans,omitempty"`
 }
 
 type vistaOnboarding struct {
-	Estat         string   `json:"estat"`
-	Pas           string   `json:"pas,omitempty"`
-	OrganismeID   string   `json:"organisme_id,omitempty"`
-	Plantilla     string   `json:"plantilla,omitempty"`
-	Idioma        string   `json:"idioma,omitempty"`
-	Domini        string   `json:"domini,omitempty"`
-	Permis        string   `json:"permis,omitempty"`
-	IA            string   `json:"ia,omitempty"`
-	PasAmagat     bool     `json:"pas_amagat,omitempty"`
-	Obrir         string   `json:"obrir"`
-	Reconnectar   []string `json:"reconnectar,omitempty"`
-	DadesUsades   bool     `json:"dades_usades"`
-	PasQueFalta   string   `json:"pas_que_falta,omitempty"`
-	PrimeraVegada bool     `json:"primera_vegada"`
+	Estat          string   `json:"estat"`
+	Pas            string   `json:"pas,omitempty"`
+	OrganismeID    string   `json:"organisme_id,omitempty"`
+	Plantilla      string   `json:"plantilla,omitempty"`
+	Idioma         string   `json:"idioma,omitempty"`
+	Domini         string   `json:"domini,omitempty"`
+	Permis         string   `json:"permis,omitempty"`
+	IA             string   `json:"ia,omitempty"`
+	PasAmagat      bool     `json:"pas_amagat,omitempty"`
+	SenseWeb       bool     `json:"sense_web,omitempty"`
+	ExecDescartada bool     `json:"exec_descartada,omitempty"`
+	Regla          string   `json:"regla,omitempty"`
+	Obrir          string   `json:"obrir"`
+	Reconnectar    []string `json:"reconnectar,omitempty"`
+	DadesUsades    bool     `json:"dades_usades"`
+	PasQueFalta    string   `json:"pas_que_falta,omitempty"`
+	PrimeraVegada  bool     `json:"primera_vegada"`
 }
 
 func estatOnboardingValid(s string) bool {
@@ -231,6 +239,7 @@ func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 	v := vistaOnboarding{
 		Estat: f.Estat, Pas: f.Pas, OrganismeID: f.OrganismeID, Plantilla: f.Plantilla,
 		Idioma: f.Idioma, Domini: f.Domini, Permis: f.Permis, IA: f.IA, PasAmagat: f.PasAmagat,
+		SenseWeb: f.SenseWeb, ExecDescartada: f.ExecDescartada, Regla: f.Regla,
 		DadesUsades: usades, PrimeraVegada: primera, Reconnectar: reconnect,
 	}
 	switch {
@@ -309,11 +318,72 @@ func (n *node) marcaOnboarding(pas, plantilla, idioma, organisme, domini, permis
 	return n.desaOnboarding(f)
 }
 
+func (n *node) desaReglaOnboarding(regla string) error {
+	f := n.carregaOnboarding()
+	f.Regla = netejaText(regla)
+	if f.Regla != "" && (!textOrganismeValid(f.Regla, maxTextRegla, false) || teSecretOrganisme(f.Regla)) {
+		return errOrgPeticio
+	}
+	return n.desaOnboarding(f)
+}
+
+func (n *node) marcaSenseWebOnboarding() error {
+	f := n.carregaOnboarding()
+	f.SenseWeb = true
+	f.ExecDescartada = true
+	f.Domini = ""
+	f.Permis = "not_now"
+	return n.desaOnboarding(f)
+}
+
+func (n *node) marcaExecDescartada() error {
+	f := n.carregaOnboarding()
+	f.ExecDescartada = true
+	return n.desaOnboarding(f)
+}
+
+func (n *node) desaClaudeAbans(ps []procesViu) error {
+	f := n.carregaOnboarding()
+	f.ClaudeAbans = ps
+	return n.desaOnboarding(f)
+}
+
+func (n *node) desaIAOnboarding(ia string) error {
+	if ia != "claude" && ia != "cursor" {
+		return errOrgPeticio
+	}
+	f := n.carregaOnboarding()
+	f.IA = ia
+	return n.desaOnboarding(f)
+}
+
 func (n *node) saltaOnboarding() error {
 	f := n.carregaOnboarding()
 	f.Estat = onbSaltat
 	f.Pas = ""
 	return n.desaOnboarding(f)
+}
+
+// senseLlavorMultiLLM: a la primera vegada, Skip o Import no han de deixar
+// visible l'organisme de sèrie Multi-LLM Context.
+func (n *node) senseLlavorMultiLLM() bool {
+	return n.evitaLlavorPrimeraVegada()
+}
+
+func (n *node) evitaLlavorPrimeraVegada() bool {
+	if n.organismesDesats() || !n.primeraVegada() {
+		return false
+	}
+	f := n.carregaOnboarding()
+	return f.Estat == onbPendent || f.Estat == onbEnCurs || f.Estat == onbSaltat
+}
+
+func (n *node) llavorSenseUs(reg *registreOrganismes) bool {
+	if reg == nil || len(reg.Organismes) != 1 {
+		return false
+	}
+	o := reg.Organismes[0]
+	return o.ID == organismeInicial && reglesDeSerie(o) && n.notesPerOrganisme(reg)[o.ID] == 0
 }
 
 func (n *node) completaOnboarding() error {

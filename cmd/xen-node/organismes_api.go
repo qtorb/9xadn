@@ -32,9 +32,18 @@ func (n *node) vistaOrganismes() (map[string]any, error) {
 		return nil, err
 	}
 	defer deixa()
+	if !n.organismesDesats() && n.primeraVegada() {
+		f := n.carregaOnboarding()
+		if f.Estat == onbSaltat || f.Estat == onbCompletat {
+			return map[string]any{"actiu_id": "", "organismes": []organisme{}, "plantilles": plantillesInicials(), "primera_vegada": true, "notes": map[string]int{}, "execucio_actives": map[string]bool{}}, nil
+		}
+	}
 	reg, err := n.carregaOrganismes()
 	if err != nil {
 		return nil, err
+	}
+	if n.primeraVegada() && n.llavorSenseUs(reg) && n.carregaOnboarding().Estat == onbSaltat {
+		return map[string]any{"actiu_id": "", "organismes": []organisme{}, "plantilles": plantillesInicials(), "primera_vegada": true, "notes": map[string]int{}, "execucio_actives": map[string]bool{}}, nil
 	}
 	actives := map[string]bool{}
 	if f, err := n.carregaExecActives(); err == nil {

@@ -2,10 +2,10 @@
 
 package main
 
-// v0.04.1: mètriques d'ús anònimes i opt-out de l'app (Umami Cloud, mateix
-// lloc que 9xadn.com, hostname app.9xadn.com). L'enviament viu a
-// adapter/telemetria; aquí només es connecten els 5 esdeveniments i l'API
-// local del panell:
+// v0.04.6: mètriques d'ús anònimes i opt-in de l'app (Umami Cloud, mateix
+// lloc que 9xadn.com, hostname app.9xadn.com). Apagades per defecte.
+// L'enviament viu a adapter/telemetria; aquí només es connecten els 5
+// esdeveniments i l'API local del panell:
 //
 //	GET  /api/telemetria  {"activa":bool,"bloquejada_env":bool,"events":[…]}
 //	POST /api/telemetria  {"activa":bool}

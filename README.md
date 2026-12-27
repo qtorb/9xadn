@@ -4,7 +4,7 @@
 
 9xADN is a local app for Windows, macOS and Linux (the download is named `xen-node`) to create, switch, pause, hibernate, export and govern personal **digital organisms (`.9x`)** on your own authorized devices. A digital organism is a local entity with its own name, mission, human rules and memory, which desktop AI assistants (Claude Desktop, Grok Build and other desktop assistants that support local MCP servers) can read and work with, always through your approval.
 
-What it replicates between your own authorized devices is encrypted `.9x` data in transit only, never executables. Files stored locally rely on your operating system’s disk encryption. There is no mandatory account. Since v0.04.1, the desktop app sends 5 anonymous usage events to Umami Cloud by default, with no personal data. You can turn them off with one click in the panel footer, or with DO_NOT_TRACK=1 or XEN_TELEMETRIA=0.
+What it replicates between your own authorized devices is encrypted `.9x` data in transit only, never executables. Files stored locally rely on your operating system’s disk encryption. There is no mandatory account. Since v0.04.6, anonymous usage metrics are off by default. You can opt in from Settings → Privacy (5 events, screens and clicks only: never your rules, notes, domains or files). DO_NOT_TRACK=1 or XEN_TELEMETRIA=0 still block sending even if you opt in.
 
 - Website: [9xadn.com/en](https://9xadn.com/en/)
 - Downloads: [9xadn.com/xen-node](https://9xadn.com/xen-node/)
