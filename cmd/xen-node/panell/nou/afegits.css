@@ -1,6 +1,9 @@
 /* El que el prototip no necessitava. Els colors són els de tokens.css. */
 @font-face { font-family: "Inter Tight"; src: url(/nou/inter-tight.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-h1 { outline: 0; }
+h1, h1:focus-visible { outline: 0; }
+.peu-m > .txt + .txt { margin-inline-start: 0; } .peu-m > .txt { margin-inline-end: 18px; }
+.edit small { font: var(--t-petit); color: var(--suau); }
+.camp .mes { font: var(--t-petit); } .camp .mes summary { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .avis { display: flex; gap: 8px; align-items: flex-start; font-weight: 650; margin: 8px 0; max-width: 62ch; }
 .avis .ic { margin-top: 2px; }
 .nucli-r .avis { font: 650 16px/1.5 var(--lletra); }

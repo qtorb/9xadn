@@ -20,6 +20,7 @@ per MCP sobre stdio, amb l'ordre exacta que el panell ha escrit al fitxer de con
 | Una clau d'accés no es desa i el text no es perd | passed | assaig |
 | Els límits del panell són els que rep la IA | passed | assaig i `TestAccesIgualQueElMotor` |
 | Els límits de Grok Build | passed | `TestLimitsGrokBuildAmbGrokShell`; al panell, la mateixa funció que Claude |
+| Pausar amb peticions pendents ho pregunta; projecte d'una nota; nom d'un organisme; petició sencera | passed | assaig |
 | Avís de 3 segons | passed | assaig |
 | Avís amb Desfés, 6 segons exactes | not_run | provat que desfà, no la durada |
 | Notes: crear, editar, canviar el títol, arxivar, esborrar, desfer, tornar a una versió | passed | assaig |
@@ -31,4 +32,5 @@ per MCP sobre stdio, amb l'ordre exacta que el panell ha escrit al fitxer de con
 | macOS, Safari i Firefox | not_run | |
 | Lector de pantalla | not_run | |
 | Prova amb cinc persones | not_run | |
-| `tokens.css`, `estil.css` i `textos.js` són iguals que els de la carpeta congelada `aprovat_v0043/` | passed | `cmp`, contra la còpia transcrita del projecte |
+| `tokens.css` i `estil.css` són iguals que els de la carpeta congelada `aprovat_v0043/`; `textos.js` hi afegeix les frases `x.` de la revisió de Marca | passed | `cmp`, contra la còpia transcrita del projecte |
+| Amagar imports escrits d'una altra manera («12.400 euros», espai dur, «15 k€») | failed | límit del motor (B1 de la revisió), va en una PR pròpia; no s'ha tornat a provar aquí |

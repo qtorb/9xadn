@@ -26,7 +26,6 @@ var fitxersPanellNou = map[string]string{
 	"estil.css":          tipusCSS,
 	"afegits.css":        tipusCSS,
 	"textos.js":          tipusJS,
-	"textos_pendents.js": tipusJS,
 	"organisme.js":       tipusJS,
 	"acces.js":           tipusJS,
 	"app.js":             tipusJS,

@@ -161,7 +161,7 @@ func TestPanellNouTextos(t *testing.T) {
 		return string(raw)
 	}
 	te, claus := map[string]bool{}, ""
-	for _, m := range regexp.MustCompile(`(?m)^\s*'([\w.-]+)': \[(.*)\],$`).FindAllStringSubmatch(llegeix("textos.js")+llegeix("textos_pendents.js"), -1) {
+	for _, m := range regexp.MustCompile(`(?m)^\s*'([\w.-]+)': \[(.*)\],$`).FindAllStringSubmatch(llegeix("textos.js"), -1) {
 		te[m[1]] = true
 		claus += " " + m[1]
 	}
