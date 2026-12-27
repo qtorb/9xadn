@@ -54,12 +54,6 @@ func llegeixNotes(t *testing.T, c client) map[string]notaPanell {
 	return notesDe(t, body)
 }
 
-// senseProtegir afegeix nomes_lectura false: des de la v0.04.3, el text que
-// escriu la persona queda protegit si no es diu el contrari.
-func senseProtegir(cos string) string {
-	return strings.TrimSuffix(cos, "}") + `,"nomes_lectura":false}`
-}
-
 func TestMemoriaVersionadaPanellIMCP(t *testing.T) {
 	e := nouEntorn(t)
 	e.dos()
@@ -68,7 +62,7 @@ func TestMemoriaVersionadaPanellIMCP(t *testing.T) {
 	mcpC := e.porta("a", true)
 
 	// Compatibilitat: memoria.json antic sense historial.
-	if code, body := postMemoria(c, senseProtegir(cosCrit("crea", "14 dies"))); code != 200 {
+	if code, body := postMemoria(c, cosCrit("crea", "14 dies")); code != 200 {
 		t.Fatalf("crea: %d %s", code, body)
 	}
 	if n := llegeixNotes(t, c)["criteri/tramuntana"]; n.Versions != 0 {
@@ -79,7 +73,7 @@ func TestMemoriaVersionadaPanellIMCP(t *testing.T) {
 	}
 
 	// Edició des del panell → versió 1.
-	if code, body := postMemoria(c, senseProtegir(cosCrit("edita", "21 dies"))); code != 200 {
+	if code, body := postMemoria(c, cosCrit("edita", "21 dies")); code != 200 {
 		t.Fatalf("edita: %d %s", code, body)
 	}
 	h := getHistorial(t, c, "criteri/tramuntana")
@@ -87,17 +81,21 @@ func TestMemoriaVersionadaPanellIMCP(t *testing.T) {
 		t.Fatalf("historial després d'editar: %+v", h.Historial)
 	}
 
-	// Desar exactament el mateix contingut no duplica.
+	// Desar exactament el mateix contingut no duplica (i, sense canviar el
+	// text, la protecció no es toca: la nota creada des del panell és protegida).
 	postMemoria(c, cosCrit("edita", "21 dies"))
-	postMemoria(c, `{"accio":"edita","clau":"criteri/tramuntana","nomes_lectura":false}`)
 	if h := getHistorial(t, c, "criteri/tramuntana"); len(h.Historial) != 1 {
 		t.Fatalf("desat idèntic ha duplicat: %+v", h.Historial)
 	}
+	if n := llegeixNotes(t, c)["criteri/tramuntana"]; !n.NomesLectura {
+		t.Fatalf("editar sense canviar el text ha tret la protecció: %+v", n)
+	}
+	postMemoria(c, `{"accio":"edita","clau":"criteri/tramuntana","nomes_lectura":false}`)
 
-	// Només lectura canviat → versió 2.
+	// Només lectura canviat → versions 2 (desmarcar) i 3 (tornar a marcar).
 	postMemoria(c, `{"accio":"edita","clau":"criteri/tramuntana","nomes_lectura":true}`)
 	h = getHistorial(t, c, "criteri/tramuntana")
-	if len(h.Historial) != 2 || h.Historial[0].Versio != 2 || h.Historial[0].NomesLectura {
+	if len(h.Historial) != 3 || h.Historial[0].Versio != 3 || h.Historial[0].NomesLectura {
 		t.Fatalf("canvi de només lectura: %+v", h.Historial)
 	}
 	postMemoria(c, `{"accio":"edita","clau":"criteri/tramuntana","nomes_lectura":false}`)
@@ -174,6 +172,8 @@ func TestMemoriaVersionadaRestauraReversible(t *testing.T) {
 	defer tanca()
 	postMemoria(c, `{"accio":"crea","clau":"r","valor":"v1","projecte":"P1","nomes_lectura":true}`)
 	postMemoria(c, `{"accio":"edita","clau":"r","valor":"v2","projecte":"P2","nomes_lectura":false}`)
+	// Valor explícit de nomes_lectura: es respecta (sense ell, un text nou
+	// escrit per la persona deixaria la nota protegida).
 	postMemoria(c, `{"accio":"edita","clau":"r","valor":"v3","nomes_lectura":false}`)
 	h := getHistorial(t, c, "r")
 	if len(h.Historial) != 2 || h.Historial[1].Valor != "v1" {

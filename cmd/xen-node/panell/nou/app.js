@@ -308,6 +308,8 @@ const CLAU_DETALL = 'key ';
 function fetDe(d) {
   const ia = nomReg(d.agent), junta = `${ia} ${dia(d.quan)} ${dataHora(d.quan).getHours()}`, f = (classe, i, k, sub) => ({ classe, i, quan: d.quan, t: t(k, { ia }), sub });
   if (d.eina === '9x_memoria_llegeix' && d.resultat === 'permes') {
+    // El motor deixa també una entrada sense nom per cada lectura (regla «ok»): no es mostra.
+    if (d.regla !== 'lectura_filtrada' && d.regla !== 'lectura_sense_limits') return null;
     if (d.regla !== 'lectura_filtrada') return { ...f('', 'ull', 'act.read'), junta };
     const o = /notes_omeses=(\d+)/.exec(d.detall), c = /camps_redactats=(\d+)/.exec(d.detall);
     return { ...f('', 'ull', 'act.readLimited', t('act.readLimitedSub', { o: o ? o[1] : 0, c: c ? c[1] : 0 })), junta };
@@ -522,7 +524,8 @@ const A = {
   lim: (v, i) => canviaLimit(i, l => { if (v === 'nivell_maxim') l.nivell_maxim = l.nivell_maxim === 'core' ? '' : 'core'; else l[v] = !l[v]; }),
   proj: (v, i) => canviaLimit(i, l => { const ps = l.projectes_permesos || [], k = ACCES.norma(v); l.projectes_permesos = !v ? [] : ps.some(x => ACCES.norma(x) === k) ? ps.filter(x => ACCES.norma(x) !== k) : [...ps, v]; }),
   desconnecta: v => canvia('ia-' + v, () => api('/api/mcp/desconnecta', { client: v }), t('ai.offDone', { ia: NOM[v] }), () => api('/api/mcp/connecta', { client: v })),
-  afegeix: v => pendent() ? ves('inici') : obre({ tipus: 'afegeix', pas: 2, ia: v }), prova: async v => { await refresca(false); obre({ tipus: 'prova', pas: 3, ia: v, base: S.llegit[v] }); },
+  afegeix: v => pendent() ? ves('inici') : obre({ tipus: 'afegeix', pas: 2, ia: v }), // L'última lectura es demana ara mateix: una consulta periòdica a mig fer en podria tenir una d'antiga.
+  prova: async v => { let c; if (await fes('ia-' + v, async () => { c = (await api('/api/mcp/clients')).clients.find(x => x.id === v); })) obre({ tipus: 'prova', pas: 3, ia: v, base: c.ultima_lectura_memoria || '' }); else pinta(); },
   altraia: () => { ob = 'tec'; ves('configuracio'); },
   // organismes
   orgnou: () => obre({ tipus: 'org', ex: 1 }),

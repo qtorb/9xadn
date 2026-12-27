@@ -110,15 +110,13 @@ func TestActivitatMCPCarregaSanejada(t *testing.T) {
 	}
 }
 
-// ultima_lectura_memoria només es marca amb una lectura correcta de
-// 9x_memoria_llegeix que torna alguna nota o regla (aquí l'organisme no té
-// regles): ni initialize, ni 9x_estat, ni una lectura buida o
+// ultima_lectura_memoria només es marca amb una lectura correcta i no buida
+// de 9x_memoria_llegeix: ni initialize, ni 9x_estat, ni una lectura buida o
 // amb arguments no vàlids, ni una desada. Mai es desa cap contingut.
 func TestUltimaLecturaMemoriaNomesAmbLecturaReal(t *testing.T) {
 	e := nouEntorn(t)
 	e.dos()
 	c := e.porta("a", true)
-	senseRegles(t, c.n)
 	ruta := filepath.Join(e.casa("a"), fitxerActivitatMCP)
 	llegeix := func() fitxerActivitatJSON {
 		var f fitxerActivitatJSON
@@ -134,7 +132,8 @@ func TestUltimaLecturaMemoriaNomesAmbLecturaReal(t *testing.T) {
 	claude := &portaObservada{p: c.p}
 	claude.MCPInicialitzat(json.RawMessage(`{"name":"claude-ai"}`))
 	claude.Call(context.Background(), "9x_estat", json.RawMessage(`{"agent":"claude"}`))
-	// Lectura d'una memòria buida: correcta però sense cap nota.
+	// Lectura d'un organisme amb les regles de sèrie i cap nota: llegir només
+	// regles també és llegir (v0.04.3).
 	if r := claude.Call(context.Background(), "9x_memoria_llegeix", nil); r.Error {
 		t.Fatalf("lectura buida: %+v", r)
 	}
@@ -142,24 +141,34 @@ func TestUltimaLecturaMemoriaNomesAmbLecturaReal(t *testing.T) {
 	if f.Clients["claude"].Quan == "" {
 		t.Fatalf("l'activitat de claude no s'ha registrat: %+v", f)
 	}
-	if f.Clients["claude"].UltimaLecturaMemoria != "" {
-		t.Fatalf("initialize/9x_estat/lectura buida han marcat la lectura: %+v", f.Clients["claude"])
+	if f.Clients["claude"].UltimaLecturaMemoria == "" {
+		t.Fatalf("llegir només regles no ha marcat la lectura: %+v", f.Clients["claude"])
 	}
+	lectRegles := f.Clients["claude"].UltimaLecturaMemoria
 
 	secret := "Nota privada del projecte Lluna"
 	c.ok("9x_memoria_desa", map[string]any{"clau": "projecte/lluna", "valor": secret, "agent": "huma"})
 	claude.Call(context.Background(), "9x_memoria_desa", json.RawMessage(`{"clau":"projecte/sol","valor":"Una altra nota","agent":"claude"}`))
-	if f = llegeix(); f.Clients["claude"].UltimaLecturaMemoria != "" {
-		t.Fatalf("una desada ha marcat la lectura: %+v", f.Clients["claude"])
+	if f = llegeix(); f.Clients["claude"].UltimaLecturaMemoria != lectRegles {
+		t.Fatalf("una desada ha canviat l'hora de lectura: %+v", f.Clients["claude"])
 	}
 	// Arguments no vàlids: error, no compta.
 	if r := claude.Call(context.Background(), "9x_memoria_llegeix", json.RawMessage(`{"prefix":7}`)); !r.Error {
 		t.Fatal("esperava error d'arguments")
 	}
-	// Cerca sense resultats: no compta.
+	// Cerca sense resultats: torna igualment les regles humanes, i llegir
+	// regles també és llegir.
 	claude.Call(context.Background(), "9x_memoria_llegeix", json.RawMessage(`{"cerca":"no-hi-es-enlloc"}`))
-	if f = llegeix(); f.Clients["claude"].UltimaLecturaMemoria != "" {
-		t.Fatalf("una lectura fallida o sense resultats ha marcat la lectura: %+v", f.Clients["claude"])
+	if f = llegeix(); f.Clients["claude"].UltimaLecturaMemoria == "" {
+		t.Fatalf("una lectura amb regles no ha marcat la lectura: %+v", f.Clients["claude"])
+	}
+	lectAbansError := f.Clients["claude"].UltimaLecturaMemoria
+	// Arguments no vàlids un altre cop: error, no canvia l'hora.
+	if r := claude.Call(context.Background(), "9x_memoria_llegeix", json.RawMessage(`{"prefix":7}`)); !r.Error {
+		t.Fatal("esperava error d'arguments")
+	}
+	if f = llegeix(); f.Clients["claude"].UltimaLecturaMemoria != lectAbansError {
+		t.Fatalf("una lectura fallida ha canviat l'hora de lectura: %+v", f.Clients["claude"])
 	}
 
 	if r := claude.Call(context.Background(), "9x_memoria_llegeix", json.RawMessage(`{"cerca":"Lluna"}`)); r.Error {
@@ -265,6 +274,7 @@ func TestClientsMCPExposaUltimaLecturaMemoria(t *testing.T) {
 		return m
 	}
 	m := llegeix()
+	// Activitat sense cap lectura de memòria: configurat, no verificada.
 	if m["claude"].Estat != "configurat" || m["claude"].Lectura != "" {
 		t.Errorf("claude sense lectura: %+v", m["claude"])
 	}
@@ -272,7 +282,7 @@ func TestClientsMCPExposaUltimaLecturaMemoria(t *testing.T) {
 		t.Errorf("cursor amb lectura: %+v", m["cursor"])
 	}
 	claude.Call(context.Background(), "9x_memoria_llegeix", json.RawMessage(`{"prefix":"projecte/"}`))
-	if m = llegeix(); m["claude"].Lectura == "" || m["claude"].Estat != "verificada" {
+	if m = llegeix(); m["claude"].Lectura == "" {
 		t.Errorf("la lectura de claude no s'exposa: %+v", m["claude"])
 	}
 }

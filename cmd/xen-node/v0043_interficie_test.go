@@ -247,3 +247,10 @@ func TestAccesIgualQueElMotor(t *testing.T) {
 		}
 	}
 }
+
+func assistentDe(p *portaMCP, nom string) *portaObservada {
+	o := &portaObservada{p: p}
+	raw, _ := json.Marshal(map[string]string{"name": nom})
+	o.MCPInicialitzat(raw)
+	return o
+}

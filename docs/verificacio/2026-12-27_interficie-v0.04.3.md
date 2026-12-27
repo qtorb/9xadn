@@ -1,6 +1,6 @@
 # Interfície de la v0.04.3 (PR 2)
 
-27/12/2026. Base: PR 294 (8837407). Dades sintètiques. Linux amb Chromium.
+27/12/2026. Base: main dc88c06, amb el motor de la PR 296. Dades sintètiques. Linux amb Chromium.
 
 Per repetir-ho: `go build -o /tmp/xn ./cmd/xen-node && node cmd/xen-node/panell/e2e_nou.js /tmp/xn`.
 L'assaig arrenca el binari de debò amb una carpeta personal buida i una IA simulada que hi parla
@@ -19,7 +19,7 @@ per MCP sobre stdio, amb l'ordre exacta que el panell ha escrit al fitxer de con
 | Una nota amb `<img src=x onerror=…>` es veu com a text | passed | assaig |
 | Una clau d'accés no es desa i el text no es perd | passed | assaig |
 | Els límits del panell són els que rep la IA | passed | assaig i `TestAccesIgualQueElMotor` |
-| Els límits de Grok Build | passed | proves de la PR 294; al panell, la mateixa funció que Claude |
+| Els límits de Grok Build | passed | `TestLimitsGrokBuildAmbGrokShell`; al panell, la mateixa funció que Claude |
 | Avís de 3 segons | passed | assaig |
 | Avís amb Desfés, 6 segons exactes | not_run | provat que desfà, no la durada |
 | Notes: crear, editar, canviar el títol, arxivar, esborrar, desfer, tornar a una versió | passed | assaig |
@@ -31,4 +31,4 @@ per MCP sobre stdio, amb l'ordre exacta que el panell ha escrit al fitxer de con
 | macOS, Safari i Firefox | not_run | |
 | Lector de pantalla | not_run | |
 | Prova amb cinc persones | not_run | |
-| Fidelitat amb la carpeta congelada `aprovat_v0043/` | blocked | no hi ha accés; s'ha fet servir la còpia de l'artifact |
+| `tokens.css`, `estil.css` i `textos.js` són iguals que els de la carpeta congelada `aprovat_v0043/` | passed | `cmp`, contra la còpia transcrita del projecte |

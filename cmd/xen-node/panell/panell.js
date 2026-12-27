@@ -3720,7 +3720,7 @@ function targetaAssistent(c) {
     card.append(te("p", "assist.restart", "suau avis-reinici", { nom }));
     if (c.activitat_sense_atribuir) card.append(te("p", "assist.unattributed", "meta", { nom, t: dataHora(c.activitat_sense_atribuir) }));
   }
-  if ((st === "configurat" || st === "verificada") && c.ultima_activitat) card.append(te("p", "assist.lastActivity", "meta", { t: dataHora(c.ultima_activitat) }));
+  if (st === "verificada" && c.ultima_activitat) card.append(te("p", "assist.lastActivity", "meta", { t: dataHora(c.ultima_activitat) }));
   if (st !== "configurat" && st !== "verificada" && st !== "error") card.append(resumCapacitats(nom));
   if (c.ruta && avancat) card.append(el("p", c.ruta, "meta codi ruta-mcp"));
 
@@ -3828,11 +3828,11 @@ function titolDeNota(x) {
   return x.clau;
 }
 
-function obreNotaNova(titol, valor) {
+function obreNotaNova(titol, valor, protegeix) {
   memoriaForm = { mode: "nova" };
   memoriaEsborra = "";
   memoriaError = "";
-  notaEsborrany = { titol: titol || "", valor: valor || "", protegeix: true, clau: "", clauManual: false };
+  notaEsborrany = { titol: titol || "", valor: valor || "", protegeix: protegeix === undefined ? true : !!protegeix, clau: "", clauManual: false };
   pintaMemoriaNova();
   aplicaSemantics();
   const i = $("nota-titol");
@@ -4562,7 +4562,7 @@ function pintaOnboarding() {
   res.setAttribute("aria-live", "polite");
   if (llegit) res.append(te("p", "onb.readVerified", "resultat-mcp", { nom, t: dataHora(c.ultima_lectura_memoria) }));
   else if (c && c.lectura_sense_atribuir && posteriorA(c.lectura_sense_atribuir, onbIniciProva)) res.append(te("p", "onb.readUnattributed", "suau", { nom }));
-  else if ((st === "configurat" || st === "verificada") && c.ultima_activitat && posteriorA(c.ultima_activitat, onbIniciProva)) res.append(te("p", "onb.connectedNotRead", "suau", { nom }));
+  else if (st === "verificada" && c.ultima_activitat && posteriorA(c.ultima_activitat, onbIniciProva)) res.append(te("p", "onb.connectedNotRead", "suau", { nom }));
   else if (onbComprovat) res.append(te("p", "onb.notReadYet", "suau", { nom }));
   if (segon && llegit) res.append(te("p", "onb.bothVerified", "resultat-mcp"));
   cos.append(res);
