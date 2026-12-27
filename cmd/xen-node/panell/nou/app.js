@@ -308,8 +308,8 @@ const CLAU_DETALL = 'key ';
 function fetDe(d) {
   const ia = nomReg(d.agent), junta = `${ia} ${dia(d.quan)} ${dataHora(d.quan).getHours()}`, f = (classe, i, k, sub) => ({ classe, i, quan: d.quan, t: t(k, { ia }), sub });
   if (d.eina === '9x_memoria_llegeix' && d.resultat === 'permes') {
-    // El motor deixa també una entrada sense nom per cada lectura (regla «ok»): no es mostra.
-    if (d.regla !== 'lectura_filtrada' && d.regla !== 'lectura_sense_limits') return null;
+    // El motor deixa també una entrada sense nom per cada lectura: no es mostra.
+    if (!d.agent) return null;
     if (d.regla !== 'lectura_filtrada') return { ...f('', 'ull', 'act.read'), junta };
     const o = /notes_omeses=(\d+)/.exec(d.detall), c = /camps_redactats=(\d+)/.exec(d.detall);
     return { ...f('', 'ull', 'act.readLimited', t('act.readLimitedSub', { o: o ? o[1] : 0, c: c ? c[1] : 0 })), junta };
