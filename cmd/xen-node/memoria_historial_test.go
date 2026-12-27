@@ -54,6 +54,12 @@ func llegeixNotes(t *testing.T, c client) map[string]notaPanell {
 	return notesDe(t, body)
 }
 
+// senseProtegir afegeix nomes_lectura false: des de la v0.04.3, el text que
+// escriu la persona queda protegit si no es diu el contrari.
+func senseProtegir(cos string) string {
+	return strings.TrimSuffix(cos, "}") + `,"nomes_lectura":false}`
+}
+
 func TestMemoriaVersionadaPanellIMCP(t *testing.T) {
 	e := nouEntorn(t)
 	e.dos()
@@ -62,7 +68,7 @@ func TestMemoriaVersionadaPanellIMCP(t *testing.T) {
 	mcpC := e.porta("a", true)
 
 	// Compatibilitat: memoria.json antic sense historial.
-	if code, body := postMemoria(c, cosCrit("crea", "14 dies")); code != 200 {
+	if code, body := postMemoria(c, senseProtegir(cosCrit("crea", "14 dies"))); code != 200 {
 		t.Fatalf("crea: %d %s", code, body)
 	}
 	if n := llegeixNotes(t, c)["criteri/tramuntana"]; n.Versions != 0 {
@@ -73,7 +79,7 @@ func TestMemoriaVersionadaPanellIMCP(t *testing.T) {
 	}
 
 	// Edició des del panell → versió 1.
-	if code, body := postMemoria(c, cosCrit("edita", "21 dies")); code != 200 {
+	if code, body := postMemoria(c, senseProtegir(cosCrit("edita", "21 dies"))); code != 200 {
 		t.Fatalf("edita: %d %s", code, body)
 	}
 	h := getHistorial(t, c, "criteri/tramuntana")
@@ -168,7 +174,7 @@ func TestMemoriaVersionadaRestauraReversible(t *testing.T) {
 	defer tanca()
 	postMemoria(c, `{"accio":"crea","clau":"r","valor":"v1","projecte":"P1","nomes_lectura":true}`)
 	postMemoria(c, `{"accio":"edita","clau":"r","valor":"v2","projecte":"P2","nomes_lectura":false}`)
-	postMemoria(c, `{"accio":"edita","clau":"r","valor":"v3"}`)
+	postMemoria(c, `{"accio":"edita","clau":"r","valor":"v3","nomes_lectura":false}`)
 	h := getHistorial(t, c, "r")
 	if len(h.Historial) != 2 || h.Historial[1].Valor != "v1" {
 		t.Fatalf("historial: %+v", h.Historial)

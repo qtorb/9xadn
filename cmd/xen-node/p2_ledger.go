@@ -16,6 +16,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -153,8 +154,43 @@ func (n *node) anotaDecisio(d decisioHarness, ambPany bool) {
 	}
 }
 
+// anotaLectura anota qui ha llegit la memòria (l'assistent normalitzat, mai el
+// nom lliure del client), sense clau, cerca ni contingut. Com a màxim una
+// entrada per assistent, organisme i hora: el registre és circular i les
+// lectures no n'han de fer fora les decisions. Es crida amb el pany agafat.
+func (p *portaMCP) anotaLectura(res map[string]any) {
+	if _, filtrada := res["acces_aplicat"]; filtrada {
+		return // memoriaLlegeix ja l'ha anotada com a lectura_filtrada
+	}
+	org, _ := res["organisme"].(map[string]any)
+	id, _ := org["id"].(string)
+	assistent, ambigu := p.assistentsPerAcces()
+	if ambigu {
+		assistent = assistentsDiversos
+	}
+	d := decisioHarness{OrganismeID: id, Agent: assistent, Eina: "9x_memoria_llegeix", Resultat: resPermes, Regla: reglaOK}
+	araT := p.n.ara()
+	if f, err := p.n.carregaHarness(); err == nil {
+		for _, x := range f.Decisions {
+			if x.OrganismeID != d.OrganismeID || x.Agent != d.Agent || x.Eina != d.Eina || x.Resultat != d.Resultat || x.Regla != d.Regla {
+				continue
+			}
+			if t, ok := instant(x.Quan); ok && !t.After(araT) && araT.Sub(t) < time.Hour {
+				return
+			}
+		}
+	}
+	p.n.anotaDecisio(d, false)
+}
+
 // registraDecisioMCP anota el resultat d'una crida MCP. Es crida amb el pany agafat.
 func (p *portaMCP) registraDecisioMCP(name string, args json.RawMessage, r mcpResultat) {
+	if name == "9x_memoria_llegeix" && !r.err {
+		if res, ok := r.valor.(map[string]any); ok {
+			p.anotaLectura(res)
+		}
+		return
+	}
 	var in struct {
 		Agent      string   `json:"agent"`
 		Organisme  string   `json:"organisme"`

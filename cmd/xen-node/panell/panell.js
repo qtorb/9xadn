@@ -1604,7 +1604,7 @@ function formulariNota(nota) {
   const chk = el("input");
   chk.type = "checkbox";
   chk.id = "nota-nomes-lectura";
-  chk.checked = !!(nota && nota.nomes_lectura);
+  chk.checked = nota ? !!nota.nomes_lectura : true;
   lab.append(chk, el("span", "Només lectura (els assistents la poden llegir però no canviar)"));
   f.append(lab);
   const err = el("p", null, "error");
@@ -1775,7 +1775,7 @@ function formulariCriteri(nota) {
   const chk = elT("input");
   chk.type = "checkbox";
   chk.id = "criteri-nomes-lectura";
-  chk.checked = !!(nota && nota.nomes_lectura);
+  chk.checked = nota ? !!nota.nomes_lectura : true;
   lab.append(chk, elT("span", "Només lectura (els assistents la poden llegir però no canviar)"));
   f.append(lab);
   const err = elT("p", null, "error");
@@ -3720,7 +3720,7 @@ function targetaAssistent(c) {
     card.append(te("p", "assist.restart", "suau avis-reinici", { nom }));
     if (c.activitat_sense_atribuir) card.append(te("p", "assist.unattributed", "meta", { nom, t: dataHora(c.activitat_sense_atribuir) }));
   }
-  if (st === "verificada" && c.ultima_activitat) card.append(te("p", "assist.lastActivity", "meta", { t: dataHora(c.ultima_activitat) }));
+  if ((st === "configurat" || st === "verificada") && c.ultima_activitat) card.append(te("p", "assist.lastActivity", "meta", { t: dataHora(c.ultima_activitat) }));
   if (st !== "configurat" && st !== "verificada" && st !== "error") card.append(resumCapacitats(nom));
   if (c.ruta && avancat) card.append(el("p", c.ruta, "meta codi ruta-mcp"));
 
@@ -3828,11 +3828,11 @@ function titolDeNota(x) {
   return x.clau;
 }
 
-function obreNotaNova(titol, valor, protegeix) {
+function obreNotaNova(titol, valor) {
   memoriaForm = { mode: "nova" };
   memoriaEsborra = "";
   memoriaError = "";
-  notaEsborrany = { titol: titol || "", valor: valor || "", protegeix: !!protegeix, clau: "", clauManual: false };
+  notaEsborrany = { titol: titol || "", valor: valor || "", protegeix: true, clau: "", clauManual: false };
   pintaMemoriaNova();
   aplicaSemantics();
   const i = $("nota-titol");
@@ -3842,7 +3842,7 @@ function obreNotaNova(titol, valor, protegeix) {
 function llegeixEsborrany() {
   if (!memoriaForm) return;
   const a = $("nota-titol"), v = $("nota-valor"), c = $("nota-protegeix"), k = $("nota-clau-interna");
-  if (!notaEsborrany) notaEsborrany = { titol: "", valor: "", protegeix: false, clau: "", clauManual: false };
+  if (!notaEsborrany) notaEsborrany = { titol: "", valor: "", protegeix: true, clau: "", clauManual: false };
   if (a) notaEsborrany.titol = a.value;
   if (v) notaEsborrany.valor = v.value;
   if (c) notaEsborrany.protegeix = c.checked;
@@ -3851,7 +3851,7 @@ function llegeixEsborrany() {
 
 function formulariNotaNova(nota) {
   const nova = !nota;
-  if (!notaEsborrany) notaEsborrany = { titol: nota ? nota.clau : "", valor: nota ? nota.valor : "", protegeix: !!(nota && nota.nomes_lectura), clau: nota ? nota.clau : "", clauManual: false };
+  if (!notaEsborrany) notaEsborrany = { titol: nota ? nota.clau : "", valor: nota ? nota.valor : "", protegeix: nota ? !!nota.nomes_lectura : true, clau: nota ? nota.clau : "", clauManual: false };
   const d = notaEsborrany;
   const f = el("form", null, "formulari nota-form");
   f.noValidate = true;
@@ -3939,7 +3939,7 @@ function plantilles() {
     const b = el("button", null, "plantilla");
     b.type = "button";
     b.append(te("strong", "memory.tpl" + n), te("span", "memory.tpl" + n + "Text"));
-    b.onclick = () => obreNotaNova(t("memory.tpl" + n), t("memory.tpl" + n + "Text"), n === 3);
+    b.onclick = () => obreNotaNova(t("memory.tpl" + n), t("memory.tpl" + n + "Text"));
     g.append(b);
   }
   return g;
@@ -4360,7 +4360,7 @@ function pintaActivitat(e) {
 // ---------- Onboarding guiat (4 passos) ----------
 let onbPas = 1;
 let onbClient = "";
-let onbNota = { titol: "", valor: "", protegeix: false };
+let onbNota = { titol: "", valor: "", protegeix: true };
 let onbDesada = false;
 let onbComprovat = "";
 // Nota desada al pas 3: títol i plantilla (1, 2, 3 o 0 si és pròpia), per fer
@@ -4486,7 +4486,7 @@ function pintaOnboarding() {
       b.type = "button";
       b.append(te("strong", "onb.ex" + n));
       b.onclick = () => {
-        onbNota = { titol: t("onb.ex" + n), valor: t("onb.ex" + n + "Text"), protegeix: n !== 3 ? onbNota.protegeix : false };
+        onbNota = { titol: t("onb.ex" + n), valor: t("onb.ex" + n + "Text"), protegeix: onbNota.protegeix };
         const a = $("onb-titol"), v = $("onb-valor");
         if (a) a.value = onbNota.titol;
         if (v) v.value = onbNota.valor;
@@ -4529,7 +4529,7 @@ function pintaOnboarding() {
         onbDesadaInfo = { titol: ti.value.trim(), plantilla: plantillaDesada(ti.value, va.value) };
         onbIniciProva = araISO();
         onbComprovat = "";
-        onbNota = { titol: "", valor: "", protegeix: false };
+        onbNota = { titol: "", valor: "", protegeix: true };
         mostraOnboarding(4);
         void refresca();
       } catch (e2) {
@@ -4562,7 +4562,7 @@ function pintaOnboarding() {
   res.setAttribute("aria-live", "polite");
   if (llegit) res.append(te("p", "onb.readVerified", "resultat-mcp", { nom, t: dataHora(c.ultima_lectura_memoria) }));
   else if (c && c.lectura_sense_atribuir && posteriorA(c.lectura_sense_atribuir, onbIniciProva)) res.append(te("p", "onb.readUnattributed", "suau", { nom }));
-  else if (st === "verificada" && c.ultima_activitat && posteriorA(c.ultima_activitat, onbIniciProva)) res.append(te("p", "onb.connectedNotRead", "suau", { nom }));
+  else if ((st === "configurat" || st === "verificada") && c.ultima_activitat && posteriorA(c.ultima_activitat, onbIniciProva)) res.append(te("p", "onb.connectedNotRead", "suau", { nom }));
   else if (onbComprovat) res.append(te("p", "onb.notReadYet", "suau", { nom }));
   if (segon && llegit) res.append(te("p", "onb.bothVerified", "resultat-mcp"));
   cos.append(res);

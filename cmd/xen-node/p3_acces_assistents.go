@@ -25,6 +25,9 @@ const (
 	assistentGrok   = "grok-build"
 	assistentAltre  = "other"
 	assistentTots   = "*"
+	// assistentsDiversos: porta compartida per més d'un assistent; no es pot
+	// saber quin fa la crida.
+	assistentsDiversos = "diversos"
 
 	maxProjectesPermesos = 20
 	textImportAmagat     = "[import amagat]"
@@ -243,7 +246,7 @@ func (p *portaMCP) politicaPerPorta(o organisme) (politicaEfectiva, string) {
 			ef.combina(pol)
 		}
 	}
-	return ef, "diversos"
+	return ef, assistentsDiversos
 }
 
 func (e politicaEfectiva) projectePermes(x entradaMemoria) bool {

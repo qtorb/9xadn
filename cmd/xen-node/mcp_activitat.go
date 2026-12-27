@@ -36,9 +36,9 @@ type registreActivitat struct {
 	Eina   string `json:"eina,omitempty"`
 	Agent  string `json:"agent,omitempty"`
 	Quan   string `json:"quan"`
-	// UltimaLecturaMemoria és l'hora de l'última lectura correcta i no buida
-	// de la memòria compartida (9x_memoria_llegeix) d'aquest client. Només
-	// l'hora: mai la nota, la cerca ni cap argument.
+	// UltimaLecturaMemoria és l'hora de l'última lectura correcta de
+	// 9x_memoria_llegeix d'aquest client que ha tornat almenys una nota o una
+	// regla humana. Només l'hora: mai la nota, la cerca ni cap argument.
 	UltimaLecturaMemoria string `json:"ultima_lectura_memoria,omitempty"`
 }
 
@@ -46,6 +46,10 @@ type fitxerActivitatJSON struct {
 	Versio  int                          `json:"versio"`
 	Darrera string                       `json:"darrera,omitempty"`
 	Clients map[string]registreActivitat `json:"clients"`
+	// ConnectatEl és, per client («claude» o «cursor»), l'hora de l'última
+	// connexió feta des del panell. No hi és en instal·lacions anteriors a la
+	// v0.04.3 ni després de desconnectar.
+	ConnectatEl map[string]string `json:"connectat_el,omitempty"`
 }
 
 func (p *portaMCP) carregaActivitat() *fitxerActivitatJSON {
@@ -87,7 +91,50 @@ func (p *portaMCP) carregaActivitat() *fitxerActivitatJSON {
 	if horaValida(llegit.Darrera) {
 		f.Darrera = llegit.Darrera
 	}
+	for _, c := range clientsMCP {
+		if quan := llegit.ConnectatEl[c.ID]; horaValida(quan) {
+			if f.ConnectatEl == nil {
+				f.ConnectatEl = map[string]string{}
+			}
+			f.ConnectatEl[c.ID] = quan
+		}
+	}
 	return f
+}
+
+// marcaConnexio desa l'hora d'una connexió feta des del panell. Amb quan buit
+// (desconnexió) l'esborra.
+func (p *portaMCP) marcaConnexio(client, quan string) {
+	deixa, err := p.n.pany()
+	if err != nil {
+		return
+	}
+	defer deixa()
+	f := p.carregaActivitat()
+	if f.ConnectatEl[client] == quan {
+		return
+	}
+	if quan == "" {
+		delete(f.ConnectatEl, client)
+	} else {
+		if f.ConnectatEl == nil {
+			f.ConnectatEl = map[string]string{}
+		}
+		f.ConnectatEl[client] = quan
+	}
+	_ = desaJSON(p.n.casa, fitxerActivitatMCP, f)
+}
+
+// lecturaVerificada és cert si el client ha llegit la memòria després de
+// l'última connexió feta des del panell. Sense hora de connexió
+// (instal·lacions d'abans), val qualsevol lectura.
+func (f *fitxerActivitatJSON) lecturaVerificada(client string) bool {
+	lectura, ok := instant(f.Clients[client].UltimaLecturaMemoria)
+	if !ok {
+		return false
+	}
+	connexio, ok := instant(f.ConnectatEl[client])
+	return !ok || lectura.After(connexio)
 }
 
 // clientDesat normalitza una clau llegida del fitxer a «claude», «cursor» o
@@ -132,7 +179,8 @@ func einaActivitat(nom string) string {
 }
 
 // clientDeNom normalitza un nom de client MCP o d'agent a «claude», «cursor»
-// o el nom en minúscules (buit si no n'hi ha).
+// (l'identificador intern de Grok Build, que es presenta com a «grok-shell»),
+// «huma» o «desconegut» (buit si no n'hi ha).
 func clientDeNom(nom string) string {
 	n := strings.ToLower(strings.TrimSpace(nom))
 	switch {
@@ -140,7 +188,7 @@ func clientDeNom(nom string) string {
 		return ""
 	case strings.Contains(n, "claude"):
 		return "claude"
-	case strings.Contains(n, "cursor"):
+	case strings.Contains(n, "cursor"), strings.Contains(n, "grok"):
 		return "cursor"
 	case n == autorHuma:
 		return autorHuma
@@ -156,7 +204,7 @@ func (p *portaMCP) registraActivitat(client, metode, eina, agent string) {
 }
 
 // registraActivitatLectura registra l'activitat i, si lectura és cert (una
-// crida correcta i no buida a 9x_memoria_llegeix), actualitza també l'hora
+// crida correcta a 9x_memoria_llegeix amb notes o regles), actualitza també l'hora
 // de l'última lectura de memòria del client. Les altres operacions
 // (initialize, 9x_estat, desades…) conserven la lectura anterior.
 func (p *portaMCP) registraActivitatLectura(client, metode, eina, agent string, lectura bool) {
@@ -193,8 +241,8 @@ func (p *portaMCP) registraActivitatLectura(client, metode, eina, agent string, 
 }
 
 // lecturaMemoriaCorrecta és cert només si la crida és 9x_memoria_llegeix,
-// ha acabat sense error i ha tornat almenys una nota. No mira ni desa el
-// contingut: només el recompte.
+// ha acabat sense error i ha tornat almenys una nota o una regla humana. No
+// mira ni desa el contingut: només el recompte.
 func lecturaMemoriaCorrecta(name string, r mcp.Result) bool {
 	if name != "9x_memoria_llegeix" || r.Error {
 		return false
@@ -203,13 +251,11 @@ func lecturaMemoriaCorrecta(name string, r mcp.Result) bool {
 	if !ok {
 		return false
 	}
-	switch n := m["total"].(type) {
-	case int:
-		return n > 0
-	case float64:
-		return n > 0
+	if regles, ok := m["regles_humanes"].([]reglaLlegida); ok && len(regles) > 0 {
+		return true
 	}
-	return false
+	total, _ := m["total"].(int)
+	return total > 0
 }
 
 // portaObservada embolcalla la porta MCP per registrar l'activitat real.

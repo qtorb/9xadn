@@ -363,16 +363,17 @@ type clientMCPVista struct {
 	Instalat   bool   `json:"instalat"`
 	Configurat bool   `json:"configurat"`
 	Invalid    bool   `json:"config_invalida,omitempty"`
-	// Estat honest: no_configurat, configurat (l'entrada hi és però encara no
-	// hi ha cap operació MCP registrada d'aquest assistent), verificada
-	// (operació MCP real registrada) o error (configuració no vàlida).
+	// Estat honest: no_configurat, configurat (l'entrada hi és però
+	// l'assistent encara no ha llegit la memòria des que s'ha connectat; si ha
+	// fet alguna altra cosa, hi ha ultima_activitat), verificada (ha llegit la
+	// memòria després de connectar-lo) o error (configuració no vàlida).
 	Estat           string `json:"estat"`
 	UltimaActivitat string `json:"ultima_activitat,omitempty"`
 	// ActivitatSenseAtribuir: hi ha activitat MCP d'un client que no s'ha
 	// identificat; no es pot atribuir a aquest assistent.
 	ActivitatSenseAtribuir string `json:"activitat_sense_atribuir,omitempty"`
-	// UltimaLecturaMemoria: hora de l'última lectura correcta i no buida de
-	// la memòria compartida feta per aquest assistent (només l'hora).
+	// UltimaLecturaMemoria: hora de l'última lectura correcta, amb notes o
+	// regles, feta per aquest assistent (només l'hora).
 	UltimaLecturaMemoria string `json:"ultima_lectura_memoria,omitempty"`
 	// LecturaSenseAtribuir: hora de l'última lectura de memòria feta per un
 	// client que no s'ha identificat (només l'hora).
@@ -416,10 +417,12 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			case conf:
 				v.Estat = "configurat"
 				if a, ok := act.Clients[c.ID]; ok && a.Quan != "" {
-					v.Estat = "verificada"
 					v.UltimaActivitat = a.Quan
 				} else if a, ok := act.Clients["desconegut"]; ok {
 					v.ActivitatSenseAtribuir = a.Quan
+				}
+				if reg.lecturaVerificada(c.ID) {
+					v.Estat = "verificada"
 				}
 			}
 			// Només del registre de la porta MCP (mai de traces històriques)
@@ -451,8 +454,12 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			escriuResp(w, http.StatusConflict, resultatConnexio{Client: client, Estat: "error", Detall: err.Error()})
 			return
 		}
+		// L'hora es pren abans d'escriure la configuració, perquè cap lectura
+		// feta just després de connectar quedi com a anterior.
+		inici := ara(p.n.ara())
 		res := connectaClientMCP(client, ruta, p.n.servidorMCP(p.bustia), time.Now())
 		if res.Estat == "connectat" {
+			(&portaMCP{n: p.n}).marcaConnexio(client, inici)
 			p.n.registraTelemetria(telemetria.EventAssistantConnected, map[string]string{"assistant": assistentTelemetria(client)})
 		}
 		codi := http.StatusOK
@@ -481,6 +488,9 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			return
 		}
 		res := desconnectaClientMCP(client, ruta, time.Now())
+		if res.Estat != "error" {
+			(&portaMCP{n: p.n}).marcaConnexio(client, "")
+		}
 		codi := http.StatusOK
 		if res.Estat == "error" {
 			codi = http.StatusConflict
@@ -491,8 +501,9 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 
 // activitatMCP combina el registre d'activitat de la porta MCP amb les
 // traces que ja deixen els assistents (notes desades per un assistent,
-// propostes i reserves), perquè una instal·lació anterior també pugui
-// mostrar «connexió verificada». Només noms i hores, mai continguts.
+// propostes i reserves), perquè una instal·lació anterior també mostri
+// l'última activitat. Aquestes traces no verifiquen cap connexió: per a això
+// cal una lectura. Només noms i hores, mai continguts.
 func (p *panell) activitatMCP() *fitxerActivitatJSON {
 	pm := &portaMCP{n: p.n}
 	act := pm.carregaActivitat()

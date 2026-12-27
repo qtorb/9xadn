@@ -7,6 +7,10 @@ package main
 // valor, marcar-la com a «només lectura» (els assistents la poden llegir però
 // 9x_memoria_desa no la pot sobreescriure) i esborrar-la.
 //
+// v0.04.3: el que escriu la persona neix protegit. Sense «nomes_lectura», una
+// nota nova o un text canviat des d'aquí queden en «només lectura»; amb un
+// valor explícit (true o false) mana el que ha triat la persona.
+//
 //	GET  /api/memoria   totes les notes amb el contingut (només loopback, mateix origen)
 //	POST /api/memoria   {"accio":"crea"|"edita"|"esborra", "clau", "valor", "nomes_lectura"}
 //
@@ -201,7 +205,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 			return errMemoriaPlena
 		}
 		sum := sha256.Sum256([]byte(valor))
-		nl := in.NomesLectura != nil && *in.NomesLectura
+		nl := in.NomesLectura == nil || *in.NomesLectura
 		m.Entrades[in.Clau] = entradaMemoria{Clau: in.Clau, Valor: valor, Autor: autorHuma, NodeOrigen: n.cfg.Node, Actualitzat: araStr, Versio: 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: nl}
 		if in.Projecte != nil {
 			x := m.Entrades[in.Clau]
@@ -234,6 +238,8 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 			prev.NodeOrigen = n.cfg.Node
 			prev.Actualitzat = araStr
 			prev.Versio++
+			// El text ja és de la persona: queda protegit si no diu el contrari.
+			prev.NomesLectura = true
 		}
 		if in.NomesLectura != nil {
 			prev.NomesLectura = *in.NomesLectura

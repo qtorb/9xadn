@@ -110,13 +110,15 @@ func TestActivitatMCPCarregaSanejada(t *testing.T) {
 	}
 }
 
-// ultima_lectura_memoria només es marca amb una lectura correcta i no buida
-// de 9x_memoria_llegeix: ni initialize, ni 9x_estat, ni una lectura buida o
+// ultima_lectura_memoria només es marca amb una lectura correcta de
+// 9x_memoria_llegeix que torna alguna nota o regla (aquí l'organisme no té
+// regles): ni initialize, ni 9x_estat, ni una lectura buida o
 // amb arguments no vàlids, ni una desada. Mai es desa cap contingut.
 func TestUltimaLecturaMemoriaNomesAmbLecturaReal(t *testing.T) {
 	e := nouEntorn(t)
 	e.dos()
 	c := e.porta("a", true)
+	senseRegles(t, c.n)
 	ruta := filepath.Join(e.casa("a"), fitxerActivitatMCP)
 	llegeix := func() fitxerActivitatJSON {
 		var f fitxerActivitatJSON
@@ -263,14 +265,14 @@ func TestClientsMCPExposaUltimaLecturaMemoria(t *testing.T) {
 		return m
 	}
 	m := llegeix()
-	if m["claude"].Estat != "verificada" || m["claude"].Lectura != "" {
+	if m["claude"].Estat != "configurat" || m["claude"].Lectura != "" {
 		t.Errorf("claude sense lectura: %+v", m["claude"])
 	}
 	if m["cursor"].Lectura == "" || !horaValida(m["cursor"].Lectura) {
 		t.Errorf("cursor amb lectura: %+v", m["cursor"])
 	}
 	claude.Call(context.Background(), "9x_memoria_llegeix", json.RawMessage(`{"prefix":"projecte/"}`))
-	if m = llegeix(); m["claude"].Lectura == "" {
+	if m = llegeix(); m["claude"].Lectura == "" || m["claude"].Estat != "verificada" {
 		t.Errorf("la lectura de claude no s'exposa: %+v", m["claude"])
 	}
 }
