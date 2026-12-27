@@ -6,7 +6,8 @@ package main
 // mateix middleware que la resta de /api/* (només loopback, Host exacte,
 // mateix origen, Origin explícit a les mutacions, JSON).
 //
-//	GET    /api/organismes                 { actiu_id, organismes, plantilles }
+//	GET    /api/organismes                 { actiu_id, organismes, plantilles, primera_vegada, notes }
+//	POST   /api/organismes/comenca         {"nom", "regla"?} (només la primera vegada; si no, 409)
 //	POST   /api/organismes                 {"nom", "missio", "plantilla_id"}
 //	POST   /api/organismes/actiu           {"id"}
 //	POST   /api/organismes/estat           {"id", "estat"}
@@ -35,7 +36,7 @@ func (n *node) vistaOrganismes() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"actiu_id": reg.ActiuID, "organismes": reg.Organismes, "plantilles": plantillesInicials()}, nil
+	return map[string]any{"actiu_id": reg.ActiuID, "organismes": reg.Organismes, "plantilles": plantillesInicials(), "primera_vegada": n.primeraVegada(), "notes": n.notesPerOrganisme(reg)}, nil
 }
 
 func codiErrorOrganisme(err error) (int, string) {
@@ -54,6 +55,8 @@ func codiErrorOrganisme(err error) (int, string) {
 		return http.StatusBadRequest, "plantilla_no_valida"
 	case errors.Is(err, errOrgPeticio):
 		return http.StatusBadRequest, "peticio"
+	case errors.Is(err, errOrgComencat):
+		return http.StatusConflict, "ja_comencat"
 	}
 	return http.StatusConflict, "no_disponible"
 }
@@ -118,6 +121,16 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			p.n.registraTelemetria(telemetria.EventOrganismCreated, map[string]string{"template": cos.PlantillaID})
 		}
 		p.responOrganismes(w, err, map[string]any{"id": id})
+	})
+	m.HandleFunc("POST /api/organismes/comenca", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Nom   string  `json:"nom"`
+			Regla *string `json:"regla"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		p.responOrganismes(w, p.n.comencaOrganisme(cos.Nom, cos.Regla), nil)
 	})
 	m.HandleFunc("POST /api/organismes/edita", func(w http.ResponseWriter, r *http.Request) {
 		var cos canvisOrganisme

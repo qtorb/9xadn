@@ -110,7 +110,7 @@ func TestPanellMCPAgents(t *testing.T) {
 	}
 
 	// El panell té les seccions i el text de les propostes MCP.
-	_, pag := cp.fes("GET", "/", "", "", "", "", "")
+	_, pag := cp.fes("GET", "/tecnic", "", "", "", "", "")
 	for _, cal := range []string{"Reserves temporals", "Auditoria d'agents", "Audita un repositori Git"} {
 		if !strings.Contains(pag, cal) {
 			t.Errorf("falta %q a la pàgina", cal)

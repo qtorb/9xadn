@@ -94,9 +94,9 @@ func TestPanellSeguretatIFlux(t *testing.T) {
 	c := client{t: t, base: srv.URL, host: host}
 
 	// Pàgina i estat.
-	code, body := c.fes("GET", "/", "", "", "", "", "")
+	code, body := c.fes("GET", "/tecnic", "", "", "", "", "")
 	if code != 200 || !strings.Contains(body, "Pausa la coordinació") || !strings.Contains(body, "Actualitza") {
-		t.Fatalf("GET /: %d", code)
+		t.Fatalf("GET /tecnic: %d", code)
 	}
 	if code, _ := c.fes("GET", "/panell.css", "", "", "", "", ""); code != 200 {
 		t.Fatalf("css: %d", code)
@@ -179,7 +179,7 @@ func TestPanellSeguretatIFlux(t *testing.T) {
 	if strings.Contains(estat, "clau") || strings.Contains(estat, "privad") {
 		t.Fatalf("camp sospitós a /api/estat: %s", estat)
 	}
-	_, pag := c.fes("GET", "/", "", "", "", "", "")
+	_, pag := c.fes("GET", "/tecnic", "", "", "", "", "")
 	if strings.Contains(pag, "x25519.clau") {
 		t.Fatal("pàgina amb referència a claus")
 	}

@@ -142,7 +142,7 @@ func TestTancaPanellAturadaNeta(t *testing.T) {
 func TestPanellTeBotoTanca(t *testing.T) {
 	c, tanca := obrePanellTanca(t, nil)
 	defer tanca()
-	_, pag := c.fes("GET", "/", "", "", "", "", "")
+	_, pag := c.fes("GET", "/tecnic", "", "", "", "", "")
 	for _, cal := range []string{"Tanca 9xADN", "Vols tancar 9xADN?", "Sí, tanca", "Cancel·la", "9xADN s'ha tancat", "Ja pots tancar aquesta pestanya. Per tornar-lo a obrir, fes doble clic a 9xADN."} {
 		if !strings.Contains(pag, cal) {
 			t.Errorf("falta %q a la pàgina", cal)

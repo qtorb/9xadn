@@ -16,17 +16,21 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 )
 
-const maxConfigClient = 4 << 20
+const (
+	maxConfigClient = 4 << 20
+	sufixCopia      = ".9xadn.bak"
+	formatCopia     = "20060102-150405"
+)
 
 type clientMCP struct {
 	ID  string
@@ -268,7 +272,7 @@ func desaConfigClient(ruta string, cfg map[string]any, existeix bool, ara time.T
 			res.Detall = "no s'ha pogut llegir la configuració existent"
 			return false
 		}
-		copia := fmt.Sprintf("%s.%s.9xadn.bak", ruta, ara.Format("20060102-150405"))
+		copia := ruta + "." + ara.Format(formatCopia) + sufixCopia
 		if err := desaCopiaSeguretat(copia, antic); err != nil {
 			res.Detall = "no s'ha pogut fer la còpia de seguretat; no s'ha modificat res"
 			return false
@@ -377,6 +381,39 @@ type clientMCPVista struct {
 	// LecturaSenseAtribuir: hora de l'última lectura de memòria feta per un
 	// client que no s'ha identificat (només l'hora).
 	LecturaSenseAtribuir string `json:"lectura_sense_atribuir,omitempty"`
+	// ConfigExisteix: el fitxer de configuració ja hi és. Si no, connectar no
+	// en desa cap còpia, perquè no hi ha res a guardar.
+	ConfigExisteix bool `json:"config_existeix"`
+	// UltimaCopia: ruta de la còpia de seguretat (.9xadn.bak) més recent.
+	UltimaCopia string `json:"ultima_copia,omitempty"`
+}
+
+// ultimaCopiaClient torna la còpia de seguretat més recent feta per
+// desaConfigClient. L'hora és al nom, i per això l'ordre dels noms és l'ordre
+// de les còpies. Un enllaç o un nom amb una altra forma no compta.
+func ultimaCopiaClient(ruta string) string {
+	ents, err := os.ReadDir(filepath.Dir(ruta))
+	if err != nil {
+		return ""
+	}
+	ultima := ""
+	for _, e := range ents {
+		quan, ok := strings.CutPrefix(e.Name(), filepath.Base(ruta)+".")
+		if !ok || !e.Type().IsRegular() {
+			continue
+		}
+		quan, ok = strings.CutSuffix(quan, sufixCopia)
+		if _, err := time.Parse(formatCopia, quan); !ok || err != nil {
+			continue
+		}
+		if e.Name() > ultima {
+			ultima = e.Name()
+		}
+	}
+	if ultima == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(ruta), ultima)
 }
 
 // llegeixClientMCP descodifica i valida el cos {"client":"claude"|"cursor"}.
@@ -410,6 +447,10 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			}
 			inst, conf, inv := estatClientMCP(ruta, servidor)
 			v.Ruta, v.Instalat, v.Configurat, v.Invalid = ruta, inst, conf, inv
+			if _, err := os.Lstat(ruta); err == nil {
+				v.ConfigExisteix = true
+			}
+			v.UltimaCopia = ultimaCopiaClient(ruta)
 			switch {
 			case inv:
 				v.Estat = "error"
