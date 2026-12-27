@@ -1,0 +1,8 @@
+// Genera MICROCOPY.md a partir del prototip, que és la font. Ús: node microcopy.js
+const fs = require('fs'), vm = require('vm'), P = require('./prototip/plantilles.js'), r = f => fs.readFileSync(__dirname + '/prototip/' + f, 'utf8');
+const T = vm.runInNewContext(r('textos.js') + ';' + r('textos_v0045.js') + ';TEXTOS'), c = x => String(x).replaceAll('|', '\\|');
+const G = [['Passos i sortides', /^o\.(s\d|skip|back|cancel|next)$/], ['Pas 1 · Tria', /^o\.(1x?|imp|web.*|reg.*|rule.*|cap.*)$|^ext\.|^c\.1o$/], ['Pas 2 · Connecta', /^o\.2|^e\.(none|noneX|again|manual|con|conX|retry)$/], ['Pas 3 · Comprova', /^o\.(3.*|q0?|copy|copied|stuck.*|ok.*|go)$/], ['Inici', /^l\.|^home\.(ok|okText|last|allact|sees)$|^ia\./], ['Decisions (exemple)', /^d\.|^home\.(asks|approve|reject|now|why)$/], ['Barra lateral i títols', /^nav\.|^how$|^how\.t$|^org\.(new|none|off)$|^(pause|resume)$|^foot\.(metrics|local)|^h\.|^sub\.ai$|^set\.redoX$/], ['Errors generals', /^e\.(secret|save|off)$/]];
+let o = '# Microcopy · onboarding i Inici v0.04.5\n\nL’anglès mana. Generat del prototip amb `microcopy.js`. `{ia}` és Claude Desktop o Grok Build; `{d}`, el domini.\n';
+for (const [n, re] of G) o += `\n## ${n}\n\n| Clau | EN | CA | ES |\n|---|---|---|---|\n` + Object.entries(T).filter(([k]) => re.test(k)).map(([k, v]) => `| ${k} | ${v.map(c).join(' | ')} |`).join('\n') + '\n';
+for (const [k, p] of Object.entries(P)) { o += `\n## Plantilla · ${p.nom}\n\n| Part | EN | CA | ES |\n|---|---|---|---|\n| Targeta | ${p.fa.map(c).join(' | ')} |\n`; if (p.missio) o += `| Missió | ${p.missio.join(' | ')} |\n` + p.regles.map((x, i) => `| Regla ${i + 1} | ${x.join(' | ')} |\n`).join('') + `| Primera feina | ${p.feina.join(' | ')} |\n`; }
+fs.writeFileSync(__dirname + '/MICROCOPY.md', o);

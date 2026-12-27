@@ -1,0 +1,55 @@
+{
+  "format": "9xadn-organism-template",
+  "schema_version": 1,
+  "organism": {
+    "nom": "yourbrand.com SEO",
+    "missio": "Keeps technical SEO changes on yourbrand.com safe: check first, ask before touching indexing, redirect what disappears.",
+    "plantilla_origen": "imported",
+    "regles_humanes": [
+      {
+        "regla": "Check a page of yourbrand.com before giving technical advice about it. If you cannot check it, say so."
+      },
+      {
+        "regla": "Before proposing a noindex, a robots.txt block or a canonical change, list the pages it affects and ask me."
+      },
+      {
+        "regla": "When a URL changes or disappears, propose a 301 redirect to the closest equivalent page, not to the home page."
+      }
+    ],
+    "execucio": {
+      "versio": 1,
+      "dominis_autoritzats": [
+        "yourbrand.com",
+        "www.yourbrand.com"
+      ],
+      "comprovacions": [
+        {
+          "id": "home",
+          "tipus": "http_audit",
+          "url": "https://yourbrand.com/",
+          "inclou": [
+            "meta",
+            "canonical",
+            "jsonld",
+            "robots",
+            "sitemap",
+            "llms",
+            "redireccions"
+          ],
+          "desa_evidencia": true
+        }
+      ],
+      "accions": [
+        {
+          "id": "update-note",
+          "tipus": "aplica_nota"
+        },
+        {
+          "id": "export-file",
+          "tipus": "exporta_artefacte",
+          "format": "seo_redirect_map_csv"
+        }
+      ]
+    }
+  }
+}
