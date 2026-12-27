@@ -1,0 +1,55 @@
+{
+  "format": "9xadn-organism-template",
+  "schema_version": 1,
+  "organism": {
+    "nom": "yourbrand.com SEO",
+    "missio": "Fa segurs els canvis de SEO tècnic a yourbrand.com: primer comprova, pregunta abans de tocar la indexació i redirigeix el que desapareix.",
+    "plantilla_origen": "imported",
+    "regles_humanes": [
+      {
+        "regla": "Comprova la pàgina de yourbrand.com abans de donar-ne consells tècnics. Si no la pots comprovar, digues-ho."
+      },
+      {
+        "regla": "Abans de proposar un noindex, un bloqueig a robots.txt o un canvi de canonical, digues quines pàgines afecta i pregunta’m."
+      },
+      {
+        "regla": "Quan una URL canvia o desapareix, proposa una redirecció 301 a la pàgina equivalent més propera, no a la portada."
+      }
+    ],
+    "execucio": {
+      "versio": 1,
+      "dominis_autoritzats": [
+        "yourbrand.com",
+        "www.yourbrand.com"
+      ],
+      "comprovacions": [
+        {
+          "id": "home",
+          "tipus": "http_audit",
+          "url": "https://yourbrand.com/",
+          "inclou": [
+            "meta",
+            "canonical",
+            "jsonld",
+            "robots",
+            "sitemap",
+            "llms",
+            "redireccions"
+          ],
+          "desa_evidencia": true
+        }
+      ],
+      "accions": [
+        {
+          "id": "update-note",
+          "tipus": "aplica_nota"
+        },
+        {
+          "id": "export-file",
+          "tipus": "exporta_artefacte",
+          "format": "seo_redirect_map_csv"
+        }
+      ]
+    }
+  }
+}

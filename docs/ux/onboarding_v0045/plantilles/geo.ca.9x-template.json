@@ -1,0 +1,53 @@
+{
+  "format": "9xadn-organism-template",
+  "schema_version": 1,
+  "organism": {
+    "nom": "yourbrand.com GEO",
+    "missio": "Manté coherents i amb font les dades sobre yourbrand.com, perquè les IA el puguin anomenar i citar bé.",
+    "plantilla_origen": "imported",
+    "regles_humanes": [
+      {
+        "regla": "Descriu sempre yourbrand.com amb el mateix nom, la mateixa categoria i la mateixa definició d’una frase. Si no és a les notes, demana-me-la."
+      },
+      {
+        "regla": "No inventis mai cites, ressenyes, premis ni xifres. Si una afirmació no té font, marca que hi falta."
+      },
+      {
+        "regla": "El llms.txt i el JSON-LD només poden dir coses que també es vegin a les pàgines de yourbrand.com."
+      }
+    ],
+    "execucio": {
+      "versio": 1,
+      "dominis_autoritzats": [
+        "yourbrand.com",
+        "www.yourbrand.com"
+      ],
+      "comprovacions": [
+        {
+          "id": "home",
+          "tipus": "http_audit",
+          "url": "https://yourbrand.com/",
+          "inclou": [
+            "meta",
+            "canonical",
+            "jsonld",
+            "robots",
+            "llms"
+          ],
+          "desa_evidencia": true
+        }
+      ],
+      "accions": [
+        {
+          "id": "update-note",
+          "tipus": "aplica_nota"
+        },
+        {
+          "id": "export-file",
+          "tipus": "exporta_artefacte",
+          "format": "json_evidencia"
+        }
+      ]
+    }
+  }
+}

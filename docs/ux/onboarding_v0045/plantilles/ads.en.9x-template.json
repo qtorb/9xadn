@@ -1,0 +1,58 @@
+{
+  "format": "9xadn-organism-template",
+  "schema_version": 1,
+  "organism": {
+    "nom": "yourbrand.com Google Ads",
+    "missio": "Reviews Google Ads reports for yourbrand.com and prepares changes as files that a person applies.",
+    "plantilla_origen": "imported",
+    "regles_humanes": [
+      {
+        "regla": "Before proposing to pause something or change a bid or budget, show me its cost, conversions and dates."
+      },
+      {
+        "regla": "Never propose as a negative keyword a search term that has converted in the report."
+      },
+      {
+        "regla": "Prepare changes as a file for me to import. Never say that something has changed in Google Ads."
+      }
+    ],
+    "governanca": {
+      "acces_assistents": {
+        "*": {
+          "amaga_imports": true
+        }
+      }
+    },
+    "execucio": {
+      "versio": 1,
+      "dominis_autoritzats": [
+        "yourbrand.com",
+        "www.yourbrand.com"
+      ],
+      "comprovacions": [
+        {
+          "id": "home",
+          "tipus": "http_audit",
+          "url": "https://yourbrand.com/",
+          "inclou": [
+            "meta",
+            "canonical",
+            "redireccions"
+          ],
+          "desa_evidencia": true
+        }
+      ],
+      "accions": [
+        {
+          "id": "update-note",
+          "tipus": "aplica_nota"
+        },
+        {
+          "id": "export-file",
+          "tipus": "exporta_artefacte",
+          "format": "google_ads_negatives_csv"
+        }
+      ]
+    }
+  }
+}
