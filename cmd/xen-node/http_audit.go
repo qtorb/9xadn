@@ -131,17 +131,54 @@ func ipPublica(ip net.IP) bool {
 	if ip16[0]&0xfe == 0xfc {
 		return false
 	}
+	// Site-local depreciat fec0::/10
+	if ip16[0] == 0xfe && ip16[1]&0xc0 == 0xc0 {
+		return false
+	}
 	// NAT64 64:ff9b::/96 i 64:ff9b:1::/48
 	if ip16[0] == 0x00 && ip16[1] == 0x64 && ip16[2] == 0xff && ip16[3] == 0x9b {
+		return false
+	}
+	// Teredo 2001::/32
+	if ip16[0] == 0x20 && ip16[1] == 0x01 && ip16[2] == 0 && ip16[3] == 0 {
 		return false
 	}
 	// Documentació 2001:db8::/32
 	if ip16[0] == 0x20 && ip16[1] == 0x01 && ip16[2] == 0x0d && ip16[3] == 0xb8 {
 		return false
 	}
+	// 6to4 2002::/16 (es bloqueja tot el rang de transició)
+	if ip16[0] == 0x20 && ip16[1] == 0x02 {
+		return false
+	}
+	// Documentació 3fff::/20
+	if ip16[0] == 0x3f && ip16[1] == 0xff && ip16[2]&0xf0 == 0 {
+		return false
+	}
+	// Discard-only 100::/64
+	if ip16[0] == 0x01 && ip16[1] == 0 && ip16[2] == 0 && ip16[3] == 0 &&
+		ip16[4] == 0 && ip16[5] == 0 && ip16[6] == 0 && ip16[7] == 0 {
+		return false
+	}
+	// IPv4-compatible ::/96 (inclou ::a.b.c.d; :: i ::1 ja han caigut abans)
+	compatible := true
+	for i := 0; i < 12; i++ {
+		if ip16[i] != 0 {
+			compatible = false
+			break
+		}
+	}
+	if compatible {
+		return false
+	}
 	// IPv4-mapped ja s'ha tractat amb To4(); si queda un mapped residual, es rebutja.
 	if ip16[0] == 0 && ip16[1] == 0 && ip16[2] == 0 && ip16[3] == 0 && ip16[4] == 0 && ip16[5] == 0 &&
 		ip16[6] == 0 && ip16[7] == 0 && ip16[8] == 0 && ip16[9] == 0 && ip16[10] == 0xff && ip16[11] == 0xff {
+		return false
+	}
+	// IPv4-translated ::ffff:0:0:0/96 (RFC 2765): ::ffff:0:a.b.c.d
+	if ip16[0] == 0 && ip16[1] == 0 && ip16[2] == 0 && ip16[3] == 0 && ip16[4] == 0 && ip16[5] == 0 &&
+		ip16[6] == 0 && ip16[7] == 0 && ip16[8] == 0xff && ip16[9] == 0xff && ip16[10] == 0 && ip16[11] == 0 {
 		return false
 	}
 	return true
@@ -164,6 +201,9 @@ func ipv4Publica(ip net.IP) bool {
 		return false
 	}
 	if ip[0] == 192 && ip[1] == 168 {
+		return false
+	}
+	if ip[0] == 192 && ip[1] == 0 && ip[2] == 0 { // IETF protocol assignments 192.0.0.0/24
 		return false
 	}
 	if ip[0] == 192 && ip[1] == 0 && ip[2] == 2 { // TEST-NET-1

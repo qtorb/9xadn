@@ -57,7 +57,7 @@ No solicitar la fusión a main mientras haya fallos críticos de control de arch
 
 | Amenaza | Control y prueba |
 |---|---|
-| SSRF hacia loopback, RFC1918, CGNAT, link-local (incluido `169.254.169.254`), ULA, multicast, documentación, IPv4-mapped IPv6 o NAT64 | `DialContext` propio: resuelve DNS, exige que **todas** las IP sean públicas y marca la IP verificada (mitiga DNS rebinding). TLS conserva `ServerName`. Si alguna IP no es pública, se cierra en fallo. Pruebas con resolvedor falso. |
+| SSRF hacia loopback, RFC1918, CGNAT, link-local (incluido `169.254.169.254`), ULA, multicast, documentación, IPv4-mapped IPv6, NAT64, `192.0.0.0/24`, IPv4-compatible `::/96`, IPv4-translated `::ffff:0:0:0/96`, 6to4 `2002::/16`, Teredo `2001::/32`, discard-only `100::/64`, site-local `fec0::/10` o documentación `3fff::/20` | `DialContext` propio: resuelve DNS, exige que **todas** las IP sean públicas y marca la IP verificada (mitiga DNS rebinding). TLS conserva `ServerName`. Si alguna IP no es pública, se cierra en fallo. Pruebas con resolvedor falso. |
 | Redirección a IP privada o a un dominio no autorizado | Como máximo 3 saltos; en cada uno se revalidan esquema, puerto 80/443, `dominis_autoritzats` e IP pública. |
 | Proxy, cookies o credenciales implícitas | `Transport{Proxy: nil}`, `Jar: nil`, sin cabeceras de autenticación, `User-Agent: 9xADN/0.04.4 (+https://9xadn.com)`. |
 | Cuerpos enormes o bomba gzip | Tope de 2 MiB con `io.LimitReader` y descompresión gzip acotada. Timeouts: 5 s dial, 5 s TLS, 10 s por comprobación. |

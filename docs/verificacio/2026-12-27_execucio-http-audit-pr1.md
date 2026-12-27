@@ -9,6 +9,7 @@
 | Importació desa `execucio` inactiva; l'exportació no porta `actives` | passed | `TestImportExecucioInactiva`, `TestExecActivesNoEsAlRegistre` |
 | Validació fail-closed (versió, localhost, camps desconeguts, tipus fora de llista) | passed | `TestImportExecucioInactiva`, `TestDominiIURLExecucio` |
 | SSRF: loopback, RFC1918, 169.254.169.254, IPv4-mapped, NAT64, DNS rebinding, redirect privat, redirect no autoritzat | passed | `TestIPPublicaBloquejaPrivades`, `TestHTTPAuditSSRFAmbResolvedorFals` |
+| SSRF: 192.0.0.0/24, IPv4-compatible, IPv4-translated, 6to4, Teredo, 100::/64, fec0::/10, 3fff::/20 | passed | `TestIPPublicaBloquejaPrivades` |
 | Auditoria correcta, timeout, sostre de 2 MiB, bomba gzip, màxim de redireccions | passed | `TestHTTPAuditOKILimits` |
 | MCP: inactiva, pausa, Atura tot, `eines_permeses`, redacció, límit 30/h, ledger sense cos | passed | `TestComprovaExecutaHarness` |
 | `go test ./cmd/xen-node` | passed | Linux, 12 s el subconjunt nou |
