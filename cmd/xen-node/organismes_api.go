@@ -36,7 +36,15 @@ func (n *node) vistaOrganismes() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"actiu_id": reg.ActiuID, "organismes": reg.Organismes, "plantilles": plantillesInicials(), "primera_vegada": n.primeraVegada(), "notes": n.notesPerOrganisme(reg)}, nil
+	actives := map[string]bool{}
+	if f, err := n.carregaExecActives(); err == nil {
+		for id, v := range f.Actives {
+			if v {
+				actives[id] = true
+			}
+		}
+	}
+	return map[string]any{"actiu_id": reg.ActiuID, "organismes": reg.Organismes, "plantilles": plantillesInicials(), "primera_vegada": n.primeraVegada(), "notes": n.notesPerOrganisme(reg), "execucio_actives": actives}, nil
 }
 
 func codiErrorOrganisme(err error) (int, string) {
@@ -192,6 +200,16 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 	})
 	m.HandleFunc("GET /api/organismes/{id}/exporta-plantilla", func(w http.ResponseWriter, r *http.Request) {
 		p.exportaOrganisme(w, r.PathValue("id"))
+	})
+	m.HandleFunc("POST /api/organismes/execucio", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			ID      string `json:"id"`
+			Actives bool   `json:"actives"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		p.responOrganismes(w, p.n.canviaExecucioActiva(cos.ID, cos.Actives), nil)
 	})
 	m.HandleFunc("POST /api/organismes/importa", func(w http.ResponseWriter, r *http.Request) {
 		raw, err := io.ReadAll(r.Body)

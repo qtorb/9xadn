@@ -157,6 +157,10 @@ type node struct {
 	// v0.04.1: mètriques d'ús anònimes (opt-out).
 	tel      *telemetria.Client
 	telUnCop sync.Once
+	// v0.04.4: límits locals de 9x_comprova_executa (mai persistits).
+	execMu    sync.Mutex
+	execHores map[string][]time.Time
+	execConc  map[string]int
 }
 
 func dia(t time.Time) int { return int(t.UTC().Unix() / 86400) }

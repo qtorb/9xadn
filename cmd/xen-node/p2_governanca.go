@@ -34,7 +34,7 @@ const (
 	maxEinesPermeses      = 16
 )
 
-var einesMCP = []string{"9x_estat", "9x_memoria_llegeix", "9x_memoria_desa", "9x_intent_reclama", "9x_intent_allibera", "9x_accio_proposa", "9x_accio_estat"}
+var einesMCP = []string{"9x_estat", "9x_memoria_llegeix", "9x_memoria_desa", "9x_intent_reclama", "9x_intent_allibera", "9x_accio_proposa", "9x_accio_estat", "9x_comprova_executa"}
 
 func governancaValida(g *governancaOrganisme) bool {
 	if g == nil {
