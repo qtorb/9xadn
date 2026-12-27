@@ -383,6 +383,27 @@ func reglesDeSync(rs []perimetre.ReglaSyncMCP) []reglaHumana {
 	return out
 }
 
+// versioDelPropietari diu si una versió rebuda d'un altre ordinador del
+// propietari pot substituir una nota protegida d'aquí. Només si també és
+// protegida, la va escriure la persona i és estrictament més nova.
+//
+// La prova és NomesLectura: només es posa des del panell, i cap eina MCP no la
+// pot posar ni canviar una nota que la tingui. L'autor sol no prova res, perquè
+// un assistent declara el nom que vol, també «huma».
+func versioDelPropietari(local entradaMemoria, x perimetre.MemoriaMCP) bool {
+	return x.NomesLectura && x.Autor == autorHuma && perimetre.InstantUTCValid(x.Actualitzat) &&
+		perimetre.ComparaInstantsRFC3339(x.Actualitzat, local.Actualitzat) > 0
+}
+
+// desaVersioDe desa l'estat anterior d'una nota a l'historial de l'organisme
+// id (no necessàriament l'actiu). Cal tenir el pany del node.
+func (n *node) desaVersioDe(id string, prev entradaMemoria) error {
+	abans := n.ambitHist
+	n.ambitHist = id
+	defer func() { n.ambitHist = abans }()
+	return n.desaVersio(prev, motiuActualitzada)
+}
+
 // fusionaMemoriaOrganisme fusiona la memòria remota d'un organisme amb la
 // local: guanya l'entrada més recent; les notes esborrades pel propietari no
 // reapareixen si la versió remota no és posterior; les notes que un parell
@@ -415,7 +436,7 @@ func (n *node) fusionaMemoriaOrganisme(id string, r perimetre.OrganismeSyncMCP) 
 		x := fusionada[k]
 		prev, ok := m.Entrades[k]
 		if ok {
-			if prev.NomesLectura {
+			if prev.NomesLectura && !versioDelPropietari(prev, x) {
 				continue
 			}
 			local := memoriaSyncDe(prev)
@@ -427,6 +448,9 @@ func (n *node) fusionaMemoriaOrganisme(id string, r perimetre.OrganismeSyncMCP) 
 			}
 			if x.Valor == prev.Valor && x.Actualitzat == prev.Actualitzat {
 				continue
+			}
+			if prev.NomesLectura && n.desaVersioDe(id, prev) != nil {
+				continue // sense poder-ho desfer, es queda la versió local
 			}
 		} else if t, ok := esb.Esborrades[k]; ok {
 			if perimetre.ComparaInstantsRFC3339(x.Actualitzat, t) <= 0 {
