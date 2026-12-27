@@ -59,7 +59,7 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 function Write-Manifest([string]$name, [string]$body) {
     $path = Join-Path $outDir $name
-    [System.IO.File]::WriteAllText($path, ($body -replace "\r\n", "\n") + "\n", $utf8)
+    [System.IO.File]::WriteAllText($path, ($body -replace "\r\n", "\n") + "`n", $utf8)
     Write-Output "wrote $path"
 }
 
