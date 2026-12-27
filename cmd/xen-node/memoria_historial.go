@@ -151,12 +151,18 @@ func (n *node) desaHistorial(f *fitxerHistorialJSON) error {
 // Si l'historial no es pot llegir de manera segura (enllaç, massa gran,
 // malmès), no s'hi escriu a sobre: el canvi de la nota continua igualment.
 func (n *node) afegeixVersio(prev entradaMemoria, motiu string) {
+	_ = n.desaVersio(prev, motiu)
+}
+
+// desaVersio és afegeixVersio per a qui no ha de canviar la nota si la versió
+// anterior no s'ha pogut desar.
+func (n *node) desaVersio(prev entradaMemoria, motiu string) error {
 	f, err := n.carregaHistorial()
 	if err != nil {
 		if n.log != nil {
 			_, _ = n.log.Write([]byte("historial de la memòria no disponible: no s'ha desat la versió anterior\n"))
 		}
-		return
+		return err
 	}
 	seguent := 1
 	for _, v := range f.Entrades {
@@ -168,9 +174,13 @@ func (n *node) afegeixVersio(prev entradaMemoria, motiu string) {
 		Versio: seguent, Clau: prev.Clau, Valor: prev.Valor, Projecte: prev.Projecte, NomesLectura: prev.NomesLectura,
 		Autor: prev.Autor, Modificat: prev.Actualitzat, Motiu: motiu, Quan: ara(n.ara()),
 	})
-	if err := n.desaHistorial(f); err != nil && n.log != nil {
-		_, _ = n.log.Write([]byte("no s'ha pogut desar l'historial de la memòria\n"))
+	if err := n.desaHistorial(f); err != nil {
+		if n.log != nil {
+			_, _ = n.log.Write([]byte("no s'ha pogut desar l'historial de la memòria\n"))
+		}
+		return err
 	}
+	return nil
 }
 
 // mateixContingut diu si dues entrades tenen el mateix valor, projecte i marca.

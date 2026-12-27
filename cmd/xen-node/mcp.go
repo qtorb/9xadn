@@ -1197,12 +1197,13 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 		}
 	}
 	// Blocs «només lectura» del propietari i notes que ha esborrat des del
-	// panell: un parell no els pot sobreescriure ni fer reaparèixer amb una
-	// còpia anterior a l'esborrat.
-	fixos := map[string]bool{}
+	// panell: un parell no els pot sobreescriure (tret del que diu
+	// versioDelPropietari) ni fer reaparèixer amb una còpia anterior a
+	// l'esborrat.
+	fixos := map[string]entradaMemoria{}
 	for k, x := range m.Entrades {
 		if x.NomesLectura {
-			fixos[strings.TrimSpace(k)] = true
+			fixos[strings.TrimSpace(k)] = x
 		}
 	}
 	esb, err := p.carregaEsborrades()
@@ -1215,8 +1216,10 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 	var noves []perimetre.MemoriaMCP
 	for k, x := range fusionada {
 		if _, local := localsSegurs[k]; local {
-			if fixos[k] {
-				continue // es queda la versió local del propietari
+			if prev, fixa := fixos[k]; fixa {
+				if !versioDelPropietari(prev, x) || n.desaVersioDe(organismeInicial, prev) != nil {
+					continue // es queda la versió local del propietari
+				}
 			}
 			resultat[k] = x // pot ser la versió remota més recent
 			continue
