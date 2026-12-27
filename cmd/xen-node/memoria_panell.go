@@ -201,7 +201,9 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 			return errMemoriaPlena
 		}
 		sum := sha256.Sum256([]byte(valor))
-		nl := in.NomesLectura != nil && *in.NomesLectura
+		// El que escriu la persona, només ho canvia la persona: una nota nova
+		// des del panell queda protegida si no es diu explícitament el contrari.
+		nl := in.NomesLectura == nil || *in.NomesLectura
 		m.Entrades[in.Clau] = entradaMemoria{Clau: in.Clau, Valor: valor, Autor: autorHuma, NodeOrigen: n.cfg.Node, Actualitzat: araStr, Versio: 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: nl}
 		if in.Projecte != nil {
 			x := m.Entrades[in.Clau]
@@ -226,7 +228,8 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 			return errMemoriaPeticio
 		}
 		abans := prev
-		if in.Valor != nil && valor != prev.Valor {
+		textCanviat := in.Valor != nil && valor != prev.Valor
+		if textCanviat {
 			sum := sha256.Sum256([]byte(valor))
 			prev.Valor = valor
 			prev.SHA256 = hex.EncodeToString(sum[:])
@@ -235,8 +238,13 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 			prev.Actualitzat = araStr
 			prev.Versio++
 		}
-		if in.NomesLectura != nil {
+		switch {
+		case in.NomesLectura != nil:
 			prev.NomesLectura = *in.NomesLectura
+		case textCanviat:
+			// Text nou escrit per la persona sense dir res de la protecció:
+			// la nota passa a ser de la persona i queda protegida.
+			prev.NomesLectura = true
 		}
 		if in.Projecte != nil {
 			prev.Projecte = strings.TrimSpace(*in.Projecte)

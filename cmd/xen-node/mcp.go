@@ -727,6 +727,9 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 				Detall: "assistent=" + assistentAcces + " notes_omeses=" + fmt.Sprint(notesOmeses) + " camps_redactats=" + fmt.Sprint(campsRedactats)}, false)
 		}
 	}
+	if !aplicaPol {
+		p.anotaLecturaSenseLimits(org.ID)
+	}
 	res["regles_humanes"] = regles
 	res["regles_humanes_nota"] = "regles_humanes are read-only human rules set by the owner in the 9xADN panel. Respect them strictly; assistants can read them but can never create, edit or delete them."
 	return reixit(res)
