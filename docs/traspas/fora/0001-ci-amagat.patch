@@ -1,0 +1,461 @@
+From ece840284f90b5d11ed5abdb67e065b508db7571 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 16:20:15 +0000
+Subject: [PATCH] =?UTF-8?q?Beta:=20veure=20el=20workflow=20que=20falla=20f?=
+ =?UTF-8?q?ora=20de=20la=20primera=20p=C3=A0gina?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Un workflow que corre poc quedava tapat pels que corren cada hora. A les
+places, el cicle mira també la llista de fallades i segueix com a màxim
+dos workflows amagats per repositori, dins del pressupost de 40.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BRBcDSxYP6BkLa9iELAQUj
+---
+ adapter/github/github.go      |   2 +
+ adapter/github/github_test.go |   3 +-
+ app/ci_amagat.go              |  79 +++++++++++++++++++
+ app/ci_amagat_test.go         | 141 ++++++++++++++++++++++++++++++++++
+ app/cicle_v2.go               |  32 +++++++-
+ cmd/xen-run/beta.go           |   2 +-
+ docs/builder/58_ci_amagat.md  |  42 ++++++++++
+ projectes/github.go           |  21 +++++
+ 8 files changed, 317 insertions(+), 5 deletions(-)
+ create mode 100644 app/ci_amagat.go
+ create mode 100644 app/ci_amagat_test.go
+ create mode 100644 docs/builder/58_ci_amagat.md
+
+diff --git a/adapter/github/github.go b/adapter/github/github.go
+index e247aad..25ad9c3 100644
+--- a/adapter/github/github.go
++++ b/adapter/github/github.go
+@@ -84,6 +84,8 @@ var List = []string{
+ 	"/repos/{o}/{r}/actions/runs",
+ 	"/repos/{o}/{r}/actions/runs/{n}",
+ 	"/repos/{o}/{r}/actions/runs/{n}/jobs",
++	"/repos/{o}/{r}/actions/workflows",
++	"/repos/{o}/{r}/actions/workflows/{n}/runs",
+ 	"/repos/{o}/{r}/dependabot/alerts",
+ }
+ 
+diff --git a/adapter/github/github_test.go b/adapter/github/github_test.go
+index 83bc4b5..f2fa490 100644
+--- a/adapter/github/github_test.go
++++ b/adapter/github/github_test.go
+@@ -126,6 +126,7 @@ func TestRoutes(t *testing.T) {
+ 		req("/repos/qtorb/sintetic/commits/0123abc/check-runs"), req("/repos/qtorb/sintetic/actions/runs/123/jobs"),
+ 		req("/repos/qtorb/sintetic/dependabot/alerts", "state", "open"), req("/repos/qtorb/sintetic/pulls/7/files"),
+ 		req("/repos/qtorb/sintetic/commits", "since", "2026-12-20T00:00:00Z"),
++		req("/repos/qtorb/sintetic/actions/workflows"), req("/repos/qtorb/sintetic/actions/workflows/7/runs", "branch", "main"),
+ 	} {
+ 		if err := c.Check(ok); err != nil {
+ 			t.Fatalf("%s refused: %v", ok.Key(), err)
+@@ -134,7 +135,7 @@ func TestRoutes(t *testing.T) {
+ 	for _, bad := range []font.Request{
+ 		req("/repos/qtorb/altre/issues"), req("/user"), req("/repos/qtorb/sintetic/contents/README.md"),
+ 		req("/repos/qtorb/sintetic/../altre/issues"), req("/repos/qtorb/sintetic/issues/x"), req("/repos/qtorb/sintetic/issues/1/../2"),
+-		req("/repos/qtorb/sintetic/actions/secrets"), req("/repos/qtorb/sintetic/hooks"), req("repos/qtorb/sintetic"),
++		req("/repos/qtorb/sintetic/actions/secrets"), req("/repos/qtorb/sintetic/hooks"), req("/repos/qtorb/sintetic/actions/workflows/7/dispatches"), req("repos/qtorb/sintetic"),
+ 		req("/repos/qtorb/sintetic/issues", "access_token", "x"), req("/repos/qtorb/sintetic/issues", "state", "open&x=1"),
+ 		req("/repos/qtorb/sintetic/issues", "state", "o pen"), req("/repos/qtorb/sintetic/commits/ZZZ"),
+ 		req("/repos/qtorb/sintetic/issues?x=1"), req("/repos/qtorb/sintetic//issues"),
+diff --git a/app/ci_amagat.go b/app/ci_amagat.go
+new file mode 100644
+index 0000000..6de7fd3
+--- /dev/null
++++ b/app/ci_amagat.go
+@@ -0,0 +1,79 @@
++package app
++
++import (
++	"cmp"
++	"slices"
++	"strconv"
++
++	"github.com/qtorb/9xadn/font"
++	"github.com/qtorb/9xadn/projectes"
++)
++
++// The list of runs has one page of 30 and, in a project with a workflow that
++// runs every hour, all 30 can be of today: one that runs once a week and
++// fails is not there, and the detector never sees it. CIAmagat asks for the
++// page of the failed runs too, and looks only at the workflows it names that
++// the first page does not have. A project with none of them costs one request.
++
++const (
++	amagatDies = 30 // a failure older than this is not followed: often a workflow nobody uses
++	amagatMax  = 2  // workflows followed per repository and cycle, the latest failure first
++)
++
++// CIAmagat makes a cycle look for workflows that fail outside the first page
++// of runs. It changes neither the rules nor their hash, as SenseAlertes.
++func CIAmagat() Opcio { return func(c *cycleRun) { c.ciAmagat = true } }
++
++// amagats reads what the page of runs of a repository may hide. seen are the
++// nodes of its first reads, with that page; without it nothing is asked.
++//
++// The failed runs themselves are not kept: a success between two of them
++// would be missing, and the failure would seem to have begun long before.
++// What is kept is the own page of each workflow, which has no gaps.
++func (c *cycleRun) amagats(repoID, branch string, seen []projectes.Node) error {
++	base := split(repoID) + "/actions"
++	known := map[int]bool{}
++	for _, n := range seen {
++		if r, done := n.Attrs["conclusion"]; n.Kind == projectes.NodeRun && n.Attrs["default_branch"] == 1 && done && r <= 1 {
++			known[n.Attrs["workflow"]] = true
++		}
++	}
++	last := map[int]int{} // workflow → day of its last failure
++	if ok, err := c.read(repoID, c.list(font.Request{Path: base + "/runs"}.With("branch", branch).With("status", "failure")), func(resp font.Response) ([]projectes.Node, error) {
++		ns, err := projectes.Runs(repoID, branch, c.day, resp.Body)
++		for _, n := range ns {
++			if w, d := n.Attrs["workflow"], n.Attrs["created_day"]; n.Attrs["default_branch"] == 1 && w > 0 && !known[w] && d >= c.day-amagatDies {
++				last[w] = max(last[w], d)
++			}
++		}
++		return nil, err
++	}); err != nil || !ok || len(last) == 0 {
++		return err
++	}
++	// A workflow that was taken out or switched off keeps its last failure
++	// for ever, and there is nothing to mend.
++	if ok, err := c.read(repoID, font.Request{Path: base + "/workflows"}.With("per_page", "100"), func(resp font.Response) ([]projectes.Node, error) {
++		active, err := projectes.ActiveWorkflows(resp.Body)
++		for w := range last {
++			if !active[w] {
++				delete(last, w)
++			}
++		}
++		return nil, err
++	}); err != nil || !ok {
++		return err
++	}
++	var follow []int
++	for w := range last {
++		follow = append(follow, w)
++	}
++	slices.SortFunc(follow, func(a, b int) int { return cmp.Or(cmp.Compare(last[b], last[a]), cmp.Compare(a, b)) })
++	for _, w := range follow[:min(len(follow), amagatMax)] {
++		if _, err := c.read(repoID, c.list(font.Request{Path: base + "/workflows/" + strconv.Itoa(w) + "/runs"}.With("branch", branch)), func(resp font.Response) ([]projectes.Node, error) {
++			return projectes.Runs(repoID, branch, c.day, resp.Body)
++		}); err != nil {
++			return err
++		}
++	}
++	return nil
++}
+diff --git a/app/ci_amagat_test.go b/app/ci_amagat_test.go
+new file mode 100644
+index 0000000..fa13682
+--- /dev/null
++++ b/app/ci_amagat_test.go
+@@ -0,0 +1,141 @@
++package app_test
++
++import (
++	"strconv"
++	"testing"
++
++	"github.com/qtorb/9xadn/app"
++	"github.com/qtorb/9xadn/font"
++	"github.com/qtorb/9xadn/projectes"
++)
++
++func corre(id, flux, day int, conclusion string) obj {
++	return obj{"id": id, "name": "flux " + strconv.Itoa(flux), "head_branch": "main", "status": "completed", "conclusion": conclusion,
++		"workflow_id": flux, "created_at": ts(day), "updated_at": ts(day)}
++}
++
++// amagat makes repo a project with an hourly workflow (7) that fills the
++// page of runs, all of day d, and what the page of failures says.
++func amagat(t testing.TB, w synth, repo string, d int, failed []obj, active map[int]string, own map[int][]obj) {
++	base := "/repos/" + repo + "/actions"
++	put := func(path string, v any, kv ...string) {
++		q := font.Request{Path: base + path}
++		for i := 0; i < len(kv); i += 2 {
++			q = q.With(kv[i], kv[i+1])
++		}
++		w[q.Key()] = font.Response{Body: js(t, v), ETag: `W/"e"`}
++	}
++	page := []obj{}
++	for i := range 30 {
++		page = append(page, corre(1000+i, 7, d, "success"))
++	}
++	put("/runs", obj{"workflow_runs": page}, "per_page", "30", "branch", "main")
++	put("/runs", obj{"workflow_runs": failed}, "per_page", "30", "branch", "main", "status", "failure")
++	list := []obj{}
++	for id, state := range active {
++		list = append(list, obj{"id": id, "state": state})
++	}
++	put("/workflows", obj{"workflows": list}, "per_page", "100")
++	for id, runs := range own {
++		put("/workflows/"+strconv.Itoa(id)+"/runs", obj{"workflow_runs": runs}, "per_page", "30", "branch", "main")
++	}
++}
++
++// A workflow that runs rarely and fails is found behind an hourly one, with
++// the day its failure really began, in both modes, and verify accepts it. The
++// same source without the option gives nothing: that is what was missed.
++func TestCIAmagat(t *testing.T) {
++	for _, mode := range []string{projectes.ModeList, projectes.ModeAgenda} {
++		w := world(t, day0)
++		amagat(t, w, "sintetic/beta", day0,
++			[]obj{corre(90, 9, day0-4, "failure"), corre(85, 8, day0-5, "failure"), corre(80, 7, day0-6, "failure"), corre(70, 9, day0-20, "failure"), corre(10, 6, day0-31, "failure")},
++			map[int]string{6: "active", 7: "active", 8: "disabled_manually", 9: "active"},
++			map[int][]obj{9: {corre(90, 9, day0-4, "failure"), corre(75, 9, day0-10, "success"), corre(70, 9, day0-20, "failure")}})
++
++		j, id, _ := newProjectes(t, "github:sintetic/beta")
++		plain, err := app.CicleProjectes(ctx, j, w, today(day0), id, mode, app.SenseAlertes())
++		if err != nil || len(plain.Proposals) != 0 {
++			t.Fatalf("%s, without: %+v %v", mode, plain, err)
++		}
++		j, id, _ = newProjectes(t, "github:sintetic/beta")
++		res, err := app.CicleProjectes(ctx, j, w, today(day0), id, mode, app.SenseAlertes(), app.CIAmagat())
++		if err != nil {
++			t.Fatal(err)
++		}
++		if len(res.Proposals) != 1 || res.Proposals[0].Fields["workflow"] != "9" || res.Proposals[0].Fields["since_day"] != strconv.Itoa(day0-4) {
++			t.Fatalf("%s: %+v", mode, res.Proposals)
++		}
++		// The page of failures, the list of workflows and one workflow.
++		if mode == projectes.ModeList && (res.Requests != plain.Requests+3 || res.Failures != 0) {
++			t.Fatalf("%d requests, %d without; %d failed", res.Requests, plain.Requests, res.Failures)
++		}
++		if _, err := app.VerificarV2(j, id); err != nil {
++			t.Fatalf("%s: %v", mode, err)
++		}
++	}
++}
++
++// One request when nothing is hidden, and a workflow that passes again is no
++// finding.
++func TestCIAmagatRes(t *testing.T) {
++	for name, c := range map[string]struct {
++		failed []obj
++		more   int
++	}{
++		"cap fallada":    {[]obj{}, 1},
++		"ja surt":        {[]obj{corre(80, 7, day0-6, "failure")}, 1},
++		"massa vella":    {[]obj{corre(80, 9, day0-31, "failure")}, 1},
++		"altra branca":   {[]obj{{"id": 5, "name": "x", "head_branch": "altra", "status": "completed", "conclusion": "failure", "workflow_id": 9, "created_at": ts(day0), "updated_at": ts(day0)}}, 1},
++		"desactivat":     {[]obj{corre(80, 8, day0-6, "failure")}, 2},
++		"torna a passar": {[]obj{corre(80, 9, day0-6, "failure")}, 3},
++	} {
++		w := world(t, day0)
++		amagat(t, w, "sintetic/beta", day0, c.failed, map[int]string{7: "active", 9: "active"},
++			map[int][]obj{9: {corre(95, 9, day0-1, "success"), corre(80, 9, day0-6, "failure")}})
++		j, id, _ := newProjectes(t, "github:sintetic/beta")
++		res, err := app.CicleProjectes(ctx, j, w, today(day0), id, projectes.ModeList, app.SenseAlertes(), app.CIAmagat())
++		if err != nil || len(res.Proposals) != 0 || res.Failures != 0 || res.Requests != 5+c.more {
++			t.Fatalf("%s: %+v %v", name, res, err)
++		}
++	}
++}
++
++// At its worst it stays within the budget: three projects with all their
++// lists full, and more hidden workflows than are followed. Every list is read
++// before anything hidden.
++func TestCIAmagatPressupost(t *testing.T) {
++	w := world(t, day0)
++	repos := []string{"sintetic/alfa", "sintetic/beta", "sintetic/gamma"}
++	since := projectes.Date(day0 - 7)
++	for _, repo := range repos {
++		base := "/repos/" + repo
++		w[font.Request{Path: base}.Key()] = font.Response{Body: js(t, obj{"full_name": repo, "default_branch": "main"})}
++		w[font.Request{Path: base + "/pulls"}.With("per_page", "30").With("state", "open").Key()] = font.Response{Body: js(t, []obj{})}
++		w[font.Request{Path: base + "/issues"}.With("per_page", "30").With("state", "open").With("since", since).Key()] = font.Response{Body: js(t, []obj{})}
++		commits := []obj{}
++		for i := range 5 {
++			sha := strconv.Itoa(i+1) + sha1[1:]
++			c := obj{"sha": sha, "commit": obj{"committer": obj{"date": ts(day0 - 1)}}}
++			commits = append(commits, c)
++			w[font.Request{Path: base + "/commits/" + sha}.Key()] = font.Response{Body: js(t, c)}
++		}
++		w[font.Request{Path: base + "/commits"}.With("per_page", "30").With("since", since).Key()] = font.Response{Body: js(t, commits)}
++		failed, active, own := []obj{}, map[int]string{}, map[int][]obj{}
++		for i := range 5 {
++			r := corre(50+i, 20+i, day0-3-i, "failure")
++			failed, active[20+i], own[20+i] = append(failed, r), "active", []obj{r}
++		}
++		amagat(t, w, repo, day0, failed, active, own)
++	}
++	j, id, _ := newProjectes(t, "github:"+repos[0], "github:"+repos[1], "github:"+repos[2])
++	res, err := app.CicleProjectes(ctx, j, w, today(day0), id, projectes.ModeList, app.SenseAlertes(), app.CIAmagat())
++	if err != nil {
++		t.Fatal(err)
++	}
++	if res.Requests != projectes.RulesV1().Budget || res.Failures != 0 || len(res.Proposals) != 3 {
++		t.Fatalf("%d requests, %d failed, %+v", res.Requests, res.Failures, res.Proposals)
++	}
++	if _, err := app.VerificarV2(j, id); err != nil {
++		t.Fatal(err)
++	}
++}
+diff --git a/app/cicle_v2.go b/app/cicle_v2.go
+index 3d16c6a..ff2a745 100644
+--- a/app/cicle_v2.go
++++ b/app/cicle_v2.go
+@@ -69,10 +69,21 @@ func CicleProjectes(ctx context.Context, j JournalV2, f font.Font, c explore.Clo
+ 	}
+ 	cr.events = []projectes.Event{{Seq: s.Next, Day: day, Cycle: cr.cyc, Kind: projectes.KindMode, Mode: mode, Budget: r.Budget}}
+ 	if mode == projectes.ModeList {
++		seen := map[string][]projectes.Node{}
+ 		for _, repoID := range projectes.Repos(s.Sources) {
+-			if _, _, err := cr.repoBlock(repoID); err != nil {
++			_, ns, err := cr.repoBlock(repoID)
++			if err != nil {
+ 				return ResultV2{}, err
+ 			}
++			seen[repoID] = ns
++		}
++		// After every repository: what is hidden never takes the budget of a list.
++		for _, repoID := range projectes.Repos(s.Sources) {
++			if b := cr.branques[repoID]; b != "" {
++				if err := cr.amagats(repoID, b, seen[repoID]); err != nil {
++					return ResultV2{}, err
++				}
++			}
+ 		}
+ 	} else if err := cr.agenda(t); err != nil {
+ 		return ResultV2{}, err
+@@ -145,6 +156,9 @@ type cycleRun struct {
+ 	stopped  bool // the budget ended the reads
+ 	// senseAlertes: the route of the alerts is not asked (SenseAlertes).
+ 	senseAlertes bool
++	// ciAmagat: look for workflows that fail outside the page of runs (CIAmagat).
++	ciAmagat bool
++	branques map[string]string // repo → its default branch, once its runs were read
+ 
+ 	// agenda: what was read since the last pas or torna, and the walk.
+ 	pending    []string
+@@ -302,11 +316,18 @@ func (c *cycleRun) repoBlock(repoID string) (*projectes.Node, []projectes.Node,
+ 		return nil, nil, err
+ 	}
+ 	if branchRe.MatchString(branch) {
+-		if _, err := c.read(repoID, c.list(font.Request{Path: base + "/actions/runs"}.With("branch", branch)), func(resp font.Response) ([]projectes.Node, error) {
++		ok, err := c.read(repoID, c.list(font.Request{Path: base + "/actions/runs"}.With("branch", branch)), func(resp font.Response) ([]projectes.Node, error) {
+ 			return collect(projectes.Runs(repoID, branch, day, resp.Body))
+-		}); err != nil {
++		})
++		if err != nil {
+ 			return nil, nil, err
+ 		}
++		if ok && c.ciAmagat {
++			if c.branques == nil {
++				c.branques = map[string]string{}
++			}
++			c.branques[repoID] = branch
++		}
+ 	}
+ 	var shas []string
+ 	if _, err := c.read(repoID, c.list(font.Request{Path: base + "/commits"}.With("since", since)), func(resp font.Response) ([]projectes.Node, error) {
+@@ -360,6 +381,11 @@ func (c *cycleRun) agenda(t projectes.Trajectory) error {
+ 	}
+ 	if repo != nil {
+ 		c.keep([]projectes.Node{projectes.ExpandRepo(*repo, children)}, 0)
++		if b := c.branques[anchor]; b != "" {
++			if err := c.amagats(anchor, b, children); err != nil {
++				return err
++			}
++		}
+ 	}
+ 	w := c.walk
+ 	for repo != nil && !c.stopped {
+diff --git a/cmd/xen-run/beta.go b/cmd/xen-run/beta.go
+index 1999b0d..df538a6 100644
+--- a/cmd/xen-run/beta.go
++++ b/cmd/xen-run/beta.go
+@@ -228,7 +228,7 @@ func cicleBeta(ctx context.Context, stdout, stderr io.Writer, j *files.Journal,
+ 		o.repos["/repos/"+r] = true
+ 	}
+ 	day := clock.Today()
+-	res, err := app.CicleProjectes(ctx, j, o, clock, xenID, mode, app.SenseAlertes())
++	res, err := app.CicleProjectes(ctx, j, o, clock, xenID, mode, app.SenseAlertes(), app.CIAmagat())
+ 	if err != nil {
+ 		return failV2(stderr, err)
+ 	}
+diff --git a/docs/builder/58_ci_amagat.md b/docs/builder/58_ci_amagat.md
+new file mode 100644
+index 0000000..3557863
+--- /dev/null
++++ b/docs/builder/58_ci_amagat.md
+@@ -0,0 +1,42 @@
++# 58 · Una comprovació que corre poc ja no falla d'amagat
++
++23/12/2026. **Per a després de beta-rc2.**
++
++## Què passava
++
++Es llegeixen les últimes 30 execucions de la branca principal. En dos de tres repositoris reals, totes 30 eren del mateix dia, perquè hi ha un workflow que corre cada hora. Un que corre un cop per setmana i falla no hi surt, i el detector no el veu. Avui, en aquells tres, no n'hi havia cap fallant d'amagat.
++
++## Què canvia, només a les places de la beta
++
++`app.CIAmagat()` és una opció del cicle, com `SenseAlertes`. Per a cada repositori que el cicle llegeix:
++
++1. Demana les últimes 30 execucions **fallades** (1 petició). Si totes són de workflows que ja surten a la llista normal, s'acaba aquí.
++2. Si n'hi ha un d'amagat, amb una fallada dels últims 30 dies, mira quins workflows són actius (1 petició).
++3. Llegeix la pàgina pròpia de cada un, fins a 2 (1 petició cadascun). Només es desa aquesta, que no té forats: així la data de la primera fallada és bona, i si ja torna a passar no es proposa res.
++
++El primer dia es fa després de llegir totes les llistes: mai no els pren el pressupost.
++
++| | Abans | Ara |
++|---|---|---|
++| Primer dia, tres repositoris reals | 30 peticions | 33 |
++| Agenda, tres dies reals | 8 a 14 | 13 a 16 |
++| Màxim per cicle | 40 | 40 |
++| 50 naixements, amb les comprovacions | 1.650 | 2.150 com a màxim |
++| Naixements i cicles dins la mateixa hora | 3.800 | 4.300 com a màxim, de 5.000 |
++
++S'ha descartat llegir l'última execució de cada workflow, perquè costa una petició per workflow: un dels repositoris en té 14. Una pàgina de 100 costa el mateix que la de 30, però canvia les regles i només allarga el termini.
++
++## Xen #1
++
++El seu cicle no porta l'opció, i les regles, els detectors i els seus resums no canvien. `github.List` té dues rutes `GET` més, que només demana aquesta opció: `actions/workflows` i `actions/workflows/{n}/runs`.
++
++## Proves
++
++`app/ci_amagat_test.go`, amb una font sintètica: troballa amb la data bona en els dos modes i acceptada per `verify`, els sis casos que no han de donar res, i el pitjor cas, que gasta 40 peticions justes. També quatre cicles amb GitHub real, sense cap lectura fallida.
++
++## Límits
++
++- Un workflow que acaba per temps (`timed_out`) o que no arriba a engegar (`startup_failure`) no surt a la llista de fallades. Si a més és amagat, continua sense veure's.
++- Si un altre workflow té 30 fallades més recents, el pot tapar.
++- Es miren 100 workflows i se'n segueixen 2 per repositori i cicle.
++- Amb l'agenda es mira un repositori al dia: pot trigar fins a tres dies. És la decisió de la [57](57_proposta_objectiu_projecte.md).
+diff --git a/projectes/github.go b/projectes/github.go
+index 14f3766..d3c9755 100644
+--- a/projectes/github.go
++++ b/projectes/github.go
+@@ -174,6 +174,27 @@ func Runs(repoID, defaultBranch string, day int, body []byte) ([]Node, error) {
+ 	return valid(out)
+ }
+ 
++// ActiveWorkflows reads GET /repos/{o}/{r}/actions/workflows: the numbers of
++// those that can run. Nothing of them is kept.
++func ActiveWorkflows(body []byte) (map[int]bool, error) {
++	var r struct {
++		Workflows []struct {
++			ID    int64  `json:"id"`
++			State string `json:"state"`
++		} `json:"workflows"`
++	}
++	if err := decode(body, &r); err != nil {
++		return nil, err
++	}
++	out := map[int]bool{}
++	for _, w := range r.Workflows {
++		if w.State == "active" && w.ID > 0 && w.ID < maxAttr {
++			out[int(w.ID)] = true
++		}
++	}
++	return out, nil
++}
++
+ // RunCommit reads GET /repos/{o}/{r}/actions/runs/{n} for the agenda: the
+ // SHA of the commit the run checked, if it is run id. Nothing else is kept.
+ func RunCommit(runID string, body []byte) (string, error) {
+-- 
+2.43.0
+
