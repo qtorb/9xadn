@@ -77,6 +77,7 @@ type resum struct {
 	Auditoria     *auditoriaVista `json:"auditoria,omitempty"`
 	ConnexioMCP   *connexioMCP    `json:"connexio_mcp,omitempty"`
 	CarpetaCopies string          `json:"carpeta_copies,omitempty"`
+	Executable    string          `json:"executable,omitempty"`
 }
 
 // connexioMCP prepara les dades per connectar assistents d'IA.
@@ -142,6 +143,9 @@ func (n *node) estat(ctx context.Context, dirBustia string) (resum, error) {
 	r.MCP = n.vistaMCP(e, d)
 	r.Auditoria = n.vistaAuditoria(ctx, r.MCP)
 	r.ConnexioMCP = n.connexioMCP(dirBustia)
+	if exe, err := os.Executable(); err == nil {
+		r.Executable = exe
+	}
 	propostesMCP := propostesPerID(r.MCP)
 	for _, id := range slices.Sorted(maps.Keys(e.Pendents)) {
 		s := e.Pendents[id]

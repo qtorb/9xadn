@@ -2,7 +2,7 @@
 
 package main
 
-// v0.04.5: estat local de l'onboarding. Viu a onboarding.json (0600, os.Root,
+// v0.04.6: estat local de l'onboarding. Viu a onboarding.json (0600, os.Root,
 // DisallowUnknownFields). No es sincronitza mai: no forma part de cap paquet
 // .9x ni de la colònia.
 
@@ -14,7 +14,7 @@ import (
 const (
 	fitxerOnboarding = "onboarding.json"
 	versioOnboarding = 1
-	maxOnboarding    = 8 << 10
+	maxOnboarding    = 16 << 10
 
 	onbPendent   = "pending"
 	onbEnCurs    = "in_progress"
@@ -34,33 +34,41 @@ const (
 var passosOnboarding = []string{pasTria, pasWeb, pasRegla, pasPermis, pasConnecta, pasReinicia, pasProva, pasLlegit}
 
 type estatOnboarding struct {
-	Versio      int    `json:"versio"`
-	Estat       string `json:"estat"`
-	Pas         string `json:"pas,omitempty"`
-	OrganismeID string `json:"organisme_id,omitempty"`
-	Plantilla   string `json:"plantilla,omitempty"`
-	Idioma      string `json:"idioma,omitempty"`
-	Domini      string `json:"domini,omitempty"`
-	Permis      string `json:"permis,omitempty"`
-	IA          string `json:"ia,omitempty"`
-	PasAmagat   bool   `json:"pas_amagat,omitempty"`
+	Versio      int            `json:"versio"`
+	Estat       string         `json:"estat"`
+	Pas         string         `json:"pas,omitempty"`
+	OrganismeID string         `json:"organisme_id,omitempty"`
+	Plantilla   string         `json:"plantilla,omitempty"`
+	Idioma      string         `json:"idioma,omitempty"`
+	Domini      string         `json:"domini,omitempty"`
+	Permis      string         `json:"permis,omitempty"`
+	IA          string         `json:"ia,omitempty"`
+	PasAmagat   bool           `json:"pas_amagat,omitempty"`
+	SenseWeb    bool           `json:"sense_web,omitempty"`
+	ExecAmagat  bool           `json:"exec_amagat,omitempty"`
+	Regla       string         `json:"regla,omitempty"`
+	ClaudePIDs  []procesClaude `json:"claude_pids,omitempty"`
 }
 
 type vistaOnboarding struct {
-	Estat         string   `json:"estat"`
-	Pas           string   `json:"pas,omitempty"`
-	OrganismeID   string   `json:"organisme_id,omitempty"`
-	Plantilla     string   `json:"plantilla,omitempty"`
-	Idioma        string   `json:"idioma,omitempty"`
-	Domini        string   `json:"domini,omitempty"`
-	Permis        string   `json:"permis,omitempty"`
-	IA            string   `json:"ia,omitempty"`
-	PasAmagat     bool     `json:"pas_amagat,omitempty"`
-	Obrir         string   `json:"obrir"`
-	Reconnectar   []string `json:"reconnectar,omitempty"`
-	DadesUsades   bool     `json:"dades_usades"`
-	PasQueFalta   string   `json:"pas_que_falta,omitempty"`
-	PrimeraVegada bool     `json:"primera_vegada"`
+	Estat         string         `json:"estat"`
+	Pas           string         `json:"pas,omitempty"`
+	OrganismeID   string         `json:"organisme_id,omitempty"`
+	Plantilla     string         `json:"plantilla,omitempty"`
+	Idioma        string         `json:"idioma,omitempty"`
+	Domini        string         `json:"domini,omitempty"`
+	Permis        string         `json:"permis,omitempty"`
+	IA            string         `json:"ia,omitempty"`
+	PasAmagat     bool           `json:"pas_amagat,omitempty"`
+	SenseWeb      bool           `json:"sense_web,omitempty"`
+	ExecAmagat    bool           `json:"exec_amagat,omitempty"`
+	Regla         string         `json:"regla,omitempty"`
+	ClaudePIDs    []procesClaude `json:"claude_pids,omitempty"`
+	Obrir         string         `json:"obrir"`
+	Reconnectar   []string       `json:"reconnectar,omitempty"`
+	DadesUsades   bool           `json:"dades_usades"`
+	PasQueFalta   string         `json:"pas_que_falta,omitempty"`
+	PrimeraVegada bool           `json:"primera_vegada"`
 }
 
 func estatOnboardingValid(s string) bool {
@@ -112,6 +120,12 @@ func (n *node) carregaOnboarding() estatOnboarding {
 			f.Domini = ""
 		} else {
 			f.Domini = d
+		}
+	}
+	if f.Regla != "" {
+		f.Regla = netejaText(f.Regla)
+		if !reglaValida(reglaHumana{ID: "r1", Regla: f.Regla}) || teSecretOrganisme(f.Regla) {
+			f.Regla = ""
 		}
 	}
 	if f.Estat == onbPendent && f.Pas == "" {
@@ -231,6 +245,7 @@ func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 	v := vistaOnboarding{
 		Estat: f.Estat, Pas: f.Pas, OrganismeID: f.OrganismeID, Plantilla: f.Plantilla,
 		Idioma: f.Idioma, Domini: f.Domini, Permis: f.Permis, IA: f.IA, PasAmagat: f.PasAmagat,
+		SenseWeb: f.SenseWeb, ExecAmagat: f.ExecAmagat, Regla: f.Regla, ClaudePIDs: f.ClaudePIDs,
 		DadesUsades: usades, PrimeraVegada: primera, Reconnectar: reconnect,
 	}
 	switch {
@@ -249,7 +264,6 @@ func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 	case len(reconnect) > 0 && (n.organismesDesats() || usades):
 		v.Obrir = "inici"
 	default:
-		// Primera vegada, o dades d'abans que ningú ha fet servir.
 		v.Obrir = "onboarding"
 		v.Pas = pasTria
 		v.Estat = onbPendent
@@ -260,7 +274,7 @@ func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 	return v
 }
 
-func (n *node) marcaOnboarding(pas, plantilla, idioma, organisme, domini, permis, ia string) error {
+func (n *node) marcaOnboarding(pas, plantilla, idioma, organisme, domini, permis, ia, regla string) error {
 	f := n.carregaOnboarding()
 	f.Estat = onbEnCurs
 	if pas != "" {
@@ -299,6 +313,9 @@ func (n *node) marcaOnboarding(pas, plantilla, idioma, organisme, domini, permis
 			return errOrgPeticio
 		}
 		f.Permis = permis
+		if permis == "not_now" {
+			f.ExecAmagat = true
+		}
 	}
 	if ia != "" {
 		if ia != "claude" && ia != "cursor" {
@@ -306,11 +323,56 @@ func (n *node) marcaOnboarding(pas, plantilla, idioma, organisme, domini, permis
 		}
 		f.IA = ia
 	}
+	if regla != "" {
+		r := netejaText(regla)
+		if r != "" {
+			if !reglaValida(reglaHumana{ID: "r1", Regla: r}) {
+				return errOrgPeticio
+			}
+			if teSecretOrganisme(r) {
+				return errOrgSecret
+			}
+			f.Regla = r
+		}
+	}
+	return n.desaOnboarding(f)
+}
+
+func (n *node) desaClaudePIDs() error {
+	f := n.carregaOnboarding()
+	f.ClaudePIDs = llistaProcessosClaude()
+	if f.Estat == onbPendent {
+		f.Estat = onbEnCurs
+	}
+	return n.desaOnboarding(f)
+}
+
+func (n *node) marcaSenseWeb() error {
+	f := n.carregaOnboarding()
+	f.SenseWeb = true
+	f.ExecAmagat = true
+	f.Permis = "not_now"
+	if f.Estat == onbPendent {
+		f.Estat = onbEnCurs
+	}
+	return n.desaOnboarding(f)
+}
+
+func (n *node) amagaExecOnboarding() error {
+	f := n.carregaOnboarding()
+	f.ExecAmagat = true
+	if f.Estat != onbCompletat && f.Estat != onbSaltat && f.Estat != onbEnCurs {
+		f.Estat = onbSaltat
+	}
 	return n.desaOnboarding(f)
 }
 
 func (n *node) saltaOnboarding() error {
 	f := n.carregaOnboarding()
+	// Sense organisme creat, no es salta: així no apareix la llavor Multi-LLM Context.
+	if f.OrganismeID == "" && !n.organismesDesats() {
+		return errOrgPeticio
+	}
 	f.Estat = onbSaltat
 	f.Pas = ""
 	return n.desaOnboarding(f)

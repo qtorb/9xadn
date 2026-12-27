@@ -1,4 +1,4 @@
-// 9xADN v0.04.5 · el panell nou. Parla només amb l'API local d'aquest binari.
+// 9xADN v0.04.6 · el panell nou. Parla només amb l'API local d'aquest binari.
 // Tot el text entra amb nodes de text: les notes les escriuen les IA.
 'use strict';
 {
@@ -60,6 +60,8 @@ async function refresca(pinta1 = true) {
     const orgs = await api('/api/organismes'), est = await api('/api/estat'), mem = await api('/api/memoria');
     const cli = await api('/api/mcp/clients'), com = await api('/api/comptadors'), met = await api('/api/telemetria');
     const onb = await api('/api/onboarding');
+    let claudeProc = null;
+    try { claudeProc = await api('/api/proces-claude'); } catch (_) { claudeProc = null; }
     const dec = await api('/api/harness-decisions?limit=300&organisme=' + encodeURIComponent(orgs.actiu_id));
     if (meu !== torn) return;
     const o = orgs.organismes.find(x => x.id === orgs.actiu_id), c = Object.fromEntries(cli.clients.map(x => [x.id, x]));
@@ -78,7 +80,7 @@ async function refresca(pinta1 = true) {
       pendents: est.aprovacions_pendents.filter(x => !x.aprovada), propostes: est.mcp ? [...est.mcp.propostes_pendents, ...est.mcp.propostes_recents] : [],
       casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: ((est.auditoria || {}).repos || []).map(r => r.repo),
       execucio: o.execucio || null, execActives: !!(orgs.execucio_actives && orgs.execucio_actives[o.id]),
-      onb, re: onb.reconnectar || [],
+      onb, re: onb.reconnectar || [], claude: claudeProc,
     };
   } catch (e) {
     if (meu !== torn) return;
@@ -91,29 +93,53 @@ async function refresca(pinta1 = true) {
 const connectades = () => IAS.filter(i => S.con[i]);
 const buit = () => !S.regles.length && !S.notes.length;
 
-// ---------- onboarding v0.04.5 ----------
-let cam = null, obPas = '', obText = null, obEx = 0, obDom = '', obIA = '', obErr = '', obPlantilla = '';
+// ---------- onboarding v0.04.6 ----------
+let cam = null, obPas = '', obText = null, obEx = 0, obDom = '', obIA = '', obErr = '', obPlantilla = '', obDiag = 0, obAntic = false;
 const nou = o => ({ tipus: 'nou', pas: 1, ia: '', ex: 0, text: null, copiat: false, llegit: false, base: '', enrere: false, error: '', ...o });
+const apexDom = s => {
+  s = String(s || '').trim().toLowerCase().replace(/^https?:\/\//, '');
+  const i = s.search(/[/:?#]/); if (i >= 0) s = s.slice(0, i);
+  return s.replace(/\.$/, '').replace(/^www\./, '');
+};
 function sincronitza() {
   if (!S) return;
   if (S.onb && S.onb.obrir === 'onboarding') {
     if (!obPas) obPas = S.onb.pas || 'tria';
     if (S.onb.pas && S.onb.estat === 'in_progress') obPas = S.onb.pas;
+    if (obPas === 'permis') obPas = 'web';
     if (S.onb.plantilla) obPlantilla = S.onb.plantilla;
     if (S.onb.domini && !obDom) obDom = S.onb.domini;
-    const ia = S.onb.ia || obIA || connectades()[0] || '';
-    if (obPas === 'reinicia' && ia && (S.verif[ia] || S.act[ia])) obPas = 'prova';
+    if (S.onb.regla && obText == null) obText = S.onb.regla;
+    if (S.onb.ia) obIA = S.onb.ia;
+    const ia = obIA || S.onb.ia || '';
+    const antic = S.claude && S.claude.antic_viu;
+    if (obPas === 'reinicia' && ia === 'claude' && !antic && (S.claude && (S.claude.en_marxa || !S.claude.n_hi_havia))) obPas = 'prova';
+    if (obPas === 'reinicia' && ia && ia !== 'claude' && (S.verif[ia] || S.act[ia])) obPas = 'prova';
     if ((obPas === 'prova' || obPas === 'reinicia') && ia && S.verif[ia]) obPas = 'llegit';
-    if (obPas === 'connecta' && S.onb.estat === 'in_progress' && connectades().some(i => S.verif[i])) obPas = 'prova';
+    if (obPas === 'connecta' && S.onb.estat === 'in_progress' && ia && S.verif[ia]) obPas = 'prova';
   } else obPas = '';
   if (cam && cam.tipus !== 'nou' && cam.pas === 3 && S.con[cam.ia] && S.verif[cam.ia]) cam.llegit = true;
 }
 const pendent = () => S && S.onb && S.onb.obrir === 'onboarding';
 function dedueix() { return null; }
 const perConnectar = () => IAS.filter(i => (S.inst[i] || S.re.includes(i)) && !S.con[i]);
-const iaDelPas = () => (obIA && (S.inst[obIA] || S.con[obIA] || S.re.includes(obIA)) ? obIA : perConnectar()[0] || connectades()[0] || '');
+const iaDelPas = () => (obIA && (S.inst[obIA] || S.con[obIA] || S.re.includes(obIA) || (S.onb && S.onb.ia === obIA)) ? obIA : (S.onb && S.onb.ia) || perConnectar()[0] || connectades()[0] || '');
 const pasGran = p => ({ tria: 1, web: 1, regla: 1, permis: 1, connecta: 2, reinicia: 2, prova: 3, llegit: 3 }[p] || 1);
-const promptProva = () => S.onb && S.onb.domini ? t('ob.prompt', { d: S.onb.domini }) : t('ob.prompt0');
+const promptProva = () => {
+  const pl = (S.onb && S.onb.plantilla) || obPlantilla, d = (S.onb && S.onb.domini) || apexDom(obDom);
+  if (pl === 'personal') return t('ob.promptP');
+  if (pl === 'google-ads-performance') return t('ob.promptA');
+  if (!d) return t('ob.prompt0');
+  if (pl === 'geo-entity-authority') return t('ob.promptG', { d });
+  return t('ob.prompt', { d });
+};
+const promptsCasa = () => {
+  const pl = (S.onb && S.onb.plantilla) || '', d = (S.onb && S.onb.domini) || '';
+  if (pl === 'personal') return [t('ob.promptP'), t('ob.followP')];
+  if (pl === 'google-ads-performance') return [t('ob.promptA'), t('ob.follow3')];
+  if (pl === 'geo-entity-authority') return [d ? t('ob.promptG', { d }) : t('ob.prompt0'), t('ob.follow2')];
+  return [d ? t('ob.prompt', { d }) : t('ob.prompt0'), t('ob.follow1')];
+};
 
 // ---------- què veu cada IA ----------
 const politica = ia => ACCES.politica(S.lim, CLAU[ia]);
@@ -125,6 +151,7 @@ function frase(ia) {
   const n = linies(ia).filter(e => e !== 'amaga').length, T = S.notes.length, l = politica(ia);
   const am = [l.amaga_imports && t('see.amounts'), l.amaga_correus && t('see.emails')].filter(Boolean).join(', ');
   if (!S.con[ia]) return { gran: t(S.inst[ia] ? 'see.off' : 'x.absent'), petit: t('see.offX') };
+  if (!S.verif[ia]) return { gran: t('see.zeroWait'), petit: t('see.zeroX') };
   if (!T) return { gran: t('see.zero'), petit: t('see.zeroX') };
   return { gran: n === T && T === 1 ? t('see.one') : n === T ? t('see.all', { t: T }) : n ? t('see.some', { n, t: T }) : t('see.none'), petit: am ? am[0].toUpperCase() + am.slice(1) : t('see.nothingHidden') };
 }
@@ -148,7 +175,7 @@ function nomDia(d) {
 
 // ---------- estat de la pantalla ----------
 let lent = 'tu', menu = '', ob = '', edita = null, regla = '', filtre = 'all', tancat = false, canviar = '', repo = false, resultatExec = null;
-const mesTardExec = () => { try { return sessionStorage.getItem('9xadn_exec_later_' + (S && S.org)) === '1'; } catch (_) { return false; } };
+const mesTardExec = () => (S && S.onb && (S.onb.exec_amagat || S.onb.sense_web)) || (() => { try { return sessionStorage.getItem('9xadn_exec_later_' + (S && S.org)) === '1'; } catch (_) { return false; } })();
 const desaMesTardExec = () => { try { sessionStorage.setItem('9xadn_exec_later_' + S.org, '1'); } catch (_) { /* sense sessionStorage */ } };
 const avis = on => err && err.on === on ? h('p', { class: 'avis', role: 'alert' }, ic('no'), h('span', null, err.x)) : null;
 const barraOff = () => off ? h('div', { class: 'falta', role: 'alert' }, p('', t('e.off'))) : null;
@@ -248,7 +275,9 @@ function campInici() {
     return ['calma', h1(t(falta === 'prova' ? 'ob.missT' : 'ob.missC')), accions(boto('pri', 'repren', t('ob.cont')), boto('txt', 'amagapas', t('ob.hide')))];
   }
   const ia = con[0] ? NOM[con[0]] : '';
-  return ['calma', h1(ia ? t('ob.idle', { ia }) : t('ob.idle0'))];
+  const prompts = promptsCasa();
+  return ['calma', h1(ia ? t('ob.idle', { ia }) : t('ob.idle0')), ia ? p('', t('ob.idleX', { ia })) : null,
+    ...prompts.map((q, i) => h('div', { class: 'prep' }, h('p', { class: 'cita', id: 'hq' + i }, q), boto('sec', 'copiafeina', t('ob.copy'), q)))];
 }
 function cartaExec(potPri) {
   if (!S.execucio || S.execActives || mesTardExec()) return null;
@@ -278,30 +307,51 @@ function filaIA(ia, nom, accio, mesA, classe) {
 function barraOnb() {
   const n = pasGran(obPas);
   return h('header', { class: 'onb-cap' },
+    h('div', { class: 'marca' }, h('b', null, '9xADN')),
     h('ol', { class: 'on' }, [1, 2, 3].map(i => h('li', { class: i < n || obPas === 'llegit' ? 'fet' : i === n ? 'ara' : null, 'aria-current': i === n ? 'step' : null }, h('span', null, i < n || obPas === 'llegit' ? ic('fet') : String(i)), t('ob.v' + i)))),
-    h('div', { class: 'seg', role: 'group', 'aria-label': t('set.lang') }, [['en', 'English'], ['ca', 'Català'], ['es', 'Español']].map(([l, nom]) => boto(null, 'llengua', nom, l, { 'aria-pressed': L === l, lang: l }))));
+    h('details', { class: 'lang' }, h('summary', null, L.toUpperCase() + ' ▾'),
+      h('div', { class: 'lang-l' }, ['en', 'ca', 'es'].map(l => boto(null, 'llengua', l.toUpperCase(), l, { 'aria-pressed': L === l, lang: l })))));
 }
 function cami() {
   const ia = iaDelPas(), nomI = NOM[ia] || '', T = (k, v) => h1(t(k, v || { ia: nomI }), 'c-t'), gran = x => p('gran suau', x);
-  const carta = (id, tit, sub) => h('button', { type: 'button', class: 'tria-c', 'data-a': 'obtria', 'data-v': id }, h('b', null, t(tit)), h('span', { class: 'suau' }, t(sub)));
+  const carta = (id, tit, sub) => h('button', { type: 'button', class: 'tria-c', 'data-a': 'obtria', 'data-v': id }, h('b', null, t(tit)), h('span', { class: 'suau' }, t(sub)), h('span', { class: 'fletxa', 'aria-hidden': 'true' }, '→'));
+  const domViu = apexDom(obDom);
+  const model = () => h('ol', { class: 'model-ob' }, h('li', null, t('ob.model1')), h('li', null, t('ob.model2')), h('li', null, t('ob.model3')));
+  const antic = S.claude && S.claude.antic_viu;
+  const diag = obPas === 'prova' && obDiag && Date.now() - obDiag > 20000;
   const cos = {
     tria: () => [T('ob.tria'), gran(t('ob.triaX')), h('div', { class: 'cartes' }, carta('seo-technical-guardian', 'ob.seo', 'ob.seoX'), carta('geo-entity-authority', 'ob.geo', 'ob.geoX'), carta('google-ads-performance', 'ob.ads', 'ob.adsX'), carta('personal', 'ob.per', 'ob.perX')),
-      h('p', { class: 'surt' }, boto('txt', 'importa', t('ob.import')), boto('txt', 'obsalta', t('ob.skip')))],
-    web: () => [T('ob.web'), gran(t('ob.webX')), h('input', { id: 'c-d', class: 'dom', maxlength: 253, 'aria-label': t('ob.web'), 'data-per': 'dom', value: obDom, placeholder: t('ob.webPh'), autocomplete: 'off', spellcheck: 'false' }), obErr ? p('avis', obErr) : null, avis('c1'),
-      accions(boto('pri', 'obweb', t('ob.cont')), boto('txt', 'obsense', t('ob.noweb')))],
-    regla: () => [T('ob.regla'), h('textarea', { id: 'c-x', rows: 3, maxlength: 500, 'aria-label': t('ob.regla'), 'data-per': `ex${obEx}${L}`, value: obText ?? t('ext.0') }), avis('c1'),
+      h('p', { class: 'surt' }, boto('txt', 'importa', t('ob.import')))],
+    web: () => [T('ob.web'), h('input', { id: 'c-d', class: 'dom', maxlength: 253, 'aria-label': t('ob.web'), 'data-per': 'dom', value: obDom, placeholder: t('ob.webPh'), autocomplete: 'off', spellcheck: 'false' }),
+      domViu ? p('petit', t('ob.webOn', { d: domViu })) : gran(t('ob.webX')),
+      h('div', { class: 'reas' }, t('ob.permX')), obErr ? p('avis', obErr) : null, avis('c1'),
+      accions(boto('pri', 'obweb', domViu ? t('ob.allow', { d: domViu }) : t('ob.allow0')), boto('txt', 'obsense', t('ob.noweb')))],
+    regla: () => [T('ob.regla'), h('textarea', { id: 'c-x', rows: 3, maxlength: 500, 'aria-label': t('ob.regla'), 'data-per': 'regla', value: obText ?? t('ext.0') }), avis('c1'),
       accions(boto('pri', 'obregla', t('ob.cont')), boto('txt', 'exemple', t('ob.other')))],
-    permis: () => [T('ob.perm', { d: obDom || (S.onb && S.onb.domini) || '' }), gran(t('ob.permX', { d: obDom || (S.onb && S.onb.domini) || '' })),
-      accions(boto('pri', 'obperm', t('ob.allow'), 'allow'), boto('txt', 'obperm', t('ob.notnow'), 'not_now'))],
-    connecta: () => !perConnectar().length && !connectades().length ? [T('ob.con'), gran(t('ob.none')), accions(boto('txt', 'obsalta', t('ob.skip')))]
-      : [T('ob.con'), gran(t('ob.conX')), ...IAS.filter(i => S.inst[i] || S.re.includes(i) || S.con[i]).map(i => h('div', { class: 'fila-ob' }, h('b', null, NOM[i]), S.con[i] ? p('petit suau', t('ai.connected')) : boto('pri', 'obcon', t('c.2b'), i))),
+    permis: () => [T('ob.web')],
+    connecta: () => !perConnectar().length && !connectades().length ? [model(), T('ob.con'), gran(t('ob.none')),
+      h('p', null, h('a', { href: 'https://claude.ai/download', target: '_blank', rel: 'noopener noreferrer' }, t('ob.dlC'))),
+      h('p', null, h('a', { href: 'https://grok.com', target: '_blank', rel: 'noopener noreferrer' }, t('ob.dlG'))),
+      accions(boto('pri', 'mira', t('ob.again')), boto('txt', 'obsalta', t('ob.skip')))]
+      : [model(), T('ob.con'), gran(t('ob.conX')), h('details', { class: 'mes', id: 'bak-d' }, h('summary', null, t('ob.bakD')), p('petit suau', S.copia.claude || S.copia.cursor || t('set.bakX'))),
+        ...IAS.filter(i => S.inst[i] || S.re.includes(i) || S.con[i]).map(i => h('div', { class: 'fila-ob' }, h('b', null, NOM[i]), S.con[i] ? p('petit suau', t('ai.connected')) : boto('pri', 'obcon', t('c.2b'), i))),
         accions(boto('txt', 'obsalta', t('ob.skip')))],
-    reinicia: () => [T('ob.rst', { ia: nomI }), gran(t('ob.rstX')), h('p', { class: 'espera', role: 'status' }, t('ob.rstW', { ia: nomI })), accions(boto('pri', 'obreini', t('ob.rstB')))],
-    prova: () => [T('ob.test', { ia: nomI }), gran(t('ob.testX')), h('p', { class: 'cita', id: 'c-q' }, promptProva()), accions(boto('pri', 'obcopia', t('ob.copy'))),
-      h('p', { class: 'espera', role: 'status' }, t('ob.wait', { ia: nomI })), p('petit suau', t('ob.stuck', { ia: nomI })), accions(boto('txt', 'obsaltaT', t('ob.skipT')))],
+    reinicia: () => [T('ob.rst', { ia: nomI }), gran(t('ob.rstX')),
+      antic ? p('avis', t('ob.still')) : h('p', { class: 'espera', role: 'status' }, t('ob.rstW', { ia: nomI })),
+      ia === 'claude' ? h('ol', { class: 'ordre' }, h('li', null, t('ob.tray1')), h('li', null, t('ob.tray2')), h('li', null, t('ob.tray3'))) : null,
+      obAntic ? p('avis', t('ob.trayStay')) : null,
+      accions(boto('pri', 'obreini', t('ob.rstB')))],
+    prova: () => [T('ob.test', { ia: nomI }), gran(t('ob.testX')),
+      h('ol', { class: 'ordre' }, h('li', null, t('ob.step1')), h('li', null, t('ob.step2', { ia: nomI })), h('li', null, t('ob.step3', { ia: nomI }))),
+      h('p', { class: 'cita', id: 'c-q' }, promptProva()), accions(boto('pri', 'obcopia', t('ob.copy'))),
+      h('p', { class: 'espera', role: 'status' }, t('ob.wait', { ia: nomI })),
+      diag ? h('div', { class: 'diag' }, p('', t('ob.stuck')), h('ul', null, h('li', null, boto('txt', 'obreini', t('ob.diag1'))), h('li', null, t('ob.diag2', { ia: nomI })), h('li', null, boto('txt', 'obcopia', t('ob.diag3'))))) : p('petit suau', t('ob.stuck')),
+      accions(boto('txt', 'obsaltaT', t('ob.skipT')))],
     llegit: () => [h('p', { class: 'verd' }, ic('fet'), t('ob.ok', { ia: nomI })), S.llegit[ia] ? p('petit suau', `${nomDia(dia(S.llegit[ia]))}, ${hora(S.llegit[ia])}`) : null,
-      p('', t('ob.okX')), h('ul', { class: 'reg-ob' }, S.regles.slice(0, 6).map(r => h('li', null, r.titol ? h('b', null, r.titol) : null, r.regla))),
-      accions(boto('pri', 'obfi', t('ob.home')))],
+      p('', t('ob.okX')), h('ul', { class: 'reg-ob' }, S.regles.slice(0, 3).map(r => h('li', null, r.titol ? h('b', null, r.titol) : null, r.regla))),
+      S.regles.length > 3 ? h('details', { class: 'mes', id: 'reg-tot' }, h('summary', null, t('ob.moreR', { n: S.regles.length })), h('ul', { class: 'reg-ob' }, S.regles.map(r => h('li', null, r.titol ? h('b', null, r.titol) : null, r.regla)))) : null,
+      accions(boto('pri', 'obfi', t('ob.run', { ia: nomI })), boto('txt', 'obfi', t('ob.home'))),
+      ...promptsCasa().map((q, i) => h('div', { class: 'prep' }, h('p', { class: 'cita' }, q), boto('sec', 'copiafeina', t('ob.copy'), q)))],
   }[obPas] || (() => [T('ob.tria')]);
   return h('div', { class: 'una' }, barraOnb(), h('section', { class: 'cosa', 'aria-live': 'polite' }, cos()));
 }
@@ -526,7 +576,7 @@ const A = {
   mostra: v => { ob = ob === v ? '' : v; menu = ''; err = null; pinta(); }, menu: v => { menu = menu === v ? '' : v; pinta(); }, tanca: () => { menu = ''; pinta(); },
   ves: v => { menu = ''; ves(v); }, tecnic: () => { location.href = '/tecnic'; }, dlgx: () => $('#dlg').close(),
   com: () => dlg(h('h2', { id: 'dlg-t' }, t('how')), model(), h('ol', { class: 'ordre' }, [1, 2, 3].map(i => h('li', null, h('div', null, t('how.' + i))))), h('dl', { class: 'pr' }, [1, 2, 3].map(i => h('div', null, h('dt', null, t('how.q' + i)), h('dd', null, t('how.a' + i))))), accions(boto('pri', 'dlgx', t('close')))),
-  llengua: v => { L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } err = null; pinta(); },
+  llengua: v => { guarda(); L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } err = null; if (pendent()) api('/api/onboarding', { accio: 'pas', idioma: L, ...(obDom ? { domini: apexDom(obDom) || obDom } : {}), ...(obText ? { regla: obText } : {}) }).catch(() => {}); pinta(); },
   met: v => canvia(v === 'app' ? 'app' : 'barra', () => api('/api/telemetria', { activa: !S.met.activa })),
   pausa: v => {
     menu = ''; const repren = S.pausa;
@@ -542,7 +592,7 @@ const A = {
   exemple: () => { obEx = (obEx + 1) % 3; obText = t('ext.' + obEx); err = null; pinta(); }, altra: v => { obIA = v; amunt(); },
   mira: async () => { await refresca(false); amunt(); }, ma: () => { ob = 'tec'; ves('configuracio'); },
   obenrere: () => {
-    const prev = { web: 'tria', regla: 'tria', permis: 'web', connecta: S.onb && S.onb.plantilla === 'personal' ? 'regla' : (S.onb && S.onb.domini ? 'permis' : 'web'), reinicia: 'connecta', prova: 'connecta' }[obPas];
+    const prev = { web: 'tria', regla: 'tria', permis: 'web', connecta: S.onb && S.onb.plantilla === 'personal' ? 'regla' : 'web', reinicia: 'connecta', prova: 'connecta' }[obPas];
     if (prev) { obPas = prev; obErr = ''; amunt(); }
   },
   obtria: async v => {
@@ -551,12 +601,12 @@ const A = {
     obPas = 'web'; await api('/api/onboarding', { accio: 'pas', pas: 'web', plantilla: v, idioma: L }); await refresca(false); amunt();
   },
   obweb: async () => {
-    const x = ($('#c-d') && $('#c-d').value.trim()) || '';
+    const x = apexDom(($('#c-d') && $('#c-d').value) || obDom);
     if (!x) { obErr = t('ob.domBad'); pinta(); return; }
-    obDom = x; obPas = 'permis';
-    try { await api('/api/onboarding', { accio: 'pas', pas: 'permis', plantilla: obPlantilla || S.onb.plantilla, idioma: L, domini: x }); await refresca(false); }
-    catch (_) { obErr = t('ob.domBad'); obPas = 'web'; pinta(); return; }
-    amunt();
+    obDom = x;
+    const plantilla = obPlantilla || S.onb.plantilla;
+    if (!await fes('c1', () => api('/api/onboarding', { accio: 'crea', plantilla, idioma: L, domini: x, permis: 'allow' }))) { obErr = t('ob.domBad'); pinta(); return; }
+    obPas = connectades().some(i => S.verif[i]) ? 'prova' : 'connecta'; amunt();
   },
   obsense: async () => {
     const plantilla = obPlantilla || S.onb.plantilla;
@@ -576,12 +626,19 @@ const A = {
   },
   obcon: async v => {
     obIA = v;
+    if (v === 'claude') await api('/api/onboarding', { accio: 'claude' }).catch(() => {});
     if (!await fes('c2', () => api('/api/mcp/connecta', { client: v }))) return;
     await api('/api/onboarding', { accio: 'pas', pas: 'reinicia', ia: v });
     obPas = 'reinicia'; amunt();
   },
-  obreini: async () => { await api('/api/onboarding', { accio: 'pas', pas: 'prova', ia: iaDelPas() }); obPas = 'prova'; amunt(); },
-  obcopia: async () => { if (await porta(promptProva())) toast(t('copied')); },
+  obreini: async () => {
+    await refresca(false);
+    if (iaDelPas() === 'claude' && S.claude && S.claude.antic_viu) { obAntic = true; pinta(); return; }
+    obAntic = false;
+    await api('/api/onboarding', { accio: 'pas', pas: 'prova', ia: iaDelPas() }); obPas = 'prova'; obDiag = Date.now(); amunt();
+  },
+  obcopia: async () => { if (await porta(promptProva())) toast(t('copied')); if (!obDiag) obDiag = Date.now(); },
+  copiafeina: async v => { if (await porta(v)) toast(t('copied')); },
   obsalta: async () => { await api('/api/onboarding', { accio: 'salta' }); obPas = ''; await refresca(false); ves('inici'); },
   obsaltaT: async () => { await api('/api/onboarding', { accio: 'completa' }); obPas = ''; await refresca(false); ves('inici'); },
   obfi: async () => { await api('/api/onboarding', { accio: 'completa' }); obPas = ''; await refresca(false); ves('inici'); },
@@ -641,7 +698,7 @@ const A = {
   segueix: () => { resultatExec = null; pinta(); $('#arrel h1')?.focus({ preventScroll: true }); },
   copiacami: async v => { if (await porta(v)) toast(t('copied')); else { err = { on: 'camp', x: t('x.err') }; pinta(); } },
   execact: () => canvia('exec', () => api('/api/organismes/execucio', { id: S.org, actives: true }), t('set.execOn')),
-  execlater: () => { desaMesTardExec(); pinta(); },
+  execlater: () => { desaMesTardExec(); api('/api/onboarding', { accio: 'amaga_exec' }).catch(() => {}); pinta(); },
   execsw: () => canvia('orgs', () => api('/api/organismes/execucio', { id: S.org, actives: !S.execActives })),
   obrenota: v => { canviar = ''; lent = 'tu'; ves('memoria'); setTimeout(() => A.edita(v)); }, limita: v => { ob = v; ves('assistents'); },
   // memòria
@@ -681,7 +738,7 @@ const A = {
     const f = h('input', { type: 'file', accept: '.9x,.json,application/json' });
     f.addEventListener('change', async () => {
       const x = f.files[0]; if (!x) return; const abans = S.org; let id;
-      await canvia(pendent() ? 'c1' : 'orgs', async () => { const text = await x.text(); await assenta(); id = (await api('/api/organismes/importa', text, true)).id; if (pendent()) { await api('/api/onboarding', { accio: 'pas', pas: connectades().some(i => S.verif[i]) ? 'prova' : 'connecta', idioma: L }); obPas = connectades().some(i => S.verif[i]) ? 'prova' : 'connecta'; } else await api('/api/organismes/actiu', { id: abans }); }, t('set.imported', { n: x.name }), () => api('/api/organismes/elimina', { id }));
+      await canvia(pendent() ? 'c1' : 'orgs', async () => { const text = await x.text(); if (!pendent()) await assenta(); id = (await api('/api/organismes/importa', text, true)).id; if (pendent()) { const pas = connectades().some(i => S.verif[i]) ? 'prova' : 'connecta'; await api('/api/onboarding', { accio: 'pas', pas, idioma: L, organisme: id }); obPas = pas; } else await api('/api/organismes/actiu', { id: abans }); }, t('set.imported', { n: x.name }), () => api('/api/organismes/elimina', { id }));
     });
     f.click();
   },
@@ -699,6 +756,7 @@ function nomOrgNou() { const b = t('tpln.multi-llm-context'), noms = [S.nom, ...
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b.dataset.i); else if (menu && !e.target.closest('.menu')) A.tanca(); else if (e.target.id === 'dlg') $('#dlg').close(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').open) { if (menu) A.tanca(); else if (edita !== null || regla || repo) A.cancel(); } });
 document.addEventListener('copy', () => { if (cam && cam.aMa && !cam.copiat) setTimeout(copiada); });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'c-d') { obDom = e.target.value; const n = apexDom(obDom); const live = document.querySelector('.cosa .petit'); if (live && n) live.textContent = t('ob.webOn', { d: n }); } if (e.target && e.target.id === 'c-x') obText = e.target.value; });
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target.dataset;
   if (f.r) {
@@ -757,6 +815,7 @@ async function vigila() {
   if (!ocupat && document.visibilityState === 'visible') await refresca();
   if (!abans && cam && cam.llegit) amunt();
   clearTimeout(rel);
+  if (obPas === 'prova' && !obDiag) obDiag = Date.now();
   rel = setTimeout(vigila, pendent() && (obPas === 'prova' || obPas === 'reinicia' || obPas === 'connecta') ? 2000 : 5000);
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') vigila(); });

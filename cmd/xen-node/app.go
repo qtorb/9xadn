@@ -156,6 +156,140 @@ func urlPanellViu(arrel string) string {
 	return "http://" + host + "/"
 }
 
+type instanciaVista struct {
+	URL        string
+	Versio     string
+	Executable string
+	Node       string
+}
+
+func sondaPortApp() instanciaVista {
+	return sondaURL(fmt.Sprintf("http://127.0.0.1:%d/", portApp))
+}
+
+func sondaURL(u string) instanciaVista {
+	host, ok := strings.CutPrefix(strings.TrimSpace(u), "http://")
+	if !ok {
+		return instanciaVista{}
+	}
+	host = strings.TrimSuffix(host, "/")
+	h, _, err := net.SplitHostPort(host)
+	if err != nil || (h != "127.0.0.1" && h != "::1" && h != "localhost") || !adrecaLoopback(host) {
+		return instanciaVista{}
+	}
+	c := &http.Client{Timeout: 1500 * time.Millisecond, Transport: &http.Transport{Proxy: nil},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := c.Get("http://" + host + "/api/estat")
+	if err != nil {
+		return instanciaVista{}
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return instanciaVista{}
+	}
+	var e struct {
+		Node       string `json:"node"`
+		Versio     string `json:"versio"`
+		Executable string `json:"executable"`
+		Connexio   *struct {
+			Executable string `json:"executable"`
+		} `json:"connexio_mcp"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&e) != nil || e.Node == "" {
+		return instanciaVista{}
+	}
+	exe := e.Executable
+	if exe == "" && e.Connexio != nil {
+		exe = e.Connexio.Executable
+	}
+	return instanciaVista{URL: "http://" + host + "/", Versio: e.Versio, Executable: exe, Node: e.Node}
+}
+
+func mateixExecutable(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	aa, err1 := filepath.Abs(a)
+	bb, err2 := filepath.Abs(b)
+	if err1 != nil || err2 != nil {
+		return a == b
+	}
+	if ra, err := filepath.EvalSymlinks(aa); err == nil {
+		aa = ra
+	}
+	if rb, err := filepath.EvalSymlinks(bb); err == nil {
+		bb = rb
+	}
+	return aa == bb
+}
+
+func demanaTancaInstancia(casa, panellURL string) bool {
+	tok := llegeixTokenCasa(casa)
+	if tok == "" {
+		return false
+	}
+	base := strings.TrimSuffix(panellURL, "/")
+	if base == "" {
+		base = fmt.Sprintf("http://127.0.0.1:%d", portApp)
+	}
+	c := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	req, err := http.NewRequest(http.MethodPost, base+"/api/instancia/tanca", strings.NewReader("{}"))
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(capcaleraInstancia, tok)
+	resp, err := c.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+func esperaPanellMort(u string) bool {
+	for i := 0; i < 40; i++ {
+		if sondaURL(u).URL == "" {
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return false
+}
+
+const msgInstanciaAntiga = "An older version of 9xADN is still running. Close it and open 9xADN again."
+
+var errInstanciaAntiga = errors.New(msgInstanciaAntiga)
+
+// resolArrencadaApp mira panell.url i el port 8790 ABANS de reobrir res.
+// Mateixa versió i mateix binari: reobre. Versió o ruta diferent: aturada
+// autenticada. Si la instància antiga no té el testimoni (p. ex. v0.04.5),
+// torna errInstanciaAntiga perquè modeApp ho mostri de manera visible.
+func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
+	vist := instanciaVista{}
+	if live := urlPanellViu(arrel); live != "" {
+		vist = sondaURL(live)
+	}
+	if vist.URL == "" {
+		vist = sondaPortApp()
+	}
+	if vist.URL == "" {
+		return "", nil
+	}
+	jo, _ := os.Executable()
+	if vist.Versio == versioApp && mateixExecutable(vist.Executable, jo) {
+		return vist.URL, nil
+	}
+	if !demanaTancaInstancia(casa, vist.URL) {
+		return "", errInstanciaAntiga
+	}
+	if !esperaPanellMort(vist.URL) {
+		return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
+	}
+	return "", nil
+}
+
 // escoltaApp agafa 127.0.0.1:8790 o el primer port lliure següent.
 func escoltaApp() (net.Listener, error) {
 	var err error
@@ -203,11 +337,6 @@ func modeApp(stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if u := urlPanellViu(arrel); u != "" {
-		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
-		obreNavegador(u)
-		return 0
-	}
 	d, err := preparaApp(arrel)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -217,6 +346,19 @@ func modeApp(stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
+	}
+	if u, err := resolArrencadaApp(d.arrel, d.casa); err != nil {
+		if errors.Is(err, errInstanciaAntiga) {
+			avisInstanciaAntiga(stderr)
+		} else {
+			fmt.Fprintln(stderr, err)
+			mostraAvisNatiu(err.Error())
+		}
+		return 1
+	} else if u != "" {
+		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+		obreNavegador(u)
+		return 0
 	}
 	l, err := escoltaApp()
 	if err != nil {
@@ -234,9 +376,11 @@ func modeApp(stdout, stderr io.Writer) int {
 	if d.creat {
 		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
 	}
-	fmt.Fprintf(stdout, "9xADN és obert a %s (tanca aquesta finestra per aturar-lo).\n", u)
+	fmt.Fprintf(stdout, "9xADN és obert a %s.\n", u)
 	obreNavegador(u)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	iniciaSafata(func() { obreNavegador(u) }, stop)
+	defer aturaSafata()
 	return n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
 }

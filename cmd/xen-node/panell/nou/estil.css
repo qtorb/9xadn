@@ -121,7 +121,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .fet-a h3 { font-weight: 600; } .fet-a time { color: var(--suau); font: var(--t-petit); padding-top: 2px; font-variant-numeric: tabular-nums; }
 
 /* Recorregut inicial: una columna, una cosa per pantalla, tot sempre al mateix lloc */
-.prim { padding: clamp(20px, 4vh, 48px) 24px 32px; } .una { max-width: 600px; margin: 0 auto; } .pag .una { margin: 5vh auto 0; }
+.prim { padding: 12px 20px 20px; } .una { max-width: 720px; margin: 0 auto; } .pag .una { margin: 5vh auto 0; }
 .on { display: flex; gap: 28px; margin-bottom: 44px; } .on li { display: flex; gap: 8px; align-items: center; color: var(--suau); font-weight: 500; } .on span { width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; font: 650 14px/1 var(--lletra); box-shadow: inset 0 0 0 1.5px var(--suau); } .on .ic { width: 16px; height: 16px; }
 .on .ara { color: var(--tinta); font-weight: 700; } .on .ara span { background: var(--tinta); color: var(--paper); box-shadow: none; } .on .fet span { background: var(--aigua); color: var(--tinta); box-shadow: none; }
 .cosa { display: grid; justify-items: start; } .cosa h1 { font: 700 clamp(32px, 4.2vw, 46px)/1.08 var(--lletra); letter-spacing: -.035em; text-wrap: balance; outline: 0; } .cosa .gran { font-size: 19px; line-height: 1.45; margin-top: 12px; text-wrap: pretty; } .cosa > .accions { margin-top: 28px; gap: 8px 24px; width: 100%; }

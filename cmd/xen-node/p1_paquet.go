@@ -324,7 +324,7 @@ func (n *node) importaPaquet(raw []byte) (string, error) {
 		return "", err
 	}
 	defer deixa()
-	reg, err := n.carregaOrganismes()
+	reg, err := n.registrePerImport()
 	if err != nil {
 		return "", err
 	}

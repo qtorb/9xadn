@@ -2,10 +2,10 @@
 
 package main
 
-// API local de l'onboarding v0.04.5. Mateix middleware que la resta de /api/*.
+// API local de l'onboarding v0.04.6. Mateix middleware que la resta de /api/*.
 //
 //	GET  /api/onboarding
-//	POST /api/onboarding  {"accio":"pas"|"crea"|"salta"|"completa"|"amaga"|"repeteix", ...}
+//	POST /api/onboarding  {"accio":"pas"|"crea"|"salta"|"completa"|"amaga"|"repeteix"|"claude"|"amaga_exec", ...}
 
 import (
 	"net/http"
@@ -26,6 +26,7 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 			Permis    string `json:"permis"`
 			Regla     string `json:"regla"`
 			IA        string `json:"ia"`
+			Organisme string `json:"organisme"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
@@ -34,7 +35,7 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 		extra := map[string]any{}
 		switch cos.Accio {
 		case "pas":
-			err = p.n.marcaOnboarding(cos.Pas, cos.Plantilla, cos.Idioma, "", cos.Domini, cos.Permis, cos.IA)
+			err = p.n.marcaOnboarding(cos.Pas, cos.Plantilla, cos.Idioma, cos.Organisme, cos.Domini, cos.Permis, cos.IA, cos.Regla)
 		case "crea":
 			var id string
 			id, err = p.n.creaOrganismeOnboarding(peticioCreaOnboarding{
@@ -48,8 +49,12 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 			err = p.n.completaOnboarding()
 		case "amaga":
 			err = p.n.amagaPasOnboarding()
+		case "amaga_exec":
+			err = p.n.amagaExecOnboarding()
 		case "repeteix":
 			err = p.n.repeteixOnboarding()
+		case "claude":
+			err = p.n.desaClaudePIDs()
 		default:
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "accio", "codi": "peticio"})
 			return

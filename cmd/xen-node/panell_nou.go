@@ -38,6 +38,7 @@ func (p *panell) registraPanellNou(m *http.ServeMux) {
 		}
 		m.HandleFunc("GET "+ruta, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", tipus)
+			w.Header().Set("Cache-Control", "no-store, max-age=0")
 			_, _ = w.Write(raw)
 		})
 	}

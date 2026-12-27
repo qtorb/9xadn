@@ -17,7 +17,10 @@ import (
 
 const us = "xen-node: ús: inicialitza | aparella | germina | pols | delta | completa | aprova | repren | estat | panell | vigila | mcp | audita (amb --casa D)"
 
-func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+func main() {
+	preparaConsolaCLI()
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
 
 func escriuJSON(w io.Writer, v any) {
 	enc := json.NewEncoder(w)
