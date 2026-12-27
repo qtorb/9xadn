@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -233,6 +235,86 @@ func TestImportSenseLlavor(t *testing.T) {
 	}
 	if len(reg.Organismes) != 1 {
 		t.Fatalf("organismes: %d", len(reg.Organismes))
+	}
+}
+
+func TestModeAppPanellURLVersioAntigaNoReobre(t *testing.T) {
+	arrel := filepath.Join(t.TempDir(), "dades")
+	t.Setenv(envDadesApp, arrel)
+	t.Setenv(envSenseNavegador, "1")
+	d, err := preparaApp(arrel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var posts atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/estat":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"node":         "dispositiu:el-meu-pc",
+				"versio":       "0.04.5",
+				"connexio_mcp": map[string]any{"executable": filepath.Join(t.TempDir(), "vell", "xen-node")},
+			})
+		case "/api/instancia/tanca":
+			posts.Add(1)
+			http.NotFound(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	if err := os.WriteFile(filepath.Join(arrel, fitxerPanellURL), []byte(srv.URL+"/\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	tok := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if err := os.WriteFile(filepath.Join(d.casa, fitxerInstanciaToken), []byte(tok+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	code := modeApp(&stdout, &stderr)
+	if code == 0 {
+		t.Fatalf("modeApp ha reobert la versió antiga: stdout=%q", stdout.String())
+	}
+	if posts.Load() == 0 {
+		t.Fatal("modeApp no ha intentat el handoff (POST /api/instancia/tanca)")
+	}
+	if !strings.Contains(stderr.String(), "older version of 9xADN is still running") {
+		t.Fatalf("cal un avís visible, stderr=%q", stderr.String())
+	}
+}
+
+func TestImportDesaOrganismeID(t *testing.T) {
+	o := nouEntornOrg(t)
+	raw, err := plantillesV0044FS.ReadFile("plantilles/google-ads-performance.v0044.9x-template.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, body := o.post("/api/organismes/importa", string(raw))
+	if code != 200 {
+		t.Fatalf("import: %d %s", code, body)
+	}
+	var imp struct {
+		ID string `json:"id"`
+	}
+	if json.Unmarshal([]byte(body), &imp) != nil || imp.ID == "" {
+		t.Fatalf("id: %s", body)
+	}
+	if code, body := o.post("/api/onboarding", `{"accio":"pas","pas":"connecta","idioma":"en","organisme":"`+imp.ID+`"}`); code != 200 {
+		t.Fatalf("pas: %d %s", code, body)
+	}
+	f := o.n.carregaOnboarding()
+	if f.OrganismeID != imp.ID {
+		t.Fatalf("organisme_id = %q, vol %q", f.OrganismeID, imp.ID)
+	}
+	if code, body := o.post("/api/onboarding", `{"accio":"crea","plantilla":"google-ads-performance","idioma":"en","sense_web":true}`); code != 200 {
+		t.Fatalf("crea: %d %s", code, body)
+	}
+	reg, err := o.n.carregaOrganismes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reg.Organismes) != 1 || reg.Organismes[0].ID != imp.ID {
+		t.Fatalf("duplicat després d'importar i tornar: %+v", reg.Organismes)
 	}
 }
 

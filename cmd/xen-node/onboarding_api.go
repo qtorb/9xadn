@@ -26,6 +26,7 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 			Permis    string `json:"permis"`
 			Regla     string `json:"regla"`
 			IA        string `json:"ia"`
+			Organisme string `json:"organisme"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
@@ -34,7 +35,7 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 		extra := map[string]any{}
 		switch cos.Accio {
 		case "pas":
-			err = p.n.marcaOnboarding(cos.Pas, cos.Plantilla, cos.Idioma, "", cos.Domini, cos.Permis, cos.IA, cos.Regla)
+			err = p.n.marcaOnboarding(cos.Pas, cos.Plantilla, cos.Idioma, cos.Organisme, cos.Domini, cos.Permis, cos.IA, cos.Regla)
 		case "crea":
 			var id string
 			id, err = p.n.creaOrganismeOnboarding(peticioCreaOnboarding{

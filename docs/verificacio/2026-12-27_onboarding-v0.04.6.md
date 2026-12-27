@@ -24,3 +24,5 @@
 | MCP stdio `initialize` amb pipes | passed | binari Linux |
 | Onboarding a Windows amb Claude Desktop i Grok Build reals | not_run | no hi ha aquests clients en aquest entorn |
 | Safata de Windows en un PC real | not_run | compilat, no executat en Windows |
+| `panell.url` d'una versió antiga no reobre el panell vell; intenta el handoff i avisa | passed | `TestModeAppPanellURLVersioAntigaNoReobre` |
+| Importar un `.9x` desa `organisme_id` i Back no duplica | passed | `TestImportDesaOrganismeID` |

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -39,7 +40,7 @@ func llistaProcessosClaudeOS() []procesClaude {
 	var out []procesClaude
 	for ok != 0 {
 		nom := syscall.UTF16ToString(pe.ExeFile[:])
-		if nom == "Claude.exe" || nom == "claude.exe" {
+		if strings.EqualFold(nom, "claude.exe") {
 			pid := int(pe.ProcessID)
 			out = append(out, procesClaude{PID: pid, Start: startWindows(kernel32, pid)})
 		}

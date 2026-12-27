@@ -738,7 +738,7 @@ const A = {
     const f = h('input', { type: 'file', accept: '.9x,.json,application/json' });
     f.addEventListener('change', async () => {
       const x = f.files[0]; if (!x) return; const abans = S.org; let id;
-      await canvia(pendent() ? 'c1' : 'orgs', async () => { const text = await x.text(); if (!pendent()) await assenta(); id = (await api('/api/organismes/importa', text, true)).id; if (pendent()) { await api('/api/onboarding', { accio: 'pas', pas: connectades().some(i => S.verif[i]) ? 'prova' : 'connecta', idioma: L }); obPas = connectades().some(i => S.verif[i]) ? 'prova' : 'connecta'; } else await api('/api/organismes/actiu', { id: abans }); }, t('set.imported', { n: x.name }), () => api('/api/organismes/elimina', { id }));
+      await canvia(pendent() ? 'c1' : 'orgs', async () => { const text = await x.text(); if (!pendent()) await assenta(); id = (await api('/api/organismes/importa', text, true)).id; if (pendent()) { const pas = connectades().some(i => S.verif[i]) ? 'prova' : 'connecta'; await api('/api/onboarding', { accio: 'pas', pas, idioma: L, organisme: id }); obPas = pas; } else await api('/api/organismes/actiu', { id: abans }); }, t('set.imported', { n: x.name }), () => api('/api/organismes/elimina', { id }));
     });
     f.click();
   },

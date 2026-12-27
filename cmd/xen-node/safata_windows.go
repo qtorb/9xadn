@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"unsafe"
 )
@@ -16,6 +17,7 @@ import (
 const (
 	wmApp          = 0x8000
 	wmTray         = wmApp + 1
+	wmNull         = 0x0000
 	wmDestroy      = 0x0002
 	wmCommand      = 0x0111
 	wmLButtonUp    = 0x0202
@@ -30,7 +32,9 @@ const (
 	mfString       = 0
 	idOpen         = 1001
 	idQuit         = 1002
-	hwndMessage    = ^uintptr(2) // HWND_MESSAGE = -3
+	wsPopup        = 0x80000000
+	wsExToolwindow = 0x00000080
+	swHide         = 0
 )
 
 type wndClassEx struct {
@@ -81,7 +85,8 @@ var (
 	safataUnCop sync.Once
 	safataObre  func()
 	safataSurt  func()
-	safataWnd   syscall.Handle
+	safataWnd   atomic.Uintptr
+	safataMu    sync.Mutex
 	safataNID   notifyIconData
 )
 
@@ -93,14 +98,18 @@ func iniciaSafata(obre, surt func()) {
 }
 
 func aturaSafata() {
-	if safataWnd != 0 {
-		shell32 := syscall.NewLazyDLL("shell32.dll")
-		nid := safataNID
-		nid.Size = uint32(unsafe.Sizeof(nid))
-		_, _, _ = shell32.NewProc("Shell_NotifyIconW").Call(nimDelete, uintptr(unsafe.Pointer(&nid)))
-		user32 := syscall.NewLazyDLL("user32.dll")
-		_, _, _ = user32.NewProc("PostMessageW").Call(uintptr(safataWnd), wmDestroy, 0, 0)
+	hwnd := safataWnd.Load()
+	if hwnd == 0 {
+		return
 	}
+	shell32 := syscall.NewLazyDLL("shell32.dll")
+	safataMu.Lock()
+	nid := safataNID
+	safataMu.Unlock()
+	nid.Size = uint32(unsafe.Sizeof(nid))
+	_, _, _ = shell32.NewProc("Shell_NotifyIconW").Call(nimDelete, uintptr(unsafe.Pointer(&nid)))
+	user32 := syscall.NewLazyDLL("user32.dll")
+	_, _, _ = user32.NewProc("PostMessageW").Call(hwnd, wmDestroy, 0, 0)
 }
 
 func bucleSafata() {
@@ -123,16 +132,19 @@ func bucleSafata() {
 		IconSm:    icon,
 	}
 	_, _, _ = user32.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&wc)))
+	// Finestra oculta de primer nivell (no HWND_MESSAGE): cal per SetForegroundWindow
+	// i perquè el menú de la safata es tanqui en clicar a fora.
 	hwnd, _, _ := user32.NewProc("CreateWindowExW").Call(
-		0, uintptr(unsafe.Pointer(clsName)), uintptr(unsafe.Pointer(clsName)),
-		0, 0, 0, 0, 0, hwndMessage, 0, inst, 0)
+		wsExToolwindow, uintptr(unsafe.Pointer(clsName)), uintptr(unsafe.Pointer(clsName)),
+		wsPopup, 0, 0, 0, 0, 0, 0, inst, 0)
 	if hwnd == 0 {
 		return
 	}
-	safataWnd = syscall.Handle(hwnd)
+	_, _, _ = user32.NewProc("ShowWindow").Call(hwnd, swHide)
+	safataWnd.Store(hwnd)
 
 	nid := notifyIconData{
-		Wnd:             safataWnd,
+		Wnd:             syscall.Handle(hwnd),
 		ID:              1,
 		Flags:           nifMessage | nifIcon | nifTip,
 		CallbackMessage: wmTray,
@@ -141,8 +153,10 @@ func bucleSafata() {
 	tip, _ := syscall.UTF16FromString("9xADN")
 	copy(nid.Tip[:], tip)
 	nid.Size = uint32(unsafe.Sizeof(nid))
+	safataMu.Lock()
 	safataNID = nid
-	_, _, _ = shell32.NewProc("Shell_NotifyIconW").Call(nimAdd, uintptr(unsafe.Pointer(&safataNID)))
+	safataMu.Unlock()
+	_, _, _ = shell32.NewProc("Shell_NotifyIconW").Call(nimAdd, uintptr(unsafe.Pointer(&nid)))
 
 	var m msg
 	getMessage := user32.NewProc("GetMessageW")
@@ -224,5 +238,6 @@ func mostraMenuSafata(hwnd syscall.Handle) {
 	_, _, _ = user32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&pt)))
 	_, _, _ = user32.NewProc("SetForegroundWindow").Call(uintptr(hwnd))
 	_, _, _ = user32.NewProc("TrackPopupMenu").Call(menu, tpmRightButton, uintptr(pt.X), uintptr(pt.Y), 0, uintptr(hwnd), 0)
+	_, _, _ = user32.NewProc("PostMessageW").Call(uintptr(hwnd), wmNull, 0, 0)
 	_, _, _ = user32.NewProc("DestroyMenu").Call(menu)
 }
