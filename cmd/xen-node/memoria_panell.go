@@ -259,6 +259,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		if !mateixContingut(abans, prev) {
 			n.afegeixVersio(abans, motiuActualitzada)
 		}
+		prev.ViaAprovacio = ""
 		m.Entrades[in.Clau] = prev
 	case "esborra":
 		if !existeix {

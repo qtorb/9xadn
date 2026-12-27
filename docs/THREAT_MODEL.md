@@ -53,6 +53,30 @@ No solicitar la fusión a main mientras haya fallos críticos de control de arch
 
 **Qué no cambia.** No hay webhooks, no hay escritura remota, no hay Tier B (`aplica_nota` / `exporta_artefacte`) en este PR, y `versioApp` sigue en 0.04.3. Importar una plantilla o un paquete **nunca** activa las capacidades: el estado `actives` es local por dispositivo (`execucio-actives.json`), no se sincroniza E2E y no se exporta.
 
+## Acciones Tier B con aprobación (v0.04.4 PR 2)
+
+**Qué cambia.** `9x_accio_proposa` acepta un objeto opcional `execucio`. El harness valida la acción declarada, las capacidades activas, la pausa, Atura tot y un esquema cerrado; guarda la carga canónica y su SHA-256 en `execucions.json` (0600). La ejecución ocurre solo dentro de `POST /api/aprova` con `decisio: "aprova"`, después del sí del propietario. `aplica_nota` puede actualizar una nota `nomes_lectura` conservando esa marca; nunca toca `regles_humanes`. `exporta_artefacte` escribe un fichero local bajo `exports/`; el modelo no elige ruta ni nombre.
+
+**Qué no cambia.** Sin `execucio`, el comportamiento es el de v0.04.3. No hay webhooks. `versioApp` sigue en 0.04.3. La CLI `aprova` no ejecuta Tier B. Una ejecución `en_curs` interrumpida pasa a `fallida_interrompuda` al arrancar y no se reintenta sola.
+
+### Amenazas nuevas y controles
+
+| Amenaza | Control y prueba |
+|---|---|
+| El modelo ejecuta sin el propietario | La propuesta solo abre una solicitud. La ejecución vive detrás de loopback, Host, Origin, Sec-Fetch-Site y JSON de `POST /api/aprova`. |
+| Doble aprobación o reintento | Transición atómica a `en_curs` antes de escribir. Un segundo sí devuelve el estado guardado y no vuelve a ejecutar. |
+| Carga alterada entre propuesta y sí | Se recalcula el SHA-256 de la carga canónica; si no coincide, `fallida`. |
+| Condición de carrera sobre una nota | `versio_base` y `sha256_base`; si no coinciden, `obsoleta` y no se escribe. La versión anterior queda en `memoria-historial.json`. |
+| Secretos o contradicción del Guardian | Filtro de secretos en propuesta y en ejecución; Guardian en `aplica_nota`. Si saltan, `fallida` y no se escribe. |
+| Inyección de fórmulas CSV | Se rechazan celdas que empiezan por `=`, `+`, `-`, `@`, tabulador o CR. No se prefija, para no corromper palabras clave de Google Ads. |
+| Escape de ruta o nombre reservado de Windows | El harness sanitiza cada componente (`CON`/`PRN`/`AUX`/`NUL`/`COM1-9`/`LPT1-9`, caracteres prohibidos, puntos o espacios finales) y escribe con `os.Root`, temporal y rename, 0600. |
+| Fuga hacia el asistente | `9x_accio_estat` devuelve estado, tipo, hash y nombre de fichero; nunca el contenido exportado ni el valor nuevo de la nota. |
+| Caída a mitad de ejecución | Al abrir el nodo, `en_curs` pasa a `fallida_interrompuda`. |
+
+### Riesgos residuales
+
+Quien pueda escribir en la carpeta privada del nodo puede alterar `execucions.json`; el SHA-256 detecta el cambio respecto del hash aprobado, no autentica el disco. Un CSV exportado sigue siendo un fichero local: el propietario decide si lo importa en otra herramienta.
+
 ### Amenazas nuevas y controles
 
 | Amenaza | Control y prueba |

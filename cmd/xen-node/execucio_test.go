@@ -15,7 +15,7 @@ import (
 )
 
 func plantillaExec(nom string) string {
-	return `{"format":"9xadn-organism-template","schema_version":1,"organism":{"nom":"` + nom + `","missio":"","plantilla_origen":"imported","regles_humanes":[],"execucio":{"versio":1,"dominis_autoritzats":["audit.test"],"comprovacions":[{"id":"portada","tipus":"http_audit","url":"http://audit.test/","inclou":["meta","canonical","jsonld","robots","sitemap","llms","redireccions"],"desa_evidencia":true}],"accions":[{"id":"nota","tipus":"aplica_nota"},{"id":"exp","tipus":"exporta_artefacte","format":"json"}]}}}`
+	return `{"format":"9xadn-organism-template","schema_version":1,"organism":{"nom":"` + nom + `","missio":"","plantilla_origen":"imported","regles_humanes":[],"execucio":{"versio":1,"dominis_autoritzats":["audit.test"],"comprovacions":[{"id":"portada","tipus":"http_audit","url":"http://audit.test/","inclou":["meta","canonical","jsonld","robots","sitemap","llms","redireccions"],"desa_evidencia":true}],"accions":[{"id":"nota","tipus":"aplica_nota"},{"id":"exp","tipus":"exporta_artefacte","format":"json_evidencia"}]}}}`
 }
 
 func TestPlantillaV0043SenseExecucio(t *testing.T) {
@@ -76,6 +76,7 @@ func TestImportExecucioInactiva(t *testing.T) {
 		`{"format":"9xadn-organism-template","schema_version":1,"organism":{"nom":"X","missio":"","plantilla_origen":"imported","regles_humanes":[],"execucio":{"versio":1,"dominis_autoritzats":["localhost"],"comprovacions":[]}}}`,
 		`{"format":"9xadn-organism-template","schema_version":1,"organism":{"nom":"X","missio":"","plantilla_origen":"imported","regles_humanes":[],"execucio":{"versio":1,"dominis_autoritzats":["audit.test"],"comprovacions":[],"extra":1}}}`,
 		`{"format":"9xadn-organism-template","schema_version":1,"organism":{"nom":"X","missio":"","plantilla_origen":"imported","regles_humanes":[],"execucio":{"versio":1,"dominis_autoritzats":["audit.test"],"comprovacions":[{"id":"a","tipus":"webhook_autoritzat","url":"http://audit.test/","inclou":["meta"],"desa_evidencia":false}]}}}`,
+		`{"format":"9xadn-organism-template","schema_version":1,"organism":{"nom":"X","missio":"","plantilla_origen":"imported","regles_humanes":[],"execucio":{"versio":1,"dominis_autoritzats":["audit.test"],"comprovacions":[],"accions":[{"id":"exp","tipus":"exporta_artefacte","format":"json"}]}}}`,
 	}
 	for _, d := range dolentes {
 		if code, resp := o.post("/api/organismes/importa", d); code != 400 {

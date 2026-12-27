@@ -462,6 +462,7 @@ func obreNode(casa, frase string, log io.Writer) (*node, error) {
 	}
 	n := &node{casa: casa, cfg: cfg, xpriv: xpriv, edpriv: edpriv, edpub: edpub, frase: frase, ara: time.Now, log: log}
 	n.avis, n.avisErr = notificadorDe()
+	n.recuperaExecucionsInterrompudes()
 	return n, nil
 }
 
