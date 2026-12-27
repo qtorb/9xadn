@@ -57,7 +57,13 @@ No solicitar la fusión a main mientras haya fallos críticos de control de arch
 
 **Qué cambia.** `9x_accio_proposa` acepta un objeto opcional `execucio`. El harness valida la acción declarada, las capacidades activas, la pausa, Atura tot y un esquema cerrado; guarda la carga canónica y su SHA-256 en `execucions.json` (0600). La ejecución ocurre solo dentro de `POST /api/aprova` con `decisio: "aprova"`, después del sí del propietario. `aplica_nota` puede actualizar una nota `nomes_lectura` conservando esa marca; nunca toca `regles_humanes`. `exporta_artefacte` escribe un fichero local bajo `exports/`; el modelo no elige ruta ni nombre.
 
-**Qué no cambia.** Sin `execucio`, el comportamiento es el de v0.04.3. No hay webhooks. `versioApp` sigue en 0.04.3. La CLI `aprova` no ejecuta Tier B. Una ejecución `en_curs` interrumpida pasa a `fallida_interrompuda` al arrancar y no se reintenta sola.
+**Qué no cambia.** Sin `execucio`, el comportamiento es el de v0.04.3. No hay webhooks. La CLI `aprova` no ejecuta Tier B. Una ejecución `en_curs` interrumpida pasa a `fallida_interrompuda` al arrancar y no se reintenta sola.
+
+## Panel de activación y vista previa (v0.04.4 PR 3)
+
+**Qué cambia.** El panel muestra una tarjeta para activar capacidades declaradas e inactivas, un interruptor en Ajustes y, en cada propuesta Tier B, el diff o la vista previa calculados por el motor a partir de `execucions.json` y de la nota actual. `versioApp` pasa a 0.04.4.
+
+**Qué no cambia.** El onboarding no cambia si el organismo no tiene `execucio`. El panel pinta todo con nodos de texto. `9x_accio_estat` sigue sin devolver el diff ni el contenido exportado. No hay `exec.Command` para abrir el explorador de archivos.
 
 ### Amenazas nuevas y controles
 

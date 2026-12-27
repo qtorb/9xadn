@@ -329,7 +329,10 @@ func (n *node) vistaExecucioPanell(solicitud string) map[string]any {
 	if err != nil {
 		return nil
 	}
-	return vistaExecucioPublica(f.Execucions[solicitud], true)
+	r := f.Execucions[solicitud]
+	v := vistaExecucioPublica(r, true)
+	n.afegeixVistaPanellExec(v, r)
+	return v
 }
 
 func (n *node) coloniaAturada(ctx context.Context, dirBustia string) (bool, error) {
@@ -377,11 +380,15 @@ func (n *node) execucioDespresAprova(ctx context.Context, dirBustia, solicitud s
 		return nil, false
 	}
 	if estatExecTerminal(r.Estat) || r.Estat == estatEnCurs {
-		return vistaExecucioPublica(r, false), true
+		v := vistaExecucioPublica(r, false)
+		n.afegeixCamiExport(v, r)
+		return v, true
 	}
 	vista := n.executaAccioAprovada(ctx, dirBustia, solicitud)
 	if vista == nil {
-		return vistaExecucioPublica(r, false), true
+		v := vistaExecucioPublica(r, false)
+		n.afegeixCamiExport(v, r)
+		return v, true
 	}
 	return vista, true
 }
@@ -526,7 +533,9 @@ func (n *node) executaAccioAprovada(ctx context.Context, dirBustia, solicitud st
 	}
 	n.anotaExecucioHarness(r, out, regla, detall)
 	n.anotaCadenaExecucio(ctx, dirBustia, ok)
-	return vistaExecucioPublica(r2, false)
+	v := vistaExecucioPublica(r2, false)
+	n.afegeixCamiExport(v, r2)
+	return v
 }
 
 func (n *node) executaAplicaNota(org *organisme, r *registreExecucio) (*resultatExecucio, string, string) {
