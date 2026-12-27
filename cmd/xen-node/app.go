@@ -203,15 +203,41 @@ func modeApp(stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if u := urlPanellViu(arrel); u != "" {
-		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
-		obreNavegador(u)
-		return 0
-	}
 	d, err := preparaApp(arrel)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
+	}
+	host8790 := fmt.Sprintf("127.0.0.1:%d", portApp)
+	if portOcupat(host8790) {
+		id := llegeixIdentitatPanell(host8790)
+		if !id.Viu {
+			fmt.Fprintln(stderr, "9xADN couldn't start. Another app is using its local address.")
+			return 1
+		}
+		exe, _ := os.Executable()
+		mateixa := id.Versio == versioApp && (id.Executable == "" || mateixBinari(id.Executable, exe))
+		if mateixa {
+			u := "http://" + host8790 + "/"
+			fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+			obreNavegador(u)
+			return 0
+		}
+		if !demanaTancaInstancia(host8790, d.casa) {
+			// Instància antiga sense l'endpoint de tancament: s'obre la que ja corre.
+			u := "http://" + host8790 + "/"
+			fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+			obreNavegador(u)
+			return 0
+		}
+		if !esperaPortLliure(host8790, tempsAlliberaPort) {
+			fmt.Fprintln(stderr, "xen-node: el panell anterior no s'ha aturat a temps")
+			return 1
+		}
+	} else if u := urlPanellViu(arrel); u != "" {
+		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+		obreNavegador(u)
+		return 0
 	}
 	n, err := obreNode(d.casa, "", stderr)
 	if err != nil {
@@ -234,7 +260,7 @@ func modeApp(stdout, stderr io.Writer) int {
 	if d.creat {
 		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
 	}
-	fmt.Fprintf(stdout, "9xADN és obert a %s (tanca aquesta finestra per aturar-lo).\n", u)
+	fmt.Fprintf(stdout, "9xADN és obert a %s.\n", u)
 	obreNavegador(u)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

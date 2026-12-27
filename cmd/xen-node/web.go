@@ -310,6 +310,8 @@ func (p *panell) handler() http.Handler {
 	p.registraHarness(m)
 	p.registraReglesHist(m)
 	p.registraTelemetria(m)
+	p.registraInstancia(m)
+	p.registraProcesClaude(m)
 	return p.tanca(m)
 }
 
@@ -323,9 +325,24 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		h.Set("Cache-Control", "no-store")
+		h.Set("Cache-Control", "no-store, max-age=0")
 		origin := r.Header.Get("Origin")
 		site := r.Header.Get("Sec-Fetch-Site")
+		// El tancament d'instància el demana un altre procés local, no el
+		// navegador: Host exacte, sense Origin, testimoni al handler.
+		if r.URL.Path == camiTancaInstancia {
+			if r.Host != p.host || origin != "" || site == "cross-site" {
+				escriuResp(w, http.StatusForbidden, map[string]string{"error": "origen"})
+				return
+			}
+			if r.Method == http.MethodPost && r.Header.Get("Content-Type") != "application/json" {
+				escriuResp(w, http.StatusUnsupportedMediaType, map[string]string{"error": "tipus"})
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, maxCos)
+			next.ServeHTTP(w, r)
+			return
+		}
 		if r.Host != p.host || (origin != "" && origin != "http://"+p.host) ||
 			(strings.HasPrefix(r.URL.Path, "/api/") && site != "" && site != "same-origin") ||
 			(r.Method != http.MethodGet && origin == "") {
@@ -401,11 +418,17 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	defer cancel()
 	var unCop sync.Once
 	p.alTancar = func() { unCop.Do(cancel) }
+	_, _ = tokenInstancia(n.casa)
+	if fons {
+		iniciaSafata(func() { obreNavegador("http://" + host + "/") }, func() { unCop.Do(cancel) })
+		defer aturaSafata()
+	}
 	if fons || os.Getenv("XEN_NODE_POLS_FONS") != "" {
 		go p.polsDeFons(ctx)
 	}
 	go func() {
 		<-ctx.Done()
+		aturaSafata()
 		c, ccancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer ccancel()
 		_ = srv.Shutdown(c)

@@ -77,6 +77,18 @@
       {
         "titol": "P2-B: veredicte de QA i aprovació del llançament",
         "regla": "Resumeix el control: llista cada FALLA amb el valor actual i el requerit, i cada CORRECTE. Qualsevol rendiment previst del llançament és [HIPÒTESI]. Desa el resultat de QA amb 9x_memoria_desa a ads/qa/AAAA-MM-DD. Si tot passa, proposa el llançament (de En pausa a Habilitada) via 9x_accio_proposa amb pressupost i pla de reversió, i espera la meva aprovació. Si falla alguna comprovació, no proposis el llançament fins que es corregeixi o jo l’accepti explícitament."
+      },
+      {
+        "titol": "ROAS atribuït no és ROI incremental",
+        "regla": "El ROAS o el CPA que informa Google Ads és [EVIDÈNCIA] només de l’atribució de la plataforma. La incrementalitat causal real és [HIPÒTESI] fins que es calibra amb un experiment (geo-lift, prova holdout o aïllament estricte de Marca vs No-Marca). Mai presentis el ROAS atribuït com a ingressos incrementals demostrats."
+      },
+      {
+        "titol": "ROI marginal i corba de saturació abans d’escalar",
+        "regla": "No extrapolis mai de manera lineal el ROAS mitjà quan proposis un augment de pressupost. Comprova el CPA o el ROAS marginal dels últims salts de despesa i la quota d’impressions perduda per pressupost vs rànquing per detectar rendiments decreixents. Tracta els resultats projectats d’escalar com a [HIPÒTESI]."
+      },
+      {
+        "titol": "Controlar factors externs abans d’atribuir canvis",
+        "regla": "Abans d’atribuir un canvi de conversions, CPA o ROAS a un canvi de puja, pressupost o creativitat, comprova els factors externs: estacionalitat, canvis de preu o promocions, ruptures d’estoc, pressió de la competència i demanda de cerca de marca o volum de consultes. Etiqueta com a [HIPÒTESI] els vincles causals no demostrats."
       }
     ],
     "governanca": {

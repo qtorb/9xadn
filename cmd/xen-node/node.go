@@ -59,7 +59,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.04.5"
+	versioApp    = "0.04.6"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
@@ -154,7 +154,7 @@ type node struct {
 	avisErr error
 	// ambitHist: organisme de l'historial de memòria. Buit = l'actiu.
 	ambitHist string
-	// v0.04.1: mètriques d'ús anònimes (opt-out).
+	// v0.04.6: mètriques d'ús anònimes (opt-in; apagades per defecte).
 	tel      *telemetria.Client
 	telUnCop sync.Once
 	// v0.04.4: límits locals de 9x_comprova_executa (mai persistits).

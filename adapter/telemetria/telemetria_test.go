@@ -61,8 +61,16 @@ func TestPerDefecteActivaOptOut(t *testing.T) {
 	net(t)
 	s, r := servidor(t, 0)
 	c := NouAmbEndpoint(t.TempDir(), "0.04.1", s.URL)
-	if e := c.EstatActual(); !e.Activa || e.BloquejadaEnv || len(e.Events) != 5 {
+	if e := c.EstatActual(); e.Activa || e.BloquejadaEnv || len(e.Events) != 5 {
 		t.Fatalf("estat per defecte: %+v", e)
+	}
+	c.Envia(EventAppStart, nil)
+	c.Espera()
+	if r.n() != 0 {
+		t.Fatalf("enviaments per defecte: %d", r.n())
+	}
+	if err := c.DesaPreferencia(true); err != nil {
+		t.Fatal(err)
 	}
 	c.Envia(EventAppStart, nil)
 	c.Espera()
@@ -220,6 +228,9 @@ func TestSanejamentDades(t *testing.T) {
 	net(t)
 	s, r := servidor(t, 0)
 	c := NouAmbEndpoint(t.TempDir(), "0.04.1", s.URL)
+	if err := c.DesaPreferencia(true); err != nil {
+		t.Fatal(err)
+	}
 	secret := "Organisme secret /home/albert regla privada"
 	for _, e := range []struct {
 		ev string

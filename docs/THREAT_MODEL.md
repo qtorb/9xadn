@@ -100,3 +100,19 @@ Quien pueda escribir en la carpeta privada del nodo puede alterar `execucions.js
 ### Riesgos residuales
 
 Un dominio autorizado cuyo DNS sea controlado por un atacante solo puede alcanzar IP públicas: el harness no abre la red local. El propietario que activa las capacidades acepta lecturas HTTP de solo lectura hacia esos dominios. El contenido observado puede ser engañoso; 9xADN no lo trata como verdad ni como orden.
+
+## Instancia única y cierre local (v0.04.6)
+
+**Qué cambia.** El modo aplicación escucha en `127.0.0.1:8790`. Si el puerto ya lo tiene otra instancia de 9xADN, la nueva consulta `GET /api/estat`. Si es la misma versión y el mismo binario, solo abre el navegador. Si es otra versión u otra ruta, pide un cierre limpio por `POST /api/instancia/tanca`. El testimonio vive en `casa/instancia.token` (`os.Root`, 0600). En Windows el binario se compila con `-H=windowsgui` y muestra un icono de bandeja (`Open 9xADN` / `Quit 9xADN`). Las métricas anónimas pasan a opt-in (apagadas por defecto).
+
+**Qué no cambia.** El panel sigue en loopback. MCP no expone el cierre de instancia. No hay red nueva hacia fuera salvo las lecturas `http_audit` ya existentes y el opt-in de telemetría.
+
+### Amenazas nuevas y controles
+
+| Amenaza | Control y prueba |
+|---|---|
+| Un sitio web cierra 9xADN por CSRF | `/api/instancia/tanca` rechaza cualquier `Origin` y `Sec-Fetch-Site: cross-site`. El panel del navegador sigue usando `POST /api/tanca` con Origin. |
+| Otro proceso local cierra el panel | Hace falta el testimonio de 0600 del directorio de datos; comparación en tiempo constante. |
+| El testimonio llega al navegador, a CORS o a MCP | No se sirve por GET, no hay `Access-Control-Allow-Origin`, MCP no lo lee. |
+| Cerrar un proceso ajeno que ocupa 8790 | Si `/api/estat` no identifica 9xADN, no se envía el cierre y el arranque falla. |
+| Caché del panel tras actualizar | `Cache-Control: no-store, max-age=0` en HTML, JS y CSS. |

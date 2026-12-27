@@ -12,16 +12,16 @@ import (
 )
 
 func TestVersioApp0045(t *testing.T) {
-	if versioApp != "0.04.5" {
+	if versioApp != "0.04.6" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.04.5 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.04.6 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }
 
 func TestPlantillesV0044CarregaISubstitucio(t *testing.T) {
-	vols := map[string]int{plantillaSEO: 18, plantillaGEO: 17, plantillaAds: 17}
+	vols := map[string]int{plantillaSEO: 18, plantillaGEO: 17, plantillaAds: 20}
 	for _, id := range idsPlantillaV0044 {
 		for _, idioma := range []string{"en", "ca", "es"} {
 			f, err := llegeixPlantillaV0044(id, idioma)

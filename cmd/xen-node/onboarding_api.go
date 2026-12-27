@@ -5,7 +5,7 @@ package main
 // API local de l'onboarding v0.04.5. Mateix middleware que la resta de /api/*.
 //
 //	GET  /api/onboarding
-//	POST /api/onboarding  {"accio":"pas"|"crea"|"salta"|"completa"|"amaga"|"repeteix", ...}
+//	POST /api/onboarding  {"accio":"pas"|"crea"|"salta"|"completa"|"amaga"|"repeteix"|"claude", ...}
 
 import (
 	"net/http"
@@ -26,6 +26,7 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 			Permis    string `json:"permis"`
 			Regla     string `json:"regla"`
 			IA        string `json:"ia"`
+			ExecOff   bool   `json:"exec_off"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
@@ -35,6 +36,15 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 		switch cos.Accio {
 		case "pas":
 			err = p.n.marcaOnboarding(cos.Pas, cos.Plantilla, cos.Idioma, "", cos.Domini, cos.Permis, cos.IA)
+			if err == nil && cos.Regla != "" {
+				err = p.n.desaReglaOnboarding(cos.Regla)
+			}
+			if err == nil && cos.SenseWeb {
+				err = p.n.marcaSenseWebOnboarding()
+			}
+			if err == nil && cos.ExecOff {
+				err = p.n.marcaExecDescartada()
+			}
 		case "crea":
 			var id string
 			id, err = p.n.creaOrganismeOnboarding(peticioCreaOnboarding{
@@ -42,6 +52,8 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 				SenseWeb: cos.SenseWeb, Permis: cos.Permis, Regla: cos.Regla,
 			})
 			extra["id"] = id
+		case "claude":
+			err = p.n.desaClaudeAbans(claudeEnMarxa())
 		case "salta":
 			err = p.n.saltaOnboarding()
 		case "completa":
