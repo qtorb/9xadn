@@ -97,7 +97,7 @@ func TestMCPEines(t *testing.T) {
 	for _, tl := range c.p.Tools() {
 		noms = append(noms, tl.Name)
 	}
-	if strings.Join(noms, ",") != "9x_estat,9x_memoria_llegeix,9x_memoria_desa,9x_intent_reclama,9x_intent_allibera,9x_accio_proposa,9x_accio_estat" {
+	if strings.Join(noms, ",") != "9x_estat,9x_memoria_llegeix,9x_memoria_desa,9x_intent_reclama,9x_intent_allibera,9x_accio_proposa,9x_accio_estat,9x_comprova_executa" {
 		t.Fatalf("eines: %v", noms)
 	}
 

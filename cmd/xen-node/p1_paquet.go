@@ -83,6 +83,7 @@ type organismePaquet struct {
 	Memoria         []entradaPaquet      `json:"memoria"`
 	Descartes       []descartPaquet      `json:"descartes"`
 	Governanca      *governancaOrganisme `json:"governanca,omitempty"`
+	Execucio        *execucioOrganisme   `json:"execucio,omitempty"`
 	CreatEl         string               `json:"creat_el,omitempty"`
 	ActualitzatEl   string               `json:"actualitzat_el,omitempty"`
 }
@@ -114,6 +115,9 @@ func (n *node) exportaOrganismeComplet(id string) (string, []byte, error) {
 		return "", nil, errOrgNoHi
 	}
 	if teSecretOrganisme(o.Nom, o.Missio, o.Estil) || teSecretOrganisme(o.Temes...) || teSecretOrganisme(o.Trets...) {
+		return "", nil, errOrgSecret
+	}
+	if o.Execucio != nil && teSecretOrganisme(textosExecucio(o.Execucio)...) {
 		return "", nil, errOrgSecret
 	}
 	regles := make([]reglaHumana, 0, len(o.ReglesHumanes))
@@ -153,6 +157,7 @@ func (n *node) exportaOrganismeComplet(id string) (string, []byte, error) {
 		ID: o.ID, Nom: o.Nom, Missio: o.Missio, Estat: o.Estat, PlantillaOrigen: o.PlantillaOrigen, Estil: o.Estil, Temes: o.Temes, Trets: o.Trets,
 		ReglesHumanes: regles, Memoria: mem, Descartes: desc, CreatEl: o.CreatEl, ActualitzatEl: o.ActualitzatEl,
 		Governanca: copiaGovernanca(o.Governanca),
+		Execucio:   copiaExecucio(o.Execucio),
 	}}
 	raw, err := json.MarshalIndent(fp, "", "  ")
 	if err != nil {
@@ -228,6 +233,12 @@ func llegeixPaquet(raw []byte) (*fitxerPaquet, error) {
 	}
 	if !netejaGovernanca(o.Governanca) {
 		return nil, errOrgPaquet
+	}
+	if !netejaExecucio(o.Execucio) {
+		return nil, errOrgPaquet
+	}
+	if o.Execucio != nil && teSecretOrganisme(textosExecucio(o.Execucio)...) {
+		return nil, errOrgSecret
 	}
 	if teSecretOrganisme(o.Nom, o.Missio, o.Estil) || teSecretOrganisme(o.Temes...) || teSecretOrganisme(o.Trets...) {
 		return nil, errOrgSecret
@@ -345,7 +356,8 @@ func (n *node) importaPaquet(raw []byte) (string, error) {
 	}
 	reg.Organismes = append(reg.Organismes, organisme{ID: id, Nom: o.Nom, Missio: o.Missio, Estat: o.Estat, PlantillaOrigen: o.PlantillaOrigen,
 		ReglesHumanes: regles, CreatEl: creat, ActualitzatEl: araStr, Estil: o.Estil, Temes: o.Temes, Trets: o.Trets, NodeOrigen: n.cfg.Node,
-		Governanca: governancaImportada(o.Governanca, o.PlantillaOrigen)})
+		Governanca: governancaImportada(o.Governanca, o.PlantillaOrigen),
+		Execucio:   copiaExecucio(o.Execucio)})
 	reg.ActiuID = id
 	if err := n.desaOrganismes(reg); err != nil {
 		return "", err

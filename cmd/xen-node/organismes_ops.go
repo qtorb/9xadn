@@ -150,6 +150,7 @@ func (n *node) eliminaOrganisme(id string) error {
 	// ja és al disc, i encara amb el pany agafat.
 	n.esborraFitxersOrganisme(id)
 	n.esborraLeasesOrganisme(id)
+	n.oblidaExecucioActiva(id)
 	// v0.03.2: làpida perquè la sincronització no el faci reaparèixer.
 	n.desaLapida(id, &copiaEsborrat)
 	return nil
@@ -239,6 +240,8 @@ type organismePlantilla struct {
 	ReglesHumanes   []reglaPlantilla `json:"regles_humanes"`
 	// v0.04.0: governança declarativa opcional (només dades).
 	Governanca *governancaOrganisme `json:"governanca,omitempty"`
+	// v0.04.4: capacitats declaratives opcionals. Mai l'estat d'activació.
+	Execucio *execucioOrganisme `json:"execucio,omitempty"`
 }
 
 type fitxerPlantilla struct {
@@ -272,6 +275,9 @@ func (n *node) exportaPlantilla(id string) (string, []byte, error) {
 	if teSecretOrganisme(o.Nom, o.Missio) {
 		return "", nil, errOrgSecret
 	}
+	if o.Execucio != nil && teSecretOrganisme(textosExecucio(o.Execucio)...) {
+		return "", nil, errOrgSecret
+	}
 	regles := make([]reglaPlantilla, 0, len(o.ReglesHumanes))
 	for _, r := range o.ReglesHumanes {
 		if teSecretOrganisme(r.Titol, r.Regla, r.Excepcio) {
@@ -280,7 +286,7 @@ func (n *node) exportaPlantilla(id string) (string, []byte, error) {
 		regles = append(regles, reglaPlantilla{Titol: r.Titol, Regla: r.Regla, Excepcio: r.Excepcio})
 	}
 	f := fitxerPlantilla{Format: formatPlantilla, SchemaVersion: versioPlantilla, ExportedAt: ara(n.ara()),
-		Organism: organismePlantilla{Nom: o.Nom, Missio: o.Missio, PlantillaOrigen: o.PlantillaOrigen, ReglesHumanes: regles, Governanca: governancaExportada(*o)}}
+		Organism: organismePlantilla{Nom: o.Nom, Missio: o.Missio, PlantillaOrigen: o.PlantillaOrigen, ReglesHumanes: regles, Governanca: governancaExportada(*o), Execucio: copiaExecucio(o.Execucio)}}
 	raw, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return "", nil, err
@@ -338,6 +344,12 @@ func llegeixPlantilla(raw []byte) (*fitxerPlantilla, error) {
 	if !netejaGovernanca(o.Governanca) {
 		return nil, errOrgPlantilla
 	}
+	if !netejaExecucio(o.Execucio) {
+		return nil, errOrgPlantilla
+	}
+	if o.Execucio != nil && teSecretOrganisme(textosExecucio(o.Execucio)...) {
+		return nil, errOrgSecret
+	}
 	return f, nil
 }
 
@@ -366,7 +378,8 @@ func (n *node) importaPlantilla(raw []byte) (string, error) {
 		}
 		reg.Organismes = append(reg.Organismes, organisme{ID: id, Nom: f.Organism.Nom, Missio: f.Organism.Missio, Estat: estatOrgActiu,
 			PlantillaOrigen: f.Organism.PlantillaOrigen, ReglesHumanes: regles, CreatEl: araStr, ActualitzatEl: araStr,
-			Governanca: governancaImportada(f.Organism.Governanca, f.Organism.PlantillaOrigen)})
+			Governanca: governancaImportada(f.Organism.Governanca, f.Organism.PlantillaOrigen),
+			Execucio:   copiaExecucio(f.Organism.Execucio)})
 		reg.ActiuID = id
 		return nil
 	})

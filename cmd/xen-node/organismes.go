@@ -116,6 +116,9 @@ type organisme struct {
 	// v0.04.0: governança declarativa opcional per organisme (només dades).
 	// Nil = valors per defecte segons la plantilla d'origen.
 	Governanca *governancaOrganisme `json:"governanca,omitempty"`
+	// v0.04.4: capacitats declaratives opcionals (només dades). Nil = cap
+	// xarxa, com v0.04.3. L'activació viu a part, mai en aquest registre.
+	Execucio *execucioOrganisme `json:"execucio,omitempty"`
 }
 
 type registreOrganismes struct {
@@ -222,6 +225,9 @@ func (n *node) carregaOrganismes() (*registreOrganismes, error) {
 			return nil, ErrFitxerNoSegur
 		}
 		if !governancaValida(o.Governanca) {
+			return nil, ErrFitxerNoSegur
+		}
+		if !execucioValida(o.Execucio) {
 			return nil, ErrFitxerNoSegur
 		}
 		vist[o.ID] = true

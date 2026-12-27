@@ -260,6 +260,7 @@ func (n *node) sincronitzaOrganismes(e *perimetre.EstatColonia) {
 		if err := n.desaOrganismes(reg); err == nil {
 			n.esborraFitxersOrganisme(id)
 			n.esborraLeasesOrganisme(id)
+			n.oblidaExecucioActiva(id)
 		}
 	}
 

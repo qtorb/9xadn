@@ -159,7 +159,7 @@ func einaActivitat(nom string) string {
 	switch nom {
 	case "":
 		return ""
-	case "9x_estat", "9x_memoria_llegeix", "9x_memoria_desa", "9x_intent_reclama", "9x_intent_allibera", "9x_accio_proposa", "9x_accio_estat":
+	case "9x_estat", "9x_memoria_llegeix", "9x_memoria_desa", "9x_intent_reclama", "9x_intent_allibera", "9x_accio_proposa", "9x_accio_estat", "9x_comprova_executa":
 		return nom
 	}
 	return "altra"
