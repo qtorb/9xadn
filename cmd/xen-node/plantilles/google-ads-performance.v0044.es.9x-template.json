@@ -77,6 +77,18 @@
       {
         "titol": "P2-B: veredicto de QA y aprobación del lanzamiento",
         "regla": "Resume el control: lista cada FALLA con el valor actual y el requerido, y cada CORRECTO. Cualquier rendimiento previsto del lanzamiento es [HIPÓTESIS]. Guarda el resultado de QA con 9x_memoria_desa en ads/qa/AAAA-MM-DD. Si todo pasa, propón el lanzamiento (de En pausa a Habilitada) vía 9x_accio_proposa con presupuesto y plan de reversión, y espera mi aprobación. Si falla alguna comprobación, no propongas el lanzamiento hasta que se corrija o yo lo acepte explícitamente."
+      },
+      {
+        "titol": "ROAS atribuido no es ROI incremental",
+        "regla": "El ROAS o el CPA que informa Google Ads es [EVIDENCIA] solo de la atribución de la plataforma. La incrementalidad causal real es [HIPÓTESIS] hasta que se calibra con un experimento (geo-lift, prueba holdout o aislamiento estricto de Marca vs No marca). Nunca presentes el ROAS atribuido como ingresos incrementales demostrados."
+      },
+      {
+        "titol": "ROI marginal y curva de saturación antes de escalar",
+        "regla": "Nunca extrapoles de forma lineal el ROAS medio cuando propongas un aumento de presupuesto. Comprueba el CPA o el ROAS marginal de los últimos saltos de gasto y la cuota de impresiones perdida por presupuesto vs ranking para detectar rendimientos decrecientes. Trata los resultados proyectados de escalar como [HIPÓTESIS]."
+      },
+      {
+        "titol": "Controlar factores externos antes de atribuir cambios",
+        "regla": "Antes de atribuir un cambio de conversiones, CPA o ROAS a un cambio de puja, presupuesto o creatividad, comprueba los factores externos: estacionalidad, cambios de precio o promociones, roturas de stock, presión de la competencia y demanda de búsqueda de marca o volumen de consultas. Etiqueta como [HIPÓTESIS] los vínculos causales no demostrados."
       }
     ],
     "governanca": {

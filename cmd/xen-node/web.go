@@ -306,6 +306,8 @@ func (p *panell) handler() http.Handler {
 	p.registraDiagnostic(m)
 	p.registraOrganismes(m)
 	p.registraOnboarding(m)
+	p.registraProcesClaude(m)
+	p.registraInstancia(m)
 	p.registraConsolidacio(m)
 	p.registraHarness(m)
 	p.registraReglesHist(m)
@@ -323,12 +325,17 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		h.Set("Cache-Control", "no-store")
+		h.Set("Cache-Control", "no-store, max-age=0")
 		origin := r.Header.Get("Origin")
 		site := r.Header.Get("Sec-Fetch-Site")
+		instancia := r.URL.Path == "/api/instancia/tanca"
 		if r.Host != p.host || (origin != "" && origin != "http://"+p.host) ||
 			(strings.HasPrefix(r.URL.Path, "/api/") && site != "" && site != "same-origin") ||
-			(r.Method != http.MethodGet && origin == "") {
+			(r.Method != http.MethodGet && origin == "" && !instancia) {
+			escriuResp(w, http.StatusForbidden, map[string]string{"error": "origen"})
+			return
+		}
+		if instancia && !peticioLoopback(r) {
 			escriuResp(w, http.StatusForbidden, map[string]string{"error": "origen"})
 			return
 		}
@@ -387,6 +394,7 @@ const retardTanca = 100 * time.Millisecond
 func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listener, host string, o opcions, stderr io.Writer, fons bool) int {
 	defer l.Close()
 	p := &panell{n: n, bustia: dirBustia, o: o, host: host, log: stderr}
+	_, _ = n.tokenInstancia()
 	n.comptaSessio()
 	n.registraTelemetria(telemetria.EventAppStart, nil)
 	srv := &http.Server{

@@ -156,6 +156,114 @@ func urlPanellViu(arrel string) string {
 	return "http://" + host + "/"
 }
 
+type instanciaVista struct {
+	URL        string
+	Versio     string
+	Executable string
+	Node       string
+}
+
+func sondaPortApp() instanciaVista {
+	host := fmt.Sprintf("127.0.0.1:%d", portApp)
+	c := &http.Client{Timeout: 1500 * time.Millisecond, Transport: &http.Transport{Proxy: nil},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := c.Get("http://" + host + "/api/estat")
+	if err != nil {
+		return instanciaVista{}
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return instanciaVista{}
+	}
+	var e struct {
+		Node       string `json:"node"`
+		Versio     string `json:"versio"`
+		Executable string `json:"executable"`
+		Connexio   *struct {
+			Executable string `json:"executable"`
+		} `json:"connexio_mcp"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&e) != nil || e.Node == "" {
+		return instanciaVista{}
+	}
+	exe := e.Executable
+	if exe == "" && e.Connexio != nil {
+		exe = e.Connexio.Executable
+	}
+	return instanciaVista{URL: "http://" + host + "/", Versio: e.Versio, Executable: exe, Node: e.Node}
+}
+
+func mateixExecutable(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	aa, err1 := filepath.Abs(a)
+	bb, err2 := filepath.Abs(b)
+	if err1 != nil || err2 != nil {
+		return a == b
+	}
+	if ra, err := filepath.EvalSymlinks(aa); err == nil {
+		aa = ra
+	}
+	if rb, err := filepath.EvalSymlinks(bb); err == nil {
+		bb = rb
+	}
+	return aa == bb
+}
+
+func demanaTancaInstancia(casa string) bool {
+	tok := llegeixTokenCasa(casa)
+	if tok == "" {
+		return false
+	}
+	c := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/api/instancia/tanca", portApp), strings.NewReader("{}"))
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(capcaleraInstancia, tok)
+	resp, err := c.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+func esperaPortAppLliure() bool {
+	for i := 0; i < 40; i++ {
+		l, err := escolta(fmt.Sprintf("127.0.0.1:%d", portApp))
+		if err == nil {
+			_ = l.Close()
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return false
+}
+
+// resolInstanciaApp: si 8790 ja és un 9xADN, o bé reobre el mateix, o bé
+// demana l'aturada autenticada i espera el port. Un procés desconegut no es toca.
+func resolInstanciaApp(casa string) (reobrir string, err error) {
+	vist := sondaPortApp()
+	if vist.URL == "" {
+		return "", nil
+	}
+	jo, _ := os.Executable()
+	if vist.Versio == versioApp && mateixExecutable(vist.Executable, jo) {
+		return vist.URL, nil
+	}
+	if !demanaTancaInstancia(casa) {
+		return "", errors.New("xen-node: 9xADN ja és obert i no s'ha pogut canviar a aquesta versió")
+	}
+	if !esperaPortAppLliure() {
+		return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
+	}
+	return "", nil
+}
+
 // escoltaApp agafa 127.0.0.1:8790 o el primer port lliure següent.
 func escoltaApp() (net.Listener, error) {
 	var err error
@@ -218,6 +326,19 @@ func modeApp(stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	if u, err := resolInstanciaApp(d.casa); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	} else if u != "" {
+		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+		obreNavegador(u)
+		return 0
+	}
+	if u := urlPanellViu(arrel); u != "" {
+		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+		obreNavegador(u)
+		return 0
+	}
 	l, err := escoltaApp()
 	if err != nil {
 		fmt.Fprintln(stderr, "xen-node: no s'ha pogut obrir el panell local:", err)
@@ -234,9 +355,11 @@ func modeApp(stdout, stderr io.Writer) int {
 	if d.creat {
 		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
 	}
-	fmt.Fprintf(stdout, "9xADN és obert a %s (tanca aquesta finestra per aturar-lo).\n", u)
+	fmt.Fprintf(stdout, "9xADN és obert a %s.\n", u)
 	obreNavegador(u)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	iniciaSafata(func() { obreNavegador("http://127.0.0.1:8790/") }, stop)
+	defer aturaSafata()
 	return n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
 }

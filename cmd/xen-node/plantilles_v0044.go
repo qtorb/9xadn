@@ -66,6 +66,7 @@ func netejaDominiOnboarding(s string) (string, error) {
 		s = s[:i]
 	}
 	s = strings.TrimSuffix(s, ".")
+	s = strings.TrimPrefix(s, "www.")
 	if s == "" || !dominiExecValid(s) {
 		return "", errOrgPeticio
 	}
