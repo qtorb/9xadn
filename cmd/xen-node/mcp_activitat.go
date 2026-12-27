@@ -369,12 +369,14 @@ func (p *portaMCP) assistentActivitat() string {
 	return "desconegut"
 }
 
-// anotaLecturaSenseLimits anota al registre de governança una lectura de
-// memòria sense límits d'accés, amb l'assistent i l'organisme i sense cap
-// contingut. Com a molt una entrada per assistent, organisme i hora, perquè
-// les lectures no facin fora les decisions del registre (300 entrades).
+// anotaLectura anota al registre de governança una lectura de memòria a la
+// qual els límits d'accés no han tret res, amb l'assistent i l'organisme i
+// sense cap contingut. Com a molt una entrada per assistent, organisme, regla
+// i hora, perquè les lectures no facin fora les decisions del registre (300
+// entrades). És l'única anotació d'una lectura correcta: registraDecisioMCP
+// no n'hi afegeix cap més.
 // Es crida amb el pany del node agafat.
-func (p *portaMCP) anotaLecturaSenseLimits(orgID string) {
+func (p *portaMCP) anotaLectura(orgID, regla string) {
 	if p.n == nil || p.n.casa == "" {
 		return
 	}
@@ -383,7 +385,7 @@ func (p *portaMCP) anotaLecturaSenseLimits(orgID string) {
 	if f, err := p.n.carregaHarness(); err == nil {
 		for i := len(f.Decisions) - 1; i >= 0; i-- {
 			d := f.Decisions[i]
-			if d.Regla != reglaLecturaSenseLimits || d.Agent != assistent || d.OrganismeID != orgID {
+			if d.Eina != "9x_memoria_llegeix" || d.Regla != regla || d.Agent != assistent || d.OrganismeID != orgID {
 				continue
 			}
 			if t, err := time.Parse(time.RFC3339Nano, d.Quan); err == nil && araT.Sub(t) < time.Hour && !t.After(araT) {
@@ -392,5 +394,5 @@ func (p *portaMCP) anotaLecturaSenseLimits(orgID string) {
 			break
 		}
 	}
-	p.n.anotaDecisio(decisioHarness{OrganismeID: orgID, Agent: assistent, Eina: "9x_memoria_llegeix", Resultat: resPermes, Regla: reglaLecturaSenseLimits}, false)
+	p.n.anotaDecisio(decisioHarness{OrganismeID: orgID, Agent: assistent, Eina: "9x_memoria_llegeix", Resultat: resPermes, Regla: regla}, false)
 }
