@@ -83,6 +83,7 @@ type Day struct {
 	Cards    []Fitxa   `json:"fitxes,omitempty"`     // what it knows of each project; only with Placa
 	Traits   []int     `json:"trets,omitempty"`      // its nine traits, 0 to 100; only with Placa
 	Solved   []Solved  `json:"arreglades,omitempty"` // earlier findings that are no longer so; only with Placa
+	ComVa    *ComVa    `json:"com_va,omitempty"`     // counts since its first cycle; only with Placa
 }
 
 // Solved is an earlier finding that the last reading proves is over.
@@ -290,6 +291,7 @@ func (v *Day) coneix(t projectes.Trajectory, store projectes.Store, repos []stri
 	ls := lectures(t, store, day)
 	v.Cards = fitxes(repos, ls, day)
 	v.Traits = slices.Clone(t.DNA)
+	v.ComVa = comva(t, store, repos, ls, day)
 	last := 0
 	seen := map[string]bool{}
 	var earlier []projectes.Event

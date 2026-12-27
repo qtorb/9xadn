@@ -105,6 +105,14 @@ func NewWalk(t Trajectory, store Store, start int, anchor string) *Walk {
 	return w
 }
 
+// Preferences are the weights that the answers up to the event at end gave to
+// each group of relations, as the agenda would use them: −PrefMax to PrefMax,
+// and no entry for zero.
+func Preferences(t Trajectory, store Store, end int) map[string]int {
+	pref, _ := history(t, store, end, Derive(t.DNA).Oblit)
+	return pref
+}
+
 // history replays the preferences up to and including the mode event at
 // start, and collects the nodes of the proposals before it.
 func history(t Trajectory, store Store, start, oblit int) (map[string]int, []Node) {

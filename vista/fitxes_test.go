@@ -23,7 +23,7 @@ type diari struct {
 }
 
 func nouDiari() *diari {
-	return &diari{t: projectes.Trajectory{Version: 2, XenID: "00000000-0000-4000-8000-000000000001", Sources: []string{"github:sintetic/alfa"}}, store: projectes.Store{}}
+	return &diari{t: projectes.Trajectory{Version: 2, XenID: "00000000-0000-4000-8000-000000000001", DNA: []int{50, 50, 50, 50, 50, 50, 50, 50, 50}, Sources: []string{"github:sintetic/alfa"}}, store: projectes.Store{}}
 }
 
 func (d *diari) add(e projectes.Event) int {
@@ -92,7 +92,7 @@ func TestSensePlaca(t *testing.T) {
 	d.cicle(day, false, run(1, day-2, 1), pr(4, day-8), commit(1, day))
 	plain := encode(t, vista.Build(d.t, d.store, vista.Options{Day: day}))
 	blind := encode(t, vista.Build(d.t, d.store, vista.Options{Day: day, Blind: true, Until: day + 1, Placa: true}))
-	for _, w := range []string{"fitxes", "ultima", "arreglades", "assumpte", "trets", "una PR", "«tests»", "organisme"} {
+	for _, w := range []string{"fitxes", "ultima", "arreglades", "assumpte", "trets", "com_va", "una PR", "«tests»", "organisme"} {
 		if strings.Contains(plain, w) || strings.Contains(blind, w) {
 			t.Errorf("the view says %q", w)
 		}
