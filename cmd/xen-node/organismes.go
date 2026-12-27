@@ -68,6 +68,7 @@ var (
 	errOrgUltim     = errors.New("no es pot esborrar l'últim organisme digital")
 	errOrgMassa     = errors.New("ja hi ha el màxim d'organismes digitals")
 	errOrgReglesTop = errors.New("aquest organisme digital ja té el màxim de regles humanes")
+	errOrgComencat  = errors.New("aquest 9xADN ja està començat")
 	errOrgPlantilla = errors.New("la plantilla .9x no és vàlida")
 	errOrgGran      = errors.New("la plantilla .9x és massa gran (màxim 64 KiB)")
 )

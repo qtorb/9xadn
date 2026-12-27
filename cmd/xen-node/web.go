@@ -57,8 +57,9 @@ type panell struct {
 
 func (p *panell) handler() http.Handler {
 	m := http.NewServeMux()
+	p.registraPanellNou(m)
 	for path, f := range map[string][2]string{
-		"/":           {"panell/index.html", "text/html; charset=utf-8"},
+		"/tecnic":     {"panell/index.html", "text/html; charset=utf-8"},
 		"/panell.css": {"panell/panell.css", "text/css; charset=utf-8"},
 		"/panell.js":  {"panell/panell.js", "text/javascript; charset=utf-8"},
 	} {
@@ -66,11 +67,7 @@ func (p *panell) handler() http.Handler {
 		if err != nil {
 			panic(err) // embedded
 		}
-		pattern := "GET " + path
-		if path == "/" {
-			pattern += "{$}"
-		}
-		m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		m.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", f[1])
 			_, _ = w.Write(raw)
 		})
@@ -307,7 +304,7 @@ func (p *panell) handler() http.Handler {
 func (p *panell) tanca(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")

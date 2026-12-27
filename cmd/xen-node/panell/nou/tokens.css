@@ -1,0 +1,39 @@
+/* 9xADN · sistema visual v0.04.3. Cap valor de color fora d'aquest fitxer. */
+:root {
+  color-scheme: light dark;
+  /* Superfícies */
+  --paper:    light-dark(#ffffff, #101413);
+  --boira:    light-dark(#eef0f2, #181d1c);
+  --alt:      light-dark(#ffffff, #202625);
+  --linia:    light-dark(#dde1e5, #2c3432);
+  /* Text */
+  --tinta:    light-dark(#0b0b0b, #f1f5f4);
+  --suau:     light-dark(#4f545b, #aab3b1);
+  /* Marca. El turquesa ple vol dir una sola cosa: t'espera una decisió */
+  --turquesa: #00a39a;
+  --turq-txt: light-dark(#067069, #4fd8cf);
+  --aigua:    light-dark(#d3f1ee, #12312e);
+  --nucli:    light-dark(#0b0b0b, #050807);
+  --blanc:    #ffffff;
+  --negre:    #0b0b0b;
+  /* Estats. El granat és només per esborrar: aturar una IA és bona notícia i va en tinta */
+  --pausa:    light-dark(#dfe2e6, #2a2e32);
+  --atura:    light-dark(#8f1422, #ff9aa5);
+  /* Tipografia */
+  --lletra: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-gran: 700 clamp(30px, 3.4vw, 44px)/1.05 var(--lletra);
+  --t-tit:  700 28px/1.15 var(--lletra);
+  --t-sec:  650 19px/1.3 var(--lletra);
+  --t-cos:  450 16px/1.5 var(--lletra);
+  --t-petit: 450 14px/1.45 var(--lletra);
+  /* Espai: múltiples de 4 */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px; --e8: 72px;
+  /* Forma */
+  --r-camp: 20px; --r-peca: 12px; --r-boto: 24px;
+  /* Elevació: només el que sura per damunt de la pàgina */
+  --sura: 0 1px 2px rgb(11 20 19 / .10), 0 12px 32px rgb(11 20 19 / .16);
+  /* Moviment */
+  --rapid: .14s ease-out; --forma: .38s cubic-bezier(.2, .7, .2, 1);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }

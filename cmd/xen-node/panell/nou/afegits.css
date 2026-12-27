@@ -1,0 +1,14 @@
+/* El que el prototip no necessitava. Els colors són els de tokens.css. */
+@font-face { font-family: "Inter Tight"; src: url(/nou/inter-tight.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+h1 { outline: 0; }
+.avis { display: flex; gap: 8px; align-items: flex-start; font-weight: 650; margin: 8px 0; max-width: 62ch; }
+.avis .ic { margin-top: 2px; }
+.nucli-r .avis { font: 650 16px/1.5 var(--lletra); }
+.int:disabled { cursor: default; } .int:disabled i { opacity: .5; }
+.fila.fixa:hover { background: none; }
+.nota b, .cosn, .camp h1, .camp dd, .cita, .nucli-r li > span, .fet-a p, .versio p, .quin b, .org-f h3 { overflow-wrap: anywhere; }
+.cosn, .versio p, .cita { white-space: pre-wrap; }
+.nucli-r li b, .nucli-r li small { display: block; } .nucli-r li small { font: var(--t-petit); color: #c3cac8; }
+.versio { display: grid; gap: 4px; justify-items: start; border-top: 1px solid var(--linia); padding-top: 12px; }
+.repo { display: grid; gap: 8px; padding: 8px 0 14px; }
+.repo input { width: 100%; min-height: 48px; padding: 11px 14px; border-radius: var(--r-peca); border: 1.5px solid var(--suau); background: var(--alt); }

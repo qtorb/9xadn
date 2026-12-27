@@ -163,9 +163,9 @@ func TestPanellEmpremta(t *testing.T) {
 	e.dos()
 	c, tanca := obrePanell(t, e, "b")
 	defer tanca()
-	code, pag := c.fes("GET", "/", "", "", "", "", "")
+	code, pag := c.fes("GET", "/tecnic", "", "", "", "", "")
 	if code != 200 {
-		t.Fatalf("GET /: %d", code)
+		t.Fatalf("GET /tecnic: %d", code)
 	}
 	for _, cal := range []string{"Actualitza", "Pausa la coordinació", "Reprèn la coordinació", "Necessita la teva aprovació", "Carpetes amb còpia", "Mostra detalls tècnics", "Brots i colònia", "/panell.js", "/panell.css"} {
 		if !strings.Contains(pag, cal) {

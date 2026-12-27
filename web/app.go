@@ -14,3 +14,9 @@ import "embed"
 //
 //go:embed xen/index.html xen/xen.css xen/organisme.css xen/xen.js xen/organisme.js xen/inter-tight.woff2 xen/ninex.mjs xen/beta.html xen/beta.css xen/beta.js xen/qr.mjs
 var App embed.FS
+
+// Lletra is only the typeface, with its licence, for a program that has its
+// own pages (cmd/xen-node).
+//
+//go:embed xen/inter-tight.woff2 xen/inter-tight.OFL.txt
+var Lletra embed.FS
