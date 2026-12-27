@@ -309,6 +309,7 @@ func TestVersionNumeric(t *testing.T) {
 		version         string
 		maj, min, patch int
 	}{
+		{"0.04.5", 0, 4, 5},
 		{"0.04.4", 0, 4, 4},
 		{"0.04.3", 0, 4, 3},
 		{"0.04.2", 0, 4, 2},

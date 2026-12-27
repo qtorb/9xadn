@@ -167,7 +167,7 @@ func TestPanellNouTextos(t *testing.T) {
 	}
 	app := llegeix("app.js")
 	for _, m := range regexp.MustCompile(`'((?:[a-z]+|x)\.[A-Za-z0-9_-]+)'`).FindAllStringSubmatch(app, -1) {
-		if pre, _, _ := strings.Cut(m[1], "."); slices.Contains([]string{"act", "ai", "c", "e", "ext", "foot", "home", "mem", "nav", "org", "see", "set", "t", "tpln", "x"}, pre) && !te[m[1]] && !(strings.Contains(app, m[0]+" + ") && strings.Contains(claus, " "+m[1])) {
+		if pre, _, _ := strings.Cut(m[1], "."); slices.Contains([]string{"act", "ai", "c", "e", "ext", "foot", "home", "mem", "nav", "ob", "org", "see", "set", "t", "tpln", "x"}, pre) && !te[m[1]] && !(strings.Contains(app, m[0]+" + ") && strings.Contains(claus, " "+m[1])) {
 			t.Errorf("app.js demana %q i no hi és", m[1])
 		}
 	}
