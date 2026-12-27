@@ -319,6 +319,7 @@ const TEXTOS = {
   'x.fullA': ['Action', 'Acció', 'Acción'],
   'x.fullR': ['Target', 'On', 'Dónde'],
   'x.fullT': ['Received', 'Rebuda', 'Recibida'],
+  'x.amtX': ['Hides figures in euros, dollars and pounds. It does not hide other currencies or amounts written in words.', 'Amaga xifres en euros, dòlars i lliures. No amaga altres monedes ni imports escrits amb lletres.', 'Oculta cifras en euros, dólares y libras. No oculta otras monedas ni importes escritos con letras.'],
   'x.lim': ['Notes left out: {o}. Details hidden: {c}.', 'Notes fora: {o}. Dades tapades: {c}.', 'Notas fuera: {o}. Datos ocultos: {c}.'],
   'x.bak': ['How it was before the last change', 'Com estava abans de l’últim canvi', 'Cómo estaba antes del último cambio'],
   'x.absent': ['Not found on this computer', 'No és en aquest ordinador', 'No está en este ordenador'],

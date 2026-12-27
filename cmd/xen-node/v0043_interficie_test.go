@@ -189,6 +189,7 @@ func TestAccesIgualQueElMotor(t *testing.T) {
 		{"Arxivada", "Vell: 10 USD / EUR, a.b+c@d-e.co.uk", "Tramuntana", "archive"},
 		{"Preu 50 €", "a la clau", "Vidal", ""},
 		{"Espai dur", "12\u00a0€ i 12\u2009€", "Vidal", ""},
+		{"Altres imports", "12.400 euros; 12.400\u00a0€; 12.400\u202f€; 15 k€; 12 400 €; 15 mil euros; 12.000-15.000 €", "Vidal", ""},
 		{"Criteri", "9xADN criteri\nProjecte: Vidal\nRegla: mai menys de 100 gbp", "", ""},
 	}
 	for _, x := range notes {

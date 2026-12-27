@@ -262,8 +262,42 @@ func (e politicaEfectiva) projectePermes(x entradaMemoria) bool {
 	return false
 }
 
+// L'expressió dels imports es munta per peces. El panell en té una còpia igual
+// (panell/nou/acces.js): si se'n canvia una, cal canviar l'altra. Per això no
+// fa servir \s (en JavaScript inclou més espais que en Go) i els caràcters
+// especials hi van literals. Tapa de més abans que de menys.
+const (
+	// Espais que poden separar els milers: normal, durs, fins i d'amplada zero.
+	impEspai = " \u00a0\u1680\u2000-\u200b\u202f\u205f\u2060\u3000\ufeff"
+	impH     = "[" + impEspai + "]"
+	impS     = "[\\t\\n\\f\\r" + impEspai + "]"
+	// Un número: «12.400,50», «12 400», «1.234 567», «1'200» o «12.400,-».
+	impMilers = `\d{1,3}(?:[.,'’]\d{3})*(?:` + impH + `\d{3})+(?:[.,]\d+)?`
+	impSimple = `\d(?:[\d.,'’]*\d)?`
+	impNum    = `(?:\b` + impMilers + `|` + impSimple + `)(?:[.,][-–—])?`
+	// Després d'un símbol o d'un codi no cal que hi hagi inici de paraula.
+	impNumDarrere = `(?:` + impMilers + `|` + impSimple + `)`
+	impGuio       = impH + `?[-–—]` + impH + `?`
+	// Magnituds: «15 k€», «2 M€», «15 mil euros», «1,5 milions d'euros».
+	impCurta     = `(?:k|mm?|bn)`
+	impLlarga    = `(?:mil|miles|milers?|milions|millones|thousand|millions?|billions?)`
+	impLlargaO   = `(?:mili[oó]|mill[oó]n)`
+	impMagnitud  = `(?:` + impLlarga + `|` + impLlargaO + `|` + impCurta + `)`
+	impMagnitudD = `(?:` + impCurta + `\b|` + impH + `?` + impLlarga + `\b|` + impH + `?` + impLlargaO + `)?`
+	impEnllac    = `(?:d['’]|de` + impS + `)?`
+	// Monedes.
+	impSimbol = `[$€£]`
+	impCodi   = `(?:EUR|USD|GBP)`
+	impNom    = `(?:eur(?:s|os?)?|usd|gbp|d[oòó]lars?|d[oó]lares|dollars?|lliur(?:a|es)|libras?|pounds?)`
+
+	impAbans = `(?:(?:\b[km])?` + impSimbol + `|\b` + impCodi + `)` + impS + `?` +
+		impNumDarrere + `(?:` + impGuio + impNumDarrere + `){0,2}` + impMagnitudD
+	impDespres = impNum + `(?:` + impGuio + impNum + `){0,2}` + impS + `?(?:` + impMagnitud + impS + `?)?` + impEnllac +
+		`(?:` + impSimbol + `(?:` + impNumDarrere + impMagnitudD + `)?|` + impNom + `\b(?:` + impS + `?/` + impS + `?` + impCodi + `\b)?)`
+)
+
 var (
-	reImport = regexp.MustCompile(`(?i)(?:[$€£]\s?\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)?\s?(?:[$€£]|(?:EUR|USD|GBP)\b(?:\s?/\s?(?:EUR|USD|GBP)\b)?)|\b(?:EUR|USD|GBP)\s?\d(?:[\d.,]*\d)?)`)
+	reImport = regexp.MustCompile(`(?i)(?:` + impAbans + `|` + impDespres + `)`)
 	reCorreu = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}`)
 )
 

@@ -19,9 +19,9 @@ import (
 
 func gitT(t *testing.T, dir string, args ...string) {
 	t.Helper()
-	// Sense manteniment en segon pla: deixaria un maintenance.lock que apareix i
-	// desapareix mentre empremta recorre .git.
-	cmd := exec.Command("git", append([]string{"-c", "user.name=Albert", "-c", "user.email=albert@example.com", "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-C", dir}, args...)...)
+	// Sense manteniment automàtic: des del git 2.47, «commit» el deixa corrent
+	// en segon pla i pot canviar .git mentre la prova en compara l'empremta.
+	cmd := exec.Command("git", append([]string{"-c", "maintenance.auto=false", "-c", "user.name=Albert", "-c", "user.email=albert@example.com", "-c", "commit.gpgsign=false", "-C", dir}, args...)...)
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)

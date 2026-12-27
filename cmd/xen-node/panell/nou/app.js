@@ -300,7 +300,7 @@ function assistents() {
     return h('section', { class: 'ia' }, con ? filaIA(ia, 'b', 'mostra', { 'aria-expanded': on }, ic('avall')) : filaIA(ia, 'b'), avis('ia-' + ia),
       on ? h('div', { class: 'lim' },
         P.length ? [h('h2', null, t('ai.projects')), h('div', { class: 'xips' }, xip('', t('ai.allProjects'), !triats.length), P.map(x => xip(x, x, triats.includes(ACCES.norma(x))))), triats.length ? p('petit suau', t('ai.noProjectHint')) : null] : null,
-        h('h2', null, t('ai.hide')), sw('amaga_imports', 'ai.hideAmounts', !!l.amaga_imports), sw('amaga_correus', 'ai.hideEmails', !!l.amaga_correus), sw('nivell_maxim', 'ai.hideArchive', l.nivell_maxim === 'core'),
+        h('h2', null, t('ai.hide')), sw('amaga_imports', 'ai.hideAmounts', !!l.amaga_imports), l.amaga_imports ? p('petit suau', t('x.amtX')) : null, sw('amaga_correus', 'ai.hideEmails', !!l.amaga_correus), sw('nivell_maxim', 'ai.hideArchive', l.nivell_maxim === 'core'),
         ex ? h('div', { class: 'exemple' }, p('petit suau', t('ai.example')), p('cosn', textCom(ex.x, ia))) : null,
         h('div', { class: 'mant' }, p('petit suau punt', S.llegit[ia] ? `${t('ai.connected')}, ${t('ai.read', { q: fa(S.llegit[ia]) })}` : t('ai.never').replace(/^./, x => x.toUpperCase())), boto('txt', 'prova', t('ai.again'), ia), boto('txt', 'desconnecta', t('ai.off'), ia))) : null);
   }), h('div', { class: 'peus' }, p('petit suau', t('ai.always')), p('petit suau', t('ai.scope')), IAS.every(i => S.con[i]) || !perConnectar().length ? boto('txt', 'altraia', [ic('mesu'), t('ai.add')]) : null));

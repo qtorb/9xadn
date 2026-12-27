@@ -1,6 +1,6 @@
 # Interfície de la v0.04.3 (PR 2)
 
-27/12/2026. Base: main dc88c06, amb el motor de la PR 296. Dades sintètiques. Linux amb Chromium.
+27/12/2026. Base: main 984668a, amb el motor de les PR 296, 297 i 298. Dades sintètiques. Linux amb Chromium.
 
 Per repetir-ho: `go build -o /tmp/xn ./cmd/xen-node && node cmd/xen-node/panell/e2e_nou.js /tmp/xn`.
 L'assaig arrenca el binari de debò amb una carpeta personal buida i una IA simulada que hi parla
@@ -33,4 +33,4 @@ per MCP sobre stdio, amb l'ordre exacta que el panell ha escrit al fitxer de con
 | Lector de pantalla | not_run | |
 | Prova amb cinc persones | not_run | |
 | `tokens.css` i `estil.css` són iguals que els de la carpeta congelada `aprovat_v0043/`; `textos.js` hi afegeix les frases `x.` de la revisió de Marca | passed | `cmp`, contra la còpia transcrita del projecte |
-| Amagar imports escrits d'una altra manera («12.400 euros», espai dur, «15 k€») | failed | límit del motor (B1 de la revisió), va en una PR pròpia; no s'ha tornat a provar aquí |
+| Amagar imports escrits d'una altra manera («12.400 euros», espai dur, «15 k€»): el panell i el motor coincideixen | passed | `TestAccesIgualQueElMotor` |
