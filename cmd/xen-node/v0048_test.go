@@ -17,7 +17,7 @@ import (
 func TestVersioEstat0048(t *testing.T) {
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.05.0"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.05.1"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -55,7 +55,7 @@ func TestNotesIReconnectSenseContradiccio(t *testing.T) {
 	if strings.Contains(s, "if (!S.verif[ia]) return { gran: t('see.zeroWait'), petit: t('see.zeroX') }") {
 		t.Fatal("una IA sense lectura encara diu que no hi ha notes")
 	}
-	tx, _ := panellNouFS.ReadFile("panell/nou/textos.js")
+	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	if !strings.Contains(string(tx), "Needs reconnect") || !strings.Contains(string(tx), "Necesita reconectar") || !strings.Contains(string(tx), "Cal reconnectar") {
 		t.Fatal("falta l'estat Needs reconnect")
 	}
@@ -129,7 +129,7 @@ func TestRelleuTokenIHandoff(t *testing.T) {
 		t.Fatalf("permisos instancia.json: %v %v", fi, err)
 	}
 	raw, err := os.ReadFile(filepath.Join(e.casa("b"), fitxerInstanciaEstat))
-	if err != nil || !strings.Contains(string(raw), `"versio":"0.05.0"`) || !strings.Contains(string(raw), tok) {
+	if err != nil || !strings.Contains(string(raw), `"versio":"0.05.1"`) || !strings.Contains(string(raw), tok) {
 		t.Fatalf("instancia.json: %s %v", raw, err)
 	}
 	_, body := c.fes("GET", "/api/estat", "", "", "", "", "")
@@ -295,12 +295,12 @@ func TestPanellV0048NavIVersio(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"['explora', 'explore'", "['configuracio', 'settings'", "versioPeu", "0.05.0"} {
+	for _, cal := range []string{"['explora', 'explore'", "['configuracio', 'settings'", "versioPeu", "0.05.1"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
 	}
-	tx, _ := panellNouFS.ReadFile("panell/nou/textos.js")
+	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	text := string(tx)
 	for _, cal := range []string{"'nav.explore': ['Exploration', 'Exploració', 'Exploración']", "'nav.replica': ['Replication', 'Rèplica', 'Réplica']", "9xADN v{v}"} {
 		if !strings.Contains(text, cal) {
