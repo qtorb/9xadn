@@ -431,7 +431,12 @@ function fitxa(n) {
       accions(boto('sec', 'edita', t('mem.edit'), n.id), n.ll ? null : boto('txt', 'protegeix', t('mem.lock'), n.id), boto('txt', 'versions', t('mem.history'), n.id), n.arx ? null : boto('txt', 'arxiva', t('mem.archive'), n.id), boto('txt per', 'esborra', t('mem.delete'), n.id)), avis('n:' + n.id)) : null);
 }
 const NOVA = ' nova'; // cap clau no comença amb un espai
+function buitWs() {
+  return pag(vist() === 'explora' ? 'explora' : 'memoria', cap(vist() === 'explora' ? 'explore' : 'memory'),
+    h('section', { class: 'camp calma' }, h('div', { class: 'diu' }, h1(t('ws.emptyTitle')), p('', t('ws.emptyText')), accions(boto('pri', 'orgnou', t('ws.createHere'))))));
+}
 function memoria() {
+  if (S.wsBuit) return buitWs();
   const lents = ['tu', ...connectades()]; if (!lents.includes(lent)) lent = 'tu';
   const g = new Map();
   S.notes.forEach(n => { const k = ACCES.norma(n.p); if (!g.has(k)) g.set(k, { nom: n.p, ns: [] }); g.get(k).ns.push(n); });
@@ -549,6 +554,7 @@ function configuracio() {
       opc(t('act.tech'), '', boto('txt', 'registre', t('set.export'))), opc(t('e.old'), t('e.oldX'), boto('txt', 'tecnic', t('e.oldB'))), opc(t('set.ver'), S.versio, null)]));
 }
 function explora() {
+  if (S.wsBuit) return buitWs();
   const x = S.expl || {};
   return pag('explora', cap('explore'),
     h('div', { class: 'pag-cos' },
@@ -787,8 +793,8 @@ const A = {
   execact: () => canvia('exec', () => api('/api/organismes/execucio', { id: S.org, actives: true }), t('set.execOn')),
   execlater: () => { desaMesTardExec(); api('/api/onboarding', { accio: 'amaga_exec' }).catch(() => {}); pinta(); },
   execsw: () => canvia('orgs', () => api('/api/organismes/execucio', { id: S.org, actives: !S.execActives })),
-  explsw: () => canvia('expl', () => api('/api/explora/config', { organisme: S.org, activa: !(S.expl && S.expl.activa) })),
-  explara: () => canvia('expl', () => api('/api/explora', { organisme: S.org })),
+  explsw: () => S.wsBuit || !S.org ? null : canvia('expl', () => api('/api/explora/config', { organisme: S.org, activa: !(S.expl && S.expl.activa) })),
+  explara: () => S.wsBuit || !S.org ? null : canvia('expl', () => api('/api/explora', { organisme: S.org })),
   revisa: () => { const e = $('#aprov'); if (e) e.scrollIntoView({ block: 'start' }); else pinta(); },
   explvist: () => canvia('expl', () => api('/api/explora/vist', { organisme: S.org })),
   replara: () => canvia('repl', () => api('/api/replica/sync', {})),
@@ -798,9 +804,9 @@ const A = {
   replacc: v => canvia('repl', () => api('/api/replica/conflicte', { id: v, decisio: 'replica' })),
   obrenota: v => { canviar = ''; lent = 'tu'; ves('memoria'); setTimeout(() => A.edita(v)); }, limita: v => { ob = v; ves('assistents'); },
   // memòria
-  novaregla: () => { edita = null; regla = NOVA; err = null; lent = 'tu'; pinta(); $('#e-r').focus(); }, regla: v => { edita = null; regla = v; err = null; pinta(); $('#e-r').focus(); },
+  novaregla: () => { if (S.wsBuit || !S.org) return; edita = null; regla = NOVA; err = null; lent = 'tu'; pinta(); $('#e-r').focus(); }, regla: v => { edita = null; regla = v; err = null; pinta(); $('#e-r').focus(); },
   treuregla: v => { const r = S.regles.find(x => x.id === v); regla = ''; return canvia('regla', () => rg({ accio: 'esborra', id: v }), `${t('mem.delete')}: ${t('mem.ruleText')}`, () => rg({ accio: 'crea', titol: r.titol || '', regla: r.regla, excepcio: r.excepcio || '' })); },
-  nova: () => { lent = 'tu'; ves('memoria'); setTimeout(() => { regla = ''; edita = NOVA; err = null; pinta(); $('#e-ti').scrollIntoView({ block: 'center' }); $('#e-ti').focus(); }); },
+  nova: () => { if (S.wsBuit || !S.org) return; lent = 'tu'; ves('memoria'); setTimeout(() => { regla = ''; edita = NOVA; err = null; pinta(); $('#e-ti').scrollIntoView({ block: 'center' }); $('#e-ti').focus(); }); },
   cancel: () => { edita = null; regla = ''; repo = false; err = null; pinta(); }, edita: v => { if (!nota(v)) return; edita = v; regla = ''; err = null; pinta(); $('#e-x').scrollIntoView({ block: 'center' }); $('#e-x').focus(); },
   versions: async v => {
     const n = nota(v); let hi; if (!await fes('n:' + v, async () => { hi = await historial(v); })) return; pinta();

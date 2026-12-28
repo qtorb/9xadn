@@ -62,15 +62,16 @@ var reSlugOrganisme = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
 var reIDRegla = regexp.MustCompile(`^[A-Za-z0-9_-]{1,48}$`)
 
 var (
-	errOrgPeticio   = errors.New("petició no vàlida")
-	errOrgNoHi      = errors.New("aquest organisme digital ja no existeix")
-	errOrgSecret    = errors.New("un organisme digital no pot contenir secrets, tokens ni claus")
-	errOrgUltim     = errors.New("no es pot esborrar l'últim organisme digital")
-	errOrgMassa     = errors.New("ja hi ha el màxim d'organismes digitals")
-	errOrgReglesTop = errors.New("aquest organisme digital ja té el màxim de regles humanes")
-	errOrgComencat  = errors.New("aquest 9xADN ja està començat")
-	errOrgPlantilla = errors.New("la plantilla .9x no és vàlida")
-	errOrgGran      = errors.New("la plantilla .9x és massa gran (màxim 64 KiB)")
+	errOrgPeticio        = errors.New("petició no vàlida")
+	errOrgNoHi           = errors.New("aquest organisme digital ja no existeix")
+	errOrgSecret         = errors.New("un organisme digital no pot contenir secrets, tokens ni claus")
+	errOrgUltim          = errors.New("no es pot esborrar l'últim organisme digital")
+	errOrgMassa          = errors.New("ja hi ha el màxim d'organismes digitals")
+	errOrgReglesTop      = errors.New("aquest organisme digital ja té el màxim de regles humanes")
+	errOrgComencat       = errors.New("aquest 9xADN ja està començat")
+	errOrgPlantilla      = errors.New("la plantilla .9x no és vàlida")
+	errOrgGran           = errors.New("la plantilla .9x és massa gran (màxim 64 KiB)")
+	errOrgCapAlWorkspace = errors.New("no active organism in this workspace")
 )
 
 func slugOrganismeValid(id string) bool { return reSlugOrganisme.MatchString(id) }
@@ -319,6 +320,59 @@ func (n *node) ambitMemoria(fix string) string {
 		return organismeInicial
 	}
 	return o.ID
+}
+
+// organismeAlWorkspaceActiu resol un organisme del panell. Un id buit no
+// cau mai a un organisme d'un altre workspace: si l'espai actiu no en té
+// cap, torna errOrgCapAlWorkspace.
+func (n *node) organismeAlWorkspaceActiu(id string) (string, error) {
+	ws, err := n.carregaWorkspaces()
+	if err != nil {
+		return "", err
+	}
+	reg, err := n.carregaOrganismes()
+	if err != nil {
+		return "", err
+	}
+	wsID := ws.ActiuID
+	if wsID == "" {
+		wsID = workspacePersonal
+	}
+	if id == "" {
+		o := trobaOrganisme(reg, reg.ActiuID)
+		if o == nil || workspaceDe(*o) != wsID {
+			return "", errOrgCapAlWorkspace
+		}
+		return o.ID, nil
+	}
+	if !slugOrganismeValid(id) {
+		return "", errOrgPeticio
+	}
+	o := trobaOrganisme(reg, id)
+	if o == nil {
+		return "", errOrgNoHi
+	}
+	if workspaceDe(*o) != wsID {
+		return "", errOrgCapAlWorkspace
+	}
+	return o.ID, nil
+}
+
+func (n *node) workspaceExisteix(id string) error {
+	if id == "" {
+		return nil
+	}
+	if !workspaceIDValid(id) {
+		return errWsPeticio
+	}
+	ws, err := n.carregaWorkspaces()
+	if err != nil {
+		return err
+	}
+	if trobaWorkspace(ws, id) == nil {
+		return errWsNoHi
+	}
+	return nil
 }
 
 func (p *portaMCP) fitxerMemoriaActual() string {

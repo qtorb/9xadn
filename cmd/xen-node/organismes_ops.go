@@ -158,9 +158,11 @@ func (n *node) eliminaOrganisme(id string) error {
 
 // canviaReglaHumana crea, edita o esborra una regla humana. Només el panell.
 func (n *node) canviaReglaHumana(orgID, accio, reglaID, titol, regla, excepcio string) error {
-	if orgID != "" && !slugOrganismeValid(orgID) {
-		return errOrgPeticio
+	resolt, err := n.organismeAlWorkspaceActiu(orgID)
+	if err != nil {
+		return err
 	}
+	orgID = resolt
 	titol, regla, excepcio = netejaText(titol), netejaText(regla), netejaText(excepcio)
 	switch accio {
 	case "crea":

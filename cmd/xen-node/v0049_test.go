@@ -156,7 +156,7 @@ func TestPanellV0049Sidebar(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"NAV_ORG", "NAV_SYS", "nav.groupOrg", "/api/workspaces", "ws.createHere", "0.04.9", "foot.version"} {
+	for _, cal := range []string{"NAV_ORG", "NAV_SYS", "nav.groupOrg", "/api/workspaces", "ws.createHere", "0.04.9", "foot.version", "if (S.wsBuit) return buitWs()"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
@@ -184,6 +184,114 @@ func TestPanellV0049Sidebar(t *testing.T) {
 		if strings.Contains(baix, p) {
 			t.Errorf("prohibit %q", p)
 		}
+	}
+}
+
+func TestWorkspaceBuitNoTocaAltreEspai(t *testing.T) {
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/memoria", `{"accio":"crea","clau":"nota-personal","valor":"queda a Personal"}`); code != 200 {
+		t.Fatalf("nota inicial: %d %s", code, body)
+	}
+	_, body := o.post("/api/workspaces", `{"nom":"Studio"}`)
+	var creat struct {
+		ID string `json:"id"`
+	}
+	if json.Unmarshal([]byte(body), &creat) != nil || creat.ID == "" {
+		t.Fatalf("workspace: %s", body)
+	}
+	if code, body := o.post("/api/memoria", `{"accio":"crea","clau":"nota-studio","valor":"no ha d'entrar"}`); code != 409 || !strings.Contains(body, "sense_organisme") {
+		t.Fatalf("memoria en workspace buit: %d %s", code, body)
+	}
+	if code, body := o.post("/api/organismes/regles", `{"accio":"crea","regla":"regla que no ha d'anar a Personal"}`); code != 409 {
+		t.Fatalf("regla en workspace buit: %d %s", code, body)
+	}
+	if code, body := o.post("/api/explora", `{}`); code != 409 {
+		t.Fatalf("explora en workspace buit: %d %s", code, body)
+	}
+	if code, body := o.post("/api/explora/config", `{"activa":true}`); code != 409 {
+		t.Fatalf("explora config en workspace buit: %d %s", code, body)
+	}
+	if code, body := o.post("/api/explora/vist", `{}`); code != 409 {
+		t.Fatalf("explora vist en workspace buit: %d %s", code, body)
+	}
+	if err := o.n.activaWorkspace(workspacePersonal); err != nil {
+		t.Fatal(err)
+	}
+	_, mem := o.get("/api/memoria")
+	if !strings.Contains(mem, "nota-personal") || strings.Contains(mem, "nota-studio") {
+		t.Fatalf("la memòria de Personal ha canviat: %s", mem)
+	}
+	_, orgs := o.get("/api/organismes")
+	if strings.Contains(orgs, "regla que no ha d'anar a Personal") {
+		t.Fatalf("s'ha creat una regla a Personal: %s", orgs)
+	}
+}
+
+func TestCreaOrganismeWorkspaceInvalid(t *testing.T) {
+	o := nouEntornOrg(t)
+	_, abans := o.get("/api/organismes")
+	var v0 vistaOrg
+	_ = json.Unmarshal([]byte(abans), &v0)
+	if code, body := o.post("/api/organismes", `{"nom":"Nou","workspace_id":"no-existeix"}`); code != 400 {
+		t.Fatalf("workspace desconegut: %d %s", code, body)
+	}
+	if code, body := o.post("/api/organismes", `{"nom":"Nou","workspace_id":"NO VALID"}`); code != 400 {
+		t.Fatalf("workspace invàlid: %d %s", code, body)
+	}
+	_, despres := o.get("/api/organismes")
+	var v1 vistaOrg
+	_ = json.Unmarshal([]byte(despres), &v1)
+	if len(v1.Organismes) != len(v0.Organismes) {
+		t.Fatalf("s'ha creat un organisme amb workspace invàlid: %s", despres)
+	}
+}
+
+func TestReplicaFonsIdleNoTelemetria(t *testing.T) {
+	o, c, u := entornTelemetria(t)
+	if err := o.n.configuraCarpetaReplica(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := o.post("/api/organismes", `{"nom":"Estable","missio":"replica"}`); code != 200 {
+		t.Fatalf("persistir organisme: %d %s", code, body)
+	}
+	if _, err := o.n.sincronitzaReplica(); err != nil {
+		t.Fatal(err)
+	}
+	c.Espera()
+	n1 := 0
+	for _, nom := range u.noms() {
+		if nom == "replication_done" {
+			n1++
+		}
+	}
+	if n1 != 1 {
+		t.Fatalf("la primera exportació havia d'emetre replication_done: %v", u.noms())
+	}
+	if _, err := o.n.sincronitzaReplica(); err != nil {
+		t.Fatal(err)
+	}
+	c.Espera()
+	n2 := 0
+	for _, nom := range u.noms() {
+		if nom == "replication_done" {
+			n2++
+		}
+	}
+	if n2 != 1 {
+		t.Fatalf("un pas de fons idle ha emès replication_done: %v", u.noms())
+	}
+	if _, err := o.n.sincronitzaReplicaManual(); err != nil {
+		t.Fatal(err)
+	}
+	c.Espera()
+	n3 := 0
+	for _, nom := range u.noms() {
+		if nom == "replication_done" {
+			n3++
+		}
+	}
+	if n3 != 2 {
+		t.Fatalf("Sync now havia d'emetre replication_done: %v", u.noms())
 	}
 }
 

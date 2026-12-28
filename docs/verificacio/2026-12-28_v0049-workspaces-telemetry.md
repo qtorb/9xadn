@@ -11,6 +11,9 @@
 | CRUD de workspaces, reanomenar, moure organisme | passed | `TestWorkspacesCRUDIAillament`, `TestWorkspacesMouOrganisme` |
 | No es pot esborrar Personal; un espai no buit exigeix confirmació | passed | `TestWorkspacesDeleteProteccio` |
 | Validació de nom, XSS, Origin/CSRF, Host, Content-Type PATCH | passed | `TestWorkspacesValidacioIOrigen` |
+| Workspace buit: nota, regla i exploració no toquen un organisme d'un altre espai (HTTP 409) | passed | `TestWorkspaceBuitNoTocaAltreEspai` |
+| `workspace_id` desconegut o invàlid en crear organisme → 400 i cap alta | passed | `TestCreaOrganismeWorkspaceInvalid` |
+| Pas de rèplica de fons idle no emet `replication_done`; Sync now sí | passed | `TestReplicaFonsIdleNoTelemetria` |
 | Barra: selector d'espai, grups Organism/System, peu `9xADN v0.04.9` | passed | `TestPanellV0049Sidebar`; panell local 1280x720 sense scroll de barra |
 | Llista tancada de telemetria: rebutja nom, clau, text lliure i nom d'organisme | passed | `TestLlistaTancadaRebutja`, `TestTelemetriaClosedListNode` |
 | Cubs d'edat `0`, `1`, `2-6`, `7-29`, `30+`; `app_day` un cop per dia; no s'envia `first_run_date` | passed | `TestCubEdat`, `TestArrencaFirstRunIAppDay` |

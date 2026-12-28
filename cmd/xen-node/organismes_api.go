@@ -68,6 +68,8 @@ func codiErrorOrganisme(err error) (int, string) {
 		return http.StatusBadRequest, "peticio"
 	case errors.Is(err, errOrgComencat):
 		return http.StatusConflict, "ja_comencat"
+	case errors.Is(err, errOrgCapAlWorkspace):
+		return http.StatusConflict, "sense_organisme"
 	}
 	return http.StatusConflict, "no_disponible"
 }
@@ -126,9 +128,21 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
+		if err := p.n.workspaceExisteix(cos.WorkspaceID); err != nil {
+			st, codi := codiErrorWorkspace(err)
+			if errors.Is(err, errWsNoHi) || errors.Is(err, errWsPeticio) {
+				st = http.StatusBadRequest
+			}
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
+		}
 		id, err := p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
 		if err == nil && cos.WorkspaceID != "" {
-			_ = p.n.mouOrganismeWorkspace(id, cos.WorkspaceID)
+			if err = p.n.mouOrganismeWorkspace(id, cos.WorkspaceID); err != nil {
+				st, codi := codiErrorWorkspace(err)
+				escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+				return
+			}
 		}
 		if err == nil {
 			p.n.telemetriaOrganismeCreat(cos.PlantillaID)

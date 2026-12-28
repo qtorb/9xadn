@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -426,6 +427,14 @@ func hashPayload(raw []byte) string {
 }
 
 func (n *node) recullPayloadReplica() (*payloadReplica, error) {
+	if _, err := os.Lstat(filepath.Join(n.casa, fitxerOrganismes)); os.IsNotExist(err) {
+		if deixa, err := n.pany(); err == nil {
+			if reg, err := n.carregaOrganismes(); err == nil {
+				_ = n.desaOrganismes(reg)
+			}
+			deixa()
+		}
+	}
 	reg, err := n.carregaOrganismes()
 	if err != nil {
 		return nil, err
@@ -442,6 +451,7 @@ func (n *node) recullPayloadReplica() (*payloadReplica, error) {
 			for _, e := range m.Entrades {
 				item.Notes = append(item.Notes, e)
 			}
+			sort.Slice(item.Notes, func(i, j int) bool { return item.Notes[i].Clau < item.Notes[j].Clau })
 		}
 		out.Organismes = append(out.Organismes, item)
 	}
@@ -449,28 +459,33 @@ func (n *node) recullPayloadReplica() (*payloadReplica, error) {
 }
 
 func (n *node) escriuInstantaniaReplica() error {
+	_, err := n.escriuInstantaniaSiCal()
+	return err
+}
+
+func (n *node) escriuInstantaniaSiCal() (bool, error) {
 	cfg, err := n.carregaConfigReplica()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if cfg.Carpeta == "" {
-		return errOrgPeticio
+		return false, errOrgPeticio
 	}
 	arrel, err := camiSyncValid(cfg.Carpeta)
 	if err != nil {
-		return err
+		return false, err
 	}
 	id, err := n.carregaIdentitatDispositiu()
 	if err != nil {
-		return err
+		return false, err
 	}
 	payload, err := n.recullPayloadReplica()
 	if err != nil {
-		return err
+		return false, err
 	}
 	rawPay, err := json.Marshal(payload)
 	if err != nil {
-		return err
+		return false, err
 	}
 	can, err := jsonCanonic(rawPay)
 	if err != nil {
@@ -478,48 +493,58 @@ func (n *node) escriuInstantaniaReplica() error {
 	}
 	priv, err := n.asseguraClauPrivadaReplica()
 	if err != nil {
-		return err
+		return false, err
+	}
+	hash := hashPayload(can)
+	if id.DeviceID != "" {
+		destiPrev := filepath.Join(arrel, carpetaReplica, id.DeviceID, "snapshot.json")
+		if prev, err := llegeixInstantania(destiPrev, arrel, priv.Public().(ed25519.PublicKey)); err == nil && prev != nil && prev.SHA256 == hash {
+			return false, nil
+		}
 	}
 	cfg.Revisio++
 	creat := n.ara().UTC().Format(time.RFC3339)
 	snap := instantaniaReplica{
 		Versio: 1, DeviceID: id.DeviceID, DeviceName: id.DeviceName,
 		Revisio: cfg.Revisio, CreatEl: creat,
-		SHA256: hashPayload(can), Payload: can,
+		SHA256: hash, Payload: can,
 		Signatura: signaInstantania(priv, id.DeviceID, cfg.Revisio, creat, can),
 	}
 	raw, err := json.MarshalIndent(snap, "", "  ")
 	if err != nil {
-		return err
+		return false, err
 	}
 	base := filepath.Join(arrel, carpetaReplica)
 	if err := camiSegurSota(arrel, base, false); err != nil {
-		return err
+		return false, err
 	}
 	if err := os.MkdirAll(base, 0o700); err != nil {
-		return err
+		return false, err
 	}
 	if err := camiSegurSota(arrel, base, true); err != nil {
-		return err
+		return false, err
 	}
 	dir := filepath.Join(base, id.DeviceID)
 	if err := camiSegurSota(arrel, dir, false); err != nil {
-		return err
+		return false, err
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
+		return false, err
 	}
 	if err := camiSegurSota(arrel, dir, true); err != nil {
-		return err
+		return false, err
 	}
 	desti := filepath.Join(dir, "snapshot.json")
 	if err := camiSegurSota(arrel, desti, false); err != nil {
-		return err
+		return false, err
 	}
 	if err := escriuAtomicPrivat(desti, append(raw, '\n')); err != nil {
-		return err
+		return false, err
 	}
-	return n.desaConfigReplica(cfg)
+	if err := n.desaConfigReplica(cfg); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func llegeixInstantania(cami, arrel string, pub ed25519.PublicKey) (*instantaniaReplica, error) {
@@ -794,20 +819,46 @@ func (n *node) importaRepliquesAutoritzades() (int, error) {
 }
 
 func (n *node) sincronitzaReplica() (map[string]any, error) {
+	return n.sincronitzaReplicaAmb(false)
+}
+
+func (n *node) sincronitzaReplicaManual() (map[string]any, error) {
+	return n.sincronitzaReplicaAmb(true)
+}
+
+func (n *node) telemetriaErrorReplica() {
+	n.replicaTelMu.Lock()
+	ara := n.ara()
+	if !n.replicaErrTel.IsZero() && ara.Sub(n.replicaErrTel) < time.Hour {
+		n.replicaTelMu.Unlock()
+		return
+	}
+	n.replicaErrTel = ara
+	n.replicaTelMu.Unlock()
+	n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "failed"})
+	n.registraTelemetria(telemetria.EventError, map[string]string{"area": "replication", "code": "io_error"})
+}
+
+func (n *node) sincronitzaReplicaAmb(manual bool) (map[string]any, error) {
 	if n.aturaTotActiu() {
 		return nil, errOrgPeticio
 	}
 	replicaMu.Lock()
 	defer replicaMu.Unlock()
-	if err := n.escriuInstantaniaReplica(); err != nil {
+	exportat, err := n.escriuInstantaniaSiCal()
+	if err != nil {
 		cfg, _ := n.carregaConfigReplica()
 		if cfg != nil {
 			cfg.DarrerEstat = "write_failed"
 			cfg.DarreraSync = n.ara().UTC().Format(time.RFC3339)
 			_ = n.desaConfigReplica(cfg)
 		}
-		n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "failed"})
-		n.registraTelemetria(telemetria.EventError, map[string]string{"area": "replication", "code": "io_error"})
+		if manual {
+			n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "failed"})
+			n.registraTelemetria(telemetria.EventError, map[string]string{"area": "replication", "code": "io_error"})
+		} else {
+			n.telemetriaErrorReplica()
+		}
 		return nil, err
 	}
 	imp, err := n.importaRepliquesAutoritzades()
@@ -822,11 +873,17 @@ func (n *node) sincronitzaReplica() (map[string]any, error) {
 		_ = n.desaConfigReplica(cfg)
 	}
 	if err != nil {
-		n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "failed"})
-		n.registraTelemetria(telemetria.EventError, map[string]string{"area": "replication", "code": "io_error"})
+		if manual {
+			n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "failed"})
+			n.registraTelemetria(telemetria.EventError, map[string]string{"area": "replication", "code": "io_error"})
+		} else {
+			n.telemetriaErrorReplica()
+		}
 		return nil, err
 	}
-	n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "ok"})
+	if manual || exportat || imp > 0 {
+		n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "ok"})
+	}
 	return n.vistaReplica()
 }
 
