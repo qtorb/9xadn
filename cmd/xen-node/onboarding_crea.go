@@ -32,7 +32,7 @@ func (n *node) creaOrganismeOnboarding(p peticioCreaOnboarding) (string, error) 
 	if p.Regla == "" {
 		p.Regla = estat.Regla
 	}
-	if !plantillaV0044Valida(p.Plantilla) {
+	if !plantillaOnboardingValida(p.Plantilla) {
 		return "", errOrgPeticio
 	}
 	if p.Idioma == "" {
@@ -47,7 +47,20 @@ func (n *node) creaOrganismeOnboarding(p peticioCreaOnboarding) (string, error) 
 
 	var f *fitxerPlantilla
 	var err error
-	if p.Plantilla == plantillaPersonal {
+	if p.Plantilla == plantillaMultiLLM {
+		base, ok := plantillaInicialPerID(plantillaMultiLLM)
+		if !ok {
+			return "", errOrgPlantilla
+		}
+		regles := make([]reglaPlantilla, 0, len(base.Regles))
+		for _, r := range base.Regles {
+			regles = append(regles, reglaPlantilla{Titol: r.Titol, Regla: r.Regla, Excepcio: r.Excepcio})
+		}
+		f = &fitxerPlantilla{Organism: organismePlantilla{
+			Nom: base.Nom, Missio: base.Missio, PlantillaOrigen: plantillaMultiLLM,
+			ReglesHumanes: regles,
+		}}
+	} else if p.Plantilla == plantillaPersonal {
 		regla := netejaText(p.Regla)
 		if regla == "" {
 			regla = reglaPersonalPerDefecte(p.Idioma)
