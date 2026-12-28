@@ -37,6 +37,8 @@ func TestCacheControlNoStorePanell(t *testing.T) {
 
 func TestInstanciaTancaToken(t *testing.T) {
 	t.Setenv("XEN_NODE_POLS_FONS", "1")
+	t.Setenv("XEN_NODE_SENSE_MCP_HEAL", "1")
+	t.Setenv("HOME", t.TempDir())
 	e := nouEntorn(t)
 	e.dos()
 	n, err := obreNode(e.casa("b"), "", nil)
@@ -239,6 +241,8 @@ func TestImportSenseLlavor(t *testing.T) {
 }
 
 func TestModeAppPanellURLVersioAntigaNoReobre(t *testing.T) {
+	t.Setenv("XEN_NODE_SENSE_MCP_HEAL", "1")
+	t.Setenv("HOME", t.TempDir())
 	arrel := filepath.Join(t.TempDir(), "dades")
 	t.Setenv(envDadesApp, arrel)
 	t.Setenv(envSenseNavegador, "1")
@@ -255,7 +259,7 @@ func TestModeAppPanellURLVersioAntigaNoReobre(t *testing.T) {
 				"versio":       "0.04.5",
 				"connexio_mcp": map[string]any{"executable": filepath.Join(t.TempDir(), "vell", "xen-node")},
 			})
-		case "/api/instancia/tanca":
+		case "/api/relleu", "/api/instancia/tanca":
 			posts.Add(1)
 			http.NotFound(w, r)
 		default:
@@ -276,10 +280,13 @@ func TestModeAppPanellURLVersioAntigaNoReobre(t *testing.T) {
 		t.Fatalf("modeApp ha reobert la versió antiga: stdout=%q", stdout.String())
 	}
 	if posts.Load() == 0 {
-		t.Fatal("modeApp no ha intentat el handoff (POST /api/instancia/tanca)")
+		t.Fatal("modeApp no ha intentat el handoff (POST /api/relleu)")
 	}
 	if !strings.Contains(stderr.String(), "older version of 9xADN is still running") {
 		t.Fatalf("cal un avís visible, stderr=%q", stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "system tray") {
+		t.Fatalf("cal instruccions de la safata, stderr=%q", stderr.String())
 	}
 }
 

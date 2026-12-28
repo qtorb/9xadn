@@ -1,4 +1,4 @@
-// 9xADN v0.04.7 · el panell nou. Parla només amb l'API local d'aquest binari.
+// 9xADN v0.04.8 · el panell nou. Parla només amb l'API local d'aquest binari.
 // Tot el text entra amb nodes de text: les notes les escriuen les IA.
 'use strict';
 {
@@ -76,14 +76,15 @@ async function refresca(pinta1 = true) {
       notes: mem.notes.map(n => ({ cru: n, id: n.clau, ti: titol(n.clau), x: n.valor, p: n.projecte || '', meva: n.autor === 'huma', a: n.autor, ll: n.nomes_lectura, arx: n.tier === 'archive' })),
       altres: orgs.organismes.filter(x => x.id !== o.id), quantes: orgs.notes || {},
       lim: (o.governanca && o.governanca.acces_assistents) || {},
-      con: de(x => !!x.configurat), inst: de(x => !!x.instalat), hiHa: de(x => !!x.config_existeix), invalid: de(x => !!x.config_invalida),
+      con: de(x => !!x.configurat || !!x.te_entrada), inst: de(x => !!x.instalat), hiHa: de(x => !!x.config_existeix), invalid: de(x => !!x.config_invalida),
+      calRe: de(x => !!x.cal_reconnectar),
       llegit: de(x => x.ultima_lectura_memoria || ''), verif: de(x => x.estat === 'verificada'), copia: de(x => x.ultima_copia || ''),
       act: de(x => x.ultima_activitat || ''),
       parlat: com.assistents_verificats > 0, met, decisions: dec.decisions,
       pendents: est.aprovacions_pendents.filter(x => !x.aprovada), propostes: est.mcp ? [...est.mcp.propostes_pendents, ...est.mcp.propostes_recents] : [],
       casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: ((est.auditoria || {}).repos || []).map(r => r.repo),
       execucio: o.execucio || null, execActives: !!(orgs.execucio_actives && orgs.execucio_actives[o.id]),
-      onb, re: onb.reconnectar || [], claude: claudeProc,
+      onb, re: onb.reconnectar || [], claude: claudeProc, notesN: Math.max((mem.notes || []).length, (orgs.notes && orgs.notes[o.id]) || 0),
       expl, repl,
     };
   } catch (e) {
@@ -151,11 +152,14 @@ const com = (n, ia) => ia === 'tu' ? 'veu' : ACCES.lectura(n.cru, politica(ia));
 const textCom = (x, ia) => ia === 'tu' ? [x] : ACCES.trossos(x, politica(ia)).map(q => q.tapa ? h('span', { class: 'tap' }, t(q.tapa === 'correu' ? 'see.email1' : 'see.amount1')) : q.x);
 const linies = ia => S.notes.map(n => ia !== 'tu' && !S.con[ia] ? 'amaga' : com(n, ia));
 const obert = ia => { const l = politica(ia); return !(l.projectes_permesos || []).length && !l.amaga_imports && !l.amaga_correus && l.nivell_maxim !== 'core'; };
+const notesTotals = () => Math.max(S.notes.length, S.notesN || 0, (S.quantes && S.quantes[S.org]) || 0);
+const textNotes = T => T === 1 ? t('see.notes1') : T ? t('see.notesN', { n: T }) : t('see.zeroX');
 function frase(ia) {
-  const n = linies(ia).filter(e => e !== 'amaga').length, T = S.notes.length, l = politica(ia);
+  const n = linies(ia).filter(e => e !== 'amaga').length, T = notesTotals(), l = politica(ia);
   const am = [l.amaga_imports && t('see.amounts'), l.amaga_correus && t('see.emails')].filter(Boolean).join(', ');
+  if (S.calRe[ia] || S.re.includes(ia)) return { gran: t('see.reconnect'), petit: t('see.reconnectX') };
   if (!S.con[ia]) return { gran: t(S.inst[ia] ? 'see.off' : 'x.absent'), petit: t('see.offX') };
-  if (!S.verif[ia]) return { gran: t('see.zeroWait'), petit: t('see.zeroX') };
+  if (!S.verif[ia]) return { gran: t('see.zeroWait'), petit: textNotes(T) };
   if (!T) return { gran: t('see.zero'), petit: t('see.zeroX') };
   return { gran: n === T && T === 1 ? t('see.one') : n === T ? t('see.all', { t: T }) : n ? t('see.some', { n, t: T }) : t('see.none'), petit: am ? am[0].toUpperCase() + am.slice(1) : t('see.nothingHidden') };
 }
@@ -185,11 +189,15 @@ const avis = on => err && err.on === on ? h('p', { class: 'avis', role: 'alert' 
 const barraOff = () => off ? h('div', { class: 'falta', role: 'alert' }, p('', t('e.off'))) : null;
 
 // ---------- estructura ----------
-const NAV = [['inici', 'home', 'casa'], ['memoria', 'memory', 'memo'], ['assistents', 'ai', 'lent'], ['activitat', 'activity', 'acti']], ROD = ['configuracio', 'settings', 'roda'];
-const quants = () => S.pendents.length + (S.re.length ? 1 : 0) + (S.onb && S.onb.pas_que_falta && !S.onb.pas_amagat ? 1 : 0);
+const NAV = [['inici', 'home', 'casa'], ['memoria', 'memory', 'memo'], ['explora', 'explore', 'expl'], ['replica', 'replica', 'repl'], ['assistents', 'ai', 'lent'], ['activitat', 'activity', 'acti']], ROD = ['configuracio', 'settings', 'roda'];
+const quants = () => S.pendents.length + (S.onb && S.onb.pas_que_falta && !S.onb.pas_amagat ? 1 : 0);
+const badgeNav = v => v === 'explora' && S.expl && S.expl.canvis_pendents ? h('span', { class: 'dot', 'aria-label': t('set.exploreChanges', { n: S.expl.canvis_pendents }) })
+  : v === 'replica' && S.repl && (S.repl.conflictes || []).length ? h('span', { class: 'dot', 'aria-label': t('set.replicaConflict') })
+  : v === 'inici' && quants() ? h('span', { class: 'n' }, String(quants())) : null;
 const nav = ([v, k, i], on) => h('button', { type: 'button', 'data-a': 'ves', 'data-v': v, 'aria-current': on === v ? 'page' : null }, ic(i),
-  h('span', null, t('nav.' + k)), v === 'inici' && quants() ? h('span', { class: 'n' }, String(quants())) : null);
+  h('span', null, t('nav.' + k)), badgeNav(v));
 const metr = classe => h('button', { type: 'button', class: 'int petit ' + classe, role: 'switch', 'aria-checked': S.met.activa, 'data-a': 'met', 'data-v': 'peu', title: t('foot.metricsHelp'), disabled: S.met.bloquejada_env }, h('span', null, t('foot.metrics')), h('i'));
+const versioPeu = () => h('p', { class: 'versio-peu petit suau' }, t('foot.version', { v: S.versio || '0.04.8' }));
 const botoPausa = classe => boto(classe, 'pausa', [ic(S.pausa ? 'play' : 'pausa'), h('span', null, t(S.pausa ? 'resume' : 'pause'))]);
 const triaOrg = () => h('div', { class: 'menu mq' }, S.altres.map(o => boto(null, 'orgusa', o.nom, o.id)), boto(null, 'orgnou', t('org.new')), boto(null, 'ves', t('set.manage'), 'configuracio'));
 const barra = on => h('aside', { class: 'barra' },
@@ -197,9 +205,9 @@ const barra = on => h('aside', { class: 'barra' },
     h('span', null, organisme(S.org, linies('tu'), { cls: 'mini' })),
     h('span', null, h('span', { class: 'sr' }, t('org.label') + ': '), h('b', null, S.nom), h('span', { class: 'petit suau punt' + (S.pausa ? ' off' : '') }, t(S.pausa ? 'org.off' : 'org.on'))), ic('tria')), menu === 'org' ? triaOrg() : null),
   h('nav', { class: 'nav', 'aria-label': '9xADN' }, NAV.map(n => nav(n, on)), h('span', { class: 'mob' }, nav(ROD, on))),
-  h('div', { class: 'peu' }, h('div', { class: 'nav sola' }, boto(null, 'com', [ic('com'), h('span', null, t('how'))]), botoPausa(null), nav(ROD, on)), metr('sola')));
+  h('div', { class: 'peu' }, h('div', { class: 'nav sola' }, boto(null, 'com', [ic('com'), h('span', null, t('how'))]), botoPausa(null), nav(ROD, on)), metr('sola'), versioPeu()));
 const pag = (on, ...cos) => h('div', { class: 'app' }, barra(on), h('main', { class: 'pag', id: 'cont' }, barraOff(), avis('barra'), cos,
-  h('footer', { class: 'mob peu-m' }, boto('txt', 'com', [ic('com'), t('how')]), botoPausa('txt'), metr(''))));
+  h('footer', { class: 'mob peu-m' }, boto('txt', 'com', [ic('com'), t('how')]), botoPausa('txt'), metr(''), versioPeu())));
 const falta = () => null;
 const cap = (k, dreta) => [falta(), h('div', { class: 'cap' }, h('div', null, h1(t('h.' + k)), p('suau', t('sub.' + k))), dreta)];
 
@@ -253,35 +261,16 @@ function campResultat() {
 }
 const h1Resultat = e => e && e.estat === 'obsoleta' ? t('home.obsolete') : t('home.failed');
 function campInici() {
-  const con = connectades(), pets = peticions(), pet = pets[0];
   if (resultatExec) return campResultat();
   if (S.pausa) return ['atur', h1(t('home.paused')), p('', t('home.pausedText')), S.aturat ? p('', t('x.pOld')) : null, accions(boto('pri', 'pausa', t('resume')))];
-  if (pet && !pet.mcp) return ['decideix', h1(pet.fitxers ? t('x.files', { n: pet.fitxers.fitxers }) : t('x.tec')), accions(boto('pri', 'tecnic', t('x.openTec'))), mes(pets.length)];
-  if (pet) {
-    const m = pet.mcp, ia = nomIA(m.agent), n = notaDe(m), ev = m.evidencies || [], ex = m.execucio;
-    return ['decideix', p('gran', h('b', null, t('home.asks', { ia }))), h1(m.resum),
-      detallExec(ex),
-      !ex && (n || m.recurs || ev.length) ? h('dl', null, n ? h('div', null, h('dt', null, t('home.now')), h('dd', null, n.x)) : m.recurs ? h('div', null, h('dt', null, t('x.about')), h('dd', null, m.recurs)) : null, ev.length ? h('div', null, h('dt', null, t('home.why')), h('dd', null, t('x.looked', { x: ev.join(' · ') }))) : null) : (ev.length ? h('dl', null, h('div', null, h('dt', null, t('home.why')), h('dd', null, t('x.looked', { x: ev.join(' · ') })))) : null),
-      h('div', { class: 'dues' },
-        h('div', null, boto('pri', 'aprova', t('home.approve'), pet.id, { 'aria-describedby': 'q-si' }), h('p', { class: 'petit', id: 'q-si' }, t(ex ? 'x.yesExec' : n && n.ll ? 'x.yesNote' : 'x.yes', { ia }))),
-        h('div', null, boto('sec', 'rebutja', t('home.reject'), pet.id, { 'aria-describedby': 'q-no' }), h('p', { class: 'petit', id: 'q-no' }, t(n && !ex ? 'home.ifNo' : 'x.no', { ia })))),
-      h('label', { class: 'recons' }, t('x.reconsider'), h('input', { id: 'q-re', maxlength: 300, 'data-per': pet.id, autocomplete: 'off', placeholder: t('x.reconsiderX') })),
-      h('details', { class: 'mes', id: 'q-tot' }, h('summary', null, t('x.full')), h('dl', null, [['x.fullA', m.accio], ['x.fullR', m.recurs], ['x.fullT', m.creada && `${nomDia(dia(m.creada))}, ${hora(m.creada)}`]].map(([k, v]) => v ? h('div', null, h('dt', null, t(k)), h('dd', null, v)) : null))),
-      avis('camp'), mes(pets.length)];
-  }
   if (canviar && S.notes.some(n => n.id === canviar)) return ['', h1(t('home.yes')), p('', t('home.yesText')), accions(boto('pri', 'obrenota', t('home.openNote'), canviar))];
-  if (S.re.length) {
-    const ia = S.re[0];
-    return ['calma', h1(t(ia === 'claude' ? 'ob.reC' : 'ob.reG')), p('', t('ob.reX')), accions(boto('pri', 'reconn', t(ia === 'claude' ? 'ob.reC' : 'ob.reG'), ia))];
-  }
   if (S.onb && S.onb.pas_que_falta && !S.onb.pas_amagat) {
     const falta = S.onb.pas_que_falta;
     return ['calma', h1(t(falta === 'prova' ? 'ob.missT' : 'ob.missC')), accions(boto('pri', 'repren', t('ob.cont')), boto('txt', 'amagapas', t('ob.hide')))];
   }
-  const ia = con[0] ? NOM[con[0]] : '';
-  const prompts = promptsCasa();
-  return ['calma', h1(ia ? t('ob.idle', { ia }) : t('ob.idle0')), ia ? p('', t('ob.idleX', { ia })) : null,
-    ...prompts.map((q, i) => h('div', { class: 'prep' }, h('p', { class: 'cita', id: 'hq' + i }, q), boto('sec', 'copiafeina', t('ob.copy'), q)))];
+  const pendent = peticions().length;
+  return ['calma', h1(S.nom), p('petit suau punt' + (S.pausa ? ' off' : ''), t(S.pausa ? 'org.off' : 'org.on')),
+    accions(pendent ? boto('pri', 'revisa', t('home.review')) : boto('pri', 'explara', t('home.exploreNow')), boto('txt', 'menu', t('home.switch'), 'org'))];
 }
 function cartaExec(potPri) {
   if (!S.execucio || S.execActives || mesTardExec()) return null;
@@ -292,19 +281,49 @@ function cartaExec(potPri) {
     (e.accions || []).length ? p('petit', `${t('set.actions')}: ${(e.accions || []).map(a => a.tipus === 'aplica_nota' ? t('x.actNote') : t('x.actExport')).join(' · ')}`) : null,
     avis('exec'), accions(boto(pri ? 'pri' : 'sec', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later'))));
 }
+function cartesResum() {
+  const T = notesTotals(), x = S.expl || {}, r = S.repl || {}, disp = (r.dispositius || []).filter(d => d.autoritzat !== false), conf = (r.conflictes || []).length;
+  const carta = (ves, tit, ...lin) => h('button', { type: 'button', class: 'resum-c', 'data-a': 'ves', 'data-v': ves }, h('b', null, t(tit)), ...lin);
+  return h('div', { class: 'resum' },
+    carta('memoria', 'home.cardRules', p('petit', `${S.regles.length === 1 ? t('home.rule1') : t('home.rulesC', { r: S.regles.length })} · ${T === 1 ? t('home.note1') : T ? t('home.notesC', { n: T }) : t('home.notes0')}`)),
+    carta('explora', 'home.cardExplore', p('petit', t(x.activa ? 'home.exploreOn' : 'home.exploreOff')),
+      p('petit suau', x.darrera_execucio ? t('home.exploreLast', { q: fa(x.darrera_execucio) }) : t('home.exploreNever')),
+      x.canvis_pendents ? p('petit', t('set.exploreChanges', { n: x.canvis_pendents })) : null),
+    carta('replica', 'home.cardReplica', p('petit', t(r.carpeta ? 'home.replicaOn' : 'home.replicaOff')),
+      p('petit suau', disp.length === 1 ? t('home.replicaDev1') : disp.length ? t('home.replicaDev', { n: disp.length }) : t('home.replicaDev0')),
+      p('petit suau', conf === 1 ? t('home.replicaConflict1') : conf ? t('home.replicaConflict', { n: conf }) : t('home.replicaOk'))));
+}
 function inici() {
-  const [c, ...cos] = campInici(), calma = c === 'calma', recents = fets().slice(0, 3);
+  const [c, ...cos] = campInici(), calma = c === 'calma', recents = fets().slice(0, 3), pets = peticions();
   return pag('inici',
     h('section', { class: 'camp ' + c }, h('div', { class: 'dib', id: 'dib' }, organisme(S.org, linies('tu'), { espera: c === 'decideix', cls: 'neix', text: S.nom })), h('div', { class: 'diu' }, cos)),
+    calma && pets.length ? h('section', { class: 'bloc', id: 'aprov' }, campDecideixPendent()) : null,
+    calma ? cartesResum() : null,
     cartaExec(c === 'calma' && connectades().length > 0),
     calma ? h('section', { class: 'bloc' }, h('h2', null, t('nav.ai')), IAS.map(ia => filaIA(ia, 'h3'))) : null,
     calma ? h('section', { class: 'bloc' }, h('h2', null, t('ob.recent')), recents.length ? recents.map(x => h('article', { class: 'fet-a ' + x.classe }, h('span', { class: 'bol' }, ic(x.i)), h('div', null, h('h3', null, x.t), x.sub ? p('suau', x.sub) : null), h('time', { datetime: x.quan }, x.senseHora ? '' : hora(x.quan)))) : p('suau', t('act.none'))) : null);
 }
+function campDecideixPendent() {
+  const pets = peticions(), pet = pets[0];
+  if (!pet) return null;
+  if (!pet.mcp) return h('div', null, h1(pet.fitxers ? t('x.files', { n: pet.fitxers.fitxers }) : t('x.tec')), accions(boto('pri', 'tecnic', t('x.openTec'))), mes(pets.length));
+  const m = pet.mcp, ia = nomIA(m.agent), n = notaDe(m), ev = m.evidencies || [], ex = m.execucio;
+  return h('div', { class: 'camp decideix' }, h('div', { class: 'diu' }, p('gran', h('b', null, t('home.asks', { ia }))), h1(m.resum),
+    detallExec(ex),
+    !ex && (n || m.recurs || ev.length) ? h('dl', null, n ? h('div', null, h('dt', null, t('home.now')), h('dd', null, n.x)) : m.recurs ? h('div', null, h('dt', null, t('x.about')), h('dd', null, m.recurs)) : null, ev.length ? h('div', null, h('dt', null, t('home.why')), h('dd', null, t('x.looked', { x: ev.join(' · ') }))) : null) : (ev.length ? h('dl', null, h('div', null, h('dt', null, t('home.why')), h('dd', null, t('x.looked', { x: ev.join(' · ') })))) : null),
+    h('div', { class: 'dues' },
+      h('div', null, boto('pri', 'aprova', t('home.approve'), pet.id, { 'aria-describedby': 'q-si' }), h('p', { class: 'petit', id: 'q-si' }, t(ex ? 'x.yesExec' : n && n.ll ? 'x.yesNote' : 'x.yes', { ia }))),
+      h('div', null, boto('sec', 'rebutja', t('home.reject'), pet.id, { 'aria-describedby': 'q-no' }), h('p', { class: 'petit', id: 'q-no' }, t(n && !ex ? 'home.ifNo' : 'x.no', { ia })))),
+    h('label', { class: 'recons' }, t('x.reconsider'), h('input', { id: 'q-re', maxlength: 300, 'data-per': pet.id, autocomplete: 'off', placeholder: t('x.reconsiderX') })),
+    h('details', { class: 'mes', id: 'q-tot' }, h('summary', null, t('x.full')), h('dl', null, [['x.fullA', m.accio], ['x.fullR', m.recurs], ['x.fullT', m.creada && `${nomDia(dia(m.creada))}, ${hora(m.creada)}`]].map(([k, v]) => v ? h('div', null, h('dt', null, t(k)), h('dd', null, v)) : null))),
+    avis('camp'), mes(pets.length)));
+}
 // La fila d'una IA. Si no hi és ni està connectada, no hi ha res a prémer.
 function filaIA(ia, nom, accio, mesA, classe) {
-  const f = frase(ia), on = S.con[ia], pot = on || S.inst[ia];
+  const f = frase(ia), re = S.calRe[ia] || S.re.includes(ia), on = S.con[ia] && !re, pot = on || re || S.inst[ia];
   const cos = [dibIA(ia), h('span', null, h(nom, nom === 'b' ? { class: 'nom' } : null, NOM[ia]), h('span', null, f.gran), h('br'), h('span', { class: 'suau' }, f.petit))];
   if (!pot) return h('div', { class: 'fila off fixa' }, cos);
+  if (re) return h('div', { class: 'fila' }, cos, boto('sec petit-b', 'reconn', t('see.reB'), ia));
   return h('button', { type: 'button', class: 'fila' + (on ? '' : ' off'), 'data-a': on ? accio || 'limita' : 'afegeix', 'data-v': ia, 'data-ull': on && !accio ? ia : null, ...mesA }, cos, h('span', { class: 'txt' }, t(on ? 'see.change' : 'see.connect'), classe));
 }
 
@@ -491,29 +510,6 @@ function configuracio() {
   };
   return pag('configuracio', cap('settings'),
     grup('orgs', 'set.orgs', t('set.orgsNow', { n: S.nom }), 'set.orgsX', () => [h('ul', null, fila({ id: S.org, nom: S.nom, regles: S.regles }, true), S.altres.map(o => fila({ ...o, regles: o.regles_humanes }, false))), accions(boto('txt', 'orgnou', [ic('mesu'), t('org.new')]), boto('txt', 'importa', t('set.import'))), S.execucio ? blocExec() : null]),
-    grup('expl', 'set.explore', S.expl && S.expl.canvis_pendents ? t('set.exploreChanges', { n: S.expl.canvis_pendents }) : t('set.exploreOff'), 'set.exploreX', () => {
-      const x = S.expl || {};
-      return [
-        h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!x.activa, 'data-a': 'explsw' }, h('span', null, t(x.activa ? 'set.exploreOn' : 'set.exploreOff')), h('i')),
-        p('petit suau', t('set.exploreEvery', { n: x.interval_minuts || 60 })),
-        accions(boto('sec', 'explara', t('set.exploreNow')), x.canvis_pendents ? boto('txt', 'explvist', t('set.exploreSeen')) : null),
-        h('b', null, t('set.exploreLast')),
-        x.darrer_resum ? p('petit', x.darrer_resum) : p('petit suau', t('set.exploreNone')),
-      ];
-    }),
-    grup('repl', 'set.replica', (S.repl && S.repl.darrer_estat) || t('set.replicaNone'), 'set.replicaX', () => {
-      const r = S.repl || {}, disp = r.dispositius_vistos || r.dispositius || [];
-      return [
-        p('petit', `${t('set.replicaId')}: ${r.device_name || ''} · ${r.device_id || ''}`),
-        r.parell ? h('div', null, p('petit suau', t('set.replicaPair')), h('code', null, r.parell), boto('txt', 'copia', t('mem.copy'), 'parell')) : null,
-        h('form', { class: 'repo', 'data-rpl': '1' }, h('input', { id: 'e-rpl', value: r.carpeta || '', 'aria-label': t('set.replicaFolder'), spellcheck: 'false' }), accions(h('button', { class: 'sec' }, t('set.replicaSave')))),
-        h('form', { class: 'repo', 'data-pair': '1' }, h('input', { id: 'e-pair', 'aria-label': t('set.replicaPaste'), spellcheck: 'false', placeholder: t('set.replicaPaste') }), accions(h('button', { class: 'sec' }, t('set.replicaAuth')))),
-        accions(boto('sec', 'replara', t('set.replicaNow'))),
-        r.darrera_sync ? p('petit suau', r.darrera_sync + (r.darrer_estat ? ' · ' + r.darrer_estat : '')) : null,
-        disp.length ? h('ul', { class: 'ex-ll' }, disp.map(d => h('li', null, `${d.device_name || d.device_id} `, d.autoritzat ? boto('txt', 'replrev', t('set.replicaRev'), d.device_id) : null))) : p('petit suau', t('set.replicaNone')),
-        (r.conflictes || []).length ? h('div', null, p('avis', t('set.replicaConflict')), h('ul', { class: 'ex-ll' }, r.conflictes.map(c => h('li', null, `${c.mena}: ${c.clau} `, boto('txt', 'replloc', t('set.replicaKeep'), c.id), boto('txt', 'replacc', t('set.replicaAccept'), c.id))))) : null,
-      ];
-    }),
     grup('dades', 'set.data', t('set.dataNow'), 'set.dataX', () => [opc(t('set.folder'), h('code', null, S.casa), cop('casa')), opc(t('set.full', { n: S.nom }), t('set.fullX'), boto('txt', 'baixa', t('set.export'), S.org))]),
     grup('bak', 'set.bak', t('set.bakNow'), 'set.bakX', () => IAS.map(i => opc(NOM[i], t(S.copia[i] ? 'x.bak' : S.con[i] ? 'x.noCopy' : 'set.bakNo'), S.copia[i] ? cop('bak-' + i) : null))),
     grup('app', 'set.app', t('set.appNow'), '', () => [
@@ -525,6 +521,31 @@ function configuracio() {
       opc(t('set.git'), S.repos.length ? S.repos.map(r => h('code', null, r)) : t('set.gitX'), repo ? null : boto('txt', 'carpeta', t('set.gitB'))),
       repo ? h('form', { class: 'repo', 'data-g': '1' }, h('input', { id: 'e-g', required: true, 'aria-label': t('set.git'), 'data-per': 'g', spellcheck: 'false' }), avis('repo'), accions(h('button', { class: 'sec' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel')))) : null,
       opc(t('act.tech'), '', boto('txt', 'registre', t('set.export'))), opc(t('e.old'), t('e.oldX'), boto('txt', 'tecnic', t('e.oldB'))), opc(t('set.ver'), S.versio, null)]));
+}
+function explora() {
+  const x = S.expl || {};
+  return pag('explora', cap('explore'),
+    h('div', { class: 'pag-cos' },
+    h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!x.activa, 'data-a': 'explsw' }, h('span', null, t(x.activa ? 'set.exploreOn' : 'set.exploreOff')), h('i')),
+    p('petit suau', t('set.exploreEvery', { n: x.interval_minuts || 60 })),
+    avis('expl'),
+    accions(boto('pri', 'explara', t('set.exploreNow')), x.canvis_pendents ? boto('txt', 'explvist', t('set.exploreSeen')) : null),
+    h('h2', null, t('set.exploreLast')),
+    x.darrer_resum ? p('petit', x.darrer_resum) : p('petit suau', t('set.exploreNone'))));
+}
+function replica() {
+  const r = S.repl || {}, disp = r.dispositius_vistos || r.dispositius || [];
+  return pag('replica', cap('replica'),
+    h('div', { class: 'pag-cos' },
+    p('petit', `${t('set.replicaId')}: ${r.device_name || ''} · ${r.device_id || ''}`),
+    r.parell ? h('div', null, p('petit suau', t('set.replicaPair')), h('code', null, r.parell), boto('txt', 'copia', t('mem.copy'), 'parell')) : null,
+    h('form', { class: 'repo', 'data-rpl': '1' }, h('input', { id: 'e-rpl', value: r.carpeta || '', 'aria-label': t('set.replicaFolder'), spellcheck: 'false' }), accions(h('button', { class: 'sec' }, t('set.replicaSave')))),
+    h('form', { class: 'repo', 'data-pair': '1' }, h('input', { id: 'e-pair', 'aria-label': t('set.replicaPaste'), spellcheck: 'false', placeholder: t('set.replicaPaste') }), accions(h('button', { class: 'sec' }, t('set.replicaAuth')))),
+    avis('repl'),
+    accions(boto('sec', 'replara', t('set.replicaNow'))),
+    r.darrera_sync ? p('petit suau', r.darrera_sync + (r.darrer_estat ? ' · ' + r.darrer_estat : '')) : null,
+    disp.length ? h('ul', { class: 'ex-ll' }, disp.map(d => h('li', null, `${d.device_name || d.device_id} `, d.autoritzat ? boto('txt', 'replrev', t('set.replicaRev'), d.device_id) : null))) : p('petit suau', t('set.replicaNone')),
+    (r.conflictes || []).length ? h('div', null, p('avis', t('set.replicaConflict')), h('ul', { class: 'ex-ll' }, r.conflictes.map(c => h('li', null, `${c.mena}: ${c.clau} `, boto('txt', 'replloc', t('set.replicaKeep'), c.id), boto('txt', 'replacc', t('set.replicaAccept'), c.id))))) : null));
 }
 
 // ---------- avisos i canvis ----------
@@ -729,6 +750,7 @@ const A = {
   execsw: () => canvia('orgs', () => api('/api/organismes/execucio', { id: S.org, actives: !S.execActives })),
   explsw: () => canvia('expl', () => api('/api/explora/config', { organisme: S.org, activa: !(S.expl && S.expl.activa) })),
   explara: () => canvia('expl', () => api('/api/explora', { organisme: S.org })),
+  revisa: () => { const e = $('#aprov'); if (e) e.scrollIntoView({ block: 'start' }); else pinta(); },
   explvist: () => canvia('expl', () => api('/api/explora/vist', { organisme: S.org })),
   replara: () => canvia('repl', () => api('/api/replica/sync', {})),
   replauth: v => canvia('repl', () => api('/api/replica/dispositiu', { device_id: v, autoritza: true })),
@@ -816,7 +838,7 @@ const ull = ia => { const l = linies(ia); document.querySelectorAll('#dib .lin:n
 for (const [ev, on] of [['pointerover', 1], ['focusin', 1], ['pointerout', 0], ['focusout', 0]]) document.addEventListener(ev, e => { const f = e.target.closest?.('[data-ull]'); if (f) ull(on ? f.dataset.ull : 'tu'); });
 
 // ---------- pintar ----------
-const V = { 'primera-vegada': primera, inici, memoria, assistents, activitat, configuracio };
+const V = { 'primera-vegada': primera, inici, memoria, explora, replica, assistents, activitat, configuracio };
 let ultima = '';
 function clauFocus(f) {
   if (!f || !f.closest('#arrel')) return '';

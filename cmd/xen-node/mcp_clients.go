@@ -386,6 +386,10 @@ type clientMCPVista struct {
 	ConfigExisteix bool `json:"config_existeix"`
 	// UltimaCopia: ruta de la còpia de seguretat (.9xadn.bak) més recent.
 	UltimaCopia string `json:"ultima_copia,omitempty"`
+	// TeEntrada: el fitxer ja té l'entrada 9xadn, encara que el camí sigui antic.
+	TeEntrada bool `json:"te_entrada,omitempty"`
+	// CalReconnectar: l'entrada 9xadn apunta a un altre binari xen-node.
+	CalReconnectar bool `json:"cal_reconnectar,omitempty"`
 }
 
 // ultimaCopiaClient torna la còpia de seguretat més recent feta per
@@ -451,10 +455,21 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 				v.ConfigExisteix = true
 			}
 			v.UltimaCopia = ultimaCopiaClient(ruta)
+			if cfg, existeix, err := llegeixConfigClient(ruta); err == nil && existeix && teEntrada9xadn(cfg) {
+				v.TeEntrada = true
+				cmd := comandament9xadn(cfg)
+				actual, _ := servidor["command"].(string)
+				if cmd != "" && actual != "" && !mateixCamiBinari(cmd, actual) {
+					v.CalReconnectar = true
+					v.Configurat = false
+				}
+			}
 			switch {
 			case inv:
 				v.Estat = "error"
-			case conf:
+			case v.CalReconnectar:
+				v.Estat = "cal_reconnectar"
+			case conf || v.TeEntrada:
 				// «Connectat» vol dir que l'assistent ha llegit la memòria
 				// (notes o regles) després de connectar-lo des del panell.
 				// Qualsevol altra activitat el deixa en «configurat».
@@ -472,7 +487,7 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			}
 			// Només del registre de la porta MCP (mai de traces històriques)
 			// i només si l'assistent està configurat.
-			if conf && !inv {
+			if (conf || v.TeEntrada) && !inv && !v.CalReconnectar {
 				if a, ok := reg.Clients[c.ID]; ok {
 					v.UltimaLecturaMemoria = a.UltimaLecturaMemoria
 				}

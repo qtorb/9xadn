@@ -95,6 +95,8 @@ func TestTancaPanellSenseCallback(t *testing.T) {
 // quan el panell demana «Tanca 9xADN», i el port queda lliure.
 func TestTancaPanellAturadaNeta(t *testing.T) {
 	t.Setenv("XEN_NODE_POLS_FONS", "1")
+	t.Setenv("XEN_NODE_SENSE_MCP_HEAL", "1")
+	t.Setenv("HOME", t.TempDir())
 	e := nouEntorn(t)
 	e.dos()
 	n, err := obreNode(e.casa("b"), "", nil)

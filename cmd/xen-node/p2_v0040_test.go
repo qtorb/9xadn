@@ -35,7 +35,7 @@ func llista(m map[string]any, k string) []map[string]any {
 }
 
 func TestP2Versio(t *testing.T) {
-	if versioApp != "0.04.7" {
+	if versioApp != "0.04.8" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
 }
