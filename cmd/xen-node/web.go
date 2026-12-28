@@ -312,6 +312,7 @@ func (p *panell) handler() http.Handler {
 	p.registraHarness(m)
 	p.registraReglesHist(m)
 	p.registraTelemetria(m)
+	p.registraV0047(m)
 	return p.tanca(m)
 }
 
@@ -412,6 +413,12 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	if fons || os.Getenv("XEN_NODE_POLS_FONS") != "" {
 		go p.polsDeFons(ctx)
 	}
+	if n.explora == nil {
+		n.explora = nouMotorExplora(n)
+	}
+	n.bustiaFons = dirBustia
+	go n.bucleExploracio(ctx, n.explora)
+	go n.bucleReplica(ctx.Done())
 	go func() {
 		<-ctx.Done()
 		c, ccancel := context.WithTimeout(context.Background(), 5*time.Second)

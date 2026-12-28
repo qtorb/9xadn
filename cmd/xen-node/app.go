@@ -326,6 +326,7 @@ func obreNavegador(u string) {
 	default:
 		c = exec.Command("xdg-open", u)
 	}
+	amagaOrdre(c)
 	if err := c.Start(); err == nil {
 		go func() { _ = c.Wait() }()
 	}

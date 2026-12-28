@@ -24,17 +24,23 @@ import (
 )
 
 const (
-	versioExecucio    = 1
-	maxDominisExec    = 10
-	maxComprovacions  = 20
-	maxAccionsExec    = 10
-	maxURLExec        = 2048
-	maxInclouAudit    = 7
-	fitxerExecActives = "execucio-actives.json"
-	maxExecActives    = 16 << 10
-	tipusHTTPAudit    = "http_audit"
-	tipusAplicaNota   = "aplica_nota"
-	tipusExportaArtef = "exporta_artefacte"
+	versioExecucio      = 1
+	maxDominisExec      = 10
+	maxComprovacions    = 20
+	maxAccionsExec      = 10
+	maxURLExec          = 2048
+	maxInclouAudit      = 7
+	fitxerExecActives   = "execucio-actives.json"
+	maxExecActives      = 16 << 10
+	tipusHTTPAudit      = "http_audit"
+	tipusWifiPosture    = "wifi_posture"
+	tipusWebLaunchAudit = "web_launch_audit"
+	tipusAplicaNota     = "aplica_nota"
+	tipusExportaArtef   = "exporta_artefacte"
+	minIntervalExplora  = 5
+	maxIntervalExplora  = 1440
+	defIntervalExplora  = 60
+	maxResumExplora     = 500
 )
 
 var (
@@ -50,13 +56,27 @@ type execucioOrganisme struct {
 	DominisAutoritzats []string              `json:"dominis_autoritzats"`
 	Comprovacions      []comprovacioExecucio `json:"comprovacions"`
 	Accions            []accioExecucio       `json:"accions,omitempty"`
+	Exploracio         *exploracioConfig     `json:"exploracio,omitempty"`
+}
+
+// exploracioConfig és l'exploració programada (v0.04.7). Activa és fals
+// per defecte a les plantilles importades. L'estat d'execució (hash, resum)
+// viu aquí perquè el panell el pugui mostrar; no altera les regles humanes.
+type exploracioConfig struct {
+	Activa          bool     `json:"activa"`
+	IntervalMinuts  int      `json:"interval_minuts"`
+	Comprovacions   []string `json:"comprovacions"`
+	DarreraExecucio string   `json:"darrera_execucio,omitempty"`
+	DarrerHash      string   `json:"darrer_hash,omitempty"`
+	DarrerResum     string   `json:"darrer_resum,omitempty"`
+	CanvisPendents  int      `json:"canvis_pendents"`
 }
 
 type comprovacioExecucio struct {
 	ID            string   `json:"id"`
 	Tipus         string   `json:"tipus"`
-	URL           string   `json:"url"`
-	Inclou        []string `json:"inclou"`
+	URL           string   `json:"url,omitempty"`
+	Inclou        []string `json:"inclou,omitempty"`
 	DesaEvidencia bool     `json:"desa_evidencia"`
 }
 
@@ -83,7 +103,98 @@ func copiaExecucio(e *execucioOrganisme) *execucioOrganisme {
 		c.Comprovacions[i] = x
 	}
 	c.Accions = slices.Clone(e.Accions)
+	if e.Exploracio != nil {
+		x := *e.Exploracio
+		x.Comprovacions = slices.Clone(e.Exploracio.Comprovacions)
+		c.Exploracio = &x
+	}
 	return &c
+}
+
+func tipusComprovacioValid(t string) bool {
+	return t == tipusHTTPAudit || t == tipusWifiPosture || t == tipusWebLaunchAudit
+}
+
+func tipusNecessitaURL(t string) bool {
+	return t == tipusHTTPAudit || t == tipusWebLaunchAudit
+}
+
+func tipusNecessitaDomini(t string) bool {
+	return t == tipusHTTPAudit || t == tipusWebLaunchAudit
+}
+
+func clampIntervalExplora(n int) int {
+	if n <= 0 {
+		return defIntervalExplora
+	}
+	if n < minIntervalExplora {
+		return minIntervalExplora
+	}
+	if n > maxIntervalExplora {
+		return maxIntervalExplora
+	}
+	return n
+}
+
+func exploracioValida(x *exploracioConfig, ids map[string]bool) bool {
+	if x == nil {
+		return true
+	}
+	if x.IntervalMinuts != 0 && (x.IntervalMinuts < minIntervalExplora || x.IntervalMinuts > maxIntervalExplora) {
+		return false
+	}
+	if x.CanvisPendents < 0 || x.CanvisPendents > 10000 {
+		return false
+	}
+	if x.DarrerHash != "" && (len(x.DarrerHash) != 64 || !esHex(x.DarrerHash)) {
+		return false
+	}
+	if x.DarreraExecucio != "" && !horaValida(x.DarreraExecucio) {
+		return false
+	}
+	if len(x.DarrerResum) > maxResumExplora || !utf8.ValidString(x.DarrerResum) {
+		return false
+	}
+	if len(x.Comprovacions) > maxComprovacions {
+		return false
+	}
+	vist := map[string]bool{}
+	for _, id := range x.Comprovacions {
+		if !idExecucioValid(id) || vist[id] {
+			return false
+		}
+		if ids != nil && !ids[id] {
+			return false
+		}
+		vist[id] = true
+	}
+	return true
+}
+
+func esHex(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// desactivaExploracioImportada força l'exploració apagada en plantilles i
+// paquets importats: l'activació és sempre un gest local del propietari.
+func desactivaExploracioImportada(e *execucioOrganisme) {
+	if e == nil || e.Exploracio == nil {
+		return
+	}
+	e.Exploracio.Activa = false
+	e.Exploracio.DarreraExecucio = ""
+	e.Exploracio.DarrerHash = ""
+	e.Exploracio.DarrerResum = ""
+	e.Exploracio.CanvisPendents = 0
+	if e.Exploracio.IntervalMinuts == 0 {
+		e.Exploracio.IntervalMinuts = defIntervalExplora
+	}
 }
 
 func idExecucioValid(id string) bool { return reIDExecucio.MatchString(id) }
@@ -182,6 +293,10 @@ func textosExecucio(e *execucioOrganisme) []string {
 	for _, a := range e.Accions {
 		out = append(out, a.ID, a.Tipus, a.Format)
 	}
+	if e.Exploracio != nil {
+		out = append(out, e.Exploracio.DarrerResum)
+		out = append(out, e.Exploracio.Comprovacions...)
+	}
 	return out
 }
 
@@ -193,7 +308,7 @@ func execucioValida(e *execucioOrganisme) bool {
 	if e.Versio != versioExecucio {
 		return false
 	}
-	if len(e.DominisAutoritzats) == 0 || len(e.DominisAutoritzats) > maxDominisExec {
+	if len(e.DominisAutoritzats) > maxDominisExec {
 		return false
 	}
 	vistD := map[string]bool{}
@@ -206,15 +321,36 @@ func execucioValida(e *execucioOrganisme) bool {
 	if len(e.Comprovacions) > maxComprovacions || len(e.Accions) > maxAccionsExec {
 		return false
 	}
+	calDomini := false
 	vistC := map[string]bool{}
 	for _, c := range e.Comprovacions {
-		if !idExecucioValid(c.ID) || vistC[c.ID] || c.Tipus != tipusHTTPAudit {
+		if !idExecucioValid(c.ID) || vistC[c.ID] || !tipusComprovacioValid(c.Tipus) {
 			return false
 		}
 		vistC[c.ID] = true
-		if !urlExecValida(c.URL, e.DominisAutoritzats) || !inclouAuditValid(c.Inclou) {
+		if tipusNecessitaDomini(c.Tipus) {
+			calDomini = true
+		}
+		if tipusNecessitaURL(c.Tipus) {
+			if !urlExecValida(c.URL, e.DominisAutoritzats) {
+				return false
+			}
+		} else if c.URL != "" && !urlExecValida(c.URL, e.DominisAutoritzats) {
 			return false
 		}
+		if c.Tipus == tipusHTTPAudit {
+			if !inclouAuditValid(c.Inclou) {
+				return false
+			}
+		} else if len(c.Inclou) > 0 {
+			return false
+		}
+	}
+	if calDomini && len(e.DominisAutoritzats) == 0 {
+		return false
+	}
+	if !exploracioValida(e.Exploracio, vistC) {
+		return false
 	}
 	vistA := map[string]bool{}
 	for _, a := range e.Accions {
@@ -259,6 +395,16 @@ func netejaExecucio(e *execucioOrganisme) bool {
 	for i := range e.Accions {
 		a := &e.Accions[i]
 		a.ID, a.Tipus, a.Format = strings.TrimSpace(a.ID), strings.TrimSpace(a.Tipus), strings.TrimSpace(a.Format)
+	}
+	if e.Exploracio != nil {
+		e.Exploracio.IntervalMinuts = clampIntervalExplora(e.Exploracio.IntervalMinuts)
+		for i, id := range e.Exploracio.Comprovacions {
+			e.Exploracio.Comprovacions[i] = strings.TrimSpace(id)
+		}
+		e.Exploracio.DarrerResum = strings.TrimSpace(e.Exploracio.DarrerResum)
+		if len(e.Exploracio.DarrerResum) > maxResumExplora {
+			e.Exploracio.DarrerResum = e.Exploracio.DarrerResum[:maxResumExplora]
+		}
 	}
 	return execucioValida(e)
 }

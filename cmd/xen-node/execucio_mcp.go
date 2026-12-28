@@ -137,7 +137,7 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 		return r
 	}
 	comp := trobaComprovacio(org.Execucio, in.Comprovacio)
-	if comp == nil || comp.Tipus != tipusHTTPAudit {
+	if comp == nil || !tipusComprovacioValid(comp.Tipus) {
 		r := fallada(errComprovacio, "comprovació desconeguda")
 		p.registraDecisioMCP(einaComprovaExecuta, args, mcpResultat{valor: r.Valor, err: true})
 		deixa()
@@ -154,6 +154,13 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 			return r
 		}
 		rawURL = in.URL
+	}
+	if tipusNecessitaURL(comp.Tipus) && rawURL == "" {
+		r := fallada(errArguments, "cal url")
+		p.registraDecisioMCP(einaComprovaExecuta, args, mcpResultat{valor: r.Valor, err: true})
+		deixa()
+		p.mu.Unlock()
+		return r
 	}
 
 	b, e, l, refKill := p.escriptura(ctx)
@@ -179,6 +186,7 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 	dominis := append([]string{}, org.Execucio.DominisAutoritzats...)
 	desa := comp.DesaEvidencia
 	compID := comp.ID
+	tipus := comp.Tipus
 	orgID := org.ID
 	agent := in.Agent
 	deixa()
@@ -187,7 +195,18 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 	defer p.n.alliberaExecucio(orgID)
 
 	inici := time.Now()
-	res, errAudit := executaHTTPAudit(ctx, rawURL, inclou, dominis)
+	var res *resultatAudit
+	var errAudit error
+	var evidWifi *resultatWifi
+	var evidWeb *resultatWebAudit
+	switch tipus {
+	case tipusWifiPosture:
+		evidWifi, errAudit = executaWifiPosture(ctx, rawURL, dominis, nil)
+	case tipusWebLaunchAudit:
+		evidWeb, errAudit = executaWebLaunchAudit(ctx, rawURL, dominis)
+	default:
+		res, errAudit = executaHTTPAudit(ctx, rawURL, inclou, dominis)
+	}
 	durada := time.Since(inici)
 
 	p.mu.Lock()
@@ -230,9 +249,25 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 		"etiqueta":    etiquetaEvidencia,
 		"nota":        notaDadesAudit,
 		"dades":       true,
-		"evidencia":   res,
 		"comprovacio": compID,
+		"tipus":       tipus,
 		"url":         rawURL,
+	}
+	switch tipus {
+	case tipusWifiPosture:
+		out["etiqueta"] = etiquetaEvidence
+		out["evidencia"] = evidWifi
+		if evidWifi != nil {
+			estatHTTP = 0
+		}
+	case tipusWebLaunchAudit:
+		out["etiqueta"] = etiquetaEvidence
+		out["evidencia"] = evidWeb
+		if evidWeb != nil {
+			estatHTTP = evidWeb.Fail
+		}
+	default:
+		out["evidencia"] = res
 	}
 
 	org2, err := p.organismePerLlegir(orgID)
@@ -260,6 +295,12 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 			ambitAbans := p.ambit
 			p.ambit = orgID
 			text := textEvidencia(compID, rawURL, res)
+			switch tipus {
+			case tipusWifiPosture:
+				text = textEvidenciaWifi(compID, evidWifi)
+			case tipusWebLaunchAudit:
+				text = textEvidenciaWeb(compID, rawURL, evidWeb)
+			}
 			if pol.restringeix() {
 				text, _ = pol.redacta(text)
 			}

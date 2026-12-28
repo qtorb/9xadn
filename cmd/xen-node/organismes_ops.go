@@ -347,6 +347,7 @@ func llegeixPlantilla(raw []byte) (*fitxerPlantilla, error) {
 	if !netejaExecucio(o.Execucio) {
 		return nil, errOrgPlantilla
 	}
+	desactivaExploracioImportada(o.Execucio)
 	if o.Execucio != nil && teSecretOrganisme(textosExecucio(o.Execucio)...) {
 		return nil, errOrgSecret
 	}
