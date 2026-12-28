@@ -119,6 +119,8 @@ type organisme struct {
 	// v0.04.4: capacitats declaratives opcionals (només dades). Nil = cap
 	// xarxa, com v0.04.3. L'activació viu a part, mai en aquest registre.
 	Execucio *execucioOrganisme `json:"execucio,omitempty"`
+	// v0.04.9: espai de treball. Buit = "personal" (compatibilitat v0.04.8).
+	WorkspaceID string `json:"workspace_id,omitempty"`
 }
 
 type registreOrganismes struct {
@@ -173,7 +175,7 @@ func (n *node) registreInicial() *registreOrganismes {
 	p, _ := plantillaInicialPerID(organismeInicial)
 	return &registreOrganismes{Versio: versioOrganismes, ActiuID: organismeInicial, Organismes: []organisme{{
 		ID: organismeInicial, Nom: p.Nom, Missio: p.Missio, Estat: estatOrgActiu, PlantillaOrigen: organismeInicial,
-		ReglesHumanes: copiaRegles(p.Regles, araStr), CreatEl: araStr, ActualitzatEl: araStr,
+		ReglesHumanes: copiaRegles(p.Regles, araStr), CreatEl: araStr, ActualitzatEl: araStr, WorkspaceID: workspacePersonal,
 	}}}
 }
 
@@ -231,6 +233,9 @@ func (n *node) carregaOrganismes() (*registreOrganismes, error) {
 			return nil, ErrFitxerNoSegur
 		}
 		vist[o.ID] = true
+		if o.WorkspaceID == "" || !workspaceIDValid(o.WorkspaceID) {
+			o.WorkspaceID = workspacePersonal
+		}
 		if o.ReglesHumanes == nil {
 			o.ReglesHumanes = []reglaHumana{}
 		}

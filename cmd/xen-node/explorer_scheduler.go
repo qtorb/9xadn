@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/qtorb/9xadn/adapter/telemetria"
 )
 
 const (
@@ -218,16 +220,22 @@ func (n *node) exploraOrganisme(ctx context.Context, orgID string, motor *motorE
 			r, err := executaHTTPAudit(ctx, c.URL, c.Inclou, copia.DominisAutoritzats)
 			if err != nil {
 				troballes[id] = map[string]any{"error": err.Error()}
+				n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": "http_audit", "result": "failed"})
+				n.telemetriaErrorSensor(err)
 			} else {
 				troballes[id] = r
+				n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": "http_audit", "result": "ok"})
 			}
 		case tipusWifiPosture:
 			var base *liniaBaseWifi
 			res, err := executaWifiPosture(ctx, c.URL, copia.DominisAutoritzats, nil)
 			if err != nil {
 				troballes[id] = map[string]any{"error": err.Error()}
+				n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": "wifi_posture", "result": "failed"})
+				n.telemetriaErrorSensor(err)
 				continue
 			}
+			n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": "wifi_posture", "result": "ok"})
 			if res.SSID != "" {
 				if b, ok := bases[res.SSID]; ok {
 					base = &b
@@ -241,8 +249,11 @@ func (n *node) exploraOrganisme(ctx context.Context, orgID string, motor *motorE
 			r, err := executaWebLaunchAudit(ctx, c.URL, copia.DominisAutoritzats)
 			if err != nil {
 				troballes[id] = map[string]any{"error": err.Error()}
+				n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": "web_launch_audit", "result": "failed"})
+				n.telemetriaErrorSensor(err)
 			} else {
 				troballes[id] = r
+				n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": "web_launch_audit", "result": "ok"})
 			}
 		}
 	}

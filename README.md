@@ -6,7 +6,7 @@
 
 A `.9x` organism is data and rules. It is never a self-copying program. Replication moves encrypted `.9x` data between devices you authorize. There is no mandatory 9xADN account and no mandatory SaaS.
 
-The current test release is **v0.04.8**. It is free. The download binary is still named `xen-node`.
+The current test release is **v0.04.9**. It is free. The download binary is still named `xen-node`.
 
 - Website: [9xadn.com/en](https://9xadn.com/en/)
 - Download: [9xadn.com/en/download](https://9xadn.com/en/download/)
@@ -29,12 +29,13 @@ The current test release is **v0.04.8**. It is free. The download binary is stil
 - **Immutable human rules.** Rules you mark `read_only` can be read by assistants and cannot be overwritten by them.
 - **A compounding digital asset.** Every verified check and approved decision stays in the organism and grows with use.
 
-## What v0.04.8 includes today
+## What v0.04.9 includes today
 
 ### Organism-first desktop panel
 
 - Home opens on the active organism: name, state, and one clear action (**Explore now**, or **Review pending approvals** when something is waiting).
-- **Exploration** and **Replication** are top-level sidebar items. The footer shows **9xADN v0.04.8**.
+- **Workspaces** group organisms. The left sidebar has a workspace switcher, an organism switcher, and two groups: Organism (Home, Rules & notes, Exploration, Replication) and System (Your AIs, Activity). The footer shows **9xADN v0.04.9**.
+- Existing organisms without a workspace belong to **Personal**.
 - **Windows:** GUI build (`-H=windowsgui`, no console window). The release `.exe` is scanned with Windows Defender and carries a GitHub build provenance attestation. Verify with `gh attestation verify xen-node-windows-amd64.exe --repo qtorb/9xadn`.
 - **macOS:** Apple Silicon and Intel (`9xADN.app`).
 - **Linux:** `.deb`, `.tar.gz` and a terminal binary.
@@ -85,23 +86,23 @@ Assistants talk to 9xADN through eight local MCP tools:
 
 ## Download and quick start
 
-1. Download v0.04.8 from [9xadn.com/en/download](https://9xadn.com/en/download/) or from the [latest release](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.8).
+1. Download the latest published build from [9xadn.com/en/download](https://9xadn.com/en/download/) or from the [latest release](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.8).
 2. Open the app on the computer you will use. The panel opens locally.
 3. Create an organism from scratch or from a template, then connect Claude Desktop or Grok Build.
 4. For guided starting paths, use [9xadn.com/try](https://9xadn.com/try/).
 
-v0.04.8 is unsigned. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
+The published build is unsigned. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
 
 ## Honest limits
 
 - 9xADN governs assistants that connect through it. Approval covers only what those assistants propose through 9xADN. If an assistant acts on your disk outside 9xADN, 9xADN does not stop it.
 - Whatever you send to a remote assistant, such as Claude Desktop, still goes to that provider as usual.
-- Home, upgrade handoff and MCP path self-heal were tested automatically on Linux and compiled for Windows and macOS. They have not yet been run on real Windows or macOS machines in the v0.04.8 verification record.
+- Home, upgrade handoff, MCP path self-heal, workspaces and the closed telemetry list were tested automatically on Linux and compiled for Windows and macOS. They have not yet been run on real Windows or macOS machines in the v0.04.9 verification record.
 - Sensors and replication were tested automatically on Linux. Real-machine review on Windows and macOS is still pending.
 
 ## Privacy, telemetry and license
 
-Anonymous usage metrics are **on by default**, with a **1-click opt-out** in the panel footer (or `DO_NOT_TRACK=1` / `XEN_TELEMETRIA=0`). The app sends 5 closed events to Umami Cloud: app start, organism created, assistant connected, sync paired, template exported. **Zero organism content, notes, URLs, SSIDs or secrets are ever sent.**
+Anonymous usage metrics are **on by default**, with a **1-click opt-out** in the panel footer (or `DO_NOT_TRACK=1` / `XEN_TELEMETRIA=0`). The app sends 10 closed events to Umami Cloud: first run, daily activity, organism created, assistant connect started/connected/failed, first approval, exploration run, replication done, and a closed error code. Common properties are version, OS, architecture, channel and language. A local `last-telemetry.json` copy shows exactly what left the computer. **Zero organism content, notes, URLs, SSIDs, installation IDs or secrets are ever sent.**
 
 Your organisms, memory and rules stay on your computer. If you replicate between your own devices, `.9x` data travels through a folder you choose.
 

@@ -1,18 +1,19 @@
 // Package telemetria envia les mètriques d'ús anònimes i opt-out de l'app
-// 9xADN a Umami Cloud (v0.04.1).
+// 9xADN a Umami Cloud (v0.04.9).
 //
 // Honest i mínim:
-//   - només 5 esdeveniments d'un catàleg tancat (Events);
-//   - cada dada és un valor d'una llista tancada (versió, sistema, arquitectura,
-//     plantilla de sèrie o "custom", assistent normalitzat, mena d'exportació);
-//     qualsevol altre valor es descarta i no surt mai res de l'usuari (noms,
-//     missions, rutes, regles ni contingut de memòria);
+//   - només 10 esdeveniments d'un catàleg tancat (Events);
+//   - cada dada és un valor d'una llista tancada; qualsevol altre valor o
+//     clau fa que l'esdeveniment es descarti sencer (mai text lliure, rutes,
+//     noms d'organisme ni missatges d'error);
 //   - cap identificador d'instal·lació, de node ni de persona;
+//   - propietats comunes: version, os, arch, channel, lang;
 //   - actiu per defecte (opt-out), però mai si DO_NOT_TRACK=1, si
 //     XEN_TELEMETRIA=0/false, si la persona l'ha desactivat al panell o si el
-//     fitxer de preferència no és un fitxer normal (enllaç simbòlic: Lstat);
-//   - enviament en segon pla, amb temps màxim curt i concurrència limitada:
-//     mai bloqueja ni fa fallar cap acció; els errors de xarxa es descarten;
+//     fitxer de preferència no és un fitxer normal;
+//   - en enviar, desa una còpia local last-telemetry.json (0600) perquè
+//     qualsevol persona pugui inspeccionar exactament què ha sortit;
+//   - enviament en segon pla; mai bloqueja ni fa fallar cap acció;
 //   - mai envia durant les proves (testing.Testing()).
 //
 // Només biblioteca estàndard.
@@ -28,6 +29,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -36,39 +38,59 @@ import (
 )
 
 const (
-	// EndpointUmami és l'única destinació de producció (constant: no es pot
-	// canviar per variable d'entorn ni per configuració).
 	EndpointUmami = "https://cloud.umami.is/api/send"
-	// WebsiteID és el mateix lloc d'Umami que 9xadn.com; l'app es distingeix
-	// pel hostname i per les rutes /app/…
-	WebsiteID = "8d9db082-c572-4c61-8f29-a3aad32c5979"
-	Hostname  = "app.9xadn.com"
+	WebsiteID     = "8d9db082-c572-4c61-8f29-a3aad32c5979"
+	Hostname      = "app.9xadn.com"
 
-	// FitxerPreferencia és el fitxer local (0600) amb la tria de la persona.
 	FitxerPreferencia = "telemetria.json"
+	FitxerEstat       = "telemetria-estat.json"
+	FitxerDarrer      = "last-telemetry.json"
+	FitxerIntern      = "telemetry-internal"
 
 	TempsMaxim      = 3 * time.Second
 	maxConcurrencia = 2
 	maxPreferencia  = 4 << 10
+	maxEstat        = 4 << 10
+	maxDarrer       = 8 << 10
 )
 
-// Els 5 esdeveniments.
 const (
-	EventAppStart           = "app_start"
-	EventOrganismCreated    = "app_organism_created"
-	EventAssistantConnected = "app_assistant_connected"
-	EventSyncPaired         = "app_sync_paired"
-	EventTemplateExported   = "app_template_exported"
+	EventAppFirstRun      = "app_first_run"
+	EventAppDay           = "app_day"
+	EventOrganismCreated  = "organism_created"
+	EventMCPConnectStart  = "mcp_connect_started"
+	EventMCPConnected     = "mcp_connected"
+	EventMCPConnectFailed = "mcp_connect_failed"
+	EventFirstApproval    = "first_approval"
+	EventExplorationRun   = "exploration_run"
+	EventReplicationDone  = "replication_done"
+	EventError            = "error"
 )
 
 // Events és el catàleg tancat, en l'ordre en què es mostra al panell.
-var Events = []string{EventAppStart, EventOrganismCreated, EventAssistantConnected, EventSyncPaired, EventTemplateExported}
+var Events = []string{
+	EventAppFirstRun, EventAppDay, EventOrganismCreated,
+	EventMCPConnectStart, EventMCPConnected, EventMCPConnectFailed,
+	EventFirstApproval, EventExplorationRun, EventReplicationDone, EventError,
+}
 
-// ErrPreferenciaNoSegura: el fitxer de preferència existeix però no és un
-// fitxer normal, o no es pot llegir. En aquest cas no s'envia res.
+var (
+	canals     = []string{"github", "winget", "deb", "macos", "dev", "internal"}
+	llengues   = []string{"en", "ca", "es"}
+	edats      = []string{"0", "1", "2-6", "7-29", "30+"}
+	origens    = []string{"template", "scratch"}
+	plantilles = []string{"seo", "geo", "google_ads", "digital_defense", "custom", "none"}
+	assistents = []string{"claude_desktop", "grok_build"}
+	codisMCP   = []string{"config_not_found", "permission_denied", "parse_error", "write_error", "other"}
+	sensors    = []string{"wifi_posture", "web_launch_audit", "http_audit"}
+	resultats  = []string{"ok", "failed"}
+	arees      = []string{"startup", "mcp", "sensor", "replication"}
+	codisError = []string{"timeout", "ssrf_blocked", "io_error", "auth_error", "parse_error", "other"}
+	comuns     = []string{"version", "os", "arch", "channel", "lang"}
+)
+
 var ErrPreferenciaNoSegura = errors.New("telemetria: fitxer de preferència no segur")
 
-// Client envia esdeveniments. El valor zero no envia res.
 type Client struct {
 	endpoint string
 	versio   string
@@ -76,19 +98,15 @@ type Client struct {
 	http     *http.Client
 	sem      chan struct{}
 	wg       sync.WaitGroup
-	// enProves permet enviar només cap a un servidor de prova local.
 	enProves bool
+	ara      func() time.Time
+	mu       sync.Mutex
 }
 
-// Nou crea el client de producció: endpoint fix d'Umami Cloud i preferència
-// desada a casa/telemetria.json.
 func Nou(casa, versio string) *Client {
 	return nou(casa, versio, EndpointUmami, false)
 }
 
-// NouAmbEndpoint crea un client que envia a un servidor de prova local i que
-// pot enviar durant les proves. Nomes per a proves: el codi de produccio fa
-// servir Nou, amb l'endpoint constant.
 func NouAmbEndpoint(casa, versio, endpoint string) *Client {
 	return nou(casa, versio, endpoint, true)
 }
@@ -99,17 +117,15 @@ func nou(casa, versio, endpoint string, enProves bool) *Client {
 		versio:   versio,
 		casa:     casa,
 		http: &http.Client{
-			Timeout: TempsMaxim,
-			// No se segueix cap redirecció: la destinació és sempre l'endpoint.
+			Timeout:       TempsMaxim,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 		sem:      make(chan struct{}, maxConcurrencia),
 		enProves: enProves,
+		ara:      time.Now,
 	}
 }
 
-// UserAgent és l'identificador estàndard de l'app (Umami descarta peticions
-// sense User-Agent o amb el de Go per defecte).
 func (c *Client) UserAgent() string {
 	return "9xADN/" + c.versio + " (" + runtime.GOOS + "; " + runtime.GOARCH + ")"
 }
@@ -122,7 +138,6 @@ func fals(v string) bool {
 	return false
 }
 
-// BloquejadaEnv diu si una variable d'entorn desactiva les mètriques.
 func BloquejadaEnv() bool {
 	if strings.TrimSpace(os.Getenv("DO_NOT_TRACK")) == "1" {
 		return true
@@ -137,9 +152,13 @@ type preferencia struct {
 	Activa *bool `json:"activa"`
 }
 
-// Preferencia llegeix la tria desada. Sense fitxer: activa (opt-out).
-// Fitxer no normal (enllaç simbòlic), il·legible o mal format: error i, per
-// tant, desactivada.
+type estatLocal struct {
+	FirstRunDate  string `json:"first_run_date,omitempty"`
+	LastAppDay    string `json:"last_app_day,omitempty"`
+	FirstApproval bool   `json:"first_approval,omitempty"`
+	Lang          string `json:"lang,omitempty"`
+}
+
 func (c *Client) Preferencia() (bool, error) {
 	if c.casa == "" {
 		return false, ErrPreferenciaNoSegura
@@ -161,7 +180,6 @@ func (c *Client) Preferencia() (bool, error) {
 		return false, ErrPreferenciaNoSegura
 	}
 	defer f.Close()
-	// Torna a comprovar el descriptor obert: ha de ser el mateix fitxer normal.
 	if ofi, err := f.Stat(); err != nil || !ofi.Mode().IsRegular() || !os.SameFile(fi, ofi) {
 		return false, ErrPreferenciaNoSegura
 	}
@@ -181,75 +199,27 @@ func (c *Client) Preferencia() (bool, error) {
 	return *p.Activa, nil
 }
 
-// DesaPreferencia desa la tria amb escriptura atòmica i 0600. No substitueix
-// mai un enllaç simbòlic ni un fitxer que no sigui normal.
 func (c *Client) DesaPreferencia(activa bool) error {
 	if c.casa == "" {
 		return ErrPreferenciaNoSegura
 	}
-	root, err := os.OpenRoot(c.casa)
-	if err != nil {
-		return ErrPreferenciaNoSegura
-	}
-	defer root.Close()
-	if fi, err := root.Lstat(FitxerPreferencia); err == nil && !fi.Mode().IsRegular() {
-		return ErrPreferenciaNoSegura
-	}
 	raw, _ := json.Marshal(preferencia{Activa: &activa})
 	raw = append(raw, '\n')
-	var r [8]byte
-	if _, err := rand.Read(r[:]); err != nil {
-		return err
-	}
-	tmp := ".tmp-telemetria-" + hex.EncodeToString(r[:])
-	f, err := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	ok := false
-	defer func() {
-		if !ok {
-			_ = root.Remove(tmp)
-		}
-	}()
-	if _, err := f.Write(raw); err != nil {
-		_ = f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		_ = f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	// Última comprovació just abans de substituir.
-	if fi, err := root.Lstat(FitxerPreferencia); err == nil && !fi.Mode().IsRegular() {
-		return ErrPreferenciaNoSegura
-	}
-	if err := root.Rename(tmp, FitxerPreferencia); err != nil {
-		return err
-	}
-	ok = true
-	_ = root.Chmod(FitxerPreferencia, 0o600)
-	return nil
+	return escriuPrivat(c.casa, FitxerPreferencia, raw)
 }
 
-// Estat és el que mostra el panell.
 type Estat struct {
 	Activa        bool     `json:"activa"`
 	BloquejadaEnv bool     `json:"bloquejada_env"`
 	Events        []string `json:"events"`
 }
 
-// EstatActual retorna l'estat efectiu.
 func (c *Client) EstatActual() Estat {
 	pref, err := c.Preferencia()
 	env := BloquejadaEnv()
 	return Estat{Activa: err == nil && pref && !env, BloquejadaEnv: env, Events: append([]string(nil), Events...)}
 }
 
-// Activa diu si ara mateix es pot enviar.
 func (c *Client) Activa() bool {
 	if c == nil || c.endpoint == "" {
 		return false
@@ -260,43 +230,113 @@ func (c *Client) Activa() bool {
 	return c.EstatActual().Activa
 }
 
-func unDe(v string, permesos ...string) (string, bool) {
+func unDe(v string, permesos []string) bool {
 	for _, p := range permesos {
 		if v == p {
-			return v, true
+			return true
 		}
 	}
-	return "", false
+	return false
 }
 
-// dades construeix les dades de l'esdeveniment només amb valors de llistes
-// tancades. Torna false si l'esdeveniment no és del catàleg.
+func (c *Client) canal() string {
+	if v := strings.TrimSpace(os.Getenv("XEN_TELEMETRY_CHANNEL")); unDe(v, canals) {
+		return v
+	}
+	if c.casa != "" {
+		if fi, err := os.Lstat(filepath.Join(c.casa, FitxerIntern)); err == nil && fi.Mode().IsRegular() {
+			return "internal"
+		}
+	}
+	return "dev"
+}
+
+func (c *Client) llengua() string {
+	e := c.llegeixEstat()
+	if unDe(e.Lang, llengues) {
+		return e.Lang
+	}
+	return "en"
+}
+
+func (c *Client) comuns() map[string]string {
+	return map[string]string{
+		"version": c.versio,
+		"os":      runtime.GOOS,
+		"arch":    runtime.GOARCH,
+		"channel": c.canal(),
+		"lang":    c.llengua(),
+	}
+}
+
+// dades construeix les dades només amb valors de llistes tancades. Torna
+// false si l'esdeveniment, una clau o un valor no és del catàleg.
 func (c *Client) dades(event string, props map[string]string) (map[string]string, bool) {
-	d := map[string]string{"version": c.versio, "os": runtime.GOOS}
-	switch event {
-	case EventAppStart:
-		d["arch"] = runtime.GOARCH
-	case EventOrganismCreated:
-		t, ok := unDe(props["template"], "multi-llm-context", "project-guardian", "personal-sentinel")
-		if !ok {
-			t = "custom"
-		}
-		d["template"] = t
-	case EventAssistantConnected:
-		a, ok := unDe(props["assistant"], "claude-desktop", "grok-build")
-		if !ok {
-			a = "other"
-		}
-		d["assistant"] = a
-	case EventSyncPaired:
-	case EventTemplateExported:
-		k, ok := unDe(props["kind"], "template", "organism")
-		if !ok {
-			k = "template"
-		}
-		d["kind"] = k
-	default:
+	if !unDe(event, Events) {
 		return nil, false
+	}
+	d := c.comuns()
+	if !unDe(d["channel"], canals) || !unDe(d["lang"], llengues) {
+		return nil, false
+	}
+	permes := map[string][]string{}
+	need := func(k string, allow []string) bool {
+		permes[k] = allow
+		v := ""
+		if props != nil {
+			v = props[k]
+		}
+		if !unDe(v, allow) {
+			return false
+		}
+		d[k] = v
+		return true
+	}
+	switch event {
+	case EventAppFirstRun, EventFirstApproval:
+	case EventAppDay:
+		if !need("age", edats) {
+			return nil, false
+		}
+	case EventOrganismCreated:
+		if !need("origin", origens) || !need("template", plantilles) {
+			return nil, false
+		}
+	case EventMCPConnectStart, EventMCPConnected:
+		if !need("assistant", assistents) {
+			return nil, false
+		}
+	case EventMCPConnectFailed:
+		if !need("assistant", assistents) || !need("code", codisMCP) {
+			return nil, false
+		}
+	case EventExplorationRun:
+		if !need("sensor", sensors) || !need("result", resultats) {
+			return nil, false
+		}
+	case EventReplicationDone:
+		if !need("result", resultats) {
+			return nil, false
+		}
+	case EventError:
+		if !need("area", arees) || !need("code", codisError) {
+			return nil, false
+		}
+	}
+	if props != nil {
+		for k := range props {
+			if _, ok := permes[k]; !ok {
+				return nil, false
+			}
+		}
+	}
+	for k := range d {
+		if unDe(k, comuns) {
+			continue
+		}
+		if _, ok := permes[k]; !ok {
+			return nil, false
+		}
 	}
 	return d, true
 }
@@ -314,9 +354,6 @@ type payloadUmami struct {
 	Data     map[string]string `json:"data"`
 }
 
-// Envia registra un esdeveniment en segon pla i torna immediatament. Mai
-// retorna error ni bloqueja: si està desactivat, si l'esdeveniment no és del
-// catàleg o si ja hi ha massa enviaments en curs, no fa res.
 func (c *Client) Envia(event string, props map[string]string) {
 	if !c.Activa() {
 		return
@@ -334,18 +371,17 @@ func (c *Client) Envia(event string, props map[string]string) {
 	select {
 	case c.sem <- struct{}{}:
 	default:
-		return // massa enviaments en curs: es descarta
+		return
 	}
 	c.wg.Add(1)
 	go func() {
 		defer c.wg.Done()
 		defer func() { <-c.sem }()
 		defer func() { _ = recover() }()
-		// Es torna a comprovar just abans d'enviar: si la persona ho acaba
-		// de desactivar, no surt res.
 		if !c.Activa() {
 			return
 		}
+		_ = escriuPrivat(c.casa, FitxerDarrer, append(append([]byte(nil), raw...), '\n'))
 		c.envia(raw)
 	}()
 }
@@ -367,13 +403,8 @@ func (c *Client) envia(raw []byte) {
 	_ = resp.Body.Close()
 }
 
-// Espera buida els enviaments en curs (només per a proves).
 func (c *Client) Espera() { c.wg.Wait() }
 
-// EsperaEnviaments espera, com a molt d, que acabin els enviaments en curs.
-// Només per a ordres de terminal que acaben just després d'un esdeveniment
-// (aparella): sense això el procés moriria abans d'enviar-lo. Mai espera més
-// de d ni retorna error.
 func (c *Client) EsperaEnviaments(d time.Duration) {
 	if c == nil {
 		return
@@ -389,4 +420,181 @@ func (c *Client) EsperaEnviaments(d time.Duration) {
 	case <-fet:
 	case <-t.C:
 	}
+}
+
+// DesaLang desa la llengua del panell (en/ca/es) per a les propietats comunes.
+func (c *Client) DesaLang(lang string) error {
+	if c == nil || !unDe(lang, llengues) {
+		return errors.New("telemetria: llengua no vàlida")
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e := c.llegeixEstat()
+	e.Lang = lang
+	return c.desaEstat(e)
+}
+
+// Arrenca registra first_run (un cop) i app_day (com a molt un cop per dia).
+func (c *Client) Arrenca() {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	e := c.llegeixEstat()
+	avui := c.ara().UTC().Format("2006-01-02")
+	primer := e.FirstRunDate == ""
+	if primer {
+		e.FirstRunDate = avui
+	}
+	edat := cubEdat(e.FirstRunDate, avui)
+	diaNou := e.LastAppDay != avui
+	if diaNou {
+		e.LastAppDay = avui
+	}
+	_ = c.desaEstat(e)
+	c.mu.Unlock()
+	if primer {
+		c.Envia(EventAppFirstRun, nil)
+	}
+	if diaNou {
+		c.Envia(EventAppDay, map[string]string{"age": edat})
+	}
+}
+
+// MarcaPrimeraAprovacio envia first_approval un sol cop.
+func (c *Client) MarcaPrimeraAprovacio() {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	e := c.llegeixEstat()
+	if e.FirstApproval {
+		c.mu.Unlock()
+		return
+	}
+	e.FirstApproval = true
+	_ = c.desaEstat(e)
+	c.mu.Unlock()
+	c.Envia(EventFirstApproval, nil)
+}
+
+func cubEdat(desde, avui string) string {
+	a, err1 := time.Parse("2006-01-02", desde)
+	b, err2 := time.Parse("2006-01-02", avui)
+	if err1 != nil || err2 != nil {
+		return "0"
+	}
+	dies := int(b.Sub(a).Hours() / 24)
+	switch {
+	case dies <= 0:
+		return "0"
+	case dies == 1:
+		return "1"
+	case dies <= 6:
+		return "2-6"
+	case dies <= 29:
+		return "7-29"
+	default:
+		return "30+"
+	}
+}
+
+// CubEdat exposa el càlcul de cubs per a les proves.
+func CubEdat(desde, avui string) string { return cubEdat(desde, avui) }
+
+func (c *Client) llegeixEstat() estatLocal {
+	var e estatLocal
+	if c == nil || c.casa == "" {
+		return e
+	}
+	raw, err := llegeixPrivat(c.casa, FitxerEstat, maxEstat)
+	if err != nil {
+		return e
+	}
+	_ = json.Unmarshal(raw, &e)
+	if e.Lang != "" && !unDe(e.Lang, llengues) {
+		e.Lang = "en"
+	}
+	return e
+}
+
+func (c *Client) desaEstat(e estatLocal) error {
+	raw, err := json.Marshal(e)
+	if err != nil {
+		return err
+	}
+	return escriuPrivat(c.casa, FitxerEstat, append(raw, '\n'))
+}
+
+func llegeixPrivat(casa, name string, max int) ([]byte, error) {
+	root, err := os.OpenRoot(casa)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	fi, err := root.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !fi.Mode().IsRegular() || fi.Size() > int64(max) {
+		return nil, ErrPreferenciaNoSegura
+	}
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if ofi, err := f.Stat(); err != nil || !ofi.Mode().IsRegular() || !os.SameFile(fi, ofi) {
+		return nil, ErrPreferenciaNoSegura
+	}
+	return io.ReadAll(io.LimitReader(f, int64(max)+1))
+}
+
+func escriuPrivat(casa, name string, data []byte) error {
+	if casa == "" {
+		return ErrPreferenciaNoSegura
+	}
+	root, err := os.OpenRoot(casa)
+	if err != nil {
+		return ErrPreferenciaNoSegura
+	}
+	defer root.Close()
+	if fi, err := root.Lstat(name); err == nil && !fi.Mode().IsRegular() {
+		return ErrPreferenciaNoSegura
+	}
+	var r [8]byte
+	if _, err := rand.Read(r[:]); err != nil {
+		return err
+	}
+	tmp := ".tmp-telemetria-" + hex.EncodeToString(r[:])
+	f, err := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			_ = root.Remove(tmp)
+		}
+	}()
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if fi, err := root.Lstat(name); err == nil && !fi.Mode().IsRegular() {
+		return ErrPreferenciaNoSegura
+	}
+	if err := root.Rename(tmp, name); err != nil {
+		return err
+	}
+	ok = true
+	_ = root.Chmod(name, 0o600)
+	return nil
 }

@@ -22,7 +22,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"maps"
 	"net/http"
@@ -182,7 +181,6 @@ func (p *panell) exportaOrganismeComplet(w http.ResponseWriter, id string) {
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+slug+`.9x.json"`)
-	p.n.registraTelemetria(telemetria.EventTemplateExported, map[string]string{"kind": "organism"})
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(raw)
 }
@@ -358,7 +356,7 @@ func (n *node) importaPaquet(raw []byte) (string, error) {
 	reg.Organismes = append(reg.Organismes, organisme{ID: id, Nom: o.Nom, Missio: o.Missio, Estat: o.Estat, PlantillaOrigen: o.PlantillaOrigen,
 		ReglesHumanes: regles, CreatEl: creat, ActualitzatEl: araStr, Estil: o.Estil, Temes: o.Temes, Trets: o.Trets, NodeOrigen: n.cfg.Node,
 		Governanca: governancaImportada(o.Governanca, o.PlantillaOrigen),
-		Execucio:   copiaExecucio(o.Execucio)})
+		Execucio:   copiaExecucio(o.Execucio), WorkspaceID: n.workspaceActiuID()})
 	reg.ActiuID = id
 	if err := n.desaOrganismes(reg); err != nil {
 		return "", err

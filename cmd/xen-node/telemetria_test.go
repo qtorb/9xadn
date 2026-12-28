@@ -40,7 +40,6 @@ func (u *umamiFals) noms() []string {
 	return out
 }
 
-// entornTelemetria: panell de prova amb un Umami fals local.
 func entornTelemetria(t *testing.T) (*entornOrg, *telemetria.Client, *umamiFals) {
 	t.Helper()
 	t.Setenv("DO_NOT_TRACK", "")
@@ -74,7 +73,7 @@ func TestTelemetriaAPIEstatIToggle(t *testing.T) {
 	o, c, u := entornTelemetria(t)
 	code, body := o.get("/api/telemetria")
 	var e telemetria.Estat
-	if code != 200 || json.Unmarshal([]byte(body), &e) != nil || !e.Activa || e.BloquejadaEnv || len(e.Events) != 5 {
+	if code != 200 || json.Unmarshal([]byte(body), &e) != nil || !e.Activa || e.BloquejadaEnv || len(e.Events) != 10 {
 		t.Fatalf("GET: %d %s", code, body)
 	}
 	if code, body := o.post("/api/telemetria", `{"activa":false}`); code != 200 || !strings.Contains(body, `"activa":false`) {
@@ -90,6 +89,9 @@ func TestTelemetriaAPIEstatIToggle(t *testing.T) {
 		t.Fatalf("crea: %d", code)
 	}
 	esperaN(t, c, u, 0)
+	if _, err := os.Lstat(filepath.Join(o.casa, telemetria.FitxerDarrer)); err == nil {
+		t.Fatal("opt-out ha escrit last-telemetry.json")
+	}
 	if code, _ := o.post("/api/telemetria", `{"activa":true}`); code != 200 {
 		t.Fatalf("POST on: %d", code)
 	}
@@ -156,14 +158,14 @@ func TestTelemetriaEsdevenimentsOrganismes(t *testing.T) {
 		t.Fatalf("crea: %d %s", code, body)
 	}
 	noms := esperaN(t, c, u, 1)
-	if noms[0] != "app_organism_created" || !strings.Contains(u.tots()[0], `"template":"project-guardian"`) {
+	if noms[0] != "organism_created" || !strings.Contains(u.tots()[0], `"origin":"template"`) || !strings.Contains(u.tots()[0], `"template":"custom"`) {
 		t.Fatalf("crea: %v", u.tots())
 	}
 	if code, _ := o.post("/api/organismes", `{"nom":"Nom personal","missio":"Una altra missió"}`); code != 200 {
 		t.Fatalf("crea custom: %d", code)
 	}
 	esperaN(t, c, u, 2)
-	if !strings.Contains(u.tots()[1], `"template":"custom"`) {
+	if !strings.Contains(u.tots()[1], `"origin":"scratch"`) || !strings.Contains(u.tots()[1], `"template":"none"`) {
 		t.Fatalf("custom: %s", u.tots()[1])
 	}
 	if code, _ := o.post("/api/organismes", `{"nom":""}`); code == 200 {
@@ -176,31 +178,9 @@ func TestTelemetriaEsdevenimentsOrganismes(t *testing.T) {
 	if code, _ := o.get("/api/organismes/exporta-complet?id=multi-llm-context"); code != 200 {
 		t.Fatalf("exporta paquet: %d", code)
 	}
-	noms = esperaN(t, c, u, 4)
-	// Les dues exportacions envien la telemetria de manera asíncrona i poden
-	// arribar en qualsevol ordre: es comprova el conjunt, no la posició.
-	cossos := u.tots()
-	kinds := map[string]int{}
-	for i := 2; i < 4; i++ {
-		if noms[i] != "app_template_exported" {
-			t.Fatalf("exporta: %v", cossos)
-		}
-		te := strings.Contains(cossos[i], `"kind":"template"`)
-		or := strings.Contains(cossos[i], `"kind":"organism"`)
-		switch {
-		case te && !or:
-			kinds["template"]++
-		case or && !te:
-			kinds["organism"]++
-		default:
-			t.Fatalf("exporta: %v", cossos)
-		}
-	}
-	if kinds["template"] != 1 || kinds["organism"] != 1 {
-		t.Fatalf("exporta: %v", cossos)
-	}
+	esperaN(t, c, u, 2)
 	tot := strings.Join(u.tots(), "\n")
-	for _, privat := range []string{"secret", "Missi", "personal", o.casa, "nom-personal"} {
+	for _, privat := range []string{"secret", "Missi", "personal", o.casa, "nom-personal", "El meu"} {
 		if strings.Contains(tot, privat) {
 			t.Errorf("fuita de %q: %s", privat, tot)
 		}
@@ -209,6 +189,16 @@ func TestTelemetriaEsdevenimentsOrganismes(t *testing.T) {
 		if !strings.Contains(b, `"hostname":"app.9xadn.com"`) || !strings.Contains(b, `"version":"`+versioApp+`"`) {
 			t.Errorf("payload: %s", b)
 		}
+		if strings.Contains(b, `"install`) || strings.Contains(b, o.casa) {
+			t.Errorf("identificador o ruta: %s", b)
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(o.casa, telemetria.FitxerDarrer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"organism_created"`) {
+		t.Fatalf("last-telemetry.json: %s", raw)
 	}
 }
 
@@ -218,8 +208,8 @@ func TestTelemetriaEntornBloqueja(t *testing.T) {
 	if code, body := o.get("/api/telemetria"); code != 200 || !strings.Contains(body, `"bloquejada_env":true`) || !strings.Contains(body, `"activa":false`) {
 		t.Fatalf("GET: %d %s", code, body)
 	}
-	if code, _ := o.get("/api/organismes/exporta?id=multi-llm-context"); code != 200 {
-		t.Fatal("exporta")
+	if code, _ := o.post("/api/organismes", `{"nom":"X","plantilla_id":"multi-llm-context"}`); code != 200 {
+		t.Fatal("crea")
 	}
 	esperaN(t, c, u, 0)
 }
@@ -247,7 +237,7 @@ func TestTelemetriaServidorCaigutNoBloqueja(t *testing.T) {
 }
 
 func TestTelemetriaAssistentNormalitzat(t *testing.T) {
-	for in, want := range map[string]string{"claude": "claude-desktop", "cursor": "grok-build", "altra-cosa": "other", "": "other"} {
+	for in, want := range map[string]string{"claude": "claude_desktop", "cursor": "grok_build", "altra-cosa": "", "": ""} {
 		if got := assistentTelemetria(in); got != want {
 			t.Errorf("%q: %s", in, got)
 		}
@@ -261,7 +251,7 @@ func TestTelemetriaPanellMostraInterruptor(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := string(raw)
-		if !strings.Contains(s, "telemetria") {
+		if !strings.Contains(s, "telemetria") && !strings.Contains(s, "telemetry") {
 			t.Errorf("%s sense interruptor de mètriques", f)
 		}
 		if strings.Contains(s, "No envia telemetria") || strings.Contains(s, "sends no telemetry") {
@@ -269,7 +259,19 @@ func TestTelemetriaPanellMostraInterruptor(t *testing.T) {
 		}
 	}
 	js, _ := panellFS.ReadFile("panell/panell.js")
-	if !strings.Contains(string(js), "Anonymous usage metrics (version, OS, 5 basic events") {
+	if !strings.Contains(string(js), "Anonymous usage metrics (version, OS, 10 closed events") {
 		t.Error("falta el text en anglès")
+	}
+}
+
+func TestTelemetriaCanalInternalFitxer(t *testing.T) {
+	o, c, u := entornTelemetria(t)
+	if err := os.WriteFile(filepath.Join(o.casa, telemetria.FitxerIntern), []byte("1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c.Envia(telemetria.EventFirstApproval, nil)
+	noms := esperaN(t, c, u, 1)
+	if noms[0] != "first_approval" || !strings.Contains(u.tots()[0], `"channel":"internal"`) {
+		t.Fatalf("channel: %v", u.tots())
 	}
 }

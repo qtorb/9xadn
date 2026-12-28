@@ -56,11 +56,11 @@ h1, h1:focus-visible { outline: 0; }
 .reg-ob { display: grid; gap: 10px; margin-top: 12px; width: 100%; }
 .reg-ob li { padding: 10px 0; border-top: 1px solid var(--linia); }
 .reg-ob b { display: block; }
-.barra { padding: 12px 10px; }
-.quin { min-height: 56px; }
-.nav { margin-top: 12px; }
-.nav button { min-height: 40px; }
-.peu { padding: 8px 8px 8px; gap: 4px; }
+.barra { padding: 8px 8px 6px; overflow: hidden; }
+.quin { min-height: 48px; }
+.nav { margin-top: 6px; }
+.nav button { min-height: 34px; }
+.peu { padding: 6px 6px 4px; gap: 2px; }
 .versio-peu { margin: 2px 4px 0; letter-spacing: .01em; }
 .nav .dot { margin-inline-start: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--turquesa); }
 .resum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
@@ -72,5 +72,7 @@ h1, h1:focus-visible { outline: 0; }
 .pag-cos h2 { margin-top: 8px; }
 @media (max-width: 900px) {
   .barra > .nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .nav-g { display: none; }
+  .barra > .nav button { font-size: 11px; }
   .resum { grid-template-columns: minmax(0, 1fr); }
 }

@@ -101,7 +101,7 @@ func (n *node) creaOrganismeOnboarding(p peticioCreaOnboarding) (string, error) 
 		reg.Organismes = append(reg.Organismes, organisme{
 			ID: id, Nom: f.Organism.Nom, Missio: f.Organism.Missio, Estat: estatOrgActiu,
 			PlantillaOrigen: f.Organism.PlantillaOrigen, ReglesHumanes: regles,
-			CreatEl: araStr, ActualitzatEl: araStr,
+			CreatEl: araStr, ActualitzatEl: araStr, WorkspaceID: n.workspaceActiuID(),
 			Governanca: governancaImportada(f.Organism.Governanca, f.Organism.PlantillaOrigen),
 			Execucio:   copiaExecucio(f.Organism.Execucio),
 		})

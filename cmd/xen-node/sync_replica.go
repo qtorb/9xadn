@@ -25,6 +25,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/qtorb/9xadn/adapter/telemetria"
 )
 
 const (
@@ -804,6 +806,8 @@ func (n *node) sincronitzaReplica() (map[string]any, error) {
 			cfg.DarreraSync = n.ara().UTC().Format(time.RFC3339)
 			_ = n.desaConfigReplica(cfg)
 		}
+		n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "failed"})
+		n.registraTelemetria(telemetria.EventError, map[string]string{"area": "replication", "code": "io_error"})
 		return nil, err
 	}
 	imp, err := n.importaRepliquesAutoritzades()
@@ -818,8 +822,11 @@ func (n *node) sincronitzaReplica() (map[string]any, error) {
 		_ = n.desaConfigReplica(cfg)
 	}
 	if err != nil {
+		n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "failed"})
+		n.registraTelemetria(telemetria.EventError, map[string]string{"area": "replication", "code": "io_error"})
 		return nil, err
 	}
+	n.registraTelemetria(telemetria.EventReplicationDone, map[string]string{"result": "ok"})
 	return n.vistaReplica()
 }
 
