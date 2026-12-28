@@ -1,0 +1,726 @@
+//go:build !js
+
+package main
+
+// Replicació local-first entre dispositius autoritzats (v0.04.7).
+// El propietari tria una carpeta de sincronització (iCloud Drive, OneDrive,
+// Dropbox, Syncthing, NAS o una carpeta local). Cap SaaS obligatori.
+// Només s'importen instantànies de device_id autoritzats amb SHA-256 vàlid.
+// Les regles humanes read_only mai no se sobreescriuen en silenci: un
+// conflicte es desa com a proposta per a aprovació humana.
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+)
+
+const (
+	fitxerReplicaCfg   = "replica-config.json"
+	fitxerReplicaDisp  = "replica-dispositiu.json"
+	fitxerReplicaConf  = "replica-conflictes.json"
+	carpetaReplica     = "9xadn-replica"
+	maxReplicaCfg      = 32 << 10
+	maxSnapshotReplica = 4 << 20
+	pasSyncReplica     = 60 * time.Second
+	maxNomDispositiu   = 80
+	maxConflictes      = 50
+)
+
+type identitatDispositiu struct {
+	DeviceID   string `json:"device_id"`
+	DeviceName string `json:"device_name"`
+}
+
+type dispositiuAutoritzat struct {
+	DeviceID   string `json:"device_id"`
+	DeviceName string `json:"device_name,omitempty"`
+	Autoritzat bool   `json:"autoritzat"`
+	AfegitEl   string `json:"afegit_el,omitempty"`
+}
+
+type configReplica struct {
+	Versio                 int                    `json:"versio"`
+	Carpeta                string                 `json:"carpeta"`
+	DispositiusAutoritzats []dispositiuAutoritzat `json:"dispositius_autoritzats"`
+	DarreraSync            string                 `json:"darrera_sync,omitempty"`
+	DarrerEstat            string                 `json:"darrer_estat,omitempty"`
+	Revisio                int                    `json:"revisio"`
+}
+
+type instantaniaReplica struct {
+	Versio     int             `json:"versio"`
+	DeviceID   string          `json:"device_id"`
+	DeviceName string          `json:"device_name"`
+	Revisio    int             `json:"revisio"`
+	CreatEl    string          `json:"creat_el"`
+	SHA256     string          `json:"sha256"`
+	Payload    json.RawMessage `json:"payload"`
+}
+
+type payloadReplica struct {
+	Organismes []organismeReplica `json:"organismes"`
+}
+
+type organismeReplica struct {
+	ID            string           `json:"id"`
+	Nom           string           `json:"nom"`
+	Missio        string           `json:"missio"`
+	Estat         string           `json:"estat"`
+	ReglesHumanes []reglaHumana    `json:"regles_humanes"`
+	Notes         []entradaMemoria `json:"notes"`
+	ActualitzatEl string           `json:"actualitzat_el"`
+}
+
+type conflicteReplica struct {
+	ID          string `json:"id"`
+	OrganismeID string `json:"organisme_id"`
+	Mena        string `json:"mena"` // regla | nota
+	Clau        string `json:"clau"`
+	Local       string `json:"local"`
+	Remot       string `json:"remot"`
+	DeviceID    string `json:"device_id"`
+	CreatEl     string `json:"creat_el"`
+}
+
+type fitxerConflictes struct {
+	Versio     int                `json:"versio"`
+	Conflictes []conflicteReplica `json:"conflictes"`
+}
+
+var replicaMu sync.Mutex
+
+func uuidNou() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:]), nil
+}
+
+func nomDispositiuLocal() string {
+	host, _ := os.Hostname()
+	host = strings.TrimSpace(host)
+	if host == "" {
+		host = "device"
+	}
+	s := host + " · " + runtime.GOOS
+	if utf8.RuneCountInString(s) > maxNomDispositiu {
+		s = string([]rune(s)[:maxNomDispositiu])
+	}
+	return s
+}
+
+func (n *node) carregaIdentitatDispositiu() (*identitatDispositiu, error) {
+	raw, err := llegeixPrivat(n.casa, fitxerReplicaDisp)
+	if errors.Is(err, os.ErrNotExist) {
+		id, err := uuidNou()
+		if err != nil {
+			return nil, err
+		}
+		d := &identitatDispositiu{DeviceID: id, DeviceName: nomDispositiuLocal()}
+		if err := desaJSON(n.casa, fitxerReplicaDisp, d); err != nil {
+			return nil, err
+		}
+		return d, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var d identitatDispositiu
+	if err := descodificaEstricte(raw, &d); err != nil || d.DeviceID == "" {
+		return nil, ErrFitxerNoSegur
+	}
+	return &d, nil
+}
+
+func (n *node) carregaConfigReplica() (*configReplica, error) {
+	f := &configReplica{Versio: 1, DispositiusAutoritzats: []dispositiuAutoritzat{}}
+	raw, err := llegeixPrivat(n.casa, fitxerReplicaCfg)
+	if errors.Is(err, os.ErrNotExist) {
+		return f, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > maxReplicaCfg {
+		return nil, ErrFitxerNoSegur
+	}
+	if err := descodificaEstricte(raw, f); err != nil || f.Versio != 1 {
+		return nil, ErrFitxerNoSegur
+	}
+	if f.DispositiusAutoritzats == nil {
+		f.DispositiusAutoritzats = []dispositiuAutoritzat{}
+	}
+	return f, nil
+}
+
+func (n *node) desaConfigReplica(f *configReplica) error {
+	raw, err := json.MarshalIndent(f, "", "  ")
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+	if len(raw) > maxReplicaCfg {
+		return errOrgMassa
+	}
+	return escriuPrivat(n.casa, fitxerReplicaCfg, raw)
+}
+
+func camiSyncValid(p string) (string, error) {
+	p = strings.TrimSpace(p)
+	if p == "" {
+		return "", errOrgPeticio
+	}
+	if !filepath.IsAbs(p) {
+		return "", errOrgPeticio
+	}
+	net := filepath.Clean(p)
+	if net != p && filepath.Clean(p) != p {
+		// still accept cleaned absolute paths
+	}
+	if net == string(filepath.Separator) || net == "/" || net == `\` {
+		return "", errOrgPeticio
+	}
+	vol := filepath.VolumeName(net)
+	if vol != "" && (net == vol || net == vol+`\` || net == vol+"/") {
+		return "", errOrgPeticio
+	}
+	if strings.Contains(net, "..") {
+		return "", errOrgPeticio
+	}
+	fi, err := os.Lstat(net)
+	if err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
+		return "", errOrgPeticio
+	}
+	return net, nil
+}
+
+func escriuAtomicPrivat(cami string, data []byte) error {
+	dir := filepath.Dir(cami)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	var r [8]byte
+	if _, err := rand.Read(r[:]); err != nil {
+		return err
+	}
+	tmp := filepath.Join(dir, ".tmp-"+hex.EncodeToString(r[:]))
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			_ = os.Remove(tmp)
+		}
+	}()
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, cami); err != nil {
+		return err
+	}
+	ok = true
+	_ = os.Chmod(cami, 0o600)
+	_ = os.Chmod(dir, 0o700)
+	return nil
+}
+
+func hashPayload(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+func (n *node) recullPayloadReplica() (*payloadReplica, error) {
+	reg, err := n.carregaOrganismes()
+	if err != nil {
+		return nil, err
+	}
+	out := &payloadReplica{}
+	for _, o := range reg.Organismes {
+		item := organismeReplica{
+			ID: o.ID, Nom: o.Nom, Missio: o.Missio, Estat: o.Estat,
+			ReglesHumanes: append([]reglaHumana{}, o.ReglesHumanes...),
+			ActualitzatEl: o.ActualitzatEl,
+		}
+		p := &portaMCP{n: n, ambit: o.ID}
+		if m, err := p.carregaMemoria(); err == nil {
+			for _, e := range m.Entrades {
+				item.Notes = append(item.Notes, e)
+			}
+		}
+		out.Organismes = append(out.Organismes, item)
+	}
+	return out, nil
+}
+
+func (n *node) escriuInstantaniaReplica() error {
+	cfg, err := n.carregaConfigReplica()
+	if err != nil {
+		return err
+	}
+	if cfg.Carpeta == "" {
+		return errOrgPeticio
+	}
+	arrel, err := camiSyncValid(cfg.Carpeta)
+	if err != nil {
+		return err
+	}
+	id, err := n.carregaIdentitatDispositiu()
+	if err != nil {
+		return err
+	}
+	payload, err := n.recullPayloadReplica()
+	if err != nil {
+		return err
+	}
+	rawPay, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	can, err := jsonCanonic(rawPay)
+	if err != nil {
+		can = rawPay
+	}
+	cfg.Revisio++
+	snap := instantaniaReplica{
+		Versio: 1, DeviceID: id.DeviceID, DeviceName: id.DeviceName,
+		Revisio: cfg.Revisio, CreatEl: n.ara().UTC().Format(time.RFC3339),
+		SHA256: hashPayload(can), Payload: can,
+	}
+	raw, err := json.MarshalIndent(snap, "", "  ")
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(arrel, carpetaReplica, id.DeviceID)
+	if !dinsCarpeta(dir, arrel) {
+		return errOrgPeticio
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	desti := filepath.Join(dir, "snapshot.json")
+	if !dinsCarpeta(desti, arrel) {
+		return errOrgPeticio
+	}
+	if err := escriuAtomicPrivat(desti, append(raw, '\n')); err != nil {
+		return err
+	}
+	return n.desaConfigReplica(cfg)
+}
+
+func llegeixInstantania(cami, arrel string) (*instantaniaReplica, error) {
+	if !dinsCarpeta(cami, arrel) {
+		return nil, errOrgPeticio
+	}
+	fi, err := os.Lstat(cami)
+	if err != nil || !fi.Mode().IsRegular() || fi.Mode()&os.ModeSymlink != 0 {
+		return nil, ErrFitxerNoSegur
+	}
+	if fi.Size() > maxSnapshotReplica {
+		return nil, ErrFitxerNoSegur
+	}
+	raw, err := os.ReadFile(cami)
+	if err != nil {
+		return nil, err
+	}
+	var snap instantaniaReplica
+	if err := json.Unmarshal(raw, &snap); err != nil {
+		return nil, err
+	}
+	if snap.Versio != 1 || snap.DeviceID == "" || snap.SHA256 == "" {
+		return nil, ErrFitxerNoSegur
+	}
+	can, err := jsonCanonic(snap.Payload)
+	if err != nil {
+		can = snap.Payload
+	}
+	if hashPayload(can) != snap.SHA256 {
+		return nil, errors.New("checksum")
+	}
+	snap.Payload = can
+	return &snap, nil
+}
+
+func (n *node) dispositiuAutoritzat(cfg *configReplica, id string) bool {
+	for _, d := range cfg.DispositiusAutoritzats {
+		if d.DeviceID == id && d.Autoritzat {
+			return true
+		}
+	}
+	return false
+}
+
+func (n *node) carregaConflictes() *fitxerConflictes {
+	f := &fitxerConflictes{Versio: 1, Conflictes: []conflicteReplica{}}
+	raw, err := llegeixPrivat(n.casa, fitxerReplicaConf)
+	if err != nil {
+		return f
+	}
+	_ = descodificaEstricte(raw, f)
+	if f.Conflictes == nil {
+		f.Conflictes = []conflicteReplica{}
+	}
+	return f
+}
+
+func (n *node) desaConflictes(f *fitxerConflictes) {
+	if len(f.Conflictes) > maxConflictes {
+		f.Conflictes = f.Conflictes[len(f.Conflictes)-maxConflictes:]
+	}
+	_ = desaJSON(n.casa, fitxerReplicaConf, f)
+}
+
+func (n *node) afegeixConflicte(c conflicteReplica) {
+	f := n.carregaConflictes()
+	c.ID = "c" + n.ara().UTC().Format("20060102150405") + fmt.Sprintf("%d", len(f.Conflictes)+1)
+	c.CreatEl = n.ara().UTC().Format(time.RFC3339)
+	f.Conflictes = append(f.Conflictes, c)
+	n.desaConflictes(f)
+}
+
+func (n *node) fusionaInstantania(snap *instantaniaReplica) error {
+	var pay payloadReplica
+	if err := json.Unmarshal(snap.Payload, &pay); err != nil {
+		return err
+	}
+	deixa, err := n.pany()
+	if err != nil {
+		return err
+	}
+	defer deixa()
+	reg, err := n.carregaOrganismes()
+	if err != nil {
+		return err
+	}
+	canvi := false
+	for _, rem := range pay.Organismes {
+		if !slugOrganismeValid(rem.ID) {
+			continue
+		}
+		loc := trobaOrganisme(reg, rem.ID)
+		if loc == nil {
+			continue // no crear organismes nous des d'una rèplica
+		}
+		if aturatOrg(*loc) {
+			continue
+		}
+		// Regles humanes: mai sobreescriure en silenci.
+		for _, rr := range rem.ReglesHumanes {
+			trobada := false
+			for i, lr := range loc.ReglesHumanes {
+				if lr.ID != rr.ID {
+					continue
+				}
+				trobada = true
+				if lr.Regla != rr.Regla || lr.Titol != rr.Titol || lr.Excepcio != rr.Excepcio {
+					n.afegeixConflicte(conflicteReplica{
+						OrganismeID: loc.ID, Mena: "regla", Clau: lr.ID,
+						Local: lr.Regla, Remot: rr.Regla, DeviceID: snap.DeviceID,
+					})
+				}
+				_ = i
+				break
+			}
+			if !trobada && reglaValida(rr) && len(loc.ReglesHumanes) < maxReglesHumanes {
+				n.afegeixConflicte(conflicteReplica{
+					OrganismeID: loc.ID, Mena: "regla", Clau: rr.ID,
+					Local: "", Remot: rr.Regla, DeviceID: snap.DeviceID,
+				})
+			}
+		}
+		p := &portaMCP{n: n, ambit: loc.ID}
+		mem, err := p.carregaMemoria()
+		if err != nil {
+			continue
+		}
+		memCanvi := false
+		for _, rn := range rem.Notes {
+			if rn.Clau == "" {
+				continue
+			}
+			prev, ok := mem.Entrades[rn.Clau]
+			if !ok {
+				if rn.NomesLectura {
+					n.afegeixConflicte(conflicteReplica{
+						OrganismeID: loc.ID, Mena: "nota", Clau: rn.Clau,
+						Local: "", Remot: rn.Valor, DeviceID: snap.DeviceID,
+					})
+					continue
+				}
+				mem.Entrades[rn.Clau] = rn
+				memCanvi = true
+				continue
+			}
+			if prev.Valor == rn.Valor {
+				continue
+			}
+			// Conflicte: es conserva la còpia local i es crea una proposta.
+			n.afegeixConflicte(conflicteReplica{
+				OrganismeID: loc.ID, Mena: "nota", Clau: rn.Clau,
+				Local: prev.Valor, Remot: rn.Valor, DeviceID: snap.DeviceID,
+			})
+		}
+		if memCanvi {
+			_ = desaJSON(n.casa, fitxerMemoriaDe(loc.ID, "memoria"), mem)
+		}
+		_ = canvi
+	}
+	return nil
+}
+
+func (n *node) importaRepliquesAutoritzades() (int, error) {
+	cfg, err := n.carregaConfigReplica()
+	if err != nil {
+		return 0, err
+	}
+	if cfg.Carpeta == "" {
+		return 0, nil
+	}
+	arrel, err := camiSyncValid(cfg.Carpeta)
+	if err != nil {
+		return 0, err
+	}
+	jo, err := n.carregaIdentitatDispositiu()
+	if err != nil {
+		return 0, err
+	}
+	base := filepath.Join(arrel, carpetaReplica)
+	if !dinsCarpeta(base, arrel) {
+		return 0, errOrgPeticio
+	}
+	ents, err := os.ReadDir(base)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	importades := 0
+	for _, e := range ents {
+		if !e.IsDir() {
+			continue
+		}
+		dev := e.Name()
+		if dev == jo.DeviceID {
+			continue
+		}
+		if !n.dispositiuAutoritzat(cfg, dev) {
+			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "dispositiu_no_autoritzat", Detall: "device ignored"}, true)
+			continue
+		}
+		cami := filepath.Join(base, dev, "snapshot.json")
+		snap, err := llegeixInstantania(cami, arrel)
+		if err != nil {
+			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "checksum", Detall: "snapshot rejected"}, true)
+			continue
+		}
+		if snap.DeviceID != dev {
+			continue
+		}
+		if err := n.fusionaInstantania(snap); err != nil {
+			continue
+		}
+		importades++
+		n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resPermes, Regla: reglaOK, Detall: "imported authorized snapshot"}, true)
+	}
+	return importades, nil
+}
+
+func (n *node) sincronitzaReplica() (map[string]any, error) {
+	replicaMu.Lock()
+	defer replicaMu.Unlock()
+	if err := n.escriuInstantaniaReplica(); err != nil {
+		cfg, _ := n.carregaConfigReplica()
+		if cfg != nil {
+			cfg.DarrerEstat = "write_failed"
+			cfg.DarreraSync = n.ara().UTC().Format(time.RFC3339)
+			_ = n.desaConfigReplica(cfg)
+		}
+		return nil, err
+	}
+	imp, err := n.importaRepliquesAutoritzades()
+	cfg, _ := n.carregaConfigReplica()
+	if cfg != nil {
+		cfg.DarreraSync = n.ara().UTC().Format(time.RFC3339)
+		if err != nil {
+			cfg.DarrerEstat = "import_failed"
+		} else {
+			cfg.DarrerEstat = fmt.Sprintf("ok imported=%d", imp)
+		}
+		_ = n.desaConfigReplica(cfg)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return n.vistaReplica()
+}
+
+func (n *node) vistaReplica() (map[string]any, error) {
+	id, err := n.carregaIdentitatDispositiu()
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := n.carregaConfigReplica()
+	if err != nil {
+		return nil, err
+	}
+	conf := n.carregaConflictes()
+	return map[string]any{
+		"device_id": id.DeviceID, "device_name": id.DeviceName,
+		"carpeta": cfg.Carpeta, "dispositius": cfg.DispositiusAutoritzats,
+		"darrera_sync": cfg.DarreraSync, "darrer_estat": cfg.DarrerEstat,
+		"revisio": cfg.Revisio, "conflictes": conf.Conflictes,
+	}, nil
+}
+
+func (n *node) configuraCarpetaReplica(cami string) error {
+	if strings.TrimSpace(cami) == "" {
+		cfg, err := n.carregaConfigReplica()
+		if err != nil {
+			return err
+		}
+		cfg.Carpeta = ""
+		return n.desaConfigReplica(cfg)
+	}
+	net, err := camiSyncValid(cami)
+	if err != nil {
+		return err
+	}
+	cfg, err := n.carregaConfigReplica()
+	if err != nil {
+		return err
+	}
+	cfg.Carpeta = net
+	id, err := n.carregaIdentitatDispositiu()
+	if err != nil {
+		return err
+	}
+	// Aquest dispositiu queda autoritzat a si mateix.
+	trobat := false
+	for i, d := range cfg.DispositiusAutoritzats {
+		if d.DeviceID == id.DeviceID {
+			cfg.DispositiusAutoritzats[i].Autoritzat = true
+			cfg.DispositiusAutoritzats[i].DeviceName = id.DeviceName
+			trobat = true
+		}
+	}
+	if !trobat {
+		cfg.DispositiusAutoritzats = append(cfg.DispositiusAutoritzats, dispositiuAutoritzat{
+			DeviceID: id.DeviceID, DeviceName: id.DeviceName, Autoritzat: true, AfegitEl: n.ara().UTC().Format(time.RFC3339),
+		})
+	}
+	n.anotaDecisio(decisioHarness{Agent: "huma", Eina: "replica", Resultat: resPermes, Regla: reglaOK, Detall: "sync folder set"}, true)
+	return n.desaConfigReplica(cfg)
+}
+
+func (n *node) autoritzaDispositiu(deviceID, nom string, autoritza bool) error {
+	deviceID = strings.TrimSpace(deviceID)
+	if deviceID == "" || len(deviceID) > 64 {
+		return errOrgPeticio
+	}
+	cfg, err := n.carregaConfigReplica()
+	if err != nil {
+		return err
+	}
+	araStr := n.ara().UTC().Format(time.RFC3339)
+	trobat := false
+	for i, d := range cfg.DispositiusAutoritzats {
+		if d.DeviceID == deviceID {
+			cfg.DispositiusAutoritzats[i].Autoritzat = autoritza
+			if nom != "" {
+				cfg.DispositiusAutoritzats[i].DeviceName = retalla(nom, maxNomDispositiu)
+			}
+			trobat = true
+		}
+	}
+	if !trobat {
+		cfg.DispositiusAutoritzats = append(cfg.DispositiusAutoritzats, dispositiuAutoritzat{
+			DeviceID: deviceID, DeviceName: retalla(nom, maxNomDispositiu), Autoritzat: autoritza, AfegitEl: araStr,
+		})
+	}
+	regla := "dispositiu_autoritzat"
+	if !autoritza {
+		regla = "dispositiu_revocat"
+	}
+	n.anotaDecisio(decisioHarness{Agent: "huma", Eina: "replica", Resultat: resPermes, Regla: regla, Detall: deviceID}, true)
+	return n.desaConfigReplica(cfg)
+}
+
+func (n *node) bucleReplica(ctxDone <-chan struct{}) {
+	t := time.NewTicker(pasSyncReplica)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctxDone:
+			return
+		case <-t.C:
+			cfg, err := n.carregaConfigReplica()
+			if err != nil || cfg.Carpeta == "" {
+				continue
+			}
+			_, _ = n.sincronitzaReplica()
+		}
+	}
+}
+
+func (n *node) llistaDispositiusVistos() []dispositiuAutoritzat {
+	cfg, err := n.carregaConfigReplica()
+	if err != nil || cfg.Carpeta == "" {
+		return nil
+	}
+	arrel, err := camiSyncValid(cfg.Carpeta)
+	if err != nil {
+		return nil
+	}
+	base := filepath.Join(arrel, carpetaReplica)
+	ents, err := os.ReadDir(base)
+	if err != nil {
+		return nil
+	}
+	vist := map[string]dispositiuAutoritzat{}
+	for _, d := range cfg.DispositiusAutoritzats {
+		vist[d.DeviceID] = d
+	}
+	for _, e := range ents {
+		if !e.IsDir() {
+			continue
+		}
+		id := e.Name()
+		if _, ok := vist[id]; ok {
+			continue
+		}
+		nom := id
+		if snap, err := llegeixInstantania(filepath.Join(base, id, "snapshot.json"), arrel); err == nil {
+			nom = snap.DeviceName
+		}
+		vist[id] = dispositiuAutoritzat{DeviceID: id, DeviceName: nom, Autoritzat: false}
+	}
+	out := make([]dispositiuAutoritzat, 0, len(vist))
+	for _, d := range vist {
+		out = append(out, d)
+	}
+	return out
+}

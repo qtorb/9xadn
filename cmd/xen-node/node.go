@@ -59,7 +59,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.04.6"
+	versioApp    = "0.04.7"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
@@ -161,6 +161,8 @@ type node struct {
 	execMu    sync.Mutex
 	execHores map[string][]time.Time
 	execConc  map[string]int
+	// v0.04.7: exploració programada (un sol run per organisme).
+	explora *motorExplora
 }
 
 func dia(t time.Time) int { return int(t.UTC().Unix() / 86400) }
@@ -463,6 +465,7 @@ func obreNode(casa, frase string, log io.Writer) (*node, error) {
 	n := &node{casa: casa, cfg: cfg, xpriv: xpriv, edpriv: edpriv, edpub: edpub, frase: frase, ara: time.Now, log: log}
 	n.avis, n.avisErr = notificadorDe()
 	n.recuperaExecucionsInterrompudes()
+	n.explora = nouMotorExplora(n)
 	return n, nil
 }
 

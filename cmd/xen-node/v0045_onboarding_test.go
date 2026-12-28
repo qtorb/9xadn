@@ -11,17 +11,17 @@ import (
 	"testing"
 )
 
-func TestVersioApp0046(t *testing.T) {
-	if versioApp != "0.04.6" {
+func TestVersioApp0047(t *testing.T) {
+	if versioApp != "0.04.7" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.04.6 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.04.7 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }
 
 func TestPlantillesV0044CarregaISubstitucio(t *testing.T) {
-	vols := map[string]int{plantillaSEO: 18, plantillaGEO: 17, plantillaAds: 20}
+	vols := map[string]int{plantillaSEO: 18, plantillaGEO: 17, plantillaAds: 20, plantillaDefensa: 6}
 	for _, id := range idsPlantillaV0044 {
 		for _, idioma := range []string{"en", "ca", "es"} {
 			f, err := llegeixPlantillaV0044(id, idioma)
@@ -63,12 +63,30 @@ func TestPlantillesV0044CarregaISubstitucio(t *testing.T) {
 				}
 			}
 			for _, c := range amb.Organism.Execucio.Comprovacions {
+				if c.Tipus == tipusWifiPosture {
+					if c.URL != "" && (strings.Contains(c.URL, "example.com") || !strings.Contains(c.URL, "yourbrand.com")) {
+						t.Errorf("%s %s: url %s", id, idioma, c.URL)
+					}
+					continue
+				}
 				if strings.Contains(c.URL, "example.com") || !strings.Contains(c.URL, "yourbrand.com") {
 					t.Errorf("%s %s: url %s", id, idioma, c.URL)
 				}
 			}
 			sense, err := plantillaAmbDomini(id, idioma, "", true)
-			if err != nil || sense.Organism.Execucio != nil {
+			if id == plantillaDefensa {
+				if err != nil || sense.Organism.Execucio == nil {
+					t.Fatalf("sense web %s %s: %v exec=%v", id, idioma, err, sense.Organism.Execucio)
+				}
+				for _, c := range sense.Organism.Execucio.Comprovacions {
+					if c.Tipus != tipusWifiPosture {
+						t.Errorf("sense web ha de deixar només wifi_posture, tinc %s", c.Tipus)
+					}
+				}
+				if sense.Organism.Execucio.Exploracio != nil && sense.Organism.Execucio.Exploracio.Activa {
+					t.Fatal("exploracio importada ha de restar apagada")
+				}
+			} else if err != nil || sense.Organism.Execucio != nil {
 				t.Fatalf("sense web %s %s: %v exec=%v", id, idioma, err, sense.Organism.Execucio)
 			}
 		}

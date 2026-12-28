@@ -237,6 +237,7 @@ func llegeixPaquet(raw []byte) (*fitxerPaquet, error) {
 	if !netejaExecucio(o.Execucio) {
 		return nil, errOrgPaquet
 	}
+	desactivaExploracioImportada(o.Execucio)
 	if o.Execucio != nil && teSecretOrganisme(textosExecucio(o.Execucio)...) {
 		return nil, errOrgSecret
 	}

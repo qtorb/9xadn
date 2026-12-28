@@ -1,0 +1,141 @@
+//go:build !js
+
+package main
+
+// API local v0.04.7: exploració programada i replicació per carpeta.
+
+import (
+	"net/http"
+)
+
+func (p *panell) registraV0047(m *http.ServeMux) {
+	m.HandleFunc("GET /api/explora", func(w http.ResponseWriter, r *http.Request) {
+		org := r.URL.Query().Get("organisme")
+		v, err := p.n.vistaExploracio(org)
+		if err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		escriuResp(w, http.StatusOK, v)
+	})
+	m.HandleFunc("POST /api/explora", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Organisme string `json:"organisme"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		if cos.Organisme == "" {
+			reg, err := p.n.carregaOrganismes()
+			if err != nil {
+				escriuResp(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+				return
+			}
+			cos.Organisme = reg.ActiuID
+		}
+		if p.n.explora == nil {
+			p.n.explora = nouMotorExplora(p.n)
+		}
+		res, err := p.n.exploraOrganisme(r.Context(), cos.Organisme, p.n.explora)
+		if err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		escriuResp(w, http.StatusOK, res)
+	})
+	m.HandleFunc("POST /api/explora/config", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Organisme      string   `json:"organisme"`
+			Activa         *bool    `json:"activa"`
+			IntervalMinuts *int     `json:"interval_minuts"`
+			Comprovacions  []string `json:"comprovacions"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		if cos.Organisme == "" {
+			reg, err := p.n.carregaOrganismes()
+			if err != nil {
+				escriuResp(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+				return
+			}
+			cos.Organisme = reg.ActiuID
+		}
+		if err := p.n.canviaExploracio(cos.Organisme, cos.Activa, cos.IntervalMinuts, cos.Comprovacions); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		v, _ := p.n.vistaExploracio(cos.Organisme)
+		escriuResp(w, http.StatusOK, v)
+	})
+	m.HandleFunc("POST /api/explora/vist", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Organisme string `json:"organisme"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		if cos.Organisme == "" {
+			reg, _ := p.n.carregaOrganismes()
+			if reg != nil {
+				cos.Organisme = reg.ActiuID
+			}
+		}
+		if err := p.n.marcaExploracioVista(cos.Organisme); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		escriuResp(w, http.StatusOK, map[string]any{"ok": true})
+	})
+	m.HandleFunc("GET /api/replica", func(w http.ResponseWriter, r *http.Request) {
+		v, err := p.n.vistaReplica()
+		if err != nil {
+			escriuResp(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		v["dispositius_vistos"] = p.n.llistaDispositiusVistos()
+		escriuResp(w, http.StatusOK, v)
+	})
+	m.HandleFunc("POST /api/replica", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Carpeta string `json:"carpeta"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		if err := p.n.configuraCarpetaReplica(cos.Carpeta); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		v, _ := p.n.vistaReplica()
+		escriuResp(w, http.StatusOK, v)
+	})
+	m.HandleFunc("POST /api/replica/sync", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct{}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		v, err := p.n.sincronitzaReplica()
+		if err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		escriuResp(w, http.StatusOK, v)
+	})
+	m.HandleFunc("POST /api/replica/dispositiu", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			DeviceID   string `json:"device_id"`
+			DeviceName string `json:"device_name"`
+			Autoritza  bool   `json:"autoritza"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		if err := p.n.autoritzaDispositiu(cos.DeviceID, cos.DeviceName, cos.Autoritza); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		v, _ := p.n.vistaReplica()
+		escriuResp(w, http.StatusOK, v)
+	})
+}

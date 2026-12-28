@@ -1,4 +1,4 @@
-// 9xADN v0.04.6 · el panell nou. Parla només amb l'API local d'aquest binari.
+// 9xADN v0.04.7 · el panell nou. Parla només amb l'API local d'aquest binari.
 // Tot el text entra amb nodes de text: les notes les escriuen les IA.
 'use strict';
 {
@@ -60,6 +60,9 @@ async function refresca(pinta1 = true) {
     const orgs = await api('/api/organismes'), est = await api('/api/estat'), mem = await api('/api/memoria');
     const cli = await api('/api/mcp/clients'), com = await api('/api/comptadors'), met = await api('/api/telemetria');
     const onb = await api('/api/onboarding');
+    let expl = null, repl = null;
+    try { expl = await api('/api/explora'); } catch (_) { expl = null; }
+    try { repl = await api('/api/replica'); } catch (_) { repl = null; }
     let claudeProc = null;
     try { claudeProc = await api('/api/proces-claude'); } catch (_) { claudeProc = null; }
     const dec = await api('/api/harness-decisions?limit=300&organisme=' + encodeURIComponent(orgs.actiu_id));
@@ -81,6 +84,7 @@ async function refresca(pinta1 = true) {
       casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: ((est.auditoria || {}).repos || []).map(r => r.repo),
       execucio: o.execucio || null, execActives: !!(orgs.execucio_actives && orgs.execucio_actives[o.id]),
       onb, re: onb.reconnectar || [], claude: claudeProc,
+      expl, repl,
     };
   } catch (e) {
     if (meu !== torn) return;
@@ -320,7 +324,7 @@ function cami() {
   const antic = S.claude && S.claude.antic_viu;
   const diag = obPas === 'prova' && obDiag && Date.now() - obDiag > 20000;
   const cos = {
-    tria: () => [T('ob.tria'), gran(t('ob.triaX')), h('div', { class: 'cartes' }, carta('seo-technical-guardian', 'ob.seo', 'ob.seoX'), carta('geo-entity-authority', 'ob.geo', 'ob.geoX'), carta('google-ads-performance', 'ob.ads', 'ob.adsX'), carta('personal', 'ob.per', 'ob.perX')),
+    tria: () => [T('ob.tria'), gran(t('ob.triaX')), h('div', { class: 'cartes' }, carta('seo-technical-guardian', 'ob.seo', 'ob.seoX'), carta('geo-entity-authority', 'ob.geo', 'ob.geoX'), carta('google-ads-performance', 'ob.ads', 'ob.adsX'), carta('digital-defense-explorer', 'ob.def', 'ob.defX'), carta('personal', 'ob.per', 'ob.perX')),
       h('p', { class: 'surt' }, boto('txt', 'importa', t('ob.import')))],
     web: () => [T('ob.web'), h('input', { id: 'c-d', class: 'dom', maxlength: 253, 'aria-label': t('ob.web'), 'data-per': 'dom', value: obDom, placeholder: t('ob.webPh'), autocomplete: 'off', spellcheck: 'false' }),
       domViu ? p('petit', t('ob.webOn', { d: domViu })) : gran(t('ob.webX')),
@@ -487,6 +491,27 @@ function configuracio() {
   };
   return pag('configuracio', cap('settings'),
     grup('orgs', 'set.orgs', t('set.orgsNow', { n: S.nom }), 'set.orgsX', () => [h('ul', null, fila({ id: S.org, nom: S.nom, regles: S.regles }, true), S.altres.map(o => fila({ ...o, regles: o.regles_humanes }, false))), accions(boto('txt', 'orgnou', [ic('mesu'), t('org.new')]), boto('txt', 'importa', t('set.import'))), S.execucio ? blocExec() : null]),
+    grup('expl', 'set.explore', S.expl && S.expl.canvis_pendents ? t('set.exploreChanges', { n: S.expl.canvis_pendents }) : t('set.exploreOff'), 'set.exploreX', () => {
+      const x = S.expl || {};
+      return [
+        h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!x.activa, 'data-a': 'explsw' }, h('span', null, t(x.activa ? 'set.exploreOn' : 'set.exploreOff')), h('i')),
+        p('petit suau', t('set.exploreEvery', { n: x.interval_minuts || 60 })),
+        accions(boto('sec', 'explara', t('set.exploreNow')), x.canvis_pendents ? boto('txt', 'explvist', t('set.exploreSeen')) : null),
+        h('b', null, t('set.exploreLast')),
+        x.darrer_resum ? p('petit', x.darrer_resum) : p('petit suau', t('set.exploreNone')),
+      ];
+    }),
+    grup('repl', 'set.replica', (S.repl && S.repl.darrer_estat) || t('set.replicaNone'), 'set.replicaX', () => {
+      const r = S.repl || {}, disp = r.dispositius_vistos || r.dispositius || [];
+      return [
+        p('petit', `${t('set.replicaId')}: ${r.device_name || ''} · ${r.device_id || ''}`),
+        h('form', { class: 'repo', 'data-rpl': '1' }, h('input', { id: 'e-rpl', value: r.carpeta || '', 'aria-label': t('set.replicaFolder'), spellcheck: 'false' }), accions(h('button', { class: 'sec' }, t('set.replicaSave')))),
+        accions(boto('sec', 'replara', t('set.replicaNow'))),
+        r.darrera_sync ? p('petit suau', r.darrera_sync + (r.darrer_estat ? ' · ' + r.darrer_estat : '')) : null,
+        disp.length ? h('ul', { class: 'ex-ll' }, disp.map(d => h('li', null, `${d.device_name || d.device_id} `, d.autoritzat ? boto('txt', 'replrev', t('set.replicaRev'), d.device_id) : boto('txt', 'replauth', t('set.replicaAuth'), d.device_id)))) : p('petit suau', t('set.replicaNone')),
+        (r.conflictes || []).length ? p('avis', t('set.replicaConflict')) : null,
+      ];
+    }),
     grup('dades', 'set.data', t('set.dataNow'), 'set.dataX', () => [opc(t('set.folder'), h('code', null, S.casa), cop('casa')), opc(t('set.full', { n: S.nom }), t('set.fullX'), boto('txt', 'baixa', t('set.export'), S.org))]),
     grup('bak', 'set.bak', t('set.bakNow'), 'set.bakX', () => IAS.map(i => opc(NOM[i], t(S.copia[i] ? 'x.bak' : S.con[i] ? 'x.noCopy' : 'set.bakNo'), S.copia[i] ? cop('bak-' + i) : null))),
     grup('app', 'set.app', t('set.appNow'), '', () => [
@@ -700,6 +725,12 @@ const A = {
   execact: () => canvia('exec', () => api('/api/organismes/execucio', { id: S.org, actives: true }), t('set.execOn')),
   execlater: () => { desaMesTardExec(); api('/api/onboarding', { accio: 'amaga_exec' }).catch(() => {}); pinta(); },
   execsw: () => canvia('orgs', () => api('/api/organismes/execucio', { id: S.org, actives: !S.execActives })),
+  explsw: () => canvia('expl', () => api('/api/explora/config', { organisme: S.org, activa: !(S.expl && S.expl.activa) })),
+  explara: () => canvia('expl', () => api('/api/explora', { organisme: S.org })),
+  explvist: () => canvia('expl', () => api('/api/explora/vist', { organisme: S.org })),
+  replara: () => canvia('repl', () => api('/api/replica/sync', {})),
+  replauth: v => canvia('repl', () => api('/api/replica/dispositiu', { device_id: v, autoritza: true })),
+  replrev: v => canvia('repl', () => api('/api/replica/dispositiu', { device_id: v, autoritza: false })),
   obrenota: v => { canviar = ''; lent = 'tu'; ves('memoria'); setTimeout(() => A.edita(v)); }, limita: v => { ob = v; ves('assistents'); },
   // memòria
   novaregla: () => { edita = null; regla = NOVA; err = null; lent = 'tu'; pinta(); $('#e-r').focus(); }, regla: v => { edita = null; regla = v; err = null; pinta(); $('#e-r').focus(); },
@@ -767,6 +798,8 @@ document.addEventListener('submit', async e => {
     await canvia('orgs', async () => { await assenta(); await api('/api/organismes/edita', { id: f.n, nom }); });
   } else if (f.g) {
     if (await fes('repo', () => api('/api/audita', { repo: $('#e-g').value.trim() }))) { repo = false; pinta(); }
+  } else if (f.rpl) {
+    if (await fes('repl', () => api('/api/replica', { carpeta: $('#e-rpl').value.trim() }))) pinta();
   } else {
     const ti = $('#e-ti').value.trim(), x = $('#e-x').value.trim(); if (!ti || !x) return;
     if (await fes('nota', () => desaNota(f.f, ti, x, $('#e-pr') ? $('#e-pr').value.trim() : nota(f.f).p), true)) { edita = null; pinta(); toast(t('mem.saved')); }

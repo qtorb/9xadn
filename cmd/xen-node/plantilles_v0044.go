@@ -20,10 +20,11 @@ const (
 	plantillaSEO      = "seo-technical-guardian"
 	plantillaGEO      = "geo-entity-authority"
 	plantillaAds      = "google-ads-performance"
+	plantillaDefensa  = "digital-defense-explorer"
 	plantillaPersonal = "personal"
 )
 
-var idsPlantillaV0044 = []string{plantillaSEO, plantillaGEO, plantillaAds}
+var idsPlantillaV0044 = []string{plantillaSEO, plantillaGEO, plantillaAds, plantillaDefensa}
 
 func plantillaV0044Valida(id string) bool {
 	for _, x := range idsPlantillaV0044 {
@@ -39,10 +40,14 @@ func idiomaPlantillaValid(idioma string) bool {
 }
 
 func nomFitxerPlantillaV0044(id, idioma string) string {
-	if idioma == "en" {
-		return "plantilles/" + id + ".v0044.9x-template.json"
+	ver := "v0044"
+	if id == plantillaDefensa {
+		ver = "v0047"
 	}
-	return "plantilles/" + id + ".v0044." + idioma + ".9x-template.json"
+	if idioma == "en" {
+		return "plantilles/" + id + "." + ver + ".9x-template.json"
+	}
+	return "plantilles/" + id + "." + ver + "." + idioma + ".9x-template.json"
 }
 
 func llegeixPlantillaV0044(id, idioma string) (*fitxerPlantilla, error) {
@@ -108,6 +113,8 @@ func nomOrganismeDomini(domini, mena string) string {
 		return apex + " GEO"
 	case plantillaAds:
 		return apex + " Google Ads"
+	case plantillaDefensa:
+		return apex + " Defense"
 	}
 	return apex
 }
@@ -130,6 +137,34 @@ func plantillaAmbDomini(id, idioma, domini string, senseWeb bool) (*fitxerPlanti
 		return nil, err
 	}
 	if senseWeb || domini == "" {
+		if id == plantillaDefensa && f.Organism.Execucio != nil {
+			e := copiaExecucio(f.Organism.Execucio)
+			e.DominisAutoritzats = nil
+			comps := e.Comprovacions[:0]
+			for _, c := range e.Comprovacions {
+				if c.Tipus == tipusWifiPosture {
+					c.URL = ""
+					comps = append(comps, c)
+				}
+			}
+			e.Comprovacions = comps
+			if e.Exploracio != nil {
+				e.Exploracio.Activa = false
+				ids := e.Exploracio.Comprovacions[:0]
+				for _, cid := range e.Exploracio.Comprovacions {
+					if trobaComprovacio(e, cid) != nil {
+						ids = append(ids, cid)
+					}
+				}
+				e.Exploracio.Comprovacions = ids
+			}
+			if len(e.Comprovacions) == 0 {
+				f.Organism.Execucio = nil
+			} else {
+				f.Organism.Execucio = e
+			}
+			return f, nil
+		}
 		f.Organism.Execucio = nil
 		return f, nil
 	}
