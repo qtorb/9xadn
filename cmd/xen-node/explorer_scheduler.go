@@ -13,6 +13,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 )
@@ -81,6 +82,10 @@ func treuCampsVolatils(v any) any {
 			case "durada_ms", "DuradaMS", "ttfb_ms":
 				continue
 			}
+			if s, ok := val.(string); ok {
+				out[k] = treuTTFB(s)
+				continue
+			}
 			out[k] = treuCampsVolatils(val)
 		}
 		return out
@@ -90,8 +95,24 @@ func treuCampsVolatils(v any) any {
 			out[i] = treuCampsVolatils(val)
 		}
 		return out
+	case string:
+		return treuTTFB(x)
 	default:
 		return v
+	}
+}
+
+func treuTTFB(s string) string {
+	for {
+		i := strings.Index(s, "ttfb_ms=")
+		if i < 0 {
+			return s
+		}
+		j := i + len("ttfb_ms=")
+		for j < len(s) && s[j] >= '0' && s[j] <= '9' {
+			j++
+		}
+		s = strings.TrimSpace(s[:i] + s[j:])
 	}
 }
 

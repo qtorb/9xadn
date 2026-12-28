@@ -505,11 +505,13 @@ function configuracio() {
       const r = S.repl || {}, disp = r.dispositius_vistos || r.dispositius || [];
       return [
         p('petit', `${t('set.replicaId')}: ${r.device_name || ''} · ${r.device_id || ''}`),
+        r.parell ? h('div', null, p('petit suau', t('set.replicaPair')), h('code', null, r.parell), boto('txt', 'copia', t('mem.copy'), 'parell')) : null,
         h('form', { class: 'repo', 'data-rpl': '1' }, h('input', { id: 'e-rpl', value: r.carpeta || '', 'aria-label': t('set.replicaFolder'), spellcheck: 'false' }), accions(h('button', { class: 'sec' }, t('set.replicaSave')))),
+        h('form', { class: 'repo', 'data-pair': '1' }, h('input', { id: 'e-pair', 'aria-label': t('set.replicaPaste'), spellcheck: 'false', placeholder: t('set.replicaPaste') }), accions(h('button', { class: 'sec' }, t('set.replicaAuth')))),
         accions(boto('sec', 'replara', t('set.replicaNow'))),
         r.darrera_sync ? p('petit suau', r.darrera_sync + (r.darrer_estat ? ' · ' + r.darrer_estat : '')) : null,
-        disp.length ? h('ul', { class: 'ex-ll' }, disp.map(d => h('li', null, `${d.device_name || d.device_id} `, d.autoritzat ? boto('txt', 'replrev', t('set.replicaRev'), d.device_id) : boto('txt', 'replauth', t('set.replicaAuth'), d.device_id)))) : p('petit suau', t('set.replicaNone')),
-        (r.conflictes || []).length ? p('avis', t('set.replicaConflict')) : null,
+        disp.length ? h('ul', { class: 'ex-ll' }, disp.map(d => h('li', null, `${d.device_name || d.device_id} `, d.autoritzat ? boto('txt', 'replrev', t('set.replicaRev'), d.device_id) : null))) : p('petit suau', t('set.replicaNone')),
+        (r.conflictes || []).length ? h('div', null, p('avis', t('set.replicaConflict')), h('ul', { class: 'ex-ll' }, r.conflictes.map(c => h('li', null, `${c.mena}: ${c.clau} `, boto('txt', 'replloc', t('set.replicaKeep'), c.id), boto('txt', 'replacc', t('set.replicaAccept'), c.id))))) : null,
       ];
     }),
     grup('dades', 'set.data', t('set.dataNow'), 'set.dataX', () => [opc(t('set.folder'), h('code', null, S.casa), cop('casa')), opc(t('set.full', { n: S.nom }), t('set.fullX'), boto('txt', 'baixa', t('set.export'), S.org))]),
@@ -731,6 +733,8 @@ const A = {
   replara: () => canvia('repl', () => api('/api/replica/sync', {})),
   replauth: v => canvia('repl', () => api('/api/replica/dispositiu', { device_id: v, autoritza: true })),
   replrev: v => canvia('repl', () => api('/api/replica/dispositiu', { device_id: v, autoritza: false })),
+  replloc: v => canvia('repl', () => api('/api/replica/conflicte', { id: v, decisio: 'local' })),
+  replacc: v => canvia('repl', () => api('/api/replica/conflicte', { id: v, decisio: 'replica' })),
   obrenota: v => { canviar = ''; lent = 'tu'; ves('memoria'); setTimeout(() => A.edita(v)); }, limita: v => { ob = v; ves('assistents'); },
   // memòria
   novaregla: () => { edita = null; regla = NOVA; err = null; lent = 'tu'; pinta(); $('#e-r').focus(); }, regla: v => { edita = null; regla = v; err = null; pinta(); $('#e-r').focus(); },
@@ -775,7 +779,7 @@ const A = {
   },
   baixa: async v => { menu = ''; const on = ob === 'dades' ? 'dades' : 'orgs'; let j; if (!await fes(on, async () => { await assenta(); j = await api('/api/organismes/exporta-complet?id=' + encodeURIComponent(v)); })) return; pinta(); baixaFitxer(v + '.9x.json', JSON.stringify(j, null, 2) + '\n'); },
   // configuració
-  copia: async v => { const x = v === 'casa' ? S.casa : v === 'json' ? jsonMCP() : S.copia[v.slice(4)]; if (await porta(x)) toast(t('copied')); else { err = { on: ob, x: t('x.err') }; pinta(); } },
+  copia: async v => { const x = v === 'casa' ? S.casa : v === 'json' ? jsonMCP() : v === 'parell' ? (S.repl && S.repl.parell) : S.copia[v.slice(4)]; if (await porta(x)) toast(t('copied')); else { err = { on: ob, x: t('x.err') }; pinta(); } },
   carpeta: () => { repo = true; pinta(); $('#e-g').focus(); }, registre: async () => { let j; if (await fes('tec', async () => { j = await api('/api/harness-decisions?limit=300'); })) { pinta(); baixaFitxer('9xadn-registre.json', JSON.stringify(j, null, 2) + '\n'); } },
   surt: async () => { if (await fes('app', async () => { await api('/api/tanca', {}); tancat = true; })) pinta(); },
   desfes: () => { const f = desfe; calla(); f?.(); },
@@ -800,6 +804,8 @@ document.addEventListener('submit', async e => {
     if (await fes('repo', () => api('/api/audita', { repo: $('#e-g').value.trim() }))) { repo = false; pinta(); }
   } else if (f.rpl) {
     if (await fes('repl', () => api('/api/replica', { carpeta: $('#e-rpl').value.trim() }))) pinta();
+  } else if (f.pair) {
+    if (await fes('repl', () => api('/api/replica/dispositiu', { parell: $('#e-pair').value.trim(), autoritza: true }))) pinta();
   } else {
     const ti = $('#e-ti').value.trim(), x = $('#e-x').value.trim(); if (!ti || !x) return;
     if (await fes('nota', () => desaNota(f.f, ti, x, $('#e-pr') ? $('#e-pr').value.trim() : nota(f.f).p), true)) { edita = null; pinta(); toast(t('mem.saved')); }

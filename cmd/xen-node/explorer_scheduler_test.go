@@ -4,9 +4,26 @@ package main
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 )
+
+func TestHashWebAuditIgnoraTTFB(t *testing.T) {
+	mk := func(ms int) map[string]any {
+		return map[string]any{"web": map[string]any{
+			"punts": []any{map[string]any{"id": "speed", "estat": "pass", "detall": "ttfb_ms=" + strconv.Itoa(ms) + " html_kb=1.2 status=200"}},
+		}}
+	}
+	h1, _, err := hashTroballes(mk(12))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h2, _, _ := hashTroballes(mk(840))
+	if h1 != h2 {
+		t.Fatalf("ttfb_ms no havia d'alterar el hash: %s %s", h1, h2)
+	}
+}
 
 func TestHashTroballesIgnoraDurada(t *testing.T) {
 	mk := func(ms int) map[string]any {

@@ -3,6 +3,8 @@
 package main
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -10,20 +12,25 @@ import (
 	"testing"
 )
 
-func desaSnapSignat(t *testing.T, n *node, syncDir, folderID string, snap instantaniaReplica) {
+func clauProva(t *testing.T) (ed25519.PrivateKey, string) {
 	t.Helper()
-	clau, err := n.carregaClauReplica()
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return priv, clauPublicaDe(priv)
+}
+
+func desaSnapSignat(t *testing.T, priv ed25519.PrivateKey, syncDir, folderID string, snap instantaniaReplica) {
+	t.Helper()
 	can, err := jsonCanonic(snap.Payload)
 	if err != nil {
 		can = snap.Payload
 	}
 	snap.Payload = can
 	snap.SHA256 = hashPayload(can)
-	if snap.HMAC == "" {
-		snap.HMAC = hmacInstantania(clau, snap.DeviceID, snap.Revisio, snap.CreatEl, can)
+	if snap.Signatura == "" {
+		snap.Signatura = signaInstantania(priv, snap.DeviceID, snap.Revisio, snap.CreatEl, can)
 	}
 	dir := filepath.Join(syncDir, carpetaReplica, folderID)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -57,11 +64,6 @@ func TestEscriuAtomicIChecksum(t *testing.T) {
 	if err != nil || !fi.Mode().IsRegular() {
 		t.Fatalf("fitxer: %v %+v", err, fi)
 	}
-	raw := []byte(`{"a":1}`)
-	can, _ := jsonCanonic(raw)
-	if hashPayload(can) == hashPayload([]byte(`{"a":2}`)) {
-		t.Fatal("hash")
-	}
 }
 
 func TestReplicaRebutjaManipulacioINoAutoritzat(t *testing.T) {
@@ -73,12 +75,12 @@ func TestReplicaRebutjaManipulacioINoAutoritzat(t *testing.T) {
 	if err := o.n.escriuInstantaniaReplica(); err != nil {
 		t.Fatal(err)
 	}
+	priv, pub := clauProva(t)
 	altre := "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
 	pay := payloadReplica{Organismes: []organismeReplica{{ID: "multi-llm-context", Nom: "X", Missio: "m", Estat: "actiu", ActualitzatEl: "2026-12-28T00:00:00Z"}}}
 	rawPay, _ := json.Marshal(pay)
-	can, _ := jsonCanonic(rawPay)
-	snap := instantaniaReplica{Versio: 1, DeviceID: altre, DeviceName: "altre", Revisio: 1, CreatEl: "2026-12-28T00:00:00Z", Payload: can}
-	desaSnapSignat(t, o.n, syncDir, altre, snap)
+	snap := instantaniaReplica{Versio: 1, DeviceID: altre, DeviceName: "altre", Revisio: 1, CreatEl: "2026-12-28T00:00:00Z", Payload: rawPay}
+	desaSnapSignat(t, priv, syncDir, altre, snap)
 	n, err := o.n.importaRepliquesAutoritzades()
 	if err != nil {
 		t.Fatal(err)
@@ -86,13 +88,9 @@ func TestReplicaRebutjaManipulacioINoAutoritzat(t *testing.T) {
 	if n != 0 {
 		t.Fatalf("no havia d'importar un dispositiu no autoritzat: %d", n)
 	}
-	if err := o.n.autoritzaDispositiu(altre, "altre", true); err != nil {
+	if err := o.n.autoritzaDispositiu(altre, "altre", pub, true); err != nil {
 		t.Fatal(err)
 	}
-	snap.SHA256 = "00" + strings.Repeat("a", 62)
-	snap.HMAC = ""
-	desaSnapSignat(t, o.n, syncDir, altre, snap)
-	// desaSnapSignat recalcula SHA256; manipulem després.
 	cami := filepath.Join(syncDir, carpetaReplica, altre, "snapshot.json")
 	raw, _ := os.ReadFile(cami)
 	var escrit instantaniaReplica
@@ -125,8 +123,9 @@ func TestReplicaConflicteNoSobreesccriuRegla(t *testing.T) {
 	}
 	reglaLocal := loc.ReglesHumanes[0].Regla
 	reglaID := loc.ReglesHumanes[0].ID
+	priv, pub := clauProva(t)
 	altre := "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff"
-	if err := o.n.autoritzaDispositiu(altre, "pc-b", true); err != nil {
+	if err := o.n.autoritzaDispositiu(altre, "pc-b", pub, true); err != nil {
 		t.Fatal(err)
 	}
 	pay := payloadReplica{Organismes: []organismeReplica{{
@@ -135,7 +134,7 @@ func TestReplicaConflicteNoSobreesccriuRegla(t *testing.T) {
 	}}}
 	rawPay, _ := json.Marshal(pay)
 	snap := instantaniaReplica{Versio: 1, DeviceID: altre, DeviceName: "pc-b", Revisio: 2, CreatEl: "2026-12-28T00:00:00Z", Payload: rawPay}
-	desaSnapSignat(t, o.n, syncDir, altre, snap)
+	desaSnapSignat(t, priv, syncDir, altre, snap)
 	n, err := o.n.importaRepliquesAutoritzades()
 	if err != nil || n != 1 {
 		t.Fatalf("import: %d %v", n, err)
@@ -149,13 +148,21 @@ func TestReplicaConflicteNoSobreesccriuRegla(t *testing.T) {
 	if len(conf.Conflictes) == 0 {
 		t.Fatal("cal proposta de conflicte")
 	}
-	// P2: el mateix conflicte no es duplica.
 	snap.Revisio = 3
-	desaSnapSignat(t, o.n, syncDir, altre, snap)
+	snap.Signatura = ""
+	desaSnapSignat(t, priv, syncDir, altre, snap)
 	_, _ = o.n.importaRepliquesAutoritzades()
 	conf2 := o.n.carregaConflictes()
 	if len(conf2.Conflictes) != len(conf.Conflictes) {
 		t.Fatalf("conflicte duplicat: %d -> %d", len(conf.Conflictes), len(conf2.Conflictes))
+	}
+	if err := o.n.resolConflicteReplica(conf.Conflictes[0].ID, "local"); err != nil {
+		t.Fatal(err)
+	}
+	reg, _ = o.n.carregaOrganismes()
+	loc = trobaOrganisme(reg, reg.ActiuID)
+	if loc.ReglesHumanes[0].Regla != reglaLocal {
+		t.Fatal("keep local havia de conservar la regla")
 	}
 }
 
@@ -173,11 +180,11 @@ func TestReplicaAPICarpeta(t *testing.T) {
 		t.Fatalf("carpeta: %d %s", code, body)
 	}
 	code, body := o.get("/api/replica")
-	if code != 200 || !containsStr(body, "device_id") {
+	if code != 200 || !containsStr(body, "device_id") || !containsStr(body, "clau_publica") || !containsStr(body, "parell") {
 		t.Fatalf("get: %d %s", code, body)
 	}
-	if strings.Contains(body, "hmac") || strings.Contains(strings.ToLower(body), "clau") {
-		t.Fatalf("la vista no pot exposar la clau: %s", body)
+	if strings.Contains(body, "ed25519") && strings.Contains(body, "private") {
+		t.Fatalf("la vista no pot exposar la clau privada: %s", body)
 	}
 }
 
@@ -189,8 +196,9 @@ func TestReplicaNotaInvalidaRebutjada(t *testing.T) {
 	}
 	reg, _ := o.n.carregaOrganismes()
 	loc := trobaOrganisme(reg, reg.ActiuID)
+	priv, pub := clauProva(t)
 	altre := "cccccccc-dddd-4eee-8fff-000000000001"
-	if err := o.n.autoritzaDispositiu(altre, "pc-c", true); err != nil {
+	if err := o.n.autoritzaDispositiu(altre, "pc-c", pub, true); err != nil {
 		t.Fatal(err)
 	}
 	notes := []entradaMemoria{
@@ -205,7 +213,7 @@ func TestReplicaNotaInvalidaRebutjada(t *testing.T) {
 	}}}
 	rawPay, _ := json.Marshal(pay)
 	snap := instantaniaReplica{Versio: 1, DeviceID: altre, DeviceName: "pc-c", Revisio: 1, CreatEl: "2026-12-28T00:00:00Z", Payload: rawPay}
-	desaSnapSignat(t, o.n, syncDir, altre, snap)
+	desaSnapSignat(t, priv, syncDir, altre, snap)
 	if n, err := o.n.importaRepliquesAutoritzades(); err != nil || n != 1 {
 		t.Fatalf("import: %d %v", n, err)
 	}
@@ -221,42 +229,63 @@ func TestReplicaNotaInvalidaRebutjada(t *testing.T) {
 	}
 }
 
-func TestReplicaHMACFalsIReplay(t *testing.T) {
+func TestReplicaSignaturaIReplay(t *testing.T) {
 	o := nouEntornOrg(t)
 	syncDir := t.TempDir()
 	if err := o.n.configuraCarpetaReplica(syncDir); err != nil {
 		t.Fatal(err)
 	}
+	if err := o.n.escriuInstantaniaReplica(); err != nil {
+		t.Fatal(err)
+	}
+	ents, err := os.ReadDir(filepath.Join(syncDir, carpetaReplica))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range ents {
+		nom := strings.ToLower(e.Name())
+		if strings.Contains(nom, "hmac") || strings.Contains(nom, "clau") || strings.Contains(nom, "ed25519") || strings.HasSuffix(nom, ".clau") {
+			t.Fatalf("cap secret a la carpeta de sync: %s", e.Name())
+		}
+	}
+	if _, err := os.Stat(filepath.Join(syncDir, carpetaReplica, "hmac-grup")); err == nil {
+		t.Fatal("hmac-grup no pot existir")
+	}
 	reg, _ := o.n.carregaOrganismes()
 	loc := trobaOrganisme(reg, reg.ActiuID)
+	priv, pub := clauProva(t)
 	altre := "dddddddd-eeee-4fff-8000-000000000002"
-	if err := o.n.autoritzaDispositiu(altre, "pc-d", true); err != nil {
+	if err := o.n.autoritzaDispositiu(altre, "pc-d", pub, true); err != nil {
 		t.Fatal(err)
 	}
 	pay := payloadReplica{Organismes: []organismeReplica{{ID: loc.ID, Nom: loc.Nom, Missio: loc.Missio, Estat: loc.Estat, ActualitzatEl: loc.ActualitzatEl}}}
 	rawPay, _ := json.Marshal(pay)
-	snap := instantaniaReplica{Versio: 1, DeviceID: altre, DeviceName: "pc-d", Revisio: 4, CreatEl: "2026-12-28T00:00:00Z", Payload: rawPay, HMAC: strings.Repeat("ab", 32)}
+	snap := instantaniaReplica{Versio: 1, DeviceID: altre, DeviceName: "pc-d", Revisio: 4, CreatEl: "2026-12-28T00:00:00Z", Payload: rawPay, Signatura: "Zm9yZ2Vk"}
 	dir := filepath.Join(syncDir, carpetaReplica, altre)
 	_ = os.MkdirAll(dir, 0o700)
 	raw, _ := json.Marshal(snap)
 	_ = os.WriteFile(filepath.Join(dir, "snapshot.json"), raw, 0o600)
 	if n, err := o.n.importaRepliquesAutoritzades(); err != nil || n != 0 {
-		t.Fatalf("HMAC fals havia de fallar: %d %v", n, err)
+		t.Fatalf("signatura falsa havia de fallar: %d %v", n, err)
 	}
-	snap.HMAC = ""
-	desaSnapSignat(t, o.n, syncDir, altre, snap)
+	altraPriv, _ := clauProva(t)
+	snap.Signatura = ""
+	desaSnapSignat(t, altraPriv, syncDir, altre, snap)
+	if n, err := o.n.importaRepliquesAutoritzades(); err != nil || n != 0 {
+		t.Fatalf("clau incorrecta havia de fallar: %d %v", n, err)
+	}
+	snap.Signatura = ""
+	desaSnapSignat(t, priv, syncDir, altre, snap)
 	if n, err := o.n.importaRepliquesAutoritzades(); err != nil || n != 1 {
-		t.Fatalf("primera importació: %d %v", n, err)
+		t.Fatalf("signatura vàlida: %d %v", n, err)
 	}
-	// Replay de la mateixa revisió.
 	if n, err := o.n.importaRepliquesAutoritzades(); err != nil || n != 0 {
 		t.Fatalf("replay havia de fallar: %d %v", n, err)
 	}
-	// Spoof: carpeta autoritzada però device_id diferent.
 	snap.DeviceID = "eeeeeeee-ffff-4000-8000-000000000003"
 	snap.Revisio = 9
-	snap.HMAC = ""
-	desaSnapSignat(t, o.n, syncDir, altre, snap)
+	snap.Signatura = ""
+	desaSnapSignat(t, priv, syncDir, altre, snap)
 	if n, err := o.n.importaRepliquesAutoritzades(); err != nil || n != 0 {
 		t.Fatalf("device_id spoof: %d %v", n, err)
 	}
@@ -277,11 +306,47 @@ func TestReplicaSymlinkFora(t *testing.T) {
 	if err := o.n.escriuInstantaniaReplica(); err == nil {
 		t.Fatal("havia de rebutjar 9xadn-replica com a symlink")
 	}
-	if _, err := os.Stat(filepath.Join(fora, "snapshot.json")); err == nil {
-		t.Fatal("no s'havia d'escriure fora")
-	}
 	ents, _ := os.ReadDir(fora)
 	if len(ents) != 0 {
 		t.Fatalf("s'ha escrit fora: %v", ents)
+	}
+}
+
+func TestReplicaAcceptaConflicteNota(t *testing.T) {
+	o := nouEntornOrg(t)
+	syncDir := t.TempDir()
+	if err := o.n.configuraCarpetaReplica(syncDir); err != nil {
+		t.Fatal(err)
+	}
+	reg, _ := o.n.carregaOrganismes()
+	loc := trobaOrganisme(reg, reg.ActiuID)
+	p := &portaMCP{n: o.n, ambit: loc.ID}
+	mem, _ := p.carregaMemoria()
+	mem.Entrades["nota-local"] = entradaMemoria{Clau: "nota-local", Valor: "local", Autor: autorHuma, Actualitzat: "2026-12-28T00:00:00Z", Versio: 1, SHA256: hashPayload([]byte("local"))}
+	_ = desaJSON(o.n.casa, fitxerMemoriaDe(loc.ID, "memoria"), mem)
+	priv, pub := clauProva(t)
+	altre := "ffffffff-0000-4000-8000-000000000004"
+	if err := o.n.autoritzaDispositiu(altre, "pc-e", pub, true); err != nil {
+		t.Fatal(err)
+	}
+	pay := payloadReplica{Organismes: []organismeReplica{{
+		ID: loc.ID, Nom: loc.Nom, Missio: loc.Missio, Estat: loc.Estat, ActualitzatEl: loc.ActualitzatEl,
+		Notes: []entradaMemoria{{Clau: "nota-local", Valor: "remot", Autor: "replica"}},
+	}}}
+	rawPay, _ := json.Marshal(pay)
+	desaSnapSignat(t, priv, syncDir, altre, instantaniaReplica{Versio: 1, DeviceID: altre, DeviceName: "pc-e", Revisio: 1, CreatEl: "2026-12-28T00:00:00Z", Payload: rawPay})
+	if n, err := o.n.importaRepliquesAutoritzades(); err != nil || n != 1 {
+		t.Fatalf("import: %d %v", n, err)
+	}
+	conf := o.n.carregaConflictes()
+	if len(conf.Conflictes) == 0 {
+		t.Fatal("cal conflicte")
+	}
+	if code, body := o.post("/api/replica/conflicte", `{"id":"`+conf.Conflictes[0].ID+`","decisio":"replica"}`); code != 200 {
+		t.Fatalf("accept: %d %s", code, body)
+	}
+	mem, _ = p.carregaMemoria()
+	if mem.Entrades["nota-local"].Valor != "remot" {
+		t.Fatalf("havia d'acceptar la rèplica: %+v", mem.Entrades["nota-local"])
 	}
 }

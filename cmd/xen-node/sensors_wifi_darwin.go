@@ -20,6 +20,26 @@ func llegeixWifiLocal(ctx context.Context) (ssid, seguretat, iface string) {
 			break
 		}
 	}
+	if ssid != "" && (seguretat == "" || seguretat == "Unknown") {
+		if out, err := executaOrdre(ctx, "wdutil", "info"); err == nil || out != "" {
+			for _, linia := range strings.Split(out, "\n") {
+				l := strings.TrimSpace(linia)
+				if strings.Contains(strings.ToLower(l), "security") {
+					if _, v, ok := strings.Cut(l, ":"); ok {
+						seguretat = classificaSeguretatWifi(v)
+					}
+				}
+			}
+		}
+		if seguretat == "" || seguretat == "Unknown" {
+			if out, _ := executaOrdre(ctx, "system_profiler", "SPAirPortDataType"); out != "" {
+				_, sec2 := parseSystemProfilerWifi(out)
+				if sec2 != "" && sec2 != "Unknown" {
+					seguretat = sec2
+				}
+			}
+		}
+	}
 	if ssid == "" {
 		if out, err := executaOrdre(ctx, "wdutil", "info"); err == nil || out != "" {
 			for _, linia := range strings.Split(out, "\n") {

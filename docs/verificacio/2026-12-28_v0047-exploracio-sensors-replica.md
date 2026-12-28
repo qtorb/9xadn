@@ -36,3 +36,6 @@
 | `go test -race ./...` (després dels pedaços P1/P2) | passed | Linux, 608 s |
 | `go vet ./...` (després dels pedaços P1/P2) | passed | |
 | `xen-node` Windows GUI / macOS / Linux (després dels pedaços P1/P2) | passed | |
+| Rèplica Ed25519: signatura vàlida, clau incorrecta, replay, cap secret a la carpeta | passed | `TestReplicaSignaturaIReplay` |
+| Hash web_launch_audit ignora `ttfb_ms` | passed | `TestHashWebAuditIgnoraTTFB` |
+| Conflicte de rèplica: Keep local / Accept replica | passed | `TestReplicaConflicteNoSobreesccriuRegla`, `TestReplicaAcceptaConflicteNota` |

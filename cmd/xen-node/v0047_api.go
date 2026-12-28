@@ -6,6 +6,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 )
 
 func (p *panell) registraV0047(m *http.ServeMux) {
@@ -124,14 +125,39 @@ func (p *panell) registraV0047(m *http.ServeMux) {
 	})
 	m.HandleFunc("POST /api/replica/dispositiu", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
-			DeviceID   string `json:"device_id"`
-			DeviceName string `json:"device_name"`
-			Autoritza  bool   `json:"autoritza"`
+			DeviceID    string `json:"device_id"`
+			DeviceName  string `json:"device_name"`
+			ClauPublica string `json:"clau_publica"`
+			Parell      string `json:"parell"`
+			Autoritza   bool   `json:"autoritza"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		if err := p.n.autoritzaDispositiu(cos.DeviceID, cos.DeviceName, cos.Autoritza); err != nil {
+		if cos.Parell != "" {
+			id, pub, ok := strings.Cut(strings.TrimSpace(cos.Parell), " ")
+			if !ok {
+				escriuResp(w, http.StatusBadRequest, map[string]string{"error": "parell"})
+				return
+			}
+			cos.DeviceID, cos.ClauPublica = id, pub
+		}
+		if err := p.n.autoritzaDispositiu(cos.DeviceID, cos.DeviceName, cos.ClauPublica, cos.Autoritza); err != nil {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		v, _ := p.n.vistaReplica()
+		escriuResp(w, http.StatusOK, v)
+	})
+	m.HandleFunc("POST /api/replica/conflicte", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			ID      string `json:"id"`
+			Decisio string `json:"decisio"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		if err := p.n.resolConflicteReplica(cos.ID, cos.Decisio); err != nil {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
