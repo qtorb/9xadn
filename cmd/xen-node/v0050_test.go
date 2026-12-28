@@ -107,3 +107,102 @@ func TestPanellV0050UINeta(t *testing.T) {
 		t.Fatal("falten mides de la UI neta")
 	}
 }
+
+func TestReobreOnboardingAmbDadesUsades(t *testing.T) {
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/memoria", `{"accio":"crea","clau":"nota","valor":"ja hi ha activitat"}`); code != 200 {
+		t.Fatalf("nota: %d %s", code, body)
+	}
+	v := o.n.vistaOnboarding(o.e.bustia)
+	if !v.DadesUsades || v.Obrir != "inici" {
+		t.Fatalf("havia de ser usuari amb dades: %+v", v)
+	}
+	if code, body := o.post("/api/onboarding", `{"accio":"repeteix"}`); code != 200 {
+		t.Fatalf("repeteix: %d %s", code, body)
+	}
+	_, body := o.get("/api/onboarding")
+	if !strings.Contains(body, `"obrir":"onboarding"`) || !strings.Contains(body, `"pas":"organisme"`) || !strings.Contains(body, `"estat":"in_progress"`) {
+		t.Fatalf("reobrir: %s", body)
+	}
+	app, _ := panellNouFS.ReadFile("panell/nou/app.js")
+	s := string(app)
+	if strings.Contains(s, "dades_usades)) desaOnbFet()") {
+		t.Fatal("dades_usades no pot marcar la guia com a feta")
+	}
+	for _, cal := range []string{"enOnboarding()", "obPas = 'organisme'", "primera-vegada"} {
+		if !strings.Contains(s, cal) {
+			t.Errorf("app.js sense %s", cal)
+		}
+	}
+}
+
+func TestPas2NoSurtQuanHiHaLectura(t *testing.T) {
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/onboarding", `{"accio":"crea","plantilla":"multi-llm-context","idioma":"en","sense_web":true}`); code != 200 {
+		t.Fatalf("crea: %d %s", code, body)
+	}
+	if code, body := o.post("/api/onboarding", `{"accio":"pas","pas":"prova_ia","idioma":"en"}`); code != 200 {
+		t.Fatalf("pas: %d %s", code, body)
+	}
+	raw := []byte(`{"versio":1,"clients":{"claude":{"client":"claude","metode":"tools/call","eina":"9x_memoria_llegeix","quan":"2026-12-28T12:00:00Z","ultima_lectura_memoria":"2026-12-28T12:00:00Z"}}}` + "\n")
+	if err := escriuPrivat(o.casa, fitxerActivitatMCP, raw); err != nil {
+		t.Fatal(err)
+	}
+	v := o.n.vistaOnboarding(o.e.bustia)
+	if !v.DadesUsades || v.Obrir != "onboarding" || v.Pas != pasProvaIA {
+		t.Fatalf("la lectura no pot tancar la guia: %+v", v)
+	}
+	app, _ := panellNouFS.ReadFile("panell/nou/app.js")
+	s := string(app)
+	if !strings.Contains(s, "obPas === 'prova_ia'") && !strings.Contains(s, "'prova_ia'") {
+		t.Fatal("el pas 2 ha de restar prova_ia")
+	}
+	if !strings.Contains(s, "✓ ") || !strings.Contains(s, "ob.readOk") {
+		t.Fatal("el pas 2 ha de mostrar el vistiplau de lectura")
+	}
+	if !strings.Contains(s, "obpas3") {
+		t.Fatal("Continue ha de portar al pas 3")
+	}
+}
+
+func TestExploraOrganismeFrescSense400(t *testing.T) {
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/onboarding", `{"accio":"crea","plantilla":"multi-llm-context","idioma":"en","sense_web":true}`); code != 200 {
+		t.Fatalf("crea: %d %s", code, body)
+	}
+	if code, body := o.post("/api/explora", `{}`); code != 400 {
+		t.Fatalf("un organisme fresc encara no pot explorar: %d %s", code, body)
+	}
+	code, body := o.get("/api/explora")
+	if code != 200 || !strings.Contains(body, `"llest":false`) {
+		t.Fatalf("vista: %d %s", code, body)
+	}
+	if code, body := o.post("/api/explora/prepara", `{}`); code != 200 || !strings.Contains(body, `"llest":true`) {
+		t.Fatalf("prepara: %d %s", code, body)
+	}
+	if code, body := o.post("/api/explora", `{}`); code != 200 {
+		t.Fatalf("explora després de prepara: %d %s", code, body)
+	}
+	app, _ := panellNouFS.ReadFile("panell/nou/app.js")
+	s := string(app)
+	for _, cal := range []string{"explLlest()", "/api/explora/prepara", "explwifi", "ves('explora')"} {
+		if !strings.Contains(s, cal) {
+			t.Errorf("app.js sense %s", cal)
+		}
+	}
+}
+
+func TestPanellOnboardingLlenguaIAjustosNets(t *testing.T) {
+	app, _ := panellNouFS.ReadFile("panell/nou/app.js")
+	s := string(app)
+	if !strings.Contains(s, "lang-q") || !strings.Contains(s, "l.toUpperCase()") {
+		t.Fatal("falta el selector EN CA ES a l'onboarding")
+	}
+	if strings.Contains(s, "opc(t('set.lang')") || strings.Contains(s, "opc(t('set.redo')") {
+		t.Fatal("Application encara duplica idioma o la guia")
+	}
+	tx, _ := panellNouFS.ReadFile("panell/nou/textos.js")
+	if strings.Contains(string(tx), "Language, metrics and closing 9xADN") {
+		t.Fatal("el resum d'Application encara parla de mètriques")
+	}
+}

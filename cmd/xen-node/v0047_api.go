@@ -48,6 +48,31 @@ func (p *panell) registraV0047(m *http.ServeMux) {
 		}
 		escriuResp(w, http.StatusOK, res)
 	})
+	m.HandleFunc("POST /api/explora/prepara", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Organisme string `json:"organisme"`
+			Domini    string `json:"domini"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		org, err := p.n.organismeAlWorkspaceActiu(cos.Organisme)
+		if err != nil {
+			st, codi := codiErrorOrganisme(err)
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
+		}
+		if err := p.n.preparaExploracio(org, cos.Domini); err != nil {
+			st, codi := codiErrorOrganisme(err)
+			if st == http.StatusConflict {
+				st = http.StatusBadRequest
+			}
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
+		}
+		v, _ := p.n.vistaExploracio(org)
+		escriuResp(w, http.StatusOK, v)
+	})
 	m.HandleFunc("POST /api/explora/config", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
 			Organisme      string   `json:"organisme"`

@@ -89,6 +89,11 @@ h1, h1:focus-visible { outline: 0; }
 .prim { min-height: 100vh; padding: 0; display: grid; grid-template-rows: auto 1fr; }
 .prim .una { width: 100%; max-width: none; margin: 0; min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
 .onb-cap { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; }
+.onb-dreta { display: flex; align-items: center; gap: 16px; }
+.lang-q { display: flex; gap: 8px; }
+.lang-q button { min-height: 32px; padding: 0 2px; color: var(--suau); font: 550 12px/1 var(--lletra); letter-spacing: .04em; }
+.lang-q button.on, .lang-q button[aria-pressed=true] { color: var(--tinta); font-weight: 700; }
+.expl-prep { display: grid; gap: 12px; padding: 16px 0 8px; }
 .prim .cosa { width: min(520px, calc(100vw - 48px)); margin: 0 auto; align-self: center; justify-items: stretch; padding: 24px 0 12vh; }
 .prim .cosa h1 { font: 700 clamp(28px, 4vw, 36px)/1.12 var(--lletra); }
 .pas-n { margin-bottom: 12px; }
@@ -118,8 +123,7 @@ h1, h1:focus-visible { outline: 0; }
 .pag-cos { display: grid; gap: 14px; max-width: 720px; }
 .pag-cos h2 { margin-top: 8px; }
 @media (max-width: 900px) {
-  .barra > .nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .barra > .nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .nav-g { display: none; }
-  .barra > .nav button { font-size: 11px; }
   .resum { grid-template-columns: minmax(0, 1fr); }
 }

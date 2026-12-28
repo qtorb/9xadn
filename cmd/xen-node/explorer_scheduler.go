@@ -425,7 +425,7 @@ func (n *node) vistaExploracio(orgID string) (map[string]any, error) {
 	if o == nil {
 		return nil, errOrgNoHi
 	}
-	out := map[string]any{"organisme": o.ID, "activa": false, "interval_minuts": defIntervalExplora, "canvis_pendents": 0}
+	out := map[string]any{"organisme": o.ID, "activa": false, "interval_minuts": defIntervalExplora, "canvis_pendents": 0, "llest": o.Execucio != nil && o.Execucio.Exploracio != nil && n.execucioActivaSensePany(o.ID)}
 	if o.Execucio != nil && o.Execucio.Exploracio != nil {
 		x := o.Execucio.Exploracio
 		out["activa"] = x.Activa
@@ -437,4 +437,103 @@ func (n *node) vistaExploracio(orgID string) (map[string]any, error) {
 		out["canvis_pendents"] = x.CanvisPendents
 	}
 	return out, nil
+}
+
+// preparaExploracio deixa un organisme a punt per a una comprovació manual:
+// afegeix wifi_posture si cal, un web_launch_audit si hi ha domini, el bloc
+// d'exploració (apagat) i activa les capacitats. No engega el temporitzador.
+func (n *node) preparaExploracio(orgID, domini string) error {
+	if orgID == "" {
+		return errOrgPeticio
+	}
+	d := ""
+	if strings.TrimSpace(domini) != "" {
+		var err error
+		d, err = netejaDominiOnboarding(domini)
+		if err != nil {
+			return err
+		}
+	}
+	deixa, err := n.pany()
+	if err != nil {
+		return err
+	}
+	reg, err := n.carregaOrganismes()
+	if err != nil {
+		deixa()
+		return err
+	}
+	o := trobaOrganisme(reg, orgID)
+	if o == nil {
+		deixa()
+		return errOrgNoHi
+	}
+	if o.Estat != estatOrgActiu {
+		deixa()
+		return errOrgPeticio
+	}
+	if o.Execucio == nil {
+		o.Execucio = &execucioOrganisme{Versio: versioExecucio, DominisAutoritzats: []string{}, Comprovacions: []comprovacioExecucio{}}
+	}
+	teWifi := false
+	for _, c := range o.Execucio.Comprovacions {
+		if c.Tipus == tipusWifiPosture {
+			teWifi = true
+			break
+		}
+	}
+	if !teWifi {
+		o.Execucio.Comprovacions = append(o.Execucio.Comprovacions, comprovacioExecucio{ID: "wifi-local", Tipus: tipusWifiPosture, DesaEvidencia: true})
+	}
+	if d != "" {
+		www := "www." + d
+		teDom := func(x string) bool {
+			for _, v := range o.Execucio.DominisAutoritzats {
+				if v == x {
+					return true
+				}
+			}
+			return false
+		}
+		if !teDom(d) {
+			o.Execucio.DominisAutoritzats = append(o.Execucio.DominisAutoritzats, d)
+		}
+		if !teDom(www) {
+			o.Execucio.DominisAutoritzats = append(o.Execucio.DominisAutoritzats, www)
+		}
+		teWeb := false
+		for i, c := range o.Execucio.Comprovacions {
+			if c.Tipus == tipusWebLaunchAudit {
+				o.Execucio.Comprovacions[i].URL = "https://" + d + "/"
+				teWeb = true
+				break
+			}
+		}
+		if !teWeb {
+			o.Execucio.Comprovacions = append(o.Execucio.Comprovacions, comprovacioExecucio{ID: "web-prelaunch", Tipus: tipusWebLaunchAudit, URL: "https://" + d + "/", DesaEvidencia: true})
+		}
+	}
+	if o.Execucio.Exploracio == nil {
+		o.Execucio.Exploracio = &exploracioConfig{IntervalMinuts: defIntervalExplora}
+	}
+	o.Execucio.Exploracio.Activa = false
+	ids := make([]string, 0, len(o.Execucio.Comprovacions))
+	for _, c := range o.Execucio.Comprovacions {
+		ids = append(ids, c.ID)
+	}
+	o.Execucio.Exploracio.Comprovacions = ids
+	if o.Execucio.Exploracio.IntervalMinuts == 0 {
+		o.Execucio.Exploracio.IntervalMinuts = defIntervalExplora
+	}
+	if !execucioValida(o.Execucio) {
+		deixa()
+		return errOrgPeticio
+	}
+	n.marcaCanviOrganisme(o)
+	if err := n.desaOrganismes(reg); err != nil {
+		deixa()
+		return err
+	}
+	deixa()
+	return n.canviaExecucioActiva(orgID, true)
 }

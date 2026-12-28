@@ -352,7 +352,7 @@ const TEXTOS = {
   'set.orgsNow': ['In use: {n}', 'En ús: {n}', 'En uso: {n}'],
   'set.dataNow': ['On this computer. Export a copy.', 'En aquest ordinador. Exporta’n una còpia.', 'En este ordenador. Exporta una copia.'],
   'set.bakNow': ['How your AIs were set up before 9xADN', 'Com tenies les IA abans de 9xADN', 'Cómo tenías las IA antes de 9xADN'],
-  'set.appNow': ['Language, metrics and closing 9xADN', 'Idioma, mètriques i tancar 9xADN', 'Idioma, métricas y cerrar 9xADN'],
+  'set.appNow': ['Close 9xADN', 'Tancar 9xADN', 'Cerrar 9xADN'],
   'set.techNow': ['You do not need them for daily use', 'No calen per al dia a dia', 'No hacen falta para el día a día'],
 
   // Estats que el prototip no ensenya i el producte sí que pot trobar (vegeu PR2_interficie.md, apartat 5)
@@ -555,6 +555,11 @@ const TEXTOS = {
   'ob.copyNow': ['Copy', 'Copia', 'Copiar'],
   'ob.waitRead': ['Waiting for first read…', 'Esperant la primera lectura…', 'Esperando la primera lectura…'],
   'ob.readOk': ['Connected and read', 'Connectat i llegit', 'Conectado y leído'],
+  'expl.need': ['This organism is not ready to explore yet. Check this computer’s Wi-Fi, or enter a website for a read-only launch audit.', 'Aquest organisme encara no pot explorar. Comprova el Wi-Fi d’aquest ordinador, o escriu un web per a una auditoria de només lectura.', 'Este organismo aún no puede explorar. Comprueba el Wi-Fi de este ordenador, o escribe un sitio para una auditoría de solo lectura.'],
+  'expl.wifiNow': ['Check Wi-Fi', 'Comprova el Wi-Fi', 'Comprobar el Wi-Fi'],
+  'expl.webUrl': ['Website to audit', 'Web per auditar', 'Sitio para auditar'],
+  'expl.webNow': ['Audit website', 'Audita el web', 'Auditar el sitio'],
+  'expl.done': ['Exploration finished. Findings wait for your approval.', 'Exploració acabada. Les troballes esperen el teu vistiplau.', 'Exploración terminada. Los hallazgos esperan tu aprobación.'],
   'ob.next': ['Continue →', 'Continua →', 'Seguir →'],
   'ob.s3': ['Run your first exploration', 'Fes la primera exploració', 'Lanza tu primera exploración'],
   'ob.s3X': ['Read-only check of a website or your current Wi-Fi. Nothing is saved until you click Approve.', 'Comprovació de només lectura d’un web o del teu Wi-Fi actual. No es desa res fins que prems Aprova.', 'Comprobación de solo lectura de un sitio o de tu Wi-Fi actual. No se guarda nada hasta que pulsas Aprobar.'],

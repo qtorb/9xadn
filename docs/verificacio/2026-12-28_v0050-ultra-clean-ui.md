@@ -16,5 +16,9 @@
 | `go test -race ./...` | passed | Linux, 549 s |
 | `go vet ./...` | passed | |
 | Panell local 1280x800 i 390 px: onboarding, Inici, Ajustos, EN/CA/ES | passed | Playwright Chromium contra `127.0.0.1:8790` |
+| Reobrir la guia amb `dades_usades` mostra el pas 1 i Continue | passed | `TestReobreOnboardingAmbDadesUsades`; `e2e_v0050.py` |
+| Pas 2 es queda i mostra lectura connectada; Continue va al pas 3 | passed | `TestPas2NoSurtQuanHiHaLectura`; `e2e_v0050.py` |
+| Explore now en organisme fresc no fa 400 i obre Exploració | passed | `TestExploraOrganismeFrescSense400`; `e2e_v0050.py` |
+| Selector EN · CA · ES durant l'onboarding; Ajustos sense duplicats | passed | `TestPanellOnboardingLlenguaIAjustosNets`; `e2e_v0050.py` |
 | Revisió en un PC Windows i un Mac reals | not_run | compilat, no executat en aquests sistemes |
 | Revisió de seguretat creuada Windows/macOS | not_run | la PR queda oberta per a aquesta revisió |
