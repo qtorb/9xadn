@@ -17,7 +17,7 @@
 //	xen-node aprova      --casa D --bustia B [--solicitud ID] --decisio aprova|denega|atura_tot
 //	xen-node repren      --casa D --bustia B
 //	xen-node estat       --casa D --bustia B
-//	xen-node panell      --casa D --bustia B [--addr 127.0.0.1:8790]
+//	xen-node panell      --casa D --bustia B [--addr 127.0.0.1:18790]
 //	xen-node vigila      --casa D --origen DIR --desti DIR | --treu
 //
 // The remote notifier (adapter/notifica) is configured only by environment:
@@ -59,7 +59,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.05.2"
+	versioApp    = "0.06.0"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"

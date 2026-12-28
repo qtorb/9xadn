@@ -347,7 +347,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	case "panell":
 		c := afegeixComuns(fl, true)
-		addr := fl.String("addr", "127.0.0.1:8790", "adreça loopback")
+		addr := fl.String("addr", "127.0.0.1:18790", "adreça loopback")
 		if fl.Parse(rest) != nil || fl.NArg() != 0 || *c.casa == "" || *c.bustia == "" {
 			return usErr()
 		}

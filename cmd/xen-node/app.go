@@ -31,7 +31,7 @@ import (
 
 const (
 	nodeAppDefecte  = "dispositiu:el-meu-pc"
-	portApp         = 8790
+	portApp         = portAppDefecte
 	portsAppProva   = 20
 	fitxerPanellURL = "panell.url"
 	// XEN_NODE_SENSE_NAVEGADOR=1: no obre el navegador (proves, equips sense entorn gràfic).
@@ -274,7 +274,7 @@ const msgInstanciaAntiga = "An older version of 9xADN is still running. Close it
 
 var errInstanciaAntiga = errors.New(msgInstanciaAntiga)
 
-// resolArrencadaApp mira panell.url i el port 8790 ABANS de reobrir res.
+// resolArrencadaApp mira panell.url i el port 18790 ABANS de reobrir res.
 // Mateixa versió i mateix binari: reobre. Versió o ruta diferent: aturada
 // autenticada. Si la instància antiga no té el testimoni (p. ex. v0.04.5),
 // torna errInstanciaAntiga perquè modeApp ho mostri de manera visible.
@@ -285,6 +285,9 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 	}
 	if vist.URL == "" {
 		vist = sondaPortApp()
+	}
+	if vist.URL == "" {
+		vist = sondaURL(fmt.Sprintf("http://127.0.0.1:%d/", portAppAntic))
 	}
 	if vist.URL == "" {
 		return "", nil
@@ -302,7 +305,7 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 	return "", nil
 }
 
-// escoltaApp agafa 127.0.0.1:8790 o el primer port lliure següent.
+// escoltaApp agafa 127.0.0.1:18790 o el primer port lliure següent.
 func escoltaApp() (net.Listener, error) {
 	var err error
 	for i := 0; i < portsAppProva; i++ {

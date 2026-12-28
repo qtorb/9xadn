@@ -77,6 +77,8 @@ func plantillaTelemetria(id string) (origin, template string) {
 		return "template", "google_ads"
 	case plantillaDefensa:
 		return "template", "digital_defense"
+	case plantillaIntegral:
+		return "template", "custom"
 	case "", plantillaPersonal:
 		return "scratch", "none"
 	case "custom", "imported", "multi-llm-context", "project-guardian", "personal-sentinel":

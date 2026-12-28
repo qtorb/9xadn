@@ -449,6 +449,9 @@ func (n *node) recullPayloadReplica() (*payloadReplica, error) {
 		p := &portaMCP{n: n, ambit: o.ID}
 		if m, err := p.carregaMemoria(); err == nil {
 			for _, e := range m.Entrades {
+				if esNotaDefensa(e.Clau, e.Valor) {
+					continue
+				}
 				item.Notes = append(item.Notes, e)
 			}
 			sort.Slice(item.Notes, func(i, j int) bool { return item.Notes[i].Clau < item.Notes[j].Clau })

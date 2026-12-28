@@ -12,16 +12,16 @@ import (
 )
 
 func TestVersioApp0049(t *testing.T) {
-	if versioApp != "0.05.2" {
+	if versioApp != "0.06.0" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.05.2 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.0 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }
 
 func TestPlantillesV0044CarregaISubstitucio(t *testing.T) {
-	vols := map[string]int{plantillaSEO: 18, plantillaGEO: 17, plantillaAds: 20, plantillaDefensa: 6}
+	vols := map[string]int{plantillaSEO: 18, plantillaGEO: 17, plantillaAds: 20, plantillaDefensa: 6, plantillaIntegral: 8}
 	for _, id := range idsPlantillaV0044 {
 		for _, idioma := range []string{"en", "ca", "es"} {
 			f, err := llegeixPlantillaV0044(id, idioma)
@@ -54,27 +54,43 @@ func TestPlantillesV0044CarregaISubstitucio(t *testing.T) {
 			if strings.Contains(amb.Organism.Nom, "example.com") {
 				t.Errorf("nom sense substituir: %s", amb.Organism.Nom)
 			}
-			for _, d := range amb.Organism.Execucio.DominisAutoritzats {
-				if strings.Contains(d, "example.com") {
-					t.Errorf("%s %s: domini residual %s", id, idioma, d)
+			if id != plantillaIntegral {
+				for _, d := range amb.Organism.Execucio.DominisAutoritzats {
+					if strings.Contains(d, "example.com") {
+						t.Errorf("%s %s: domini residual %s", id, idioma, d)
+					}
+					if d != "yourbrand.com" && d != "www.yourbrand.com" {
+						t.Errorf("%s %s: domini inesperat %s", id, idioma, d)
+					}
 				}
-				if d != "yourbrand.com" && d != "www.yourbrand.com" {
-					t.Errorf("%s %s: domini inesperat %s", id, idioma, d)
-				}
-			}
-			for _, c := range amb.Organism.Execucio.Comprovacions {
-				if c.Tipus == tipusWifiPosture {
-					if c.URL != "" && (strings.Contains(c.URL, "example.com") || !strings.Contains(c.URL, "yourbrand.com")) {
+				for _, c := range amb.Organism.Execucio.Comprovacions {
+					if c.Tipus == tipusWifiPosture {
+						if c.URL != "" && (strings.Contains(c.URL, "example.com") || !strings.Contains(c.URL, "yourbrand.com")) {
+							t.Errorf("%s %s: url %s", id, idioma, c.URL)
+						}
+						continue
+					}
+					if strings.Contains(c.URL, "example.com") || !strings.Contains(c.URL, "yourbrand.com") {
 						t.Errorf("%s %s: url %s", id, idioma, c.URL)
 					}
-					continue
-				}
-				if strings.Contains(c.URL, "example.com") || !strings.Contains(c.URL, "yourbrand.com") {
-					t.Errorf("%s %s: url %s", id, idioma, c.URL)
 				}
 			}
 			sense, err := plantillaAmbDomini(id, idioma, "", true)
-			if id == plantillaDefensa {
+			if id == plantillaIntegral {
+				if err != nil || sense.Organism.Execucio == nil {
+					t.Fatalf("sense web %s %s: %v exec=%v", id, idioma, err, sense.Organism.Execucio)
+				}
+				tipus := map[string]bool{}
+				for _, c := range sense.Organism.Execucio.Comprovacions {
+					tipus[c.Tipus] = true
+				}
+				if !tipus[tipusAIProcesses] || !tipus[tipusAIPorts] || !tipus[tipusAIConnections] || !tipus[tipusWifiPosture] {
+					t.Errorf("integral sense web ha de conservar els sensors locals, tinc %v", tipus)
+				}
+				if sense.Organism.Execucio.Exploracio != nil && sense.Organism.Execucio.Exploracio.Activa {
+					t.Fatal("exploracio importada ha de restar apagada")
+				}
+			} else if id == plantillaDefensa {
 				if err != nil || sense.Organism.Execucio == nil {
 					t.Fatalf("sense web %s %s: %v exec=%v", id, idioma, err, sense.Organism.Execucio)
 				}

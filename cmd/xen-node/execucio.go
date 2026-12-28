@@ -112,7 +112,7 @@ func copiaExecucio(e *execucioOrganisme) *execucioOrganisme {
 }
 
 func tipusComprovacioValid(t string) bool {
-	return t == tipusHTTPAudit || t == tipusWifiPosture || t == tipusWebLaunchAudit
+	return t == tipusHTTPAudit || t == tipusWifiPosture || t == tipusWebLaunchAudit || tipusDefensaIA(t)
 }
 
 func tipusNecessitaURL(t string) bool {
@@ -331,7 +331,11 @@ func execucioValida(e *execucioOrganisme) bool {
 		if tipusNecessitaDomini(c.Tipus) {
 			calDomini = true
 		}
-		if tipusNecessitaURL(c.Tipus) {
+		if tipusDefensaIA(c.Tipus) {
+			if c.URL != "" || len(c.Inclou) > 0 {
+				return false
+			}
+		} else if tipusNecessitaURL(c.Tipus) {
 			if !urlExecValida(c.URL, e.DominisAutoritzats) {
 				return false
 			}

@@ -243,9 +243,9 @@ func TestOrganFitxersUnSolNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pn := &panell{n: n, bustia: e.bustia, host: "127.0.0.1:8790", o: opcions{Bateria: -1}}
+	pn := &panell{n: n, bustia: e.bustia, host: "127.0.0.1:18790", o: opcions{Bateria: -1}}
 	h := pn.handler()
-	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8790/api/estat", nil)
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:18790/api/estat", nil)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
 	cos := w.Body.String()
@@ -260,8 +260,8 @@ func TestOrganFitxersUnSolNode(t *testing.T) {
 	}
 	// Aprova des del panell i fes un pols des del panell.
 	post := func(path, body string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8790"+path, strings.NewReader(body))
-		r.Header.Set("Origin", "http://127.0.0.1:8790")
+		r := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:18790"+path, strings.NewReader(body))
+		r.Header.Set("Origin", "http://127.0.0.1:18790")
 		r.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)

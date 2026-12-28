@@ -314,6 +314,7 @@ func (p *panell) handler() http.Handler {
 	p.registraReglesHist(m)
 	p.registraTelemetria(m)
 	p.registraV0047(m)
+	p.registraDefensa(m)
 	return p.tanca(m)
 }
 
@@ -367,6 +368,9 @@ func escriuResp(w http.ResponseWriter, status int, v any) {
 func escolta(addr string) (net.Listener, error) {
 	if !adrecaLoopback(addr) {
 		return nil, errors.New("xen-node: el panell només escolta a loopback (127.0.0.1, localhost o [::1])")
+	}
+	if err := rebutjaPortReservat(addr); err != nil {
+		return nil, err
 	}
 	return net.Listen("tcp", addr)
 }

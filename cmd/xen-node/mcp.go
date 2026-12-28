@@ -625,6 +625,9 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 	}
 	for _, k := range slices.Sorted(maps.Keys(m.Entrades)) {
 		x := m.Entrades[k]
+		if esNotaDefensa(k, x.Valor) {
+			continue
+		}
 		if aplicaPol && ((nomesCore && tierDe(x) == tierArchive) || !pol.projectePermes(x)) {
 			// Només compta com a omesa si hauria sortit sense la política.
 			if (arxiuDemanat || tierDe(x) != tierArchive) && (clauExacta == "" || k == clauExacta) && strings.HasPrefix(k, in.Prefix) &&

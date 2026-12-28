@@ -66,7 +66,7 @@ func TestModeAppSegonaInstancia(t *testing.T) {
 		t.Fatal(err)
 	}
 	// URL externa o no loopback: mai s'obre.
-	for _, dolenta := range []string{"http://example.com:8790/", "https://127.0.0.1:8790/", "http://10.0.0.1:8790/", "javascript:alert(1)"} {
+	for _, dolenta := range []string{"http://example.com:18790/", "https://127.0.0.1:18790/", "http://10.0.0.1:18790/", "javascript:alert(1)"} {
 		_ = os.WriteFile(filepath.Join(arrel, fitxerPanellURL), []byte(dolenta), 0o600)
 		if u := urlPanellViu(arrel); u != "" {
 			t.Errorf("acceptada %q -> %q", dolenta, u)

@@ -1,4 +1,4 @@
-// 9xADN v0.05.2 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.0 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
@@ -84,9 +84,10 @@ async function refresca(pinta1 = true) {
     let ws = { actiu_id: 'personal', workspaces: [{ id: 'personal', nom: 'Personal', organismes: 0 }] };
     try { ws = await api('/api/workspaces'); } catch (_) { /* sense workspaces */ }
     try { await api('/api/idioma', { lang: L }); } catch (_) { /* opcional */ }
-    let expl = null, repl = null;
+    let expl = null, repl = null, defensa = null;
     try { expl = await api('/api/explora'); } catch (_) { expl = null; }
     try { repl = await api('/api/replica'); } catch (_) { repl = null; }
+    try { defensa = await api('/api/defensa'); } catch (_) { defensa = null; }
     let claudeProc = null;
     try { claudeProc = await api('/api/proces-claude'); } catch (_) { claudeProc = null; }
     const dec = await api('/api/harness-decisions?limit=300&organisme=' + encodeURIComponent(orgs.actiu_id || ''));
@@ -104,7 +105,7 @@ async function refresca(pinta1 = true) {
         calRe: de(x => !!x.cal_reconnectar), llegit: de(x => x.ultima_lectura_memoria || ''), verif: de(x => x.estat === 'verificada'), copia: de(x => x.ultima_copia || ''),
         act: de(x => x.ultima_activitat || ''), parlat: com.assistents_verificats > 0, met, decisions: [],
         pendents: [], propostes: [], casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: [], execucio: null, execActives: false,
-        onb, re: onb.reconnectar || [], claude: claudeProc, notesN: 0, expl: null, repl: null, ws, wsId, wsBuit: true, tots: orgs.organismes || [] };
+        onb, re: onb.reconnectar || [], claude: claudeProc, notesN: 0, expl: null, repl: null, defensa: null, ws, wsId, wsBuit: true, tots: orgs.organismes || [] };
     } else {
       S = {
         primera: orgs.primera_vegada, org: o.id, nom: o.nom, estat: o.estat, aturat: est.aturat, pausa: est.aturat || o.estat !== 'actiu',
@@ -120,7 +121,7 @@ async function refresca(pinta1 = true) {
         casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: ((est.auditoria || {}).repos || []).map(r => r.repo),
         execucio: o.execucio || null, execActives: !!(orgs.execucio_actives && orgs.execucio_actives[o.id]),
         onb, re: onb.reconnectar || [], claude: claudeProc, notesN: notes.length,
-        expl, repl,
+        expl, repl, defensa,
       };
     }
   } catch (e) {
@@ -196,7 +197,7 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.05.2' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.0' }));
 const wsNom = () => ((S.ws && S.ws.workspaces) || []).find(w => w.id === S.wsId) || { id: 'personal', nom: t('ws.personal') };
 const nOrgWs = () => (S.tots || []).filter(x => (x.workspace_id || 'personal') === S.wsId).length;
 const triaWs = () => h('div', { class: 'menu' }, ((S.ws && S.ws.workspaces) || []).map(w => boto(null, 'wsusa', w.nom, w.id)), boto(null, 'wsnou', t('ws.new')), boto(null, 'wsren', t('ws.rename')), S.wsId === 'personal' ? null : boto('per', 'wsdel', t('ws.delete')));
@@ -224,7 +225,78 @@ function barra() {
 
 const pag = (on, ...cos) => h('div', null, capçalera(false), h('div', { class: 'marc' }, barra(), h('main', { class: 'pag', id: 'cont' }, barraOff(), avis('barra'), h('div', { class: on === 'inici' ? 'llen' : 'pag-ample' }, cos))));
 
+let defFiltre = 'all';
+function cartaDefensa(parsed) {
+  const d = parsed.defensa || parsed;
+  const niv = d.nivell || 'unchecked';
+  const tit = d.tipus === 'ai_ports' ? t('def.ports') : d.tipus === 'ai_connections' ? t('def.conn') : t('def.apps');
+  return h('article', { class: 'carta evid ' + (niv === 'alert' ? 'def-alert' : niv === 'warn' ? 'def-warn' : niv === 'ok' ? 'def-ok' : '') },
+    h('h3', null, tit),
+    h('p', { class: 'niv ' + FORMAT.classeNivell(niv) }, FORMAT.etiquetaNivell(niv, t)),
+    d.coverage === 'partial' || niv === 'partial' ? p('petit suau', t('def.partialNote')) : null,
+    d.observades !== undefined ? p('evid-fila', t('def.apps') + ': ' + String(d.observades)) : null,
+    d.alertes ? p('evid-avis', t('def.alert') + ': ' + String(d.alertes)) : null,
+    d.connexions !== undefined ? p('evid-fila', t('def.conn') + ': ' + String(d.connexions)) : null);
+}
+function cartesDefensaDetall() {
+  const d = S.defensa || {};
+  const blocs = [];
+  const passa = (mena) => defFiltre === 'all' || defFiltre === mena;
+  if (passa('apps') && d.processos) {
+    const apps = [...(d.processos.apps || [])].sort((a, b) => Number(a.aprovada) - Number(b.aprovada));
+    const cartes = apps.map(a => h('article', { class: 'carta evid ' + (a.aprovada ? 'def-ok' : 'def-warn') },
+      h('h3', null, a.servei || a.nom || t('def.apps')),
+      p('evid-fila', a.cami || a.nom || ''),
+      h('p', { class: 'niv ' + (a.aprovada ? 'niv-ok' : 'niv-warn') }, a.aprovada ? t('def.ok') : t('def.unapproved')),
+      !a.aprovada && a.coneguda && a.cami ? accions(boto('pri', 'defaprova', t('def.authorize'), a.cami + '\t' + (a.nom || '') + '\t' + (a.servei || ''))) : null));
+    blocs.push(h('section', { class: 'bloc' }, h('h2', null, t('def.apps')), cartes.length ? cartes : p('petit suau', t('def.noneApps'))));
+  }
+  if (passa('ports') && d.ports) {
+    const ordre = { alert: 0, warn: 1, partial: 2, ok: 3 };
+    const ports = [...(d.ports.ports || [])].sort((a, b) => (ordre[a.nivell] ?? 4) - (ordre[b.nivell] ?? 4));
+    const cartes = ports.map(x => h('article', { class: 'carta evid ' + (x.nivell === 'alert' ? 'def-alert' : x.nivell === 'warn' ? 'def-warn' : x.nivell === 'ok' ? 'def-ok' : '') },
+      h('h3', null, (x.servei || t('def.ports')) + ' · ' + String(x.port)),
+      h('p', { class: 'niv ' + FORMAT.classeNivell(x.nivell) }, FORMAT.etiquetaNivell(x.nivell, t)),
+      p('evid-fila', x.exposat ? t('def.exposed') : t('def.knownOnly')),
+      x.motiu === 'service to review' || x.servei === 'service to review' ? p('petit suau', t('def.reviewPort')) : (x.motiu ? p('petit suau', x.motiu) : null)));
+    blocs.push(h('section', { class: 'bloc' }, h('h2', null, t('def.ports')), cartes.length ? cartes : p('petit suau', t('def.nonePorts'))));
+  }
+  if (passa('conn') && d.connexions) {
+    const conns = d.connexions.connexions || [];
+    const cartes = conns.map(c => h('article', { class: 'carta evid ' + (c.nivell === 'alert' ? 'def-alert' : c.nivell === 'warn' ? 'def-warn' : 'def-ok') },
+      h('h3', null, c.domini || t('def.conn')),
+      h('p', { class: 'niv ' + FORMAT.classeNivell(c.nivell) }, FORMAT.etiquetaNivell(c.nivell, t)),
+      p('evid-fila', c.cami || c.proces || ''),
+      c.probable ? p('petit suau', t('def.probable')) : null));
+    blocs.push(h('section', { class: 'bloc' }, h('h2', null, t('def.conn')), cartes.length ? cartes : p('petit suau', t('def.noneConn'))));
+  }
+  if (passa('configs') && d.connexions) {
+    const cfgs = (d.connexions.configs || []).filter(c => c.existeix);
+    const cartes = cfgs.map(c => h('article', { class: 'carta evid ' + (c.nivell === 'warn' ? 'def-warn' : 'def-ok') },
+      h('h3', null, c.nom),
+      h('p', { class: 'niv ' + FORMAT.classeNivell(c.nivell) }, FORMAT.etiquetaNivell(c.nivell, t)),
+      p('evid-fila', t('def.configMeta', { n: c.nom, p: c.permisos || '', s: String(c.mida || 0) })),
+      c.llegible_altres ? p('evid-avis', t('def.readable')) : null));
+    blocs.push(h('section', { class: 'bloc' }, h('h2', null, t('def.configs')), cartes.length ? cartes : p('petit suau', t('def.noneConfigs'))));
+  }
+  return blocs;
+}
+function cartaDefensaInici() {
+  const d = S.defensa;
+  if (!d || (!d.processos && !d.ports && !d.connexions)) return null;
+  const niv = d.coverage === 'partial' && d.nivell === 'ok' ? 'partial' : (d.nivell || 'unchecked');
+  let resum = t('def.homeOk');
+  if (niv === 'alert') resum = t('def.homeAlerts', { n: 1 });
+  else if (niv === 'warn') resum = t('def.homeWarns', { n: 1 });
+  else if (niv === 'partial' || d.coverage === 'partial') resum = t('def.homePartial');
+  else if (niv === 'unchecked') resum = t('def.unchecked');
+  return h('section', { class: 'carta expl-ult ' + (niv === 'alert' ? 'def-alert' : niv === 'warn' ? 'def-warn' : niv === 'ok' ? 'def-ok' : '') },
+    h('div', { class: 'expl-ult-cap' }, p('kicker', t('def.title')), h('span', { class: 'niv ' + FORMAT.classeNivell(niv) }, FORMAT.etiquetaNivell(niv, t))),
+    p('expl-ult-resum', resum),
+    boto('txt', 'ves', t('home.viewExpl'), 'explora'));
+}
 function cartaEvidencia(parsed, cru) {
+  if (parsed.tipus === 'defensa' || parsed.defensa) return cartaDefensa(parsed);
   const tec = h('details', { class: 'tec' }, h('summary', null, t('fmt.tech')), h('pre', null, cru || parsed.text || ''));
   if (parsed.tipus === 'wifi' || (parsed.wifi && parsed.tipus !== 'web')) {
     const w = parsed.wifi, avisos = FORMAT.avisosWifi(w, t);
@@ -320,7 +392,9 @@ function darreraExploracio() {
   if (!notes.length) return null;
   const parsed = FORMAT.parseNota(notes[0].cru || notes[0]);
   let resum = '';
-  if (parsed.wifi) {
+  if (parsed.defensa) {
+    resum = FORMAT.resumDefensa(parsed.defensa, t);
+  } else if (parsed.wifi) {
     const w = parsed.wifi, n = FORMAT.avisosWifi(w, t).length;
     const xarxa = w.ssid ? `${w.ssid}${w.seguretat ? ' (' + w.seguretat + ')' : ''}` : t('fmt.wifiUnknownNet');
     const vpn = w.vpn_activa ? (FORMAT.vpnNom(w) ? t('fmt.vpnOnNamed', { n: FORMAT.vpnNom(w) }) : t('fmt.vpnOn')) : t('fmt.vpnOff');
@@ -388,6 +462,7 @@ function inici() {
     avis('expl'),
     cartaPendent(),
     S.execucio && !S.execActives ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('pri', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
+    cartaDefensaInici(),
     darreraExploracio(),
     h('section', { class: 'carta notes-rec bloc' }, p('kicker', t('home.recentMem')),
       recents.length ? recents.map(n => h('div', { class: 'nota-f' }, h('p', null, n.x || n.ti), h('span', { class: 'petit suau' }, `${nomMem(n.a)}${n.q ? ' · ' + fa(n.q) : ''}`))) : p('petit suau', t('home.addNote')),
@@ -414,6 +489,7 @@ function onboarding() {
     const pl = o.plantilla_origen || o.id;
     if (pl === 'multi-llm-context' || o.id === 'multi-llm-context') return [t('ob.pickMulti'), t('ob.pickMultiX')];
     if (pl === 'digital-defense-explorer') return [t('ob.pickDef'), t('ob.pickDefX')];
+    if (pl === 'integral-defense') return [t('ob.pickInt'), t('ob.pickIntX')];
     if (pl === 'google-ads-performance') return [t('ob.pickAds'), t('ob.pickAdsX')];
     return [o.nom, ''];
   };
@@ -431,6 +507,7 @@ function onboarding() {
         existents.length ? existents.map(o => { const [n, d] = nomMeta(o); return tria(o.id, n, d); }) : null,
         existents.some(o => o.id === 'multi-llm-context' || o.plantilla_origen === 'multi-llm-context') ? null : tria('multi-llm-context', t('ob.pickMulti'), t('ob.pickMultiX')),
         existents.some(o => o.plantilla_origen === 'digital-defense-explorer') ? null : tria('digital-defense-explorer', t('ob.pickDef'), t('ob.pickDefX')),
+        existents.some(o => o.plantilla_origen === 'integral-defense') ? null : tria('integral-defense', t('ob.pickInt'), t('ob.pickIntX')),
         existents.some(o => o.plantilla_origen === 'google-ads-performance') ? null : tria('google-ads-performance', t('ob.pickAds'), t('ob.pickAdsX'))),
       avis('c1'), accions(boto('pri', 'obcontinua', t('ob.cont')))],
     prova_ia: () => [h1(t('ob.s2'), 'c-t'), p('suau', t('ob.s2X')),
@@ -520,10 +597,13 @@ function explora() {
     h('section', { class: 'carta expl-accions', id: 'expl-prep' },
       h('form', { 'data-web': '1' }, h('label', null, t('expl.webUrl'), h('div', { class: 'fila-url' }, h('input', { id: 'e-web', maxlength: 253, placeholder: t('ob.webPh'), autocomplete: 'off', spellcheck: 'false' }), h('button', { class: 'pri' }, t('expl.webNow')))), p('petit suau', t('expl.webHelp'))),
       h('div', { class: 'accio-sec' }, h('div', null, h('h2', null, t('expl.wifiNow')), p('petit suau', t('expl.wifiHelp'))), boto('sec', 'explwifi', t('expl.wifiNow'))),
+      h('div', { class: 'accio-sec' }, h('div', null, h('h2', null, t('def.now')), p('petit suau', t('def.nowHelp'))), boto('sec', 'defara', t('def.now'))),
+      h('div', { class: 'def-filtres' }, [['all', 'def.filterAll'], ['apps', 'def.apps'], ['ports', 'def.ports'], ['conn', 'def.conn'], ['configs', 'def.configs']].map(([id, k]) => h('button', { type: 'button', 'data-a': 'defiltre', 'data-v': id, 'aria-pressed': defFiltre === id }, t(k)))),
       h('div', { class: 'accio-sec' }, h('div', null, h('h2', null, t('expl.sched')), p('petit suau', t('expl.schedX'))),
         h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!x.activa, 'data-a': 'explsw', 'aria-label': t('expl.sched') }, h('i'))),
       avis('expl'),
       Number(x.canvis_pendents) > 0 ? accions(boto('txt', 'explvist', t('set.exploreSeen'))) : null),
+    ...cartesDefensaDetall(),
     h('section', { class: 'bloc' }, h('h2', null, t('expl.findings')), cartesEvidencia()));
 }
 
@@ -594,6 +674,12 @@ function configuracio() {
     setObert === 'act' ? h('div', { class: 'set-obert' }, activitatCos()) : null,
     setCarta('orgs', t('set.orgs'), t('set.orgsX')),
     setObert === 'orgs' ? h('div', { class: 'set-obert' }, orgsCos()) : null,
+    setCarta('apps', t('set.apps'), t('set.appsX')),
+    setObert === 'apps' ? h('div', { class: 'set-obert' },
+      p('petit suau', t('def.approvedX')),
+      ((S.defensa && S.defensa.aprovades) || []).length
+        ? (S.defensa.aprovades || []).map(a => h('div', { class: 'org-f' }, h('span', null, (a.nom || '') + ' · ' + (a.cami || '')), boto('txt', 'defrevoca', t('def.revoke'), a.cami)))
+        : p('petit suau', t('def.noneApproved'))) : null,
     setCarta('app', t('set.app'), t('set.appX')),
     setObert === 'app' ? h('div', { class: 'set-obert' }, accions(boto('sec', 'repeteix', t('set.redo')), viaAmagat() ? boto('sec', 'viamostra', t('set.showJourney')) : null, boto('txt', 'com', t('set.help')), boto('txt', 'surt', t('set.quit'))), p('petit suau', t('set.quitX'))) : null);
 }
@@ -698,9 +784,9 @@ const A = {
     const tria = obTria || S.org || 'multi-llm-context';
     const existent = !S.primera && (S.tots || []).find(o => o.id === tria);
     if (existent) {
-      if (!await fes('c1', async () => { if (existent.id !== S.org) await api('/api/organismes/actiu', { id: existent.id }); const pl = ['multi-llm-context', 'digital-defense-explorer', 'google-ads-performance', 'seo-technical-guardian', 'geo-entity-authority', 'personal'].includes(existent.plantilla_origen) ? existent.plantilla_origen : ''; await api('/api/onboarding', { accio: 'pas', pas: 'prova_ia', idioma: L, organisme: existent.id, ...(pl ? { plantilla: pl } : {}) }); })) return;
+      if (!await fes('c1', async () => { if (existent.id !== S.org) await api('/api/organismes/actiu', { id: existent.id });       const pl = ['multi-llm-context', 'digital-defense-explorer', 'integral-defense', 'google-ads-performance', 'seo-technical-guardian', 'geo-entity-authority', 'personal'].includes(existent.plantilla_origen) ? existent.plantilla_origen : ''; await api('/api/onboarding', { accio: 'pas', pas: 'prova_ia', idioma: L, organisme: existent.id, ...(pl ? { plantilla: pl } : {}) }); })) return;
     } else {
-      const plantilla = ['multi-llm-context', 'digital-defense-explorer', 'google-ads-performance'].includes(tria) ? tria : 'multi-llm-context';
+      const plantilla = ['multi-llm-context', 'digital-defense-explorer', 'integral-defense', 'google-ads-performance'].includes(tria) ? tria : 'multi-llm-context';
       if (!await fes('c1', () => api('/api/onboarding', { accio: 'crea', plantilla, idioma: L, sense_web: true }))) return;
       await api('/api/onboarding', { accio: 'pas', pas: 'prova_ia', plantilla, idioma: L });
     }
@@ -759,6 +845,17 @@ const A = {
   },
   detallp: v => { const pet = S.pendents.find(x => x.id === v); if (!pet) return; dlg(h('h2', { id: 'dlg-t' }, t('home.details')), campDecideixPendent(), accions(boto('pri', 'dlgx', t('close')))); },
   explvist: () => canvia('expl', () => api('/api/explora/vist', { organisme: S.org })),
+  defiltre: v => { defFiltre = v; pinta(); },
+  defara: async () => {
+    if (S.wsBuit || !S.org) return;
+    if (!await fes('expl', async () => { await api('/api/explora/prepara', { organisme: S.org }); await api('/api/explora', { organisme: S.org }); })) { pinta(); return; }
+    pinta(); toast(t('expl.done'));
+  },
+  defaprova: async v => {
+    const [cami, nom, servei] = String(v || '').split('\t');
+    await canvia('expl', () => api('/api/defensa/aprova', { cami, nom, serveis: servei ? [servei] : [] }), t('copied'), () => api('/api/defensa/revoca', { cami }));
+  },
+  defrevoca: v => canvia('expl', () => api('/api/defensa/revoca', { cami: v })),
   replara: () => canvia('repl', () => api('/api/replica/sync', {})),
   replrev: v => canvia('repl', () => api('/api/replica/dispositiu', { device_id: v, autoritza: false })),
   replloc: v => canvia('repl', () => api('/api/replica/conflicte', { id: v, decisio: 'local' })),

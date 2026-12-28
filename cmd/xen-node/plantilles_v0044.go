@@ -21,6 +21,7 @@ const (
 	plantillaGEO      = "geo-entity-authority"
 	plantillaAds      = "google-ads-performance"
 	plantillaDefensa  = "digital-defense-explorer"
+	plantillaIntegral = "integral-defense"
 	plantillaPersonal = "personal"
 	plantillaMultiLLM = "multi-llm-context"
 )
@@ -29,7 +30,7 @@ func plantillaOnboardingValida(id string) bool {
 	return plantillaV0044Valida(id) || id == plantillaMultiLLM
 }
 
-var idsPlantillaV0044 = []string{plantillaSEO, plantillaGEO, plantillaAds, plantillaDefensa}
+var idsPlantillaV0044 = []string{plantillaSEO, plantillaGEO, plantillaAds, plantillaDefensa, plantillaIntegral}
 
 func plantillaV0044Valida(id string) bool {
 	for _, x := range idsPlantillaV0044 {
@@ -48,6 +49,10 @@ func nomFitxerPlantillaV0044(id, idioma string) string {
 	ver := "v0044"
 	if id == plantillaDefensa {
 		ver = "v0047"
+	}
+	if id == plantillaIntegral {
+		ver = "v0060"
+		return "plantilles/" + id + "." + ver + "." + idioma + ".9x-template.json"
 	}
 	if idioma == "en" {
 		return "plantilles/" + id + "." + ver + ".9x-template.json"
@@ -120,6 +125,8 @@ func nomOrganismeDomini(domini, mena string) string {
 		return apex + " Google Ads"
 	case plantillaDefensa:
 		return apex + " Defense"
+	case plantillaIntegral:
+		return "Integral Defense"
 	}
 	return apex
 }
@@ -142,6 +149,15 @@ func plantillaAmbDomini(id, idioma, domini string, senseWeb bool) (*fitxerPlanti
 		return nil, err
 	}
 	if senseWeb || domini == "" {
+		if id == plantillaIntegral && f.Organism.Execucio != nil {
+			e := copiaExecucio(f.Organism.Execucio)
+			e.DominisAutoritzats = []string{}
+			if e.Exploracio != nil {
+				e.Exploracio.Activa = false
+			}
+			f.Organism.Execucio = e
+			return f, nil
+		}
 		if id == plantillaDefensa && f.Organism.Execucio != nil {
 			e := copiaExecucio(f.Organism.Execucio)
 			e.DominisAutoritzats = nil
@@ -171,6 +187,17 @@ func plantillaAmbDomini(id, idioma, domini string, senseWeb bool) (*fitxerPlanti
 			return f, nil
 		}
 		f.Organism.Execucio = nil
+		return f, nil
+	}
+	if id == plantillaIntegral {
+		if f.Organism.Execucio != nil {
+			e := copiaExecucio(f.Organism.Execucio)
+			e.DominisAutoritzats = []string{}
+			if e.Exploracio != nil {
+				e.Exploracio.Activa = false
+			}
+			f.Organism.Execucio = e
+		}
 		return f, nil
 	}
 	d, err := netejaDominiOnboarding(domini)
