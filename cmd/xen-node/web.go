@@ -416,6 +416,7 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	if n.explora == nil {
 		n.explora = nouMotorExplora(n)
 	}
+	n.bustiaFons = dirBustia
 	go n.bucleExploracio(ctx, n.explora)
 	go n.bucleReplica(ctx.Done())
 	go func() {

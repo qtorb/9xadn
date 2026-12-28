@@ -326,15 +326,28 @@ func executaWebLaunchAudit(ctx context.Context, rawURL string, dominis []string)
 			continue
 		}
 		comprovades++
-		_, body, _, _, e := estatGET(ctx, abs, dominis)
-		if e == nil && len(body) > maxImatgeGran {
+		_, body, hdrImg, _, e := estatGET(ctx, abs, dominis)
+		mida := len(body)
+		if hdrImg != nil {
+			if cl := hdrImg.Get("Content-Length"); cl != "" {
+				var n int
+				if _, err := fmt.Sscanf(cl, "%d", &n); err == nil && n > mida {
+					mida = n
+				}
+			}
+		}
+		if e == errAuditMida || mida > maxCosAudit {
+			grans++
+			continue
+		}
+		if e == nil && mida > maxImatgeGran {
 			grans++
 		}
 	}
 	if comprovades == 0 {
 		res.Punts = append(res.Punts, punt("img_size", "na", "no authorized images fetched"))
 	} else if grans > 0 {
-		res.Punts = append(res.Punts, punt("img_size", "warn", fmt.Sprintf("%d fetched images larger than 500 KB", grans)))
+		res.Punts = append(res.Punts, punt("img_size", "warn", fmt.Sprintf("%d fetched images larger than 500 KB or over 2 MB", grans)))
 	} else {
 		res.Punts = append(res.Punts, punt("img_size", "pass", "fetched images are within 500 KB"))
 	}

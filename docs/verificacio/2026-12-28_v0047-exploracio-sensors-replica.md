@@ -22,3 +22,17 @@
 | `go build ./...` a Windows | failed | paquets aliens (`xen-api`, `xen-id`, `xen-motor`) usen `syscall.Umask` / `O_NOFOLLOW`; `cmd/xen-node` sí compila |
 | Sensors i rèplica en un PC Windows i un Mac reals | not_run | compilat, no executat en aquests sistemes |
 | Revisió de seguretat creuada Windows/macOS | not_run | la PR queda oberta per a aquesta revisió |
+| Rèplica: notes invàlides, secrets i `read_only` remots rebutjats | passed | `TestReplicaNotaInvalidaRebutjada` |
+| Rèplica: HMAC fals, `device_id` spoof i replay de revisió | passed | `TestReplicaHMACFalsIReplay` |
+| Rèplica: symlink de `9xadn-replica` fora de l'arrel | passed | `TestReplicaSymlinkFora` |
+| Atura tot atura exploració i rèplica | passed | `TestAturaTotAturaBucles` |
+| Hash d'exploració ignora `durada_ms` | passed | `TestHashTroballesIgnoraDurada` |
+| Conflictes de rèplica no es dupliquen | passed | `TestReplicaConflicteNoSobreesccriuRegla` |
+| Carpetes de sistema (`/etc`, `/usr`, `/bin`) rebutjades | passed | `TestCamiSyncValidRebutjaArrels`, `TestReplicaAPICarpeta` |
+| Imatges > 2 MB marcades a web_launch_audit | passed | `TestWebLaunchAuditImatgeMassaGran` |
+| Parsers wifi localitzats i SSID nmcli amb `:` | passed | `TestParseNetshWLAN`, `TestParseNmcliIResolv` |
+| `go test ./cmd/xen-node` (després dels pedaços P1/P2) | passed | Linux, 21.9 s |
+| `go test -race ./cmd/xen-node` (després dels pedaços P1/P2) | passed | Linux, 38.3 s |
+| `go test -race ./...` (després dels pedaços P1/P2) | passed | Linux, 608 s |
+| `go vet ./...` (després dels pedaços P1/P2) | passed | |
+| `xen-node` Windows GUI / macOS / Linux (després dels pedaços P1/P2) | passed | |

@@ -163,6 +163,8 @@ type node struct {
 	execConc  map[string]int
 	// v0.04.7: exploració programada (un sol run per organisme).
 	explora *motorExplora
+	// bustiaFons: bústia del panell, per aturar els bucles amb Atura tot.
+	bustiaFons string
 }
 
 func dia(t time.Time) int { return int(t.UTC().Unix() / 86400) }

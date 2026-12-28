@@ -8,6 +8,44 @@ import (
 	"time"
 )
 
+func TestHashTroballesIgnoraDurada(t *testing.T) {
+	mk := func(ms int) map[string]any {
+		return map[string]any{"wifi": map[string]any{"nivell": "ok", "ssid": "Casa", "durada_ms": ms}}
+	}
+	h1, _, err := hashTroballes(mk(10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h2, _, _ := hashTroballes(mk(99))
+	h3, _, _ := hashTroballes(mk(3))
+	if h1 != h2 || h2 != h3 {
+		t.Fatalf("durada_ms no havia d'alterar el hash: %s %s %s", h1, h2, h3)
+	}
+}
+
+func TestAturaTotAturaBucles(t *testing.T) {
+	o := nouEntornOrg(t)
+	o.n.bustiaFons = o.e.bustia
+	if o.n.aturaTotActiu() {
+		t.Fatal("no hauria d'estar aturat")
+	}
+	if code, body := o.post("/api/atura-tot", `{}`); code != 200 {
+		t.Fatalf("atura-tot: %d %s", code, body)
+	}
+	if !o.n.aturaTotActiu() {
+		t.Fatal("Atura tot havia d'activar-se")
+	}
+	if _, err := o.n.exploraOrganisme(context.Background(), "multi-llm-context", nouMotorExplora(o.n)); err == nil {
+		t.Fatal("exploració havia d'aturar-se")
+	}
+	if err := o.n.configuraCarpetaReplica(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.n.sincronitzaReplica(); err == nil {
+		t.Fatal("rèplica havia d'aturar-se")
+	}
+}
+
 func TestHashTroballesDedup(t *testing.T) {
 	a := map[string]any{"b": 1, "a": "x"}
 	b := map[string]any{"a": "x", "b": 1}

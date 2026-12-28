@@ -18,6 +18,14 @@ func TestParseNetshWLAN(t *testing.T) {
 	if ssid != "Casa" || seg != "WPA2" || iface != "Wi-Fi" {
 		t.Fatalf("netsh: %q %q %q", ssid, seg, iface)
 	}
+	ssid, seg, _ = parseNetshWLAN("    Nombre                 : Wi-Fi\n    SSID                   : Casa\n    Autenticación          : WPA2-Personal\n")
+	if ssid != "Casa" || seg != "WPA2" {
+		t.Fatalf("netsh es: %q %q", ssid, seg)
+	}
+	ssid, seg = parseSystemProfilerWifi("          SSID: Lab\n          Security: WPA3 Personal\n")
+	if ssid != "Lab" || seg != "WPA3" {
+		t.Fatalf("profiler: %q %q", ssid, seg)
+	}
 	ssid, seg, _ = parseNetshWLAN("There is no wireless interface on the system.")
 	if ssid != "" || seg != "Ethernet" {
 		t.Fatalf("ethernet fallback: %q %q", ssid, seg)
@@ -28,6 +36,10 @@ func TestParseNmcliIResolv(t *testing.T) {
 	ssid, seg := parseNmcliWifi("no:Altres:WPA1\nyes:Lab:WPA3\n")
 	if ssid != "Lab" || seg != "WPA3" {
 		t.Fatalf("nmcli: %q %q", ssid, seg)
+	}
+	ssid, seg = parseNmcliWifi("yes:Cafe\\:Nord:WPA2\n")
+	if ssid != "Cafe:Nord" || seg != "WPA2" {
+		t.Fatalf("nmcli escapat: %q %q", ssid, seg)
 	}
 	dns := parseResolvConf("nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 1.1.1.1\n")
 	if strings.Join(dns, ",") != "1.1.1.1,8.8.8.8" {

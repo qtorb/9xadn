@@ -54,6 +54,15 @@ func hashTroballes(v any) (string, []byte, error) {
 	if err != nil {
 		return "", nil, err
 	}
+	var generic any
+	if err := json.Unmarshal(raw, &generic); err != nil {
+		return "", nil, err
+	}
+	generic = treuCampsVolatils(generic)
+	raw, err = json.Marshal(generic)
+	if err != nil {
+		return "", nil, err
+	}
 	can, err := jsonCanonic(raw)
 	if err != nil {
 		sum := sha256.Sum256(raw)
@@ -61,6 +70,29 @@ func hashTroballes(v any) (string, []byte, error) {
 	}
 	sum := sha256.Sum256(can)
 	return hex.EncodeToString(sum[:]), can, nil
+}
+
+func treuCampsVolatils(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, val := range x {
+			switch k {
+			case "durada_ms", "DuradaMS", "ttfb_ms":
+				continue
+			}
+			out[k] = treuCampsVolatils(val)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, val := range x {
+			out[i] = treuCampsVolatils(val)
+		}
+		return out
+	default:
+		return v
+	}
 }
 
 func (n *node) carregaWifiBase() map[string]liniaBaseWifi {
@@ -100,7 +132,17 @@ type resultatExplora struct {
 	Troballes map[string]any `json:"troballes"`
 }
 
+func (n *node) aturaTotActiu() bool {
+	if n.bustiaFons == "" {
+		return false
+	}
+	return n.aturatAra(context.Background(), n.bustiaFons)
+}
+
 func (n *node) exploraOrganisme(ctx context.Context, orgID string, motor *motorExplora) (*resultatExplora, error) {
+	if n.aturaTotActiu() {
+		return nil, errOrgPeticio
+	}
 	if motor != nil && !motor.provaBloqueig(orgID) {
 		return nil, errOrgPeticio
 	}
@@ -168,7 +210,8 @@ func (n *node) exploraOrganisme(ctx context.Context, orgID string, motor *motorE
 			if res.SSID != "" {
 				if b, ok := bases[res.SSID]; ok {
 					base = &b
-					res, _ = executaWifiPosture(ctx, c.URL, copia.DominisAutoritzats, base)
+					res.Troballes = nil
+					res.Nivell = nivellWifi(res, base)
 				}
 				bases[res.SSID] = liniaBaseWifi{SSID: res.SSID, Seguretat: res.Seguretat, DNS: res.DNS, VPN: res.VPNActiva, Ports: res.PortsExposats}
 			}
@@ -263,9 +306,15 @@ func (n *node) bucleExploracio(ctx context.Context, motor *motorExplora) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			if n.aturaTotActiu() {
+				continue
+			}
 			for _, id := range n.organismesPerExplorar() {
 				if ctx.Err() != nil {
 					return
+				}
+				if n.aturaTotActiu() {
+					break
 				}
 				_, _ = n.exploraOrganisme(ctx, id, motor)
 			}

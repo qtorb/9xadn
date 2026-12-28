@@ -39,13 +39,12 @@ func llegeixWifiLocal(ctx context.Context) (ssid, seguretat, iface string) {
 	}
 	if ssid == "" {
 		if out, _ := executaOrdre(ctx, "system_profiler", "SPAirPortDataType"); out != "" {
-			for _, linia := range strings.Split(out, "\n") {
-				l := strings.TrimSpace(linia)
-				if strings.HasPrefix(l, "SSID:") || strings.Contains(l, "Current Network Information") {
-					if _, v, ok := strings.Cut(l, ":"); ok && strings.TrimSpace(v) != "" && ssid == "" {
-						ssid = strings.TrimSpace(v)
-					}
-				}
+			s2, sec2 := parseSystemProfilerWifi(out)
+			if s2 != "" {
+				ssid = s2
+			}
+			if sec2 != "" && sec2 != "Unknown" {
+				seguretat = sec2
 			}
 		}
 	}

@@ -82,15 +82,18 @@ func parseNetshWLAN(out string) (ssid, seguretat, iface string) {
 			if ssid == "" {
 				ssid = v
 			}
-		case strings.Contains(k, "authentication") || k == "auth":
-			seguretat = classificaSeguretatWifi(v)
-		case k == "name" || k == "nombre" || strings.HasPrefix(k, "name"):
+		case strings.Contains(k, "authentication") || strings.Contains(k, "autenticaci") || strings.Contains(k, "xifrat") || strings.Contains(k, "cipher") || strings.Contains(k, "cifrado") || strings.Contains(k, "seguridad") || strings.Contains(k, "security") || k == "auth":
+			if seguretat == "" || seguretat == "Unknown" {
+				seguretat = classificaSeguretatWifi(v)
+			}
+		case k == "name" || k == "nombre" || k == "nom" || strings.HasPrefix(k, "name"):
 			if iface == "" {
 				iface = v
 			}
 		}
 	}
-	if ssid == "" && strings.Contains(strings.ToLower(out), "there is no wireless interface") {
+	lowOut := strings.ToLower(out)
+	if ssid == "" && (strings.Contains(lowOut, "there is no wireless interface") || strings.Contains(lowOut, "no hay ninguna interfaz inalámbrica") || strings.Contains(lowOut, "no hi ha cap interfície sense fil") || strings.Contains(lowOut, "no hay ninguna interfaz inalambrica")) {
 		return "", "Ethernet", ""
 	}
 	if seguretat == "" {
@@ -113,19 +116,68 @@ func parseNetworksetupAirport(out string) (ssid, seguretat string) {
 	return ssid, "Unknown"
 }
 
+func parseNmcliCamps(linia string) []string {
+	var camps []string
+	var b strings.Builder
+	escap := false
+	for _, r := range linia {
+		if escap {
+			b.WriteRune(r)
+			escap = false
+			continue
+		}
+		if r == '\\' {
+			escap = true
+			continue
+		}
+		if r == ':' {
+			camps = append(camps, b.String())
+			b.Reset()
+			continue
+		}
+		b.WriteRune(r)
+	}
+	camps = append(camps, b.String())
+	return camps
+}
+
 func parseNmcliWifi(out string) (ssid, seguretat string) {
 	for _, linia := range strings.Split(out, "\n") {
-		parts := strings.Split(strings.TrimSpace(linia), ":")
+		parts := parseNmcliCamps(strings.TrimSpace(linia))
 		if len(parts) < 3 {
 			continue
 		}
 		if parts[0] == "yes" || parts[0] == "sí" || parts[0] == "*" {
 			ssid = parts[1]
-			seguretat = classificaSeguretatWifi(parts[2])
+			seguretat = classificaSeguretatWifi(parts[len(parts)-1])
 			return ssid, seguretat
 		}
 	}
 	return "", "Unknown"
+}
+
+func parseSystemProfilerWifi(out string) (ssid, seguretat string) {
+	for _, linia := range strings.Split(out, "\n") {
+		l := strings.TrimSpace(linia)
+		low := strings.ToLower(l)
+		if strings.HasPrefix(low, "ssid:") || strings.HasPrefix(l, "SSID:") {
+			if _, v, ok := strings.Cut(l, ":"); ok && strings.TrimSpace(v) != "" && ssid == "" {
+				ssid = strings.TrimSpace(v)
+			}
+		}
+		if strings.Contains(low, "security") || strings.Contains(low, "seguridad") || strings.Contains(low, "seguretat") {
+			if _, v, ok := strings.Cut(l, ":"); ok {
+				seguretat = classificaSeguretatWifi(v)
+			}
+		}
+	}
+	if ssid == "" {
+		return "", "Unknown"
+	}
+	if seguretat == "" {
+		seguretat = "Unknown"
+	}
+	return ssid, seguretat
 }
 
 func parseResolvConf(out string) []string {

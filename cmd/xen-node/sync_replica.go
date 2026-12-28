@@ -10,8 +10,10 @@ package main
 // conflicte es desa com a proposta per a aprovació humana.
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -26,15 +28,17 @@ import (
 )
 
 const (
-	fitxerReplicaCfg   = "replica-config.json"
-	fitxerReplicaDisp  = "replica-dispositiu.json"
-	fitxerReplicaConf  = "replica-conflictes.json"
-	carpetaReplica     = "9xadn-replica"
-	maxReplicaCfg      = 32 << 10
-	maxSnapshotReplica = 4 << 20
-	pasSyncReplica     = 60 * time.Second
-	maxNomDispositiu   = 80
-	maxConflictes      = 50
+	fitxerReplicaCfg    = "replica-config.json"
+	fitxerReplicaDisp   = "replica-dispositiu.json"
+	fitxerReplicaConf   = "replica-conflictes.json"
+	fitxerReplicaClau   = "replica-hmac.clau"
+	fitxerParellReplica = "hmac-grup"
+	carpetaReplica      = "9xadn-replica"
+	maxReplicaCfg       = 32 << 10
+	maxSnapshotReplica  = 4 << 20
+	pasSyncReplica      = 60 * time.Second
+	maxNomDispositiu    = 80
+	maxConflictes       = 50
 )
 
 type identitatDispositiu struct {
@@ -56,6 +60,7 @@ type configReplica struct {
 	DarreraSync            string                 `json:"darrera_sync,omitempty"`
 	DarrerEstat            string                 `json:"darrer_estat,omitempty"`
 	Revisio                int                    `json:"revisio"`
+	DarreraRevisio         map[string]int         `json:"darrera_revisio,omitempty"`
 }
 
 type instantaniaReplica struct {
@@ -65,6 +70,7 @@ type instantaniaReplica struct {
 	Revisio    int             `json:"revisio"`
 	CreatEl    string          `json:"creat_el"`
 	SHA256     string          `json:"sha256"`
+	HMAC       string          `json:"hmac"`
 	Payload    json.RawMessage `json:"payload"`
 }
 
@@ -147,7 +153,7 @@ func (n *node) carregaIdentitatDispositiu() (*identitatDispositiu, error) {
 }
 
 func (n *node) carregaConfigReplica() (*configReplica, error) {
-	f := &configReplica{Versio: 1, DispositiusAutoritzats: []dispositiuAutoritzat{}}
+	f := &configReplica{Versio: 1, DispositiusAutoritzats: []dispositiuAutoritzat{}, DarreraRevisio: map[string]int{}}
 	raw, err := llegeixPrivat(n.casa, fitxerReplicaCfg)
 	if errors.Is(err, os.ErrNotExist) {
 		return f, nil
@@ -164,6 +170,9 @@ func (n *node) carregaConfigReplica() (*configReplica, error) {
 	if f.DispositiusAutoritzats == nil {
 		f.DispositiusAutoritzats = []dispositiuAutoritzat{}
 	}
+	if f.DarreraRevisio == nil {
+		f.DarreraRevisio = map[string]int{}
+	}
 	return f, nil
 }
 
@@ -179,6 +188,26 @@ func (n *node) desaConfigReplica(f *configReplica) error {
 	return escriuPrivat(n.casa, fitxerReplicaCfg, raw)
 }
 
+func carpetaSistemaProhibida(p string) bool {
+	net := filepath.Clean(p)
+	low := strings.ToLower(strings.ReplaceAll(net, `\`, `/`))
+	exacts := []string{
+		"/", "/etc", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/dev",
+		"/proc", "/sys", "/root", "/system", "/library", "/private", "/private/etc",
+		"/applications", "c:/windows", "c:/program files", "c:/program files (x86)",
+		"c:/programdata",
+	}
+	for _, x := range exacts {
+		if low == x || strings.HasPrefix(low, x+"/") {
+			return true
+		}
+	}
+	if low == "c:" || low == "c:/" {
+		return true
+	}
+	return false
+}
+
 func camiSyncValid(p string) (string, error) {
 	p = strings.TrimSpace(p)
 	if p == "" {
@@ -188,9 +217,6 @@ func camiSyncValid(p string) (string, error) {
 		return "", errOrgPeticio
 	}
 	net := filepath.Clean(p)
-	if net != p && filepath.Clean(p) != p {
-		// still accept cleaned absolute paths
-	}
 	if net == string(filepath.Separator) || net == "/" || net == `\` {
 		return "", errOrgPeticio
 	}
@@ -201,11 +227,163 @@ func camiSyncValid(p string) (string, error) {
 	if strings.Contains(net, "..") {
 		return "", errOrgPeticio
 	}
+	if carpetaSistemaProhibida(net) {
+		return "", errOrgPeticio
+	}
 	fi, err := os.Lstat(net)
 	if err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
 		return "", errOrgPeticio
 	}
-	return net, nil
+	real, err := filepath.EvalSymlinks(net)
+	if err != nil {
+		return "", errOrgPeticio
+	}
+	if carpetaSistemaProhibida(real) {
+		return "", errOrgPeticio
+	}
+	return real, nil
+}
+
+// camiSegurSota rebutja qualsevol component que sigui un enllaç i exigeix
+// que el camí resolt quedi dins de l'arrel resolta.
+func camiSegurSota(arrel, cami string, haExistir bool) error {
+	rootReal, err := filepath.EvalSymlinks(arrel)
+	if err != nil {
+		return errOrgPeticio
+	}
+	net := filepath.Clean(cami)
+	if !dinsCarpeta(net, filepath.Clean(arrel)) && !dinsCarpeta(net, rootReal) {
+		return errOrgPeticio
+	}
+	rel, err := filepath.Rel(filepath.Clean(arrel), net)
+	if err != nil {
+		rel, err = filepath.Rel(rootReal, net)
+		if err != nil {
+			return errOrgPeticio
+		}
+	}
+	cur := filepath.Clean(arrel)
+	if rel != "." {
+		for _, part := range strings.Split(rel, string(filepath.Separator)) {
+			if part == "" || part == "." {
+				continue
+			}
+			if part == ".." {
+				return errOrgPeticio
+			}
+			cur = filepath.Join(cur, part)
+			fi, err := os.Lstat(cur)
+			if err != nil {
+				if !haExistir && os.IsNotExist(err) {
+					return nil
+				}
+				return err
+			}
+			if fi.Mode()&os.ModeSymlink != 0 {
+				return ErrFitxerNoSegur
+			}
+		}
+	}
+	if haExistir {
+		real, err := filepath.EvalSymlinks(net)
+		if err != nil {
+			return err
+		}
+		if !dinsCarpeta(real, rootReal) {
+			return errOrgPeticio
+		}
+	}
+	return nil
+}
+
+func (n *node) carregaClauReplica() ([]byte, error) {
+	raw, err := llegeixPrivat(n.casa, fitxerReplicaClau)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	if err != nil {
+		return nil, err
+	}
+	clau, err := hex.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil || len(clau) != 32 {
+		return nil, ErrFitxerNoSegur
+	}
+	return clau, nil
+}
+
+func (n *node) asseguraClauReplica() ([]byte, error) {
+	clau, err := n.carregaClauReplica()
+	if err == nil {
+		return clau, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	var b [32]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return nil, err
+	}
+	if err := escriuPrivat(n.casa, fitxerReplicaClau, []byte(hex.EncodeToString(b[:])+"\n")); err != nil {
+		return nil, err
+	}
+	return b[:], nil
+}
+
+func hmacInstantania(clau []byte, deviceID string, revisio int, creatEl string, payload []byte) string {
+	mac := hmac.New(sha256.New, clau)
+	fmt.Fprintf(mac, "%s\n%d\n%s\n", deviceID, revisio, creatEl)
+	mac.Write(payload)
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func hmacIgual(a, b string) bool {
+	aa, err1 := hex.DecodeString(a)
+	bb, err2 := hex.DecodeString(b)
+	if err1 != nil || err2 != nil || len(aa) != len(bb) {
+		return false
+	}
+	return subtle.ConstantTimeCompare(aa, bb) == 1
+}
+
+func (n *node) emparellaClauCarpeta(arrel string, clau []byte) error {
+	base := filepath.Join(arrel, carpetaReplica)
+	if err := camiSegurSota(arrel, base, false); err != nil && !os.IsNotExist(err) {
+		if _, e := os.Lstat(base); e == nil {
+			if err2 := camiSegurSota(arrel, base, true); err2 != nil {
+				return err2
+			}
+		}
+	}
+	if err := os.MkdirAll(base, 0o700); err != nil {
+		return err
+	}
+	if err := camiSegurSota(arrel, base, true); err != nil {
+		return err
+	}
+	parell := filepath.Join(base, fitxerParellReplica)
+	if err := camiSegurSota(arrel, parell, false); err != nil {
+		return err
+	}
+	fi, err := os.Lstat(parell)
+	if err == nil {
+		if fi.Mode()&os.ModeSymlink != 0 || !fi.Mode().IsRegular() {
+			return ErrFitxerNoSegur
+		}
+		raw, err := os.ReadFile(parell)
+		if err != nil {
+			return err
+		}
+		existent, err := hex.DecodeString(strings.TrimSpace(string(raw)))
+		if err != nil || len(existent) != 32 {
+			return ErrFitxerNoSegur
+		}
+		// Enllaçar la carpeta emparella aquest node amb la clau del grup.
+		return escriuPrivat(n.casa, fitxerReplicaClau, []byte(hex.EncodeToString(existent)+"\n"))
+	}
+	if !os.IsNotExist(err) {
+		return err
+	}
+	return escriuAtomicPrivat(parell, []byte(hex.EncodeToString(clau)+"\n"))
 }
 
 func escriuAtomicPrivat(cami string, data []byte) error {
@@ -304,26 +482,52 @@ func (n *node) escriuInstantaniaReplica() error {
 	if err != nil {
 		can = rawPay
 	}
+	clau, err := n.asseguraClauReplica()
+	if err != nil {
+		return err
+	}
+	if err := n.emparellaClauCarpeta(arrel, clau); err != nil {
+		return err
+	}
+	clau, err = n.carregaClauReplica()
+	if err != nil {
+		return err
+	}
 	cfg.Revisio++
+	creat := n.ara().UTC().Format(time.RFC3339)
 	snap := instantaniaReplica{
 		Versio: 1, DeviceID: id.DeviceID, DeviceName: id.DeviceName,
-		Revisio: cfg.Revisio, CreatEl: n.ara().UTC().Format(time.RFC3339),
+		Revisio: cfg.Revisio, CreatEl: creat,
 		SHA256: hashPayload(can), Payload: can,
+		HMAC: hmacInstantania(clau, id.DeviceID, cfg.Revisio, creat, can),
 	}
 	raw, err := json.MarshalIndent(snap, "", "  ")
 	if err != nil {
 		return err
 	}
-	dir := filepath.Join(arrel, carpetaReplica, id.DeviceID)
-	if !dinsCarpeta(dir, arrel) {
-		return errOrgPeticio
+	base := filepath.Join(arrel, carpetaReplica)
+	if err := camiSegurSota(arrel, base, false); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(base, 0o700); err != nil {
+		return err
+	}
+	if err := camiSegurSota(arrel, base, true); err != nil {
+		return err
+	}
+	dir := filepath.Join(base, id.DeviceID)
+	if err := camiSegurSota(arrel, dir, false); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
+	if err := camiSegurSota(arrel, dir, true); err != nil {
+		return err
+	}
 	desti := filepath.Join(dir, "snapshot.json")
-	if !dinsCarpeta(desti, arrel) {
-		return errOrgPeticio
+	if err := camiSegurSota(arrel, desti, false); err != nil {
+		return err
 	}
 	if err := escriuAtomicPrivat(desti, append(raw, '\n')); err != nil {
 		return err
@@ -331,9 +535,9 @@ func (n *node) escriuInstantaniaReplica() error {
 	return n.desaConfigReplica(cfg)
 }
 
-func llegeixInstantania(cami, arrel string) (*instantaniaReplica, error) {
-	if !dinsCarpeta(cami, arrel) {
-		return nil, errOrgPeticio
+func llegeixInstantania(cami, arrel string, clau []byte) (*instantaniaReplica, error) {
+	if err := camiSegurSota(arrel, cami, true); err != nil {
+		return nil, err
 	}
 	fi, err := os.Lstat(cami)
 	if err != nil || !fi.Mode().IsRegular() || fi.Mode()&os.ModeSymlink != 0 {
@@ -350,12 +554,17 @@ func llegeixInstantania(cami, arrel string) (*instantaniaReplica, error) {
 	if err := json.Unmarshal(raw, &snap); err != nil {
 		return nil, err
 	}
-	if snap.Versio != 1 || snap.DeviceID == "" || snap.SHA256 == "" {
+	if snap.Versio != 1 || snap.DeviceID == "" || snap.SHA256 == "" || snap.HMAC == "" {
 		return nil, ErrFitxerNoSegur
 	}
 	can, err := jsonCanonic(snap.Payload)
 	if err != nil {
 		can = snap.Payload
+	}
+	// HMAC abans d'acceptar el payload.
+	esperat := hmacInstantania(clau, snap.DeviceID, snap.Revisio, snap.CreatEl, can)
+	if !hmacIgual(snap.HMAC, esperat) {
+		return nil, errors.New("hmac")
 	}
 	if hashPayload(can) != snap.SHA256 {
 		return nil, errors.New("checksum")
@@ -395,10 +604,40 @@ func (n *node) desaConflictes(f *fitxerConflictes) {
 
 func (n *node) afegeixConflicte(c conflicteReplica) {
 	f := n.carregaConflictes()
+	for _, prev := range f.Conflictes {
+		if prev.OrganismeID == c.OrganismeID && prev.Mena == c.Mena && prev.Clau == c.Clau &&
+			prev.Local == c.Local && prev.Remot == c.Remot && prev.DeviceID == c.DeviceID {
+			return
+		}
+	}
 	c.ID = "c" + n.ara().UTC().Format("20060102150405") + fmt.Sprintf("%d", len(f.Conflictes)+1)
 	c.CreatEl = n.ara().UTC().Format(time.RFC3339)
 	f.Conflictes = append(f.Conflictes, c)
 	n.desaConflictes(f)
+}
+
+func notaReplicaValida(rn entradaMemoria) bool {
+	clau := strings.TrimSpace(rn.Clau)
+	if strings.ContainsAny(clau, "\n\r") {
+		return false
+	}
+	if !textValid(clau, maxClauMemoria, false) || !textValid(rn.Valor, maxValorMemoria, true) {
+		return false
+	}
+	if teSecret(clau, rn.Valor) {
+		return false
+	}
+	return true
+}
+
+func notaReplicaNeta(rn entradaMemoria, deviceID string, araStr string) entradaMemoria {
+	sum := sha256.Sum256([]byte(rn.Valor))
+	return entradaMemoria{
+		Clau: strings.TrimSpace(rn.Clau), Valor: rn.Valor,
+		Autor: "replica", NodeOrigen: deviceID, Actualitzat: araStr,
+		Versio: 1, SHA256: hex.EncodeToString(sum[:]),
+		NomesLectura: false, Projecte: rn.Projecte, Tier: rn.Tier,
+	}
 }
 
 func (n *node) fusionaInstantania(snap *instantaniaReplica) error {
@@ -457,29 +696,33 @@ func (n *node) fusionaInstantania(snap *instantaniaReplica) error {
 			continue
 		}
 		memCanvi := false
+		araStr := n.ara().UTC().Format(time.RFC3339)
 		for _, rn := range rem.Notes {
-			if rn.Clau == "" {
+			if !notaReplicaValida(rn) {
 				continue
 			}
-			prev, ok := mem.Entrades[rn.Clau]
+			clau := strings.TrimSpace(rn.Clau)
+			prev, ok := mem.Entrades[clau]
 			if !ok {
-				if rn.NomesLectura {
+				if rn.NomesLectura || rn.Autor == autorHuma {
 					n.afegeixConflicte(conflicteReplica{
-						OrganismeID: loc.ID, Mena: "nota", Clau: rn.Clau,
+						OrganismeID: loc.ID, Mena: "nota", Clau: clau,
 						Local: "", Remot: rn.Valor, DeviceID: snap.DeviceID,
 					})
 					continue
 				}
-				mem.Entrades[rn.Clau] = rn
+				if len(mem.Entrades) >= maxEntradesMem {
+					continue
+				}
+				mem.Entrades[clau] = notaReplicaNeta(rn, snap.DeviceID, araStr)
 				memCanvi = true
 				continue
 			}
 			if prev.Valor == rn.Valor {
 				continue
 			}
-			// Conflicte: es conserva la còpia local i es crea una proposta.
 			n.afegeixConflicte(conflicteReplica{
-				OrganismeID: loc.ID, Mena: "nota", Clau: rn.Clau,
+				OrganismeID: loc.ID, Mena: "nota", Clau: clau,
 				Local: prev.Valor, Remot: rn.Valor, DeviceID: snap.DeviceID,
 			})
 		}
@@ -507,9 +750,16 @@ func (n *node) importaRepliquesAutoritzades() (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	clau, err := n.carregaClauReplica()
+	if err != nil {
+		return 0, err
+	}
 	base := filepath.Join(arrel, carpetaReplica)
-	if !dinsCarpeta(base, arrel) {
-		return 0, errOrgPeticio
+	if err := camiSegurSota(arrel, base, true); err != nil {
+		if os.IsNotExist(err) {
+			return 0, nil
+		}
+		return 0, err
 	}
 	ents, err := os.ReadDir(base)
 	if err != nil {
@@ -531,18 +781,29 @@ func (n *node) importaRepliquesAutoritzades() (int, error) {
 			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "dispositiu_no_autoritzat", Detall: "device ignored"}, true)
 			continue
 		}
-		cami := filepath.Join(base, dev, "snapshot.json")
-		snap, err := llegeixInstantania(cami, arrel)
+		dirDev := filepath.Join(base, dev)
+		if err := camiSegurSota(arrel, dirDev, true); err != nil {
+			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "cami", Detall: "snapshot rejected"}, true)
+			continue
+		}
+		cami := filepath.Join(dirDev, "snapshot.json")
+		snap, err := llegeixInstantania(cami, arrel, clau)
 		if err != nil {
-			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "checksum", Detall: "snapshot rejected"}, true)
+			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "hmac", Detall: "snapshot rejected"}, true)
 			continue
 		}
 		if snap.DeviceID != dev {
 			continue
 		}
+		if cfg.DarreraRevisio[dev] >= snap.Revisio {
+			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "replay", Detall: "snapshot rejected"}, true)
+			continue
+		}
 		if err := n.fusionaInstantania(snap); err != nil {
 			continue
 		}
+		cfg.DarreraRevisio[dev] = snap.Revisio
+		_ = n.desaConfigReplica(cfg)
 		importades++
 		n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resPermes, Regla: reglaOK, Detall: "imported authorized snapshot"}, true)
 	}
@@ -550,6 +811,9 @@ func (n *node) importaRepliquesAutoritzades() (int, error) {
 }
 
 func (n *node) sincronitzaReplica() (map[string]any, error) {
+	if n.aturaTotActiu() {
+		return nil, errOrgPeticio
+	}
 	replicaMu.Lock()
 	defer replicaMu.Unlock()
 	if err := n.escriuInstantaniaReplica(); err != nil {
@@ -614,6 +878,13 @@ func (n *node) configuraCarpetaReplica(cami string) error {
 		return err
 	}
 	cfg.Carpeta = net
+	clau, err := n.asseguraClauReplica()
+	if err != nil {
+		return err
+	}
+	if err := n.emparellaClauCarpeta(net, clau); err != nil {
+		return err
+	}
 	id, err := n.carregaIdentitatDispositiu()
 	if err != nil {
 		return err
@@ -677,6 +948,9 @@ func (n *node) bucleReplica(ctxDone <-chan struct{}) {
 		case <-ctxDone:
 			return
 		case <-t.C:
+			if n.aturaTotActiu() {
+				continue
+			}
 			cfg, err := n.carregaConfigReplica()
 			if err != nil || cfg.Carpeta == "" {
 				continue
@@ -713,8 +987,10 @@ func (n *node) llistaDispositiusVistos() []dispositiuAutoritzat {
 			continue
 		}
 		nom := id
-		if snap, err := llegeixInstantania(filepath.Join(base, id, "snapshot.json"), arrel); err == nil {
-			nom = snap.DeviceName
+		if clau, err := n.carregaClauReplica(); err == nil {
+			if snap, err := llegeixInstantania(filepath.Join(base, id, "snapshot.json"), arrel, clau); err == nil {
+				nom = snap.DeviceName
+			}
 		}
 		vist[id] = dispositiuAutoritzat{DeviceID: id, DeviceName: nom, Autoritzat: false}
 	}

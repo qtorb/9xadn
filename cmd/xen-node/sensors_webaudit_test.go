@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"net"
@@ -82,6 +83,36 @@ func TestWebLaunchAuditSSRF(t *testing.T) {
 	_, err = executaWebLaunchAudit(context.Background(), "http://audit.test/", []string{"audit.test"})
 	if err != errAuditSSRF {
 		t.Fatalf("metadata: %v", err)
+	}
+}
+
+func TestWebLaunchAuditImatgeMassaGran(t *testing.T) {
+	html := `<html lang="en"><head><title>x</title><meta name="description" content="d"><meta name="viewport" content="width=device-width"></head><body><h1>H</h1><img src="/big.bin" alt="b"></body></html>`
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, html)
+	})
+	mux.HandleFunc("/big.bin", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write(bytes.Repeat([]byte("x"), maxCosAudit+8))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	f := &auditFals{ips: map[string][]net.IP{"audit.test": {ipPub("1.1.1.1")}}, desti: strings.TrimPrefix(srv.URL, "http://")}
+	f.install(t)
+	res, err := executaWebLaunchAudit(context.Background(), "http://audit.test/", []string{"audit.test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	trobat := false
+	for _, p := range res.Punts {
+		if p.ID == "img_size" && p.Estat == "warn" {
+			trobat = true
+		}
+	}
+	if !trobat {
+		t.Fatalf("imatge >2MB havia de marcar-se: %+v", res.Punts)
 	}
 }
 
