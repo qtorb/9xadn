@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/qtorb/9xadn/adapter/mcp"
+	"github.com/qtorb/9xadn/adapter/telemetria"
 )
 
 const (
@@ -226,7 +227,13 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 		estatHTTP = res.Estat
 	}
 
+	sensor := tipus
+	if sensor != tipusWifiPosture && sensor != tipusWebLaunchAudit {
+		sensor = tipusHTTPAudit
+	}
 	if errAudit != nil {
+		p.n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": sensor, "result": "failed"})
+		p.n.telemetriaErrorSensor(errAudit)
 		codi := errAudit.Error()
 		switch errAudit {
 		case errAuditSSRF, errAuditURL:
@@ -269,6 +276,7 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 	default:
 		out["evidencia"] = res
 	}
+	p.n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": sensor, "result": "ok"})
 
 	org2, err := p.organismePerLlegir(orgID)
 	if err != nil {

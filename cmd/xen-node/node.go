@@ -59,7 +59,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.04.8"
+	versioApp    = "0.04.9"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
@@ -165,6 +165,9 @@ type node struct {
 	explora *motorExplora
 	// bustiaFons: bústia del panell, per aturar els bucles amb Atura tot.
 	bustiaFons string
+	// v0.04.9: com a molt un error de rèplica de fons per hora.
+	replicaTelMu  sync.Mutex
+	replicaErrTel time.Time
 }
 
 func dia(t time.Time) int { return int(t.UTC().Unix() / 86400) }

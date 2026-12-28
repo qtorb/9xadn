@@ -11,7 +11,12 @@ import (
 
 func (p *panell) registraV0047(m *http.ServeMux) {
 	m.HandleFunc("GET /api/explora", func(w http.ResponseWriter, r *http.Request) {
-		org := r.URL.Query().Get("organisme")
+		org, err := p.n.organismeAlWorkspaceActiu(r.URL.Query().Get("organisme"))
+		if err != nil {
+			st, codi := codiErrorOrganisme(err)
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
+		}
 		v, err := p.n.vistaExploracio(org)
 		if err != nil {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
@@ -26,14 +31,13 @@ func (p *panell) registraV0047(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		if cos.Organisme == "" {
-			reg, err := p.n.carregaOrganismes()
-			if err != nil {
-				escriuResp(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-				return
-			}
-			cos.Organisme = reg.ActiuID
+		org, err := p.n.organismeAlWorkspaceActiu(cos.Organisme)
+		if err != nil {
+			st, codi := codiErrorOrganisme(err)
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
 		}
+		cos.Organisme = org
 		if p.n.explora == nil {
 			p.n.explora = nouMotorExplora(p.n)
 		}
@@ -54,14 +58,13 @@ func (p *panell) registraV0047(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		if cos.Organisme == "" {
-			reg, err := p.n.carregaOrganismes()
-			if err != nil {
-				escriuResp(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-				return
-			}
-			cos.Organisme = reg.ActiuID
+		org, err := p.n.organismeAlWorkspaceActiu(cos.Organisme)
+		if err != nil {
+			st, codi := codiErrorOrganisme(err)
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
 		}
+		cos.Organisme = org
 		if err := p.n.canviaExploracio(cos.Organisme, cos.Activa, cos.IntervalMinuts, cos.Comprovacions); err != nil {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
@@ -76,12 +79,13 @@ func (p *panell) registraV0047(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		if cos.Organisme == "" {
-			reg, _ := p.n.carregaOrganismes()
-			if reg != nil {
-				cos.Organisme = reg.ActiuID
-			}
+		org, err := p.n.organismeAlWorkspaceActiu(cos.Organisme)
+		if err != nil {
+			st, codi := codiErrorOrganisme(err)
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
 		}
+		cos.Organisme = org
 		if err := p.n.marcaExploracioVista(cos.Organisme); err != nil {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
@@ -116,7 +120,7 @@ func (p *panell) registraV0047(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		v, err := p.n.sincronitzaReplica()
+		v, err := p.n.sincronitzaReplicaManual()
 		if err != nil {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return

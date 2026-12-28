@@ -283,7 +283,7 @@ func (n *node) sincronitzaOrganismes(e *perimetre.EstatColonia) {
 				creat = r.ActualitzatEl
 			}
 			reg.Organismes = append(reg.Organismes, organisme{ID: id, Nom: r.Nom, Missio: r.Missio, Estat: r.Estat, PlantillaOrigen: r.PlantillaOrigen,
-				ReglesHumanes: reglesDeSync(r.ReglesHumanes), CreatEl: creat, ActualitzatEl: r.ActualitzatEl, Estil: r.Estil, Temes: r.Temes, Trets: r.Trets, NodeOrigen: r.NodeOrigen})
+				ReglesHumanes: reglesDeSync(r.ReglesHumanes), CreatEl: creat, ActualitzatEl: r.ActualitzatEl, Estil: r.Estil, Temes: r.Temes, Trets: r.Trets, NodeOrigen: r.NodeOrigen, WorkspaceID: workspacePersonal})
 			canviReg = true
 			if l, ok := lap.Lapides[id]; ok && comparaMeta(r.ActualitzatEl, r.NodeOrigen, l.EsborratEl, l.NodeOrigen) > 0 {
 				delete(lap.Lapides, id)

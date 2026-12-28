@@ -509,19 +509,35 @@ func (p *panell) registraClientsMCP(m *http.ServeMux) {
 			escriuResp(w, http.StatusBadRequest, resultatConnexio{Client: client, Estat: "error", Detall: "client desconegut"})
 			return
 		}
+		asst := assistentTelemetria(client)
+		if asst != "" {
+			p.n.registraTelemetria(telemetria.EventMCPConnectStart, map[string]string{"assistant": asst})
+		}
 		ruta, err := rutaConfigClientReal(client)
 		if err != nil {
+			if asst != "" {
+				p.n.registraTelemetria(telemetria.EventMCPConnectFailed, map[string]string{"assistant": asst, "code": "config_not_found"})
+				p.n.registraTelemetria(telemetria.EventError, map[string]string{"area": "mcp", "code": "io_error"})
+			}
 			escriuResp(w, http.StatusConflict, resultatConnexio{Client: client, Estat: "error", Detall: err.Error()})
 			return
 		}
 		res := connectaClientMCP(client, ruta, p.n.servidorMCP(p.bustia), time.Now())
-		if res.Estat == "connectat" {
-			(&portaMCP{n: p.n}).marcaConnexioPanell(client, true)
-			p.n.registraTelemetria(telemetria.EventAssistantConnected, map[string]string{"assistant": assistentTelemetria(client)})
+		if res.Estat == "connectat" || res.Estat == "ja_connectat" {
+			if res.Estat == "connectat" {
+				(&portaMCP{n: p.n}).marcaConnexioPanell(client, true)
+			}
+			if asst != "" {
+				p.n.registraTelemetria(telemetria.EventMCPConnected, map[string]string{"assistant": asst})
+			}
 		}
 		codi := http.StatusOK
 		if res.Estat == "error" {
 			codi = http.StatusConflict
+			if asst != "" {
+				p.n.registraTelemetria(telemetria.EventMCPConnectFailed, map[string]string{"assistant": asst, "code": codiMCPFallit(res.Detall, nil)})
+				p.n.registraTelemetria(telemetria.EventError, map[string]string{"area": "mcp", "code": "other"})
+			}
 		}
 		escriuResp(w, codi, res)
 	})

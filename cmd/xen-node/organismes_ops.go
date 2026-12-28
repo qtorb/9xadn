@@ -72,7 +72,7 @@ func (n *node) creaOrganisme(nom, missio, plantillaID string) (string, error) {
 		}
 		id = idLliure(reg, preferit)
 		araStr := ara(n.ara())
-		o := organisme{ID: id, Nom: nom, Missio: missio, Estat: estatOrgActiu, PlantillaOrigen: origen, ReglesHumanes: []reglaHumana{}, CreatEl: araStr, ActualitzatEl: araStr}
+		o := organisme{ID: id, Nom: nom, Missio: missio, Estat: estatOrgActiu, PlantillaOrigen: origen, ReglesHumanes: []reglaHumana{}, CreatEl: araStr, ActualitzatEl: araStr, WorkspaceID: n.workspaceActiuID()}
 		if base != nil {
 			o.ReglesHumanes = copiaRegles(base.Regles, araStr)
 			o.Governanca = governancaPerDefecte(base.ID)
@@ -158,9 +158,11 @@ func (n *node) eliminaOrganisme(id string) error {
 
 // canviaReglaHumana crea, edita o esborra una regla humana. Només el panell.
 func (n *node) canviaReglaHumana(orgID, accio, reglaID, titol, regla, excepcio string) error {
-	if orgID != "" && !slugOrganismeValid(orgID) {
-		return errOrgPeticio
+	resolt, err := n.organismeAlWorkspaceActiu(orgID)
+	if err != nil {
+		return err
 	}
+	orgID = resolt
 	titol, regla, excepcio = netejaText(titol), netejaText(regla), netejaText(excepcio)
 	switch accio {
 	case "crea":
@@ -380,7 +382,7 @@ func (n *node) importaPlantilla(raw []byte) (string, error) {
 		reg.Organismes = append(reg.Organismes, organisme{ID: id, Nom: f.Organism.Nom, Missio: f.Organism.Missio, Estat: estatOrgActiu,
 			PlantillaOrigen: f.Organism.PlantillaOrigen, ReglesHumanes: regles, CreatEl: araStr, ActualitzatEl: araStr,
 			Governanca: governancaImportada(f.Organism.Governanca, f.Organism.PlantillaOrigen),
-			Execucio:   copiaExecucio(f.Organism.Execucio)})
+			Execucio:   copiaExecucio(f.Organism.Execucio), WorkspaceID: n.workspaceActiuID()})
 		reg.ActiuID = id
 		return nil
 	})

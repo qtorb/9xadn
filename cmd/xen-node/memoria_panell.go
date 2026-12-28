@@ -98,6 +98,12 @@ type notaPanell struct {
 }
 
 func (n *node) llistaMemoriaPanell() ([]notaPanell, error) {
+	if _, err := n.organismeAlWorkspaceActiu(""); err != nil {
+		if errors.Is(err, errOrgCapAlWorkspace) {
+			return []notaPanell{}, nil
+		}
+		return nil, err
+	}
 	p := &portaMCP{n: n}
 	m, err := p.carregaMemoria()
 	if err != nil {
@@ -146,6 +152,9 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 	}
 	if in.Accio != "crea" && in.Accio != "edita" && in.Accio != "esborra" {
 		return errMemoriaPeticio
+	}
+	if _, err := n.organismeAlWorkspaceActiu(""); err != nil {
+		return err
 	}
 	if in.Accio == "crea" && in.Valor == nil {
 		return errMemoriaPeticio
@@ -312,6 +321,9 @@ func (p *panell) registraMemoria(m *http.ServeMux) {
 			if (cos.Accio == "crea" || cos.Accio == "edita") && cos.Valor != nil {
 				p.n.comptaDesat()
 			}
+		case errors.Is(err, errOrgCapAlWorkspace):
+			escriuResp(w, http.StatusConflict, map[string]string{"error": err.Error(), "codi": "sense_organisme"})
+			return
 		case errors.Is(err, errMemoriaPeticio), errors.Is(err, errMemoriaSecret), errors.Is(err, errMemoriaExisteix):
 			codi := "peticio"
 			if errors.Is(err, errMemoriaSecret) {

@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"net"
 	"net/http"
@@ -139,6 +138,7 @@ func (p *panell) handler() http.Handler {
 		// PR 11: el sí s'executa tot seguit (la còpia aprovada es fa ara), amb el mateix pols de sempre.
 		res := map[string]any{"ok": true}
 		if cos.Decisio == "aprova" {
+			p.n.telemetriaPrimeraAprovacio()
 			if vista, ok := p.n.execucioDespresAprova(r.Context(), p.bustia, cos.Solicitud, false); ok {
 				res["execucio"] = vista
 			}
@@ -305,6 +305,7 @@ func (p *panell) handler() http.Handler {
 	p.registraDescartes(m)
 	p.registraDiagnostic(m)
 	p.registraOrganismes(m)
+	p.registraWorkspaces(m)
 	p.registraOnboarding(m)
 	p.registraProcesClaude(m)
 	p.registraInstancia(m)
@@ -340,7 +341,7 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 			escriuResp(w, http.StatusForbidden, map[string]string{"error": "origen"})
 			return
 		}
-		if r.Method == http.MethodPost && r.Header.Get("Content-Type") != "application/json" {
+		if (r.Method == http.MethodPost || r.Method == http.MethodPatch) && r.Header.Get("Content-Type") != "application/json" {
 			escriuResp(w, http.StatusUnsupportedMediaType, map[string]string{"error": "tipus"})
 			return
 		}
@@ -401,7 +402,7 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 		n.autoReparaCamiMCP(dirBustia, stderr)
 	}
 	n.comptaSessio()
-	n.registraTelemetria(telemetria.EventAppStart, nil)
+	n.telemetriaArrenca()
 	srv := &http.Server{
 		Handler:           p.handler(),
 		ReadHeaderTimeout: 5 * time.Second,

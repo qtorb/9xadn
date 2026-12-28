@@ -42,6 +42,12 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 				Plantilla: cos.Plantilla, Idioma: cos.Idioma, Domini: cos.Domini,
 				SenseWeb: cos.SenseWeb, Permis: cos.Permis, Regla: cos.Regla,
 			})
+			if err == nil {
+				p.n.telemetriaOrganismeCreat(cos.Plantilla)
+				if c := p.n.telemetria(); c != nil && cos.Idioma != "" {
+					_ = c.DesaLang(cos.Idioma)
+				}
+			}
 			extra["id"] = id
 		case "salta":
 			err = p.n.saltaOnboarding()

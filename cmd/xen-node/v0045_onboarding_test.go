@@ -11,11 +11,11 @@ import (
 	"testing"
 )
 
-func TestVersioApp0048(t *testing.T) {
-	if versioApp != "0.04.8" {
+func TestVersioApp0049(t *testing.T) {
+	if versioApp != "0.04.9" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.04.8 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.04.9 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }

@@ -21,7 +21,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"github.com/qtorb/9xadn/adapter/telemetria"
 	"io"
 	"net/http"
 )
@@ -44,7 +43,11 @@ func (n *node) vistaOrganismes() (map[string]any, error) {
 			}
 		}
 	}
-	return map[string]any{"actiu_id": reg.ActiuID, "organismes": reg.Organismes, "plantilles": plantillesInicials(), "primera_vegada": n.primeraVegada(), "notes": n.notesPerOrganisme(reg), "execucio_actives": actives}, nil
+	wsID := workspacePersonal
+	if ws, err := n.carregaWorkspaces(); err == nil && ws.ActiuID != "" {
+		wsID = ws.ActiuID
+	}
+	return map[string]any{"actiu_id": reg.ActiuID, "workspace_id": wsID, "organismes": reg.Organismes, "plantilles": plantillesInicials(), "primera_vegada": n.primeraVegada(), "notes": n.notesPerOrganisme(reg), "execucio_actives": actives}, nil
 }
 
 func codiErrorOrganisme(err error) (int, string) {
@@ -65,6 +68,8 @@ func codiErrorOrganisme(err error) (int, string) {
 		return http.StatusBadRequest, "peticio"
 	case errors.Is(err, errOrgComencat):
 		return http.StatusConflict, "ja_comencat"
+	case errors.Is(err, errOrgCapAlWorkspace):
+		return http.StatusConflict, "sense_organisme"
 	}
 	return http.StatusConflict, "no_disponible"
 }
@@ -96,7 +101,6 @@ func (p *panell) exportaOrganisme(w http.ResponseWriter, id string) {
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+slug+`.9x-template.json"`)
-	p.n.registraTelemetria(telemetria.EventTemplateExported, map[string]string{"kind": "template"})
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(raw)
 }
@@ -119,14 +123,29 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			Nom         string `json:"nom"`
 			Missio      string `json:"missio"`
 			PlantillaID string `json:"plantilla_id"`
+			WorkspaceID string `json:"workspace_id"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
 		}
+		if err := p.n.workspaceExisteix(cos.WorkspaceID); err != nil {
+			st, codi := codiErrorWorkspace(err)
+			if errors.Is(err, errWsNoHi) || errors.Is(err, errWsPeticio) {
+				st = http.StatusBadRequest
+			}
+			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+			return
+		}
 		id, err := p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
+		if err == nil && cos.WorkspaceID != "" {
+			if err = p.n.mouOrganismeWorkspace(id, cos.WorkspaceID); err != nil {
+				st, codi := codiErrorWorkspace(err)
+				escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
+				return
+			}
+		}
 		if err == nil {
-			// Només l'identificador de la plantilla de sèrie (o "custom"): mai el nom ni la missió.
-			p.n.registraTelemetria(telemetria.EventOrganismCreated, map[string]string{"template": cos.PlantillaID})
+			p.n.telemetriaOrganismeCreat(cos.PlantillaID)
 		}
 		p.responOrganismes(w, err, map[string]any{"id": id})
 	})
@@ -251,7 +270,7 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			id, err = p.n.importaPlantilla(cos)
 		}
 		if err == nil {
-			p.n.registraTelemetria(telemetria.EventOrganismCreated, map[string]string{"template": "custom"})
+			p.n.telemetriaOrganismeCreat("custom")
 		}
 		p.responOrganismes(w, err, map[string]any{"id": id})
 	})
