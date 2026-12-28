@@ -223,42 +223,54 @@ func mateixExecutable(a, b string) bool {
 	return aa == bb
 }
 
+func clientHandoff() *http.Client {
+	return &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+func postaHandoff(panellURL, cami, capcalera, tok string) (int, bool) {
+	base := strings.TrimSuffix(panellURL, "/")
+	if base == "" {
+		base = fmt.Sprintf("http://127.0.0.1:%d", portApp)
+	}
+	req, err := http.NewRequest(http.MethodPost, base+cami, strings.NewReader("{}"))
+	if err != nil {
+		return 0, false
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(capcalera, tok)
+	resp, err := clientHandoff().Do(req)
+	if err != nil {
+		return 0, false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode, true
+}
+
 func demanaTancaInstancia(casa, panellURL string) bool {
 	tok := llegeixTokenCasa(casa)
 	if tok == "" {
 		return false
 	}
-	base := strings.TrimSuffix(panellURL, "/")
-	if base == "" {
-		base = fmt.Sprintf("http://127.0.0.1:%d", portApp)
+	if codi, ok := postaHandoff(panellURL, "/api/relleu", capcaleraRelleu, tok); ok && codi == http.StatusOK {
+		return true
 	}
-	c := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	req, err := http.NewRequest(http.MethodPost, base+"/api/instancia/tanca", strings.NewReader("{}"))
-	if err != nil {
-		return false
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(capcaleraInstancia, tok)
-	resp, err := c.Do(req)
-	if err != nil {
-		return false
-	}
-	defer resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	codi, ok := postaHandoff(panellURL, "/api/instancia/tanca", capcaleraInstancia, tok)
+	return ok && codi == http.StatusOK
 }
 
 func esperaPanellMort(u string) bool {
-	for i := 0; i < 40; i++ {
+	fi := time.Now().Add(3 * time.Second)
+	for time.Now().Before(fi) {
 		if sondaURL(u).URL == "" {
 			return true
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return false
+	return sondaURL(u).URL == ""
 }
 
-const msgInstanciaAntiga = "An older version of 9xADN is still running. Close it and open 9xADN again."
+const msgInstanciaAntiga = "An older version of 9xADN is still running. Close it from the system tray icon near the clock (Quit), then open 9xADN again."
 
 var errInstanciaAntiga = errors.New(msgInstanciaAntiga)
 

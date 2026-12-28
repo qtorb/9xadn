@@ -329,7 +329,7 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 		h.Set("Cache-Control", "no-store, max-age=0")
 		origin := r.Header.Get("Origin")
 		site := r.Header.Get("Sec-Fetch-Site")
-		instancia := r.URL.Path == "/api/instancia/tanca"
+		instancia := r.URL.Path == "/api/instancia/tanca" || r.URL.Path == "/api/relleu"
 		if r.Host != p.host || (origin != "" && origin != "http://"+p.host) ||
 			(strings.HasPrefix(r.URL.Path, "/api/") && site != "" && site != "same-origin") ||
 			(r.Method != http.MethodGet && origin == "" && !instancia) {
@@ -395,7 +395,11 @@ const retardTanca = 100 * time.Millisecond
 func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listener, host string, o opcions, stderr io.Writer, fons bool) int {
 	defer l.Close()
 	p := &panell{n: n, bustia: dirBustia, o: o, host: host, log: stderr}
-	_, _ = n.tokenInstancia()
+	tok, _ := n.tokenInstancia()
+	_ = n.desaEstatInstancia(host, tok)
+	if os.Getenv("XEN_NODE_SENSE_MCP_HEAL") == "" {
+		n.autoReparaCamiMCP(dirBustia, stderr)
+	}
 	n.comptaSessio()
 	n.registraTelemetria(telemetria.EventAppStart, nil)
 	srv := &http.Server{
