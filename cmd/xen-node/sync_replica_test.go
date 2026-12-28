@@ -291,6 +291,32 @@ func TestReplicaSignaturaIReplay(t *testing.T) {
 	}
 }
 
+func TestLlistaDispositiusSaltaSnapshotSimbolic(t *testing.T) {
+	o := nouEntornOrg(t)
+	syncDir := t.TempDir()
+	fora := t.TempDir()
+	if err := o.n.configuraCarpetaReplica(syncDir); err != nil {
+		t.Fatal(err)
+	}
+	altre := "99999999-aaaa-4bbb-8ccc-ddddeeeeffff"
+	dir := filepath.Join(syncDir, carpetaReplica, altre)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	extern := filepath.Join(fora, "snapshot.json")
+	if err := os.WriteFile(extern, []byte(`{"device_name":"NOM-FORA"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(extern, filepath.Join(dir, "snapshot.json")); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range o.n.llistaDispositiusVistos() {
+		if d.DeviceName == "NOM-FORA" {
+			t.Fatal("un snapshot.json simbòlic no pot llegir un nom de fora")
+		}
+	}
+}
+
 func TestReplicaSymlinkFora(t *testing.T) {
 	o := nouEntornOrg(t)
 	syncDir := t.TempDir()

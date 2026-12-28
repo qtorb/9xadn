@@ -39,3 +39,4 @@
 | Rèplica Ed25519: signatura vàlida, clau incorrecta, replay, cap secret a la carpeta | passed | `TestReplicaSignaturaIReplay` |
 | Hash web_launch_audit ignora `ttfb_ms` | passed | `TestHashWebAuditIgnoraTTFB` |
 | Conflicte de rèplica: Keep local / Accept replica | passed | `TestReplicaConflicteNoSobreesccriuRegla`, `TestReplicaAcceptaConflicteNota` |
+| `llistaDispositiusVistos` ignora un `snapshot.json` simbòlic | passed | `TestLlistaDispositiusSaltaSnapshotSimbolic` |

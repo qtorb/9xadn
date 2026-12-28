@@ -963,6 +963,9 @@ func (n *node) llistaDispositiusVistos() []dispositiuAutoritzat {
 		return nil
 	}
 	base := filepath.Join(arrel, carpetaReplica)
+	if err := camiSegurSota(arrel, base, true); err != nil {
+		return nil
+	}
 	ents, err := os.ReadDir(base)
 	if err != nil {
 		return nil
@@ -979,11 +982,20 @@ func (n *node) llistaDispositiusVistos() []dispositiuAutoritzat {
 		if _, ok := vist[id]; ok {
 			continue
 		}
+		dirDev := filepath.Join(base, id)
+		if err := camiSegurSota(arrel, dirDev, true); err != nil {
+			continue
+		}
 		nom := id
-		if snapRaw, err := os.ReadFile(filepath.Join(base, id, "snapshot.json")); err == nil {
-			var vist instantaniaReplica
-			if json.Unmarshal(snapRaw, &vist) == nil && vist.DeviceName != "" {
-				nom = vist.DeviceName
+		cami := filepath.Join(dirDev, "snapshot.json")
+		if err := camiSegurSota(arrel, cami, true); err == nil {
+			if fi, err := os.Lstat(cami); err == nil && fi.Mode().IsRegular() && fi.Mode()&os.ModeSymlink == 0 && fi.Size() <= maxSnapshotReplica {
+				if snapRaw, err := os.ReadFile(cami); err == nil && len(snapRaw) <= maxSnapshotReplica {
+					var snap instantaniaReplica
+					if json.Unmarshal(snapRaw, &snap) == nil && snap.DeviceName != "" {
+						nom = snap.DeviceName
+					}
+				}
 			}
 		}
 		vist[id] = dispositiuAutoritzat{DeviceID: id, DeviceName: nom, Autoritzat: false}
