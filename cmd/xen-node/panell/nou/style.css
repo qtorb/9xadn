@@ -68,13 +68,14 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .peu { margin-top: auto; padding-top: 16px; }
 .versio-peu { color: var(--suau); font-size: 12px; }
 
-.pag { padding: 36px 44px 56px; }
-.llen { max-width: 760px; }
-.pag-ample { max-width: 880px; }
+.pag { padding: 36px 48px 64px; }
+.llen, .pag-ample { max-width: 920px; margin: 0 auto; }
 
 .cap-i { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .sub-pag { margin-top: 6px; }
+.kicker { font: 650 11px/1 var(--lletra); letter-spacing: .08em; text-transform: uppercase; color: var(--suau); margin-bottom: 8px; }
+.explora-ara { min-height: 46px; padding: 0 22px; font-size: 15px; }
 
 .pri, .sec { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 12px; font-weight: 650; }
 .pri { background: var(--tinta); color: var(--blanc); }
@@ -85,8 +86,35 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .accions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 .carta { background: var(--blanc); border: 1px solid var(--linia); border-radius: 16px; padding: 20px 22px; display: grid; gap: 12px; box-shadow: var(--ombra); }
-.carta + .carta, .bloc + .bloc { margin-top: 18px; }
+.carta + .carta, .bloc + .bloc, .via + .cap-i, .cap-i + .carta, .cap-i + .avis { margin-top: 18px; }
 .bloc { margin-top: 28px; display: grid; gap: 12px; }
+.carta.notes-rec { background: #fbfcfc; box-shadow: none; }
+.expl-ult-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.expl-ult-resum { font: 550 16px/1.45 var(--lletra); }
+.estat-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-fons); color: var(--ok); font: 650 12px/1 var(--lletra); }
+.estat-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+.via { border-color: #b7ddd8; background: linear-gradient(180deg, #f4fbfa 0%, #ffffff 42%); gap: 16px; }
+.via-cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.via-cap h2 { font: 700 20px/1.2 var(--lletra); letter-spacing: -.02em; }
+.via-meta { display: flex; align-items: center; gap: 14px; flex: none; }
+.via-compte { font: 650 13px/1 var(--lletra); color: var(--accent); }
+.via-amaga { min-height: 28px; font-weight: 600; color: var(--suau); }
+.via-prog { height: 8px; border-radius: 99px; background: #dce8e6; overflow: hidden; }
+.via-prog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
+.via-prog-1 i { width: 25%; }
+.via-prog-2 i { width: 50%; }
+.via-prog-3 i { width: 75%; }
+.via-prog-4 i { width: 100%; }
+.via-passos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.via-pas { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--blanc); box-shadow: inset 0 0 0 1px var(--linia); min-height: 108px; align-content: start; }
+.via-pas.fet { background: #f3faf8; }
+.via-pas.ara { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--accent-fons); }
+.via-pas-b { display: grid; gap: 8px; width: 100%; }
+.via-pas-nom { font: 650 13px/1.3 var(--lletra); }
+.via-pas.fet .via-pas-nom { color: var(--ok); }
+.via-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 10px; background: var(--accent); color: var(--blanc); font: 650 12px/1.2 var(--lletra); }
+.via-cta:hover { opacity: .92; }
 .avis { color: var(--perill); font-weight: 650; }
 .falta { background: #fff1f2; color: var(--perill); padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; }
 
@@ -183,4 +211,8 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
   .barra { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--linia); }
   .pag { padding: 24px 20px 40px; }
   .fila-url, .dues, .ia-carta, .prompt-fila, .accio-sec { grid-template-columns: 1fr; }
+  .via-passos { grid-template-columns: 1fr; }
+  .via-pas { min-height: 0; }
+  .via-cap { flex-direction: column; }
+  .cap-i { flex-direction: column; }
 }
