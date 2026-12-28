@@ -14,6 +14,8 @@
 | Handoff amb testimoni vàlid tanca la instància | passed | `TestRelleuTokenIHandoff` |
 | Self-heal atòmic: actualitza `9xadn` i conserva altres servidors | passed | `TestAutoReparaCamiMCP` |
 | Self-heal no toca configuracions sense `9xadn` | passed | `TestAutoReparaCamiMCP` |
+| Self-heal no reescriu un embolcall que no és un binari `xen-node` | passed | `TestAutoReparaNoTocaEmbolcall` |
+| La targeta d'aprovació torna a mostrar valor actual, recurs, evidència i petició completa | passed | `TestCampDecideixPendentDetall` |
 | Instància pre-v0.04.8 (404) mostra avís de safata | passed | `TestModeAppPanellURLVersioAntigaNoReobre` |
 | `go test ./cmd/xen-node` | passed | Linux, 21.8 s |
 | `go test -race ./cmd/xen-node` | passed | Linux, 38.3 s |

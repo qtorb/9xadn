@@ -9,8 +9,17 @@ package main
 import (
 	"fmt"
 	"io"
+	"path/filepath"
+	"strings"
 	"time"
 )
+
+// esBinariXenNode: el self-heal només reescriu un command el nom del qual
+// és un binari xen-node. Un embolcall o llançador propi es deixa intacte.
+func esBinariXenNode(cami string) bool {
+	base := strings.ToLower(filepath.Base(strings.ReplaceAll(strings.TrimSpace(cami), "\\", "/")))
+	return base == "xen-node" || base == "xen-node.exe" || strings.HasPrefix(base, "xen-node-")
+}
 
 func teEntrada9xadn(cfg map[string]any) bool {
 	srv, ok := cfg["mcpServers"].(map[string]any)
@@ -40,7 +49,7 @@ func (n *node) autoReparaCamiMCP(dirBustia string, log io.Writer) []string {
 			continue
 		}
 		cmd := comandament9xadn(cfg)
-		if cmd == "" || mateixCamiBinari(cmd, cmdActual) {
+		if cmd == "" || mateixCamiBinari(cmd, cmdActual) || !esBinariXenNode(cmd) {
 			continue
 		}
 		if n.reparaCamiClient(c.ID, ruta, cmdActual) {
@@ -68,6 +77,9 @@ func (n *node) reparaCamiClient(client, ruta, cmdActual string) bool {
 	}
 	ent, ok := servidors["9xadn"].(map[string]any)
 	if !ok {
+		return false
+	}
+	if cmd, _ := ent["command"].(string); !esBinariXenNode(cmd) {
 		return false
 	}
 	copia := map[string]any{}

@@ -225,6 +225,70 @@ func TestAutoReparaCamiMCP(t *testing.T) {
 	}
 }
 
+func TestAutoReparaNoTocaEmbolcall(t *testing.T) {
+	o := nouEntornOrg(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	if runtime.GOOS == "windows" {
+		t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
+	}
+	ruta, err := rutaConfigClient("cursor", runtime.GOOS, home, os.Getenv("APPDATA"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(ruta), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	embolcall := filepath.Join(home, "launch-9xadn.sh")
+	original := map[string]any{
+		"mcpServers": map[string]any{
+			"9xadn": map[string]any{"command": embolcall, "args": []any{"mcp"}},
+		},
+	}
+	raw, _ := json.MarshalIndent(original, "", "  ")
+	if err := os.WriteFile(ruta, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if fets := o.n.autoReparaCamiMCP(o.e.bustia, io.Discard); len(fets) != 0 {
+		t.Fatalf("un embolcall no s'havia de reescriure: %v", fets)
+	}
+	m := llegeixMapa(t, ruta)
+	ent := m["mcpServers"].(map[string]any)["9xadn"].(map[string]any)
+	if ent["command"] != embolcall {
+		t.Fatalf("command = %v, vol %s", ent["command"], embolcall)
+	}
+	for _, nom := range []string{"xen-node", "xen-node.exe", "xen-node-windows-amd64.exe", "xen-node-darwin-arm64"} {
+		if !esBinariXenNode(filepath.Join(home, nom)) {
+			t.Errorf("%s havia de comptar com a binari xen-node", nom)
+		}
+	}
+	if esBinariXenNode(embolcall) {
+		t.Fatal("launch-9xadn.sh no és un binari xen-node")
+	}
+}
+
+func TestCampDecideixPendentDetall(t *testing.T) {
+	raw, err := panellNouFS.ReadFile("panell/nou/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	i := strings.Index(s, "function campDecideixPendent()")
+	if i < 0 {
+		t.Fatal("falta campDecideixPendent")
+	}
+	tros := s[i:]
+	if j := strings.Index(tros[1:], "\nfunction "); j >= 0 {
+		tros = tros[:j+1]
+	}
+	for _, cal := range []string{"detallExec(ex)", "home.now", "x.about", "home.why", "x.looked", `id: 'q-tot'`, "x.full"} {
+		if !strings.Contains(tros, cal) {
+			t.Errorf("campDecideixPendent sense %s", cal)
+		}
+	}
+}
+
 func TestPanellV0048NavIVersio(t *testing.T) {
 	app, err := panellNouFS.ReadFile("panell/nou/app.js")
 	if err != nil {
