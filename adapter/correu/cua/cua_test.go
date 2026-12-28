@@ -255,6 +255,9 @@ func TestCuaCaduca(t *testing.T) {
 		// one, with the address of an account that is gone, for 48 hours.
 		{"esborrat_demanat", 6*24*time.Hour - time.Minute, true},
 		{"esborrat_demanat", 6*24*time.Hour + time.Minute, false},
+		// It leaves a day of the 3 to use its link.
+		{"esborrat_reprogramat", 48*time.Hour - time.Minute, true},
+		{"esborrat_reprogramat", 48*time.Hour + time.Minute, false},
 		{"esborrat_fet", 49 * time.Hour, false},
 	} {
 		x := nouBanc(t)

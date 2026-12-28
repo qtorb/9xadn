@@ -115,6 +115,9 @@ func Redacta(m identitat.Missatge, origen string) (string, string, error) {
 	case "esborrat_demanat":
 		d := diaDe(v["fi"])
 		return "El teu compte s'esborrarà el " + d, "El teu organisme s'atura ara. El " + d + " l'esborrarem del servidor, amb el compte.\n\nFins llavors pots entrar per baixar-lo o per aturar l'esborrat.\n\nSi no ho has demanat tu, atura-ho ara:\n\n" + enllac("esborrat", v["testimoni"]) + "\n", nil
+	case "esborrat_reprogramat":
+		d := diaDe(v["fi"])
+		return "Encara vols esborrar el teu compte?", "Hem hagut de recuperar una còpia del servidor. En aquella còpia consta que vas demanar esborrar el teu compte i el teu organisme. El que vas fer després de la còpia s'ha perdut.\n\nSi encara els vols esborrar, no cal que facis res: ho farem el " + d + ".\n\nSi ho havies aturat, o ja no ho vols, atura-ho abans d'aquell dia:\n\n" + enllac("esborrat", v["testimoni"]) + "\n", nil
 	case "esborrat_aturat":
 		return "Hem aturat l'esborrat", "El teu compte i el teu organisme no s'esborraran. L'organisme està en pausa fins que el tornis a posar en marxa.\n\nSi no havies demanat esborrar-lo, canvia la contrasenya ara.\n", nil
 	case "esborrat_fet":

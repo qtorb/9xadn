@@ -5,6 +5,9 @@
 #   xen-beta-esborra            una passada
 #   xen-beta-esborra confirma   un administrador diu que els esborrats pendents
 #                               són bons (docs/ops/07_esborrats_aturats.md)
+#   xen-beta-esborra reprograma després de restaurar una còpia: cada esborrat pendent
+#                               torna a tenir 3 dies i un correu nou per aturar-lo
+#                               (docs/ops/06_copies_beta.md §5)
 #
 # No rep res de fora. Demana a xen-id què hi ha per fer i en rep línies tancades,
 # «pausa bNN REF» o «buida bNN REF», amb la referència del compte. No toca cap
@@ -58,12 +61,12 @@ com() {
 com_id() { com xenid "$@"; }
 
 case "$#:${1:-}" in
-0: | 1:confirma) ;;
-*) echo "ús: xen-beta-esborra [confirma]" >&2; exit 2 ;;
+0: | 1:confirma | 1:reprograma) ;;
+*) echo "ús: xen-beta-esborra [confirma | reprograma]" >&2; exit 2 ;;
 esac
 # La crida es treu abans de res: una que arribi després torna a engegar la tasca,
 # i si aquesta passada no pot continuar, el .path no la repeteix sense parar.
-[ "${1:-}" = confirma ] || com_id rm -f "${db%/*}/esborrats/feina"
+[ -n "${1:-}" ] || com_id rm -f "${db%/*}/esborrats/feina"
 mountpoint -q "$volum" || { echo "xen-beta-esborra: el volum de les places no és muntat" >&2; exit 1; }
 
 # El mateix pany que install-beta.sh i xen-beta-desfes: aquest guió atura i
@@ -83,6 +86,14 @@ hora_de() {
 # un_cop_al_dia HORA: la primera hora de cada dia des d'aquella.
 un_cop_al_dia() { [ $(((ara - $1) % dia)) -lt "$hora" ]; }
 
+# Si no els ha pogut marcar tots, la tasca es queda aturada: es torna a executar.
+if [ "${1:-}" = reprograma ]; then
+	com_id "$xen_id" reprograma --db "$db" || { echo "xen-beta-esborra: no s'han tornat a programar tots, i la tasca continua aturada" >&2; exit 1; }
+	posa passada "$ara"
+	rm -f "${notes:?}/aturada"
+	echo "xen-id envia els correus ara. Cap d'aquests comptes es tanca abans de 3 dies del seu."
+	exit 0
+fi
 if [ "${1:-}" = confirma ]; then
 	posa passada "$ara"
 	rm -f "${notes:?}/aturada"

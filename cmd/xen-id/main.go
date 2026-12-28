@@ -17,6 +17,7 @@
 //	xen-id places   --db F                              prints the place of each account, or -, and nothing else of it
 //	xen-id feines   --db F                              what the task of the server has to do in the places (B6)
 //	xen-id venciments --db F                            the task closes the accounts whose 7 days are over
+//	xen-id reprograma --db F                            after a restored copy: a new mail and 3 more days for each erasure in progress
 //	xen-id pausada  --db F --placa bNN                  the task says: the organism of the place is paused
 //	xen-id buidada  --db F --placa bNN --rebut F        the task says, with a receipt of root: the folder of the place is empty
 //	xen-id correu   --cua-dir D --cua-clau F --origen URL [mail flags]  sends the mails that xen-id left in a shared queue
@@ -73,7 +74,7 @@ func (atzar) Llegeix(n int) []byte {
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] [--esborrats D] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | places --db F | feines --db F | venciments --db F | pausada --db F --placa bNN | buidada --db F --placa bNN --rebut F | copia --db F [--compte REF] --out F | correu --cua-dir D --cua-clau F --origen URL (--correu-dir D | --smtp-host H …) | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
+const us = "xen-id: alta --db F --clau F --correu A | serveix --db F --clau F --origen URL (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A) [--cua-dir D] [--escolta unix:/run/xen-id/id.sock | 127.0.0.1:8081] [--alerta A] [--fre N] [--altes F --places F] [--esborrats D] | altes obre|tanca|estat --fitxer F | verifica --db F | tanca-sessions --db F --clau F | compte --db F [--correu A] | placa --db F --compte REF --placa NOM | places --db F | feines --db F | venciments --db F | reprograma --db F | pausada --db F --placa bNN | buidada --db F --placa bNN --rebut F | copia --db F [--compte REF] --out F | correu --cua-dir D --cua-clau F --origen URL (--correu-dir D | --smtp-host H …) | avisa --servei UNITAT --alerta A (--correu-dir D | --smtp-host H --smtp-usuari U --smtp-contrasenya F --de A)"
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -159,6 +160,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return feines(*db, stdout, stderr)
 	case "venciments":
 		return venciments(*db, stderr)
+	case "reprograma":
+		return reprograma(*db, stdout, stderr)
 	case "pausada", "buidada":
 		if !identitat.PlacaAlta(*placa) || (cmd == "buidada") != (*rebut != "") {
 			break

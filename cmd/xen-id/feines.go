@@ -15,7 +15,7 @@ import (
 	"github.com/qtorb/9xadn/identitat"
 )
 
-// The four orders between xen-id and the task of the server that pauses and
+// The orders between xen-id and the task of the server that pauses and
 // empties places (B6 of doc 33). They run with the user of xen-id, next to
 // the server. They say a place and the reference of its account, which is random.
 
@@ -78,6 +78,22 @@ func venciments(db string, stderr io.Writer) int {
 	if err := s.TancaVencuts(); err != nil {
 		return falla(stderr, "venciments", err)
 	}
+	return 0
+}
+
+// reprograma starts the wait again of the erasures in progress, after a copy
+// of the server was restored. The server sends the mails.
+func reprograma(db string, stdout, stderr io.Writer) int {
+	s, c, err := obreFeines(db)
+	if err != nil {
+		return falla(stderr, "obre", err)
+	}
+	defer c.Tanca()
+	n, err := s.Reprograma()
+	if err != nil {
+		return falla(stderr, "reprograma", err)
+	}
+	fmt.Fprintf(stdout, "Esborrats tornats a programar: %d.\n", n)
 	return 0
 }
 

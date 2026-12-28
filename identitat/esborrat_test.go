@@ -54,7 +54,7 @@ type correuTrencat struct {
 }
 
 func (c *correuTrencat) Espera(plantilla, a string) (bool, error) {
-	return c.espera && plantilla == "esborrat_demanat" && a == nova, nil
+	return c.espera && (plantilla == "esborrat_demanat" || plantilla == "esborrat_reprogramat") && a == nova, nil
 }
 
 func (c *correuTrencat) Envia(m identitat.Missatge) error {
@@ -667,11 +667,14 @@ func (r *rellotgeViu) Ara() int64 { return r.t.Add(1) }
 // locks over the same store.
 func TestEsborratCursa(t *testing.T) {
 	aturats, esborrats := 0, 0
-	for i := range 60 {
+	// 60 rounds as the scheduler wants, which on a machine with few processors
+	// can give them all to the same side, and before them two with an order.
+	const ordenades = 2
+	for i := range ordenades + 60 {
 		b, ses := nouBancE(t)
 		tk, fi := b.demana(ses)
 		rv := &rellotgeViu{}
-		rv.t.Store(fi - int64(i%12))
+		rv.t.Store(fi - int64(max(i-ordenades, 0)%12))
 		k, err := caixa.Nova(make([]byte, 32))
 		if err != nil {
 			t.Fatal(err)
@@ -683,9 +686,14 @@ func TestEsborratCursa(t *testing.T) {
 		var wg sync.WaitGroup
 		var atura error
 		buidades := 0
+		aturaFeta, tancaFeta := make(chan struct{}), make(chan struct{})
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
+			defer close(aturaFeta)
+			if i == 0 {
+				<-tancaFeta
+			}
 			for range 50 { // a conflict with the task: the person tries again
 				if atura = servidor.AturaEsborrat(tk, ip); !errors.Is(atura, identitat.ErrConflicte) {
 					return
@@ -694,6 +702,10 @@ func TestEsborratCursa(t *testing.T) {
 		}()
 		go func() {
 			defer wg.Done()
+			defer close(tancaFeta)
+			if i == 1 {
+				<-aturaFeta
+			}
 			for range 6 {
 				_ = servidor.Avisos()
 				if err := tasca.TancaVencuts(); err != nil && !errors.Is(err, identitat.ErrConflicte) {

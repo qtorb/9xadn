@@ -41,6 +41,7 @@ Un enllaç fora de termini, usat o inventat respon igual. Des que el compte es t
 
 - `xen-id feines --db F`: una línia per feina, `pausa bNN REF` o `buida bNN REF`. Cap adreça.
 - `xen-id venciments --db F`: tanca els comptes que han complert els 7 dies. Només la crida la tasca.
+- `xen-id reprograma --db F`: després de restaurar una còpia, marca cada esborrat pendent. El servidor hi envia un correu amb un enllaç nou, i ningú no el tanca fins al cap de 3 dies. La crida `xen-beta-esborra reprograma`, que també torna a engegar la tasca.
 - `xen-id pausada --db F --placa bNN` i `xen-id buidada --db F --placa bNN --rebut F`: la resposta de la tasca. Només val per a `b01`-`b99`. El rebut és a `/run/xen-beta-esborra`, que crea la unitat, i s'esborra tot seguit.
 - `xen-id serveix --esborrats DIR`: la carpeta (0700, la crea ell) amb `esborrats`, les referències, i `feina`, la crida. Sense aquesta opció ningú no es pot esborrar i l'app rep `no_disponible`.
 - `deploy/beta/xen-beta-esborra` i les seves tres unitats: `.service`, `.path` (la crida) i `.timer` (cada hora).
@@ -58,7 +59,7 @@ Un enllaç fora de termini, usat o inventat respon igual. Des que el compte es t
 
 - **Una base restaurada no torna ningú.** En engegar, abans de respondre, `xen-id` compara els comptes amb les referències desades i torna a tancar els que hi són. Si la llista no es pot llegir, no s'engega.
 - **La referència es desa 23 dies des de l'esborrat**, 30 des que es demana. Amb les còpies pròpies de 10 dies (PR 222) i 7 d'OVHcloud, encara per confirmar, l'última caduca cap al dia 24.
-- **Si es restaura el servidor sencer** (còpia d'OVHcloud), la llista també torna enrere. Amb una còpia de 7 dies o menys, qui ja era esborrat hi surt marcat, i s'acaba quan l'administrador ho confirma. La llista no surt mai del servidor (CTO, 23/12).
+- **Si es restaura el servidor sencer** (còpia d'OVHcloud), la llista també torna enrere. Amb una còpia de 7 dies o menys, qui ja era esborrat hi surt marcat, i s'acaba quan l'administrador els torna a programar (runbook 06, §5). La llista no surt mai del servidor (CTO, 23/12).
 - **La base i les places s'han de restaurar del mateix moment.** Amb una base més vella que les carpetes, una plaça que ara és d'algú altre sortiria com a pendent de buidar. Root no l'hauria vist 6 dies en pausa: la pausa i avisa, i hi ha 6 dies per corregir-ho.
 - **Qui va demanar l'esborrat després de la còpia restaurada torna sense cap marca.** És un límit conegut: cal escriure a tothom (runbook 06, §5).
 

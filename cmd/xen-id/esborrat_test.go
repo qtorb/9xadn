@@ -725,6 +725,7 @@ func TestFeinesOrdres(t *testing.T) {
 		codi int
 	}{
 		{[]string{"feines", "--db", no}, 1},
+		{[]string{"reprograma", "--db", no}, 1},
 		{[]string{"buidada", "--db", no}, 2},
 		{[]string{"buidada", "--db", no, "--placa", "b01"}, 2},
 		{[]string{"pausada", "--db", no, "--placa", "b01", "--rebut", no}, 2},
@@ -794,5 +795,71 @@ func TestEsborraGrup(t *testing.T) {
 	// Root by default, never written: TestCapUserRoot of cmd/xen-run says why.
 	if u := valor("beta/xen-beta-esborra.service", "User"); u != "" {
 		t.Errorf("user of the task %q", u)
+	}
+}
+
+// After a restored copy, with the real script: the order of the administrator
+// gives 3 days and a new link. Until then the task does not close the
+// account, even at its normal pace, and then it finishes.
+func TestEsborraReprograma(t *testing.T) {
+	for _, atura := range []bool{true, false} {
+		b := nouBancB6(t)
+		x := novaTasca(t, b)
+		b.alta(adreca)
+		x.organisme("b01")
+		x.primera()
+		r := b.fes("POST", "/api/esborrat", `{"contrasenya":"`+pw+`","codi":""}`, amb(b.ses))
+		fi := int64(r.cos["fi"].(float64))
+		if out, _, err := x.corre(); err != nil || out != "b01: en pausa\n" {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		b.r.t = fi + 3*24*3600
+		if out, _, _ := x.corre(); !strings.Contains(out, "els esborrats estan aturats") {
+			t.Fatalf("it does not stop by itself:\n%s", out)
+		}
+		// If xen-id fails, the task stays stopped.
+		if out, _, err := x.ordena([]string{"reprograma"}, "XEN_BETA_ID=/bin/false"); err == nil {
+			t.Fatalf("a failure is not said: %s", out)
+		}
+		if out, _, _ := x.corre(); !strings.Contains(out, "els esborrats estan aturats") {
+			t.Fatalf("it goes on after a failure:\n%s", out)
+		}
+		out, _, err := x.ordena([]string{"reprograma"})
+		if err != nil || !strings.Contains(out, "Esborrats tornats a programar: 1.") || strings.Contains(out, "@") {
+			t.Fatalf("%v %s", err, out)
+		}
+		// The task passes before the server has sent the mail.
+		if out, _, err := x.corre(); err != nil || strings.Contains(out, "buida") {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		if err := b.a.s.Avisos(); err != nil {
+			t.Fatal(err)
+		}
+		m := darrerCorreu(t, b.banc, adreca)
+		if m.Plantilla != "esborrat_reprogramat" {
+			t.Fatalf("mail: %+v", m)
+		}
+		enviat := b.r.t
+		x.passades(enviat + 3*24*3600 - 1)
+		if out, _, err := x.corre(); err != nil || strings.Contains(out, "buida") {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		if atura {
+			if r := b.fes("POST", "/api/esborrat/atura", `{"testimoni":"`+m.Vars["testimoni"]+`"}`, nil); r.codi != 200 {
+				t.Fatalf("the new link: %+v", r)
+			}
+		}
+		x.passades(enviat + 3*24*3600)
+		out, _, err = x.corre()
+		c, _ := b.c.Llegeix(adreca)
+		if atura {
+			if err != nil || c.Esborrat != nil || strings.Contains(out, "buida") {
+				t.Fatalf("stopped, and yet: %v\n%s", err, out)
+			}
+			continue
+		}
+		if err != nil || out != "b01: buida\n" || c.Esborrat == nil || c.Esborrat.Buidat == 0 {
+			t.Fatalf("%v\n%s", err, out)
+		}
 	}
 }
