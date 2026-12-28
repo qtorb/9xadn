@@ -2,87 +2,118 @@
 
 **Create, replicate, and govern your own digital organisms.**
 
-9xADN is a local app for Windows, macOS and Linux (the download is named `xen-node`) to create, switch, pause, hibernate, export and govern personal **digital organisms (`.9x`)** on your own authorized devices. A digital organism is a local entity with its own name, mission, human rules and memory, which desktop AI assistants (Claude Desktop, Grok Build and other desktop assistants that support local MCP servers) can read and work with, always through your approval.
+9xADN is the **2nd generation of personal agents**: a local desktop app and MCP server for Windows, macOS and Linux. You create self-contained **digital organisms (`.9x`)** that live on your own authorized devices. Each organism has a name, a mission, human rules and portable memory. Claude Desktop, Grok Build and other desktop assistants that speak local MCP can read that organism and work with it. Notes and file exports wait for your approval in the local panel.
 
-What it replicates between your own authorized devices is encrypted `.9x` data in transit only, never executables. Files stored locally rely on your operating system’s disk encryption. There is no mandatory account. Since v0.04.1, the desktop app sends 5 anonymous usage events to Umami Cloud by default, with no personal data. You can turn them off with one click in the panel footer, or with DO_NOT_TRACK=1 or XEN_TELEMETRIA=0.
+A `.9x` organism is data and rules. It is never a self-copying program. Replication moves encrypted `.9x` data between devices you authorize. There is no mandatory 9xADN account and no mandatory SaaS.
+
+The current test release is **v0.04.8**. It is free. The download binary is still named `xen-node`.
 
 - Website: [9xadn.com/en](https://9xadn.com/en/)
-- Downloads: [9xadn.com/xen-node](https://9xadn.com/xen-node/)
-- How it works: [9xadn.com/en/how-it-works](https://9xadn.com/en/how-it-works/)
-- Status: [9xadn.com/en/status](https://9xadn.com/en/status/)
-- Signals: [9xadn.com/en/signals](https://9xadn.com/en/signals/)
-- Latest release: [xen-node-v0.04.3](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.3)
+- Download: [9xadn.com/en/download](https://9xadn.com/en/download/)
+- Guided starting paths: [9xadn.com/try](https://9xadn.com/try/)
+- Latest release: [xen-node-v0.04.8](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.8)
 
-The current test release is **v0.04.3**. It is free.
+## 1st-gen agents vs. 2nd-gen digital organisms
 
-## Where the ideas come from
+| | 1st-gen agents | 2nd-gen digital organisms — 9xADN |
+|---|---|---|
+| **Ownership** | Context and setup sit inside one assistant or vendor | You own the organism. Assistants are interchangeable readers |
+| **Memory** | Session history or a vendor-locked notebook | Portable `.9x` memory that stays on your devices |
+| **Work style** | Passive: the assistant waits for your next prompt | Active exploration you can schedule, plus ordinary prompts |
+| **Human governance** | The model acts inside the vendor app | Immutable human rules. You approve note updates and file exports |
 
-- **[Letta AI](https://docs.letta.com/guides/agents/memory-blocks)**: persistent shared memory across desktop assistants, versioned history, `read_only` human rules that AI assistants can read but never modify, and memory organized in `core` and `archive` tiers.
-- The model proposes, the harness enforces: knowledge and intent are kept separate (`leases`); secrets are isolated; and every proposed action needs your explicit sign-off in a local approval panel over MCP.
+## Why own your own digital organism
 
-## What v0.04.3 includes today
+- **Zero AI vendor lock-in.** Memory, decisions and rules belong to you. Switch between Claude Desktop, Grok Build or tomorrow’s AI without starting over.
+- **Lives and replicates only on your authorized devices.** The organism is a local `.9x` file. It replicates only to devices you authorize.
+- **Immutable human rules.** Rules you mark `read_only` can be read by assistants and cannot be overwritten by them.
+- **A compounding digital asset.** Every verified check and approved decision stays in the organism and grows with use.
 
-**Digital organism creator and manager**
+## What v0.04.8 includes today
 
-- A local registry (`organismes.json`) lists your organisms. From the panel you can create an organism from scratch or from a template, switch between organisms, and pause, hibernate or delete one.
-- Each organism has a lifecycle state: active, paused or hibernated.
-- You can edit an organism’s name, mission and declarative traits (style, topics and traits) from the local panel.
-- Each organism keeps its own isolated memory, leases and rejections, so several organisms never collide.
-- Per-organism MCP routing: MCP tools accept an optional `organisme` parameter (by default, the active organism).
-- Rejected proposals, including the “Reconsider if…” condition you wrote, are returned to assistants so they learn from your rejections.
-- Backward compatible: your existing memory stays intact inside the starter organism `multi-llm-context`.
+### Organism-first desktop panel
 
-**Templates, full `.9x` packages and sync**
+- Home opens on the active organism: name, state, and one clear action (**Explore now**, or **Review pending approvals** when something is waiting).
+- **Exploration** and **Replication** are top-level sidebar items. The footer shows **9xADN v0.04.8**.
+- **Windows:** GUI build (`-H=windowsgui`, no console window). The release `.exe` is scanned with Windows Defender and carries a GitHub build provenance attestation. Verify with `gh attestation verify xen-node-windows-amd64.exe --repo qtorb/9xadn`.
+- **macOS:** Apple Silicon and Intel (`9xADN.app`).
+- **Linux:** `.deb`, `.tar.gz` and a terminal binary.
+- **Upgrade handoff:** opening a newer 9xADN while an older copy is still running can take over from v0.04.8 through a local, token-authenticated handoff (`POST /api/relleu`, loopback only).
+- **MCP path self-healing:** on startup, if Claude Desktop or Grok Build still points `9xadn` at an older `xen-node` binary, 9xADN updates only that command. A custom wrapper is left untouched. If the path is stale, the assistant state reads **Needs reconnect**.
+- Guided first-run setup, one-click MCP setup for Claude Desktop and Grok Build (with a dated backup of the assistant configuration), and a panel in English, Catalan and Spanish.
 
-- **3 free starter templates**, exportable as a clean `.9x-template.json` file (schema v1) and importable again. An exported template contains only the name, mission and human rules: no private notes, history or secrets. If a rule contains something that looks like a secret, the export is refused.
-- **Full `.9x` organism package export and import** (schema v2): identity, traits, human rules, memory (including read-only marks, project, bi-temporal fields and tiers), rejections, declarative governance and lifecycle state. Data only, never code.
-- **Multi-organism end-to-end sync** between your own devices: metadata, traits, human rules and memory of every organism, including deletions, travel encrypted. A paused or hibernated organism is never overwritten by sync.
+### Organisms in motion
 
-**Live starter templates**
+- **Scheduled read-only exploration.** Off by default, including on import. **Stop everything** stops exploration and replication.
+- **Native Level-A sensors** (read-only): `http_audit`, local-only `wifi_posture` (this computer and its active interface), and a 20-point SSRF-hardened `web_launch_audit` on domains you authorize.
+- Findings are stored as **`[EVIDENCE]`**. Remote page content is treated as data, never as instructions.
+- **Human-approved Level-B actions:** `aplica_nota` and `exporta_artefacte`. An assistant can propose them. Only you approve them in the panel.
 
-1. **Multi-LLM Context**: *“Change your AI, not your mind.”* Shared criteria and approvals across Claude Desktop, Grok Build and other local MCP clients.
-2. **Project / Client Guardian**: actively checks for contradictions. If an assistant tries to overwrite an active price, scope, deadline or decision with a different value, the write is refused (`contradiccio_detectada`) and the assistant is asked to propose the change with evidence for your approval.
-3. **Personal Sentinel**: watches local folder copies and respects pause and hibernation (if every sentinel organism is paused or hibernated, no folder copy is proposed or run). Before a watched text file is proposed or copied, it is checked for real secrets; if one is found, the copy is blocked and an alert (`secret_detectat`) is recorded.
+### Fluid authorized-device replication
 
-Each organism can also carry declarative governance: a list of allowed MCP tools and whether proposals must include evidence.
+- You choose a folder you already sync (or a local folder). There is no mandatory SaaS.
+- Each device signs with a local **Ed25519** key. The secret key is never written to the sync folder.
+- Anti-replay checks and symlink protection reject tampered or escaped replica files.
+- Conflicts are resolved with **Keep local** or **Accept replica**. Replication never overwrites `read_only` human rules.
+- Only snapshots from authorized `device_id`s with a valid checksum are imported.
 
-- **Per-assistant minimum access** (`acces_assistents`): for each assistant (Claude Desktop, Grok Build, other, or all), you can limit what `9x_memoria_llegeix` returns to `core` memory and to allowed projects, and hide amounts and email addresses in the response. The files on disk are never changed, and each filtered read is recorded in the Coverage Ledger with counts only.
+### Templates and a blank start
 
-**Memory and governance**
+Four specialized embedded templates, each in **EN / CA / ES**, plus **build from scratch**:
 
-- `read_only` human rules, in the style of Letta AI: only you can create, change or delete them in the panel. Assistants receive them over MCP marked as read-only and cannot modify them. Every edit or deletion is kept in a versioned history (`regles-historial.json`) visible in the panel.
-- Bi-temporal memory: each entry can carry `valid_from`, `valid_until` and `superseded_by`. Expired or superseded entries are marked, never deleted, and assistants can query memory as it was on a given date with `as_of`.
-- `core` vs. `archive` tiers: assistants read `core` memory by default (plus the number of archived entries) and reach `archive` entries only through a search or on request.
-- Deterministic local consolidation, with no model involved: 9xADN detects expired, duplicated or superseded entries and repeated rejections (which it proposes to promote to a `read_only` human rule), and only suggests changes. Nothing changes until you press Apply or Discard in the panel.
-- A local **Coverage Ledger** (`harness-decisions.json`) records each governance decision of the harness and the rule that allowed, blocked or held it, with secrets removed. It stays on your computer.
-- When an organism is paused or hibernated, MCP writes, leases and proposals for it are refused until you activate it again.
-- Proposed actions wait in the local panel, optionally with the evidence the assistant provides. Only you approve or reject them; an assistant never approves its own proposal.
-- Shared `.9x` memory with automatic local version history, so changes can be compared and restored.
+1. **SEO Technical Guardian** — technical SEO checks, with a hard split between `[EVIDENCE]` and `[HYPOTHESIS]`.
+2. **GEO Entity & Authority** — how assistants name and cite a brand, using verified facts and sources.
+3. **Google Ads Performance** — 20 Meridian causal rules for spend, search terms, incrementality and launch QA. 9xADN does not edit the Ads account.
+4. **Digital Defense Explorer** — local network posture and an authorized website before launch. Records `[EVIDENCE]` only.
 
-**Setup and languages**
+You can also start blank: write your own rules, memory and boundaries, then export a portable `.9x` file.
 
-- A guided setup on first run, and one-click MCP setup for Claude Desktop and Grok Build that first saves a dated backup of the assistant’s configuration.
-- The panel is available in English (default), Catalan and Spanish.
+### Eight local MCP tools
+
+Assistants talk to 9xADN through eight local MCP tools:
+
+| Tool | Role |
+|---|---|
+| `9x_estat` | Organism and node status, without memory contents |
+| `9x_memoria_llegeix` | Read shared memory and `read_only` human rules |
+| `9x_memoria_desa` | Save a memory note (secrets refused; `read_only` rules stay locked) |
+| `9x_intent_reclama` | Claim a short lease on a resource |
+| `9x_intent_allibera` | Release that lease |
+| `9x_accio_proposa` | Propose an action for your approval |
+| `9x_accio_estat` | Check whether you approved, rejected or have not yet decided |
+| `9x_comprova_executa` | Run a declared read-only check (`http_audit`, `wifi_posture`, `web_launch_audit`) |
+
+## Download and quick start
+
+1. Download v0.04.8 from [9xadn.com/en/download](https://9xadn.com/en/download/) or from the [latest release](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.8).
+2. Open the app on the computer you will use. The panel opens locally.
+3. Create an organism from scratch or from a template, then connect Claude Desktop or Grok Build.
+4. For guided starting paths, use [9xadn.com/try](https://9xadn.com/try/).
+
+v0.04.8 is unsigned. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
 
 ## Honest limits
 
-- 9xADN is cooperative MCP governance, not an antivirus or an operating-system sandbox. Your approval covers only what assistants propose through 9xADN. If an assistant acts directly on your disk outside 9xADN, 9xADN does not stop it.
-- Custom declarative governance (allowed tools, required evidence and the guardian or sentinel checks you changed) is not yet synced between devices. On another device, a synced organism uses the default governance of its source template. It does travel inside a full `.9x` package export and import.
-- v0.04.3 is an unsigned test release. Windows SmartScreen or macOS Gatekeeper may warn the first time you open it.
-- Verification on real Windows and macOS computers is still pending.
-- Whatever you send to a remote assistant, such as Claude, still goes to that provider as usual.
+- 9xADN governs assistants that connect through it. Approval covers only what those assistants propose through 9xADN. If an assistant acts on your disk outside 9xADN, 9xADN does not stop it.
+- Whatever you send to a remote assistant, such as Claude Desktop, still goes to that provider as usual.
+- Home, upgrade handoff and MCP path self-heal were tested automatically on Linux and compiled for Windows and macOS. They have not yet been run on real Windows or macOS machines in the v0.04.8 verification record.
+- Sensors and replication were tested automatically on Linux. Real-machine review on Windows and macOS is still pending.
+
+## Privacy, telemetry and license
+
+Anonymous usage metrics are **on by default**, with a **1-click opt-out** in the panel footer (or `DO_NOT_TRACK=1` / `XEN_TELEMETRIA=0`). The app sends 5 closed events to Umami Cloud: app start, organism created, assistant connected, sync paired, template exported. **Zero organism content, notes, URLs, SSIDs or secrets are ever sent.**
+
+Your organisms, memory and rules stay on your computer. If you replicate between your own devices, `.9x` data travels through a folder you choose.
+
+The source code is public. **All rights reserved.** There is no open-source license file.
 
 ## Build and test from source
 
-`cmd/xen-node` uses only the Go standard library. You need Go 1.26.12 or later.
+You need Go 1.26.12 or later.
 
 ```sh
-go test ./...
+go test ./cmd/xen-node
 go build ./cmd/xen-node
 ```
 
 The binary is written to `./xen-node`.
-
-## License
-
-The source code is public. **All rights reserved for now**: no open-source license has been chosen yet.
