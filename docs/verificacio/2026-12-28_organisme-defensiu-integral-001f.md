@@ -20,3 +20,8 @@
 | Host/Origin a `/api/defensa` | passed | Host estrany 403; Origin estrany 403 |
 | Execució real en un PC Windows i un Mac | not_run | compilat, no executat en aquests sistemes |
 | Revisió de seguretat creuada Windows/macOS | not_run | la PR queda oberta per a aquesta revisió |
+| MCP HTTP rebutja 8787/8788/8790 | passed | `TestEscoltaPortsReservats`, `TestPortPerDefecte18790IReservats` |
+| Aprovar una app no silencia l'alerta LAN a `ai_connections` | passed | `TestAppsAprovadesLocalIAlertes` |
+| Fils del nucli Linux no marquen cobertura parcial | passed | `TestLinuxFilsKernelNoMarquenParcial` |
+| Notes defensives fora de `OrganismesMCP` | passed | `TestNotesDefensaNoSincronitzenColonia` |
+| Motius de port i18n, recompte real i toast Autoritzada | passed | `TestPanellCopiaDefensaI18n` |

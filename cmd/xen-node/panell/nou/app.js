@@ -258,7 +258,7 @@ function cartesDefensaDetall() {
       h('h3', null, (x.servei || t('def.ports')) + ' · ' + String(x.port)),
       h('p', { class: 'niv ' + FORMAT.classeNivell(x.nivell) }, FORMAT.etiquetaNivell(x.nivell, t)),
       p('evid-fila', x.exposat ? t('def.exposed') : t('def.knownOnly')),
-      x.motiu === 'service to review' || x.servei === 'service to review' ? p('petit suau', t('def.reviewPort')) : (x.motiu ? p('petit suau', x.motiu) : null)));
+      motiuPort(x) ? p('petit suau', motiuPort(x)) : null));
     blocs.push(h('section', { class: 'bloc' }, h('h2', null, t('def.ports')), cartes.length ? cartes : p('petit suau', t('def.nonePorts'))));
   }
   if (passa('conn') && d.connexions) {
@@ -281,13 +281,35 @@ function cartesDefensaDetall() {
   }
   return blocs;
 }
+function motiuPort(x) {
+  const mapa = {
+    'service to review': 'def.reviewPort',
+    'AI console reachable beyond this computer': 'def.motiuConsola',
+    'service to review, reachable beyond this computer': 'def.motiuRevisioExposat',
+    'unidentified service reachable beyond this computer': 'def.motiuDesconegut',
+    'known service on this computer only': 'def.motiuConegut',
+    'listening on this computer only': 'def.motiuLocal',
+    'listening address needs review': 'def.motiuRevisaAdreca',
+  };
+  if (x && x.motiu && mapa[x.motiu]) return t(mapa[x.motiu]);
+  if (x && x.servei === 'service to review') return t('def.reviewPort');
+  return '';
+}
+function compteNivellDefensa(d, niv) {
+  let n = 0;
+  for (const a of ((d.processos && d.processos.apps) || [])) if (niv === 'warn' && !a.aprovada) n++;
+  for (const p of ((d.ports && d.ports.ports) || [])) if (p.nivell === niv) n++;
+  for (const c of ((d.connexions && d.connexions.connexions) || [])) if (c.nivell === niv) n++;
+  for (const f of ((d.connexions && d.connexions.configs) || [])) if (f.nivell === niv) n++;
+  return n;
+}
 function cartaDefensaInici() {
   const d = S.defensa;
   if (!d || (!d.processos && !d.ports && !d.connexions)) return null;
   const niv = d.coverage === 'partial' && d.nivell === 'ok' ? 'partial' : (d.nivell || 'unchecked');
   let resum = t('def.homeOk');
-  if (niv === 'alert') resum = t('def.homeAlerts', { n: 1 });
-  else if (niv === 'warn') resum = t('def.homeWarns', { n: 1 });
+  if (niv === 'alert') resum = t('def.homeAlerts', { n: compteNivellDefensa(d, 'alert') || 1 });
+  else if (niv === 'warn') resum = t('def.homeWarns', { n: compteNivellDefensa(d, 'warn') || 1 });
   else if (niv === 'partial' || d.coverage === 'partial') resum = t('def.homePartial');
   else if (niv === 'unchecked') resum = t('def.unchecked');
   return h('section', { class: 'carta expl-ult ' + (niv === 'alert' ? 'def-alert' : niv === 'warn' ? 'def-warn' : niv === 'ok' ? 'def-ok' : '') },
@@ -853,7 +875,7 @@ const A = {
   },
   defaprova: async v => {
     const [cami, nom, servei] = String(v || '').split('\t');
-    await canvia('expl', () => api('/api/defensa/aprova', { cami, nom, serveis: servei ? [servei] : [] }), t('copied'), () => api('/api/defensa/revoca', { cami }));
+    await canvia('expl', () => api('/api/defensa/aprova', { cami, nom, serveis: servei ? [servei] : [] }), t('def.authorized'), () => api('/api/defensa/revoca', { cami }));
   },
   defrevoca: v => canvia('expl', () => api('/api/defensa/revoca', { cami: v })),
   replara: () => canvia('repl', () => api('/api/replica/sync', {})),

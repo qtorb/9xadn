@@ -324,6 +324,10 @@ func (s *Servidor) ServeStdio(ctx context.Context, r io.Reader, w io.Writer) err
 // outside loopback.
 var ErrNoLoopback = errors.New("mcp: nomes s'escolta a loopback (127.0.0.1, localhost o [::1])")
 
+// ErrPortReservat is returned when the HTTP transport is asked to listen
+// on 8787, 8788 or 8790.
+var ErrPortReservat = errors.New("mcp: ports 8787, 8788 and 8790 are reserved and cannot be used. Bind MCP HTTP to another free loopback port")
+
 // EsLoopback reports whether a bind address host:port is loopback.
 func EsLoopback(addr string) bool {
 	h, _, err := net.SplitHostPort(addr)
@@ -355,10 +359,22 @@ func hostValid(h, port string) bool {
 	return p == "" || p == port
 }
 
-// Escolta binds addr, refusing anything that is not loopback.
+func portReservatMCP(addr string) bool {
+	_, ps, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	return ps == "8787" || ps == "8788" || ps == "8790"
+}
+
+// Escolta binds addr, refusing anything that is not loopback and the
+// reserved ports 8787, 8788 and 8790.
 func Escolta(addr string) (net.Listener, error) {
 	if !EsLoopback(addr) {
 		return nil, ErrNoLoopback
+	}
+	if portReservatMCP(addr) {
+		return nil, ErrPortReservat
 	}
 	return net.Listen("tcp", addr)
 }

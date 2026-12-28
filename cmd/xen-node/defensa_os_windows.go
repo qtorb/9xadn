@@ -26,7 +26,7 @@ func llistaProcessosOS() ([]procesViu, bool) {
 		nom := syscall.UTF16ToString(pe.ExeFile[:])
 		pid := int(pe.ProcessID)
 		cami := camiProcesWindows(kernel32, pid)
-		if cami == "" {
+		if cami == "" && procesRellevantCobertura(nom, "") {
 			parcial = true
 		}
 		out = append(out, procesViu{PID: pid, PPID: int(pe.ParentProcessID), Nom: nom, Cami: cami})

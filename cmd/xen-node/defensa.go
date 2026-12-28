@@ -287,6 +287,25 @@ func ipCompartida(dominis []string) bool {
 	return len(dominis) != 1
 }
 
+// nivellConnexioIA: l'exposició LAN es manté en alert encara que l'app
+// estigui aprovada. Aprovar només pot passar de warn a ok si no hi ha exposició.
+func nivellConnexioIA(aprovada, exposat bool) string {
+	if exposat {
+		return nivellAlert
+	}
+	if aprovada {
+		return nivellOK
+	}
+	return nivellWarn
+}
+
+func procesRellevantCobertura(nom, cami string) bool {
+	if _, ok := coincideixCataleg(nom, cami); ok {
+		return true
+	}
+	return esAjudant(nom, cami)
+}
+
 func executaAIProcesses(ctx context.Context, n *node) (*resultatProcessos, error) {
 	inici := time.Now()
 	procs, parcial := llistaProcessosOS()
@@ -508,12 +527,7 @@ func executaAIConnections(ctx context.Context, n *node) (*resultatConnexions, er
 			probable := ipCompartida(dominis)
 			servei, _ := coincideixCataleg(c.Proces, c.Cami)
 			aprovada := c.Cami != "" && aprov.aprovada(n.workspaceActiuID(), c.Cami, servei)
-			nivell := nivellWarn
-			if aprovada {
-				nivell = nivellOK
-			} else if exposatPerCami[c.Cami] {
-				nivell = nivellAlert
-			}
+			nivell := nivellConnexioIA(aprovada, exposatPerCami[c.Cami])
 			clau := c.Cami + "|" + ip + "|" + domini
 			prev, ok := vist[clau]
 			if !ok || pujaNivell(prev.Nivell, nivell) == nivell {

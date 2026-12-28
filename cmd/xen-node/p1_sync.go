@@ -338,6 +338,9 @@ func (n *node) sincronitzaOrganismes(e *perimetre.EstatColonia) {
 			if m, err := p.carregaMemoria(); err == nil {
 				mem := map[string]perimetre.MemoriaMCP{}
 				for k, x := range m.Entrades {
+					if esNotaDefensa(k, x.Valor) {
+						continue
+					}
 					y := memoriaSyncDe(x)
 					if y.Clau == "" {
 						y.Clau = k

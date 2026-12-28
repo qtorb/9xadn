@@ -13,6 +13,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/qtorb/9xadn/perimetre"
 )
 
 func init() {
@@ -44,6 +46,12 @@ func TestPortPerDefecte18790IReservats(t *testing.T) {
 	e.dos()
 	if code, _, errb := cli(t, "panell", "--casa", e.casa("a"), "--bustia", e.bustia, "--addr", "127.0.0.1:8790"); code == 0 || !strings.Contains(errb, "18790") {
 		t.Fatalf("panell 8790: %d %s", code, errb)
+	}
+	if code, _, errb := cli(t, "mcp", "--casa", e.casa("a"), "--addr", "127.0.0.1:8790"); code == 0 || !strings.Contains(strings.ToLower(errb), "reserved") {
+		t.Fatalf("mcp 8790: %d %s", code, errb)
+	}
+	if code, _, errb := cli(t, "mcp", "--casa", e.casa("a"), "--addr", "127.0.0.1:8787"); code == 0 || !strings.Contains(strings.ToLower(errb), "reserved") {
+		t.Fatalf("mcp 8787: %d %s", code, errb)
 	}
 }
 
@@ -214,6 +222,15 @@ func TestAppsAprovadesLocalIAlertes(t *testing.T) {
 	if trob.Nivell != nivellAlert {
 		t.Fatalf("aprovar no pot silenciar exposició: %+v", trob)
 	}
+	if nivellConnexioIA(true, true) != nivellAlert {
+		t.Fatal("una app aprovada amb exposició LAN ha de restar en alert a ai_connections")
+	}
+	if nivellConnexioIA(true, false) != nivellOK {
+		t.Fatal("una app aprovada sense exposició pot ser ok")
+	}
+	if nivellConnexioIA(false, true) != nivellAlert {
+		t.Fatal("exposició sense aprovació ha de ser alert")
+	}
 	if code, body := o.post("/api/defensa/revoca", `{"cami":"`+cami+`"}`); code != 200 {
 		t.Fatalf("revoca: %d %s", code, body)
 	}
@@ -260,6 +277,88 @@ func TestVersioApp0060(t *testing.T) {
 	}
 	if userAgentAudit != "9xADN/0.06.0 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
+	}
+}
+
+func TestNotesDefensaNoSincronitzenColonia(t *testing.T) {
+	o := nouEntornOrg(t)
+	raw := `{"format":"9xadn-organism-template","schema_version":1,"organism":{"nom":"DefSync","missio":"m","plantilla_origen":"integral-defense","regles_humanes":[],"governanca":{"eines_permeses":["9x_estat"],"requereix_evidencia":true},"execucio":{"versio":1,"dominis_autoritzats":[],"comprovacions":[{"id":"ai-processes","tipus":"ai_processes","desa_evidencia":true}],"exploracio":{"activa":false,"interval_minuts":60,"comprovacions":["ai-processes"],"canvis_pendents":0}}}}`
+	code, body := o.post("/api/organismes/importa", raw)
+	if code != 200 {
+		t.Fatalf("importa: %d %s", code, body)
+	}
+	v := llegeixVistaOrg(t, body)
+	id := v.ID
+	if id == "" || id == organismeInicial {
+		t.Fatalf("id organisme: %s", body)
+	}
+	notaDef := etiquetaEvidence + " " + notaDefensa + "\ntipus: ai_processes\n{\"tipus\":\"ai_processes\",\"nivell\":\"warn\"}\n"
+	if !o.n.desaEvidenciaOrganisme(id, "evidencia/ai-processes/1", notaDef) {
+		t.Fatal("no s'ha desat la nota defensiva")
+	}
+	if !o.n.desaEvidenciaOrganisme(id, "nota-normal", "una nota normal") {
+		// desaEvidenciaOrganisme refuses overwrite and uses evidencia path; write via memory API
+	}
+	p := &portaMCP{n: o.n, ambit: id}
+	m, err := p.carregaMemoria()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Entrades == nil {
+		m.Entrades = map[string]entradaMemoria{}
+	}
+	m.Entrades["nota-normal"] = entradaMemoria{Clau: "nota-normal", Valor: "una nota normal", Autor: "huma", NodeOrigen: o.n.cfg.Node, Actualitzat: ara(o.n.ara()), Versio: 1}
+	if err := desaJSON(o.n.casa, p.fitxerMemoriaActual(), m); err != nil {
+		t.Fatal(err)
+	}
+	est := &perimetre.EstatColonia{}
+	o.n.sincronitzaOrganismes(est)
+	pub, ok := est.OrganismesMCP[id]
+	if !ok {
+		t.Fatal("l'organisme no s'ha publicat")
+	}
+	for _, mem := range pub.Memoria {
+		if esNotaDefensa(mem.Clau, mem.Valor) {
+			t.Fatalf("nota defensiva sincronitzada: %+v", mem)
+		}
+	}
+	trobat := false
+	for _, mem := range pub.Memoria {
+		if mem.Clau == "nota-normal" {
+			trobat = true
+		}
+	}
+	if !trobat {
+		t.Fatalf("la nota normal havia de sincronitzar-se: %+v", pub.Memoria)
+	}
+}
+
+func TestPanellCopiaDefensaI18n(t *testing.T) {
+	app, err := panellNouFS.ReadFile("panell/nou/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(app)
+	if strings.Contains(s, "t('copied')") && strings.Contains(s, "defaprova") {
+		if !strings.Contains(s, "t('def.authorized')") {
+			t.Fatal("aprovar una app ha de dir Authorized")
+		}
+	}
+	if strings.Contains(s, "def.homeAlerts', { n: 1 }") {
+		t.Fatal("el recompte d'alertes d'Inici no pot ser fix")
+	}
+	if strings.Contains(s, "x.motiu ? p('petit suau', x.motiu)") {
+		t.Fatal("el motiu del port no pot sortir en anglès cru")
+	}
+	if !strings.Contains(s, "motiuPort") || !strings.Contains(s, "compteNivellDefensa") {
+		t.Fatal("falten motiuPort o compteNivellDefensa")
+	}
+	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
+	text := string(tx)
+	for _, k := range []string{"def.authorized", "def.motiuDesconegut", "def.motiuConsola"} {
+		if !strings.Contains(text, k) {
+			t.Errorf("falta %s", k)
+		}
 	}
 }
 

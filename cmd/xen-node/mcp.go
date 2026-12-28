@@ -1200,6 +1200,9 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 	}
 	locals := make(map[string]perimetre.MemoriaMCP, len(m.Entrades))
 	for k, x := range m.Entrades {
+		if esNotaDefensa(k, x.Valor) {
+			continue
+		}
 		orig := x.NodeOrigen
 		if orig == "" {
 			orig = n.cfg.Node
@@ -1361,6 +1364,9 @@ func (n *node) publicaMemoriaLocalMCP(p *portaMCP, e *perimetre.EstatColonia) er
 	}
 	locals := map[string]perimetre.MemoriaMCP{}
 	for k, x := range m.Entrades {
+		if esNotaDefensa(k, x.Valor) {
+			continue
+		}
 		orig := x.NodeOrigen
 		if orig == "" {
 			orig = n.cfg.Node

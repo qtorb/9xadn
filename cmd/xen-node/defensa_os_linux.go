@@ -30,12 +30,28 @@ func llistaProcessosOS() ([]procesViu, bool) {
 		ppid := ppidLinux(pid)
 		cami, err := os.Readlink(filepath.Join("/proc", e.Name(), "exe"))
 		if err != nil {
-			parcial = true
 			cami = ""
+			if !esFilKernelLinux(pid) {
+				parcial = true
+			}
 		}
 		out = append(out, procesViu{PID: pid, PPID: ppid, Nom: nom, Cami: cami})
 	}
 	return out, parcial
+}
+
+// esFilKernelLinux: els fils del nucli no tenen /proc/<pid>/exe. Un cmdline
+// buit (o el pid 2, kthreadd) els distingeix d'un procés d'usuari que no
+// podem inspeccionar.
+func esFilKernelLinux(pid int) bool {
+	if pid == 2 {
+		return true
+	}
+	raw, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/cmdline")
+	if err != nil {
+		return false
+	}
+	return len(strings.Trim(string(raw), "\x00")) == 0
 }
 
 func ppidLinux(pid int) int {
@@ -119,7 +135,9 @@ func mapaInodesLinux() (map[string]inodeProc, bool) {
 		fdDir := filepath.Join("/proc", e.Name(), "fd")
 		fds, err := os.ReadDir(fdDir)
 		if err != nil {
-			parcial = true
+			if !esFilKernelLinux(pid) {
+				parcial = true
+			}
 			continue
 		}
 		nom := ""
