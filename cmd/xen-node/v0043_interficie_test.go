@@ -117,10 +117,13 @@ func TestPanellNouServit(t *testing.T) {
 	if len(rutes) != len(fitxersPanellNou) {
 		t.Fatalf("la pàgina demana %d fitxers i se'n serveixen %d", len(rutes), len(fitxersPanellNou))
 	}
-	for _, r := range append(rutes, []string{"", "/nou/inter-tight.woff2"}, []string{"", "/nou/inter-tight.OFL.txt"}) {
+	for _, r := range append(rutes, []string{"", "/nou/inter-tight.woff2"}, []string{"", "/nou/inter-tight.OFL.txt"}, []string{"", "/favicon.svg"}, []string{"", "/favicon.ico"}) {
 		if code, cos := o.get(r[1]); code != 200 || cos == "" {
 			t.Errorf("%s: %d", r[1], code)
 		}
+	}
+	if !strings.Contains(pag, `href="/favicon.svg"`) {
+		t.Fatal("la pàgina no demana /favicon.svg")
 	}
 	res, err := http.Get(o.c.base + "/")
 	if err != nil {
@@ -137,6 +140,9 @@ func TestPanellNouSenseHTMLNiRecursosExterns(t *testing.T) {
 	err := fs.WalkDir(panellNouFS, "panell/nou", func(f string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
+		}
+		if strings.HasSuffix(f, ".ico") {
+			return nil
 		}
 		raw, _ := panellNouFS.ReadFile(f)
 		s := strings.ReplaceAll(string(raw), "http://www.w3.org/2000/svg", "")

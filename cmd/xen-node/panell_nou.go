@@ -46,6 +46,10 @@ func (p *panell) registraPanellNou(m *http.ServeMux) {
 		raw, err := panellNouFS.ReadFile("panell/nou/" + nom)
 		serveix("/nou/"+nom, tipus, raw, err)
 	}
+	raw, err = panellNouFS.ReadFile("panell/nou/favicon.svg")
+	serveix("/favicon.svg", "image/svg+xml", raw, err)
+	raw, err = panellNouFS.ReadFile("panell/nou/favicon.ico")
+	serveix("/favicon.ico", "image/x-icon", raw, err)
 	raw, err = web.Lletra.ReadFile("xen/inter-tight.woff2")
 	serveix("/nou/inter-tight.woff2", "font/woff2", raw, err)
 	raw, err = web.Lletra.ReadFile("xen/inter-tight.OFL.txt")
