@@ -498,7 +498,7 @@ function explora() {
       h('div', { class: 'accio-sec' }, h('div', null, h('h2', null, t('expl.sched')), p('petit suau', t('expl.schedX'))),
         h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!x.activa, 'data-a': 'explsw', 'aria-label': t('expl.sched') }, h('i'))),
       avis('expl'),
-      x.canvis_pendents ? accions(boto('txt', 'explvist', t('set.exploreSeen'))) : null),
+      Number(x.canvis_pendents) > 0 ? accions(boto('txt', 'explvist', t('set.exploreSeen'))) : null),
     h('section', { class: 'bloc' }, h('h2', null, t('expl.findings')), cartesEvidencia()));
 }
 

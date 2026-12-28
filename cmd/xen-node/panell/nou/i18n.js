@@ -172,7 +172,7 @@ const TEXTOS = {
 
   'set.metrics': ['Anonymous metrics', 'Mètriques anònimes', 'Métricas anónimas'],
   'set.metricsX': ['On by default. One click turns them off. Never your notes, URLs or Wi-Fi names.', 'Engegades per defecte. Un clic les apaga. Mai les teves notes, URL ni noms de Wi-Fi.', 'Encendidas por defecto. Un clic las apaga. Nunca tus notas, URL ni nombres de Wi-Fi.'],
-  'set.repl': ['Device replication (Ed25519)', 'Rèplica entre dispositius (Ed25519)', 'Réplica entre dispositivos (Ed25519)'],
+  'set.repl': ['Device replication', 'Rèplica entre dispositius', 'Réplica entre dispositivos'],
   'set.replX': ['Sync folder, authorized devices and conflicts.', 'Carpeta de sincronització, dispositius autoritzats i conflictes.', 'Carpeta de sincronización, dispositivos autorizados y conflictos.'],
   'set.act': ['Activity log and pause', 'Registre d’activitat i pausa', 'Registro de actividad y pausa'],
   'set.actX': ['What your AIs did, with their real names. Pause stops every AI.', 'Què han fet les teves IA, amb el seu nom real. La pausa atura totes les IA.', 'Qué han hecho tus IA, con su nombre real. La pausa detiene todas las IA.'],

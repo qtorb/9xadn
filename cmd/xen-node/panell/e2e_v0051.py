@@ -139,6 +139,14 @@ def main():
         cal("Auditar el sitio" in vis and "Comprobar el Wi-Fi ahora" in vis, "Exploración té URL i Wi-Fi")
         cal("Revisión de Wi-Fi" in vis, "troballa Wi-Fi llegible")
         cal("[EVIDENCE]" not in vis and "1 checks" not in vis, "Exploración sense hash ni checks")
+        st, expl = api(url, "/api/explora")
+        if expl.get("canvis_pendents", 0) > 0:
+            cal("Marcar como visto" in vis, "el botó de vistos surt si hi ha canvis pendents")
+            page.click("button:has-text('Marcar como visto')")
+            page.wait_for_timeout(400)
+            cal("Marcar como visto" not in text(page), "el botó desapareix quan ja no hi ha canvis pendents")
+        else:
+            cal("Marcar como visto" not in vis, "sense canvis pendents no hi ha Marcar como visto")
 
         page.click("nav button:has-text('Tus IA')")
         page.wait_for_selector("h1:has-text('Tus IA')")
@@ -149,6 +157,7 @@ def main():
         page.wait_for_selector("h1:has-text('Ajustes')")
         vis = text(page)
         cal("Métricas anónimas" in vis, "mètriques a dalt d'Ajustes")
+        cal("Réplica entre dispositivos" in vis and "Ed25519" not in vis, "la targeta de rèplica no porta Ed25519 al títol")
         cal(page.locator(".lang-q").count() == 1, "idioma només a la capçalera")
         cal("English" not in vis and "Català" not in vis, "Ajustes no té el selector d'idioma al mig")
         ctx.close(); proc.kill()
@@ -181,6 +190,7 @@ def main():
         page.wait_for_selector("h1:has-text('Exploration')")
         t = text(page)
         cal("Check Wi-Fi now" in t and "That did not work" not in t, "Explore now va a Exploration sense 400")
+        cal("Mark as seen" not in t, "Exploration buida no mostra Mark as seen")
         st, body = api(url, "/api/explora")
         cal(st == 200 and body.get("llest") is False, "GET explora diu que encara no és llest")
         ctx.close(); proc.kill()

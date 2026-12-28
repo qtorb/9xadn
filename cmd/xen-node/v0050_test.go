@@ -114,6 +114,12 @@ func TestPanellV0050UINeta(t *testing.T) {
 	if !strings.Contains(string(fmtJS), "wifi-local") || !strings.Contains(string(fmtJS), "esEvidencia") {
 		t.Fatal("format.js no parseja l'evidència")
 	}
+	if !strings.Contains(s, "Number(x.canvis_pendents) > 0") {
+		t.Fatal("Marcar como visto només ha de sortir amb canvis pendents")
+	}
+	if strings.Contains(text, "Device replication (Ed25519)") || strings.Contains(text, "Réplica entre dispositivos (Ed25519)") {
+		t.Fatal("el títol de la targeta de rèplica no ha de portar Ed25519")
+	}
 }
 
 func TestReobreOnboardingAmbDadesUsades(t *testing.T) {
