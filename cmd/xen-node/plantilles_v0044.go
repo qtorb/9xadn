@@ -22,7 +22,12 @@ const (
 	plantillaAds      = "google-ads-performance"
 	plantillaDefensa  = "digital-defense-explorer"
 	plantillaPersonal = "personal"
+	plantillaMultiLLM = "multi-llm-context"
 )
+
+func plantillaOnboardingValida(id string) bool {
+	return plantillaV0044Valida(id) || id == plantillaMultiLLM
+}
 
 var idsPlantillaV0044 = []string{plantillaSEO, plantillaGEO, plantillaAds, plantillaDefensa}
 

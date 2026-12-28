@@ -29,9 +29,13 @@ const (
 	pasReinicia = "reinicia"
 	pasProva    = "prova"
 	pasLlegit   = "llegit"
+	// v0.05.0: recorregut de tres passos.
+	pasOrganisme = "organisme"
+	pasProvaIA   = "prova_ia"
+	pasExplora   = "explora"
 )
 
-var passosOnboarding = []string{pasTria, pasWeb, pasRegla, pasPermis, pasConnecta, pasReinicia, pasProva, pasLlegit}
+var passosOnboarding = []string{pasTria, pasWeb, pasRegla, pasPermis, pasConnecta, pasReinicia, pasProva, pasLlegit, pasOrganisme, pasProvaIA, pasExplora}
 
 type estatOnboarding struct {
 	Versio      int            `json:"versio"`
@@ -88,7 +92,7 @@ func pasOnboardingValid(s string) bool {
 }
 
 func (n *node) carregaOnboarding() estatOnboarding {
-	buit := estatOnboarding{Versio: versioOnboarding, Estat: onbPendent, Pas: pasTria}
+	buit := estatOnboarding{Versio: versioOnboarding, Estat: onbPendent, Pas: pasOrganisme}
 	raw, err := llegeixPrivat(n.casa, fitxerOnboarding)
 	if err != nil {
 		return buit
@@ -103,7 +107,7 @@ func (n *node) carregaOnboarding() estatOnboarding {
 	if f.OrganismeID != "" && !slugOrganismeValid(f.OrganismeID) {
 		f.OrganismeID = ""
 	}
-	if f.Plantilla != "" && !plantillaV0044Valida(f.Plantilla) {
+	if f.Plantilla != "" && !plantillaOnboardingValida(f.Plantilla) {
 		f.Plantilla = ""
 	}
 	if f.Idioma != "" && !idiomaPlantillaValid(f.Idioma) {
@@ -129,7 +133,7 @@ func (n *node) carregaOnboarding() estatOnboarding {
 		}
 	}
 	if f.Estat == onbPendent && f.Pas == "" {
-		f.Pas = pasTria
+		f.Pas = pasOrganisme
 	}
 	return f
 }
@@ -235,7 +239,7 @@ func (n *node) pasQueFalta(dirBustia string) string {
 func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 	deixa, err := n.pany()
 	if err != nil {
-		return vistaOnboarding{Estat: onbPendent, Pas: pasTria, Obrir: "onboarding"}
+		return vistaOnboarding{Estat: onbPendent, Pas: pasOrganisme, Obrir: "onboarding"}
 	}
 	defer deixa()
 	f := n.carregaOnboarding()
@@ -252,7 +256,7 @@ func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 	case f.Estat == onbEnCurs:
 		v.Obrir = "onboarding"
 		if v.Pas == "" {
-			v.Pas = pasTria
+			v.Pas = pasOrganisme
 		}
 	case f.Estat == onbCompletat || f.Estat == onbSaltat:
 		v.Obrir = "inici"
@@ -265,7 +269,7 @@ func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 		v.Obrir = "inici"
 	default:
 		v.Obrir = "onboarding"
-		v.Pas = pasTria
+		v.Pas = pasOrganisme
 		v.Estat = onbPendent
 	}
 	if v.Obrir == "inici" && len(reconnect) > 0 {
@@ -284,7 +288,7 @@ func (n *node) marcaOnboarding(pas, plantilla, idioma, organisme, domini, permis
 		f.Pas = pas
 	}
 	if plantilla != "" {
-		if !plantillaV0044Valida(plantilla) {
+		if !plantillaOnboardingValida(plantilla) {
 			return errOrgPeticio
 		}
 		f.Plantilla = plantilla
@@ -369,9 +373,15 @@ func (n *node) amagaExecOnboarding() error {
 
 func (n *node) saltaOnboarding() error {
 	f := n.carregaOnboarding()
-	// Sense organisme creat, no es salta: així no apareix la llavor Multi-LLM Context.
+	// v0.05.0: Skip sempre és possible. Si encara no hi ha organisme, es desa
+	// Multi-LLM Context perquè Inici no quedi buit.
 	if f.OrganismeID == "" && !n.organismesDesats() {
-		return errOrgPeticio
+		id, err := n.creaOrganismeOnboarding(peticioCreaOnboarding{Plantilla: plantillaMultiLLM, Idioma: "en", SenseWeb: true})
+		if err != nil {
+			return err
+		}
+		f = n.carregaOnboarding()
+		f.OrganismeID = id
 	}
 	f.Estat = onbSaltat
 	f.Pas = ""
@@ -397,5 +407,5 @@ func (n *node) amagaPasOnboarding() error {
 // repeteixOnboarding deixa l'estat a punt per crear un organisme nou.
 // No toca cap organisme existent.
 func (n *node) repeteixOnboarding() error {
-	return n.desaOnboarding(estatOnboarding{Versio: versioOnboarding, Estat: onbEnCurs, Pas: pasTria})
+	return n.desaOnboarding(estatOnboarding{Versio: versioOnboarding, Estat: onbEnCurs, Pas: pasOrganisme})
 }

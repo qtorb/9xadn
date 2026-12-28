@@ -12,10 +12,10 @@ import (
 )
 
 func TestVersioApp0049(t *testing.T) {
-	if versioApp != "0.04.9" {
+	if versioApp != "0.05.0" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.04.9 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.05.0 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }
@@ -156,7 +156,7 @@ func TestOnboardingTriggerMatrix(t *testing.T) {
 	t.Run("fresh", func(t *testing.T) {
 		o := nouEntornOrg(t)
 		v := o.n.vistaOnboarding(o.e.bustia)
-		if v.Obrir != "onboarding" || v.Pas != pasTria {
+		if v.Obrir != "onboarding" || v.Pas != pasOrganisme {
 			t.Fatalf("%+v", v)
 		}
 	})
@@ -195,14 +195,11 @@ func TestOnboardingTriggerMatrix(t *testing.T) {
 	})
 	t.Run("skipped", func(t *testing.T) {
 		o := nouEntornOrg(t)
-		if err := o.n.saltaOnboarding(); err == nil {
-			t.Fatal("saltar sense organisme no pot sembrar Multi-LLM Context")
-		}
-		if code, body := o.post("/api/onboarding", `{"accio":"crea","plantilla":"personal","idioma":"en","regla":"Answer briefly."}`); code != 200 {
-			t.Fatalf("crea: %d %s", code, body)
-		}
 		if err := o.n.saltaOnboarding(); err != nil {
 			t.Fatal(err)
+		}
+		if !o.n.organismesDesats() {
+			t.Fatal("saltar sense organisme ha de desar Multi-LLM Context")
 		}
 		v := o.n.vistaOnboarding(o.e.bustia)
 		if v.Obrir != "inici" || v.Estat != onbSaltat {
@@ -308,14 +305,8 @@ func TestOnboardingAPI(t *testing.T) {
 	if code, body := o.post("/api/onboarding", `{"accio":"pas","pas":"web","plantilla":"seo-technical-guardian","idioma":"en"}`); code != 200 {
 		t.Fatalf("%d %s", code, body)
 	}
-	if code, body := o.post("/api/onboarding", `{"accio":"salta"}`); code == 200 {
-		t.Fatalf("salta sense organisme: %d %s", code, body)
-	}
-	if code, body := o.post("/api/onboarding", `{"accio":"crea","plantilla":"personal","idioma":"en","regla":"Answer briefly."}`); code != 200 {
-		t.Fatalf("crea: %d %s", code, body)
-	}
 	if code, body := o.post("/api/onboarding", `{"accio":"salta"}`); code != 200 {
-		t.Fatalf("%d %s", code, body)
+		t.Fatalf("salta sense organisme previ: %d %s", code, body)
 	}
 	code, body = o.get("/api/onboarding")
 	if code != 200 || !strings.Contains(body, `"estat":"skipped"`) || !strings.Contains(body, `"obrir":"inici"`) {
