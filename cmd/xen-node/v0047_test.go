@@ -40,7 +40,7 @@ func TestPlantillaDefensaV0047(t *testing.T) {
 }
 
 func TestPanellV0047Textos(t *testing.T) {
-	raw, err := panellNouFS.ReadFile("panell/nou/textos.js")
+	raw, err := panellNouFS.ReadFile("panell/nou/i18n.js")
 	if err != nil {
 		t.Fatal(err)
 	}

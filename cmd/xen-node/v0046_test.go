@@ -18,7 +18,7 @@ import (
 
 func TestCacheControlNoStorePanell(t *testing.T) {
 	o := nouEntornOrg(t)
-	for _, path := range []string{"/", "/nou/app.js", "/nou/estil.css", "/nou/tokens.css"} {
+	for _, path := range []string{"/", "/nou/app.js", "/nou/style.css", "/nou/i18n.js", "/nou/format.js"} {
 		req, err := http.NewRequest(http.MethodGet, o.c.base+path, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -163,7 +163,7 @@ func TestHomeEtiquetaNoVerificada(t *testing.T) {
 	if !strings.Contains(s, "see.zeroWait") || !strings.Contains(s, "!S.verif[ia]") {
 		t.Fatal("Home no distingeix una IA connectada sense lectura")
 	}
-	tx, _ := panellNouFS.ReadFile("panell/nou/textos.js")
+	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	if !strings.Contains(string(tx), "Connected — waiting for first read") {
 		t.Fatal("falta el text de connexió sense lectura")
 	}

@@ -8,15 +8,15 @@ import (
 )
 
 func TestVersioApp0050(t *testing.T) {
-	if versioApp != "0.05.0" {
+	if versioApp != "0.05.1" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.05.0 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.05.1 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.05.0"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.05.1"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -77,34 +77,48 @@ func TestPanellV0050UINeta(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"ob.s1", "ob.s2", "ob.s3", "ob.promptRead", "ob.waitRead", "ob.readOk", "home.recentMem", "home.pending", "9xadn_onboarding_completed", "set.ais", "set.repl", "Grok Build", "prova_ia"} {
+	for _, cal := range []string{"ob.s1", "ob.s2", "ob.s3", "ob.promptRead", "ob.waitRead", "ob.readOk", "home.recentMem", "home.pending", "9xadn_onboarding_completed", "set.repl", "Grok Build", "prova_ia", "FORMAT.esEvidencia", "nav.ai", "stepperOnb", "prog-"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
 	}
-	if strings.Contains(s, "NAV_ORG") || strings.Contains(s, "nav.groupOrg") || strings.Contains(s, "cartesResum()") && strings.Contains(s, "calma && !S.wsBuit ? cartesResum()") {
+	if strings.Contains(s, "NAV_ORG") || strings.Contains(s, "nav.groupOrg") || strings.Contains(s, "innerHTML") {
 		t.Error("la barra o l'inici encara tenen el disseny anterior")
 	}
 	if strings.Contains(s, "Cursor") {
 		t.Error("Cursor")
 	}
-	tx, _ := panellNouFS.ReadFile("panell/nou/textos.js")
+	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	text := string(tx)
 	for _, cal := range []string{
 		"'ob.s1': ['Choose what your organism watches'",
 		"'ob.s2': ['Try it with Claude or Grok Build'",
-		"'ob.s3': ['Run your first exploration'",
+		"'ob.s3': ['Optional first check'",
 		"'nav.settings': ['Settings', 'Ajustos', 'Ajustes']",
+		"'nav.ai': ['Your AIs', 'Les teves IA', 'Tus IA']",
 		"'ob.skipTop': ['Skip', 'Salta', 'Saltar']",
 		"Read my 9xADN organism and tell me what active rules and notes I have.",
+		"Ask before changing a saved rule",
+		"'ob.st1': ['Organism', 'Organisme', 'Organismo']",
+		"'ob.st2': ['Connect AI', 'Connectar IA', 'Conectar IA']",
 	} {
 		if !strings.Contains(text, cal) {
-			t.Errorf("textos sense %s", cal)
+			t.Errorf("i18n sense %s", cal)
 		}
 	}
-	css, _ := panellNouFS.ReadFile("panell/nou/afegits.css")
-	if !strings.Contains(string(css), "216px") || !strings.Contains(string(css), "max-width: 680px") || !strings.Contains(string(css), "520px") {
+	css, _ := panellNouFS.ReadFile("panell/nou/style.css")
+	if !strings.Contains(string(css), "228px") || !strings.Contains(string(css), "max-width: 760px") || !strings.Contains(string(css), "560px") || !strings.Contains(string(css), "padding: 20px") {
 		t.Fatal("falten mides de la UI neta")
+	}
+	fmtJS, _ := panellNouFS.ReadFile("panell/nou/format.js")
+	if !strings.Contains(string(fmtJS), "wifi-local") || !strings.Contains(string(fmtJS), "esEvidencia") {
+		t.Fatal("format.js no parseja l'evidència")
+	}
+	if !strings.Contains(s, "Number(x.canvis_pendents) > 0") {
+		t.Fatal("Marcar como visto només ha de sortir amb canvis pendents")
+	}
+	if strings.Contains(text, "Device replication (Ed25519)") || strings.Contains(text, "Réplica entre dispositivos (Ed25519)") {
+		t.Fatal("el títol de la targeta de rèplica no ha de portar Ed25519")
 	}
 }
 
@@ -201,8 +215,11 @@ func TestPanellOnboardingLlenguaIAjustosNets(t *testing.T) {
 	if strings.Contains(s, "opc(t('set.lang')") || strings.Contains(s, "opc(t('set.redo')") {
 		t.Fatal("Application encara duplica idioma o la guia")
 	}
-	tx, _ := panellNouFS.ReadFile("panell/nou/textos.js")
+	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	if strings.Contains(string(tx), "Language, metrics and closing 9xADN") {
 		t.Fatal("el resum d'Application encara parla de mètriques")
+	}
+	if strings.Contains(string(app), "opc(t('set.lang')") {
+		t.Fatal("Application encara duplica idioma")
 	}
 }

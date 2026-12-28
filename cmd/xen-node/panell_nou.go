@@ -22,13 +22,11 @@ const (
 
 // fitxersPanellNou: nom servit a /nou/ i tipus.
 var fitxersPanellNou = map[string]string{
-	"tokens.css":   tipusCSS,
-	"estil.css":    tipusCSS,
-	"afegits.css":  tipusCSS,
-	"textos.js":    tipusJS,
-	"organisme.js": tipusJS,
-	"acces.js":     tipusJS,
-	"app.js":       tipusJS,
+	"style.css": tipusCSS,
+	"i18n.js":   tipusJS,
+	"format.js": tipusJS,
+	"acces.js":  tipusJS,
+	"app.js":    tipusJS,
 }
 
 func (p *panell) registraPanellNou(m *http.ServeMux) {

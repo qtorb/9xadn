@@ -9,10 +9,10 @@ import (
 )
 
 func TestVersioApp0044(t *testing.T) {
-	if versioApp != "0.05.0" {
+	if versioApp != "0.05.1" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.05.0 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.05.1 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }
@@ -158,10 +158,10 @@ func TestActivacioExecucioPanell(t *testing.T) {
 			t.Errorf("app.js no té %s", cal)
 		}
 	}
-	_, txt := o.get("/nou/textos.js")
+	_, txt := o.get("/nou/i18n.js")
 	for _, cal := range []string{"'home.activate'", "'home.later'", "'set.exec'", "Apply to note", "Aplica a la nota", "Aplicar a la nota"} {
 		if !strings.Contains(txt, cal) {
-			t.Errorf("textos.js no té %s", cal)
+			t.Errorf("i18n.js no té %s", cal)
 		}
 	}
 }
