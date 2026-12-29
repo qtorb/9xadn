@@ -14,7 +14,7 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath \
 ```
 
 - `tools/winres` escriu `cmd/xen-node/rsrc_windows_amd64.syso` (ignorat per git): la icona `assets/windows/9xadn.ico` i la informació de versió (ProductName i FileDescription `9xADN`, LegalCopyright `© 2026 Albert Garcia Pujadas. All rights reserved.`, OriginalFilename `xen-node-windows-amd64.exe`). ProductVersion i FileVersion són la versió tal qual (p. ex. `0.04.6`); la part numèrica és `0.4.6.0`.
-- La icona es va generar una sola vegada a partir de `icon-512.png` de `qtorb/9xadn-web` (`aef4b38`), només reescalant: 16, 24, 32 i 48 px en BMP de 32 bits i 256 px en PNG.
+- La icona és el senyal **9x** en turquesa `#00A39A` sobre blanc, amb Inter Tight Bold convertit a traços: 16, 24, 32 i 48 px en BMP de 32 bits i 256 px en PNG. El mateix dibuix és el favicon del panell i la icona de la safata de Windows, que llegeix el recurs de l'exe.
 - `-ldflags "-H=windowsgui"`: el doble clic no obre cap consola negra. Es conserven els símbols: no s'afegeix `-s` ni `-w`. Sense UPX ni cap empaquetador. Les subordres de CLI (inclòs `mcp` per stdio) s'enganxen a la consola del pare si n'hi ha, sense crear-ne una de nova.
 
 ## `.github/workflows/windows-exe.yml`

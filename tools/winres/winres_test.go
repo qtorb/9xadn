@@ -24,7 +24,7 @@ const (
 	repoGitignore = "../../.gitignore"
 	sysoRelPath   = "cmd/xen-node/rsrc_windows_amd64.syso"
 	// The official rosemary icon (BV-149, signed).
-	icoSHA256 = "938c080ed9d6354c1478b67f125d4b9f9f816cc588f358eb34db33b8ceec7034"
+	icoSHA256 = "e87d18d54919d8c85b469d34fd80015abe149ef8becdc7f5d927afaf7c9bed0c"
 )
 
 func readICO(t *testing.T) []byte {
@@ -315,6 +315,8 @@ func TestVersionNumeric(t *testing.T) {
 		{"0.05.0", 0, 5, 0},
 		{"0.05.1", 0, 5, 1},
 		{"0.05.2", 0, 5, 2},
+		{"0.06.2", 0, 6, 2},
+		{"0.06.3", 0, 6, 3},
 		{"0.04.7", 0, 4, 7},
 		{"0.04.5", 0, 4, 5},
 		{"0.04.4", 0, 4, 4},

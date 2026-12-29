@@ -141,7 +141,7 @@ func TestPanellNouSenseHTMLNiRecursosExterns(t *testing.T) {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		if strings.HasSuffix(f, ".ico") {
+		if strings.HasSuffix(f, ".ico") || strings.HasSuffix(f, ".webp") {
 			return nil
 		}
 		raw, _ := panellNouFS.ReadFile(f)

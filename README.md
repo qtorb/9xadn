@@ -2,16 +2,16 @@
 
 **Create, replicate, and govern your own digital organisms.**
 
-9xADN is the **creator and manager of personal digital organisms**: a local desktop app and MCP server for Windows, macOS and Linux. You create self-contained **digital organisms (`.9x`)** that live on your own authorized devices. Each organism has a name, a mission, human rules and portable memory. Claude Desktop, Grok Build and other desktop assistants that speak local MCP can read that organism and work with it. Notes and file exports wait for your approval in the local panel.
+9xADN is a local desktop app and MCP server for Windows, macOS and Linux. You create self-contained **digital organisms (`.9x`)** that live on your own authorized devices and give the AIs you already use, such as Claude Desktop and Grok Build, your rules and memory, under your control. Each organism has a name, a mission, human rules and portable memory. Notes and file exports wait for your approval in the local panel.
 
 A `.9x` organism is data and rules. It is never a self-copying program. Replication moves encrypted `.9x` data between devices you authorize. There is no mandatory 9xADN account and no mandatory SaaS.
 
-The current test release is **v0.06.2**. It is free. The download binary is still named `xen-node`.
+The current test release is **v0.06.3**. It is free. The download binary is still named `xen-node`.
 
 - Website: [9xadn.com](https://9xadn.com/)
 - Download: [9xadn.com/en/download](https://9xadn.com/en/download/)
 - Guided starting paths: [9xadn.com/try](https://9xadn.com/try/)
-- Latest release: [9xADN v0.06.2](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.2)
+- Latest release: [9xADN v0.06.3](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.3)
 
 ## 1st-gen agents vs. 2nd-gen digital organisms
 
@@ -29,14 +29,14 @@ The current test release is **v0.06.2**. It is free. The download binary is stil
 - **Immutable human rules.** Rules you mark `read_only` can be read by assistants and cannot be overwritten by them.
 - **A compounding digital asset.** Every verified check and approved decision stays in the organism and grows with use.
 
-## What v0.06.2 includes today
+## What v0.06.3 includes today
 
 ### Calm desktop panel
 
-- First run opens **Home** and asks **What do you want your organism to do?** Large template cards (shared memory, Integral Defense, SEO Technical Guardian, and **See all templates**) each have one sentence and one **Create this organism** button. One click creates the organism; the Home journey then continues: connect an AI, first exploration, optional replica. A website link `http://127.0.0.1:18790/?activa=<template-id>` only pre-selects a template and shows a confirmation screen. Creation stays behind the local POST. See `docs/activacio-plantilles.md`.
-- A 56px header sits on every screen, with a discreet **EN · CA · ES** switcher on the top right. The browser tab uses the 9xADN favicon and a title that follows the current view.
+- First run opens **Home** and asks **What do you want your organism to do?** Template cards use the same organism images and colors as the website, with a white title and a short **Start from…** line. One click creates the organism; the Home journey then continues: connect an AI, first exploration, optional replica. A website link `http://127.0.0.1:18790/?activa=<template-id>` only pre-selects a template and shows a confirmation screen. Creation stays behind the local POST. See `docs/activacio-plantilles.md`.
+- The left sidebar starts with the **9xADN** wordmark (**9x** in turquoise, **ADN** in ink), which opens Home. A 56px header sits on every screen, with a discreet **EN · CA · ES** switcher on the top right. The browser tab uses the turquoise **9x** favicon and a title `9xADN · <section>`. Primary buttons use `#00756E` with white text.
 - Daily **Home** is a single centered column (up to 920px): a hideable 4-step journey with a live progress bar, a short intro of what Home is for, organism name, one **Explore now** action, a pending-approval card only when something waits, a human-readable latest exploration summary, and recent notes. Exploration evidence is never shown as raw JSON.
-- **Workspaces** group organisms. The left sidebar is 228px wide with 20px padding, workspace and organism switchers, a highlighted **+ New organism** action, and five items: Home, Memory, Exploration, Your AIs, Settings. **+ New organism** opens a short template picker, including Integral Defense, without reopening first-run onboarding. Memory, Exploration, Your AIs and Settings each start with a plain intro: what the page is, what to do, and why it matters. Replication, activity, pause, metrics and Help live in Settings. The footer shows **9xADN v0.06.2**. The local panel listens on `127.0.0.1:18790` (or the next free loopback port). Ports 8787, 8788 and 8790 are refused.
+- **Workspaces** group organisms. The left sidebar is 228px wide with 20px padding, workspace and organism switchers, a highlighted **+ New organism** action, and five items: Home, Memory, Exploration, Your AIs, Settings. **+ New organism** opens a short template picker, including Integral Defense, without reopening first-run onboarding. Memory, Exploration, Your AIs and Settings each start with a plain intro: what the page is, what to do, and why it matters. Replication, activity, pause, metrics and Help live in Settings. The footer shows **9xADN v0.06.3**. The local panel listens on `127.0.0.1:18790` (or the next free loopback port). Ports 8787, 8788 and 8790 are refused.
 - Existing organisms without a workspace belong to **Personal**.
 - **Windows:** GUI build (`-H=windowsgui`, no console window). The release `.exe` is scanned with Windows Defender and carries a GitHub build provenance attestation. Verify with `gh attestation verify xen-node-windows-amd64.exe --repo qtorb/9xadn`.
 - **macOS:** Apple Silicon and Intel (`9xADN.app`).
@@ -89,7 +89,7 @@ Assistants talk to 9xADN through eight local MCP tools:
 
 ## Download and quick start
 
-1. Download the latest published build from [9xadn.com/en/download](https://9xadn.com/en/download/) or from the [latest release](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.2).
+1. Download the latest published build from [9xadn.com/en/download](https://9xadn.com/en/download/) or from the [latest release](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.3).
 2. Open the app on the computer you will use. The panel opens locally.
 3. On first run, pick a template on Home and create the organism, then connect Claude Desktop or Grok Build.
 4. For guided starting paths, use [9xadn.com/try](https://9xadn.com/try/).
@@ -100,7 +100,7 @@ The published build is unsigned. Windows SmartScreen or macOS Gatekeeper may war
 
 - 9xADN governs assistants that connect through it. Approval covers only what those assistants propose through 9xADN. If an assistant acts on your disk outside 9xADN, 9xADN does not stop it.
 - Whatever you send to a remote assistant, such as Claude Desktop, still goes to that provider as usual.
-- Home, the 4-step journey, template-first first run, the activation confirmation screen, the branded tab icon, the pedagogical panel copy, upgrade handoff, MCP path self-heal, workspaces and the closed telemetry list were tested automatically on Linux and compiled for Windows and macOS. They have not yet been run on real Windows or macOS machines in the v0.06.2 verification record.
+- Home, the 4-step journey, template-first first run, the activation confirmation screen, the branded tab icon, the pedagogical panel copy, upgrade handoff, MCP path self-heal, workspaces and the closed telemetry list were tested automatically on Linux and compiled for Windows and macOS. They have not yet been run on real Windows or macOS machines in the v0.06.3 verification record.
 - Sensors and replication were tested automatically on Linux. Real-machine review on Windows and macOS is still pending.
 
 ## Privacy, telemetry and license
