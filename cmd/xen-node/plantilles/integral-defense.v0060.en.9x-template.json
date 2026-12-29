@@ -21,7 +21,7 @@
       },
       {
         "titol": "Gentle rate and honest User-Agent",
-        "regla": "When a network lookup is required, use a gentle rate and the honest User-Agent 9xADN/0.06.5 (+https://9xadn.com). Never impersonate another product."
+        "regla": "When a network lookup is required, use a gentle rate and the honest User-Agent 9xADN/0.06.6 (+https://9xadn.com). Never impersonate another product."
       },
       {
         "titol": "Never bind reserved ports",

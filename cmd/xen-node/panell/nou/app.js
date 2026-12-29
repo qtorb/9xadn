@@ -1,4 +1,4 @@
-// 9xADN v0.06.5 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.6 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
@@ -207,7 +207,7 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.5' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.6' }));
 const marcaMot = () => h('span', { class: 'marca' }, h('span', { class: 'marca-9x' }, '9x'), 'ADN');
 const marcaEnllac = () => h('button', { type: 'button', class: 'marca-enllac', 'data-a': 'ves', 'data-v': 'inici', 'aria-label': '9xADN' }, marcaMot());
 const ajuda = (tit, ...xs) => h('details', { class: 'ajuda' }, h('summary', null, tit || t('gui.how')), ...xs);
@@ -395,9 +395,11 @@ function cartesEvidencia() {
   return out;
 }
 
+// v0.06.6: una proposta d'un organisme només surt a l'inici d'aquell organisme.
+const pendentDelOrg = x => !x.mcp || (x.mcp.organisme_id || 'multi-llm-context') === S.org;
 function peticions() {
-  const ia = S.pendents.filter(x => x.mcp).sort((a, b) => dataHora(a.mcp.creada) - dataHora(b.mcp.creada));
-  return [...ia, ...S.pendents.filter(x => !x.mcp)];
+  const ia = S.pendents.filter(x => x.mcp && pendentDelOrg(x)).sort((a, b) => dataHora(a.mcp.creada) - dataHora(b.mcp.creada));
+  return [...ia, ...S.pendents.filter(x => !x.mcp && pendentDelOrg(x))];
 }
 const notaDe = m => (m.organisme_id || 'multi-llm-context') === S.org && m.recurs ? S.notes.find(n => n.id === m.recurs) : undefined;
 const motiuExec = e => {
@@ -449,7 +451,7 @@ function cartaPendent() {
     h('div', { class: 'accions' },
       pet.mcp ? boto('pri', 'aprova', t('home.approve'), pet.id) : boto('pri', 'tecnic', t('x.openTec')),
       pet.mcp ? boto('sec', 'rebutja', t('home.reject'), pet.id) : null,
-      boto('txt', 'detallp', t('home.details'), pet.id)));
+      boto('txt detall-petit', 'detallp', t('home.details'), pet.id)));
 }
 function subInici() {
   const r = S.regles.length, n = notesHumanes();
@@ -527,8 +529,8 @@ const META_PLANTILLA = {
 };
 const VISTA_ORG = {
   'multi-llm-context': { img: 'shared-memory', color: 'lime', start: 'org.startMemory', alt: 'org.altMemory' },
-  'integral-defense': { img: 'integral-defense', color: 'blue', start: 'org.startDefense', alt: 'org.altDefense' },
-  'digital-defense-explorer': { img: 'integral-defense', color: 'blue', start: 'org.startDefense', alt: 'org.altDefense' },
+  'integral-defense': { img: 'integral-defense', color: 'blue', start: 'org.startIntDef', alt: 'org.altDefense' },
+  'digital-defense-explorer': { img: 'digital-defense-explorer', color: 'teal', start: 'org.startDigDef', alt: 'org.altDigDef' },
   'seo-technical-guardian': { img: 'seo-technical-guardian', color: 'amber', start: 'org.startSEO', alt: 'org.altSEO' },
   'google-ads-performance': { img: 'google-ads-performance', color: 'rose', start: 'org.startAds', alt: 'org.altAds' },
   'geo-entity-authority': { img: 'geo-entity-authority', color: 'violet', start: 'org.startGEO', alt: 'org.altGEO' },
@@ -787,7 +789,7 @@ function activitatCos() {
   return dies.size ? [...dies].map(([d, l]) => h('section', null, h('h3', null, nomDia(d)), l.map(x => h('article', { class: 'fet-a' }, h('div', null, h('b', null, x.t), x.sub ? p('petit suau', FORMAT.esEvidencia({ valor: x.sub }) ? t('fmt.explore') : x.sub) : null), h('time', { datetime: x.quan }, hora(x.quan)))))) : p('', t('act.none'));
 }
 
-// v0.06.5: una fila per dispositiu, sense aquest ordinador.
+// v0.06.6: una fila per dispositiu, sense aquest ordinador.
 function dispositiusReplica() {
   const r = S.repl || {}, vist = new Set(r.device_id ? [r.device_id] : []), out = [];
   for (const d of (r.dispositius_vistos || r.dispositius || [])) {
@@ -797,7 +799,7 @@ function dispositiusReplica() {
   }
   return out;
 }
-// v0.06.5: el text del canvi pendent, no el seu identificador.
+// v0.06.6: el text del canvi pendent, no el seu identificador.
 function textConflicteReplica(c) {
   const remot = String(c.remot || '').trim(), local = String(c.local || '').trim();
   return remot || local || (c.mena + ': ' + c.clau);
@@ -810,7 +812,7 @@ function replicaCos() {
     r.avis_reaparellar ? p('avis', t('set.replicaRepair')) : null,
     p('petit', `${t('set.replicaId')}: ${r.device_name || ''} · ${r.device_id || ''}`),
     r.parell ? h('div', null, p('petit suau', t('set.replicaPair')), h('code', null, r.parell), boto('txt', 'copia', t('ob.copyNow'), 'parell')) : null,
-    h('form', { class: 'edit', 'data-rpl': '1' }, h('input', { id: 'e-rpl', value: r.carpeta || '', 'aria-label': t('set.replicaFolder'), spellcheck: 'false' }), accions(h('button', { class: 'sec' }, t('set.replicaSave')))),
+    h('form', { class: 'edit', 'data-rpl': '1' }, h('label', { for: 'e-rpl', id: 'l-rpl' }, t('set.replicaFolder')), h('input', { id: 'e-rpl', value: r.carpeta || '', spellcheck: 'false' }), accions(h('button', { class: 'sec' }, t('set.replicaSave')))),
     h('form', { class: 'edit', 'data-pair': '1' }, h('input', { id: 'e-pair', 'aria-label': t('set.replicaPaste'), spellcheck: 'false', placeholder: t('set.replicaPaste') }), accions(h('button', { class: 'sec' }, t('set.replicaAuth')))),
     avis('repl'),
     accions(boto('sec', 'replara', t('set.replicaNow'))),

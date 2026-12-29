@@ -318,8 +318,25 @@ func run(args []string, stdout, stderr io.Writer) int {
 		c := afegeixComuns(fl, false)
 		bustiaDir := fl.String("bustia", "", "carpeta de la bústia personal")
 		addr := fl.String("addr", "", "adreça loopback per a MCP sobre HTTP (buit = stdio)")
-		if fl.Parse(rest) != nil || fl.NArg() != 0 || *c.casa == "" {
+		if fl.Parse(rest) != nil || fl.NArg() != 0 {
 			return usErr()
+		}
+		// v0.06.6: sense --casa, «mcp» fa servir la carpeta de dades per defecte
+		// de l'app en cada sistema (i la crea si encara no hi és), perquè un
+		// paquet .mcpb de Claude Desktop el pugui engegar sense arguments.
+		if *c.casa == "" {
+			arrel, err := carpetaDadesApp()
+			if err != nil {
+				return falla(err)
+			}
+			d, err := preparaApp(arrel)
+			if err != nil {
+				return falla(err)
+			}
+			*c.casa = d.casa
+			if *bustiaDir == "" {
+				*bustiaDir = d.bustia
+			}
 		}
 		n, ok := c.obre(stderr)
 		if !ok {

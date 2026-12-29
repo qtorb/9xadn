@@ -101,6 +101,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .pri:active { background: var(--brand-active); }
 .sec { box-shadow: inset 0 0 0 1.5px var(--linia); background: var(--blanc); }
 .txt { min-height: 36px; display: inline-flex; align-items: center; font-weight: 600; color: var(--accent); }
+/* v0.06.6: «Veure detall» amb la mida dels enllaços secundaris. */
+.txt.detall-petit { font-size: 13px; font-weight: 600; }
 .per { color: var(--perill); }
 .accions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
@@ -211,6 +213,7 @@ details.tec pre { margin: 8px 0 0; padding: 10px; background: var(--boira); bord
 .org-go { display: inline-block; margin-top: 10px; color: #fff; font: 650 13px/1.2 var(--lletra); }
 .org-card.lime { background: #608b08; }
 .org-card.blue { background: #1d4f91; }
+.org-card.teal { background: #0f5f6b; }
 .org-card.amber { background: #8a5a00; }
 .org-card.rose { background: #9d174d; }
 .org-card.violet { background: #5b3d91; }

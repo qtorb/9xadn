@@ -10,15 +10,15 @@ import (
 )
 
 func TestVersioApp0063(t *testing.T) {
-	if versioApp != "0.06.5" {
+	if versioApp != "0.06.6" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.5 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.6 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.5"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.6"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }

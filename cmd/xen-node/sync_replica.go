@@ -486,7 +486,7 @@ func escriuAtomicPrivat(cami string, data []byte) error {
 	ok = true
 	_ = os.Chmod(cami, 0o600)
 	_ = os.Chmod(dir, 0o700)
-	return nil
+	return restringeixPrivatACL(cami, false)
 }
 
 func hashPayload(raw []byte) string {

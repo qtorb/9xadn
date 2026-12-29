@@ -59,7 +59,7 @@ const (
 	fitxerEstat  = "estat-node.json"
 	fitxerPany   = ".xen-node.pany"
 	versioNode   = 1
-	versioApp    = "0.06.5"
+	versioApp    = "0.06.6"
 	maxFitxer    = 16 << 20
 	blocDelta    = "brot/delta.json"
 	blocOrdre    = "ordre/atura_tot.json"
@@ -272,7 +272,7 @@ func escriuPrivat(casa, name string, data []byte) error {
 	}
 	ok = true
 	_ = root.Chmod(name, 0o600)
-	return nil
+	return restringeixPrivatACL(filepath.Join(casa, name), false)
 }
 
 // llegeixPrivat reads a regular file of casa, without following links.
@@ -385,6 +385,7 @@ func inicialitza(casa, id, propietari, organs, classe string) (*config, error) {
 	if err := os.MkdirAll(casa, 0o700); err != nil {
 		return nil, ErrCasaNoValida
 	}
+	_ = restringeixPrivatACL(casa, true)
 	if _, err := os.Lstat(filepath.Join(casa, fitxerNode)); err == nil {
 		return nil, ErrJaInicialitzat
 	}

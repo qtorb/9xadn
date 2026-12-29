@@ -50,7 +50,7 @@ func (p *panell) registraPanellNou(m *http.ServeMux) {
 	serveix("/favicon.svg", "image/svg+xml", raw, err)
 	raw, err = panellNouFS.ReadFile("panell/nou/favicon.ico")
 	serveix("/favicon.ico", "image/x-icon", raw, err)
-	for _, nom := range []string{"shared-memory", "integral-defense", "seo-technical-guardian", "google-ads-performance", "geo-entity-authority", "start-blank"} {
+	for _, nom := range []string{"shared-memory", "integral-defense", "digital-defense-explorer", "seo-technical-guardian", "google-ads-performance", "geo-entity-authority", "start-blank"} {
 		raw, err = panellNouFS.ReadFile("panell/nou/img/" + nom + ".webp")
 		serveix("/nou/img/"+nom+".webp", "image/webp", raw, err)
 	}

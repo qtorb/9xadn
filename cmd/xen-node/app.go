@@ -91,7 +91,7 @@ func carpetaPrivada(p string) error {
 	if runtime.GOOS != "windows" {
 		_ = os.Chmod(p, 0o700)
 	}
-	return nil
+	return restringeixPrivatACL(p, true)
 }
 
 // preparaApp crea (si cal) la carpeta de dades i el node per defecte. És idempotent.
@@ -358,6 +358,8 @@ func modeApp(stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	// v0.06.6: a Windows, fitxers privats només per a l'usuari actual (ACL NTFS).
+	restringeixArbrePrivat(d.arrel)
 	n, err := obreNode(d.casa, "", stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
