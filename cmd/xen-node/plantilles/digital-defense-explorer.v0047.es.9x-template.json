@@ -4,12 +4,12 @@
   "exported_at": "2026-12-28T00:00:00Z",
   "organism": {
     "nom": "Digital Defense Explorer",
-    "missio": "Observa la postura de red de este ordenador y un sitio elegido antes de publicarlo. Solo guarda [EVIDENCIA]. Nunca rastrea otros dispositivos. Nunca afirma antivirus ni protección absoluta.",
+    "missio": "Observa la postura de red de este ordenador y un sitio elegido antes de publicarlo. Solo guarda hechos comprobados. Nunca rastrea otros dispositivos. Nunca afirma antivirus ni protección absoluta.",
     "plantilla_origen": "custom",
     "regles_humanes": [
       {
-        "titol": "[EVIDENCIA] vs [HIPÓTESIS]",
-        "regla": "Etiqueta un hallazgo como [EVIDENCIA] solo si son datos primarios observados en este ordenador o en un dominio autorizado, con fuente y hora. Cualquier inferencia es [HIPÓTESIS]. Nunca presentes una hipótesis como un hecho, ni afirmes antivirus o protección absoluta."
+        "titol": "Separa los hechos de las suposiciones",
+        "regla": "Etiqueta un hallazgo como hecho comprobado solo si son datos primarios observados en este ordenador o en un dominio autorizado, con fuente y hora. Cualquier inferencia es suposición. Nunca presentes una hipótesis como un hecho, ni afirmes antivirus o protección absoluta."
       },
       {
         "titol": "Solo este ordenador",

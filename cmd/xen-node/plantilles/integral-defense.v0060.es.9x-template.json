@@ -8,8 +8,8 @@
     "plantilla_origen": "integral-defense",
     "regles_humanes": [
       {
-        "titol": "[EVIDENCIA] vs [HIPÓTESIS]",
-        "regla": "Etiqueta un hallazgo como [EVIDENCIA] solo si son datos primarios observados en este ordenador, con fuente y hora. Cualquier inferencia es [HIPÓTESIS]. Nunca presentes una hipótesis como un hecho, ni afirmes antivirus o protección absoluta."
+        "titol": "Separa los hechos de las suposiciones",
+        "regla": "Marca un hallazgo como hecho comprobado solo si son datos primarios observados en este ordenador, con fuente y hora. Cualquier inferencia es una suposición. Nunca presentes una suposición como un hecho, ni afirmes antivirus o protección absoluta."
       },
       {
         "titol": "Solo dispositivos autorizados",

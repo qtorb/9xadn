@@ -4,11 +4,13 @@
 {
 const $ = s => document.querySelector(s);
 const IDX = { en: 0, ca: 1, es: 2 }, CLAU_LANG = '9xadn_lang';
+const LANGS = new Set(['en', 'ca', 'es']);
+const langOk = v => LANGS.has(v);
 const desat = () => { try { return localStorage.getItem(CLAU_LANG); } catch (_) { return null; } };
 const paramsIni = new URLSearchParams(location.search);
 const langQ = paramsIni.get('lang');
-let L = langQ in IDX ? langQ : (desat() in IDX ? desat() : 'en');
-if (langQ in IDX) { try { localStorage.setItem(CLAU_LANG, L); } catch (_) { /* sense localStorage */ } }
+let L = langOk(langQ) ? langQ : (langOk(desat()) ? desat() : 'en');
+if (langOk(langQ)) { try { localStorage.setItem(CLAU_LANG, L); } catch (_) { /* sense localStorage */ } }
 const IDS_ACTIVA = ['integral-defense', 'digital-defense-explorer', 'seo-technical-guardian', 'google-ads-performance', 'geo-entity-authority', 'multi-llm-context', 'personal'];
 let activaId = IDS_ACTIVA.includes(paramsIni.get('activa')) ? paramsIni.get('activa') : '';
 const t = (k, v = {}) => (TEXTOS[k] ? TEXTOS[k][IDX[L]] : k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
@@ -70,14 +72,17 @@ function titol(clau) {
   return y.charAt(0).toUpperCase() + y.slice(1);
 }
 
+const textPla = s => String(s || '')
+  .replace(/\[EVIDENCE\]|\[EVIDÈNCIA\]|\[EVIDENCIA\]/g, L === 'ca' ? 'fet comprovat' : L === 'es' ? 'hecho comprobado' : 'checked fact')
+  .replace(/\[HYPOTHESIS\]|\[HIPÒTESI\]|\[HIPÓTESIS\]/g, L === 'ca' ? 'suposició' : L === 'es' ? 'suposición' : 'guess');
 function reglaVista(r) {
-  const tit = String(r.titol || ''), reg = String(r.regla || '');
+  const tit = textPla(r.titol), reg = textPla(r.regla);
   for (const s of REGLES_SERIE) {
     if (s.titols.includes(tit) || s.regles.includes(reg) || s.titols.includes(reg)) {
-      return { titol: s.titols[IDX[L]], regla: s.regles[IDX[L]], excepcio: r.excepcio || '' };
+      return { titol: s.titols[IDX[L]], regla: s.regles[IDX[L]], excepcio: textPla(r.excepcio) };
     }
   }
-  return { titol: tit, regla: reg, excepcio: r.excepcio || '' };
+  return { titol: tit, regla: reg, excepcio: textPla(r.excepcio) };
 }
 
 async function refresca(pinta1 = true) {
@@ -573,10 +578,10 @@ function inici() {
     via,
     h('p', { class: 'petit inici-intro' }, t('home.intro')),
     seguent ? introPag('', '', seguent, ctaSeg) : null,
-    h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto('pri explora-ara', 'explara', t('home.exploreNow'))),
+    h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto(via ? 'sec explora-ara' : 'pri explora-ara', 'explara', t('home.exploreNow'))),
     avis('expl'),
     cartaPendent(),
-    S.execucio && !S.execActives ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('pri', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
+    S.execucio && !S.execActives ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('sec', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
     cartaDefensaInici(),
     darreraExploracio(),
     h('section', { class: 'carta notes-rec bloc' }, p('kicker', t('home.recentMem')),
@@ -651,6 +656,14 @@ function formNota(n) {
     accions(h('button', { class: 'pri' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel'))));
 }
 const NOVA = ' nova';
+const CLAU_HINT_DEMO = '9xadn_hint_example_notes';
+const hintDemoAmagat = () => { try { return localStorage.getItem(CLAU_HINT_DEMO) === '1'; } catch (_) { return false; } };
+const NOTES_EXEMPLE = [
+  'The demo project is called Tramuntana.', 'The demo project is called Tramuntana',
+  'El proyecto de demostración se llama Tramuntana.', 'El proyecto de demostración se llama Tramuntana',
+  'El projecte de demostració es diu Tramuntana.', 'El projecte de demostració es diu Tramuntana',
+];
+const teNotesExemple = () => (S.notes || []).some(n => NOTES_EXEMPLE.includes(n.x) || NOTES_EXEMPLE.includes(n.ti) || NOTES_EXEMPLE.includes(n.id));
 function memoria() {
   if (S.wsBuit) return buitWs();
   const notes = S.notes.filter(n => {
@@ -664,6 +677,7 @@ function memoria() {
     h('div', { class: 'cap' }, h('div', null, h1(t('h.memory')), p('suau sub-pag', t('sub.memory'))), boto(edita !== null || regla ? 'sec' : 'pri', 'nova', t('home.write'))),
     p('petit suau', t('mem.exRule')),
     p('petit suau', t('mem.next')),
+    teNotesExemple() && !hintDemoAmagat() ? h('section', { class: 'carta' }, p('', t('mem.hintDemo')), accions(boto('txt', 'hintdemo', t('mem.hintDemoX')))) : null,
     h('section', { class: 'carta bloc' }, h('h2', null, t('mem.rules')), p('petit suau', t('mem.rulesSub')),
       S.regles.length ? S.regles.map(r => {
         if (regla === r.id) return formRegla(r);
@@ -905,7 +919,7 @@ const A = {
   viaamaga: () => { desaViaAmagat(true); pinta(); }, viamostra: () => { desaViaAmagat(false); ves('inici'); },
   tecnic: () => { location.href = '/tecnic'; }, dlgx: () => $('#dlg').close(),
   com: () => dlg(h('h2', { id: 'dlg-t' }, t('how')), h('ol', null, [1, 2, 3].map(i => h('li', null, t('how.' + i)))), accions(boto('pri', 'dlgx', t('close')))),
-  llengua: v => { L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } err = null; api('/api/idioma', { lang: L }).catch(() => {}); pinta(); },
+  llengua: v => { if (!langOk(v)) return; L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } err = null; api('/api/idioma', { lang: L }).catch(() => {}); pinta(); },
   wsusa: v => { menu = ''; return canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(v), { actiu: true }, false, 'PATCH')); },
   wsnou: () => dlg(h('h2', { id: 'dlg-t' }, t('ws.new')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, autocomplete: 'off' })), accions(boto('pri', 'wscrea', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel')))),
   wscrea: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return $('#e-ws') && $('#e-ws').focus(); $('#dlg').close(); menu = ''; await canvia('barra', () => api('/api/workspaces', { nom })); },
@@ -1035,6 +1049,7 @@ const A = {
   restaura: (v, i) => { const n = nota(v); $('#dlg').close(); return canvia('n:' + v, () => restaura(n, +i), t('mem.saved')); },
   protegeix: v => canvia('n:' + v, () => mem({ accio: 'edita', clau: v, nomes_lectura: true }), t('mem.locked'), () => mem({ accio: 'edita', clau: v, nomes_lectura: false })),
   esborra: v => { const n = nota(v); return canvia('n:' + v, () => mem({ accio: 'esborra', clau: v }), `${t('mem.delete')}: ${n.ti}`, async () => restaura(n, (await historial(v))[0].versio)); },
+  hintdemo: () => { try { localStorage.setItem(CLAU_HINT_DEMO, '1'); } catch (_) { /* sense localStorage */ } pinta(); },
   filtreNotes: v => { filtreNotes = v; pinta(); }, filtre: v => { filtre = v; pinta(); },
   lim: (v, i) => canviaLimit(i, l => { if (v === 'nivell_maxim') l.nivell_maxim = l.nivell_maxim === 'core' ? '' : 'core'; else l[v] = !l[v]; }),
   desconnecta: v => dlg(h('h2', { id: 'dlg-t' }, t('ai.offAsk', { ia: NOM[v] })), p('', t('ai.offX')), accions(boto('pri', 'descon1', t('ai.off'), v), boto('txt', 'dlgx', t('mem.cancel')))),

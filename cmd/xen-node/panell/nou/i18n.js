@@ -454,6 +454,8 @@ const TEXTOS = {
   'mem.exNote': ['Example: a price, a date, or a decision your AIs should remember.', 'Exemple: un preu, una data o una decisió que les teves IA han de recordar.', 'Ejemplo: un precio, una fecha o una decisión que tus IA deban recordar.'],
   'mem.notePh': ['A fact your AIs should know', 'Un fet que les teves IA han de saber', 'Un hecho que tus IA deban saber'],
   'mem.rulePh': ['Ask before changing a saved decision', 'Pregunta’m abans de canviar una decisió desada', 'Pregúntame antes de cambiar una decisión guardada'],
+  'mem.hintDemo': ['These look like example notes. Delete them if you do not need them.', 'Això semblen notes d’exemple. Esborra-les si no les necessites.', 'Estas parecen notas de ejemplo. Bórralas si no las necesitas.'],
+  'mem.hintDemoX': ['Dismiss', 'Descarta', 'Descartar'],
 
   'home.pickTitle': ['What do you want your organism to do?', 'Què vols que faci el teu organisme?', '¿Qué quieres que haga tu organismo?'],
   'home.pickLead': ['Pick a starting point. One click creates the organism on this computer.', 'Tria un punt de partida. Un clic crea l’organisme en aquest ordinador.', 'Elige un punto de partida. Un clic crea el organismo en este ordenador.'],

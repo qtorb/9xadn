@@ -11,7 +11,7 @@ http://127.0.0.1:18790/?activa=<template-id>&lang=<en|ca|es>
 
 - Només `http` i loopback `127.0.0.1`. El panell rebutja un `Host` que no sigui el seu.
 - `activa` és l'únic paràmetre que tria plantilla. Qualsevol altre valor s'ignora i es mostra el selector normal.
-- `lang` és opcional. Si falta, el panell usa l'idioma ja desat (per defecte `en`).
+- `lang` és opcional i només accepta `en`, `ca` o `es`. Qualsevol altre valor s'ignora. Si falta, el panell usa l'idioma ja desat (per defecte `en`).
 
 ## Identificadors permesos
 

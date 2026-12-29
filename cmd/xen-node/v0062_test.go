@@ -87,8 +87,8 @@ func TestPanellV0062PlantillesIActivacio(t *testing.T) {
 	if strings.Contains(s, "innerHTML") || strings.Contains(s, "Cursor") {
 		t.Fatal("innerHTML o Cursor")
 	}
-	if strings.Contains(s, "Tramuntana") {
-		t.Fatal("el panell nou no ha de mostrar Tramuntana")
+	if strings.Contains(s, "El proyecto de demostración") && !strings.Contains(s, "NOTES_EXEMPLE") {
+		t.Fatal("el panell nou no ha de mostrar Tramuntana fora de l'avís opcional")
 	}
 	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	text := string(tx)
@@ -107,7 +107,7 @@ func TestPanellV0062PlantillesIActivacio(t *testing.T) {
 	}
 }
 
-func TestTreuNotesDemoNomesExactesNoEditades(t *testing.T) {
+func TestUpgradeNoEsborraNotes(t *testing.T) {
 	o := nouEntornOrg(t)
 	if code, body := o.post("/api/onboarding", `{"accio":"salta"}`); code != 200 {
 		t.Fatalf("salta: %d %s", code, body)
@@ -121,45 +121,54 @@ func TestTreuNotesDemoNomesExactesNoEditades(t *testing.T) {
 			Clau: "El proyecto de demostración se llama Tramuntana", Valor: "El proyecto de demostración se llama Tramuntana.",
 			Autor: autorHuma, Actualitzat: "2026-12-20T00:00:00Z", Versio: 1, SHA256: suma("El proyecto de demostración se llama Tramuntana."), NomesLectura: true,
 		},
-		"El proyecto de demostración se llama Tramuntana editada": {
-			Clau: "El proyecto de demostración se llama Tramuntana editada", Valor: "El proyecto de demostración se llama Tramuntana.",
-			Autor: autorHuma, Actualitzat: "2026-12-21T00:00:00Z", Versio: 2, SHA256: suma("El proyecto de demostración se llama Tramuntana."), NomesLectura: true,
-		},
 		"Pressupost": {
 			Clau: "Pressupost", Valor: "1.200 €",
 			Autor: autorHuma, Actualitzat: "2026-12-20T00:00:00Z", Versio: 1, SHA256: suma("1.200 €"), NomesLectura: true,
-		},
-		"Preu real": {
-			Clau: "Preu real", Valor: "1.200 €",
-			Autor: autorHuma, Actualitzat: "2026-12-20T00:00:00Z", Versio: 1, SHA256: suma("1.200 €"), NomesLectura: true,
-		},
-		"Nota meva": {
-			Clau: "Nota meva", Valor: "El proyecto de demostración se llama Tramuntana.",
-			Autor: autorHuma, Actualitzat: "2026-12-20T00:00:00Z", Versio: 1, SHA256: suma("El proyecto de demostración se llama Tramuntana."), NomesLectura: true,
 		},
 	}}
 	raw, _ := json.Marshal(m)
 	if err := os.WriteFile(filepath.Join(o.casa, fitxerMemoria), append(raw, '\n'), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	o.n.treuNotesDemo()
 	got, err := (&portaMCP{n: o.n, ambit: organismeInicial}).carregaMemoria()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := got.Entrades["El proyecto de demostración se llama Tramuntana"]; ok {
-		t.Fatal("havia de treure la nota demo no editada")
+	if _, ok := got.Entrades["El proyecto de demostración se llama Tramuntana"]; !ok {
+		t.Fatal("una actualització no pot esborrar notes existents")
 	}
-	if _, ok := got.Entrades["Pressupost"]; ok {
-		t.Fatal("havia de treure el pressupost demo exacte")
+	if _, ok := got.Entrades["Pressupost"]; !ok {
+		t.Fatal("un pressupost real s'ha de quedar")
 	}
-	if _, ok := got.Entrades["El proyecto de demostración se llama Tramuntana editada"]; !ok {
-		t.Fatal("una nota editada s'ha de quedar")
+	web, _ := os.ReadFile("web.go")
+	if strings.Contains(string(web), "treuNotesDemo") {
+		t.Fatal("el panell no ha d'esborrar notes en arrencar")
 	}
-	if _, ok := got.Entrades["Preu real"]; !ok {
-		t.Fatal("un pressupost real amb una altra clau s'ha de quedar")
+}
+
+func TestIdiomaNomesLlistaBlanca(t *testing.T) {
+	if idiomaPlantillaValid("constructor") || idiomaPlantillaValid("__proto__") || idiomaPlantillaValid("EN") || idiomaPlantillaValid("") {
+		t.Fatal("idiomaPlantillaValid ha de rebutjar valors fora de en/ca/es")
 	}
-	if _, ok := got.Entrades["Nota meva"]; !ok {
-		t.Fatal("una nota amb text demo però clau pròpia s'ha de quedar")
+	if !idiomaPlantillaValid("en") || !idiomaPlantillaValid("ca") || !idiomaPlantillaValid("es") {
+		t.Fatal("en/ca/es han de ser vàlids")
+	}
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/idioma", `{"lang":"constructor"}`); code != 400 {
+		t.Fatalf("lang constructor: %d %s", code, body)
+	}
+	if code, body := o.post("/api/idioma", `{"lang":"__proto__"}`); code != 400 {
+		t.Fatalf("lang proto: %d %s", code, body)
+	}
+	if code, body := o.post("/api/organismes", `{"plantilla_id":"integral-defense","idioma":"constructor"}`); code != 400 {
+		t.Fatalf("idioma constructor: %d %s", code, body)
+	}
+	app, _ := panellNouFS.ReadFile("panell/nou/app.js")
+	s := string(app)
+	if strings.Contains(s, "langQ in IDX") || strings.Contains(s, "desat() in IDX") {
+		t.Fatal("el client no pot validar l'idioma amb in")
+	}
+	if !strings.Contains(s, "LANGS.has") && !strings.Contains(s, "Object.hasOwn") {
+		t.Fatal("el client ha de fer servir una llista blanca explícita")
 	}
 }
