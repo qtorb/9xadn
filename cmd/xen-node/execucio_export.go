@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode"
@@ -294,5 +295,8 @@ func (n *node) escriuExport(orgID, accioID, solicitud, format string, contingut 
 	}
 	ok = true
 	_ = root.Chmod(rel, 0o600)
+	if err := restringeixPrivatACL(filepath.Join(n.casa, filepath.FromSlash(rel)), false); err != nil {
+		return "", err
+	}
 	return rel, nil
 }

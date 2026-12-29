@@ -17,7 +17,7 @@ import (
 func TestVersioEstat0048(t *testing.T) {
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.5"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.6"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -129,7 +129,7 @@ func TestRelleuTokenIHandoff(t *testing.T) {
 		t.Fatalf("permisos instancia.json: %v %v", fi, err)
 	}
 	raw, err := os.ReadFile(filepath.Join(e.casa("b"), fitxerInstanciaEstat))
-	if err != nil || !strings.Contains(string(raw), `"versio":"0.06.5"`) || !strings.Contains(string(raw), tok) {
+	if err != nil || !strings.Contains(string(raw), `"versio":"0.06.6"`) || !strings.Contains(string(raw), tok) {
 		t.Fatalf("instancia.json: %s %v", raw, err)
 	}
 	_, body := c.fes("GET", "/api/estat", "", "", "", "", "")
@@ -295,7 +295,7 @@ func TestPanellV0048NavIVersio(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"['explora', 'explore'", "['configuracio', 'settings'", "versioPeu", "0.06.5"} {
+	for _, cal := range []string{"['explora', 'explore'", "['configuracio', 'settings'", "versioPeu", "0.06.6"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
