@@ -103,8 +103,8 @@ Un dominio autorizado cuyo DNS sea controlado por un atacante solo puede alcanza
 
 ## Instancia única y apagado local (v0.04.6)
 
-**Qué cambia.** Si el puerto `127.0.0.1:8790` ya lo ocupa otra instancia de 9xADN, la nueva consulta `/api/estat`. Si es la misma versión y el mismo ejecutable, solo reabre el navegador. Si la versión o la ruta del binario son distintas, pide un apagado limpio en `POST /api/instancia/tanca`.
+**Qué cambia.** Si el puerto `127.0.0.1:18790` ya lo ocupa otra instancia de 9xADN, la nueva consulta `/api/estat`. Si es la misma versión y el mismo ejecutable, solo reabre el navegador. Si la versión o la ruta del binario son distintas, pide un apagado limpio en `POST /api/instancia/tanca`. Los puertos 8787, 8788 y 8790 se rechazan.
 
-**Controles.** El testimonio vive en `instancia.token` (0600, `os.Root`) dentro de la carpeta privada del nodo. La petición solo se acepta desde loopback, con la cabecera `X-9xADN-Instancia` comparada en tiempo constante. El testimonio no se expone al navegador, ni a CORS, ni a MCP, ni a `/api/estat`. Un proceso desconocido en el puerto 8790 no se cierra. El panel sigue enviando `Cache-Control: no-store, max-age=0` en HTML, JS y CSS.
+**Controles.** El testimonio vive en `instancia.token` (0600, `os.Root`) dentro de la carpeta privada del nodo. La petición solo se acepta desde loopback, con la cabecera `X-9xADN-Instancia` comparada en tiempo constante. El testimonio no se expone al navegador, ni a CORS, ni a MCP, ni a `/api/estat`. Un proceso desconocido en el puerto 18790 no se cierra. El panel sigue enviando `Cache-Control: no-store, max-age=0` en HTML, JS y CSS.
 
 **Riesgo residual.** Quien pueda leer la carpeta privada del nodo puede leer el testimonio y pedir el apagado local. Eso no concede lectura de notas ni de reglas, y no abre ningún puerto fuera de loopback.

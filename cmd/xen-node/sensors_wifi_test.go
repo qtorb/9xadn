@@ -62,12 +62,12 @@ func TestParseProcNetTCP(t *testing.T) {
 }
 
 func TestParseNetstatListen(t *testing.T) {
-	out := "  TCP    0.0.0.0:135    0.0.0.0:0    LISTENING\n  TCP    127.0.0.1:8790    0.0.0.0:0    LISTENING\n"
+	out := "  TCP    0.0.0.0:135    0.0.0.0:0    LISTENING\n  TCP    127.0.0.1:18790    0.0.0.0:0    LISTENING\n"
 	exp, loop := parseNetstatListen(out)
 	if len(exp) != 1 || !strings.Contains(exp[0], "135") {
 		t.Fatalf("win exposats: %v", exp)
 	}
-	if len(loop) != 1 || !strings.Contains(loop[0], "8790") {
+	if len(loop) != 1 || !strings.Contains(loop[0], "18790") {
 		t.Fatalf("win loop: %v", loop)
 	}
 }

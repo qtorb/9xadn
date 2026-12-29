@@ -15,12 +15,12 @@ import (
 )
 
 func TestAdrecaLoopback(t *testing.T) {
-	for _, a := range []string{"127.0.0.1:8790", "localhost:8790", "[::1]:8790", "127.0.0.2:0"} {
+	for _, a := range []string{"127.0.0.1:18790", "localhost:18790", "[::1]:18790", "127.0.0.2:0"} {
 		if !adrecaLoopback(a) {
 			t.Errorf("%s hauria de ser loopback", a)
 		}
 	}
-	for _, a := range []string{"0.0.0.0:8790", ":8790", "192.168.1.10:8790", "[::]:8790", "example.com:80", "8790", ""} {
+	for _, a := range []string{"0.0.0.0:18790", ":18790", "192.168.1.10:18790", "[::]:18790", "example.com:80", "18790", ""} {
 		if adrecaLoopback(a) {
 			t.Errorf("%s no hauria de ser acceptada", a)
 		}
@@ -36,7 +36,7 @@ func TestAdrecaLoopback(t *testing.T) {
 	l.Close()
 	e := nouEntorn(t)
 	e.dos()
-	if code, _, errb := cli(t, "panell", "--casa", e.casa("a"), "--bustia", e.bustia, "--addr", "0.0.0.0:8790"); code != 2 || !strings.Contains(errb, "loopback") {
+	if code, _, errb := cli(t, "panell", "--casa", e.casa("a"), "--bustia", e.bustia, "--addr", "0.0.0.0:18790"); code != 2 || !strings.Contains(errb, "loopback") {
 		t.Fatalf("panell fora de loopback: %d %s", code, errb)
 	}
 }

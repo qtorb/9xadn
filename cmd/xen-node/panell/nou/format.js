@@ -29,6 +29,37 @@ const FORMAT = (() => {
     } catch (_) { return s; }
   };
 
+  const defensaDe = obj => {
+    if (!obj || typeof obj !== 'object') return null;
+    const t = obj.tipus;
+    if (t === 'ai_processes' || t === 'ai_ports' || t === 'ai_connections') return obj;
+    for (const k of Object.keys(obj)) {
+      const v = obj[k];
+      if (v && typeof v === 'object' && (v.tipus === 'ai_processes' || v.tipus === 'ai_ports' || v.tipus === 'ai_connections')) return v;
+    }
+    return null;
+  };
+
+  const parseTextoDefensa = text => {
+    const s = String(text || '');
+    const g = re => { const m = re.exec(s); return m ? m[1].trim() : ''; };
+    const tipus = g(/^tipus:\s*(ai_processes|ai_ports|ai_connections)\s*$/m);
+    const json = defensaDe(extraeJSON(s));
+    if (!tipus && !json) return null;
+    const base = json || {};
+    return {
+      tipus: base.tipus || tipus,
+      nivell: base.nivell || g(/^nivell:\s*(.*)$/m) || 'unchecked',
+      coverage: base.coverage || g(/^coverage:\s*(.*)$/m) || '',
+      apps: base.apps,
+      observades: base.observades,
+      alertes: base.alertes,
+      avisos: base.avisos,
+      connexions: base.connexions,
+      configs: base.configs,
+    };
+  };
+
   const wifiDe = obj => {
     if (!obj || typeof obj !== 'object') return null;
     if (obj.ssid !== undefined || obj.seguretat !== undefined || obj.vpn_activa !== undefined || obj.tipus === 'wifi_posture') return obj;
@@ -95,6 +126,8 @@ const FORMAT = (() => {
     const text = String((nota && (nota.valor || nota.x)) || '');
     const clau = String((nota && (nota.clau || nota.id)) || '');
     const json = extraeJSON(text);
+    const defensa = defensaDe(json) || parseTextoDefensa(text);
+    if (defensa) return { tipus: 'defensa', defensa, wifi: null, web: null, json, text, clau, quan: (nota && (nota.actualitzat || nota.q)) || '' };
     const wifi = wifiDe(json) || parseTextoWifi(text);
     const web = webDe(json) || parseTextoWeb(text);
     const tipus = wifi && !web ? 'wifi' : web && !wifi ? 'web' : wifi && web ? 'mix' : 'raw';
@@ -151,6 +184,27 @@ const FORMAT = (() => {
 
   const cartesDeNotes = (notes, t) => (notes || []).filter(esEvidencia).map(n => parseNota(n));
 
-  return { esEvidencia, parseNota, wifiDe, webDe, hostDe, vpnNom, portsN, avisosWifi, resumWifi, resumWeb, cartesDeNotes, extraeJSON };
+  const etiquetaNivell = (n, t) => {
+    if (n === 'alert') return t('def.alert');
+    if (n === 'warn') return t('def.warn');
+    if (n === 'ok') return t('def.ok');
+    if (n === 'partial') return t('def.partial');
+    return t('def.unchecked');
+  };
+
+  const classeNivell = n => {
+    if (n === 'alert') return 'niv-alert';
+    if (n === 'warn') return 'niv-warn';
+    if (n === 'ok') return 'niv-ok';
+    return 'niv-partial';
+  };
+
+  const resumDefensa = (d, t) => {
+    if (!d) return '';
+    const tit = d.tipus === 'ai_ports' ? t('def.ports') : d.tipus === 'ai_connections' ? t('def.conn') : t('def.apps');
+    return [tit, etiquetaNivell(d.nivell, t)].join(' · ');
+  };
+
+  return { esEvidencia, parseNota, wifiDe, webDe, defensaDe, hostDe, vpnNom, portsN, avisosWifi, resumWifi, resumWeb, resumDefensa, etiquetaNivell, classeNivell, cartesDeNotes, extraeJSON };
 })();
 if (typeof module !== 'undefined') module.exports = FORMAT;

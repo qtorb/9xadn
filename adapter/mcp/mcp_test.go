@@ -130,6 +130,23 @@ func post(t *testing.T, url, body string, h map[string]string) (int, string) {
 	return resp.StatusCode, string(raw)
 }
 
+func TestEscoltaPortsReservats(t *testing.T) {
+	for _, addr := range []string{"127.0.0.1:8787", "127.0.0.1:8788", "127.0.0.1:8790", "localhost:8790", "[::1]:8787"} {
+		l, err := Escolta(addr)
+		if l != nil {
+			l.Close()
+		}
+		if !errors.Is(err, ErrPortReservat) {
+			t.Errorf("%s: esperava ErrPortReservat, %v", addr, err)
+		}
+	}
+	l, err := Escolta("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Close()
+}
+
 func TestHTTPLoopback(t *testing.T) {
 	for _, addr := range []string{"0.0.0.0:0", ":0", "192.168.1.10:8792", "example.com:8792", "[::]:0", "127.0.0.1"} {
 		if l, err := Escolta(addr); !errors.Is(err, ErrNoLoopback) {

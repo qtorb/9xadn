@@ -200,13 +200,44 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 	var errAudit error
 	var evidWifi *resultatWifi
 	var evidWeb *resultatWebAudit
+	var evidDef any
 	switch tipus {
 	case tipusWifiPosture:
 		evidWifi, errAudit = executaWifiPosture(ctx, rawURL, dominis, nil)
 	case tipusWebLaunchAudit:
 		evidWeb, errAudit = executaWebLaunchAudit(ctx, rawURL, dominis)
-	default:
+	case tipusHTTPAudit:
 		res, errAudit = executaHTTPAudit(ctx, rawURL, inclou, dominis)
+	case tipusAIProcesses:
+		var r *resultatProcessos
+		r, errAudit = executaAIProcesses(ctx, p.n)
+		evidDef = r
+		if errAudit == nil {
+			desaResultatDefensa(p.n, tipus, r)
+		}
+	case tipusAIPorts:
+		var r *resultatPorts
+		r, errAudit = executaAIPorts(ctx, p.n)
+		evidDef = r
+		if errAudit == nil {
+			desaResultatDefensa(p.n, tipus, r)
+		}
+	case tipusAIConnections:
+		var r *resultatConnexions
+		r, errAudit = executaAIConnections(ctx, p.n)
+		evidDef = r
+		if errAudit == nil {
+			desaResultatDefensa(p.n, tipus, r)
+		}
+	default:
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		deixa2, err := p.n.pany()
+		if err != nil {
+			return fallada(errNoDisponible, "node ocupat")
+		}
+		defer deixa2()
+		return fallada(errComprovacio, "comprovació desconeguda")
 	}
 	durada := time.Since(inici)
 
@@ -228,11 +259,13 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 	}
 
 	sensor := tipus
-	if sensor != tipusWifiPosture && sensor != tipusWebLaunchAudit {
-		sensor = tipusHTTPAudit
+	if sensor != tipusWifiPosture && sensor != tipusWebLaunchAudit && sensor != tipusHTTPAudit {
+		sensor = ""
 	}
 	if errAudit != nil {
-		p.n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": sensor, "result": "failed"})
+		if sensor != "" {
+			p.n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": sensor, "result": "failed"})
+		}
 		p.n.telemetriaErrorSensor(errAudit)
 		codi := errAudit.Error()
 		switch errAudit {
@@ -273,10 +306,18 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 		if evidWeb != nil {
 			estatHTTP = evidWeb.Fail
 		}
-	default:
+	case tipusAIProcesses, tipusAIPorts, tipusAIConnections:
+		out["etiqueta"] = etiquetaEvidence
+		out["evidencia"] = resumDefensa(tipus, evidDef)
+		out["nota"] = notaDefensa
+	case tipusHTTPAudit:
 		out["evidencia"] = res
+	default:
+		return fallada(errComprovacio, "comprovació desconeguda")
 	}
-	p.n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": sensor, "result": "ok"})
+	if sensor != "" {
+		p.n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": sensor, "result": "ok"})
+	}
 
 	org2, err := p.organismePerLlegir(orgID)
 	if err != nil {
@@ -308,6 +349,8 @@ func (p *portaMCP) callComprovaExecuta(ctx context.Context, args json.RawMessage
 				text = textEvidenciaWifi(compID, evidWifi)
 			case tipusWebLaunchAudit:
 				text = textEvidenciaWeb(compID, rawURL, evidWeb)
+			case tipusAIProcesses, tipusAIPorts, tipusAIConnections:
+				text = textEvidenciaDefensa(compID, tipus, evidDef)
 			}
 			if pol.restringeix() {
 				text, _ = pol.redacta(text)

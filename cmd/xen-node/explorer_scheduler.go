@@ -81,7 +81,7 @@ func treuCampsVolatils(v any) any {
 		out := make(map[string]any, len(x))
 		for k, val := range x {
 			switch k {
-			case "durada_ms", "DuradaMS", "ttfb_ms":
+			case "durada_ms", "DuradaMS", "ttfb_ms", "pid", "ppid", "PID", "PPID", "mostres", "quan", "mostra":
 				continue
 			}
 			if s, ok := val.(string); ok {
@@ -216,6 +216,30 @@ func (n *node) exploraOrganisme(ctx context.Context, orgID string, motor *motorE
 			continue
 		}
 		switch c.Tipus {
+		case tipusAIProcesses:
+			r, err := executaAIProcesses(ctx, n)
+			if err != nil {
+				troballes[id] = map[string]any{"error": err.Error()}
+			} else {
+				desaResultatDefensa(n, c.Tipus, r)
+				troballes[id] = resumDefensa(c.Tipus, r)
+			}
+		case tipusAIPorts:
+			r, err := executaAIPorts(ctx, n)
+			if err != nil {
+				troballes[id] = map[string]any{"error": err.Error()}
+			} else {
+				desaResultatDefensa(n, c.Tipus, r)
+				troballes[id] = resumDefensa(c.Tipus, r)
+			}
+		case tipusAIConnections:
+			r, err := executaAIConnections(ctx, n)
+			if err != nil {
+				troballes[id] = map[string]any{"error": err.Error()}
+			} else {
+				desaResultatDefensa(n, c.Tipus, r)
+				troballes[id] = resumDefensa(c.Tipus, r)
+			}
 		case tipusHTTPAudit:
 			r, err := executaHTTPAudit(ctx, c.URL, c.Inclou, copia.DominisAutoritzats)
 			if err != nil {
@@ -255,6 +279,8 @@ func (n *node) exploraOrganisme(ctx context.Context, orgID string, motor *motorE
 				troballes[id] = r
 				n.registraTelemetria(telemetria.EventExplorationRun, map[string]string{"sensor": "web_launch_audit", "result": "ok"})
 			}
+		default:
+			troballes[id] = map[string]any{"error": "comprovacio_desconeguda"}
 		}
 	}
 	n.desaWifiBase(bases)

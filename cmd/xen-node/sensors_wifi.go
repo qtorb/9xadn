@@ -356,7 +356,7 @@ func parseNetstatListen(out string) (exposats, loopback []string) {
 		}
 		local := camps[1]
 		if strings.HasPrefix(strings.ToLower(camps[0]), "tcp") && len(camps) >= 4 && !strings.Contains(camps[1], ":") && !strings.Contains(camps[1], ".") {
-			// macOS: tcp4  0  0  127.0.0.1.8790  *.*  LISTEN
+			// macOS: tcp4  0  0  127.0.0.1.18790  *.*  LISTEN
 			local = camps[3]
 			if strings.Contains(local, ".") && strings.Count(local, ".") >= 4 && !strings.Contains(local, ":") {
 				i := strings.LastIndex(local, ".")

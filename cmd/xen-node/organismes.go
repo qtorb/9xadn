@@ -82,7 +82,7 @@ func estatOrganismeValid(s string) bool {
 
 func origenOrganismeValid(s string) bool {
 	switch s {
-	case "multi-llm-context", "project-guardian", "personal-sentinel", "custom", "imported":
+	case "multi-llm-context", "project-guardian", "personal-sentinel", "custom", "imported", "integral-defense":
 		return true
 	}
 	return false

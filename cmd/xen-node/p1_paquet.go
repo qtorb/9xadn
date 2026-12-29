@@ -137,6 +137,9 @@ func (n *node) exportaOrganismeComplet(id string) (string, []byte, error) {
 		if teSecret(x.Clau, x.Valor, x.Projecte, x.SupersededBy) {
 			return "", nil, errOrgSecret
 		}
+		if esNotaDefensa(x.Clau, x.Valor) {
+			continue
+		}
 		mem = append(mem, entradaPaquet{Clau: x.Clau, Valor: x.Valor, Autor: x.Autor, NodeOrigen: x.NodeOrigen, Actualitzat: x.Actualitzat, Versio: x.Versio,
 			NomesLectura: x.NomesLectura, Projecte: x.Projecte, ValidFrom: x.ValidFrom, ValidUntil: x.ValidUntil, SupersededBy: x.SupersededBy, Tier: tierDesat(x.Tier)})
 	}

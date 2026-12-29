@@ -160,6 +160,17 @@ label { display: grid; gap: 6px; font: 600 13px/1.3 var(--lletra); }
 .evid h3 { font-size: 17px; }
 .evid-fila { font-size: 15px; }
 .evid-avis { color: #9a3412; font-weight: 600; }
+.niv { display: inline-flex; align-items: center; gap: 6px; font: 650 12px/1 var(--lletra); letter-spacing: .04em; text-transform: uppercase; }
+.niv-ok { color: var(--ok); }
+.niv-warn { color: #9a3412; }
+.niv-alert { color: var(--perill); }
+.niv-partial { color: var(--suau); }
+.def-filtres { display: flex; flex-wrap: wrap; gap: 8px; }
+.def-filtres button { border: 1px solid var(--linia); border-radius: 999px; padding: 6px 12px; background: var(--blanc); }
+.def-filtres button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-fons); }
+.carta.def-alert { border-color: #fecdd3; }
+.carta.def-warn { border-color: #fed7aa; }
+.carta.def-ok { border-color: #a7f3d0; }
 details.tec { margin-top: 6px; }
 details.tec summary { cursor: pointer; color: var(--suau); font-size: 13px; }
 details.tec pre { margin: 8px 0 0; padding: 10px; background: var(--boira); border-radius: 8px; overflow: auto; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
