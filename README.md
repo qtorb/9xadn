@@ -8,10 +8,10 @@ A `.9x` organism is data and rules. It is never a self-copying program. Replicat
 
 The current test release is **v0.06.3**. It is free. The download binary is still named `xen-node`.
 
-- Website: [9xadn.com/en](https://9xadn.com/en/)
+- Website: [9xadn.com](https://9xadn.com/)
 - Download: [9xadn.com/en/download](https://9xadn.com/en/download/)
 - Guided starting paths: [9xadn.com/try](https://9xadn.com/try/)
-- Latest release: [xen-node-v0.04.8](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.8)
+- Latest release: [9xADN v0.06.3](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.3)
 
 ## 1st-gen agents vs. 2nd-gen digital organisms
 
@@ -62,15 +62,15 @@ The current test release is **v0.06.3**. It is free. The download binary is stil
 
 ### Templates and a blank start
 
-Five specialized embedded templates, each in **EN / CA / ES**, plus **build from scratch**:
+Seven templates in total, each in **EN / CA / ES**: five specialized embedded templates, **shared memory for your AIs** (Multi-LLM Context), and **build from scratch**:
 
 1. **SEO Technical Guardian** — technical SEO checks, with a hard split between `[EVIDENCE]` and `[HYPOTHESIS]`.
 2. **GEO Entity & Authority** — how assistants name and cite a brand, using verified facts and sources.
 3. **Google Ads Performance** — 20 Meridian causal rules for spend, search terms, incrementality and launch QA. 9xADN does not edit the Ads account.
 4. **Digital Defense Explorer** — local network posture and an authorized website before launch. Records `[EVIDENCE]` only.
 5. **Integral Defense** — local AI apps, listening ports, outbound AI connections and credential-file hygiene. Read-only. Nothing is auto-approved.
-
-You can also start blank: write your own rules, memory and boundaries, then export a portable `.9x` file.
+6. **Shared memory for your AIs** (Multi-LLM Context) — one set of rules and notes that Claude Desktop and Grok Build can both read.
+7. **Build from scratch** (Personal) — start blank: write your own rules, memory and boundaries, then export a portable `.9x` file.
 
 ### Eight local MCP tools
 
@@ -89,7 +89,7 @@ Assistants talk to 9xADN through eight local MCP tools:
 
 ## Download and quick start
 
-1. Download the latest published build from [9xadn.com/en/download](https://9xadn.com/en/download/) or from the [latest release](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.04.8).
+1. Download the latest published build from [9xadn.com/en/download](https://9xadn.com/en/download/) or from the [latest release](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.3).
 2. Open the app on the computer you will use. The panel opens locally.
 3. On first run, pick a template on Home and create the organism, then connect Claude Desktop or Grok Build.
 4. For guided starting paths, use [9xadn.com/try](https://9xadn.com/try/).
@@ -109,7 +109,7 @@ Anonymous usage metrics are **on by default**, with a **1-click opt-out** at the
 
 Your organisms, memory and rules stay on your computer. If you replicate between your own devices, `.9x` data travels through a folder you choose.
 
-The source code is public. **All rights reserved.** There is no open-source license file.
+9xADN is **public source, all rights reserved.**
 
 ## Build and test from source
 
