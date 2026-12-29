@@ -4,7 +4,7 @@
 
 9xADN is a local desktop app and MCP server for Windows, macOS and Linux. You create self-contained **digital organisms (`.9x`)** that live on your own authorized devices and give the AIs you already use, such as Claude Desktop and Grok Build, your rules and memory, under your control. Each organism has a name, a mission, human rules and portable memory. Notes and file exports wait for your approval in the local panel.
 
-A `.9x` organism is data and rules. It is never a self-copying program. Replication moves encrypted `.9x` data between devices you authorize. There is no mandatory 9xADN account and no mandatory SaaS.
+A `.9x` organism is data and rules. It is never a self-copying program. Each paired computer signs what it shares. Only signed data from paired computers is accepted. Replication is not encrypted, so use a folder only you control. It moves data only, never executables. There is no mandatory 9xADN account and no mandatory SaaS.
 
 The current test release is **v0.06.3**. It is free. The download binary is still named `xen-node`.
 
@@ -55,7 +55,10 @@ The current test release is **v0.06.3**. It is free. The download binary is stil
 ### Fluid authorized-device replication
 
 - You choose a folder you already sync (or a local folder). There is no mandatory SaaS.
-- Each device signs with a local **Ed25519** key. The secret key is never written to the sync folder.
+- Each paired computer signs what it shares with a local **Ed25519** key. The secret key is never written to the sync folder.
+- Only signed data from paired computers is accepted.
+- Replication is not encrypted: anyone who can read the folder can read the rules and notes. Use a folder only you control.
+- Replication moves data only, never executables.
 - Anti-replay checks and symlink protection reject tampered or escaped replica files.
 - Conflicts are resolved with **Keep local** or **Accept replica**. Replication never overwrites `read_only` human rules.
 - Only snapshots from authorized `device_id`s with a valid checksum are imported.
@@ -107,7 +110,7 @@ The published build is unsigned. Windows SmartScreen or macOS Gatekeeper may war
 
 Anonymous usage metrics are **on by default**, with a **1-click opt-out** at the top of Settings (or `DO_NOT_TRACK=1` / `XEN_TELEMETRIA=0`). The app sends 10 closed events to Umami Cloud: first run, daily activity, organism created, assistant connect started/connected/failed, first approval, exploration run, replication done, and a closed error code. Common properties are version, OS, architecture, channel and language. A local `last-telemetry.json` copy shows exactly what left the computer. **Zero organism content, notes, URLs, SSIDs, installation IDs or secrets are ever sent.**
 
-Your organisms, memory and rules stay on your computer. If you replicate between your own devices, `.9x` data travels through a folder you choose.
+Your organisms, memory and rules stay on your computer. If you replicate between your own devices, `.9x` data travels through a folder you choose. That data is signed, not encrypted, so use a folder only you control.
 
 9xADN is **public source, all rights reserved.**
 
