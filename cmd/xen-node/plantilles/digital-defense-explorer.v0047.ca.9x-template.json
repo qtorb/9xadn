@@ -4,12 +4,12 @@
   "exported_at": "2026-12-28T00:00:00Z",
   "organism": {
     "nom": "Digital Defense Explorer",
-    "missio": "Observa la postura de xarxa d'aquest ordinador i un web triat abans de publicar-lo. Només desa [EVIDÈNCIA]. Mai no escombra altres dispositius. Mai no afirma antivirus ni protecció absoluta.",
+    "missio": "Observa la postura de xarxa d'aquest ordinador i un web triat abans de publicar-lo. Només desa fet comprovat. Mai no escombra altres dispositius. Mai no afirma antivirus ni protecció absoluta.",
     "plantilla_origen": "custom",
     "regles_humanes": [
       {
-        "titol": "[EVIDÈNCIA] vs [HIPÒTESI]",
-        "regla": "Etiqueta un fet com a [EVIDÈNCIA] només si són dades primàries observades en aquest ordinador o en un domini autoritzat, amb font i hora. Qualsevol inferència és [HIPÒTESI]. Mai no presentis una hipòtesi com un fet, ni afirmis antivirus o protecció absoluta."
+        "titol": "Separa els fets de les suposicions",
+        "regla": "Etiqueta un fet com a fet comprovat només si són dades primàries observades en aquest ordinador o en un domini autoritzat, amb font i hora. Qualsevol inferència és suposició. Mai no presentis una hipòtesi com un fet, ni afirmis antivirus o protecció absoluta."
       },
       {
         "titol": "Només aquest ordinador",

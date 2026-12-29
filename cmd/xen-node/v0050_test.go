@@ -8,15 +8,15 @@ import (
 )
 
 func TestVersioApp0050(t *testing.T) {
-	if versioApp != "0.06.1" {
+	if versioApp != "0.06.2" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.1 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.2 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.1"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.2"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -24,7 +24,7 @@ func TestVersioApp0050(t *testing.T) {
 func TestOnboardingTresPassosISkip(t *testing.T) {
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/onboarding")
-	if code != 200 || !strings.Contains(body, `"pas":"organisme"`) || !strings.Contains(body, `"obrir":"onboarding"`) {
+	if code != 200 || !strings.Contains(body, `"pas":"organisme"`) || !strings.Contains(body, `"obrir":"inici"`) {
 		t.Fatalf("fresh: %d %s", code, body)
 	}
 	if code, body := o.post("/api/onboarding", `{"accio":"crea","plantilla":"multi-llm-context","idioma":"en","sense_web":true}`); code != 200 {
@@ -91,7 +91,7 @@ func TestPanellV0050UINeta(t *testing.T) {
 	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	text := string(tx)
 	for _, cal := range []string{
-		"'ob.s1': ['Choose what your organism watches'",
+		"'ob.s1': ['What do you want your organism to do?'",
 		"'ob.s2': ['Try it with Claude or Grok Build'",
 		"'ob.s3': ['Optional first check'",
 		"'nav.settings': ['Settings', 'Ajustos', 'Ajustes']",

@@ -12,10 +12,10 @@ import (
 )
 
 func TestVersioApp0049(t *testing.T) {
-	if versioApp != "0.06.1" {
+	if versioApp != "0.06.2" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.1 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.2 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }
@@ -31,18 +31,16 @@ func TestPlantillesV0044CarregaISubstitucio(t *testing.T) {
 			if len(f.Organism.ReglesHumanes) != vols[id] {
 				t.Errorf("%s %s: %d regles, volia %d", id, idioma, len(f.Organism.ReglesHumanes), vols[id])
 			}
-			teEv, teHip := false, false
 			for _, r := range f.Organism.ReglesHumanes {
 				blob := r.Titol + " " + r.Regla + " " + r.Excepcio
-				if strings.Contains(blob, "[EVIDENCE]") || strings.Contains(blob, "[EVIDÈNCIA]") || strings.Contains(blob, "[EVIDENCIA]") {
-					teEv = true
-				}
-				if strings.Contains(blob, "[HYPOTHESIS]") || strings.Contains(blob, "[HIPÒTESI]") || strings.Contains(blob, "[HIPÓTESIS]") {
-					teHip = true
+				for _, tag := range []string{"[EVIDENCE]", "[HYPOTHESIS]", "[EVIDÈNCIA]", "[HIPÒTESI]", "[EVIDENCIA]", "[HIPÓTESIS]"} {
+					if strings.Contains(blob, tag) {
+						t.Errorf("%s %s: regla amb etiqueta crua %s", id, idioma, tag)
+					}
 				}
 			}
-			if !teEv || !teHip {
-				t.Errorf("%s %s: falten [EVIDENCE]/[HYPOTHESIS]", id, idioma)
+			if strings.Contains(f.Organism.Missio, "[EVIDENCE]") || strings.Contains(f.Organism.Missio, "[EVIDENCIA]") || strings.Contains(f.Organism.Missio, "[EVIDÈNCIA]") {
+				t.Errorf("%s %s: missió amb etiqueta crua", id, idioma)
 			}
 			if f.Organism.Execucio == nil || f.Organism.Governanca == nil {
 				t.Fatalf("%s %s: falta execucio o governanca", id, idioma)
@@ -172,7 +170,7 @@ func TestOnboardingTriggerMatrix(t *testing.T) {
 	t.Run("fresh", func(t *testing.T) {
 		o := nouEntornOrg(t)
 		v := o.n.vistaOnboarding(o.e.bustia)
-		if v.Obrir != "onboarding" || v.Pas != pasOrganisme {
+		if v.Obrir != "inici" || v.Pas != pasOrganisme {
 			t.Fatalf("%+v", v)
 		}
 	})
@@ -185,7 +183,7 @@ func TestOnboardingTriggerMatrix(t *testing.T) {
 			t.Fatal("calia desar la llavor")
 		}
 		v := o.n.vistaOnboarding(o.e.bustia)
-		if v.Obrir != "onboarding" || v.DadesUsades {
+		if v.Obrir != "inici" || v.DadesUsades {
 			t.Fatalf("dades sense usar: %+v", v)
 		}
 	})
@@ -315,7 +313,7 @@ func TestOnboardingFitxerDesconegutIPermisos(t *testing.T) {
 func TestOnboardingAPI(t *testing.T) {
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/onboarding")
-	if code != 200 || !strings.Contains(body, `"obrir":"onboarding"`) {
+	if code != 200 || !strings.Contains(body, `"obrir":"inici"`) {
 		t.Fatalf("%d %s", code, body)
 	}
 	if code, body := o.post("/api/onboarding", `{"accio":"pas","pas":"web","plantilla":"seo-technical-guardian","idioma":"en"}`); code != 200 {

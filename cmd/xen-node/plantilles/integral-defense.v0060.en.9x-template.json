@@ -8,8 +8,8 @@
     "plantilla_origen": "integral-defense",
     "regles_humanes": [
       {
-        "titol": "[EVIDENCE] vs [HYPOTHESIS]",
-        "regla": "Label a finding [EVIDENCE] only when it is primary data observed on this computer, with source and time. Label any inference [HYPOTHESIS]. Never present a hypothesis as a fact, and never claim antivirus or absolute protection."
+        "titol": "Separate facts from guesses",
+        "regla": "Mark a finding as a checked fact only when it is primary data observed on this computer, with source and time. Mark any inference as a guess. Never present a hypothesis as a fact, and never claim antivirus or absolute protection."
       },
       {
         "titol": "Authorized devices only",
@@ -21,7 +21,7 @@
       },
       {
         "titol": "Gentle rate and honest User-Agent",
-        "regla": "When a network lookup is required, use a gentle rate and the honest User-Agent 9xADN/0.06.1 (+https://9xadn.com). Never impersonate another product."
+        "regla": "When a network lookup is required, use a gentle rate and the honest User-Agent 9xADN/0.06.2 (+https://9xadn.com). Never impersonate another product."
       },
       {
         "titol": "Never bind reserved ports",

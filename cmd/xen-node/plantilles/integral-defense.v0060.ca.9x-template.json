@@ -8,8 +8,8 @@
     "plantilla_origen": "integral-defense",
     "regles_humanes": [
       {
-        "titol": "[EVIDÈNCIA] vs [HIPÒTESI]",
-        "regla": "Etiqueta un fet com a [EVIDÈNCIA] només si són dades primàries observades en aquest ordinador, amb font i hora. Qualsevol inferència és [HIPÒTESI]. Mai no presentis una hipòtesi com un fet, ni afirmis antivirus o protecció absoluta."
+        "titol": "Separa els fets de les suposicions",
+        "regla": "Marca un fet com a comprovat només si són dades primàries observades en aquest ordinador, amb font i hora. Qualsevol inferència és una suposició. Mai no presentis una suposició com un fet, ni afirmis antivirus o protecció absoluta."
       },
       {
         "titol": "Només dispositius autoritzats",
@@ -21,7 +21,7 @@
       },
       {
         "titol": "Ritme suau i User-Agent honest",
-        "regla": "Quan calgui una consulta de xarxa, fes servir un ritme suau i el User-Agent honest 9xADN/0.06.1 (+https://9xadn.com). Mai no et facis passar per un altre producte."
+        "regla": "Quan calgui una consulta de xarxa, fes servir un ritme suau i el User-Agent honest 9xADN/0.06.2 (+https://9xadn.com). Mai no et facis passar per un altre producte."
       },
       {
         "titol": "Mai no escoltis ports reservats",

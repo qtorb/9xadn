@@ -187,7 +187,12 @@ details.tec summary { cursor: pointer; color: var(--suau); font-size: 13px; }
 details.tec pre { margin: 8px 0 0; padding: 10px; background: var(--boira); border-radius: 8px; overflow: auto; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
 
 .onb { min-height: calc(100vh - var(--cap)); display: grid; place-items: start center; padding: 56px 20px; }
+.onb-ample { width: 100%; }
 .onb-carta { width: min(560px, 100%); background: var(--blanc); border: 1px solid var(--linia); border-radius: 20px; padding: 28px 36px 36px; display: grid; gap: 18px; box-shadow: var(--ombra); }
+.onb-ample-c { width: min(920px, 100%); }
+.graella-plantilles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.plantilla-carta { display: grid; gap: 10px; align-content: start; min-height: 168px; }
+.plantilla-carta h2 { font-size: 18px; }
 .pasos { display: grid; gap: 12px; padding-bottom: 4px; }
 .pasos-ll { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pas-i { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--suau); }
@@ -233,7 +238,7 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
   .barra { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--linia); }
   .pag { padding: 24px 20px 40px; }
   .fila-url, .dues, .ia-carta, .prompt-fila, .accio-sec { grid-template-columns: 1fr; }
-  .via-passos { grid-template-columns: 1fr; }
+  .via-passos, .graella-plantilles { grid-template-columns: 1fr; }
   .via-pas { min-height: 0; }
   .via-cap { flex-direction: column; }
   .cap-i { flex-direction: column; }

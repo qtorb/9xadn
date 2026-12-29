@@ -267,8 +267,12 @@ func (n *node) vistaOnboarding(dirBustia string) vistaOnboarding {
 		v.Obrir = "inici"
 	case len(reconnect) > 0 && (n.organismesDesats() || usades):
 		v.Obrir = "inici"
+	case n.organismesDesats():
+		// Ja hi ha un organisme desat: Inici, no la guia antiga.
+		v.Obrir = "inici"
 	default:
-		v.Obrir = "onboarding"
+		// v0.06.2: la primera vegada obre Inici amb les plantilles.
+		v.Obrir = "inici"
 		v.Pas = pasOrganisme
 		v.Estat = onbPendent
 	}

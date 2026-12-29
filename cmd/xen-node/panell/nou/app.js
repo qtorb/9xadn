@@ -1,11 +1,18 @@
-// 9xADN v0.06.1 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.2 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
 const $ = s => document.querySelector(s);
 const IDX = { en: 0, ca: 1, es: 2 }, CLAU_LANG = '9xadn_lang';
+const LANGS = new Set(['en', 'ca', 'es']);
+const langOk = v => LANGS.has(v);
 const desat = () => { try { return localStorage.getItem(CLAU_LANG); } catch (_) { return null; } };
-let L = desat() in IDX ? desat() : 'en';
+const paramsIni = new URLSearchParams(location.search);
+const langQ = paramsIni.get('lang');
+let L = langOk(langQ) ? langQ : (langOk(desat()) ? desat() : 'en');
+if (langOk(langQ)) { try { localStorage.setItem(CLAU_LANG, L); } catch (_) { /* sense localStorage */ } }
+const IDS_ACTIVA = ['integral-defense', 'digital-defense-explorer', 'seo-technical-guardian', 'google-ads-performance', 'geo-entity-authority', 'multi-llm-context', 'personal'];
+let activaId = IDS_ACTIVA.includes(paramsIni.get('activa')) ? paramsIni.get('activa') : '';
 const t = (k, v = {}) => (TEXTOS[k] ? TEXTOS[k][IDX[L]] : k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
 
 function h(nom, atributs, ...fills) {
@@ -65,14 +72,17 @@ function titol(clau) {
   return y.charAt(0).toUpperCase() + y.slice(1);
 }
 
+const textPla = s => String(s || '')
+  .replace(/\[EVIDENCE\]|\[EVIDÈNCIA\]|\[EVIDENCIA\]/g, L === 'ca' ? 'fet comprovat' : L === 'es' ? 'hecho comprobado' : 'checked fact')
+  .replace(/\[HYPOTHESIS\]|\[HIPÒTESI\]|\[HIPÓTESIS\]/g, L === 'ca' ? 'suposició' : L === 'es' ? 'suposición' : 'guess');
 function reglaVista(r) {
-  const tit = String(r.titol || ''), reg = String(r.regla || '');
+  const tit = textPla(r.titol), reg = textPla(r.regla);
   for (const s of REGLES_SERIE) {
     if (s.titols.includes(tit) || s.regles.includes(reg) || s.titols.includes(reg)) {
-      return { titol: s.titols[IDX[L]], regla: s.regles[IDX[L]], excepcio: r.excepcio || '' };
+      return { titol: s.titols[IDX[L]], regla: s.regles[IDX[L]], excepcio: textPla(r.excepcio) };
     }
   }
-  return { titol: tit, regla: reg, excepcio: r.excepcio || '' };
+  return { titol: tit, regla: reg, excepcio: textPla(r.excepcio) };
 }
 
 async function refresca(pinta1 = true) {
@@ -99,8 +109,8 @@ async function refresca(pinta1 = true) {
     const notesTotes = (mem.notes || []).map(n => ({ cru: n, id: n.clau, ti: titol(n.clau), x: n.valor, p: n.projecte || '', meva: n.autor === 'huma', a: n.autor, ll: n.nomes_lectura, arx: n.tier === 'archive', q: n.actualitzat || '' }));
     const notes = notesTotes.filter(n => !FORMAT.esEvidencia(n.cru) && !FORMAT.esEvidencia(n));
     const evid = notesTotes.filter(n => FORMAT.esEvidencia(n.cru) || FORMAT.esEvidencia(n));
-    if (!o) {
-      S = { primera: orgs.primera_vegada, org: '', nom: '', estat: 'actiu', aturat: est.aturat, pausa: !!est.aturat, regles: [], notes: [], evid: [], altres: [], quantes: {},
+    if (!o || orgs.primera_vegada) {
+      S = { primera: true, org: '', nom: '', estat: 'actiu', aturat: est.aturat, pausa: !!est.aturat, regles: [], notes: [], evid: [], altres: [], quantes: {},
         lim: {}, con: de(x => !!x.configurat || !!x.te_entrada), inst: de(x => !!x.instalat), hiHa: de(x => !!x.config_existeix), invalid: de(x => !!x.config_invalida),
         calRe: de(x => !!x.cal_reconnectar), llegit: de(x => x.ultima_lectura_memoria || ''), verif: de(x => x.estat === 'verificada'), copia: de(x => x.ultima_copia || ''),
         act: de(x => x.ultima_activitat || ''), parlat: com.assistents_verificats > 0, met, decisions: [],
@@ -197,7 +207,7 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.1' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.2' }));
 const ajuda = (tit, ...xs) => h('details', { class: 'ajuda' }, h('summary', null, tit || t('gui.how')), ...xs);
 const introPag = (lead, why, next, cta) => h('div', { class: 'intro' }, p('petit', lead), why ? p('petit suau', why) : null, next ? p('petit', t('gui.next') + ': ' + next) : null, cta || null);
 const wsNom = () => ((S.ws && S.ws.workspaces) || []).find(w => w.id === S.wsId) || { id: 'personal', nom: t('ws.personal') };
@@ -211,6 +221,9 @@ function capçalera(onb) {
     ['en', 'ca', 'es'].flatMap((l, i) => [i ? h('span', { class: 'lang-sep', 'aria-hidden': 'true' }, '·') : null, boto(L === l ? 'on' : null, 'llengua', l.toUpperCase(), l, { lang: l, 'aria-pressed': L === l })]));
   if (onb) {
     return h('header', { class: 'capçalera' }, h('div', { class: 'marca' }, '9xADN'), h('div', { class: 'cap-dreta' }, langs, boto('salta', 'obsalta', t('ob.skipTop'))));
+  }
+  if (activaId || (S && S.primera)) {
+    return h('header', { class: 'capçalera' }, h('div', { class: 'marca' }, '9xADN'), h('div', { class: 'cap-dreta' }, langs));
   }
   const tit = { inici: 'nav.home', memoria: 'nav.memory', explora: 'nav.explore', assistents: 'nav.ai', configuracio: 'nav.settings', replica: 'nav.replica', activitat: 'nav.activity', 'nou-organisme': 'org.pickTitle' }[vist()] || 'nav.home';
   return h('header', { class: 'capçalera' }, h('div', { class: 'vista-tit' }, t(tit)), h('div', { class: 'cap-dreta' }, langs, h('span', { class: 'ia-punt' + (connectades().length ? '' : ' off') }, h('i'), iasNom())));
@@ -500,7 +513,55 @@ function cartaVia() {
         ara && p.cta ? boto('via-cta', p.accio, p.cta, p.v) : null);
     })));
 }
+const META_PLANTILLA = {
+  'multi-llm-context': ['ob.pickMulti', 'ob.pickMultiX'],
+  'personal': ['org.blank', 'org.blankX'],
+  'integral-defense': ['ob.pickInt', 'ob.pickIntX'],
+  'seo-technical-guardian': ['org.seo', 'org.seoX'],
+  'digital-defense-explorer': ['ob.pickDef', 'ob.pickDefX'],
+  'google-ads-performance': ['ob.pickAds', 'ob.pickAdsX'],
+  'geo-entity-authority': ['org.geo', 'org.geoX'],
+};
+const PRIMERES = [
+  ['multi-llm-context', 'ob.pickMulti', 'ob.pickMultiX'],
+  ['integral-defense', 'ob.pickInt', 'ob.pickIntX'],
+  ['seo-technical-guardian', 'org.seo', 'org.seoX'],
+];
+function cartaPlantilla(id, nom, desc) {
+  return h('article', { class: 'carta plantilla-carta' },
+    h('h2', null, nom),
+    p('petit suau', desc),
+    accions(boto('pri', 'creara1', t('home.createThis'), id)));
+}
+function iniciPlantilles() {
+  return h('div', null, capçalera(false), h('main', { class: 'onb onb-ample', id: 'cont' }, barraOff(),
+    h('section', { class: 'onb-carta onb-ample-c' },
+      h1(t('home.pickTitle'), 'c-t'),
+      p('suau', t('home.pickLead')),
+      h('div', { class: 'graella-plantilles' },
+        PRIMERES.map(([id, n, d]) => cartaPlantilla(id, t(n), t(d))),
+        h('article', { class: 'carta plantilla-carta' },
+          h('h2', null, t('home.seeAll')),
+          p('petit suau', t('home.seeAllX')),
+          accions(boto('sec', 'ves', t('home.seeAll'), 'nou-organisme')))),
+      avis('crea'))));
+}
+function activaPlantilla() {
+  const meta = META_PLANTILLA[activaId] || ['org.blank', 'org.blankX'];
+  return h('div', null, capçalera(false), h('main', { class: 'onb', id: 'cont' }, barraOff(),
+    h('section', { class: 'onb-carta', 'aria-live': 'polite' },
+      h1(t('act.title'), 'c-t'),
+      p('suau', t('act.lead')),
+      h('h2', null, t(meta[0])),
+      h('h3', null, t('act.does')), p('petit', t(meta[1])),
+      h('h3', null, t('act.reads')), p('petit', t('act.readsX')),
+      p('petit', t('act.ro')),
+      avis('crea'),
+      accions(boto('pri', 'creara1', t('org.create'), activaId), boto('txt', 'activacancel', t('act.cancel'))))));
+}
 function inici() {
+  if (activaId) return activaPlantilla();
+  if (S.primera) return iniciPlantilles();
   if (S.wsBuit) return pag('inici', h1(t('ws.emptyTitle')), p('', t('ws.emptyText')), accions(boto('pri', 'orgnou', t('ws.createHere'))));
   if (resultatExec) {
     const e = resultatExec, fet = e && e.estat === 'feta';
@@ -517,10 +578,10 @@ function inici() {
     via,
     h('p', { class: 'petit inici-intro' }, t('home.intro')),
     seguent ? introPag('', '', seguent, ctaSeg) : null,
-    h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto('pri explora-ara', 'explara', t('home.exploreNow'))),
+    h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto(via ? 'sec explora-ara' : 'pri explora-ara', 'explara', t('home.exploreNow'))),
     avis('expl'),
     cartaPendent(),
-    S.execucio && !S.execActives ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('pri', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
+    S.execucio && !S.execActives ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('sec', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
     cartaDefensaInici(),
     darreraExploracio(),
     h('section', { class: 'carta notes-rec bloc' }, p('kicker', t('home.recentMem')),
@@ -586,15 +647,23 @@ function onboarding() {
 
 const camp = (id, per, etiqueta, valor, files, mesA) => h('label', null, etiqueta, files ? h('textarea', { id, rows: files, required: true, 'data-per': per, value: valor, ...mesA }) : h('input', { id, required: true, 'data-per': per, value: valor, ...mesA }));
 function formRegla(r) {
-  return h('form', { class: 'edit', 'data-r': r.id }, camp('e-r', r.id, t('mem.ruleText'), r.regla, 2, { maxlength: 500 }), avis('regla'),
+  return h('form', { class: 'edit', 'data-r': r.id }, camp('e-r', r.id, t('mem.ruleText'), r.regla, 2, { maxlength: 500, placeholder: t('mem.rulePh') }), avis('regla'),
     accions(h('button', { class: 'pri' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel')), r.regla ? boto('txt per', 'treuregla', t('mem.delete'), r.id) : null));
 }
 function formNota(n) {
-  return h('form', { class: 'edit', 'data-f': n.id }, camp('e-ti', n.id, t('mem.newTitle'), n.ti, 0, { maxlength: 100 }), camp('e-x', n.id, t('mem.newText'), n.x, 3),
+  return h('form', { class: 'edit', 'data-f': n.id }, camp('e-ti', n.id, t('mem.newTitle'), n.ti, 0, { maxlength: 100 }), camp('e-x', n.id, t('mem.newText'), n.x, 3, { placeholder: t('mem.notePh') }),
     h('label', null, t('x.proj'), h('input', { id: 'e-pr', 'data-per': n.id, value: n.p || '', maxlength: 100, autocomplete: 'off' })), avis('nota'),
     accions(h('button', { class: 'pri' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel'))));
 }
 const NOVA = ' nova';
+const CLAU_HINT_DEMO = '9xadn_hint_example_notes';
+const hintDemoAmagat = () => { try { return localStorage.getItem(CLAU_HINT_DEMO) === '1'; } catch (_) { return false; } };
+const NOTES_EXEMPLE = [
+  'The demo project is called Tramuntana.', 'The demo project is called Tramuntana',
+  'El proyecto de demostración se llama Tramuntana.', 'El proyecto de demostración se llama Tramuntana',
+  'El projecte de demostració es diu Tramuntana.', 'El projecte de demostració es diu Tramuntana',
+];
+const teNotesExemple = () => (S.notes || []).some(n => NOTES_EXEMPLE.includes(n.x) || NOTES_EXEMPLE.includes(n.ti) || NOTES_EXEMPLE.includes(n.id));
 function memoria() {
   if (S.wsBuit) return buitWs();
   const notes = S.notes.filter(n => {
@@ -606,8 +675,9 @@ function memoria() {
   });
   return pag('memoria',
     h('div', { class: 'cap' }, h('div', null, h1(t('h.memory')), p('suau sub-pag', t('sub.memory'))), boto(edita !== null || regla ? 'sec' : 'pri', 'nova', t('home.write'))),
-    p('petit', t('mem.exRule')), p('petit', t('mem.exNote')),
+    p('petit suau', t('mem.exRule')),
     p('petit suau', t('mem.next')),
+    teNotesExemple() && !hintDemoAmagat() ? h('section', { class: 'carta' }, p('', t('mem.hintDemo')), accions(boto('txt', 'hintdemo', t('mem.hintDemoX')))) : null,
     h('section', { class: 'carta bloc' }, h('h2', null, t('mem.rules')), p('petit suau', t('mem.rulesSub')),
       S.regles.length ? S.regles.map(r => {
         if (regla === r.id) return formRegla(r);
@@ -620,7 +690,7 @@ function memoria() {
       h('div', { class: 'filtres', role: 'group' }, [['all', 'mem.filterAll'], ['you', 'mem.you'], ['claude', 'Claude'], ['grok', 'Grok Build']].map(([id, k]) => boto(null, 'filtreNotes', k.includes('.') ? t(k) : k, id, { 'aria-pressed': filtreNotes === id })))),
       avis('notes'), edita === NOVA ? formNota({ id: NOVA, ti: '', x: '' }) : null,
       notes.length || edita === NOVA ? notes.map(n => edita === n.id ? formNota(n) : h('article', { class: 'nota-f' }, h('p', null, n.x || n.ti), h('span', { class: 'petit suau' }, `${nomMem(n.a)}${n.q ? ' · ' + fa(n.q) : ''}${n.ll ? ' · ' + t('mem.lockedNow') : ''}`),
-        h('div', { class: 'accions' }, boto('txt', 'edita', t('mem.edit'), n.id), n.ll ? null : boto('txt', 'protegeix', t('mem.lock'), n.id, { title: t('mem.lockHelp') }), boto('txt', 'versions', t('mem.history'), n.id, { title: t('mem.histHelp') }), boto('txt per', 'esborra', t('mem.delete'), n.id)))) : h('div', null, p('petit suau', t('mem.zero')), accions(boto('pri', 'nova', t('home.write'))))));
+        h('div', { class: 'accions' }, boto('txt', 'edita', t('mem.edit'), n.id), n.ll ? null : boto('txt', 'protegeix', t('mem.lock'), n.id, { title: t('mem.lockHelp') }), boto('txt', 'versions', t('mem.history'), n.id, { title: t('mem.histHelp') }), boto('txt per', 'esborra', t('mem.delete'), n.id)))) : h('div', null, p('petit suau', t('mem.zero')), p('petit suau', t('mem.exNote')), accions(boto('pri', 'nova', t('home.write'))))));
 }
 
 function fraseIA(ia) {
@@ -763,6 +833,15 @@ const PLANTILLES_CREA = [
 ];
 function nouOrganisme() {
   const tria = (id, nom, desc) => h('button', { type: 'button', class: 'tria-o' + (creaTria === id ? ' on' : ''), 'data-a': 'creamarc', 'data-v': id, 'aria-pressed': creaTria === id }, h('b', null, nom), desc ? h('span', { class: 'petit suau' }, desc) : null);
+  if (S.primera) {
+    return h('div', null, capçalera(false), h('main', { class: 'onb', id: 'cont' }, barraOff(),
+      h('section', { class: 'onb-carta' },
+        h1(t('org.pickTitle'), 'c-t'),
+        p('suau', t('org.pickLead')),
+        h('div', { class: 'tries' }, PLANTILLES_CREA.map(([id, n, d]) => tria(id, t(n), t(d)))),
+        avis('crea'),
+        accions(boto('pri', 'creara', t('org.create')), boto('txt', 'ves', t('org.cancel'), 'inici')))));
+  }
   return pag('nou-organisme',
     h1(t('org.pickTitle')),
     introPag(t('org.pickLead'), t('org.pickWhy'), t('org.newHint')),
@@ -794,7 +873,7 @@ const assenta = async () => { if (S.primera) await comenca(); };
 const mem = cos => api('/api/memoria', cos);
 const rg = cos => api('/api/organismes/regles', { organisme: S.org, ...cos });
 const explLlest = () => !!(S && S.expl && S.expl.llest);
-const vist = () => { const v = location.hash.slice(1); return V[v] ? v : pendentOnb() ? 'primera-vegada' : 'inici'; };
+const vist = () => { const v = location.hash.slice(1); if (activaId && (!v || v === 'inici')) return 'inici'; return V[v] ? v : pendentOnb() ? 'primera-vegada' : 'inici'; };
 const ves = v => { if (vist() === v) pinta(); else location.hash = v; };
 const nota = id => S.notes.find(n => n.id === id);
 const dlg = (...x) => { const d = $('#dlg'); d.replaceChildren(...x.flat()); if (!d.open) d.showModal(); };
@@ -840,7 +919,7 @@ const A = {
   viaamaga: () => { desaViaAmagat(true); pinta(); }, viamostra: () => { desaViaAmagat(false); ves('inici'); },
   tecnic: () => { location.href = '/tecnic'; }, dlgx: () => $('#dlg').close(),
   com: () => dlg(h('h2', { id: 'dlg-t' }, t('how')), h('ol', null, [1, 2, 3].map(i => h('li', null, t('how.' + i)))), accions(boto('pri', 'dlgx', t('close')))),
-  llengua: v => { L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } err = null; api('/api/idioma', { lang: L }).catch(() => {}); pinta(); },
+  llengua: v => { if (!langOk(v)) return; L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } err = null; api('/api/idioma', { lang: L }).catch(() => {}); pinta(); },
   wsusa: v => { menu = ''; return canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(v), { actiu: true }, false, 'PATCH')); },
   wsnou: () => dlg(h('h2', { id: 'dlg-t' }, t('ws.new')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, autocomplete: 'off' })), accions(boto('pri', 'wscrea', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel')))),
   wscrea: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return $('#e-ws') && $('#e-ws').focus(); $('#dlg').close(); menu = ''; await canvia('barra', () => api('/api/workspaces', { nom })); },
@@ -970,16 +1049,22 @@ const A = {
   restaura: (v, i) => { const n = nota(v); $('#dlg').close(); return canvia('n:' + v, () => restaura(n, +i), t('mem.saved')); },
   protegeix: v => canvia('n:' + v, () => mem({ accio: 'edita', clau: v, nomes_lectura: true }), t('mem.locked'), () => mem({ accio: 'edita', clau: v, nomes_lectura: false })),
   esborra: v => { const n = nota(v); return canvia('n:' + v, () => mem({ accio: 'esborra', clau: v }), `${t('mem.delete')}: ${n.ti}`, async () => restaura(n, (await historial(v))[0].versio)); },
+  hintdemo: () => { try { localStorage.setItem(CLAU_HINT_DEMO, '1'); } catch (_) { /* sense localStorage */ } pinta(); },
   filtreNotes: v => { filtreNotes = v; pinta(); }, filtre: v => { filtre = v; pinta(); },
   lim: (v, i) => canviaLimit(i, l => { if (v === 'nivell_maxim') l.nivell_maxim = l.nivell_maxim === 'core' ? '' : 'core'; else l[v] = !l[v]; }),
   desconnecta: v => dlg(h('h2', { id: 'dlg-t' }, t('ai.offAsk', { ia: NOM[v] })), p('', t('ai.offX')), accions(boto('pri', 'descon1', t('ai.off'), v), boto('txt', 'dlgx', t('mem.cancel')))),
   descon1: v => { $('#dlg').close(); return canvia('ia-' + v, () => api('/api/mcp/desconnecta', { client: v }), t('ai.offDone', { ia: NOM[v] }), () => api('/api/mcp/connecta', { client: v })); },
   orgnou: () => { menu = ''; creaTria = 'multi-llm-context'; ves('nou-organisme'); },
   creamarc: v => { creaTria = v; pinta(); },
+  creara1: async v => { creaTria = IDS_ACTIVA.includes(v) ? v : creaTria; await A.creara(); },
+  activacancel: () => { activaId = ''; history.replaceState(null, '', location.pathname + location.hash); pinta(); },
   creara: async () => {
     const plantilla = PLANTILLES_CREA.some(x => x[0] === creaTria) ? creaTria : 'multi-llm-context';
     let nom = '';
     if (!await fes('crea', async () => { const r = await api('/api/organismes', { plantilla_id: plantilla, idioma: L }); nom = ((r.organismes || []).find(o => o.id === r.id) || {}).nom || r.id || ''; })) { pinta(); return; }
+    activaId = '';
+    history.replaceState(null, '', location.pathname);
+    desaOnbFet();
     toast(t('org.created', { n: nom }));
     ves('inici');
   },
@@ -1040,6 +1125,8 @@ function clauFocus(f) {
 }
 function titolPestanya() {
   if (tancat || !S) return '9xADN';
+  if (activaId) return '9xADN · ' + t('act.title');
+  if (S && S.primera) return '9xADN · ' + t('home.pickTitle');
   if (pendentOnb() || vist() === 'primera-vegada') return '9xADN · ' + t('ob.firstSteps');
   const mapa = { inici: 'nav.home', memoria: 'nav.memory', explora: 'nav.explore', assistents: 'nav.ai', configuracio: 'nav.settings', replica: 'nav.settings', activitat: 'nav.settings', 'nou-organisme': 'org.pickTitle' };
   return '9xADN · ' + t(mapa[vist()] || 'nav.home');
