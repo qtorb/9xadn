@@ -515,7 +515,7 @@ function inici() {
   const ctaSeg = !via && !connectades().length ? boto('txt', 'ves', t('home.goAI'), 'assistents') : !via && !notesHumanes() && teExploracio() ? boto('txt', 'ves', t('home.goMem'), 'memoria') : null;
   return pag('inici',
     via,
-    p('petit', t('home.intro')),
+    h('p', { class: 'petit inici-intro' }, t('home.intro')),
     seguent ? introPag('', '', seguent, ctaSeg) : null,
     h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto('pri explora-ara', 'explara', t('home.exploreNow'))),
     avis('expl'),

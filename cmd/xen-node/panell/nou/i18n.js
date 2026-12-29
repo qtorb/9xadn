@@ -439,7 +439,7 @@ const TEXTOS = {
   'gui.how': ['How does this work?', 'Com funciona?', '¿Cómo funciona?'],
   'gui.next': ['Next step', 'Pas següent', 'Siguiente paso'],
 
-  'home.intro': ['Home shows this organism: what your AIs can read, and anything waiting for your yes.', 'Inici mostra aquest organisme: el que les teves IA poden llegir, i el que espera el teu sí.', 'Inicio muestra este organismo: lo que tus IA pueden leer, y lo que espera tu sí.'],
+  'home.intro': ['This page shows the current organism: what your AIs can read, and anything waiting for your approval.', 'Aquesta pàgina mostra l’organisme actual: el que poden llegir les teves IA, i el que espera la teva aprovació.', 'Esta página muestra el organismo actual: lo que pueden leer tus IA, y lo que espera tu aprobación.'],
   'home.introWhy': ['Use it to see progress, approve a change, or jump to the next useful action.', 'Fes-lo servir per veure el progrés, aprovar un canvi o anar a la propera acció útil.', 'Úsalo para ver el progreso, aprobar un cambio o ir a la siguiente acción útil.'],
   'home.nextAI': ['Connect Claude Desktop or Grok Build so they can read this organism.', 'Connecta Claude Desktop o Grok Build perquè puguin llegir aquest organisme.', 'Conecta Claude Desktop o Grok Build para que puedan leer este organismo.'],
   'home.nextEx': ['Run a first read-only check of this computer or its Wi-Fi.', 'Fes una primera comprovació de només lectura d’aquest ordinador o del seu Wi-Fi.', 'Haz una primera comprobación de solo lectura de este ordenador o de su Wi-Fi.'],
@@ -460,7 +460,7 @@ const TEXTOS = {
   'mem.lockedNow': ['Protected: only you can change it', 'Protegida: només la canvies tu', 'Protegida: solo la cambias tú'],
 
   'expl.intro': ['Exploration looks, it does not change. Start with this computer, then Wi-Fi, then a website you choose.', 'L’exploració mira, no canvia. Comença per aquest ordinador, després el Wi-Fi, després un web que triïs.', 'La exploración mira, no cambia. Empieza por este ordenador, luego el Wi-Fi, luego un sitio que elijas.'],
-  'expl.introWhy': ['You get observations, not a guarantee of protection. You decide what to do with a finding.', 'Obtens observacions, no una garantia de protecció. Tu decideixes què fer amb una troballa.', 'Obtienes observaciones, no una garantía de protección. Tú decides qué hacer con un hallazgo.'],
+  'expl.introWhy': ['You decide what to do with a finding.', 'Tu decideixes què fer amb una troballa.', 'Tú decides qué hacer con un hallazgo.'],
   'expl.step1': ['1. This computer', '1. Aquest ordinador', '1. Este ordenador'],
   'expl.step1X': ['Reads local AI apps, listening ports, outbound AI connections and credential-file names. Usually a few seconds. Read-only.', 'Llegeix apps d’IA locals, ports en escolta, connexions de sortida cap a IA i noms de fitxers de credencials. Normalment uns segons. Només lectura.', 'Lee apps de IA locales, puertos en escucha, conexiones de salida hacia IA y nombres de archivos de credenciales. Normalmente unos segundos. Solo lectura.'],
   'expl.step2': ['2. Wi-Fi on this computer', '2. Wi-Fi d’aquest ordinador', '2. Wi-Fi de este ordenador'],

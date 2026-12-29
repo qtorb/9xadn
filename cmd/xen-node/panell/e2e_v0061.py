@@ -81,7 +81,7 @@ def main():
         vis = text(page)
         cal(page.locator("button.org-nou").count() == 1, "botón + Nuevo organismo en la barra")
         cal("+ Nuevo organismo" in vis, "literal ES del botón")
-        cal("Inicio muestra este organismo" in vis, "intro de Inicio")
+        cal("Esta página muestra el organismo actual" in vis, "intro de Inicio")
         cal("Siguiente paso: Conecta Claude Desktop" not in vis, "Inicio no duplica el CTA del recorrido")
         cal(page.locator("nav button").count() == 5, "siguen cinco ítems de navegación")
         foto(page, "despues-inicio-es")
