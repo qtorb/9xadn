@@ -135,3 +135,14 @@ func TestParellLligamX25519(t *testing.T) {
 		t.Fatalf("parell antic: %v", err)
 	}
 }
+
+func TestDeviceIDReplicaValidRebutjaCaractersPerillosos(t *testing.T) {
+	for _, dolent := range []string{"", "a\nb", "a b", "../peer", "a/b", "a\\b", "a\rb", "a\x00b"} {
+		if deviceIDReplicaValid(dolent) {
+			t.Errorf("hauria de rebutjar %q", dolent)
+		}
+	}
+	if !deviceIDReplicaValid("5094c6a1-f9fc-4fba-99fa-e4e03c4aa71c") {
+		t.Error("hauria d'acceptar un UUID vàlid")
+	}
+}

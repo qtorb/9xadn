@@ -14,6 +14,7 @@ import (
 	"crypto/hkdf"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -396,7 +397,7 @@ func desxifraInstantania(privX *ecdh.PrivateKey, joID string, snap *instantaniaX
 	if err != nil {
 		can = interior.Payload
 	}
-	if hashPayload(can) != interior.SHA256 {
+	if subtle.ConstantTimeCompare([]byte(hashPayload(can)), []byte(interior.SHA256)) != 1 {
 		return nil, errors.New("checksum")
 	}
 	return &instantaniaReplica{

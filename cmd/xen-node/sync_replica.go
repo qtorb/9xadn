@@ -1072,6 +1072,8 @@ func (n *node) vistaReplica() (map[string]any, error) {
 }
 
 func (n *node) configuraCarpetaReplica(cami string) error {
+	replicaMu.Lock()
+	defer replicaMu.Unlock()
 	if strings.TrimSpace(cami) == "" {
 		cfg, err := n.carregaConfigReplica()
 		if err != nil {
@@ -1122,11 +1124,25 @@ func (n *node) configuraCarpetaReplica(cami string) error {
 	return n.desaConfigReplica(cfg)
 }
 
+func deviceIDReplicaValid(id string) bool {
+	if id == "" || len(id) > 64 || strings.Contains(id, "..") {
+		return false
+	}
+	for _, r := range id {
+		if r <= 0x20 || r == 0x7f || r == '/' || r == '\\' {
+			return false
+		}
+	}
+	return true
+}
+
 func (n *node) autoritzaDispositiu(deviceID, nom, clauPublica, clauX25519, lligam string, autoritza bool) error {
 	deviceID = strings.TrimSpace(deviceID)
-	if deviceID == "" || len(deviceID) > 64 {
+	if !deviceIDReplicaValid(deviceID) {
 		return errOrgPeticio
 	}
+	replicaMu.Lock()
+	defer replicaMu.Unlock()
 	if autoritza {
 		pub, err := parseClauPublica(clauPublica)
 		if err != nil {
