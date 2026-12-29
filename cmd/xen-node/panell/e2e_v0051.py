@@ -112,7 +112,7 @@ def main():
         cal("[EVIDENCE]" not in vis and "wifi-local" not in vis, "Home no mostra evidència crua")
 
         page.click("nav button:has-text('Memory')")
-        page.wait_for_selector("h1:has-text('Memory')")
+        page.wait_for_selector("h1:text-is('Memory')")
         vis = text(page)
         cal("Ask before changing a saved rule" in vis or "Before changing or deleting" in vis, "regles de plantilla visibles")
         cal("[EVIDENCE]" not in vis and "Scheduled exploration" not in vis, "Memory sense evidència crua")

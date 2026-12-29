@@ -100,7 +100,7 @@ def main():
         cal("Your 9xADN journey" in text(page), "Ajustos torna a mostrar el recorregut")
 
         page.click("nav button:has-text('Memory')")
-        page.wait_for_selector("h1:has-text('Memory')")
+        page.wait_for_selector("h1:text-is('Memory')")
         cal(page.title() == "9xADN · Memory", "títol Memory")
         page.click("nav button:has-text('Exploration')")
         page.wait_for_selector("h1:has-text('Exploration')")

@@ -2,7 +2,7 @@
 
 package main
 
-// Cifrado de extremo a extremo de la réplica v0.06.4.
+// Cifrado de extremo a extremo de la réplica v0.06.5.
 // Primitivas: X25519 (crypto/ecdh), HKDF-SHA-256 (crypto/hkdf),
 // XChaCha20-Poly1305 (golang.org/x/crypto) y Ed25519 (ya usado para firmar).
 // Orden: cifrar y después firmar. El destinatario verifica la firma sobre

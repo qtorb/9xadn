@@ -29,7 +29,7 @@ func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) 
 			regles = append(regles, reglaPlantilla{Titol: r.Titol, Regla: r.Regla, Excepcio: r.Excepcio})
 		}
 		f = &fitxerPlantilla{Organism: organismePlantilla{
-			Nom: base.Nom, Missio: base.Missio, PlantillaOrigen: plantillaMultiLLM,
+			Nom: nomMemoriaCompartida(idioma), Missio: base.Missio, PlantillaOrigen: plantillaMultiLLM,
 			ReglesHumanes: regles,
 		}}
 	} else if plantilla == plantillaPersonal {

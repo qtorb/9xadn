@@ -6,7 +6,7 @@
 
 A `.9x` organism is data and rules. It is never a self-copying program. Replication is end-to-end encrypted between your paired computers. The sync service only sees encrypted files. It moves data only, never executables. There is no mandatory 9xADN account and no mandatory SaaS.
 
-The current test release is **v0.06.4**. It is free. The download binary is still named `xen-node`.
+The current test release is **v0.06.5**. It is free. The download binary is still named `xen-node`.
 
 - Website: [9xadn.com](https://9xadn.com/)
 - Download: [9xadn.com/en/download](https://9xadn.com/en/download/)
@@ -29,14 +29,14 @@ The current test release is **v0.06.4**. It is free. The download binary is stil
 - **Immutable human rules.** Rules you mark `read_only` can be read by assistants and cannot be overwritten by them.
 - **A compounding digital asset.** Every verified check and approved decision stays in the organism and grows with use.
 
-## What v0.06.4 includes today
+## What v0.06.5 includes today
 
 ### Calm desktop panel
 
 - First run opens **Home** and asks **What do you want your organism to do?** Template cards use the same organism images and colors as the website, with a white title and a short **Start from…** line. One click creates the organism; the Home journey then continues: connect an AI, first exploration, optional replica. A website link `http://127.0.0.1:18790/?activa=<template-id>` only pre-selects a template and shows a confirmation screen. Creation stays behind the local POST. See `docs/activacio-plantilles.md`.
 - The left sidebar starts with the **9xADN** wordmark (**9x** in turquoise, **ADN** in ink), which opens Home. A 56px header sits on every screen, with a discreet **EN · CA · ES** switcher on the top right. The browser tab uses the turquoise **9x** favicon and a title `9xADN · <section>`. Primary buttons use `#00756E` with white text.
 - Daily **Home** is a single centered column (up to 920px): a hideable 4-step journey with a live progress bar, a short intro of what Home is for, organism name, one **Explore now** action, a pending-approval card only when something waits, a human-readable latest exploration summary, and recent notes. Exploration evidence is never shown as raw JSON.
-- **Workspaces** group organisms. The left sidebar is 228px wide with 20px padding, workspace and organism switchers, a highlighted **+ New organism** action, and five items: Home, Memory, Exploration, Your AIs, Settings. **+ New organism** opens a short template picker, including Integral Defense, without reopening first-run onboarding. Memory, Exploration, Your AIs and Settings each start with a plain intro: what the page is, what to do, and why it matters. Replication, activity, pause, metrics and Help live in Settings. The footer shows **9xADN v0.06.4**. The local panel listens on `127.0.0.1:18790` (or the next free loopback port). Ports 8787, 8788 and 8790 are refused.
+- **Workspaces** group organisms. The left sidebar is 228px wide with 20px padding, workspace and organism switchers, a highlighted **+ New organism** action, and five items: Home, Memory, Exploration, Your AIs, Settings. **+ New organism** opens a short template picker, including Integral Defense, without reopening first-run onboarding. Memory, Exploration, Your AIs and Settings each start with a plain intro: what the page is, what to do, and why it matters. Replication, activity, pause, metrics and Help live in Settings. The footer shows **9xADN v0.06.5**. The local panel listens on `127.0.0.1:18790` (or the next free loopback port). Ports 8787, 8788 and 8790 are refused.
 - Existing organisms without a workspace belong to **Personal**.
 - **Windows:** GUI build (`-H=windowsgui`, no console window). The release `.exe` is scanned with Windows Defender and carries a GitHub build provenance attestation. Verify with `gh attestation verify xen-node-windows-amd64.exe --repo qtorb/9xadn`.
 - **macOS:** Apple Silicon and Intel (`9xADN.app`).
