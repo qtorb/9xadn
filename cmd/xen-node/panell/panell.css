@@ -6,7 +6,12 @@
   color-scheme: light;
   --tinta: #0b0b0b;
   --turquesa: #00a39a;
-  --turquesa-fosc: #067069;
+  --turquesa-fosc: #00756e;
+  --brand: #00a39a;
+  --brand-dark: #00756e;
+  --brand-hover: #00635c;
+  --brand-active: #005a54;
+  --brand-light: #e6f6f4;
   --boira: #eef0f2;
   --aigua: #d3f1ee;
   --suau: #4f545b;
@@ -43,8 +48,8 @@ body.estat-aturat { background: var(--pausa); }
 }
 .marca { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
 .logo { font-weight: 700; font-size: 30px; letter-spacing: -.06em; line-height: .8; }
-.logo .x { color: var(--turquesa-fosc); }
-.estat-espera .logo .x { color: var(--blanc); }
+.logo .nou { color: var(--brand); }
+.estat-espera .logo .nou { color: var(--blanc); }
 .nom-node { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .commutador { display: flex; padding: 4px; border-radius: 26px; background: rgba(11, 11, 11, .14); justify-self: center; }
@@ -278,7 +283,7 @@ body:not(.avancat) .avancat { display: none !important; }
   --text-2: #4b5563;
   --text-3: #6b7280;
   --teal: #00a39a;
-  --teal-fosc: #0f766e;
+  --teal-fosc: #00756e;
   --teal-clar: #ecfdf9;
   --ambre: #d97706;
   --ambre-text: #b45309;
@@ -297,7 +302,7 @@ body, body.estat-espera, body.estat-aturat { background: var(--fons); color: var
 }
 .cap .marca { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .cap .logo { font-size: 22px; font-weight: 750; letter-spacing: -.035em; line-height: 1; color: var(--text); }
-.cap .logo .x, .estat-espera .cap .logo .x { color: var(--teal); }
+.cap .logo .nou, .estat-espera .cap .logo .nou { color: var(--teal); }
 .cap .nom-node { font-size: 13.5px; font-weight: 500; color: var(--text-3); }
 .pastilla, .pastilla.espera, .pastilla.aturat {
   display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 11px;
@@ -379,7 +384,7 @@ button.hub-node { font: inherit; color: inherit; text-align: left; cursor: point
   box-shadow: 0 0 0 10px rgba(0,163,154,.07), 0 0 0 22px rgba(0,163,154,.035), 0 10px 28px -14px rgba(0,120,113,.35);
 }
 .hub-centre .logo { font-size: 24px; font-weight: 750; letter-spacing: -.035em; }
-.hub-centre .logo .x { color: var(--teal); }
+.hub-centre .logo .nou { color: var(--teal); }
 .hub-centre small { font-size: 12.5px; color: var(--text-2); margin-top: 4px; }
 .hub-xifra { margin-top: 9px; font-size: 12px; color: var(--teal-fosc); background: var(--teal-clar); border-radius: 999px; padding: 3px 10px; font-weight: 600; max-width: 170px; }
 .hub-xifra.secundari { margin-top: 4px; background: transparent; color: var(--text-3); font-weight: 500; padding: 0; }
@@ -516,7 +521,7 @@ body.estat-aturat .hub-centre { border-color: #d1d5db; box-shadow: 0 0 0 10px rg
 .idioma button:focus-visible { outline: 2px solid var(--turquesa); outline-offset: 1px; }
 
 /* ===== Auditoria UX/UI: contrast AA, objectius tàctils i noves vistes ===== */
-:root { --accio: #0f766e; --accio-hover: #0b5d57; --enllac: #067069; }
+:root { --accio: #00756e; --accio-hover: #00635c; --enllac: #00756e; }
 .boto, .boto.blanc { background: var(--accio); color: #fff; }
 .boto:hover:not(:disabled) { background: var(--accio-hover); }
 .boto.vora, .boto.vora:hover:not(:disabled) { background: #fff; color: #374151; }
@@ -548,7 +553,7 @@ button.hub-node { font: inherit; color: inherit; text-align: left; cursor: point
 .decisio-detall dd { margin: 0; overflow-wrap: anywhere; }
 .decisio-botons { justify-content: flex-start; }
 .decisio-botons .boto { flex: none; min-width: 120px; min-height: 44px; font-size: 15px; }
-.decisio-feta { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--teal-clar); color: #0b5d57; font-weight: 600; }
+.decisio-feta { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--teal-clar); color: #00635c; font-weight: 600; }
 
 .resum-mobil { display: none; }
 @media (max-width: 639px) {
@@ -600,32 +605,32 @@ details.avancades > summary { cursor: pointer; font-weight: 650; font-size: 16px
 }
 
 /* Amb una aprovacio pendent, la x del logotip de l'assistent inicial no ha de quedar blanca sobre blanc. */
-.estat-espera .assistent .logo .x { color: var(--teal); }
+.estat-espera .assistent .logo .nou { color: var(--teal); }
 
 #ass-titol:focus:not(:focus-visible) { outline: none; }
 
 /* Criteris estructurats, resum en Markdown i ús local */
 .mem-botons { display: flex; gap: 8px; flex-wrap: wrap; }
 .criteri { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 8px 0 4px; }
-.criteri-etiqueta { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; border: 1px solid #99d5cf; background: #f0fdfa; color: #0F766E; align-self: start; }
+.criteri-etiqueta { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; border: 1px solid #99d5cf; background: #f0fdfa; color: #00756E; align-self: start; }
 .criteri-etiqueta.criteri-excepcio { border-color: #cbd5e1; background: #f8fafc; color: #334155; }
 .criteri-valor { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-li.es-criteri { border-left: 3px solid #067069; }
+li.es-criteri { border-left: 3px solid #00756E; }
 .us-local { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--vora); }
-.us-local > summary { cursor: pointer; font-weight: 650; color: #0F766E; min-height: 32px; }
+.us-local > summary { cursor: pointer; font-weight: 650; color: #00756E; min-height: 32px; }
 .us-llista { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 4px; }
 .us-llista strong { color: #0F172A; }
 
 /* Filtre per projecte, diagnòstic local, rebuig amb «Reconsidera si…» i descartes */
 .filtre-projectes { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .pill-projecte { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 14px; border-radius: 999px; border: 1px solid #94a3b8; background: #fff; color: #1f2937; cursor: pointer; }
-.pill-projecte:hover, .pill-projecte:focus-visible { border-color: #0F766E; }
-.pill-projecte.triat { background: #0F766E; border-color: #0F766E; color: #fff; font-weight: 650; }
-.pill-projecte:focus-visible, .diagnostic select:focus-visible, .rebuig-form input:focus-visible { outline: 3px solid #0F766E; outline-offset: 2px; }
+.pill-projecte:hover, .pill-projecte:focus-visible { border-color: #00756E; }
+.pill-projecte.triat { background: #00756E; border-color: #00756E; color: #fff; font-weight: 650; }
+.pill-projecte:focus-visible, .diagnostic select:focus-visible, .rebuig-form input:focus-visible { outline: 3px solid #00756E; outline-offset: 2px; }
 .diagnostic { margin: 8px 0 14px; padding: 12px 14px; border: 1px solid var(--vora); border-radius: 12px; background: #f8fafb; }
 .diag-camps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .diagnostic select { width: 100%; font: inherit; font-size: 15px; min-height: 40px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; color: #111827; }
-.diag-resultat { margin-top: 12px; padding: 10px 12px; border-left: 4px solid #0F766E; background: #fff; border-radius: 8px; color: #111827; }
+.diag-resultat { margin-top: 12px; padding: 10px 12px; border-left: 4px solid #00756E; background: #fff; border-radius: 8px; color: #111827; }
 .diag-titol { font-weight: 700; margin: 0 0 4px; }
 .diag-hores { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
 .diag-hores dt { color: #374151; }
@@ -673,14 +678,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visib
 .pill-projecte:focus-visible, .idioma button:focus-visible,
 .estat-espera .boto:focus-visible, .estat-espera .commutador button:focus-visible,
 .decisio-botons .boto:focus-visible, .decisio-targeta .boto:focus-visible {
-  outline: 3px solid #0F766E;
+  outline: 3px solid #00A39A;
   outline-offset: 2px;
 }
 .decisio-botons .boto.rebutja:focus-visible, .boto.rebutja:focus-visible { outline-color: #991b1b; }
 
 /* Contrast AA: cap text normal en turquesa clar sobre fons clar. */
 .criteri-etiqueta { background: #ccfbf1; color: #065f59; border-color: #99d5cf; }
-.cap .logo .x, .estat-espera .cap .logo .x, .hub-centre .logo .x, .estat-espera .assistent .logo .x { color: #067069; }
+.cap .logo .nou, .estat-espera .cap .logo .nou, .hub-centre .logo .nou, .estat-espera .assistent .logo .nou { color: #00A39A; }
+.estat-espera .cap .logo .nou, .estat-espera .assistent .logo .nou { color: #fff; }
 
 /* Controls de 44 px com a mínim. */
 .pastilla, .pastilla.espera, .pastilla.aturat { min-height: 44px; }

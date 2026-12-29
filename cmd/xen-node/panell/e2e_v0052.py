@@ -52,7 +52,7 @@ def main():
 
         print("Favicon i títol")
         st, ct, raw = get_raw(url, "/favicon.svg")
-        cal(st == 200 and b"#0F766E" in raw and b"<svg" in raw, "/favicon.svg 200 amb marca 9xADN")
+        cal(st == 200 and b"#00A39A" in raw and b"<svg" in raw, "/favicon.svg 200 amb marca 9xADN")
         st, ct, raw = get_raw(url, "/favicon.ico")
         cal(st == 200 and len(raw) > 16, "/favicon.ico 200")
         page.goto(url)

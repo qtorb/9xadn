@@ -1,4 +1,4 @@
-// 9xADN v0.06.2 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.3 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
@@ -207,7 +207,9 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.2' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.3' }));
+const marcaMot = () => h('span', { class: 'marca' }, h('span', { class: 'marca-9x' }, '9x'), 'ADN');
+const marcaEnllac = () => h('button', { type: 'button', class: 'marca-enllac', 'data-a': 'ves', 'data-v': 'inici', 'aria-label': '9xADN' }, marcaMot());
 const ajuda = (tit, ...xs) => h('details', { class: 'ajuda' }, h('summary', null, tit || t('gui.how')), ...xs);
 const introPag = (lead, why, next, cta) => h('div', { class: 'intro' }, p('petit', lead), why ? p('petit suau', why) : null, next ? p('petit', t('gui.next') + ': ' + next) : null, cta || null);
 const wsNom = () => ((S.ws && S.ws.workspaces) || []).find(w => w.id === S.wsId) || { id: 'personal', nom: t('ws.personal') };
@@ -220,10 +222,10 @@ function capçalera(onb) {
   const langs = h('div', { class: 'lang-q', role: 'group', 'aria-label': t('set.lang') },
     ['en', 'ca', 'es'].flatMap((l, i) => [i ? h('span', { class: 'lang-sep', 'aria-hidden': 'true' }, '·') : null, boto(L === l ? 'on' : null, 'llengua', l.toUpperCase(), l, { lang: l, 'aria-pressed': L === l })]));
   if (onb) {
-    return h('header', { class: 'capçalera' }, h('div', { class: 'marca' }, '9xADN'), h('div', { class: 'cap-dreta' }, langs, boto('salta', 'obsalta', t('ob.skipTop'))));
+    return h('header', { class: 'capçalera' }, marcaMot(), h('div', { class: 'cap-dreta' }, langs, boto('salta', 'obsalta', t('ob.skipTop'))));
   }
   if (activaId || (S && S.primera)) {
-    return h('header', { class: 'capçalera' }, h('div', { class: 'marca' }, '9xADN'), h('div', { class: 'cap-dreta' }, langs));
+    return h('header', { class: 'capçalera' }, marcaMot(), h('div', { class: 'cap-dreta' }, langs));
   }
   const tit = { inici: 'nav.home', memoria: 'nav.memory', explora: 'nav.explore', assistents: 'nav.ai', configuracio: 'nav.settings', replica: 'nav.replica', activitat: 'nav.activity', 'nou-organisme': 'org.pickTitle' }[vist()] || 'nav.home';
   return h('header', { class: 'capçalera' }, h('div', { class: 'vista-tit' }, t(tit)), h('div', { class: 'cap-dreta' }, langs, h('span', { class: 'ia-punt' + (connectades().length ? '' : ' off') }, h('i'), iasNom())));
@@ -232,6 +234,7 @@ function capçalera(onb) {
 function barra() {
   const on = vist();
   return h('aside', { class: 'barra' },
+    marcaEnllac(),
     h('div', { class: 'sw-bloc' }, h('p', { class: 'etiq' }, t('ws.label')), h('button', { type: 'button', class: 'ws-lab', 'data-a': 'menu', 'data-v': 'ws', 'aria-expanded': menu === 'ws' }, h('span', { class: 'sr' }, t('ws.label') + ': '), wsNom().nom, h('span', { 'aria-hidden': 'true' }, ' ⌄')), menu === 'ws' ? triaWs() : null),
     h('div', { class: 'sw-bloc' }, h('p', { class: 'etiq' }, t('org.label')), h('button', { type: 'button', class: 'org-sw', 'data-a': 'menu', 'data-v': 'org', 'aria-expanded': menu === 'org' }, h('span', { class: 'sr' }, t('org.label') + ': '), h('b', null, S.nom || t('ws.empty')), h('span', { 'aria-hidden': 'true' }, ' ⌄')), menu === 'org' ? triaOrg() : null),
     boto('pri org-nou', 'orgnou', t('org.new')),
@@ -522,16 +525,32 @@ const META_PLANTILLA = {
   'google-ads-performance': ['ob.pickAds', 'ob.pickAdsX'],
   'geo-entity-authority': ['org.geo', 'org.geoX'],
 };
+const VISTA_ORG = {
+  'multi-llm-context': { img: 'shared-memory', color: 'lime', start: 'org.startMemory', alt: 'org.altMemory' },
+  'integral-defense': { img: 'integral-defense', color: 'blue', start: 'org.startDefense', alt: 'org.altDefense' },
+  'digital-defense-explorer': { img: 'integral-defense', color: 'blue', start: 'org.startDefense', alt: 'org.altDefense' },
+  'seo-technical-guardian': { img: 'seo-technical-guardian', color: 'amber', start: 'org.startSEO', alt: 'org.altSEO' },
+  'google-ads-performance': { img: 'google-ads-performance', color: 'rose', start: 'org.startAds', alt: 'org.altAds' },
+  'geo-entity-authority': { img: 'geo-entity-authority', color: 'violet', start: 'org.startGEO', alt: 'org.altGEO' },
+  'personal': { img: 'start-blank', color: 'graphite', start: 'org.startBlank', alt: 'org.altBlank' },
+};
 const PRIMERES = [
   ['multi-llm-context', 'ob.pickMulti', 'ob.pickMultiX'],
   ['integral-defense', 'ob.pickInt', 'ob.pickIntX'],
   ['seo-technical-guardian', 'org.seo', 'org.seoX'],
 ];
-function cartaPlantilla(id, nom, desc) {
-  return h('article', { class: 'carta plantilla-carta' },
-    h('h2', null, nom),
-    p('petit suau', desc),
-    accions(boto('pri', 'creara1', t('home.createThis'), id)));
+function imgOrg(id) {
+  const v = VISTA_ORG[id] || VISTA_ORG.personal;
+  return h('img', { src: '/nou/img/' + v.img + '.webp', alt: t(v.alt), width: '360', height: '480' });
+}
+function cartaPlantilla(id, nom) {
+  const v = VISTA_ORG[id] || VISTA_ORG.personal;
+  return h('article', { class: 'plantilla-carta org-card ' + v.color },
+    imgOrg(id),
+    h('button', { type: 'button', class: 'org-card-boto', 'data-a': 'creara1', 'data-v': id },
+      h('h2', null, nom),
+      h('span', { class: 'org-start' }, t(v.start)),
+      h('span', { class: 'org-go' }, t('home.createThis'))));
 }
 function iniciPlantilles() {
   return h('div', null, capçalera(false), h('main', { class: 'onb onb-ample', id: 'cont' }, barraOff(),
@@ -539,8 +558,8 @@ function iniciPlantilles() {
       h1(t('home.pickTitle'), 'c-t'),
       p('suau', t('home.pickLead')),
       h('div', { class: 'graella-plantilles' },
-        PRIMERES.map(([id, n, d]) => cartaPlantilla(id, t(n), t(d))),
-        h('article', { class: 'carta plantilla-carta' },
+        PRIMERES.map(([id, n]) => cartaPlantilla(id, t(n))),
+        h('article', { class: 'carta plantilla-carta org-veure' },
           h('h2', null, t('home.seeAll')),
           p('petit suau', t('home.seeAllX')),
           accions(boto('sec', 'ves', t('home.seeAll'), 'nou-organisme')))),
@@ -832,20 +851,25 @@ const PLANTILLES_CREA = [
   ['personal', 'org.blank', 'org.blankX'],
 ];
 function nouOrganisme() {
-  const tria = (id, nom, desc) => h('button', { type: 'button', class: 'tria-o' + (creaTria === id ? ' on' : ''), 'data-a': 'creamarc', 'data-v': id, 'aria-pressed': creaTria === id }, h('b', null, nom), desc ? h('span', { class: 'petit suau' }, desc) : null);
+  const tria = (id, nom) => {
+    const v = VISTA_ORG[id] || VISTA_ORG.personal;
+    return h('button', { type: 'button', class: 'tria-o org-card ' + v.color + (creaTria === id ? ' on' : ''), 'data-a': 'creamarc', 'data-v': id, 'aria-pressed': creaTria === id },
+      imgOrg(id),
+      h('span', { class: 'org-card-boto' }, h('b', null, nom), h('span', { class: 'org-start' }, t(v.start))));
+  };
   if (S.primera) {
-    return h('div', null, capçalera(false), h('main', { class: 'onb', id: 'cont' }, barraOff(),
-      h('section', { class: 'onb-carta' },
+    return h('div', null, capçalera(false), h('main', { class: 'onb onb-ample', id: 'cont' }, barraOff(),
+      h('section', { class: 'onb-carta onb-ample-c' },
         h1(t('org.pickTitle'), 'c-t'),
         p('suau', t('org.pickLead')),
-        h('div', { class: 'tries' }, PLANTILLES_CREA.map(([id, n, d]) => tria(id, t(n), t(d)))),
+        h('div', { class: 'graella-plantilles' }, PLANTILLES_CREA.map(([id, n]) => tria(id, t(n)))),
         avis('crea'),
         accions(boto('pri', 'creara', t('org.create')), boto('txt', 'ves', t('org.cancel'), 'inici')))));
   }
   return pag('nou-organisme',
     h1(t('org.pickTitle')),
     introPag(t('org.pickLead'), t('org.pickWhy'), t('org.newHint')),
-    h('div', { class: 'tries' }, PLANTILLES_CREA.map(([id, n, d]) => tria(id, t(n), t(d)))),
+    h('div', { class: 'graella-plantilles' }, PLANTILLES_CREA.map(([id, n]) => tria(id, t(n)))),
     avis('crea'),
     accions(boto('pri', 'creara', t('org.create')), boto('txt', 'ves', t('org.cancel'), 'inici')));
 }
