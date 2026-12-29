@@ -4,7 +4,7 @@
 
 **9xADN gives the AIs you already use, such as Claude Desktop and Grok Build, your rules and memory, under your control.** It is a free local app and MCP server for Windows, macOS and Linux.
 
-Each **digital organism** lives on your devices and holds a mission, your rules and its memory. You decide what your AIs can read and approve the actions they propose through 9xADN. No 9xADN account is required. Available in English, Catalan and Spanish.
+Each **digital organism** lives on your devices and holds a mission, your rules and its memory. You decide what your AIs can read. Your AIs can save and update unprotected notes directly; proposed actions, such as file exports, require your approval. No 9xADN account is required. Available in English, Catalan and Spanish.
 
 <div align="center">
 
@@ -56,8 +56,9 @@ Home shows your progress with a progress bar. For more guided starting points, s
 
 ## What you control
 
-- **Your rules.** Rules marked read-only can be read by your AIs but cannot be changed by them. You also set what each connected AI can access.
-- **Your decisions.** When an AI proposes an action through 9xADN, such as updating a protected note or exporting a file, it waits in the panel until you approve or reject it.
+- **Your memory.** AIs can save new notes and update unprotected notes directly, without asking for approval. Secrets are refused.
+- **Your rules and protected notes.** Only you change your human rules. You can mark any note as read-only in **Memory**, and view and restore its recent versions. Direct AI writes to protected notes are refused. You also set what each connected AI can access.
+- **Your decisions.** When an AI proposes a change to a protected note or another action, such as exporting a file, the proposal waits in the local panel until you approve or reject it.
 - **Your devices.** An organism replicates only to computers you authorize. Replication transfers data only, never executable programs.
 - **Your choice of AI.** Keep the same rules and memory when you switch between Claude Desktop, Grok Build or another compatible AI.
 
@@ -102,10 +103,10 @@ Listed in the official MCP Registry as [**io.github.qtorb/9xadn**](https://regis
 |---|---|
 | `9x_estat` | Read organism and app status, without memory contents |
 | `9x_memoria_llegeix` | Read shared memory and read-only human rules |
-| `9x_memoria_desa` | Save or update a memory note; secrets are refused and read-only rules stay locked |
+| `9x_memoria_desa` | Save or update an unprotected note immediately, without approval; secrets are refused and writes to read-only notes are blocked |
 | `9x_intent_reclama` | Claim a short temporary lease so two AIs do not work on the same resource at once |
 | `9x_intent_allibera` | Release that lease |
-| `9x_accio_proposa` | Propose an action for you to approve in the panel |
+| `9x_accio_proposa` | Propose an action, such as changing a protected note or exporting a file, for your approval in the panel |
 | `9x_accio_estat` | Check whether a proposal is approved, rejected or pending |
 | `9x_comprova_executa` | Run a declared read-only check (`http_audit`, `wifi_posture` or `web_launch_audit`) |
 
