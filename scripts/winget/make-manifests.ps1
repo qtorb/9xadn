@@ -102,7 +102,7 @@ PackageUrl: https://github.com/qtorb/9xadn
 License: All rights reserved
 LicenseUrl: https://github.com/qtorb/9xadn/blob/main/README.md#license
 ShortDescription: Create, replicate, and govern your own digital organisms.
-Description: 9xADN is a local app for Windows, macOS and Linux (the download is named xen-node) to create, switch, pause, hibernate, export and govern personal digital organisms (.9x) on your own authorized devices.
+Description: 9xADN is a local app for Windows, macOS and Linux (the download is named xen-node) to create, export and govern digital organisms (.9x) on your own authorized devices. They give the AIs you already use, such as Claude Desktop and Grok Build, your rules and memory, under your control.
 Moniker: 9xadn
 ReleaseNotesUrl: $releaseNotes
 ManifestType: defaultLocale

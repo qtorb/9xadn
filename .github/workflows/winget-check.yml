@@ -81,6 +81,24 @@ jobs:
           $env:PATH = "$linksDir;$env:PATH"
           $cmd = Get-Command xen-node -ErrorAction Stop
           Write-Output "resolved: $($cmd.Source)"
-          & xen-node --help
-          if ($LASTEXITCODE -ne 0) { throw "xen-node --help exited $LASTEXITCODE" }
+          # xen-node is a GUI executable since v0.04.6: PowerShell does not wait
+          # for it or set $LASTEXITCODE. Start it explicitly and wait for its exit.
+          $p = [System.Diagnostics.Process]::new()
+          $p.StartInfo.FileName = $cmd.Source
+          $p.StartInfo.Arguments = '--help'
+          $p.StartInfo.UseShellExecute = $false
+          $p.StartInfo.RedirectStandardOutput = $true
+          $p.StartInfo.RedirectStandardError = $true
+          [void]$p.Start()
+          $stdout = $p.StandardOutput.ReadToEndAsync()
+          $stderr = $p.StandardError.ReadToEndAsync()
+          if (-not $p.WaitForExit(30000)) {
+            $p.Kill()
+            throw "xen-node --help timed out"
+          }
+          $p.WaitForExit()
+          Write-Output $stdout.Result
+          Write-Output $stderr.Result
+          if ($p.ExitCode -ne 0) { throw "xen-node --help exited $($p.ExitCode)" }
+          if (-not ($stdout.Result -match 'xen-node:')) { throw "xen-node --help printed no usage text" }
           "winget-check $env:VERSION - validate without warnings, install, xen-node --help exited 0" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
