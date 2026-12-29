@@ -6,7 +6,6 @@ package main
 
 import (
 	"net/http"
-	"strings"
 )
 
 func (p *panell) registraV0047(m *http.ServeMux) {
@@ -154,24 +153,26 @@ func (p *panell) registraV0047(m *http.ServeMux) {
 	})
 	m.HandleFunc("POST /api/replica/dispositiu", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
-			DeviceID    string `json:"device_id"`
-			DeviceName  string `json:"device_name"`
-			ClauPublica string `json:"clau_publica"`
-			Parell      string `json:"parell"`
-			Autoritza   bool   `json:"autoritza"`
+			DeviceID     string `json:"device_id"`
+			DeviceName   string `json:"device_name"`
+			ClauPublica  string `json:"clau_publica"`
+			ClauX25519   string `json:"clau_x25519"`
+			LligamParell string `json:"lligam_parell"`
+			Parell       string `json:"parell"`
+			Autoritza    bool   `json:"autoritza"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
 		}
 		if cos.Parell != "" {
-			id, pub, ok := strings.Cut(strings.TrimSpace(cos.Parell), " ")
-			if !ok {
+			id, pub, x, sig, err := parseParellReplica(cos.Parell)
+			if err != nil {
 				escriuResp(w, http.StatusBadRequest, map[string]string{"error": "parell"})
 				return
 			}
-			cos.DeviceID, cos.ClauPublica = id, pub
+			cos.DeviceID, cos.ClauPublica, cos.ClauX25519, cos.LligamParell = id, pub, x, sig
 		}
-		if err := p.n.autoritzaDispositiu(cos.DeviceID, cos.DeviceName, cos.ClauPublica, cos.Autoritza); err != nil {
+		if err := p.n.autoritzaDispositiu(cos.DeviceID, cos.DeviceName, cos.ClauPublica, cos.ClauX25519, cos.LligamParell, cos.Autoritza); err != nil {
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
