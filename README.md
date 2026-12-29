@@ -6,7 +6,7 @@
 
 A `.9x` organism is data and rules. It is never a self-copying program. Replication moves encrypted `.9x` data between devices you authorize. There is no mandatory 9xADN account and no mandatory SaaS.
 
-The current test release is **v0.06.0**. It is free. The download binary is still named `xen-node`.
+The current test release is **v0.06.1**. It is free. The download binary is still named `xen-node`.
 
 - Website: [9xadn.com/en](https://9xadn.com/en/)
 - Download: [9xadn.com/en/download](https://9xadn.com/en/download/)
@@ -29,14 +29,14 @@ The current test release is **v0.06.0**. It is free. The download binary is stil
 - **Immutable human rules.** Rules you mark `read_only` can be read by assistants and cannot be overwritten by them.
 - **A compounding digital asset.** Every verified check and approved decision stays in the organism and grows with use.
 
-## What v0.06.0 includes today
+## What v0.06.1 includes today
 
 ### Calm desktop panel
 
 - First run is a 3-step guide with no sidebar: choose the organism, try it with Claude Desktop or Grok Build, then optionally check Wi-Fi. Skip is always available. Returning users with activity are not shown the guide again. Settings can reopen it.
 - A 56px header sits on every screen, with a discreet **EN · CA · ES** switcher on the top right. The browser tab uses the 9xADN favicon and a title that follows the current view.
-- Daily **Home** is a single centered column (up to 920px): a hideable 4-step journey with a live progress bar, organism name, one **Explore now** action, a pending-approval card only when something waits, a human-readable latest exploration summary, and recent notes. Exploration evidence is never shown as raw JSON.
-- **Workspaces** group organisms. The left sidebar is 228px wide with 20px padding, workspace and organism switchers, and five items: Home, Memory, Exploration, Your AIs, Settings. Replication, activity, pause, metrics and Help live in Settings. The footer shows **9xADN v0.06.0**. The local panel listens on `127.0.0.1:18790` (or the next free loopback port). Ports 8787, 8788 and 8790 are refused.
+- Daily **Home** is a single centered column (up to 920px): a hideable 4-step journey with a live progress bar, a short intro of what Home is for, organism name, one **Explore now** action, a pending-approval card only when something waits, a human-readable latest exploration summary, and recent notes. Exploration evidence is never shown as raw JSON.
+- **Workspaces** group organisms. The left sidebar is 228px wide with 20px padding, workspace and organism switchers, a highlighted **+ New organism** action, and five items: Home, Memory, Exploration, Your AIs, Settings. **+ New organism** opens a short template picker, including Integral Defense, without reopening first-run onboarding. Memory, Exploration, Your AIs and Settings each start with a plain intro: what the page is, what to do, and why it matters. Replication, activity, pause, metrics and Help live in Settings. The footer shows **9xADN v0.06.1**. The local panel listens on `127.0.0.1:18790` (or the next free loopback port). Ports 8787, 8788 and 8790 are refused.
 - Existing organisms without a workspace belong to **Personal**.
 - **Windows:** GUI build (`-H=windowsgui`, no console window). The release `.exe` is scanned with Windows Defender and carries a GitHub build provenance attestation. Verify with `gh attestation verify xen-node-windows-amd64.exe --repo qtorb/9xadn`.
 - **macOS:** Apple Silicon and Intel (`9xADN.app`).
@@ -100,7 +100,7 @@ The published build is unsigned. Windows SmartScreen or macOS Gatekeeper may war
 
 - 9xADN governs assistants that connect through it. Approval covers only what those assistants propose through 9xADN. If an assistant acts on your disk outside 9xADN, 9xADN does not stop it.
 - Whatever you send to a remote assistant, such as Claude Desktop, still goes to that provider as usual.
-- Home, the 4-step journey, the branded tab icon, the 3-step guide, upgrade handoff, MCP path self-heal, workspaces and the closed telemetry list were tested automatically on Linux and compiled for Windows and macOS. They have not yet been run on real Windows or macOS machines in the v0.06.0 verification record.
+- Home, the 4-step journey, the branded tab icon, the 3-step guide, the pedagogical panel copy, upgrade handoff, MCP path self-heal, workspaces and the closed telemetry list were tested automatically on Linux and compiled for Windows and macOS. They have not yet been run on real Windows or macOS machines in the v0.06.1 verification record.
 - Sensors and replication were tested automatically on Linux. Real-machine review on Windows and macOS is still pending.
 
 ## Privacy, telemetry and license

@@ -124,6 +124,7 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			Missio      string `json:"missio"`
 			PlantillaID string `json:"plantilla_id"`
 			WorkspaceID string `json:"workspace_id"`
+			Idioma      string `json:"idioma"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
@@ -136,7 +137,13 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
 			return
 		}
-		id, err := p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
+		var id string
+		var err error
+		if plantillaCreaGuiada(cos.PlantillaID) && cos.Nom == "" && cos.Missio == "" {
+			id, err = p.n.creaOrganismePlantilla(cos.PlantillaID, cos.Idioma)
+		} else {
+			id, err = p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
+		}
 		if err == nil && cos.WorkspaceID != "" {
 			if err = p.n.mouOrganismeWorkspace(id, cos.WorkspaceID); err != nil {
 				st, codi := codiErrorWorkspace(err)

@@ -61,6 +61,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .menu { display: grid; gap: 2px; padding: 6px; background: var(--blanc); border: 1px solid var(--linia); border-radius: 12px; box-shadow: var(--ombra); }
 .menu button { min-height: 36px; padding: 0 10px; border-radius: 8px; }
 .menu button:hover { background: var(--boira); }
+.org-nou { width: 100%; min-height: 44px; margin-top: 4px; background: var(--accent); }
 .nav { display: grid; gap: 4px; margin-top: 6px; }
 .nav button { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border-radius: 12px; font: 550 14px/1 var(--lletra); color: var(--tinta); }
 .nav button:hover { background: var(--boira); }
@@ -71,6 +72,16 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .pag { padding: 36px 48px 64px; }
 .llen, .pag-ample { max-width: 920px; margin: 0 auto; }
 
+.intro { display: grid; gap: 6px; margin-bottom: 18px; }
+.ajuda { margin: 0 0 16px; }
+.ajuda summary { cursor: pointer; color: var(--accent); font-weight: 650; font-size: 13px; }
+.ajuda p, .ajuda .carta { margin-top: 8px; }
+.pas-expl { display: grid; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--linia); }
+.limit-f { display: grid; gap: 4px; }
+.hist .carta { margin-top: 10px; }
+.ports-llista { margin-top: 4px; }
+.ports-llista p { margin-top: 4px; }
+.inici-intro { margin: 22px 0 26px; color: var(--suau); }
 .cap-i { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .sub-pag { margin-top: 6px; }
