@@ -12,10 +12,10 @@ import (
 )
 
 func TestVersioApp0049(t *testing.T) {
-	if versioApp != "0.06.1" {
+	if versioApp != "0.06.2" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.1 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.2 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }
@@ -172,7 +172,7 @@ func TestOnboardingTriggerMatrix(t *testing.T) {
 	t.Run("fresh", func(t *testing.T) {
 		o := nouEntornOrg(t)
 		v := o.n.vistaOnboarding(o.e.bustia)
-		if v.Obrir != "onboarding" || v.Pas != pasOrganisme {
+		if v.Obrir != "inici" || v.Pas != pasOrganisme {
 			t.Fatalf("%+v", v)
 		}
 	})
@@ -185,7 +185,7 @@ func TestOnboardingTriggerMatrix(t *testing.T) {
 			t.Fatal("calia desar la llavor")
 		}
 		v := o.n.vistaOnboarding(o.e.bustia)
-		if v.Obrir != "onboarding" || v.DadesUsades {
+		if v.Obrir != "inici" || v.DadesUsades {
 			t.Fatalf("dades sense usar: %+v", v)
 		}
 	})
@@ -315,7 +315,7 @@ func TestOnboardingFitxerDesconegutIPermisos(t *testing.T) {
 func TestOnboardingAPI(t *testing.T) {
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/onboarding")
-	if code != 200 || !strings.Contains(body, `"obrir":"onboarding"`) {
+	if code != 200 || !strings.Contains(body, `"obrir":"inici"`) {
 		t.Fatalf("%d %s", code, body)
 	}
 	if code, body := o.post("/api/onboarding", `{"accio":"pas","pas":"web","plantilla":"seo-technical-guardian","idioma":"en"}`); code != 200 {

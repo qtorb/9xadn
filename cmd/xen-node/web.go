@@ -405,6 +405,7 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	if os.Getenv("XEN_NODE_SENSE_MCP_HEAL") == "" {
 		n.autoReparaCamiMCP(dirBustia, stderr)
 	}
+	n.treuNotesDemo()
 	n.comptaSessio()
 	n.telemetriaArrenca()
 	srv := &http.Server{

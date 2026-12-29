@@ -50,7 +50,12 @@ func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) 
 	}
 
 	id := ""
-	err = n.ambPanyOrganismes(func(reg *registreOrganismes) error {
+	pany := n.ambPanyOrganismes
+	if !n.organismesDesats() {
+		// Primera vegada: no persistir la llavor Multi-LLM Context.
+		pany = n.ambPanyOnboardingCrea
+	}
+	err = pany(func(reg *registreOrganismes) error {
 		if len(reg.Organismes) >= maxOrganismesLlista {
 			return errOrgMassa
 		}
@@ -78,5 +83,8 @@ func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) 
 		return "", err
 	}
 	_ = n.canviaExecucioActiva(id, false)
+	if f := n.carregaOnboarding(); f.Estat == onbPendent || f.Estat == onbEnCurs {
+		_ = n.completaOnboarding()
+	}
 	return id, nil
 }

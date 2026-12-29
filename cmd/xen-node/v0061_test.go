@@ -3,20 +3,21 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
 
 func TestVersioApp0061(t *testing.T) {
-	if versioApp != "0.06.1" {
+	if versioApp != "0.06.2" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.1 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.2 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.1"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.2"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -34,12 +35,21 @@ func TestCreaOrganismePlantillaNoSobreScriu(t *testing.T) {
 	if !strings.Contains(body, `"plantilla_origen":"integral-defense"`) {
 		t.Fatalf("origen: %s", body)
 	}
-	if !strings.Contains(body, `"id":"multi-llm-context"`) {
-		t.Fatal("l'organisme inicial no pot desaparèixer")
+	var creat vistaOrg
+	if json.Unmarshal([]byte(body), &creat) != nil {
+		t.Fatalf("json: %s", body)
+	}
+	for _, org := range creat.Organismes {
+		if org.ID == "multi-llm-context" {
+			t.Fatal("la primera creació no ha de desar la llavor Multi-LLM Context")
+		}
 	}
 	code, body = o.post("/api/organismes", `{"plantilla_id":"seo-technical-guardian","idioma":"ca"}`)
 	if code != 200 {
 		t.Fatalf("crea seo: %d %s", code, body)
+	}
+	if !strings.Contains(body, `"plantilla_origen":"integral-defense"`) {
+		t.Fatal("crear un segon organisme no pot esborrar el primer")
 	}
 	code, body = o.post("/api/organismes", `{"plantilla_id":"personal","idioma":"en"}`)
 	if code != 200 {
