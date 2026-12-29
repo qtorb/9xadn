@@ -51,8 +51,10 @@ func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) 
 
 	id := ""
 	pany := n.ambPanyOrganismes
-	if !n.organismesDesats() {
-		// Primera vegada: no persistir la llavor Multi-LLM Context.
+	if !n.organismesDesats() && n.primeraVegada() {
+		// Primera vegada de debò (sense registre i sense notes): no persistir la
+		// llavor Multi-LLM Context. Si ja hi ha notes d'una versió anterior sense
+		// registre desat, la llavor es conserva perquè les notes no quedin orfes.
 		pany = n.ambPanyOnboardingCrea
 	}
 	err = pany(func(reg *registreOrganismes) error {

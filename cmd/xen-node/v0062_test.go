@@ -172,3 +172,49 @@ func TestIdiomaNomesLlistaBlanca(t *testing.T) {
 		t.Fatal("el client ha de fer servir una llista blanca explícita")
 	}
 }
+
+func TestCrearPlantillaConservaOrganismeAmbNotesAntigues(t *testing.T) {
+	o := nouEntornOrg(t)
+	suma := func(v string) string {
+		s := sha256.Sum256([]byte(v))
+		return hex.EncodeToString(s[:])
+	}
+	m := fitxerMemoriaJSON{Versio: versioMCP, Entrades: map[string]entradaMemoria{
+		"Pressupost": {
+			Clau: "Pressupost", Valor: "1.200 €",
+			Autor: autorHuma, Actualitzat: "2026-12-20T00:00:00Z", Versio: 1, SHA256: suma("1.200 €"),
+		},
+	}}
+	raw, _ := json.Marshal(m)
+	if err := os.WriteFile(filepath.Join(o.casa, fitxerMemoria), append(raw, '\n'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if o.n.organismesDesats() {
+		t.Fatal("el cas de prova és una instal·lació antiga sense registre desat")
+	}
+	code, body := o.post("/api/organismes", `{"plantilla_id":"integral-defense","idioma":"es"}`)
+	if code != 200 {
+		t.Fatalf("crea: %d %s", code, body)
+	}
+	var v vistaOrg
+	if err := json.Unmarshal([]byte(body), &v); err != nil {
+		t.Fatal(err)
+	}
+	trobat := false
+	for _, org := range v.Organismes {
+		if org.ID == organismeInicial {
+			trobat = true
+		}
+	}
+	if !trobat {
+		t.Fatalf("l'organisme inicial amb notes antigues no pot desaparèixer: %s", body)
+	}
+	code, body = o.post("/api/organismes/actiu", `{"id":"multi-llm-context"}`)
+	if code != 200 {
+		t.Fatalf("activa inicial: %d %s", code, body)
+	}
+	_, mem := o.get("/api/memoria")
+	if !strings.Contains(mem, "Pressupost") {
+		t.Fatalf("les notes antigues han de seguir accessibles: %s", mem)
+	}
+}
