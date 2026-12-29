@@ -10,6 +10,7 @@ package main
 // conflicte es desa com a proposta per a aprovació humana.
 
 import (
+	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -36,8 +37,8 @@ const (
 	fitxerReplicaConf  = "replica-conflictes.json"
 	fitxerReplicaClau  = "replica-ed25519.clau"
 	carpetaReplica     = "9xadn-replica"
-	maxReplicaCfg      = 32 << 10
-	maxSnapshotReplica = 4 << 20
+	maxReplicaCfg      = 64 << 10
+	maxSnapshotReplica = 12 << 20
 	pasSyncReplica     = 60 * time.Second
 	maxNomDispositiu   = 80
 	maxConflictes      = 50
@@ -52,6 +53,7 @@ type dispositiuAutoritzat struct {
 	DeviceID    string `json:"device_id"`
 	DeviceName  string `json:"device_name,omitempty"`
 	ClauPublica string `json:"clau_publica,omitempty"`
+	ClauX25519  string `json:"clau_x25519,omitempty"`
 	Autoritzat  bool   `json:"autoritzat"`
 	AfegitEl    string `json:"afegit_el,omitempty"`
 }
@@ -64,6 +66,9 @@ type configReplica struct {
 	DarrerEstat            string                 `json:"darrer_estat,omitempty"`
 	Revisio                int                    `json:"revisio"`
 	DarreraRevisio         map[string]int         `json:"darrera_revisio,omitempty"`
+	DarrerConjunt          string                 `json:"darrer_conjunt,omitempty"`
+	AvisLegacy             bool                   `json:"avis_legacy,omitempty"`
+	AvisReaparellar        bool                   `json:"avis_reaparellar,omitempty"`
 }
 
 type instantaniaReplica struct {
@@ -377,8 +382,71 @@ func (n *node) clauPublicaAutoritzada(cfg *configReplica, deviceID string) (ed25
 	return nil, false
 }
 
-func textParellDispositiu(id, pub string) string {
-	return id + " " + pub
+func (n *node) destinatarisXifrats(cfg *configReplica, joID string, joX *ecdh.PrivateKey) ([]destinatariXifrat, bool) {
+	out := []destinatariXifrat{{DeviceID: joID, Pub: joX.PublicKey().Bytes()}}
+	falta := false
+	for _, d := range cfg.DispositiusAutoritzats {
+		if !d.Autoritzat || d.DeviceID == joID {
+			continue
+		}
+		if d.ClauX25519 == "" {
+			falta = true
+			continue
+		}
+		pub, err := parseClauPublicaX(d.ClauX25519)
+		if err != nil {
+			falta = true
+			continue
+		}
+		out = append(out, destinatariXifrat{DeviceID: d.DeviceID, Pub: pub})
+	}
+	return destinatarisOrdenats(out), falta
+}
+
+func conjuntDestinataris(dests []destinatariXifrat) string {
+	var b strings.Builder
+	for _, d := range dests {
+		b.WriteString(d.DeviceID)
+		b.WriteByte(':')
+		b.WriteString(base64.StdEncoding.EncodeToString(d.Pub))
+		b.WriteByte('\n')
+	}
+	sum := sha256.Sum256([]byte(b.String()))
+	return hex.EncodeToString(sum[:])
+}
+
+func esborraSegur(cami string) error {
+	fi, err := os.Lstat(cami)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	if !fi.Mode().IsRegular() || fi.Mode()&os.ModeSymlink != 0 {
+		return ErrFitxerNoSegur
+	}
+	f, err := os.OpenFile(cami, os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	n := fi.Size()
+	if n > 0 {
+		buf := make([]byte, n)
+		if _, err := rand.Read(buf); err != nil {
+			_ = f.Close()
+			return err
+		}
+		if _, err := f.Write(buf); err != nil {
+			_ = f.Close()
+			return err
+		}
+		_ = f.Sync()
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Remove(cami)
 }
 
 func escriuAtomicPrivat(cami string, data []byte) error {
@@ -498,20 +566,25 @@ func (n *node) escriuInstantaniaSiCal() (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	privX, err := n.asseguraClauXReplica()
+	if err != nil {
+		return false, err
+	}
 	hash := hashPayload(can)
+	dests, faltaX := n.destinatarisXifrats(cfg, id.DeviceID, privX)
+	cfg.AvisReaparellar = faltaX
+	conjunt := conjuntDestinataris(dests)
+	destiPrev := filepath.Join(arrel, carpetaReplica, id.DeviceID, "snapshot.json")
 	if id.DeviceID != "" {
-		destiPrev := filepath.Join(arrel, carpetaReplica, id.DeviceID, "snapshot.json")
-		if prev, err := llegeixInstantania(destiPrev, arrel, priv.Public().(ed25519.PublicKey)); err == nil && prev != nil && prev.SHA256 == hash {
-			return false, nil
+		if prev, err := n.llegeixInstantaniaPropia(destiPrev, arrel, priv.Public().(ed25519.PublicKey), privX, id.DeviceID); err == nil && prev != nil && prev.SHA256 == hash && cfg.DarrerConjunt == conjunt {
+			return false, n.desaConfigReplica(cfg)
 		}
 	}
 	cfg.Revisio++
 	creat := n.ara().UTC().Format(time.RFC3339)
-	snap := instantaniaReplica{
-		Versio: 1, DeviceID: id.DeviceID, DeviceName: id.DeviceName,
-		Revisio: cfg.Revisio, CreatEl: creat,
-		SHA256: hash, Payload: can,
-		Signatura: signaInstantania(priv, id.DeviceID, cfg.Revisio, creat, can),
+	snap, err := xifraInstantania(priv, id.DeviceID, id.DeviceName, cfg.Revisio, creat, can, dests)
+	if err != nil {
+		return false, err
 	}
 	raw, err := json.MarshalIndent(snap, "", "  ")
 	if err != nil {
@@ -541,16 +614,34 @@ func (n *node) escriuInstantaniaSiCal() (bool, error) {
 	if err := camiSegurSota(arrel, desti, false); err != nil {
 		return false, err
 	}
-	if err := escriuAtomicPrivat(desti, append(raw, '\n')); err != nil {
+	if err := n.substitueixInstantania(desti, append(raw, '\n')); err != nil {
 		return false, err
 	}
+	cfg.DarrerConjunt = conjunt
 	if err := n.desaConfigReplica(cfg); err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-func llegeixInstantania(cami, arrel string, pub ed25519.PublicKey) (*instantaniaReplica, error) {
+func (n *node) substitueixInstantania(desti string, data []byte) error {
+	if fi, err := os.Lstat(desti); err == nil && fi.Mode().IsRegular() && fi.Mode()&os.ModeSymlink == 0 && fi.Size() <= maxSnapshotReplica {
+		if raw, err := os.ReadFile(desti); err == nil {
+			if versio, _, err := llegeixCapcaleraInstantania(raw); err == nil && versio == 1 {
+				if err := esborraSegur(desti); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return escriuAtomicPrivat(desti, data)
+}
+
+func (n *node) llegeixInstantaniaPropia(cami, arrel string, pub ed25519.PublicKey, privX *ecdh.PrivateKey, joID string) (*instantaniaReplica, error) {
+	return n.llegeixInstantaniaXifrada(cami, arrel, pub, privX, joID, "")
+}
+
+func (n *node) llegeixInstantaniaXifrada(cami, arrel string, pub ed25519.PublicKey, privX *ecdh.PrivateKey, joID, esperaID string) (*instantaniaReplica, error) {
 	if err := camiSegurSota(arrel, cami, true); err != nil {
 		return nil, err
 	}
@@ -565,26 +656,60 @@ func llegeixInstantania(cami, arrel string, pub ed25519.PublicKey) (*instantania
 	if err != nil {
 		return nil, err
 	}
-	var snap instantaniaReplica
-	if err := json.Unmarshal(raw, &snap); err != nil {
+	versio, format, err := llegeixCapcaleraInstantania(raw)
+	if err != nil {
 		return nil, err
 	}
-	if snap.Versio != 1 || snap.DeviceID == "" || snap.SHA256 == "" || snap.Signatura == "" {
+	if versio == 1 {
+		return nil, errLegacyClar
+	}
+	if versio != versioInstantaniaX || format != formatReplicaX {
+		return nil, errReplicaXifrada
+	}
+	var snap instantaniaXifrada
+	if err := descodificaEstricte(raw, &snap); err != nil {
+		return nil, err
+	}
+	if snap.DeviceID == "" || snap.Signatura == "" {
 		return nil, ErrFitxerNoSegur
+	}
+	if esperaID != "" && snap.DeviceID != esperaID {
+		return nil, errors.New("device_id")
+	}
+	// Cifrar y después firmar: la firma cubre el sobre cifrado.
+	if !verificaSignaturaX(pub, &snap) {
+		return nil, errors.New("signatura")
+	}
+	return desxifraInstantania(privX, joID, &snap)
+}
+
+func instantaniaLegacySignada(cami, arrel string, pub ed25519.PublicKey, esperaID string) bool {
+	if err := camiSegurSota(arrel, cami, true); err != nil {
+		return false
+	}
+	fi, err := os.Lstat(cami)
+	if err != nil || !fi.Mode().IsRegular() || fi.Mode()&os.ModeSymlink != 0 || fi.Size() > maxSnapshotReplica {
+		return false
+	}
+	raw, err := os.ReadFile(cami)
+	if err != nil {
+		return false
+	}
+	var snap instantaniaReplica
+	if err := json.Unmarshal(raw, &snap); err != nil {
+		return false
+	}
+	if snap.Versio != 1 || snap.DeviceID != esperaID || snap.SHA256 == "" || snap.Signatura == "" {
+		return false
 	}
 	can, err := jsonCanonic(snap.Payload)
 	if err != nil {
 		can = snap.Payload
 	}
-	// Signatura abans d'acceptar o aplicar el payload.
 	if !verificaSignatura(pub, snap.DeviceID, snap.Revisio, snap.CreatEl, can, snap.Signatura) {
-		return nil, errors.New("signatura")
+		return false
 	}
-	if hashPayload(can) != snap.SHA256 {
-		return nil, errors.New("checksum")
-	}
-	snap.Payload = can
-	return &snap, nil
+	return hashPayload(can) == snap.SHA256
 }
 
 func (n *node) dispositiuAutoritzat(cfg *configReplica, id string) bool {
@@ -764,6 +889,11 @@ func (n *node) importaRepliquesAutoritzades() (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	privX, err := n.asseguraClauXReplica()
+	if err != nil {
+		return 0, err
+	}
+	cfg.AvisLegacy = false
 	base := filepath.Join(arrel, carpetaReplica)
 	if err := camiSegurSota(arrel, base, true); err != nil {
 		if os.IsNotExist(err) {
@@ -798,9 +928,22 @@ func (n *node) importaRepliquesAutoritzades() (int, error) {
 			continue
 		}
 		cami := filepath.Join(dirDev, "snapshot.json")
-		snap, err := llegeixInstantania(cami, arrel, pub)
+		snap, err := n.llegeixInstantaniaXifrada(cami, arrel, pub, privX, jo.DeviceID, dev)
 		if err != nil {
-			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "signatura", Detall: "snapshot rejected"}, true)
+			if errors.Is(err, errLegacyClar) {
+				if instantaniaLegacySignada(cami, arrel, pub, dev) {
+					cfg.AvisLegacy = true
+					n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "legacy_clar", Detall: "snapshot rejected"}, true)
+				} else {
+					n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: "signatura", Detall: "snapshot rejected"}, true)
+				}
+				continue
+			}
+			regla := "signatura"
+			if cfg.DarreraRevisio[dev] > 0 && errors.Is(err, errReplicaXifrada) {
+				regla = "xifrat"
+			}
+			n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resDenegat, Regla: regla, Detall: "snapshot rejected"}, true)
 			continue
 		}
 		if snap.DeviceID != dev {
@@ -818,6 +961,7 @@ func (n *node) importaRepliquesAutoritzades() (int, error) {
 		importades++
 		n.anotaDecisio(decisioHarness{Agent: "xen-node", Eina: "replica", Resultat: resPermes, Regla: reglaOK, Detall: "imported authorized snapshot"}, true)
 	}
+	_ = n.desaConfigReplica(cfg)
 	return importades, nil
 }
 
@@ -899,7 +1043,17 @@ func (n *node) vistaReplica() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	privX, err := n.asseguraClauXReplica()
+	if err != nil {
+		return nil, err
+	}
 	pub := clauPublicaDe(priv)
+	pubX := clauPublicaXDe(privX)
+	xRaw, err := parseClauPublicaX(pubX)
+	if err != nil {
+		return nil, err
+	}
+	lligam := signaLligamParell(priv, id.DeviceID, xRaw)
 	cfg, err := n.carregaConfigReplica()
 	if err != nil {
 		return nil, err
@@ -907,14 +1061,19 @@ func (n *node) vistaReplica() (map[string]any, error) {
 	conf := n.carregaConflictes()
 	return map[string]any{
 		"device_id": id.DeviceID, "device_name": id.DeviceName,
-		"clau_publica": pub, "parell": textParellDispositiu(id.DeviceID, pub),
+		"clau_publica": pub, "clau_x25519": pubX,
+		"parell":  textParellDispositiuX(id.DeviceID, pub, pubX, lligam),
 		"carpeta": cfg.Carpeta, "dispositius": cfg.DispositiusAutoritzats,
 		"darrera_sync": cfg.DarreraSync, "darrer_estat": cfg.DarrerEstat,
 		"revisio": cfg.Revisio, "conflictes": conf.Conflictes,
+		"avis_legacy": cfg.AvisLegacy, "avis_reaparellar": cfg.AvisReaparellar,
+		"xifrat": true,
 	}, nil
 }
 
 func (n *node) configuraCarpetaReplica(cami string) error {
+	replicaMu.Lock()
+	defer replicaMu.Unlock()
 	if strings.TrimSpace(cami) == "" {
 		cfg, err := n.carregaConfigReplica()
 		if err != nil {
@@ -936,36 +1095,67 @@ func (n *node) configuraCarpetaReplica(cami string) error {
 	if err != nil {
 		return err
 	}
+	privX, err := n.asseguraClauXReplica()
+	if err != nil {
+		return err
+	}
 	id, err := n.carregaIdentitatDispositiu()
 	if err != nil {
 		return err
 	}
 	pub := clauPublicaDe(priv)
+	pubX := clauPublicaXDe(privX)
 	trobat := false
 	for i, d := range cfg.DispositiusAutoritzats {
 		if d.DeviceID == id.DeviceID {
 			cfg.DispositiusAutoritzats[i].Autoritzat = true
 			cfg.DispositiusAutoritzats[i].DeviceName = id.DeviceName
 			cfg.DispositiusAutoritzats[i].ClauPublica = pub
+			cfg.DispositiusAutoritzats[i].ClauX25519 = pubX
 			trobat = true
 		}
 	}
 	if !trobat {
 		cfg.DispositiusAutoritzats = append(cfg.DispositiusAutoritzats, dispositiuAutoritzat{
-			DeviceID: id.DeviceID, DeviceName: id.DeviceName, ClauPublica: pub, Autoritzat: true, AfegitEl: n.ara().UTC().Format(time.RFC3339),
+			DeviceID: id.DeviceID, DeviceName: id.DeviceName, ClauPublica: pub, ClauX25519: pubX, Autoritzat: true, AfegitEl: n.ara().UTC().Format(time.RFC3339),
 		})
 	}
 	n.anotaDecisio(decisioHarness{Agent: "huma", Eina: "replica", Resultat: resPermes, Regla: reglaOK, Detall: "sync folder set"}, true)
 	return n.desaConfigReplica(cfg)
 }
 
-func (n *node) autoritzaDispositiu(deviceID, nom, clauPublica string, autoritza bool) error {
+func deviceIDReplicaValid(id string) bool {
+	if id == "" || len(id) > 64 || strings.Contains(id, "..") {
+		return false
+	}
+	for _, r := range id {
+		if r <= 0x20 || r == 0x7f || r == '/' || r == '\\' {
+			return false
+		}
+	}
+	return true
+}
+
+func (n *node) autoritzaDispositiu(deviceID, nom, clauPublica, clauX25519, lligam string, autoritza bool) error {
 	deviceID = strings.TrimSpace(deviceID)
-	if deviceID == "" || len(deviceID) > 64 {
+	if !deviceIDReplicaValid(deviceID) {
 		return errOrgPeticio
 	}
+	replicaMu.Lock()
+	defer replicaMu.Unlock()
 	if autoritza {
-		if _, err := parseClauPublica(clauPublica); err != nil {
+		pub, err := parseClauPublica(clauPublica)
+		if err != nil {
+			return errOrgPeticio
+		}
+		xPub, err := parseClauPublicaX(clauX25519)
+		if err != nil {
+			return errOrgPeticio
+		}
+		if lligam != "" && !verificaLligamParell(pub, deviceID, xPub, lligam) {
+			return errOrgPeticio
+		}
+		if lligam == "" {
 			return errOrgPeticio
 		}
 	}
@@ -984,20 +1174,35 @@ func (n *node) autoritzaDispositiu(deviceID, nom, clauPublica string, autoritza 
 			if clauPublica != "" {
 				cfg.DispositiusAutoritzats[i].ClauPublica = strings.TrimSpace(clauPublica)
 			}
+			if autoritza {
+				cfg.DispositiusAutoritzats[i].ClauX25519 = strings.TrimSpace(clauX25519)
+			} else {
+				cfg.DispositiusAutoritzats[i].ClauX25519 = ""
+			}
 			trobat = true
 		}
 	}
 	if !trobat {
-		cfg.DispositiusAutoritzats = append(cfg.DispositiusAutoritzats, dispositiuAutoritzat{
+		d := dispositiuAutoritzat{
 			DeviceID: deviceID, DeviceName: retalla(nom, maxNomDispositiu), ClauPublica: strings.TrimSpace(clauPublica), Autoritzat: autoritza, AfegitEl: araStr,
-		})
+		}
+		if autoritza {
+			d.ClauX25519 = strings.TrimSpace(clauX25519)
+		}
+		cfg.DispositiusAutoritzats = append(cfg.DispositiusAutoritzats, d)
 	}
 	regla := "dispositiu_autoritzat"
 	if !autoritza {
 		regla = "dispositiu_revocat"
 	}
 	n.anotaDecisio(decisioHarness{Agent: "huma", Eina: "replica", Resultat: resPermes, Regla: regla, Detall: deviceID}, true)
-	return n.desaConfigReplica(cfg)
+	if err := n.desaConfigReplica(cfg); err != nil {
+		return err
+	}
+	if cfg.Carpeta != "" {
+		_, _ = n.escriuInstantaniaSiCal()
+	}
+	return nil
 }
 
 func (n *node) bucleReplica(ctxDone <-chan struct{}) {
@@ -1053,19 +1258,8 @@ func (n *node) llistaDispositiusVistos() []dispositiuAutoritzat {
 		if err := camiSegurSota(arrel, dirDev, true); err != nil {
 			continue
 		}
-		nom := id
-		cami := filepath.Join(dirDev, "snapshot.json")
-		if err := camiSegurSota(arrel, cami, true); err == nil {
-			if fi, err := os.Lstat(cami); err == nil && fi.Mode().IsRegular() && fi.Mode()&os.ModeSymlink == 0 && fi.Size() <= maxSnapshotReplica {
-				if snapRaw, err := os.ReadFile(cami); err == nil && len(snapRaw) <= maxSnapshotReplica {
-					var snap instantaniaReplica
-					if json.Unmarshal(snapRaw, &snap) == nil && snap.DeviceName != "" {
-						nom = snap.DeviceName
-					}
-				}
-			}
-		}
-		vist[id] = dispositiuAutoritzat{DeviceID: id, DeviceName: nom, Autoritzat: false}
+		// El nom del dispositiu viatja xifrat: no es llegeix del fitxer de sync.
+		vist[id] = dispositiuAutoritzat{DeviceID: id, DeviceName: id, Autoritzat: false}
 	}
 	out := make([]dispositiuAutoritzat, 0, len(vist))
 	for _, d := range vist {
