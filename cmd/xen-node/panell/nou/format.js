@@ -127,11 +127,12 @@ const FORMAT = (() => {
     const clau = String((nota && (nota.clau || nota.id)) || '');
     const json = extraeJSON(text);
     const defensa = defensaDe(json) || parseTextoDefensa(text);
-    if (defensa) return { tipus: 'defensa', defensa, wifi: null, web: null, json, text, clau, quan: (nota && (nota.actualitzat || nota.q)) || '' };
     const wifi = wifiDe(json) || parseTextoWifi(text);
     const web = webDe(json) || parseTextoWeb(text);
+    if (defensa && (wifi || web)) return { tipus: 'mix', defensa, wifi, web, json, text, clau, quan: (nota && (nota.actualitzat || nota.q)) || '' };
+    if (defensa) return { tipus: 'defensa', defensa, wifi: null, web: null, json, text, clau, quan: (nota && (nota.actualitzat || nota.q)) || '' };
     const tipus = wifi && !web ? 'wifi' : web && !wifi ? 'web' : wifi && web ? 'mix' : 'raw';
-    return { tipus, wifi, web, json, text, clau, quan: (nota && (nota.actualitzat || nota.q)) || '' };
+    return { tipus, defensa: null, wifi, web, json, text, clau, quan: (nota && (nota.actualitzat || nota.q)) || '' };
   };
 
   const vpnNom = w => {
