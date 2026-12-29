@@ -63,9 +63,9 @@ func TestPanellV0061Pedagogic(t *testing.T) {
 	s := string(app)
 	for _, cal := range []string{
 		"org-nou", "nou-organisme", "nouOrganisme", "creaOrganismePlantilla",
-		"expl.portsWhy", "expl.portsNext", "expl.schedOn", "expl.seenX",
-		"ai.waitWhy", "ai.offX", "ai.promptHow", "mem.lockHelp", "mem.histHelp",
-		"set.metricsX", "foot.metrics",
+		"expl.portsWhy", "expl.portsNext", "expl.portsSee", "expl.portsGo", "expl.filtresX", "expl.schedOn", "expl.seenX",
+		"ai.waitWhy", "ai.offX", "ai.promptHow", "ai.sees0", "mem.lockHelp", "mem.histHelp", "mem.hintActs",
+		"set.metricsX", "set.replWhy", "foot.metrics", "defports",
 	} {
 		if cal == "creaOrganismePlantilla" {
 			continue
@@ -79,6 +79,9 @@ func TestPanellV0061Pedagogic(t *testing.T) {
 	}
 	if strings.Contains(s, "fmt.tech") {
 		t.Fatal("el registre cru no ha de sortir a la vista per defecte")
+	}
+	if strings.Contains(s, "expl.raw") {
+		t.Fatal("expl.raw no s'ha de fer servir: el detall ha de ser humà")
 	}
 	if strings.Contains(s, "accio: 'repeteix'") && strings.Contains(s, "orgnou: async () => { esborraOnbFet()") {
 		t.Fatal("crear un organisme no ha de reobrir l'onboarding")

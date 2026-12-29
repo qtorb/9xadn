@@ -79,6 +79,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .pas-expl { display: grid; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--linia); }
 .limit-f { display: grid; gap: 4px; }
 .hist .carta { margin-top: 10px; }
+.ports-llista { margin-top: 4px; }
+.ports-llista p { margin-top: 4px; }
 .cap-i { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .sub-pag { margin-top: 6px; }
