@@ -2,7 +2,7 @@
 
 **Create, replicate, and govern your own digital organisms.**
 
-9xADN is the **2nd generation of personal agents**: a local desktop app and MCP server for Windows, macOS and Linux. You create self-contained **digital organisms (`.9x`)** that live on your own authorized devices. Each organism has a name, a mission, human rules and portable memory. Claude Desktop, Grok Build and other desktop assistants that speak local MCP can read that organism and work with it. Notes and file exports wait for your approval in the local panel.
+9xADN is the **creator and manager of personal digital organisms**: a local desktop app and MCP server for Windows, macOS and Linux. You create self-contained **digital organisms (`.9x`)** that live on your own authorized devices. Each organism has a name, a mission, human rules and portable memory. Claude Desktop, Grok Build and other desktop assistants that speak local MCP can read that organism and work with it. Notes and file exports wait for your approval in the local panel.
 
 A `.9x` organism is data and rules. It is never a self-copying program. Replication moves encrypted `.9x` data between devices you authorize. There is no mandatory 9xADN account and no mandatory SaaS.
 
