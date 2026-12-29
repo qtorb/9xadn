@@ -212,3 +212,16 @@ func plantillaAmbDomini(id, idioma, domini string, senseWeb bool) (*fitxerPlanti
 	}
 	return llegeixPlantilla(raw)
 }
+
+// v0.06.5: la plantilla «Memoria compartida» (multi-llm-context) crea
+// l'organisme amb el nom de la plantilla en l'idioma triat, no amb el nom
+// intern «Multi-LLM Context». L'identificador continua sent multi-llm-context.
+func nomMemoriaCompartida(idioma string) string {
+	switch idioma {
+	case "ca":
+		return "Memòria compartida"
+	case "es":
+		return "Memoria compartida"
+	}
+	return "Shared memory"
+}

@@ -422,7 +422,7 @@ const TEXTOS = {
   'x.fmtJSON': ['JSON evidence', 'Evidència JSON', 'Evidencia JSON'],
 
   't.now': ['just now', 'ara mateix', 'ahora mismo'],
-  'tpln.multi-llm-context': ['Multi-LLM Context', 'Multi-LLM Context', 'Multi-LLM Context'],
+  'tpln.multi-llm-context': ['Shared memory', 'Memòria compartida', 'Memoria compartida'],
   'saved.down': ['Saved in Downloads', 'Desat a Baixades', 'Guardado en Descargas'],
 
   'org.newHint': ['Pick a template. The new organism stays on this computer.', 'Tria una plantilla. L’organisme nou es queda en aquest ordinador.', 'Elige una plantilla. El organismo nuevo se queda en este ordenador.'],

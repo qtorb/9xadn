@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regressió v0.06.4: rèplica xifrada d'extrem a extrem al panell.
+"""Regressió v0.06.5: rèplica xifrada d'extrem a extrem al panell.
 Ús: go build -o /tmp/xn ./cmd/xen-node && python3 cmd/xen-node/panell/e2e_v0064.py /tmp/xn
 Dades sintètiques. No forma part del binari.
 """

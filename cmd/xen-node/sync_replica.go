@@ -1242,8 +1242,25 @@ func (n *node) llistaDispositiusVistos() []dispositiuAutoritzat {
 	if err != nil {
 		return nil
 	}
+	// v0.06.5: aquest ordinador es desa com a autoritzat quan es tria la
+	// carpeta, però no és «un altre dispositiu»: no surt a la llista. Cada
+	// identificador hi surt un sol cop.
+	jo := ""
+	if id, err := n.carregaIdentitatDispositiu(); err == nil && id != nil {
+		jo = id.DeviceID
+	}
 	vist := map[string]dispositiuAutoritzat{}
+	propis := map[string]bool{}
+	if jo != "" {
+		propis[jo] = true
+	}
 	for _, d := range cfg.DispositiusAutoritzats {
+		if propis[d.DeviceID] {
+			continue
+		}
+		if _, ok := vist[d.DeviceID]; ok {
+			continue
+		}
 		vist[d.DeviceID] = d
 	}
 	for _, e := range ents {
@@ -1251,6 +1268,9 @@ func (n *node) llistaDispositiusVistos() []dispositiuAutoritzat {
 			continue
 		}
 		id := e.Name()
+		if propis[id] {
+			continue
+		}
 		if _, ok := vist[id]; ok {
 			continue
 		}

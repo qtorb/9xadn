@@ -89,7 +89,7 @@ def main():
 
         print("Memoria")
         page.click("nav button:has-text('Memoria')")
-        page.wait_for_selector("h1:has-text('Memoria')")
+        page.wait_for_selector("h1:text-is('Memoria')")
         vis = text(page)
         cal("Las reglas son lo que todas las IA deben seguir siempre" in vis, "reglas vs notas")
         cal("Ejemplo de regla" in vis and "Ejemplo:" in vis, "ejemplos visibles sin clic")

@@ -8,15 +8,15 @@ import (
 )
 
 func TestVersioApp0050(t *testing.T) {
-	if versioApp != "0.06.4" {
+	if versioApp != "0.06.5" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.4 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.5 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.4"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.5"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -49,8 +49,8 @@ func TestOnboardingTresPassosISkip(t *testing.T) {
 		t.Fatalf("salta: %d %s", code, body)
 	}
 	reg, err := o2.n.carregaOrganismes()
-	if err != nil || len(reg.Organismes) != 1 || reg.Organismes[0].Nom != "Multi-LLM Context" {
-		t.Fatalf("salta ha de desar Multi-LLM Context: %+v %v", reg, err)
+	if err != nil || len(reg.Organismes) != 1 || reg.Organismes[0].Nom != "Shared memory" {
+		t.Fatalf("salta ha de desar Shared memory: %+v %v", reg, err)
 	}
 }
 

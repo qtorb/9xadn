@@ -57,7 +57,7 @@ func (n *node) creaOrganismeOnboarding(p peticioCreaOnboarding) (string, error) 
 			regles = append(regles, reglaPlantilla{Titol: r.Titol, Regla: r.Regla, Excepcio: r.Excepcio})
 		}
 		f = &fitxerPlantilla{Organism: organismePlantilla{
-			Nom: base.Nom, Missio: base.Missio, PlantillaOrigen: plantillaMultiLLM,
+			Nom: nomMemoriaCompartida(p.Idioma), Missio: base.Missio, PlantillaOrigen: plantillaMultiLLM,
 			ReglesHumanes: regles,
 		}}
 	} else if p.Plantilla == plantillaPersonal {
@@ -110,6 +110,11 @@ func (n *node) creaOrganismeOnboarding(p peticioCreaOnboarding) (string, error) 
 			return errOrgMassa
 		}
 		base := slugDesDeNom(f.Organism.Nom)
+		if f.Organism.PlantillaOrigen == plantillaMultiLLM {
+			// El nom depèn de l'idioma; l'identificador no, perquè la rèplica
+			// només actualitza organismes amb el mateix identificador.
+			base = plantillaMultiLLM
+		}
 		id = idLliure(reg, base)
 		reg.Organismes = append(reg.Organismes, organisme{
 			ID: id, Nom: f.Organism.Nom, Missio: f.Organism.Missio, Estat: estatOrgActiu,

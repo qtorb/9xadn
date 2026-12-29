@@ -1,4 +1,4 @@
-// 9xADN v0.06.4 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.5 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
@@ -207,7 +207,7 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.4' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.5' }));
 const marcaMot = () => h('span', { class: 'marca' }, h('span', { class: 'marca-9x' }, '9x'), 'ADN');
 const marcaEnllac = () => h('button', { type: 'button', class: 'marca-enllac', 'data-a': 'ves', 'data-v': 'inici', 'aria-label': '9xADN' }, marcaMot());
 const ajuda = (tit, ...xs) => h('details', { class: 'ajuda' }, h('summary', null, tit || t('gui.how')), ...xs);
@@ -787,8 +787,23 @@ function activitatCos() {
   return dies.size ? [...dies].map(([d, l]) => h('section', null, h('h3', null, nomDia(d)), l.map(x => h('article', { class: 'fet-a' }, h('div', null, h('b', null, x.t), x.sub ? p('petit suau', FORMAT.esEvidencia({ valor: x.sub }) ? t('fmt.explore') : x.sub) : null), h('time', { datetime: x.quan }, hora(x.quan)))))) : p('', t('act.none'));
 }
 
+// v0.06.5: una fila per dispositiu, sense aquest ordinador.
+function dispositiusReplica() {
+  const r = S.repl || {}, vist = new Set(r.device_id ? [r.device_id] : []), out = [];
+  for (const d of (r.dispositius_vistos || r.dispositius || [])) {
+    if (!d || !d.device_id || vist.has(d.device_id)) continue;
+    vist.add(d.device_id);
+    out.push(d);
+  }
+  return out;
+}
+// v0.06.5: el text del canvi pendent, no el seu identificador.
+function textConflicteReplica(c) {
+  const remot = String(c.remot || '').trim(), local = String(c.local || '').trim();
+  return remot || local || (c.mena + ': ' + c.clau);
+}
 function replicaCos() {
-  const r = S.repl || {}, disp = r.dispositius_vistos || r.dispositius || [];
+  const r = S.repl || {}, disp = dispositiusReplica();
   return [
     p('petit', t('set.replicaE2E')),
     r.avis_legacy ? p('avis', t('set.replicaLegacy')) : null,
@@ -800,7 +815,7 @@ function replicaCos() {
     avis('repl'),
     accions(boto('sec', 'replara', t('set.replicaNow'))),
     disp.length ? h('ul', null, disp.map(d => h('li', { class: 'org-f' }, h('span', null, d.device_name || d.device_id), d.autoritzat ? boto('txt', 'replrev', t('set.replicaRev'), d.device_id) : null))) : p('petit suau', t('set.replicaNone')),
-    (r.conflictes || []).length ? h('div', null, p('avis', t('set.replicaConflict')), (r.conflictes || []).map(c => h('div', { class: 'org-f' }, h('span', null, `${c.mena}: ${c.clau}`), h('div', { class: 'accions' }, boto('txt', 'replloc', t('set.replicaKeep'), c.id), boto('txt', 'replacc', t('set.replicaAccept'), c.id))))) : null,
+    (r.conflictes || []).length ? h('div', null, p('avis', t('set.replicaConflict')), (r.conflictes || []).map(c => h('div', { class: 'org-f' }, h('span', { class: 'repl-conflicte-text' }, textConflicteReplica(c)), h('div', { class: 'accions' }, boto('txt', 'replloc', t('set.replicaKeep'), c.id), boto('txt', 'replacc', t('set.replicaAccept'), c.id))))) : null,
   ];
 }
 
