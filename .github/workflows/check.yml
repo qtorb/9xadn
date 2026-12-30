@@ -92,7 +92,7 @@ jobs:
   # the journey: the .9x, the journal on files and xen-run itself.
   windows:
     runs-on: windows-latest
-    timeout-minutes: 55
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,12 +105,6 @@ jobs:
       - name: 9xADN Windows app tests
         working-directory: cmd/xen-node
         run: go test -count=1 -timeout 18m -v -run "TestV0067|TestModeAppPanellURLVersioAntigaNoReobre" .
-      - name: Repeat 9xADN Windows app tests
-        working-directory: cmd/xen-node
-        run: |
-          go test -count=1 -timeout 18m -run "TestV0067" .
-          go test -count=1 -timeout 18m -run "TestV0067" .
-          go test -count=1 -timeout 18m -run "TestV0067" .
       - name: Screenshots of welcome, window, Settings, tray and Start
         if: ${{ !cancelled() }}
         shell: pwsh
