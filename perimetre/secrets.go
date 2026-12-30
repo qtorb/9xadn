@@ -14,7 +14,10 @@ import (
 // cos ja els separen de la prosa. sk- i xai- sí que el demanen; si van
 // enganxats a una lletra, un dígit o '_', només es bloquegen quan el cos
 // sembla aleatori (vegeu cosAleatoriSK). Davant el dubte es bloqueja.
-// AKIA i ASIA només es reconeixen en majúscules, tal com les emet AWS.
+// Els prefixos es reconeixen sense distingir majúscules, perquè brot
+// passa els noms d'òrgan a minúscules abans de filtrar. AKIA i ASIA en
+// majúscules accepten 16 A-Z0-9; en minúscules o caixa mixta, 16
+// alfanumèrics amb almenys dos dígits.
 func ConteSecret(s string) bool {
 	_, ok := TrobaSecret(s)
 	return ok
@@ -24,18 +27,36 @@ func ConteSecret(s string) bool {
 // El fragment només s'ha de mostrar al panell local; no s'ha d'escriure a
 // registres, telemetria, auditoria ni respostes MCP.
 func TrobaSecret(s string) (string, bool) {
-	if s == "" {
+	c, ok := TrobaSecretDetall(s)
+	if !ok {
 		return "", false
 	}
-	if frag, ok := trobaURLAmbCredencials(s); ok {
-		return frag, true
+	return retallaFragment(c.Text), true
+}
+
+// CoincidenciaSecret és el tram exacte del text que sembla una credencial.
+// Inici i Fi són índexs de byte.
+type CoincidenciaSecret struct {
+	Text  string
+	Inici int
+	Fi    int
+	URL   bool
+}
+
+// TrobaSecretDetall retorna la coincidència sense retallar, amb la posició.
+func TrobaSecretDetall(s string) (CoincidenciaSecret, bool) {
+	if s == "" {
+		return CoincidenciaSecret{}, false
+	}
+	if inici, fi, ok := trobaURLAmbCredencials(s); ok {
+		return CoincidenciaSecret{Text: s[inici:fi], Inici: inici, Fi: fi, URL: true}, true
 	}
 	for i := 0; i < len(s); i++ {
 		if frag, ok := trobaSecretA(s, i); ok {
-			return retallaFragment(frag), true
+			return CoincidenciaSecret{Text: frag, Inici: i, Fi: i + len(frag)}, true
 		}
 	}
-	return "", false
+	return CoincidenciaSecret{}, false
 }
 
 const maxFragmentSecret = 96
@@ -52,23 +73,23 @@ func retallaFragment(s string) string {
 }
 
 func trobaSecretA(s string, i int) (string, bool) {
-	// AWS: només majúscules i exactament 16 A-Z0-9. Sense límit esquerre,
-	// perquè «clauAKIA…» continua sent una clau. A la dreta, '_' és límit.
+	// AWS: 16 caràcters darrere d'AKIA/ASIA. Sense límit esquerre ni dret:
+	// «clauAKIA…» i una clau seguida d'una altra lletra continuen sent claus.
 	if frag, ok := credencialExactaAWS(s, i, "AKIA"); ok {
 		return frag, true
 	}
 	if frag, ok := credencialExactaAWS(s, i, "ASIA"); ok {
 		return frag, true
 	}
-	// GitHub clàssic: prefix en minúscules + 36 [A-Za-z0-9]. Es bloqueja
-	// des de 16 per atrapar un enganxat truncat. Sense límit esquerre.
+	// GitHub clàssic: prefix + 36 [A-Za-z0-9]. Es bloqueja des de 16.
+	// El prefix no distingeix majúscules.
 	for _, p := range []string{"ghp_", "gho_", "ghu_", "ghs_", "ghr_"} {
-		if frag, ok := credencialMin(s, i, p, false, 16, 64, esAlnumGuioBaix); ok {
+		if frag, ok := credencialMin(s, i, p, true, 16, 64, esAlnumGuioBaix); ok {
 			return frag, true
 		}
 	}
 	// github_pat_: prefix + 22 alfanumèrics + '_' + 59 (93 en total). Mínim 16.
-	if frag, ok := credencialMin(s, i, "github_pat_", false, 16, 120, esAlnumGuioBaix); ok {
+	if frag, ok := credencialMin(s, i, "github_pat_", true, 16, 120, esAlnumGuioBaix); ok {
 		return frag, true
 	}
 	// OpenAI / Anthropic: "sk-" + cos [A-Za-z0-9_-].
@@ -83,7 +104,7 @@ func trobaSecretA(s string, i int) (string, bool) {
 	}
 	// Slack: xoxb-/xoxp-/xoxa- + cos amb dígits i guions. Mínim 10.
 	for _, p := range []string{"xoxb-", "xoxp-", "xoxa-"} {
-		if frag, ok := credencialMin(s, i, p, false, 10, 128, esAlnumGuio); ok {
+		if frag, ok := credencialMin(s, i, p, true, 10, 128, esAlnumGuio); ok {
 			return frag, true
 		}
 	}
@@ -93,11 +114,11 @@ func trobaSecretA(s string, i int) (string, bool) {
 		return frag, true
 	}
 	// GitLab PAT: "glpat-" + 20 caràcters. Mínim 16.
-	if frag, ok := credencialMin(s, i, "glpat-", false, 16, 64, esAlnumGuio); ok {
+	if frag, ok := credencialMin(s, i, "glpat-", true, 16, 64, esAlnumGuio); ok {
 		return frag, true
 	}
 	// npm: "npm_" + 36 alfanumèrics. Mínim 20.
-	if frag, ok := credencialMin(s, i, "npm_", false, 20, 64, esAlnum); ok {
+	if frag, ok := credencialMin(s, i, "npm_", true, 20, 64, esAlnum); ok {
 		return frag, true
 	}
 	// Authorization: Bearer / Basic + espai, tabulador o salt de línia.
@@ -117,7 +138,7 @@ func trobaSecretA(s string, i int) (string, bool) {
 }
 
 func credencialExactaAWS(s string, i int, prefix string) (string, bool) {
-	if !tePrefix(s, i, prefix, false) {
+	if !tePrefix(s, i, prefix, true) {
 		return "", false
 	}
 	j := i + len(prefix)
@@ -125,16 +146,26 @@ func credencialExactaAWS(s string, i int, prefix string) (string, bool) {
 	if j+n > len(s) {
 		return "", false
 	}
+	maj := s[i:j] == prefix
+	digits := 0
 	for k := 0; k < n; k++ {
-		if !esAZ09Maj(s[j+k]) {
+		c := s[j+k]
+		if maj {
+			if !esAZ09Maj(c) {
+				return "", false
+			}
+		} else if !esAlnum(c) {
 			return "", false
 		}
+		if c >= '0' && c <= '9' {
+			digits++
+		}
 	}
-	fi := j + n
-	if fi < len(s) && esAZ09Maj(s[fi]) {
+	// Minúscules o caixa mixta: calen dos dígits perquè un nom no hi encaixi.
+	if !maj && digits < 2 {
 		return "", false
 	}
-	return s[i:fi], true
+	return s[i : j+n], true
 }
 
 func credencialMin(s string, i int, prefix string, fold bool, min, max int, alfabet func(byte) bool) (string, bool) {
@@ -145,11 +176,11 @@ func credencialMin(s string, i int, prefix string, fold bool, min, max int, alfa
 	return s[i:fi], true
 }
 
-// credencialSK aplica la regla de sk- i xai-.
+// credencialSK aplica la regla de sk- i xai-, sense distingir la caixa del prefix.
 // Límit de paraula al davant: cos de 16 o més.
-// Enganxat a lletra, dígit o '_': cos de 20 o més amb dígit i caixa mixta.
+// Enganxat a lletra, dígit o '_': cos aleatori (vegeu cosAleatoriSK).
 func credencialSK(s string, i int, prefix string) (string, bool) {
-	cos, fi, ok := llegeixCos(s, i, prefix, false, 256, esAlnumGuio)
+	cos, fi, ok := llegeixCos(s, i, prefix, true, 256, esAlnumGuio)
 	if !ok {
 		return "", false
 	}
@@ -159,31 +190,46 @@ func credencialSK(s string, i int, prefix string) (string, bool) {
 		}
 		return s[i:fi], true
 	}
+	// Prefix en una caixa no canònica (SK-, XAI-): el cos de 16 ja basta.
+	if s[i:i+len(prefix)] != prefix && len(cos) >= 16 {
+		return s[i:fi], true
+	}
 	if !cosAleatoriSK(cos) {
 		return "", false
 	}
 	return s[i:fi], true
 }
 
-// cosAleatoriSK: almenys 20 caràcters, un dígit, una majúscula i una minúscula.
-// Els slugs kebab-case habituals són minúscules i no passen aquest filtre.
+// cosAleatoriSK, per a sk-/xai- enganxats:
+// - 20 o més amb dígit i caixa mixta, o
+// - 32 o més amb caixa mixta encara que no hi hagi dígit, o
+// - 32 o més en minúscules amb almenys 4 dígits i com a màxim 2 guions.
+// Els slugs kebab-case són minúscules i porten més guions.
 func cosAleatoriSK(cos string) bool {
-	if len(cos) < 20 {
-		return false
-	}
-	var digit, maj, min bool
+	var digit, maj, min, guions int
 	for i := 0; i < len(cos); i++ {
 		c := cos[i]
 		switch {
 		case c >= '0' && c <= '9':
-			digit = true
+			digit++
 		case c >= 'A' && c <= 'Z':
-			maj = true
+			maj++
 		case c >= 'a' && c <= 'z':
-			min = true
+			min++
+		case c == '-':
+			guions++
 		}
 	}
-	return digit && maj && min
+	if len(cos) >= 20 && digit > 0 && maj > 0 && min > 0 {
+		return true
+	}
+	if len(cos) >= 32 && maj > 0 && min > 0 {
+		return true
+	}
+	if len(cos) >= 32 && maj == 0 && digit >= 4 && guions <= 2 {
+		return true
+	}
+	return false
 }
 
 func llegeixCos(s string, i int, prefix string, fold bool, max int, alfabet func(byte) bool) (string, int, bool) {
@@ -279,8 +325,18 @@ func preceditPerAuthorization(s string, schemeStart int) bool {
 }
 
 func saltaEspaisEsquema(s string, i int) int {
-	for i > 0 && (s[i-1] == ' ' || s[i-1] == '\t') {
-		i--
+	for i > 0 {
+		c := s[i-1]
+		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+			i--
+			continue
+		}
+		// Forma escapada de dos caràcters: \n o \r dins un JSON cru.
+		if i >= 2 && s[i-2] == '\\' && (c == 'n' || c == 'r') {
+			i -= 2
+			continue
+		}
+		break
 	}
 	return i
 }
@@ -307,7 +363,7 @@ func credencialPEM(s string, i int) (string, bool) {
 
 // trobaURLAmbCredencials detecta scheme://user:pass@host (i scheme://user@host,
 // com feia el filtre anterior) a qualsevol punt del text, no només el primer ://.
-func trobaURLAmbCredencials(s string) (string, bool) {
+func trobaURLAmbCredencials(s string) (int, int, bool) {
 	for i := 0; i+3 <= len(s); i++ {
 		if s[i] != ':' || s[i+1] != '/' || s[i+2] != '/' {
 			continue
@@ -327,10 +383,10 @@ func trobaURLAmbCredencials(s string) (string, bool) {
 		}
 		auth := rest[:fi]
 		if strings.Contains(auth, "@") {
-			return retallaFragment(s[inici : i+3+fi]), true
+			return inici, i + 3 + fi, true
 		}
 	}
-	return "", false
+	return 0, 0, false
 }
 
 func tePrefix(s string, i int, prefix string, fold bool) bool {

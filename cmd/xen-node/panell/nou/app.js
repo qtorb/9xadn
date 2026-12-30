@@ -199,7 +199,7 @@ function nomDia(d) {
 }
 
 let menu = '', ob = '', edita = null, regla = '', filtreNotes = 'all', tancat = false, canviar = '', resultatExec = null, setObert = '', filtre = 'all';
-const avis = on => err && err.on === on ? h('p', { class: 'avis', role: 'alert' }, err.x, err.frag ? [' ', h('code', null, err.frag)] : null) : null;
+const avis = on => err && err.on === on ? h('p', { class: 'avis', role: 'alert' }, err.x) : null;
 const barraOff = () => off ? h('div', { class: 'falta', role: 'alert' }, t('e.off')) : null;
 const boto = (classe, accio, x, v, mes) => h('button', { type: 'button', class: classe, 'data-a': accio, 'data-v': v, ...mes }, x);
 const accions = (...x) => h('div', { class: 'accions' }, ...x);
@@ -906,7 +906,7 @@ async function fes(on, fn, desa) {
   ocupat = true; err = null; torn++;
   try { await fn(); } catch (e) {
     if (e instanceof Error) console.error(e);
-    err = { on, x: t(e.codi === 'secret_detectat' ? 'e.secret' : desa ? 'e.save' : 'x.err'), e, frag: e.codi === 'secret_detectat' && e.client && typeof e.client.fragment === 'string' ? e.client.fragment : '' };
+    err = { on, x: t(e.codi === 'secret_detectat' ? 'e.secret' : desa ? 'e.save' : 'x.err'), e };
     ocupat = false; await refresca(false); pinta(); return false;
   }
   ocupat = false; await refresca(false); return true;

@@ -234,9 +234,17 @@ func TestMemoriaPanellFalsosPositiusIFragment(t *testing.T) {
 	}
 
 	secret := "ghp_" + strings.Repeat("A1b2", 9)
-	code, body := postMemoria(cp, `{"accio":"crea","clau":"api","valor":"`+secret+`"}`)
-	if code != 400 || !strings.Contains(body, errSecret) || !strings.Contains(body, `"fragment"`) || !strings.Contains(body, "ghp_") {
-		t.Fatalf("el panell ha de tornar el fragment: %d %s", code, body)
+	code, body := postMemoria(cp, `{"accio":"crea","clau":"api","valor":"nota `+secret+`"}`)
+	if code != 400 || !strings.Contains(body, errSecret) || !strings.Contains(body, `"fragment":"ghp_A1b2A1b2…"`) || strings.Contains(body, secret) {
+		t.Fatalf("el panell ha de tornar el fragment emmascarat: %d %s", code, body)
+	}
+	if !strings.Contains(body, `"fragment_camp":"valor"`) || !strings.Contains(body, `"fragment_inici":5`) || !strings.Contains(body, `"fragment_llargada":40`) {
+		t.Fatalf("cal la posició UTF-16 del fragment: %s", body)
+	}
+	url := "https://" + "usuari:contrasenya" + "@" + "exemple.test/cami"
+	code, body = postMemoria(cp, `{"accio":"crea","clau":"url","valor":"`+url+`"}`)
+	if code != 400 || !strings.Contains(body, `"fragment":"usuari:…@exemple.test"`) || strings.Contains(body, "contrasenya") {
+		t.Fatalf("la URL no pot mostrar la contrasenya: %d %s", code, body)
 	}
 
 	c := e.porta("a", true)

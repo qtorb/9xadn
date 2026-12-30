@@ -431,7 +431,7 @@ func (p *panell) registraWorkspaces(m *http.ServeMux) {
 		if err != nil {
 			st, codi := codiErrorWorkspace(err)
 			if codi == errSecret {
-				escriuResp(w, st, respSecretPanell(err, cos.Nom, cos.Descripcio))
+				escriuResp(w, st, respSecretPanell(err, campSecret{"nom", cos.Nom}, campSecret{"descripcio", cos.Descripcio}))
 				return
 			}
 			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
@@ -473,7 +473,7 @@ func (p *panell) registraWorkspaces(m *http.ServeMux) {
 			if err := p.n.reanomenaWorkspace(id, nom, desc, teDesc); err != nil {
 				st, codi := codiErrorWorkspace(err)
 				if codi == errSecret {
-					escriuResp(w, st, respSecretPanell(err, nom, desc))
+					escriuResp(w, st, respSecretPanell(err, campSecret{"nom", nom}, campSecret{"descripcio", desc}))
 					return
 				}
 				escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})

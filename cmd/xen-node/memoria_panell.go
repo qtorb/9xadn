@@ -340,7 +340,7 @@ func (p *panell) registraMemoria(m *http.ServeMux) {
 				if cos.Projecte != nil {
 					proj = *cos.Projecte
 				}
-				escriuResp(w, http.StatusBadRequest, respSecretPanell(err, cos.Clau, valor, proj))
+				escriuResp(w, http.StatusBadRequest, respSecretPanell(err, campSecret{"clau", cos.Clau}, campSecret{"valor", valor}, campSecret{"projecte", proj}))
 				return
 			}
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "codi": codi})

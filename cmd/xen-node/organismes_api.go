@@ -78,11 +78,11 @@ func (p *panell) responOrganismes(w http.ResponseWriter, err error, extra map[st
 	p.responOrganismesText(w, err, extra)
 }
 
-func (p *panell) responOrganismesText(w http.ResponseWriter, err error, extra map[string]any, textos ...string) {
+func (p *panell) responOrganismesText(w http.ResponseWriter, err error, extra map[string]any, camps ...campSecret) {
 	if err != nil {
 		st, codi := codiErrorOrganisme(err)
 		if codi == errSecret {
-			escriuResp(w, st, respSecretPanell(err, textos...))
+			escriuResp(w, st, respSecretPanell(err, camps...))
 			return
 		}
 		escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
@@ -162,7 +162,7 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if err == nil {
 			p.n.telemetriaOrganismeCreat(cos.PlantillaID)
 		}
-		p.responOrganismesText(w, err, map[string]any{"id": id}, cos.Nom, cos.Missio)
+		p.responOrganismesText(w, err, map[string]any{"id": id}, campSecret{"nom", cos.Nom}, campSecret{"missio", cos.Missio})
 	})
 	m.HandleFunc("POST /api/organismes/comenca", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
@@ -176,30 +176,34 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if cos.Regla != nil {
 			regla = *cos.Regla
 		}
-		p.responOrganismesText(w, p.n.comencaOrganisme(cos.Nom, cos.Regla), nil, cos.Nom, regla)
+		p.responOrganismesText(w, p.n.comencaOrganisme(cos.Nom, cos.Regla), nil, campSecret{"nom", cos.Nom}, campSecret{"regla", regla})
 	})
 	m.HandleFunc("POST /api/organismes/edita", func(w http.ResponseWriter, r *http.Request) {
 		var cos canvisOrganisme
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		textos := []string{}
+		camps := []campSecret{}
 		if cos.Nom != nil {
-			textos = append(textos, *cos.Nom)
+			camps = append(camps, campSecret{"nom", *cos.Nom})
 		}
 		if cos.Missio != nil {
-			textos = append(textos, *cos.Missio)
+			camps = append(camps, campSecret{"missio", *cos.Missio})
 		}
 		if cos.Estil != nil {
-			textos = append(textos, *cos.Estil)
+			camps = append(camps, campSecret{"estil", *cos.Estil})
 		}
 		if cos.Temes != nil {
-			textos = append(textos, *cos.Temes...)
+			for _, t := range *cos.Temes {
+				camps = append(camps, campSecret{"temes", t})
+			}
 		}
 		if cos.Trets != nil {
-			textos = append(textos, *cos.Trets...)
+			for _, t := range *cos.Trets {
+				camps = append(camps, campSecret{"trets", t})
+			}
 		}
-		p.responOrganismesText(w, p.n.editaOrganisme(cos), nil, textos...)
+		p.responOrganismesText(w, p.n.editaOrganisme(cos), nil, camps...)
 	})
 	m.HandleFunc("GET /api/organismes/exporta-complet", func(w http.ResponseWriter, r *http.Request) {
 		p.exportaOrganismeComplet(w, r.URL.Query().Get("id"))
@@ -235,7 +239,7 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		p.responOrganismesText(w, p.n.canviaReglaHumana(cos.Organisme, cos.Accio, cos.ID, cos.Titol, cos.Regla, cos.Excepcio), nil, cos.Titol, cos.Regla, cos.Excepcio)
+		p.responOrganismesText(w, p.n.canviaReglaHumana(cos.Organisme, cos.Accio, cos.ID, cos.Titol, cos.Regla, cos.Excepcio), nil, campSecret{"titol", cos.Titol}, campSecret{"regla", cos.Regla}, campSecret{"excepcio", cos.Excepcio})
 	})
 	m.HandleFunc("POST /api/organismes/elimina", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
@@ -307,6 +311,6 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if err == nil {
 			p.n.telemetriaOrganismeCreat("custom")
 		}
-		p.responOrganismesText(w, err, map[string]any{"id": id}, string(cos))
+		p.responOrganismesText(w, err, map[string]any{"id": id}, campSecret{"plantilla", string(cos)})
 	})
 }

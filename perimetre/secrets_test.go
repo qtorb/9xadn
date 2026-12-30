@@ -115,10 +115,14 @@ func TestConteSecretContextosTotsElsFormats(t *testing.T) {
 func TestConteSecretNegatiusLlenguaNormal(t *testing.T) {
 	casos := []string{
 		"masia",
+		"La masia de l'exemple",
 		"Asia",
 		"asia",
+		"asiatic",
+		"Eurasia",
 		"fantasia",
 		"demasiado",
+		"gimnasia",
 		"La masia de l'Asia és una fantasia.",
 		"Eso es demasiado para Asia.",
 		"desk-top",
@@ -127,7 +131,10 @@ func TestConteSecretNegatiusLlenguaNormal(t *testing.T) {
 		"el desk-top i el risk-based review",
 		"task-list-for-the-new-project-2026",
 		"risk-based-approach-to-planning",
+		"task-management-for-small-teams-2027",
+		"disk-usage-report-for-the-shared-volume-2027",
 		"KEY_task-list-for-the-new-project-2026",
+		"sk-prova",
 		"basic plan",
 		"Basic plan for the team",
 		"basic understanding",
@@ -158,8 +165,8 @@ func TestConteSecretNegatiusLlenguaNormal(t *testing.T) {
 		"ghp_curt",
 		"AKIA" + "CURT",
 		"ASIA" + "CURT",
-		strings.ToLower(akiaSintetic()),
-		strings.ToLower(asiaSintetic()),
+		"akia" + "abcdefghijklmnop",
+		"asia" + "abcdefghijklmnop",
 		"El projecte de la masia vol un calendari compartit. L'Asia porta les visites i la fantasia queda fora. El secretari apunta les dates i ningú no hi posa cap clau.",
 		"El proyecto de la masía es demasiado grande para improvisar. En Asia hay otra finca y la fantasía no ayuda. El secretario anota las visitas y no se guarda ninguna clave.",
 		"The masia project needs a shared calendar. Asia is a place name here, not a key, and the fantasy stays out of the notes. The secretary writes the visits; nobody stores a password.",
@@ -258,6 +265,98 @@ func TestTrobaSecretContextos(t *testing.T) {
 			t.Errorf("fragment inesperat %q per %q", frag, s)
 		}
 	}
+}
+
+func TestConteSecretRevisioAWSAuthorizationISK(t *testing.T) {
+	akia := akiaSintetic()
+	for _, s := range []string{akia + "Q", akia + "7", "clau" + akia, strings.ToLower(akia), "AkIa" + "t3u4t3u4t3u4t3u4"} {
+		if !perimetre.ConteSecret(s) {
+			t.Errorf("AWS no detectat: %q", s)
+		}
+	}
+	lletres := "abcdefghijkl"
+	for _, s := range []string{
+		"Authorization:\nBasic " + lletres,
+		"Authorization:\r\nBearer " + "responsibilities",
+		`{"h":"Authorization:\nBasic ` + lletres + `"}`,
+		"GHP_" + strings.Repeat("A1b2", 9),
+		"SK-" + strings.Repeat("G7H8", 8),
+		"NPM_" + strings.Repeat("R1S2", 9),
+	} {
+		if !perimetre.ConteSecret(s) {
+			t.Errorf("havia de detectar: %q", s)
+		}
+	}
+	mixta := "sk-" + strings.Repeat("AbCd", 8) // 32, sense dígit, caixa mixta
+	if !perimetre.ConteSecret("x" + mixta) {
+		t.Fatal("sk- enganxat, llarg i amb caixa mixta, havia de bloquejar")
+	}
+}
+
+func FuzzConteSecretClauEnganxada(f *testing.F) {
+	f.Add(0, 0, 0)
+	f.Add(3, 2, 1)
+	f.Fuzz(func(t *testing.T, idx, glue, casing int) {
+		claus := clausSintetiques()
+		if idx < 0 {
+			idx = -idx
+		}
+		clau := claus[idx%len(claus)]
+		switch casing % 3 {
+		case 1:
+			clau = strings.ToUpper(clau)
+		case 2:
+			clau = strings.ToLower(clau)
+		}
+		prefixos := []string{"x", "9", "é", "_", `\` + "n"}
+		if glue < 0 {
+			glue = -glue
+		}
+		s := prefixos[glue%len(prefixos)] + clau
+		if !perimetre.ConteSecret(s) {
+			if excepcioBasicBearer(clau) {
+				return
+			}
+			t.Fatalf("clau enganxada no detectada: %q", s)
+		}
+	})
+}
+
+func excepcioBasicBearer(clau string) bool {
+	low := strings.ToLower(clau)
+	var tok string
+	switch {
+	case strings.HasPrefix(low, "bearer"):
+		tok = strings.TrimLeft(clau[len("bearer"):], " \t\n\r")
+	case strings.HasPrefix(low, "basic"):
+		tok = strings.TrimLeft(clau[len("basic"):], " \t\n\r")
+	default:
+		return false
+	}
+	return paraulaPlanaTest(tok)
+}
+
+func paraulaPlanaTest(tok string) bool {
+	if tok == "" {
+		return false
+	}
+	if tok[len(tok)-1] == '.' {
+		tok = tok[:len(tok)-1]
+	}
+	if tok == "" || len(tok) > 24 {
+		return false
+	}
+	for i := 0; i < len(tok); i++ {
+		c := tok[i]
+		if c >= 'a' && c <= 'z' {
+			continue
+		}
+		if i == 0 && c >= 'A' && c <= 'Z' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func TestConteSecretURLSegonaOcurrencia(t *testing.T) {
