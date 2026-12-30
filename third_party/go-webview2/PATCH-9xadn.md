@@ -8,3 +8,4 @@ Canvis locals:
 - La finestra es col·loca dins l'àrea útil del monitor, no de la pantalla sencera.
 - `WebViewOptions.WindowCreated`: es crida al fil de la UI quan la finestra ja existeix, abans d'`Embed`, perquè l'app pugui atendre mostrar, amagar i sortir mentre WebView2 encara carrega.
 - `WebViewOptions.NavigationDone`: es crida quan acaba una navegació, amb la URI actual.
+- `WebView.CloseBrowser`: tanca el controlador de WebView2 perquè el procés del navegador surti en plegar l'app.

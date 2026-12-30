@@ -16,6 +16,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unsafe"
 
 	"github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
@@ -129,7 +130,18 @@ func bucleFinestra(u string) {
 	finestraVista = w
 	hash := volHash
 	mostrar := mostraWin.potMostrar()
+	surtJa := finestraSurt
 	finestraMuWin.Unlock()
+	if surtJa {
+		// Ja som al fil de la finestra i encara no hi ha bucle de missatges:
+		// Dispatch no s'executaria mai. Es tanca el navegador aquí mateix.
+		tancaFinestraSurtJa(vistaSurtJaNativa{w}, destrueixFinestraNativa)
+		finestraMuWin.Lock()
+		finestraVista = nil
+		finestraWnd = 0
+		finestraMuWin.Unlock()
+		return
+	}
 	hwnd := uintptr(w.Window())
 	posaIconaFinestra(hwnd)
 	if mostrar {
@@ -310,6 +322,67 @@ func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 	return r
 }
 
+func permetPrimerPla(pid uint32) {
+	if pid == 0 {
+		return
+	}
+	_, _, _ = user32win.NewProc("AllowSetForegroundWindow").Call(uintptr(pid))
+}
+
+func esperaProcessosWebView(limit time.Duration) {
+	fi := time.Now().Add(limit)
+	for time.Now().Before(fi) {
+		if !hiHaFillWebView() {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func tempsCreacioProces(pid uint32) uint64 {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return 0
+	}
+	defer windows.CloseHandle(h)
+	var creat, sortida, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &creat, &sortida, &kernel, &user); err != nil {
+		return 0
+	}
+	return uint64(creat.HighDateTime)<<32 | uint64(creat.LowDateTime)
+}
+
+func hiHaFillWebView() bool {
+	jo := uint32(windows.GetCurrentProcessId())
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(snap)
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return false
+	}
+	for {
+		if pe.ParentProcessID == jo && strings.EqualFold(windows.UTF16ToString(pe.ExeFile[:]), "msedgewebview2.exe") {
+			// Un PID reutilitzat no fa seus els fills d'un procés anterior.
+			if creatFill, creatJo := tempsCreacioProces(pe.ProcessID), tempsCreacioProces(jo); creatFill != 0 && creatJo != 0 && creatFill < creatJo {
+				if windows.Process32Next(snap, &pe) != nil {
+					return false
+				}
+				continue
+			}
+			return true
+		}
+		if windows.Process32Next(snap, &pe) != nil {
+			return false
+		}
+	}
+}
+
+// aturaFinestra no s'ha de cridar des del fil de la finestra: Dispatch i
+// l'espera del procés de WebView2 es bloquejarien amb el bucle de missatges.
 func aturaFinestra() {
 	finestraMuWin.Lock()
 	finestraSurt = true
@@ -317,8 +390,18 @@ func aturaFinestra() {
 	fil := finestraFil
 	finestraMuWin.Unlock()
 	if vista != nil {
-		vista.Dispatch(func() { vista.Terminate() })
+		vista.Dispatch(func() {
+			vista.CloseBrowser()
+			vista.Terminate()
+		})
+		esperaProcessosWebView(5 * time.Second)
+		if retardTancaFinestra > 0 {
+			time.Sleep(retardTancaFinestra)
+		}
 		return
+	}
+	if retardTancaFinestra > 0 {
+		time.Sleep(retardTancaFinestra)
 	}
 	if fil != 0 {
 		_, _, _ = user32win.NewProc("PostThreadMessageW").Call(fil, 0x0012, 0, 0) // WM_QUIT
@@ -350,6 +433,24 @@ func enfocaInstancia(panellURL, hash string) {
 		obreNavegador(panellURL)
 	}
 }
+
+type vistaSurtJaNativa struct{ w webview2.WebView }
+
+func (v vistaSurtJaNativa) CloseBrowser() { v.w.CloseBrowser() }
+func (v vistaSurtJaNativa) FinestraNativa() uintptr {
+	return uintptr(v.w.Window())
+}
+
+func destrueixFinestraNativa(hwnd uintptr) {
+	if hwnd == 0 {
+		return
+	}
+	_, _, _ = user32win.NewProc("DestroyWindow").Call(hwnd)
+}
+
+// retardTancaFinestra només el posa una prova o un build amb etiqueta de prova.
+// L'exe de distribució el deixa a zero.
+var retardTancaFinestra time.Duration
 
 func jsonString(s string) string {
 	var b strings.Builder

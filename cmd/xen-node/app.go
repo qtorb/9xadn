@@ -398,13 +398,24 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 	if vist.Versio == versioApp && mateixExecutable(vist.Executable, jo) {
 		return vist.URL, nil
 	}
-	if !demanaTancaInstancia(casa, vist.URL) {
-		return "", errInstanciaAntiga
+	// El procés anterior pot estar alliberant el port. Es reintenta un temps
+	// acotat abans de donar el relleu per fallit.
+	fi := time.Now().Add(8 * time.Second)
+	for {
+		if demanaTancaInstancia(casa, vist.URL) && esperaPanellMort(vist.URL) {
+			return "", nil
+		}
+		if time.Now().After(fi) {
+			if !demanaTancaInstancia(casa, vist.URL) {
+				return "", errInstanciaAntiga
+			}
+			return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
+		}
+		time.Sleep(200 * time.Millisecond)
+		if seguent := sondaURL(vist.URL); seguent.URL == "" {
+			return "", nil
+		}
 	}
-	if !esperaPanellMort(vist.URL) {
-		return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
-	}
-	return "", nil
 }
 
 // escoltaApp agafa 127.0.0.1:18790 o el primer port lliure següent.
@@ -527,12 +538,16 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	}
 	host := l.Addr().String()
 	u := "http://" + host + "/"
-	_ = escriuPrivat(d.arrel, fitxerPanellURL, []byte(u+"\n"))
-	defer func() {
-		if raw, err := llegeixPrivat(d.arrel, fitxerPanellURL); err == nil && strings.TrimSpace(string(raw)) == u {
-			_ = os.Remove(filepath.Join(d.arrel, fitxerPanellURL))
-		}
-	}()
+	// Si no es pot desar panell.url, el panell continua: el port encara
+	// respon i un doble clic no té consola. Sortir aquí deixaria l'usuari
+	// sense cap senyal.
+	var identPanell os.FileInfo
+	if err := escriuPrivat(d.arrel, fitxerPanellURL, []byte(u+"\n")); err == nil {
+		// Identitat llegida del handle, no d'un Lstat mandrós. A Windows el
+		// volum i l'índex no es carreguen fins al primer SameFile, i llavors
+		// el camí ja pot ser el fitxer de la instància nova.
+		identPanell = identitatPanellURL(d.arrel)
+	}
 	if d.creat {
 		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
 	}
@@ -548,6 +563,10 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	iniciaSafata(func() { enfocaInstancia(u, "") }, func() { enfocaInstancia(u, "configuracio") }, stop)
 	defer aturaSafata()
 	defer aturaFinestra()
+	// Registrat després d'aturaFinestra: en tornar, s'executa abans del
+	// tancament lent de WebView2. Si no, la còpia nova ja hauria reescrit
+	// panell.url i un esborrat tardà el faria desaparèixer.
+	defer func() { esborraPanellSiNostre(d.arrel, identPanell) }()
 	if runtime.GOOS == "windows" {
 		arrencaFinestraONavegador(u, mostra)
 		if navegadorFallback.Load() && mostra {
@@ -569,5 +588,57 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	} else if mostra {
 		obreNavegador(u)
 	}
-	return n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
+	codi := n.serveixPanell(ctx, d.bustia, l, host, opcions{
+		Bateria:            -1,
+		AbansAlliberarPort: func() { esborraPanellSiNostre(d.arrel, identPanell) },
+	}, stderr, true)
+	esborraPanellSiNostre(d.arrel, identPanell)
+	return codi
+}
+
+// identitatPanellURL obre panell.url i desa l'Stat del handle: inode a Unix,
+// índex de fitxer a Windows, més mida i hora. Un Lstat no n'hi ha prou.
+func identitatPanellURL(arrel string) os.FileInfo {
+	return estatFitxerObert(arrel, fitxerPanellURL)
+}
+
+func estatFitxerObert(arrel, nom string) os.FileInfo {
+	if arrel == "" || nom == "" {
+		return nil
+	}
+	root, err := os.OpenRoot(arrel)
+	if err != nil {
+		return nil
+	}
+	defer root.Close()
+	f, err := root.Open(nom)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		return nil
+	}
+	return fi
+}
+
+// esborraPanellSiNostre treu panell.url només si encara és el mateix fitxer
+// que aquesta instància va escriure. Un contingut igual no n'hi ha prou:
+// la instància nova reutilitza el port i torna a escriure la mateixa URL.
+func esborraPanellSiNostre(arrel string, nostre os.FileInfo) {
+	if nostre == nil || arrel == "" {
+		return
+	}
+	actual := estatFitxerObert(arrel, fitxerPanellURL)
+	if actual == nil {
+		return
+	}
+	if !os.SameFile(nostre, actual) {
+		return
+	}
+	if nostre.Size() != actual.Size() || !nostre.ModTime().Equal(actual.ModTime()) {
+		return
+	}
+	_ = os.Remove(filepath.Join(arrel, fitxerPanellURL))
 }

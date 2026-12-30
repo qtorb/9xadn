@@ -430,15 +430,28 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	n.bustiaFons = dirBustia
 	go n.bucleExploracio(ctx, n.explora)
 	go n.bucleReplica(ctx.Done())
+	var unCopPort sync.Once
+	abansPort := func() {
+		unCopPort.Do(func() {
+			if o.AbansAlliberarPort != nil {
+				o.AbansAlliberarPort()
+			}
+		})
+	}
 	go func() {
 		<-ctx.Done()
+		// Primer el fitxer, mentre encara tenim el port: cap altra
+		// instància pot haver escrit la mateixa URL.
+		abansPort()
 		c, ccancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer ccancel()
 		_ = srv.Shutdown(c)
 	}()
 	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
+		abansPort()
 		fmt.Fprintln(stderr, "xen-node: panell aturat")
 		return 1
 	}
+	abansPort()
 	return 0
 }

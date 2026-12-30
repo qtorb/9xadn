@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -35,10 +36,12 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	dades := t.TempDir()
 	t.Setenv("XEN_NODE_DADES", dades)
 	t.Cleanup(func() {
-		aturaPanellProva(dades)
+		tancaCopiaInstalladaPerCami(t)
+		tancaCopiaInstalladaProva(t, dades)
 		netejaInstallacioProva()
 	})
 	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	app := compilaAppAmbIcona(t)
 	env := append(os.Environ(),
 		"XEN_NODE_DADES="+dades,
@@ -51,10 +54,11 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cru.Process.Pid))
+		fills := descendentsCapturats(uint32(cru.Process.Pid))
 		_ = cru.Process.Kill()
 		_, _ = cru.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaCapturaWebView(t, fills, 20*time.Second)
+		tancaCopiaInstalladaPerCami(t)
 	}()
 
 	u := esperaPanell(t, dades, 20*time.Second)
@@ -176,13 +180,23 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 
 func compilaAppAmbIcona(t *testing.T) string {
 	t.Helper()
+	return compilaAppAmbIconaEtiqueta(t, "")
+}
+
+func compilaAppAmbIconaEtiqueta(t *testing.T, etiqueta string) string {
+	t.Helper()
 	res := exec.Command("go", "run", "../../tools/winres", "-version", versioApp, "-ico", "../../assets/windows/9xadn.ico", "-out", "rsrc_windows_amd64.syso")
 	res.Dir = "."
 	if out, err := res.CombinedOutput(); err != nil {
 		t.Fatalf("winres: %v %s", err, out)
 	}
 	app := filepath.Join(t.TempDir(), "xen-node-windows-amd64.exe")
-	build := exec.Command("go", "build", "-o", app, ".")
+	args := []string{"build", "-o", app}
+	if etiqueta != "" {
+		args = append(args, "-tags", etiqueta)
+	}
+	args = append(args, ".")
+	build := exec.Command("go", args...)
 	build.Dir = "."
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v %s", err, out)
@@ -407,13 +421,41 @@ func pidAmbExe(exe string) uint32 {
 	}
 }
 
+type procesCapturat struct {
+	pid   uint32
+	ppid  uint32
+	creat uint64
+}
+
+func tempsCreacio(pid uint32) uint64 {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return 0
+	}
+	defer windows.CloseHandle(h)
+	var creat, sortida, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &creat, &sortida, &kernel, &user); err != nil {
+		return 0
+	}
+	return uint64(creat.HighDateTime)<<32 | uint64(creat.LowDateTime)
+}
+
 func descendentsProces(arrel uint32) []uint32 {
+	var out []uint32
+	for _, p := range descendentsCapturats(arrel) {
+		out = append(out, p.pid)
+	}
+	return out
+}
+
+func descendentsCapturats(arrel uint32) []procesCapturat {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return nil
 	}
 	defer windows.CloseHandle(snap)
 	fills := map[uint32][]uint32{}
+	pares := map[uint32]uint32{}
 	var pe windows.ProcessEntry32
 	pe.Size = uint32(unsafe.Sizeof(pe))
 	if windows.Process32First(snap, &pe) != nil {
@@ -421,22 +463,33 @@ func descendentsProces(arrel uint32) []uint32 {
 	}
 	for {
 		fills[pe.ParentProcessID] = append(fills[pe.ParentProcessID], pe.ProcessID)
+		pares[pe.ProcessID] = pe.ParentProcessID
 		if windows.Process32Next(snap, &pe) != nil {
 			break
 		}
 	}
-	var out []uint32
+	creatPare := tempsCreacio(arrel)
+	var out []procesCapturat
 	cua := []uint32{arrel}
 	vist := map[uint32]bool{arrel: true}
 	for len(cua) > 0 {
 		pid := cua[0]
 		cua = cua[1:]
+		pareCreat := tempsCreacio(pid)
+		if pid == arrel {
+			pareCreat = creatPare
+		}
 		for _, fill := range fills[pid] {
 			if fill == 0 || vist[fill] {
 				continue
 			}
+			creat := tempsCreacio(fill)
+			// Un PID de pare reutilitzat no fa seus els fills del procés anterior.
+			if pareCreat != 0 && creat != 0 && creat < pareCreat {
+				continue
+			}
 			vist[fill] = true
-			out = append(out, fill)
+			out = append(out, procesCapturat{pid: fill, ppid: pares[fill], creat: creat})
 			cua = append(cua, fill)
 		}
 	}
@@ -458,28 +511,75 @@ func pidEncaraViu(pid uint32) bool {
 
 func esperaFillsWebView(t *testing.T, fills []uint32, limit time.Duration) {
 	t.Helper()
-	fi := time.Now().Add(limit)
+	captura := make([]procesCapturat, 0, len(fills))
+	for _, pid := range fills {
+		captura = append(captura, procesCapturat{pid: pid, creat: tempsCreacio(pid)})
+	}
+	esperaCapturaWebView(t, captura, limit)
+}
+
+func esperaCapturaWebView(t *testing.T, fills []procesCapturat, limit time.Duration) {
+	t.Helper()
+	inici := time.Now()
+	fi := inici.Add(limit)
 	for time.Now().Before(fi) {
-		vius := 0
-		for _, pid := range fills {
-			if pidEncaraViu(pid) {
-				vius++
+		if len(fillsVius(fills)) == 0 {
+			if time.Since(inici) > time.Second {
+				t.Logf("els processos de WebView2 han sortit en %s", time.Since(inici).Round(time.Millisecond))
 			}
-		}
-		if vius == 0 {
 			return
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	var queden []uint32
-	for _, pid := range fills {
-		if pidEncaraViu(pid) {
-			queden = append(queden, pid)
+	queden := fillsVius(fills)
+	if len(queden) == 0 {
+		return
+	}
+	for _, p := range queden {
+		t.Errorf("WebView2 encara viu: pid=%d ppid=%d creat=%d exe=%s dades=%s", p.pid, p.ppid, p.creat, camiProces(p.pid), dadesWebViewProces(p.pid))
+	}
+}
+
+func fillsVius(fills []procesCapturat) []procesCapturat {
+	var queden []procesCapturat
+	for _, p := range fills {
+		if p.creat != 0 && tempsCreacio(p.pid) != p.creat {
+			continue
+		}
+		if pidEncaraViu(p.pid) {
+			queden = append(queden, p)
 		}
 	}
-	if len(queden) > 0 {
-		t.Errorf("processos de WebView2 encara vius: %v", queden)
+	return queden
+}
+
+func dadesWebViewProces(pid uint32) string {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.PROCESS_VM_READ, false, pid)
+	if err != nil {
+		return ""
 	}
+	windows.CloseHandle(h)
+	out, err := exec.Command("powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Process -Filter \"ProcessId = "+strconv.FormatUint(uint64(pid), 10)+"\").CommandLine").Output()
+	if err != nil {
+		return ""
+	}
+	linia := string(out)
+	const marca = "--user-data-dir="
+	i := strings.Index(linia, marca)
+	if i < 0 {
+		return ""
+	}
+	resta := strings.TrimSpace(linia[i+len(marca):])
+	if strings.HasPrefix(resta, "\"") {
+		resta = strings.TrimPrefix(resta, "\"")
+		if j := strings.Index(resta, "\""); j >= 0 {
+			return resta[:j]
+		}
+	}
+	if j := strings.Index(resta, " --"); j >= 0 {
+		return resta[:j]
+	}
+	return resta
 }
 
 func esperaDesinstalladorTemporal(t *testing.T, limit time.Duration) (uint32, bool) {

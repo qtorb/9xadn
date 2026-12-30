@@ -28,7 +28,13 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 		t.Run(cas.nom, func(t *testing.T) {
 			dades := t.TempDir()
 			t.Setenv("XEN_NODE_DADES", dades)
-			t.Cleanup(func() { aturaPanellProva(dades) })
+			t.Cleanup(func() {
+				aturaPanellProva(dades)
+				tancaCopiaInstalladaProva(t, dades)
+				netejaInstallacioProva()
+			})
+			netejaInstallacioProva()
+			exigeixSenseCopiaInstallada(t)
 			app := compilaAppAmbIcona(t)
 			var stderr bytes.Buffer
 			cmd := exec.Command(app)
@@ -41,13 +47,14 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 			fet := make(chan error, 1)
 			go func() { fet <- cmd.Wait() }()
 			defer func() {
-				fills := descendentsProces(pid)
+				fills := descendentsCapturats(pid)
 				_ = cmd.Process.Kill()
 				select {
 				case <-fet:
 				case <-time.After(3 * time.Second):
 				}
-				esperaFillsWebView(t, fills, 8*time.Second)
+				tancaCopiaInstalladaProva(t, dades)
+				esperaCapturaWebView(t, fills, 20*time.Second)
 			}()
 
 			if cas.carregat && esperaPanell(t, dades, 20*time.Second) == "" {

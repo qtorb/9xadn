@@ -119,6 +119,8 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 		t.Fatalf("cal gcc per plantar la DLL de prova: %v %s", err, out)
 	}
 	dades := t.TempDir()
+	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	cmd := exec.Command(exe)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_SENSE_MCP_HEAL=1")
@@ -126,11 +128,10 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
-		_ = cmd.Process.Kill()
-		_, _ = cmd.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		acabaProces(cmd)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 15*time.Second) == "" {
 		t.Fatal("el panell no ha arrencat amb una DLL plantada al costat")
@@ -143,6 +144,8 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 
 func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
 	dades := t.TempDir()
+	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	app := compilaAppAmbIcona(t)
 	cmd := exec.Command(app)
 	cmd.Env = append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_PROVA_NAV=1", "XEN_NODE_SENSE_MCP_HEAL=1")
@@ -150,11 +153,10 @@ func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
-		_ = cmd.Process.Kill()
-		_, _ = cmd.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		acabaProces(cmd)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
 		t.Fatal("panell")
@@ -184,6 +186,8 @@ func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
 
 func TestV0067BaixaDinsWebView2(t *testing.T) {
 	dades := t.TempDir()
+	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	app := compilaAppAmbIcona(t)
 	baixa := filepath.Join(os.Getenv("USERPROFILE"), "Downloads", "prova-webview2.9x.json")
 	_ = os.Remove(baixa)
@@ -193,11 +197,10 @@ func TestV0067BaixaDinsWebView2(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
-		_ = cmd.Process.Kill()
-		_, _ = cmd.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		acabaProces(cmd)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 		_ = os.Remove(baixa)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {

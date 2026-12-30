@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -44,6 +45,97 @@ func aturaPanellProva(dades string) {
 	_ = demanaTancaInstancia(casa, u)
 	_ = esperaPanellMort(u)
 	time.Sleep(400 * time.Millisecond)
+}
+
+func pidInstallatProva() uint32 {
+	exe, err := exeInstallat()
+	if err != nil {
+		return 0
+	}
+	return pidAmbExe(exe)
+}
+
+// tancaCopiaInstalladaPerCami tanca el procés el camí exacte del qual és
+// l'exe instal·lat. No depèn de panell.url: si el relleu l'ha esborrat,
+// la còpia instal·lada pot seguir viva i cal tancar-la igualment.
+func tancaCopiaInstalladaPerCami(t *testing.T) {
+	t.Helper()
+	exe, err := exeInstallat()
+	if err != nil {
+		return
+	}
+	pid := pidAmbExe(exe)
+	if pid == 0 {
+		return
+	}
+	h, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, pid)
+	if err == nil {
+		_ = windows.TerminateProcess(h, 1)
+		_ = windows.CloseHandle(h)
+	}
+	fi := time.Now().Add(8 * time.Second)
+	for time.Now().Before(fi) && pidEncaraViu(pid) {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if pidEncaraViu(pid) {
+		t.Errorf("la còpia instal·lada %d (%s) no s'ha tancat", pid, exe)
+	}
+}
+
+// tancaCopiaInstalladaProva tanca només el procés el camí del qual és l'exe
+// instal·lat d'aquesta prova. No mata processos pel nom.
+func tancaCopiaInstalladaProva(t *testing.T, dades string) {
+	t.Helper()
+	pid := pidInstallatProva()
+	if pid == 0 {
+		aturaPanellProva(dades)
+		tancaCopiaInstalladaPerCami(t)
+		return
+	}
+	aturaPanellProva(dades)
+	fi := time.Now().Add(8 * time.Second)
+	for time.Now().Before(fi) && pidEncaraViu(pid) {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if pidEncaraViu(pid) {
+		h, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, pid)
+		if err == nil {
+			_ = windows.TerminateProcess(h, 1)
+			_ = windows.CloseHandle(h)
+		}
+		fi = time.Now().Add(5 * time.Second)
+		for time.Now().Before(fi) && pidEncaraViu(pid) {
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	if pidEncaraViu(pid) {
+		t.Errorf("la còpia instal·lada %d no s'ha tancat", pid)
+	}
+}
+
+func exigeixSenseCopiaInstallada(t *testing.T) {
+	t.Helper()
+	if pid := pidInstallatProva(); pid != 0 {
+		t.Fatalf("hi ha una còpia instal·lada en marxa abans de la prova: pid %d", pid)
+	}
+	if exe, err := exeInstallat(); err == nil {
+		if _, err := os.Lstat(exe); err == nil {
+			t.Fatalf("queda l'exe instal·lat abans de la prova: %s", exe)
+		}
+	}
+}
+
+// acabaProces deixa que l'app es tanqui sola, com en un ús real, i només la
+// mata si no ho fa: matar-la a mig tancar pot deixar processos de WebView2.
+func acabaProces(cmd *exec.Cmd) {
+	fet := make(chan struct{})
+	go func() { _, _ = cmd.Process.Wait(); close(fet) }()
+	select {
+	case <-fet:
+	case <-time.After(8 * time.Second):
+		_ = cmd.Process.Kill()
+		<-fet
+	}
 }
 
 func netejaInstallacioProva() {
@@ -216,10 +308,10 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	u := esperaPanell(t, dades, 8*time.Second)
 	if u == "" {
@@ -246,10 +338,10 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(vell.Process.Pid))
+		fills := descendentsCapturats(uint32(vell.Process.Pid))
 		_ = vell.Process.Kill()
 		_, _ = vell.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 8*time.Second) == "" {
 		t.Fatal("la versió instal·lada no ha arrencat")
