@@ -538,12 +538,14 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	}
 	host := l.Addr().String()
 	u := "http://" + host + "/"
-	_ = escriuPrivat(d.arrel, fitxerPanellURL, []byte(u+"\n"))
-	defer func() {
-		if raw, err := llegeixPrivat(d.arrel, fitxerPanellURL); err == nil && strings.TrimSpace(string(raw)) == u {
-			_ = os.Remove(filepath.Join(d.arrel, fitxerPanellURL))
-		}
-	}()
+	if err := escriuPrivat(d.arrel, fitxerPanellURL, []byte(u+"\n")); err != nil {
+		_ = l.Close()
+		fmt.Fprintln(stderr, "xen-node: no s'ha pogut desar l'adreça del panell:", err)
+		return 1
+	}
+	// Identitat del fitxer que hem escrit. El contingut pot coincidir amb el
+	// de la instància següent (mateix port); només esborrem aquest inode.
+	identPanell := identitatPanellURL(d.arrel)
 	if d.creat {
 		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
 	}
@@ -559,6 +561,10 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	iniciaSafata(func() { enfocaInstancia(u, "") }, func() { enfocaInstancia(u, "configuracio") }, stop)
 	defer aturaSafata()
 	defer aturaFinestra()
+	// Registrat després d'aturaFinestra: en tornar, s'executa abans del
+	// tancament lent de WebView2. Si no, la còpia nova ja hauria reescrit
+	// panell.url i un esborrat tardà el faria desaparèixer.
+	defer func() { esborraPanellSiNostre(d.arrel, identPanell) }()
 	if runtime.GOOS == "windows" {
 		arrencaFinestraONavegador(u, mostra)
 		if navegadorFallback.Load() && mostra {
@@ -580,5 +586,34 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	} else if mostra {
 		obreNavegador(u)
 	}
-	return n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
+	codi := n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
+	esborraPanellSiNostre(d.arrel, identPanell)
+	return codi
+}
+
+// identitatPanellURL desa l'inode (o l'índex de fitxer a Windows) de panell.url.
+func identitatPanellURL(arrel string) os.FileInfo {
+	fi, err := os.Lstat(filepath.Join(arrel, fitxerPanellURL))
+	if err != nil || !fi.Mode().IsRegular() {
+		return nil
+	}
+	return fi
+}
+
+// esborraPanellSiNostre treu panell.url només si encara és el mateix fitxer
+// que aquesta instància va escriure. Un contingut igual no n'hi ha prou:
+// la instància nova reutilitza el port i torna a escriure la mateixa URL.
+func esborraPanellSiNostre(arrel string, nostre os.FileInfo) {
+	if nostre == nil || arrel == "" {
+		return
+	}
+	cami := filepath.Join(arrel, fitxerPanellURL)
+	actual, err := os.Lstat(cami)
+	if err != nil || !actual.Mode().IsRegular() {
+		return
+	}
+	if !os.SameFile(nostre, actual) {
+		return
+	}
+	_ = os.Remove(cami)
 }

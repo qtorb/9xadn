@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -133,10 +134,13 @@ func bucleFinestra(u string) {
 	surtJa := finestraSurt
 	finestraMuWin.Unlock()
 	if surtJa {
-		w.Dispatch(func() {
-			w.CloseBrowser()
-			w.Terminate()
-		})
+		// Ja som al fil de la finestra i encara no hi ha bucle de missatges:
+		// Dispatch no s'executaria mai. Es tanca el navegador aquí mateix.
+		tancaFinestraSurtJa(vistaSurtJaNativa{w}, destrueixFinestraNativa)
+		finestraMuWin.Lock()
+		finestraVista = nil
+		finestraWnd = 0
+		finestraMuWin.Unlock()
 		return
 	}
 	hwnd := uintptr(w.Window())
@@ -392,7 +396,13 @@ func aturaFinestra() {
 			vista.Terminate()
 		})
 		esperaProcessosWebView(5 * time.Second)
+		if d := retardTancaFinestraProva(); d > 0 {
+			time.Sleep(d)
+		}
 		return
+	}
+	if d := retardTancaFinestraProva(); d > 0 {
+		time.Sleep(d)
 	}
 	if fil != 0 {
 		_, _, _ = user32win.NewProc("PostThreadMessageW").Call(fil, 0x0012, 0, 0) // WM_QUIT
@@ -423,6 +433,34 @@ func enfocaInstancia(panellURL, hash string) {
 	if panellURL != "" {
 		obreNavegador(panellURL)
 	}
+}
+
+type vistaSurtJaNativa struct{ w webview2.WebView }
+
+func (v vistaSurtJaNativa) CloseBrowser() { v.w.CloseBrowser() }
+func (v vistaSurtJaNativa) FinestraNativa() uintptr {
+	return uintptr(v.w.Window())
+}
+
+func destrueixFinestraNativa(hwnd uintptr) {
+	if hwnd == 0 {
+		return
+	}
+	_, _, _ = user32win.NewProc("DestroyWindow").Call(hwnd)
+}
+
+// retardTancaFinestraProva allarga el tancament només a les proves que
+// reprodueixen el relleu mentre WebView2 encara s'atura.
+func retardTancaFinestraProva() time.Duration {
+	s := strings.TrimSpace(os.Getenv("XEN_NODE_PROVA_TANCA_MS"))
+	if s == "" {
+		return 0
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n <= 0 || n > 15000 {
+		return 0
+	}
+	return time.Duration(n) * time.Millisecond
 }
 
 func jsonString(s string) string {

@@ -55,6 +55,33 @@ func pidInstallatProva() uint32 {
 	return pidAmbExe(exe)
 }
 
+// tancaCopiaInstalladaPerCami tanca el procés el camí exacte del qual és
+// l'exe instal·lat. No depèn de panell.url: si el relleu l'ha esborrat,
+// la còpia instal·lada pot seguir viva i cal tancar-la igualment.
+func tancaCopiaInstalladaPerCami(t *testing.T) {
+	t.Helper()
+	exe, err := exeInstallat()
+	if err != nil {
+		return
+	}
+	pid := pidAmbExe(exe)
+	if pid == 0 {
+		return
+	}
+	h, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, pid)
+	if err == nil {
+		_ = windows.TerminateProcess(h, 1)
+		_ = windows.CloseHandle(h)
+	}
+	fi := time.Now().Add(8 * time.Second)
+	for time.Now().Before(fi) && pidEncaraViu(pid) {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if pidEncaraViu(pid) {
+		t.Errorf("la còpia instal·lada %d (%s) no s'ha tancat", pid, exe)
+	}
+}
+
 // tancaCopiaInstalladaProva tanca només el procés el camí del qual és l'exe
 // instal·lat d'aquesta prova. No mata processos pel nom.
 func tancaCopiaInstalladaProva(t *testing.T, dades string) {
@@ -62,6 +89,7 @@ func tancaCopiaInstalladaProva(t *testing.T, dades string) {
 	pid := pidInstallatProva()
 	if pid == 0 {
 		aturaPanellProva(dades)
+		tancaCopiaInstalladaPerCami(t)
 		return
 	}
 	aturaPanellProva(dades)

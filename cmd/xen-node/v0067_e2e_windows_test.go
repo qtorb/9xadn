@@ -36,6 +36,7 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	dades := t.TempDir()
 	t.Setenv("XEN_NODE_DADES", dades)
 	t.Cleanup(func() {
+		tancaCopiaInstalladaPerCami(t)
 		tancaCopiaInstalladaProva(t, dades)
 		netejaInstallacioProva()
 	})
@@ -57,6 +58,7 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 		_ = cru.Process.Kill()
 		_, _ = cru.Process.Wait()
 		esperaCapturaWebView(t, fills, 20*time.Second)
+		tancaCopiaInstalladaPerCami(t)
 	}()
 
 	u := esperaPanell(t, dades, 20*time.Second)
