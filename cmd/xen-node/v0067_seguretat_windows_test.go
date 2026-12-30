@@ -119,6 +119,8 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 		t.Fatalf("cal gcc per plantar la DLL de prova: %v %s", err, out)
 	}
 	dades := t.TempDir()
+	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	cmd := exec.Command(exe)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_SENSE_MCP_HEAL=1")
@@ -142,6 +144,8 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 
 func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
 	dades := t.TempDir()
+	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	app := compilaAppAmbIcona(t)
 	cmd := exec.Command(app)
 	cmd.Env = append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_PROVA_NAV=1", "XEN_NODE_SENSE_MCP_HEAL=1")
@@ -182,6 +186,8 @@ func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
 
 func TestV0067BaixaDinsWebView2(t *testing.T) {
 	dades := t.TempDir()
+	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	app := compilaAppAmbIcona(t)
 	baixa := filepath.Join(os.Getenv("USERPROFILE"), "Downloads", "prova-webview2.9x.json")
 	_ = os.Remove(baixa)

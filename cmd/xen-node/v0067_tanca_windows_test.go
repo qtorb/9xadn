@@ -28,7 +28,13 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 		t.Run(cas.nom, func(t *testing.T) {
 			dades := t.TempDir()
 			t.Setenv("XEN_NODE_DADES", dades)
-			t.Cleanup(func() { aturaPanellProva(dades) })
+			t.Cleanup(func() {
+				aturaPanellProva(dades)
+				tancaCopiaInstalladaProva(t, dades)
+				netejaInstallacioProva()
+			})
+			netejaInstallacioProva()
+			exigeixSenseCopiaInstallada(t)
 			app := compilaAppAmbIcona(t)
 			var stderr bytes.Buffer
 			cmd := exec.Command(app)
@@ -47,6 +53,7 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 				case <-fet:
 				case <-time.After(3 * time.Second):
 				}
+				tancaCopiaInstalladaProva(t, dades)
 				esperaCapturaWebView(t, fills, 20*time.Second)
 			}()
 

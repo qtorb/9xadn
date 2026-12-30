@@ -27,15 +27,11 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 	dades := t.TempDir()
 	t.Setenv("XEN_NODE_DADES", dades)
 	t.Cleanup(func() {
-		aturaPanellProva(dades)
-		if exe, err := exeInstallat(); err == nil {
-			if pid := pidAmbExe(exe); pid != 0 {
-				aturaPanellProva(dades)
-			}
-		}
+		tancaCopiaInstalladaProva(t, dades)
 		netejaInstallacioProva()
 	})
 	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	app := compilaAppAmbIcona(t)
 	cmd := exec.Command(app)
 	cmd.Env = append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_SENSE_MCP_HEAL=1")
@@ -48,7 +44,7 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 		_, _ = cmd.Process.Wait()
 		// La còpia instal·lada és filla d'aquest procés i ha de continuar viva
 		// després d'instal·lar: cal tancar-la abans d'esperar els fills.
-		aturaPanellProva(dades)
+		tancaCopiaInstalladaProva(t, dades)
 		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {

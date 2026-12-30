@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -44,6 +45,56 @@ func aturaPanellProva(dades string) {
 	_ = demanaTancaInstancia(casa, u)
 	_ = esperaPanellMort(u)
 	time.Sleep(400 * time.Millisecond)
+}
+
+func pidInstallatProva() uint32 {
+	exe, err := exeInstallat()
+	if err != nil {
+		return 0
+	}
+	return pidAmbExe(exe)
+}
+
+// tancaCopiaInstalladaProva tanca només el procés el camí del qual és l'exe
+// instal·lat d'aquesta prova. No mata processos pel nom.
+func tancaCopiaInstalladaProva(t *testing.T, dades string) {
+	t.Helper()
+	pid := pidInstallatProva()
+	if pid == 0 {
+		aturaPanellProva(dades)
+		return
+	}
+	aturaPanellProva(dades)
+	fi := time.Now().Add(8 * time.Second)
+	for time.Now().Before(fi) && pidEncaraViu(pid) {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if pidEncaraViu(pid) {
+		h, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, pid)
+		if err == nil {
+			_ = windows.TerminateProcess(h, 1)
+			_ = windows.CloseHandle(h)
+		}
+		fi = time.Now().Add(5 * time.Second)
+		for time.Now().Before(fi) && pidEncaraViu(pid) {
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	if pidEncaraViu(pid) {
+		t.Errorf("la còpia instal·lada %d no s'ha tancat", pid)
+	}
+}
+
+func exigeixSenseCopiaInstallada(t *testing.T) {
+	t.Helper()
+	if pid := pidInstallatProva(); pid != 0 {
+		t.Fatalf("hi ha una còpia instal·lada en marxa abans de la prova: pid %d", pid)
+	}
+	if exe, err := exeInstallat(); err == nil {
+		if _, err := os.Lstat(exe); err == nil {
+			t.Fatalf("queda l'exe instal·lat abans de la prova: %s", exe)
+		}
+	}
 }
 
 // acabaProces deixa que l'app es tanqui sola, com en un ús real, i només la

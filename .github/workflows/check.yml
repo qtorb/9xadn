@@ -302,9 +302,10 @@ jobs:
             $instal = Join-Path $env:LOCALAPPDATA 'Programs\9xADN\9xADN.exe'
             $panell = Join-Path $dades 'panell.url'
             $altre = Join-Path $env:LOCALAPPDATA '9xADN\panell.url'
-            Write-Output ("exe instal·lat present: {0}" -f (Test-Path $instal))
-            Write-Output ("panell.url a la carpeta de la prova: {0}" -f (Test-Path $panell))
-            Write-Output ("panell.url a la carpeta per defecte: {0}" -f (Test-Path $altre))
+          Write-Output ("exe instal·lat present: {0}" -f (Test-Path $instal))
+          Write-Output ("panell.url a la carpeta de la prova: {0}" -f (Test-Path $panell))
+          Write-Output ("panell.url a la carpeta per defecte: {0}" -f (Test-Path $altre))
+          if ($p) { Write-Output ("proces de captures viu: {0}" -f (-not $p.HasExited)) }
             Write-Output 'processos:'
             Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'xen-node|9xADN|msedgewebview|msedge' } | ForEach-Object {
               Write-Output ("{0} {1} {2}" -f $_.ProcessId, $_.Name, $_.ExecutablePath)

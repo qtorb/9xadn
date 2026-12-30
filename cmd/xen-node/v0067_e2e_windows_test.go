@@ -36,10 +36,11 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	dades := t.TempDir()
 	t.Setenv("XEN_NODE_DADES", dades)
 	t.Cleanup(func() {
-		aturaPanellProva(dades)
+		tancaCopiaInstalladaProva(t, dades)
 		netejaInstallacioProva()
 	})
 	netejaInstallacioProva()
+	exigeixSenseCopiaInstallada(t)
 	app := compilaAppAmbIcona(t)
 	env := append(os.Environ(),
 		"XEN_NODE_DADES="+dades,

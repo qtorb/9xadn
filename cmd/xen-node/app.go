@@ -398,13 +398,24 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 	if vist.Versio == versioApp && mateixExecutable(vist.Executable, jo) {
 		return vist.URL, nil
 	}
-	if !demanaTancaInstancia(casa, vist.URL) {
-		return "", errInstanciaAntiga
+	// El procés anterior pot estar alliberant el port. Es reintenta un temps
+	// acotat abans de donar el relleu per fallit.
+	fi := time.Now().Add(8 * time.Second)
+	for {
+		if demanaTancaInstancia(casa, vist.URL) && esperaPanellMort(vist.URL) {
+			return "", nil
+		}
+		if time.Now().After(fi) {
+			if !demanaTancaInstancia(casa, vist.URL) {
+				return "", errInstanciaAntiga
+			}
+			return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
+		}
+		time.Sleep(200 * time.Millisecond)
+		if seguent := sondaURL(vist.URL); seguent.URL == "" {
+			return "", nil
+		}
 	}
-	if !esperaPanellMort(vist.URL) {
-		return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
-	}
-	return "", nil
 }
 
 // escoltaApp agafa 127.0.0.1:18790 o el primer port lliure següent.

@@ -130,7 +130,15 @@ func bucleFinestra(u string) {
 	finestraVista = w
 	hash := volHash
 	mostrar := mostraWin.potMostrar()
+	surtJa := finestraSurt
 	finestraMuWin.Unlock()
+	if surtJa {
+		w.Dispatch(func() {
+			w.CloseBrowser()
+			w.Terminate()
+		})
+		return
+	}
 	hwnd := uintptr(w.Window())
 	posaIconaFinestra(hwnd)
 	if mostrar {
@@ -328,6 +336,19 @@ func esperaProcessosWebView(limit time.Duration) {
 	}
 }
 
+func tempsCreacioProces(pid uint32) uint64 {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return 0
+	}
+	defer windows.CloseHandle(h)
+	var creat, sortida, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &creat, &sortida, &kernel, &user); err != nil {
+		return 0
+	}
+	return uint64(creat.HighDateTime)<<32 | uint64(creat.LowDateTime)
+}
+
 func hiHaFillWebView() bool {
 	jo := uint32(windows.GetCurrentProcessId())
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
@@ -342,6 +363,13 @@ func hiHaFillWebView() bool {
 	}
 	for {
 		if pe.ParentProcessID == jo && strings.EqualFold(windows.UTF16ToString(pe.ExeFile[:]), "msedgewebview2.exe") {
+			// Un PID reutilitzat no fa seus els fills d'un procés anterior.
+			if creatFill, creatJo := tempsCreacioProces(pe.ProcessID), tempsCreacioProces(jo); creatFill != 0 && creatJo != 0 && creatFill < creatJo {
+				if windows.Process32Next(snap, &pe) != nil {
+					return false
+				}
+				continue
+			}
 			return true
 		}
 		if windows.Process32Next(snap, &pe) != nil {
@@ -350,6 +378,8 @@ func hiHaFillWebView() bool {
 	}
 }
 
+// aturaFinestra no s'ha de cridar des del fil de la finestra: Dispatch i
+// l'espera del procés de WebView2 es bloquejarien amb el bucle de missatges.
 func aturaFinestra() {
 	finestraMuWin.Lock()
 	finestraSurt = true
