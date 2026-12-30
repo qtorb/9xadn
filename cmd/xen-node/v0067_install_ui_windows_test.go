@@ -97,23 +97,42 @@ public class ActWin {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 }
 "@
-function Troba-Boto {
-  $arrel = [System.Windows.Automation.AutomationElement]::RootElement
+function Troba-Boto($arrel) {
   $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Install 9xADN')
-  for ($i = 0; $i -lt 20; $i++) {
+  for ($i = 0; $i -lt 40; $i++) {
     $b = $arrel.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-    if ($b) { return $b }
+    if ($b -and $b.Current.IsEnabled) {
+      $rect = $b.Current.BoundingRectangle
+      if ($rect.Width -ge 2 -and $rect.Height -ge 2) { return $b }
+    }
     Start-Sleep -Milliseconds 250
   }
   return $null
+}
+function Noms-Finestra($arrel) {
+  $tots = $arrel.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+  $noms = @()
+  foreach ($el in $tots) {
+    $n = $el.Current.Name
+    if ($n) { $noms += $n }
+  }
+  return (($noms | Select-Object -Unique) -join ' | ')
 }
 $finestra = [IntPtr][int64]$Hwnd
 if ($finestra -eq [IntPtr]::Zero) { throw 'no hi ha finestra 9xADN' }
 [void][ActWin]::SetForegroundWindow($finestra)
 Start-Sleep -Milliseconds 300
+# Només el botó d'aquesta finestra. Cercar a tot l'escriptori pot activar
+# un Install 9xADN d'una finestra WebView2 que encara s'està tancant.
+$arrel = [System.Windows.Automation.AutomationElement]::FromHandle($finestra)
+if (-not $arrel) { throw 'no s''ha pogut llegir la finestra de 9xADN' }
 if ($Com -eq 'invoke') {
-  $boto = Troba-Boto
-  if (-not $boto) { throw 'no s''ha trobat Install 9xADN' }
+  $boto = Troba-Boto $arrel
+  if (-not $boto) { throw ('no s''ha trobat Install 9xADN en aquesta finestra: ' + (Noms-Finestra $arrel)) }
+  try { $boto.SetFocus() } catch { }
+  Start-Sleep -Milliseconds 150
+  $boto = Troba-Boto $arrel
+  if (-not $boto) { throw ('Install 9xADN ha desaparegut abans d''Invoke: ' + (Noms-Finestra $arrel)) }
   $inv = $boto.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
   $inv.Invoke()
   exit 0
