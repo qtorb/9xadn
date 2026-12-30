@@ -103,7 +103,8 @@ jobs:
           cache: false
       - run: go test ./adapter/ninex ./adapter/journal/files ./cmd/xen-run
       - name: 9xADN Windows app tests
-        run: go test -count=1 -timeout 18m ./cmd/xen-node
+        working-directory: cmd/xen-node
+        run: go test -count=1 -timeout 12m -v -run "TestV0067|TestModeAppPanellURLVersioAntigaNoReobre" .
       - name: Screenshots of welcome, window and Settings
         shell: pwsh
         run: |

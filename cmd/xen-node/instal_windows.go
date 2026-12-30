@@ -412,6 +412,9 @@ func modeDesinstallacio(args []string) int {
 		if arrel, err := carpetaDadesApp(); err == nil {
 			casa = filepath.Join(arrel, "casa")
 		}
+		if senseNavegador() {
+			return 0
+		}
 		tria, ok := preguntaConservaDades(llenguaCasa(casa))
 		if !ok {
 			return 0
