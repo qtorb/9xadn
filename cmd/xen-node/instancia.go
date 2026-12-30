@@ -8,7 +8,9 @@ package main
 // port local. Mai no surt al panell, ni a CORS, ni a MCP.
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
@@ -132,6 +134,29 @@ func (p *panell) registraInstancia(m *http.ServeMux) {
 		w.Header().Set("Allow", "POST")
 		escriuResp(w, http.StatusMethodNotAllowed, map[string]string{"error": "metode"})
 	})
+	m.HandleFunc("GET /api/instancia/repte", func(w http.ResponseWriter, r *http.Request) {
+		if !peticioLoopback(r) {
+			escriuResp(w, http.StatusForbidden, map[string]string{"error": "origen"})
+			return
+		}
+		nonce := strings.TrimSpace(r.URL.Query().Get("n"))
+		if len(nonce) < 16 || len(nonce) > 128 || !hexValid(nonce) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": "repte"})
+			return
+		}
+		tok, err := p.n.tokenInstancia()
+		if err != nil {
+			escriuResp(w, http.StatusForbidden, map[string]string{"error": "origen"})
+			return
+		}
+		escriuResp(w, http.StatusOK, map[string]string{"mac": macInstancia(tok, nonce)})
+	})
+}
+
+func macInstancia(tok, nonce string) string {
+	m := hmac.New(sha256.New, []byte(tok))
+	_, _ = m.Write([]byte(nonce))
+	return hex.EncodeToString(m.Sum(nil))
 }
 
 func llegeixTokenCasa(casa string) string {

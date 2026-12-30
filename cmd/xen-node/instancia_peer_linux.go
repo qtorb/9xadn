@@ -1,0 +1,95 @@
+//go:build linux && !js
+
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+func procesEscoltaDeConfianca(panellURL string) bool {
+	port := portDePanell(panellURL)
+	if port == 0 {
+		return false
+	}
+	inode := inodeEscoltaLinux(port)
+	if inode == "" {
+		return false
+	}
+	pid := pidAmbInode(inode)
+	if pid == 0 {
+		return false
+	}
+	if !mateixUsuariLinux(pid) {
+		return false
+	}
+	cami, err := os.Readlink(filepath.Join("/proc", strconv.Itoa(pid), "exe"))
+	if err != nil {
+		return false
+	}
+	return nomExecutable9xADN(cami)
+}
+
+func inodeEscoltaLinux(port int) string {
+	raw, err := os.ReadFile("/proc/net/tcp")
+	if err != nil {
+		return ""
+	}
+	volgut := fmtPortHex(port)
+	for i, linia := range strings.Split(string(raw), "\n") {
+		if i == 0 {
+			continue
+		}
+		camps := strings.Fields(linia)
+		if len(camps) < 10 || camps[3] != "0A" {
+			continue
+		}
+		_, p, ok := strings.Cut(camps[1], ":")
+		if !ok || p != volgut {
+			continue
+		}
+		return camps[9]
+	}
+	return ""
+}
+
+func pidAmbInode(inode string) int {
+	ents, err := os.ReadDir("/proc")
+	if err != nil {
+		return 0
+	}
+	for _, e := range ents {
+		pid, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		fds, err := os.ReadDir(filepath.Join("/proc", e.Name(), "fd"))
+		if err != nil {
+			continue
+		}
+		for _, fd := range fds {
+			dest, err := os.Readlink(filepath.Join("/proc", e.Name(), "fd", fd.Name()))
+			if err == nil && dest == "socket:["+inode+"]" {
+				return pid
+			}
+		}
+	}
+	return 0
+}
+
+func mateixUsuariLinux(pid int) bool {
+	raw, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "status"))
+	if err != nil {
+		return false
+	}
+	for _, linia := range strings.Split(string(raw), "\n") {
+		if !strings.HasPrefix(linia, "Uid:") {
+			continue
+		}
+		camps := strings.Fields(linia)
+		return len(camps) >= 2 && camps[1] == strconv.Itoa(os.Getuid())
+	}
+	return false
+}

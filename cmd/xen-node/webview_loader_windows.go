@@ -23,8 +23,18 @@ var (
 func carregaLoaderDeConfianca() error {
 	loaderUnCop.Do(func() {
 		kernel32 := windows.NewLazySystemDLL("kernel32.dll")
-		_, _, _ = kernel32.NewProc("SetDefaultDllDirectories").Call(0x00000800) // LOAD_LIBRARY_SEARCH_SYSTEM32
+		r, _, e := kernel32.NewProc("SetDefaultDllDirectories").Call(0x00000800) // LOAD_LIBRARY_SEARCH_SYSTEM32
+		if r == 0 {
+			loaderErr = e
+			if loaderErr == nil {
+				loaderErr = windows.ERROR_INVALID_FUNCTION
+			}
+			return
+		}
 		loaderMod, loaderErr = winloader.LoadFromMemory(webviewloader.WebView2Loader)
+		if loaderErr == nil && !loaderJaCarregat() {
+			loaderErr = windows.ERROR_MOD_NOT_FOUND
+		}
 	})
 	return loaderErr
 }

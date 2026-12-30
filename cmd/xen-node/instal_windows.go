@@ -31,6 +31,7 @@ func preparaAppWindows() {
 	_, _, _ = user32.NewProc("SetProcessDpiAwarenessContext").Call(^uintptr(3)) // PER_MONITOR_AWARE_V2 = -4
 	shell32 := windows.NewLazySystemDLL("shell32.dll")
 	_, _, _ = shell32.NewProc("SetCurrentProcessExplicitAppUserModelID").Call(uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(appUserModelID))))
+	netejaCopiesDesinstallacio()
 }
 
 func carpetaInstallacio() (string, error) {
@@ -483,6 +484,7 @@ func modeDesinstallacio(args []string) int {
 			return fallaDesinstallacio(textDesinstallacio("tancar"))
 		}
 	}
+	netejaCopiesDesinstallacio()
 	exe, err := exeInstallat()
 	if err != nil {
 		return fallaDesinstallacio(textDesinstallacio("exe"))

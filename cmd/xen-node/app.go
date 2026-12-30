@@ -272,7 +272,7 @@ func postaHandoff(panellURL, cami, capcalera, tok string) (int, bool) {
 
 func demanaTancaInstancia(casa, panellURL string) bool {
 	tok := llegeixTokenCasa(casa)
-	if tok == "" {
+	if tok == "" || !potEnviarToken(panellURL, tok) {
 		return false
 	}
 	if codi, ok := postaHandoff(panellURL, "/api/relleu", capcaleraRelleu, tok); ok && codi == http.StatusOK {
@@ -280,6 +280,62 @@ func demanaTancaInstancia(casa, panellURL string) bool {
 	}
 	codi, ok := postaHandoff(panellURL, "/api/instancia/tanca", capcaleraInstancia, tok)
 	return ok && codi == http.StatusOK
+}
+
+// potEnviarToken no lliura el testimoni a un oient que només diu ser 9xADN.
+// Cal que el port el tingui un executable d'aquest usuari, o que el panell
+// demostri que ja coneix el testimoni. v0.06.6 no té el repte: el procés basta.
+func potEnviarToken(panellURL, tok string) bool {
+	if !urlPanellLocal(panellURL) {
+		return false
+	}
+	if procesEscoltaDeConfianca(panellURL) {
+		return true
+	}
+	return panellProvaToken(panellURL, tok)
+}
+
+func urlPanellLocal(u string) bool {
+	host, ok := strings.CutPrefix(strings.TrimSuffix(strings.TrimSpace(u), "/"), "http://")
+	if !ok {
+		return false
+	}
+	h, _, err := net.SplitHostPort(host)
+	return err == nil && (h == "127.0.0.1" || h == "::1" || h == "localhost") && adrecaLoopback(host)
+}
+
+func panellProvaToken(panellURL, tok string) bool {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return false
+	}
+	nonce := hex.EncodeToString(b[:])
+	base := strings.TrimSuffix(panellURL, "/")
+	resp, err := clientHandoff().Get(base + "/api/instancia/repte?n=" + nonce)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	var e struct {
+		MAC string `json:"mac"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&e) != nil {
+		return false
+	}
+	return tokenIgual(e.MAC, macInstancia(tok, nonce))
+}
+
+func nomExecutable9xADN(cami string) bool {
+	base := strings.ToLower(filepath.Base(cami))
+	base = strings.TrimSuffix(base, ".exe")
+	if base == "9xadn" || strings.HasPrefix(base, "xen-node") {
+		return true
+	}
+	jo, err := os.Executable()
+	return err == nil && mateixExecutable(cami, jo)
 }
 
 func esperaPanellMort(u string) bool {

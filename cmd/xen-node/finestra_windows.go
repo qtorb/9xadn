@@ -39,7 +39,7 @@ var (
 	finestraURL     string
 	finestraFil     uintptr
 	finestraMuWin   sync.Mutex
-	volMostrar      bool
+	mostraWin       estatMostra
 	volHash         string
 	finestraSurt    bool
 	user32win       = windows.NewLazySystemDLL("user32.dll")
@@ -64,7 +64,7 @@ func arrencaFinestraONavegador(u string, mostra bool) {
 	}
 	finestraURL = u
 	finestraMuWin.Lock()
-	volMostrar = true
+	mostraWin.arrenca(true)
 	volHash = ""
 	finestraSurt = false
 	finestraMuWin.Unlock()
@@ -128,7 +128,7 @@ func bucleFinestra(u string) {
 	finestraMuWin.Lock()
 	finestraVista = w
 	hash := volHash
-	mostrar := volMostrar
+	mostrar := mostraWin.potMostrar()
 	finestraMuWin.Unlock()
 	hwnd := uintptr(w.Window())
 	posaIconaFinestra(hwnd)
@@ -170,9 +170,7 @@ func finestraCreada(hwnd uintptr) {
 	finestraMuWin.Lock()
 	finestraWnd = hwnd
 	finestraFil = fil
-	// No es mira IsWindowVisible: si el procés ha heretat SW_HIDE, la finestra
-	// encara no es veu i, tot i així, cal ensenyar-la quan l'arrencada ho demana.
-	mostrar := volMostrar
+	mostrar := mostraWin.creada()
 	surt := finestraSurt
 	finestraMuWin.Unlock()
 	if surt {
@@ -186,7 +184,7 @@ func finestraCreada(hwnd uintptr) {
 
 func demanaMostrarFinestra(hash string) {
 	finestraMuWin.Lock()
-	volMostrar = true
+	mostraWin.demana()
 	if hash != "" {
 		volHash = hash
 	}
@@ -204,7 +202,7 @@ func demanaMostrarFinestra(hash string) {
 
 func demanaAmagarFinestra() {
 	finestraMuWin.Lock()
-	volMostrar = false
+	mostraWin.tancaUsuari()
 	hwnd := finestraWnd
 	finestraMuWin.Unlock()
 	if hwnd != 0 {
@@ -281,7 +279,7 @@ func subclassTancaCapSafata(hwnd uintptr) {
 func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 	if msg == wmCloseWin {
 		finestraMuWin.Lock()
-		volMostrar = false
+		mostraWin.tancaUsuari()
 		finestraMuWin.Unlock()
 		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swHideWin)
 		return 0
@@ -292,6 +290,12 @@ func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 		return 0
 	}
 	if msg == wmMostra {
+		finestraMuWin.Lock()
+		mostra := mostraWin.potMostrar()
+		finestraMuWin.Unlock()
+		if !mostra {
+			return 0
+		}
 		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swRestoreWin)
 		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swShowWin)
 		encaixaFinestra(hwnd)
@@ -326,7 +330,7 @@ func enfocaInstancia(panellURL, hash string) {
 	if arrel, err := carpetaDadesApp(); err == nil {
 		tok = llegeixTokenCasa(filepath.Join(arrel, "casa"))
 	}
-	if tok != "" && panellURL != "" {
+	if tok != "" && panellURL != "" && potEnviarToken(panellURL, tok) {
 		base := strings.TrimSuffix(panellURL, "/")
 		cos := `{"hash":"` + strings.TrimPrefix(hash, "#") + `"}`
 		req, err := http.NewRequest(http.MethodPost, base+"/api/finestra/mostra", strings.NewReader(cos))

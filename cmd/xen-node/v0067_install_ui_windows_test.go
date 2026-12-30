@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -50,9 +51,11 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 	if esperaPanell(t, dades, 20*time.Second) == "" {
 		t.Fatal("el .exe sense instal·lar no ha obert el panell")
 	}
-	if hwnd := esperaFinestra(t, uint32(cmd.Process.Pid), 15*time.Second); hwnd == 0 {
+	hwnd := esperaFinestra(t, uint32(cmd.Process.Pid), 15*time.Second)
+	if hwnd == 0 {
 		t.Fatal("no hi ha finestra de benvinguda")
-	} else if !esperaVisible(hwnd, true, 8*time.Second) {
+	}
+	if !esperaVisible(hwnd, true, 8*time.Second) {
 		t.Fatal("la benvinguda ha de ser visible abans d'activar Install")
 	}
 
@@ -60,7 +63,7 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 	if err := os.WriteFile(script, []byte(scriptActivaInstall), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ps := exec.Command("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Com", com)
+	ps := exec.Command("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Com", com, "-Hwnd", strconv.FormatUint(uint64(hwnd), 10))
 	out, err := ps.CombinedOutput()
 	if err != nil {
 		t.Fatalf("activar Install amb %s: %v\n%s", com, err, out)
@@ -74,14 +77,14 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 	if pid == 0 {
 		t.Fatalf("Install amb %s no ha arrencat la còpia instal·lada\n%s", com, out)
 	}
-	hwnd := esperaFinestra(t, pid, 15*time.Second)
+	hwnd = esperaFinestra(t, pid, 15*time.Second)
 	if hwnd == 0 || !esperaVisible(hwnd, true, 8*time.Second) {
 		t.Fatalf("després d'Install amb %s la finestra instal·lada no és visible", com)
 	}
 }
 
 const scriptActivaInstall = `
-param([string]$Com)
+param([string]$Com, [string]$Hwnd)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -104,7 +107,7 @@ function Troba-Boto {
   }
   return $null
 }
-$hwnd = [ActWin]::FindWindow($null, '9xADN')
+$hwnd = [IntPtr][int64]$Hwnd
 if ($hwnd -eq [IntPtr]::Zero) { throw 'no hi ha finestra 9xADN' }
 [void][ActWin]::SetForegroundWindow($hwnd)
 Start-Sleep -Milliseconds 300
