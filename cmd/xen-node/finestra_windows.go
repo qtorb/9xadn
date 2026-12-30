@@ -92,11 +92,12 @@ func bucleFinestra(u string) {
 			}
 		},
 		WindowOptions: webview2.WindowOptions{
-			Title:  "9xADN",
-			Width:  uint(ample),
-			Height: uint(alt),
-			IconId: 1,
-			Center: true,
+			Title:      "9xADN",
+			Width:      uint(ample),
+			Height:     uint(alt),
+			IconId:     1,
+			Center:     true,
+			CloseHides: true,
 		},
 	})
 	if w == nil {

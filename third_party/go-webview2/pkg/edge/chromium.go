@@ -107,11 +107,18 @@ func (e *Chromium) Embed(hwnd uintptr) bool {
 			0,
 			0,
 		)
-		if r == 0 {
+		if int32(r) <= 0 {
+			// 0 és WM_QUIT i -1 és un error. Sense WebView inicialitzat no es pot seguir.
+			if atomic.LoadUintptr(&e.inited) != 1 || e.webview == nil {
+				return false
+			}
 			break
 		}
 		_, _, _ = w32.User32TranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		_, _, _ = w32.User32DispatchMessageW.Call(uintptr(unsafe.Pointer(&msg)))
+	}
+	if atomic.LoadUintptr(&e.inited) != 1 || e.webview == nil {
+		return false
 	}
 	e.Init("window.external={invoke:s=>window.chrome.webview.postMessage(s)}")
 	return true
@@ -174,7 +181,9 @@ func (e *Chromium) Release() uintptr {
 
 func (e *Chromium) EnvironmentCompleted(res uintptr, env *ICoreWebView2Environment) uintptr {
 	if int64(res) < 0 {
-		log.Fatalf("Creating environment failed with %08x", res)
+		log.Printf("Creating environment failed with %08x", res)
+		atomic.StoreUintptr(&e.inited, 2)
+		return 0
 	}
 	_, _, _ = env.vtbl.AddRef.Call(uintptr(unsafe.Pointer(env)))
 	e.environment = env
@@ -189,7 +198,9 @@ func (e *Chromium) EnvironmentCompleted(res uintptr, env *ICoreWebView2Environme
 
 func (e *Chromium) CreateCoreWebView2ControllerCompleted(res uintptr, controller *ICoreWebView2Controller) uintptr {
 	if int64(res) < 0 {
-		log.Fatalf("Creating controller failed with %08x", res)
+		log.Printf("Creating controller failed with %08x", res)
+		atomic.StoreUintptr(&e.inited, 2)
+		return 0
 	}
 	_, _, _ = controller.vtbl.AddRef.Call(uintptr(unsafe.Pointer(controller)))
 	e.controller = controller
@@ -199,6 +210,10 @@ func (e *Chromium) CreateCoreWebView2ControllerCompleted(res uintptr, controller
 		uintptr(unsafe.Pointer(controller)),
 		uintptr(unsafe.Pointer(&e.webview)),
 	)
+	if e.webview == nil {
+		atomic.StoreUintptr(&e.inited, 2)
+		return 0
+	}
 	_, _, _ = e.webview.vtbl.AddRef.Call(
 		uintptr(unsafe.Pointer(e.webview)),
 	)

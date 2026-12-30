@@ -56,6 +56,7 @@ type webview struct {
 	m          sync.Mutex
 	bindings   map[string]interface{}
 	dispatchq  []func()
+	closeHides bool
 }
 
 type WindowOptions struct {
@@ -64,6 +65,9 @@ type WindowOptions struct {
 	Height uint
 	IconId uint
 	Center bool
+	// CloseHides fa que WM_CLOSE amagui la finestra en lloc de destruir-la.
+	// Cal activar-ho abans de ShowWindow: Embed encara processa missatges.
+	CloseHides bool
 }
 
 type WebViewOptions struct {
@@ -122,6 +126,7 @@ func NewWithOptions(options WebViewOptions) WebView {
 	chromium.SetPermission(edge.CoreWebView2PermissionKindClipboardRead, edge.CoreWebView2PermissionStateAllow)
 
 	w.browser = chromium
+	w.closeHides = options.WindowOptions.CloseHides
 	w.mainthread, _, _ = w32.Kernel32GetCurrentThreadID.Call()
 	if !w.CreateWithOptions(options.WindowOptions) {
 		return nil
@@ -255,6 +260,10 @@ func wndproc(hwnd, msg, wp, lp uintptr) uintptr {
 				w.browser.Focus()
 			}
 		case w32.WMClose:
+			if w.closeHides {
+				_, _, _ = w32.User32ShowWindow.Call(hwnd, 0) // SW_HIDE
+				return 0
+			}
 			_, _, _ = w32.User32DestroyWindow.Call(hwnd)
 		case w32.WMDestroy:
 			w.Terminate()
@@ -363,12 +372,14 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 		0,
 	)
 	setWindowContext(w.hwnd, w)
+	w.closeHides = opts.CloseHides
 
 	_, _, _ = w32.User32ShowWindow.Call(w.hwnd, w32.SWShow)
 	_, _, _ = w32.User32UpdateWindow.Call(w.hwnd)
 	_, _, _ = w32.User32SetFocus.Call(w.hwnd)
 
 	if !w.browser.Embed(w.hwnd) {
+		_, _, _ = w32.User32DestroyWindow.Call(w.hwnd)
 		return false
 	}
 	w.browser.Resize()

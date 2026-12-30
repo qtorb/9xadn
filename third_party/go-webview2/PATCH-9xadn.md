@@ -1,3 +1,8 @@
 Còpia de github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808 (MIT).
 
-Canvi local: NavigationStarting i NewWindowRequested. Una navegació fora de l'origen permès es pot cancel·lar, i una finestra nova no s'obre dins del control.
+Canvis locals:
+
+- NavigationStarting i NewWindowRequested. Una navegació fora de l'origen permès es pot cancel·lar, i una finestra nova no s'obre dins del control.
+- `WindowOptions.CloseHides`: WM_CLOSE amaga la finestra i no la destrueix. S'aplica abans de `ShowWindow`, també mentre `Embed` processa missatges.
+- `Embed` torna `false` si `GetMessage` retorna 0 o -1 abans d'inicialitzar, o si el WebView no s'ha creat. No crida `Init` amb `e.webview` nul. Un error en crear l'entorn o el controlador ja no fa `log.Fatalf`.
+- La finestra es col·loca dins l'àrea útil del monitor, no de la pantalla sencera.

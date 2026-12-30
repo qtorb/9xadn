@@ -42,7 +42,6 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	env := append(os.Environ(),
 		"XEN_NODE_DADES="+dades,
 		"XEN_NODE_SENSE_MCP_HEAL=1",
-		"XEN_NODE_PROVA_TRACE=1",
 	)
 
 	cru := exec.Command(app)
@@ -101,24 +100,21 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	if !esperaVisible(hwnd, false, 5*time.Second) {
 		t.Fatal("tancar la finestra l'havia d'amagar")
 	}
+	if !finestraExisteix(hwnd) {
+		t.Fatal("tancar la finestra no pot destruir-la")
+	}
 	if urlPanellViu(dades) == "" {
 		t.Fatal("tancar la finestra no pot aturar el procés de la safata")
 	}
 	if camiProces(pidInst) == "" {
 		t.Fatal("el procés instal·lat ha mort en tancar la finestra")
 	}
-	if live := urlPanellViu(dades); live != "" {
-		vist := sondaURL(live)
-		jo, _ := os.Executable()
-		t.Logf("abans del rellanç: url=%s versio=%s exe=%s installat=%s test=%s mateix=%v", live, vist.Versio, vist.Executable, inst, jo, mateixExecutable(vist.Executable, inst))
-	}
 
 	rell := exec.Command(inst)
 	rell.Env = env
 	out, err := surtAbans(rell, 12*time.Second)
 	if err != nil {
-		traca, _ := os.ReadFile(filepath.Join(dades, "prova-arrencada.txt"))
-		t.Fatalf("rellanç de la còpia instal·lada: %v %s procés viu=%v panell=%s traca=%s", err, out, camiProces(pidInst) != "", urlPanellViu(dades), traca)
+		t.Fatalf("rellanç de la còpia instal·lada: %v %s procés viu=%v panell=%s", err, out, camiProces(pidInst) != "", urlPanellViu(dades))
 	}
 	if !esperaVisible(hwnd, true, 8*time.Second) {
 		t.Fatalf("el rellanç havia d'ensenyar la finestra existent: procés viu=%v finestra=%v sortida=%s", camiProces(pidInst) != "", finestraDelProces(pidInst), out)
@@ -329,6 +325,11 @@ func comprovaExeTeIcona(t *testing.T, exe string) {
 	if n == 0 || (gran == 0 && petita == 0) {
 		t.Fatalf("%s no porta la icona de 9xADN", exe)
 	}
+}
+
+func finestraExisteix(hwnd uintptr) bool {
+	ok, _, _ := windows.NewLazySystemDLL("user32.dll").NewProc("IsWindow").Call(hwnd)
+	return ok != 0
 }
 
 func esperaVisible(hwnd uintptr, visible bool, d time.Duration) bool {
