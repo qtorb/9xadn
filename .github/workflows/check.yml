@@ -168,8 +168,8 @@ jobs:
             Invoke-WebRequest -Uri ($url + '/api/finestra/mostra') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tok } -Body (@{ hash = $hash } | ConvertTo-Json -Compress) | Out-Null
           }
           function Assert-FinestraDins {
-            $h = [CapWin]::FindWindow($null, '9xADN')
-            if ($h -eq [IntPtr]::Zero) { $h = [CapWin]::FindWindow($null, '9xADN · Welcome to 9xADN') }
+            $h = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+            if ($h -eq [IntPtr]::Zero) { $h = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
             if ($h -eq [IntPtr]::Zero) { throw 'no hi ha finestra 9xADN' }
             if (-not [CapWin]::IsWindowVisible($h)) { throw 'la finestra 9xADN no es visible' }
             $r = New-Object CapWin+RECT
@@ -207,8 +207,8 @@ jobs:
           # és un clic real sobre el botó.
           $rect = $boto.Current.BoundingRectangle
           if ($rect.Width -lt 2 -or $rect.Height -lt 2) { throw 'el boto Install 9xADN no te mida a la pantalla' }
-          $hwndClic = [CapWin]::FindWindow($null, '9xADN')
-          if ($hwndClic -eq [IntPtr]::Zero) { $hwndClic = [CapWin]::FindWindow($null, '9xADN · Welcome to 9xADN') }
+          $hwndClic = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+          if ($hwndClic -eq [IntPtr]::Zero) { $hwndClic = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
           if ($hwndClic -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwndClic) }
           Start-Sleep -Milliseconds 300
           [void][CapWin]::SetCursorPos([int]($rect.X + $rect.Width / 2), [int]($rect.Y + $rect.Height / 2))
@@ -225,8 +225,8 @@ jobs:
           Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $finestraInst = $false
           for ($i = 0; $i -lt 20; $i++) {
-            $hInst = [CapWin]::FindWindow($null, '9xADN')
-            if ($hInst -eq [IntPtr]::Zero) { $hInst = [CapWin]::FindWindow($null, '9xADN · Welcome to 9xADN') }
+            $hInst = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+            if ($hInst -eq [IntPtr]::Zero) { $hInst = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
             if ($hInst -ne [IntPtr]::Zero -and [CapWin]::IsWindowVisible($hInst)) {
               $pidFin = [uint32]0
               [void][CapWin]::GetWindowThreadProcessId($hInst, [ref]$pidFin)
@@ -243,7 +243,7 @@ jobs:
           Start-Sleep -Seconds 6
           Save-Shot '03-ajustos-windows.png'
           $notes = @()
-          $h = [CapWin]::FindWindow($null, '9xADN')
+          $h = [CapWin]::FindWindow([NullString]::Value, '9xADN')
           if ($h -ne [IntPtr]::Zero) { [void][CapWin]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
           Start-Sleep -Seconds 2
           $tray = [CapWin]::FindWindow('NineXADNTray', 'NineXADNTray')
