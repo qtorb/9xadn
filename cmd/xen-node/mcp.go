@@ -821,7 +821,7 @@ func (p *portaMCP) memoriaDesa(ctx context.Context, args json.RawMessage) mcp.Re
 		return fallada(errMassaEntrades, "memòria plena")
 	}
 	sum := sha256.Sum256([]byte(in.Valor))
-	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, NodeOrigen: p.n.cfg.Node, Actualitzat: ara(p.n.ara()), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: prev.NomesLectura, Projecte: prev.Projecte,
+	ent := entradaMemoria{Clau: in.Clau, Valor: in.Valor, Autor: in.Agent, NodeOrigen: p.n.cfg.Node, Actualitzat: p.n.horaEscripturaNota(org.ID), Versio: prev.Versio + 1, SHA256: hex.EncodeToString(sum[:]), NomesLectura: prev.NomesLectura, Projecte: prev.Projecte,
 		ValidFrom: prev.ValidFrom, ValidUntil: prev.ValidUntil, SupersededBy: prev.SupersededBy, Tier: tierNou}
 	aplicaTemporalitat(&ent, in.ValidFrom, in.ValidUntil, in.SupersededBy)
 	if ent.ValidFrom != "" && ent.ValidUntil != "" {
@@ -1333,6 +1333,7 @@ func (n *node) sincronitzaMCP(e *perimetre.EstatColonia) (memImportades, leasesP
 		if err := desaJSON(n.casa, fitxerMemoria, m); err != nil {
 			return 0, 0, 0, err
 		}
+		n.marcaImportacioMemoria(organismeInicial)
 	}
 	if esbCanviat {
 		if err := p.desaEsborrades(esb); err != nil {

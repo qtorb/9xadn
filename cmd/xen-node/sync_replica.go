@@ -866,7 +866,9 @@ func (n *node) fusionaInstantania(snap *instantaniaReplica) error {
 			})
 		}
 		if memCanvi {
-			_ = desaJSON(n.casa, fitxerMemoriaDe(loc.ID, "memoria"), mem)
+			if err := desaJSON(n.casa, fitxerMemoriaDe(loc.ID, "memoria"), mem); err == nil {
+				n.marcaImportacioMemoria(loc.ID)
+			}
 		}
 		_ = canvi
 	}
@@ -1357,7 +1359,11 @@ func (n *node) aplicaConflicteReplica(c conflicteReplica) error {
 			}
 			loc.ReglesHumanes = append(loc.ReglesHumanes, r)
 		}
-		return n.desaOrganismes(reg)
+		if err := n.desaOrganismes(reg); err != nil {
+			return err
+		}
+		n.marcaImportacioMemoria(loc.ID)
+		return nil
 	case "nota":
 		rn := entradaMemoria{Clau: c.Clau, Valor: c.Remot}
 		if !notaReplicaValida(rn) {
@@ -1372,7 +1378,11 @@ func (n *node) aplicaConflicteReplica(c conflicteReplica) error {
 			return errOrgMassa
 		}
 		mem.Entrades[c.Clau] = notaReplicaNeta(rn, c.DeviceID, n.ara().UTC().Format(time.RFC3339))
-		return desaJSON(n.casa, fitxerMemoriaDe(loc.ID, "memoria"), mem)
+		if err := desaJSON(n.casa, fitxerMemoriaDe(loc.ID, "memoria"), mem); err != nil {
+			return err
+		}
+		n.marcaImportacioMemoria(loc.ID)
+		return nil
 	}
 	return errOrgPeticio
 }

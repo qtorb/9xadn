@@ -200,7 +200,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		return err
 	}
 	prev, existeix := m.Entrades[in.Clau]
-	araStr := ara(n.ara())
+	araStr := n.horaEscripturaNota(n.ambitMemoria(""))
 	switch in.Accio {
 	case "crea":
 		if existeix {
