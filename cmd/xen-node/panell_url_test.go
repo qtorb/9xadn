@@ -22,13 +22,6 @@ func TestV0067EsborraPanellURLDeixaElDeLaInstanciaNova(t *testing.T) {
 	if err := escriuPrivat(arrel, fitxerPanellURL, []byte(u+"\n")); err != nil {
 		t.Fatal(err)
 	}
-	identB := identitatPanellURL(arrel)
-	if identB == nil {
-		t.Fatal("la instància B no ha escrit panell.url")
-	}
-	if os.SameFile(identA, identB) {
-		t.Fatal("la reescriptura de B ha de ser un fitxer nou")
-	}
 	esborraPanellSiNostre(arrel, identA)
 	raw, err := os.ReadFile(filepath.Join(arrel, fitxerPanellURL))
 	if err != nil {

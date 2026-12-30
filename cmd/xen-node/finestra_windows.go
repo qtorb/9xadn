@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -396,13 +395,13 @@ func aturaFinestra() {
 			vista.Terminate()
 		})
 		esperaProcessosWebView(5 * time.Second)
-		if d := retardTancaFinestraProva(); d > 0 {
-			time.Sleep(d)
+		if retardTancaFinestra > 0 {
+			time.Sleep(retardTancaFinestra)
 		}
 		return
 	}
-	if d := retardTancaFinestraProva(); d > 0 {
-		time.Sleep(d)
+	if retardTancaFinestra > 0 {
+		time.Sleep(retardTancaFinestra)
 	}
 	if fil != 0 {
 		_, _, _ = user32win.NewProc("PostThreadMessageW").Call(fil, 0x0012, 0, 0) // WM_QUIT
@@ -449,19 +448,9 @@ func destrueixFinestraNativa(hwnd uintptr) {
 	_, _, _ = user32win.NewProc("DestroyWindow").Call(hwnd)
 }
 
-// retardTancaFinestraProva allarga el tancament només a les proves que
-// reprodueixen el relleu mentre WebView2 encara s'atura.
-func retardTancaFinestraProva() time.Duration {
-	s := strings.TrimSpace(os.Getenv("XEN_NODE_PROVA_TANCA_MS"))
-	if s == "" {
-		return 0
-	}
-	n, err := strconv.Atoi(s)
-	if err != nil || n <= 0 || n > 15000 {
-		return 0
-	}
-	return time.Duration(n) * time.Millisecond
-}
+// retardTancaFinestra només el posa una prova o un build amb etiqueta de prova.
+// L'exe de distribució el deixa a zero.
+var retardTancaFinestra time.Duration
 
 func jsonString(s string) string {
 	var b strings.Builder

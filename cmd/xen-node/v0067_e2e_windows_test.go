@@ -180,13 +180,23 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 
 func compilaAppAmbIcona(t *testing.T) string {
 	t.Helper()
+	return compilaAppAmbIconaEtiqueta(t, "")
+}
+
+func compilaAppAmbIconaEtiqueta(t *testing.T, etiqueta string) string {
+	t.Helper()
 	res := exec.Command("go", "run", "../../tools/winres", "-version", versioApp, "-ico", "../../assets/windows/9xadn.ico", "-out", "rsrc_windows_amd64.syso")
 	res.Dir = "."
 	if out, err := res.CombinedOutput(); err != nil {
 		t.Fatalf("winres: %v %s", err, out)
 	}
 	app := filepath.Join(t.TempDir(), "xen-node-windows-amd64.exe")
-	build := exec.Command("go", "build", "-o", app, ".")
+	args := []string{"build", "-o", app}
+	if etiqueta != "" {
+		args = append(args, "-tags", etiqueta)
+	}
+	args = append(args, ".")
+	build := exec.Command("go", args...)
 	build.Dir = "."
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v %s", err, out)

@@ -538,14 +538,16 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	}
 	host := l.Addr().String()
 	u := "http://" + host + "/"
-	if err := escriuPrivat(d.arrel, fitxerPanellURL, []byte(u+"\n")); err != nil {
-		_ = l.Close()
-		fmt.Fprintln(stderr, "xen-node: no s'ha pogut desar l'adreça del panell:", err)
-		return 1
+	// Si no es pot desar panell.url, el panell continua: el port encara
+	// respon i un doble clic no té consola. Sortir aquí deixaria l'usuari
+	// sense cap senyal.
+	var identPanell os.FileInfo
+	if err := escriuPrivat(d.arrel, fitxerPanellURL, []byte(u+"\n")); err == nil {
+		// Identitat llegida del handle, no d'un Lstat mandrós. A Windows el
+		// volum i l'índex no es carreguen fins al primer SameFile, i llavors
+		// el camí ja pot ser el fitxer de la instància nova.
+		identPanell = identitatPanellURL(d.arrel)
 	}
-	// Identitat del fitxer que hem escrit. El contingut pot coincidir amb el
-	// de la instància següent (mateix port); només esborrem aquest inode.
-	identPanell := identitatPanellURL(d.arrel)
 	if d.creat {
 		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
 	}
@@ -586,14 +588,35 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	} else if mostra {
 		obreNavegador(u)
 	}
-	codi := n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
+	codi := n.serveixPanell(ctx, d.bustia, l, host, opcions{
+		Bateria:            -1,
+		AbansAlliberarPort: func() { esborraPanellSiNostre(d.arrel, identPanell) },
+	}, stderr, true)
 	esborraPanellSiNostre(d.arrel, identPanell)
 	return codi
 }
 
-// identitatPanellURL desa l'inode (o l'índex de fitxer a Windows) de panell.url.
+// identitatPanellURL obre panell.url i desa l'Stat del handle: inode a Unix,
+// índex de fitxer a Windows, més mida i hora. Un Lstat no n'hi ha prou.
 func identitatPanellURL(arrel string) os.FileInfo {
-	fi, err := os.Lstat(filepath.Join(arrel, fitxerPanellURL))
+	return estatFitxerObert(arrel, fitxerPanellURL)
+}
+
+func estatFitxerObert(arrel, nom string) os.FileInfo {
+	if arrel == "" || nom == "" {
+		return nil
+	}
+	root, err := os.OpenRoot(arrel)
+	if err != nil {
+		return nil
+	}
+	defer root.Close()
+	f, err := root.Open(nom)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	fi, err := f.Stat()
 	if err != nil || !fi.Mode().IsRegular() {
 		return nil
 	}
@@ -607,13 +630,15 @@ func esborraPanellSiNostre(arrel string, nostre os.FileInfo) {
 	if nostre == nil || arrel == "" {
 		return
 	}
-	cami := filepath.Join(arrel, fitxerPanellURL)
-	actual, err := os.Lstat(cami)
-	if err != nil || !actual.Mode().IsRegular() {
+	actual := estatFitxerObert(arrel, fitxerPanellURL)
+	if actual == nil {
 		return
 	}
 	if !os.SameFile(nostre, actual) {
 		return
 	}
-	_ = os.Remove(cami)
+	if nostre.Size() != actual.Size() || !nostre.ModTime().Equal(actual.ModTime()) {
+		return
+	}
+	_ = os.Remove(filepath.Join(arrel, fitxerPanellURL))
 }

@@ -23,11 +23,10 @@ func TestV0067RelleuPanellURLAmbTancaLenta(t *testing.T) {
 	})
 	netejaInstallacioProva()
 	exigeixSenseCopiaInstallada(t)
-	app := compilaAppAmbIcona(t)
+	app := compilaAppAmbIconaEtiqueta(t, "xen_prova_tanca")
 	env := append(os.Environ(),
 		"XEN_NODE_DADES="+dades,
 		"XEN_NODE_SENSE_MCP_HEAL=1",
-		"XEN_NODE_PROVA_TANCA_MS=2500",
 	)
 
 	a := exec.Command(app)

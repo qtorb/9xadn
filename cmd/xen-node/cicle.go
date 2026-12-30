@@ -19,6 +19,9 @@ type opcions struct {
 	Bateria   int
 	Carregant bool
 	Aprovacio string
+	// AbansAlliberarPort es crida en començar l'aturada, abans de tancar
+	// el listener. El mode aplicació hi esborra el panell.url propi.
+	AbansAlliberarPort func()
 }
 
 func (o opcions) dispositiu() perimetre.EstatDispositiu {
