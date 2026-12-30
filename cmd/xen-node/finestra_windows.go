@@ -95,7 +95,7 @@ func bucleFinestra(u string) {
 			Width:  uint(ample),
 			Height: uint(alt),
 			IconId: 1,
-			Center: false,
+			Center: true,
 		},
 	})
 	if w == nil {

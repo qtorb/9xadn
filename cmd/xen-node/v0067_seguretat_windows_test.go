@@ -40,6 +40,10 @@ func TestV0067DesinstallExeInstallatKeepIDelete(t *testing.T) {
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("desinstal·lació des de l'exe instal·lat: %v %s", err, out)
 			}
+			fi := time.Now().Add(15 * time.Second)
+			for time.Now().Before(fi) && installacioPresent() {
+				time.Sleep(200 * time.Millisecond)
+			}
 			if installacioPresent() {
 				t.Fatal("l'exe instal·lat havia de desaparèixer")
 			}
@@ -121,7 +125,12 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = cmd.Process.Kill(); _, _ = cmd.Process.Wait() }()
+	defer func() {
+		aturaPanellProva(dades)
+		_ = cmd.Process.Kill()
+		_, _ = cmd.Process.Wait()
+		time.Sleep(500 * time.Millisecond)
+	}()
 	if esperaPanell(t, dades, 15*time.Second) == "" {
 		t.Fatal("el panell no ha arrencat amb una DLL plantada al costat")
 	}
@@ -129,7 +138,6 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 	if _, err := os.Lstat(marca); err == nil {
 		t.Fatal("s'ha carregat WebView2Loader.dll del costat de l'exe")
 	}
-	_ = demanaTancaInstancia(filepath.Join(dades, "casa"), urlPanellViu(dades))
 }
 
 func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
@@ -224,6 +232,10 @@ func TestV0067DesinstallTreuNomesEntradaMCP(t *testing.T) {
 	cmd.Env = append(os.Environ(), "XEN_NODE_DADES="+dades)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("uninstall: %v %s", err, out)
+	}
+	fi := time.Now().Add(15 * time.Second)
+	for time.Now().Before(fi) && installacioPresent() {
+		time.Sleep(200 * time.Millisecond)
 	}
 	despres, err := os.ReadFile(ruta)
 	if err != nil {

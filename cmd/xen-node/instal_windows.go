@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -456,13 +457,17 @@ func modeDesinstallacio(args []string) int {
 		}
 		conserva = tria
 	}
-	// Windows no deixa esborrar l'exe que s'està executant.
+	// Windows no deixa esborrar l'exe que s'està executant. La còpia temporal
+	// espera que aquest procés surti, i llavors esborra.
 	if exe, err := exeInstallat(); err == nil && mateixExecutable(executableActual(), exe) {
 		pas := []string{"--delete-data"}
 		if conserva {
 			pas = []string{"--keep-data"}
 		}
 		return desinstallDesDeCopia(pas)
+	}
+	if os.Getenv("XEN_NODE_UNINSTALL_PARE") != "" {
+		esperaPareUninstall()
 	}
 	if arrel, err := carpetaDadesApp(); err == nil {
 		casa := filepath.Join(arrel, "casa")
@@ -522,7 +527,6 @@ func desinstallDesDeCopia(args []string) int {
 	if err != nil {
 		return 1
 	}
-	defer os.RemoveAll(dir)
 	tmp := filepath.Join(dir, "9xadn-desinstall.exe")
 	if err := copiaFitxer(jo, tmp); err != nil {
 		fmt.Fprintln(os.Stderr, "desinstal·lació: còpia temporal:", err)
@@ -534,17 +538,31 @@ func desinstallDesDeCopia(args []string) int {
 	}
 	cmd := exec.Command(tmp, append([]string{"--uninstall"}, args...)...)
 	amagaOrdre(cmd)
+	cmd.Env = append(os.Environ(), "XEN_NODE_UNINSTALL_PARE="+strconv.Itoa(os.Getpid()))
 	cmd.Stderr = os.Stderr
 	cmd.Stdout = os.Stdout
-	if err := cmd.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "desinstal·lació: la còpia temporal ha fallat:", err)
+	if err := cmd.Start(); err != nil {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: no s'ha pogut arrencar la còpia temporal:", err)
 		return 1
 	}
-	if installacioPresent() {
-		fmt.Fprintln(os.Stderr, "desinstal·lació: l'exe instal·lat encara hi és")
-		return 1
-	}
+	// El procés instal·lat ha de sortir perquè Windows deixi esborrar l'exe.
+	go func() {
+		_ = cmd.Wait()
+	}()
 	return 0
+}
+
+func esperaPareUninstall() {
+	pid, err := strconv.Atoi(os.Getenv("XEN_NODE_UNINSTALL_PARE"))
+	if err != nil || pid <= 0 {
+		return
+	}
+	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(h)
+	_, _ = windows.WaitForSingleObject(h, 15000)
 }
 
 func mateixContingutFitxer(a, b string) bool {

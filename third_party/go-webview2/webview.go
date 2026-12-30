@@ -320,18 +320,32 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 		windowHeight = 480
 	}
 
-	var posX, posY uint
+	var posX, posY int
 	if opts.Center {
-		// get screen size
-		screenWidth, _, _ := w32.User32GetSystemMetrics.Call(w32.SM_CXSCREEN)
-		screenHeight, _, _ := w32.User32GetSystemMetrics.Call(w32.SM_CYSCREEN)
-		// calculate window position
-		posX = (uint(screenWidth) - windowWidth) / 2
-		posY = (uint(screenHeight) - windowHeight) / 2
+		// Area útil, no la pantalla sencera: la barra de tasques no compta.
+		type rect struct{ Left, Top, Right, Bottom int32 }
+		var work rect
+		ok, _, _ := windows.NewLazySystemDLL("user32.dll").NewProc("SystemParametersInfoW").Call(0x0030, 0, uintptr(unsafe.Pointer(&work)), 0)
+		left, top, right, bottom := 0, 0, 0, 0
+		if ok != 0 {
+			left, top, right, bottom = int(work.Left), int(work.Top), int(work.Right), int(work.Bottom)
+		} else {
+			sw, _, _ := w32.User32GetSystemMetrics.Call(w32.SM_CXSCREEN)
+			sh, _, _ := w32.User32GetSystemMetrics.Call(w32.SM_CYSCREEN)
+			right, bottom = int(sw), int(sh)
+		}
+		ample, alt := right-left, bottom-top
+		if int(windowWidth) > ample-16 {
+			windowWidth = uint(ample - 16)
+		}
+		if int(windowHeight) > alt-16 {
+			windowHeight = uint(alt - 16)
+		}
+		posX = left + (ample-int(windowWidth))/2
+		posY = top + (alt-int(windowHeight))/2
 	} else {
-		// use default position
-		posX = w32.CW_USEDEFAULT
-		posY = w32.CW_USEDEFAULT
+		posX = int(w32.CW_USEDEFAULT)
+		posY = int(w32.CW_USEDEFAULT)
 	}
 
 	w.hwnd, _, _ = w32.User32CreateWindowExW.Call(
@@ -339,8 +353,8 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 		uintptr(unsafe.Pointer(className)),
 		uintptr(unsafe.Pointer(windowName)),
 		0xCF0000, // WS_OVERLAPPEDWINDOW
-		uintptr(posX),
-		uintptr(posY),
+		uintptr(int32(posX)),
+		uintptr(int32(posY)),
 		uintptr(windowWidth),
 		uintptr(windowHeight),
 		0,
