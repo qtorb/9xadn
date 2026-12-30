@@ -111,10 +111,24 @@ func encaixaFinestra(hwnd uintptr) {
 	mi.Size = uint32(unsafe.Sizeof(mi))
 	mon, _, _ := user32win.NewProc("MonitorFromWindow").Call(hwnd, 2) // MONITOR_DEFAULTTONEAREST
 	ok, _, _ := user32win.NewProc("GetMonitorInfoW").Call(mon, uintptr(unsafe.Pointer(&mi)))
-	if ok == 0 {
-		return
-	}
 	work := mi.Work
+	if ok == 0 {
+		var spi rectWin
+		spiOK, _, _ := user32win.NewProc("SystemParametersInfoW").Call(0x0030, 0, uintptr(unsafe.Pointer(&spi)), 0)
+		if spiOK == 0 {
+			return
+		}
+		work = spi
+	}
 	x, y, ample, alt := collocaFinestra(int(work.Left), int(work.Top), int(work.Right), int(work.Bottom), 1100, 740)
-	_, _, _ = user32win.NewProc("SetWindowPos").Call(hwnd, 0, uintptr(x), uintptr(y), uintptr(ample), uintptr(alt), 0x0004) // SWP_NOZORDER
+	posa := func() {
+		_, _, _ = user32win.NewProc("SetWindowPos").Call(hwnd, 0, uintptr(int32(x)), uintptr(int32(y)), uintptr(int32(ample)), uintptr(int32(alt)), 0x0004)
+	}
+	posa()
+	var rc rectWin
+	if got, _, _ := user32win.NewProc("GetWindowRect").Call(hwnd, uintptr(unsafe.Pointer(&rc))); got != 0 {
+		if rc.Left < work.Left || rc.Top < work.Top || rc.Right > work.Right || rc.Bottom > work.Bottom {
+			posa()
+		}
+	}
 }

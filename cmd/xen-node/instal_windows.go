@@ -467,40 +467,49 @@ func modeDesinstallacio(args []string) int {
 	if arrel, err := carpetaDadesApp(); err == nil {
 		casa := filepath.Join(arrel, "casa")
 		if err := tancaInstanciaSiCal(casa, arrel); err != nil {
+			fmt.Fprintln(os.Stderr, "desinstal·lació: no s'ha pogut tancar 9xADN:", err)
 			return 1
 		}
 		if !conserva {
 			if err := os.RemoveAll(arrel); err != nil {
+				fmt.Fprintln(os.Stderr, "desinstal·lació: no s'han pogut esborrar les dades:", err)
 				return 1
 			}
 		}
 	}
 	if err := desaEngegada(false); err != nil {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: engegada:", err)
 		return 1
 	}
 	if err := registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar); err != nil && !errors.Is(err, registry.ErrNotExist) {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: registre:", err)
 		return 1
 	}
 	if p, err := camiDreceraInici(); err == nil {
 		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			fmt.Fprintln(os.Stderr, "desinstal·lació: drecera:", err)
 			return 1
 		}
 	}
 	exe, err := exeInstallat()
 	if err != nil {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: camí:", err)
 		return 1
 	}
 	_ = os.Remove(exe + ".old")
 	_ = os.Remove(exe + ".tmp")
 	if err := os.Remove(exe); err != nil && !errors.Is(err, os.ErrNotExist) {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: no s'ha pogut esborrar l'exe:", err)
 		return 1
 	}
 	if dir, err := carpetaInstallacio(); err == nil {
 		if err := os.Remove(dir); err != nil && !errors.Is(err, os.ErrNotExist) {
+			fmt.Fprintln(os.Stderr, "desinstal·lació: carpeta:", err)
 			return 1
 		}
 	}
 	if _, err := os.Lstat(exe); err == nil {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: l'exe encara hi és")
 		return 1
 	}
 	treuEntradesMCPDelExe(exe)
@@ -516,17 +525,23 @@ func desinstallDesDeCopia(args []string) int {
 	defer os.RemoveAll(dir)
 	tmp := filepath.Join(dir, "9xadn-desinstall.exe")
 	if err := copiaFitxer(jo, tmp); err != nil {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: còpia temporal:", err)
 		return 1
 	}
 	if !mateixContingutFitxer(jo, tmp) {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: la còpia temporal no coincideix")
 		return 1
 	}
 	cmd := exec.Command(tmp, append([]string{"--uninstall"}, args...)...)
 	amagaOrdre(cmd)
+	cmd.Stderr = os.Stderr
+	cmd.Stdout = os.Stdout
 	if err := cmd.Run(); err != nil {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: la còpia temporal ha fallat:", err)
 		return 1
 	}
 	if installacioPresent() {
+		fmt.Fprintln(os.Stderr, "desinstal·lació: l'exe instal·lat encara hi és")
 		return 1
 	}
 	return 0

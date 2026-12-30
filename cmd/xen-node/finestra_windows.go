@@ -24,6 +24,7 @@ import (
 
 const (
 	wmCloseWin   = 0x0010
+	wmEncaixa    = 0x8002
 	swHideWin    = 0
 	swShowWin    = 5
 	swRestoreWin = 9
@@ -110,6 +111,7 @@ func bucleFinestra(u string) {
 	limitaNavegacio(w)
 	w.SetSize(640, 480, webview2.HintMin)
 	encaixaFinestra(hwnd)
+	_, _, _ = user32win.NewProc("PostMessageW").Call(hwnd, wmEncaixa, 0, 0)
 	go func() {
 		time.Sleep(400 * time.Millisecond)
 		w.Dispatch(func() {
@@ -193,6 +195,10 @@ func subclassTancaCapSafata(hwnd uintptr) {
 func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 	if msg == wmCloseWin {
 		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swHideWin)
+		return 0
+	}
+	if msg == wmEncaixa {
+		encaixaFinestra(hwnd)
 		return 0
 	}
 	if finestraProcAnt != 0 {
