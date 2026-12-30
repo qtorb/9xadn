@@ -206,6 +206,7 @@ function nomDia(d) {
 
 let menu = '', ob = '', edita = null, regla = '', filtreNotes = 'all', tancat = false, canviar = '', resultatExec = null, setObert = '', filtre = 'all', menuMob = false, viaObert = false;
 let avisCopiat = false, avisAjorna = false, avisFrag = '', avisSel = null, avisDesat = false, notaEsborrada = '';
+let canviAjornat = null;
 const avis = on => err && err.on === on ? h('p', { class: 'avis', role: 'alert' }, err.x) : null;
 const barraOff = () => off ? h('div', { class: 'falta', role: 'alert' }, t('e.off')) : null;
 const boto = (classe, accio, x, v, mes) => h('button', { type: 'button', class: classe, 'data-a': accio, 'data-v': v, ...mes }, x);
@@ -378,16 +379,17 @@ function cartaRes(quiet) {
     h('p', { class: 'avis-tit' }, t(potTancarFinestra() ? 'pas.nothingWin' : 'pas.nothing')),
     quiet || null);
 }
+function cartaEsborrada() {
+  if (!(notaEsborrada && desfe)) return null;
+  return h('section', { class: 'avis-estat', id: 'avis-desfet', role: 'status' },
+    h('p', { class: 'avis-tit' }, t('pas.deleted', { n: notaEsborrada })),
+    h('div', { class: 'avis-acc' }, boto('txt', 'desfes', t('undo'))),
+    p('petit suau', textTanca('pas.closeSaved')));
+}
 function cartaAvis() {
   if (!S || S.primera || S.wsBuit) return null;
   if (edita !== null || regla) return null;
   const a = avisEstat(), ia = nomIACurt(a.ia || iaAvis()) || iaPas();
-  if (notaEsborrada && desfe) {
-    return h('section', { class: 'avis-estat', id: 'avis-estat', role: 'status' },
-      h('p', { class: 'avis-tit' }, t('pas.deleted', { n: notaEsborrada })),
-      h('div', { class: 'avis-acc' }, boto('txt', 'desfes', t('undo'))),
-      p('petit suau', textTanca('pas.closeSaved')));
-  }
   if (a.id === 'off') return cartaGuia(t('avis.offline'), [t('avis.offlineX')], t('avis.offlineX'), boto('pri', 'avisretry', t('avis.retry')));
   if (a.id === 'H' || a.id === 'Hp') {
     return h('section', { class: 'avis-estat', id: 'avis-estat', role: 'status' },
@@ -449,7 +451,7 @@ function blocFormulari() {
     : formNota(edita === NOVA ? { id: NOVA, ti: '', x: '' } : (nota(edita) || { id: edita, ti: '', x: '', p: '' }));
   return h('section', { class: 'form-bloc' },
     tiraItems(passos, 'avis-passos', 'curt'),
-    h('div', { id: 'avis-estat', role: 'status' }, h('p', { class: 'avis-tit' }, tit),
+    h('div', { id: 'avis-estat', role: 'status' }, h('h2', { class: 'avis-tit' }, tit),
       secret ? p('', t('pas.secretKeep')) : null,
       secret && avisFrag ? h('p', { class: 'avis-frag' }, avisFrag) : null),
     secret && edicio && n ? p('petit suau', t('pas.notePrev')) : null,
@@ -676,17 +678,21 @@ function detallExec(ex) {
 function campDecideixPendent() {
   const pets = peticions(), pet = pets[0];
   if (!pet) return null;
-  if (!pet.mcp) return h('div', null, h1(pet.fitxers ? t('x.files', { n: pet.fitxers.fitxers }) : t('x.tec')), accions(boto('pri', 'tecnic', t('x.openTec'))));
+  if (!pet.mcp) return h('div', null, h('h2', { id: 'dlg-t', tabindex: '-1' }, pet.fitxers ? t('x.files', { n: pet.fitxers.fitxers }) : t('x.tec')), accions(boto('pri', 'tecnic', t('x.openTec'))));
   const m = pet.mcp, ia = nomIA(m.agent), n = notaDe(m), ev = m.evidencies || [], ex = m.execucio;
-  return h('div', { class: 'camp decideix' }, h('div', { class: 'diu' }, p('gran', h('b', null, t('home.asks', { ia }))), h1(m.resum),
-    detallExec(ex),
-    !ex && (n || m.recurs || ev.length) ? h('dl', null, n ? h('div', null, h('dt', null, t('home.now')), h('dd', null, n.x)) : m.recurs ? h('div', null, h('dt', null, t('x.about')), h('dd', null, m.recurs)) : null, ev.length ? h('div', null, h('dt', null, t('home.why')), h('dd', null, t('x.looked', { x: ev.join(' · ') }))) : null) : (ev.length ? h('dl', null, h('div', null, h('dt', null, t('home.why')), h('dd', null, t('x.looked', { x: ev.join(' · ') })))) : null),
-    h('div', { class: 'dues' },
-      h('div', null, boto('pri', 'aprova', t('home.approve'), pet.id, { 'aria-describedby': 'q-si' }), h('p', { class: 'petit', id: 'q-si' }, t(ex ? 'x.yesExec' : n && n.ll ? 'x.yesNote' : 'x.yes', { ia }))),
-      h('div', null, boto('sec', 'rebutja', t('home.reject'), pet.id, { 'aria-describedby': 'q-no' }), h('p', { class: 'petit', id: 'q-no' }, t(n && !ex ? 'home.ifNo' : 'x.no', { ia })))),
-    h('label', { class: 'recons' }, t('x.reconsider'), h('input', { id: 'q-re', maxlength: 300, 'data-per': pet.id, autocomplete: 'off', placeholder: t('x.reconsiderX') })),
+  const proposat = ex ? detallExec(ex) : (n ? h('div', null, p('petit suau', t('home.now')), p('decideix-cont', n.x)) : (m.recurs ? h('div', null, p('petit suau', t('x.about')), p('decideix-cont', m.recurs)) : null));
+  return h('div', { class: 'camp decideix' },
+    h('h2', { id: 'dlg-t', tabindex: '-1' }, t('home.asks', { ia }) + ' ' + m.resum),
+    proposat,
+    ev.length ? h('div', null, p('petit suau', t('home.why')), p('petit suau', t('x.looked', { x: ev.join(' · ') }))) : null,
+    p('', t('pas.unchanged')),
+    h('p', null, h('b', null, t('avis.next')), ' ', t('pas.decideNext')),
+    h('div', { class: 'accions decideix-acc' },
+      boto('pri', 'aprova', t('home.approve'), pet.id),
+      boto('sec', 'rebutja', t('home.reject'), pet.id)),
     h('details', { class: 'mes', id: 'q-tot' }, h('summary', null, t('x.full')), h('dl', null, [['x.fullA', m.accio], ['x.fullR', m.recurs], ['x.fullT', m.creada && `${nomDia(dia(m.creada))}, ${hora(m.creada)}`]].map(([k, v]) => v ? h('div', null, h('dt', null, t(k)), h('dd', null, v)) : null))),
-    avis('camp')));
+    h('label', { class: 'recons' }, t('x.reconsider'), h('input', { id: 'q-re', maxlength: 300, 'data-per': pet.id, autocomplete: 'off', placeholder: t('x.reconsiderX') })),
+    avis('camp'));
 }
 function cartaPendent() {
   const pets = peticions(), pet = pets[0];
@@ -806,14 +812,12 @@ function avisNavegador() {
 }
 function benvingudaWindows() {
   const w = S.win || {};
-  const logo = h('div', { class: 'w-logo' }, h('img', { class: 'ic9', src: '/favicon.svg', width: 64, height: 64, alt: '' }));
   return h('div', null, capçalera(false), avisNavegador(), h('main', { class: 'onb', id: 'cont' },
     tiraPassos(),
     winError
       ? cartaGuia(t('win.errTitle'), [t('win.errX')], t('pas.retryNext'), boto('pri w-btn', 'winretry', t('win.retry')), boto('sec w-btn', 'winskip', t('win.skip')), t('pas.errExit'))
       : cartaGuia(t('win.title'), [t('win.lead')], t('pas.installNext'), boto('pri w-btn', 'wininst', t('win.install')), boto('sec w-btn', 'winskip', t('win.skip')), t('pas.closeWelcome')),
     h('section', { class: 'onb-carta wcard' },
-      logo,
       h('div', { class: 'w-does' },
         h('p', { class: 'etiq' }, t('win.does')),
         h('ul', null, ['win.p1', 'win.p2', 'win.p3', 'win.p4'].map(k => h('li', null, h('span', { class: 'ck-ok' }, '✓'), h('span', null, t(k))))),
@@ -830,17 +834,18 @@ function inici() {
   if (resultatExec) {
     const e = resultatExec, fet = e && e.estat === 'feta';
     return pag('inici', h1(fet ? (e.clau ? t('home.doneNote', { k: e.clau }) : t('home.doneFile', { p: e.fitxer || '' })) : (e && e.estat === 'obsoleta' ? t('home.obsolete') : t('home.failed'))),
-      !fet ? p('', motiuExec(e)) : null, accions(boto('pri', 'segueix', t('home.continue'))));
+      !fet ? p('', motiuExec(e)) : null, accions(boto('pri', 'segueix', t('home.continue')), fet && (e.fitxer_complet || e.fitxer) ? boto('sec', 'copiacami', t('home.copyPath'), e.fitxer_complet || e.fitxer) : null));
   }
   if (canviar && S.notes.some(n => n.id === canviar)) return pag('inici', cartaAvis(), h1(t('home.yes')), p('', t('home.yesText')), accions(boto('pri', 'obrenota', t('home.openNote'), canviar)));
   const recents = [...S.notes].sort((a, b) => dataHora(b.q || 0) - dataHora(a.q || 0)).slice(0, 6);
   return pag('inici',
+    cartaEsborrada(),
     cartaAvis(),
     h('p', { class: 'petit inici-intro' }, t('home.intro')),
     h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto('sec explora-ara', 'explara', t('home.exploreNow'))),
     avis('expl'),
     cartaPendent(),
-    S.execucio && !S.execActives ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('sec', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
+    S.execucio && !S.execActives && sessionStorage.getItem('9xadn_exec_later') !== S.org ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('sec', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
     cartaDefensaInici(),
     darreraExploracio(),
     h('section', { class: 'carta notes-rec bloc' }, p('kicker', t('home.recentMem')),
@@ -848,28 +853,16 @@ function inici() {
       h('p', null, boto('txt', 'ves', t('home.viewAllMem'), 'memoria'))));
 }
 
-function stepperOnb(n) {
-  const passos = [['1', 'ob.st1'], ['2', 'ob.st2'], ['3', 'ob.st3']];
-  return h('div', { class: 'pasos', role: 'navigation', 'aria-label': t('ob.stepOf', { n }) },
-    h('ol', { class: 'pasos-ll' }, passos.map(([num, k], i) => {
-      const ara = i + 1 === n;
-      const fet = i === 0 ? n > 1 : i === 1 ? (n > 2 && (connectades().length > 0 || llegitOnb())) : false;
-      return h('li', { class: 'pas-i' + (fet ? ' fet' : '') + (ara ? ' ara' : ''), 'aria-current': ara ? 'step' : null },
-        h('span', { class: 'pas-nro', 'aria-hidden': 'true' }, fet ? '✓' : num),
-        h('span', { class: 'pas-nom' }, t(k)));
-    })),
-    h('div', { class: 'prog prog-' + n, 'aria-hidden': 'true' }, h('i')));
-}
 function onboarding() {
   const n = pasGran(obPas);
   const guia = obPas === 'organisme'
-    ? h('div', null, tiraPassos(), cartaGuia(t('pas.guideUnread'), [], t('pas.guideNext'), null, null, t('pas.closeGuide1')))
+    ? h('div', null, tiraPassos(), cartaGuia(t('pas.guideUnread'), [], t('pas.guideNext'), boto('pri', 'obcontinua', t('ob.cont')), boto('txt', 'obsalta', t('ob.skipTop')), t('pas.closeGuide1')))
     : obPas === 'prova_ia' && connectades().some(lecturaOrgVigent)
-      ? h('div', null, tiraPassos(), cartaGuia(t('pas.guideRead'), [], t('pas.guideCont'), null, null, t('pas.closeGuide')))
+      ? h('div', null, tiraPassos(), cartaGuia(t('pas.guideRead'), [], t('pas.guideCont'), boto('pri', 'obpas3', t('ob.next')), boto('txt', 'obsalta', t('ob.skipTop')), t('pas.closeGuide')))
     : obPas === 'prova_ia'
       ? cartaAvis()
       : obPas === 'explora'
-        ? h('div', null, tiraPassos(), cartaGuia(t('pas.guideRead'), [t('pas.guideWifi')], t('pas.guideHome'), null, null, t('pas.closeGuide3')))
+        ? h('div', null, tiraPassos(), cartaGuia(t('pas.guideRead'), [t('pas.guideWifi')], t('pas.guideHome'), boto('pri', 'obfi', t('ob.goHome')), boto('sec', 'obwifi', t('ob.wifiNow')), t('pas.closeGuide3')))
         : h('div', null, tiraPassos());
   const existents = (S.tots || []).filter(o => (o.workspace_id || 'personal') === (S.wsId || 'personal'));
   const tria = (id, nom, desc) => h('button', { type: 'button', class: 'tria-o' + (obTria === id ? ' on' : ''), 'data-a': 'obmarca', 'data-v': id, 'aria-pressed': obTria === id }, h('b', null, nom), desc ? h('span', { class: 'petit suau' }, desc) : null);
@@ -897,19 +890,17 @@ function onboarding() {
         existents.some(o => o.plantilla_origen === 'digital-defense-explorer') ? null : tria('digital-defense-explorer', t('ob.pickDef'), t('ob.pickDefX')),
         existents.some(o => o.plantilla_origen === 'integral-defense') ? null : tria('integral-defense', t('ob.pickInt'), t('ob.pickIntX')),
         existents.some(o => o.plantilla_origen === 'google-ads-performance') ? null : tria('google-ads-performance', t('ob.pickAds'), t('ob.pickAdsX'))),
-      avis('c1'), accions(boto('pri', 'obcontinua', t('ob.cont')))],
+      avis('c1')],
     prova_ia: () => [h1(t('ob.s2'), 'c-t'), p('suau', t('ob.s2X')),
       h('div', { class: 'con-fila' }, connectaBtns),
       h('div', { class: 'prompt-c' }, h('div', { class: 'prompt-fila' }, h('p', { class: 'cita', id: 'c-q' }, promptProva()), boto('sec', 'obcopia', obCopiat ? t('copied') : t('ob.copyNow')))),
-      h('div', { class: 'ob-peu' },
-        h('p', { class: 'espera' + (llegitOnb() ? ' ok' : ''), role: 'status' }, llegitOnb() ? ('✓ ' + t('ob.readOk')) : t('ob.waitRead')),
-        boto(llegitOnb() ? 'pri' : 'txt', 'obpas3', t('ob.next')), boto('txt', 'obsalta', t('ob.skipTop')))],
+      h('p', { class: 'espera' + (llegitOnb() ? ' ok' : ''), role: 'status' }, llegitOnb() ? ('✓ ' + t('ob.readOk')) : t('ob.waitRead'))],
     explora: () => [h1(t('ob.s3'), 'c-t'), p('suau', t('ob.s3X')),
-      avis('expl'), accions(boto('pri', 'obfi', t('ob.goHome')), boto('sec', 'obwifi', t('ob.wifiNow'))),
+      avis('expl'),
       h('form', { class: 'ob-web', 'data-web': '1' }, h('label', null, t('expl.webUrl'), h('div', { class: 'fila-url' }, h('input', { id: 'e-web', maxlength: 253, placeholder: t('ob.webPh'), autocomplete: 'off', spellcheck: 'false' }), h('button', { class: 'sec' }, t('ob.webNow'))))),
       obWifi ? cartaEvidencia(obWifi, obWifi.text) : (S.evid && S.evid[0] ? cartaEvidencia(FORMAT.parseNota(S.evid[0].cru || S.evid[0]), S.evid[0].x) : null)],
   }[obPas] || (() => [h1(t('ob.s1'), 'c-t')]);
-  return h('div', null, capçalera(true), h('main', { class: 'onb', id: 'cont' }, barraOff(), guia, h('section', { class: 'onb-carta', 'aria-live': 'polite' }, stepperOnb(n), cos()), h('p', { class: 'sr' }, t('ob.stepOf', { n }))));
+  return h('div', null, capçalera(true), h('main', { class: 'onb', id: 'cont' }, barraOff(), guia, h('section', { class: 'onb-carta', 'aria-live': 'polite' }, cos()), h('p', { class: 'sr' }, t('ob.stepOf', { n }))));
 }
 
 const camp = (id, per, etiqueta, valor, files, mesA) => h('label', null, etiqueta, files ? h('textarea', { id, rows: files, required: true, 'data-per': per, value: valor, ...mesA }) : h('input', { id, required: true, 'data-per': per, value: valor, ...mesA }));
@@ -943,9 +934,11 @@ function memoria() {
     return true;
   });
   const formObert = edita !== null || !!regla;
+  const undo = formObert ? null : cartaEsborrada();
+  const avisMem = formObert ? blocFormulari() : undo && avisEstat().id === 'G' ? h('div', null, undo, cartaAvis()) : undo ? undo : !notesHumanes() ? cartaRes(boto('txt', 'nova', t('home.write'))) : cartaAvis();
   const llegit = connectades().some(lecturaOrgVigent);
   return pag('memoria',
-    formObert ? blocFormulari() : (notaEsborrada && desfe) ? cartaAvis() : !notesHumanes() ? cartaRes(boto('txt', 'nova', t('home.write'))) : cartaAvis(),
+    avisMem,
     h('div', { class: 'cap' }, h('div', null, h1(t('h.memory')), p('suau sub-pag', t('sub.memory'))), boto('sec', 'nova', t('home.write'))),
     p('petit suau', t('mem.exRule')),
     teNotesExemple() && !hintDemoAmagat() ? h('section', { class: 'carta' }, p('', t('mem.hintDemo')), accions(boto('txt', 'hintdemo', t('mem.hintDemoX')))) : null,
@@ -1072,7 +1065,7 @@ function replicaCos() {
     r.avis_reaparellar ? p('avis', t('set.replicaRepair')) : null,
     p('petit', `${t('set.replicaId')}: ${r.device_name || ''} · ${r.device_id || ''}`),
     r.parell ? h('div', null, p('petit suau', t('set.replicaPair')), h('code', null, r.parell), boto('txt', 'copia', t('ob.copyNow'), 'parell')) : null,
-    h('form', { class: 'edit', 'data-rpl': '1' }, h('label', { for: 'e-rpl', id: 'l-rpl' }, t('set.replicaFolder')), h('input', { id: 'e-rpl', value: r.carpeta || '', spellcheck: 'false' }), accions(h('button', { class: setObert === 'repl' && !(r.carpeta && String(r.carpeta).trim()) ? 'sec' : 'pri' }, t('set.replicaSave')))),
+    h('form', { class: 'edit', 'data-rpl': '1' }, h('label', { for: 'e-rpl', id: 'l-rpl' }, t('set.replicaFolder')), h('input', { id: 'e-rpl', value: r.carpeta || '', spellcheck: 'false', 'aria-invalid': err && err.on === 'repl' ? 'true' : null, 'aria-describedby': err && err.on === 'repl' ? 'e-rpl-err' : null }), err && err.on === 'repl' ? h('p', { class: 'avis', id: 'e-rpl-err', role: 'alert' }, err.x) : null, accions(h('button', { class: setObert === 'repl' && !(r.carpeta && String(r.carpeta).trim()) ? 'sec' : 'pri' }, t('set.replicaSave')))),
     h('form', { class: 'edit', 'data-pair': '1' }, h('input', { id: 'e-pair', 'aria-label': t('set.replicaPaste'), spellcheck: 'false', placeholder: t('set.replicaPaste') }), accions(h('button', { class: 'sec' }, t('set.replicaAuth')))),
     avis('repl'),
     accions(boto('sec', 'replara', t('set.replicaNow'))),
@@ -1197,7 +1190,44 @@ const explLlest = () => !!(S && S.expl && S.expl.llest);
 const vist = () => { const brut = location.hash.slice(1); const v = brut === 'configuracio-windows' ? 'configuracio' : brut; if (activaId && (!v || v === 'inici')) return 'inici'; return V[v] ? v : pendentOnb() ? 'primera-vegada' : 'inici'; };
 const ves = v => { if (vist() === v) pinta(); else location.hash = v; };
 const nota = id => S.notes.find(n => n.id === id);
-const dlg = (...x) => { const d = $('#dlg'); d.replaceChildren(...x.flat()); if (!d.open) d.showModal(); const f = d.querySelector('[data-focus]') || d.querySelector('.pri'); if (f) f.focus(); };
+const ACCIO_ESTAT = new Set(['aprova', 'rebutja', 'esborra', 'descon1', 'orgdel1', 'wsdel1', 'wscrea', 'wsdesa', 'wsmoua', 'restaura', 'pausa', 'defaprova', 'tecnic', 'draftfora']);
+function canviaEstat(el) {
+  if (!el || el.matches('input, textarea, select, h1, h2')) return false;
+  const a = el.dataset.a || '';
+  if (a === 'dlgx' || a === 'draftqueda') return false;
+  if (ACCIO_ESTAT.has(a) || el.classList.contains('perill')) return true;
+  if (el.matches('button[type="submit"]')) return true;
+  return el.classList.contains('pri');
+}
+function focusDialeg(d) {
+  const marcat = d.querySelector('[data-focus]');
+  if (marcat && !canviaEstat(marcat)) { marcat.focus(); return; }
+  const tit = d.querySelector('#dlg-t') || d.querySelector('h2');
+  const decideix = [...d.querySelectorAll('button, a')].some(el => {
+    const a = el.dataset.a || '';
+    return ['aprova', 'rebutja', 'descon1', 'orgdel1', 'wsdel1', 'pausa', 'defaprova', 'wsmoua', 'restaura', 'draftfora'].includes(a) || el.classList.contains('perill');
+  });
+  if (tit && decideix) { tit.setAttribute('tabindex', '-1'); tit.focus(); return; }
+  const camp = d.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])');
+  if (camp) { camp.focus(); return; }
+  if (tit) { tit.setAttribute('tabindex', '-1'); tit.focus(); return; }
+  if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1');
+  d.focus();
+}
+const dlg = (...x) => { const d = $('#dlg'); d.replaceChildren(...x.flat()); if (!d.open) d.showModal(); focusDialeg(d); };
+function ambEsborrany(fn) {
+  if (edita === null && !regla) return fn();
+  canviAjornat = fn;
+  dlg(h('h2', { id: 'dlg-t', tabindex: '-1' }, t('pas.draftAsk')), p('', t('pas.draftAskX')),
+    accions(boto('pri', 'draftqueda', t('pas.draftKeep'), null, { 'data-focus': '1' }), boto('sec', 'draftfora', t('pas.draftDrop'))));
+}
+async function orgusaAra(v) {
+  const o = (S.altres || []).find(x => x.id === v) || (S.tots || []).find(x => x.id === v);
+  if (!o) return;
+  if (await fes('orgs', async () => { await assenta(); await api('/api/organismes/actiu', { id: v }); if (o.estat !== 'actiu') await api('/api/organismes/estat', { id: v, estat: 'actiu' }); })) {
+    edita = null; regla = ''; canviar = ''; resultatExec = null; avisCopiat = false; avisAjorna = false; avisDesat = false; pinta(); toast(o.nom);
+  }
+}
 const amunt = () => { pinta(); scrollTo(0, 0); $('#c-t')?.focus({ preventScroll: true }); };
 async function porta(x) { try { await navigator.clipboard.writeText(x); return true; } catch (_) { return false; } }
 function baixaFitxer(nom, text) {
@@ -1294,10 +1324,10 @@ const A = {
   viaobre: () => { viaObert = true; pinta(); },
   menumob: () => { menuMob = !menuMob; pinta(); },
   vesmem: v => { ves('memoria'); setTimeout(() => document.getElementById(v)?.scrollIntoView({ block: 'start' }), 0); },
-  tecnic: () => { location.href = '/tecnic'; }, dlgx: () => $('#dlg').close(),
-  com: () => dlg(h('p', { class: 'petit' }, t('pas.nothingWin')), h('h2', { id: 'dlg-t' }, t('how')), h('ol', null, [1, 2, 3].map(i => h('li', null, t('how.' + i)))), accions(boto('sec', 'dlgx', t('close')))),
+  tecnic: () => { location.href = '/tecnic'; }, dlgx: () => { canviAjornat = null; $('#dlg').close(); },
+  com: () => dlg(h('p', { class: 'petit' }, t('pas.nothingWin')), h('h2', { id: 'dlg-t' }, t('how')), h('ol', { class: 'ajuda-passos' }, [1, 2, 3].map(i => h('li', null, t('how.' + i)))), accions(boto('sec', 'dlgx', t('close')))),
   llengua: v => { if (!langOk(v)) return; L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } if (edita === null && !regla) { err = null; avisFrag = ''; avisSel = null; } api('/api/idioma', { lang: L }).catch(() => {}); pinta(); },
-  wsusa: v => { menu = ''; return canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(v), { actiu: true }, false, 'PATCH')); },
+  wsusa: v => { menu = ''; if (!v || v === S.wsId) { pinta(); return; } return ambEsborrany(() => canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(v), { actiu: true }, false, 'PATCH'))); },
   wsnou: () => dlg(tiraItems([{ nom: t('pas.wsName'), estat: 'ara' }, { nom: t('pas.wsFirst'), estat: 'pendent' }], null, 'curt'), h('h2', { id: 'dlg-t' }, t('ws.new')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, autocomplete: 'off' })), accions(boto('pri', 'wscrea', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel'))), p('petit suau', t('pas.wsCancel'))),
   wscrea: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return $('#e-ws') && $('#e-ws').focus(); $('#dlg').close(); menu = ''; await canvia('barra', () => api('/api/workspaces', { nom })); },
   wsren: () => dlg(h('h2', { id: 'dlg-t' }, t('ws.rename')), p('', t('pas.renNext')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, value: wsNom().nom, autocomplete: 'off' })), accions(boto('pri', 'wsdesa', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel'))), p('petit suau', t('pas.renCancel'))),
@@ -1367,16 +1397,18 @@ const A = {
       resultatExec = { estat: vista.estat, error: vista.error, tipus: vista.tipus || ex.tipus, clau: vista.clau || (ex.diff && ex.diff.clau) || '', fitxer: vista.fitxer || (vista.resultat && vista.resultat.fitxer) || '', fitxer_complet: vista.fitxer_complet || '' };
       canviar = '';
     } else if (n && n.ll) canviar = n.id; else toast(t('act.approved', { ia: nomIA(m.agent) }));
+    if ($('#dlg').open) $('#dlg').close();
     pinta();
   },
   rebutja: async v => {
     const m = S.pendents.find(x => x.id === v).mcp, cond = ($('#q-re') && $('#q-re').value.trim()) || '';
     const cos = { solicitud: v, decisio: 'denega' }; if (cond) cos.reconsiderar_si = cond;
     await canvia('camp', () => api('/api/aprova', cos), t('act.rejected', { ia: nomIA(m.agent) }));
+    if ($('#dlg').open) $('#dlg').close();
   },
   segueix: () => { resultatExec = null; pinta(); },
   execact: () => canvia('exec', () => api('/api/organismes/execucio', { id: S.org, actives: true }), t('set.execOn')),
-  execlater: () => { api('/api/onboarding', { accio: 'amaga_exec' }).catch(() => {}); pinta(); },
+  execlater: () => { try { sessionStorage.setItem('9xadn_exec_later', S.org); } catch (_) { /* sense sessionStorage */ } api('/api/onboarding', { accio: 'amaga_exec' }).catch(() => {}); pinta(); },
   execsw: () => canvia('orgs', () => api('/api/organismes/execucio', { id: S.org, actives: !S.execActives })),
   copiacami: async v => { if (await porta(v)) toast(t('copied')); },
   explsw: () => S.wsBuit || !S.org ? null : canvia('expl', () => api('/api/explora/config', { organisme: S.org, activa: !(S.expl && S.expl.activa) })),
@@ -1391,7 +1423,7 @@ const A = {
     if (!await fes('expl', async () => { await api('/api/explora/prepara', { organisme: S.org }); await api('/api/explora', { organisme: S.org }); })) { pinta(); return; }
     toast(t('expl.done')); pinta();
   },
-  detallp: v => { const pet = S.pendents.find(x => x.id === v); if (!pet) return; dlg(tiraItems([{ nom: t('pas.lookReq'), estat: 'fet' }, { nom: t('pas.decide'), estat: 'ara' }], null, 'curt'), h('h2', { id: 'dlg-t' }, t('home.details')), campDecideixPendent(), p('petit suau', t('pas.exitDecide')), accions(boto('txt', 'dlgx', t('close')))); },
+  detallp: v => { const pet = S.pendents.find(x => x.id === v); if (!pet) return; dlg(tiraItems([{ nom: t('pas.lookReq'), estat: 'fet' }, { nom: t('pas.decide'), estat: 'ara' }], null, 'curt'), campDecideixPendent(), p('petit suau', t('pas.exitDecide')), accions(boto('sec', 'dlgx', t('close')))); },
   explvist: () => canvia('expl', () => api('/api/explora/vist', { organisme: S.org })),
   defiltre: v => { defFiltre = v; pinta(); },
   defports: async () => {
@@ -1469,9 +1501,11 @@ const A = {
     toast(t('org.created', { n: nom }));
     ves('inici');
   },
-  orgusa: async v => { menu = ''; const o = S.altres.find(x => x.id === v); if (await fes('orgs', async () => { await assenta(); await api('/api/organismes/actiu', { id: v }); if (o.estat !== 'actiu') await api('/api/organismes/estat', { id: v, estat: 'actiu' }); })) { edita = null; regla = ''; canviar = ''; resultatExec = null; avisCopiat = false; avisAjorna = false; avisDesat = false; pinta(); toast(o.nom); } },
+  orgusa: async v => { menu = ''; if (!v || v === S.org) { pinta(); return; } return ambEsborrany(() => orgusaAra(v)); },
+  draftqueda: () => { canviAjornat = null; $('#dlg').close(); ($('#e-x') || $('#e-r') || $('#e-ti'))?.focus(); },
+  draftfora: () => { const fn = canviAjornat; canviAjornat = null; $('#dlg').close(); edita = null; regla = ''; err = null; avisFrag = ''; avisSel = null; return fn && fn(); },
   orgdel: v => { const o = S.altres.find(x => x.id === v); dlg(h('h2', { id: 'dlg-t' }, t('set.del', { n: o.nom })), p('', t('set.delX')), accions(boto('pri', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' }), boto('perill', 'orgdel1', t('pas.delOrg'), v)), p('petit suau', t('pas.cancelDel'))); },
-  replfocus: () => { const e = $('#e-rpl'); if (e) { e.focus(); e.form && e.form.requestSubmit(); } },
+  replfocus: () => { const e = $('#e-rpl'); if (!e) return; if (!e.value.trim()) { err = { on: 'repl', x: t('set.replicaEmpty') }; pinta(); $('#e-rpl')?.focus(); return; } e.focus(); e.form && e.form.requestSubmit(); },
   orgdel1: v => { $('#dlg').close(); return canvia('orgs', () => api('/api/organismes/elimina', { id: v })); },
   importa: () => {
     const f = h('input', { type: 'file', accept: '.9x,.json,application/json' });
@@ -1496,6 +1530,7 @@ document.addEventListener('click', e => {
   else if (e.target.id === 'dlg') $('#dlg').close();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').open) { if (menu) A.tanca(); else if (edita !== null || regla) A.cancel(); } });
+$('#dlg').addEventListener('close', () => { canviAjornat = null; });
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target.dataset;
   if (f.r) {
@@ -1509,7 +1544,9 @@ document.addEventListener('submit', async e => {
     if (enOnboarding() && S.evid && S.evid[0]) obWifi = FORMAT.parseNota(S.evid[0].cru || S.evid[0]);
     toast(t('expl.done')); pinta();
   } else if (f.rpl) {
-    if (await fes('repl', () => api('/api/replica', { carpeta: $('#e-rpl').value.trim() }))) pinta();
+    const carpeta = ($('#e-rpl') && $('#e-rpl').value.trim()) || '';
+    if (!carpeta) { err = { on: 'repl', x: t('set.replicaEmpty') }; pinta(); $('#e-rpl')?.focus(); return; }
+    if (await fes('repl', () => api('/api/replica', { carpeta }))) { err = null; pinta(); }
   } else if (f.pair) {
     if (await fes('repl', () => api('/api/replica/dispositiu', { parell: $('#e-pair').value.trim(), autoritza: true }))) pinta();
   } else if (f.f) {

@@ -84,12 +84,15 @@ def mcp(home, env, nom, crides):
         q.kill()
     return out
 
-def foto(page, nom, ample):
+def foto(page, nom, ample, seccio=None):
     if not CAP:
         return
     os.makedirs(CAP, exist_ok=True)
     page.set_viewport_size({"width": ample, "height": 844 if ample == 390 else 900})
-    page.evaluate("() => { window.scrollTo(0,0); const t = document.getElementById('toast'); if (t) t.hidden = true; }")
+    page.evaluate("() => { const t = document.getElementById('toast'); if (t) t.hidden = true; }")
+    if seccio:
+        page.locator(seccio).scroll_into_view_if_needed()
+    page.evaluate("() => window.scrollTo(0,0)")
     page.wait_for_timeout(200)
     page.screenshot(path=os.path.join(CAP, "%s-%d.png" % (nom, ample)), full_page=True)
 
@@ -111,7 +114,27 @@ def primaris(page):
       }).length;
     }""")
 
-def comprova(page, num, nom, espera, ample_shot=True):
+def tires(page):
+    return page.evaluate("""() => {
+      const vis = el => {
+        const r = el.getBoundingClientRect();
+        const st = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
+      };
+      const dlg = document.querySelector('dialog[open]');
+      const arrel = dlg || document;
+      const blocs = [...arrel.querySelectorAll('.pas-bloc')].filter(vis);
+      const velles = [...document.querySelectorAll('.pasos, .pasos-ll')].filter(vis);
+      const etiquetes = [...arrel.querySelectorAll('.avis-pas-nom, .pas-ara, .pas-resta, .pas-nom')].filter(vis);
+      const tallades = etiquetes.filter(el => {
+        const st = getComputedStyle(el);
+        const tall = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2;
+        return tall || st.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1 || /…|\\.\\.\\./.test(el.textContent);
+      }).map(el => el.textContent.trim());
+      return {blocs: blocs.length, velles: velles.length, tallades};
+    }""")
+
+def comprova(page, num, nom, espera, ample_shot=True, prepara=None, seccio=None):
     vis = page.locator("body").inner_text()
     tot = page.evaluate("() => document.body.textContent")
     cal(espera in vis or espera in tot, "%s %s: «%s»" % (num, nom, espera))
@@ -122,12 +145,26 @@ def comprova(page, num, nom, espera, ample_shot=True):
     for ample in (1280, 768, 390):
         page.set_viewport_size({"width": ample, "height": 844 if ample < 800 else 900})
         page.wait_for_timeout(80)
+        if prepara:
+            prepara(ample)
         cal(overflow(page) == "", "%s: sense desbordament a %d" % (num, ample))
+        tira = tires(page)
+        cal(tira["velles"] == 0, "%s: sense la tira antiga a %d" % (num, ample))
+        cal(tira["blocs"] <= 1, "%s: una sola tira de passos a %d (%d)" % (num, ample, tira["blocs"]))
+        cal(not tira["tallades"], "%s: cap etiqueta de pas tallada a %d (%s)" % (num, ample, ", ".join(tira["tallades"])))
+        if seccio:
+            cal(page.locator(seccio).is_visible(), "%s: la secció oberta es veu a %d" % (num, ample))
     if ample_shot:
-        foto(page, "%s-%s" % (num, nom), 390)
+        if prepara:
+            prepara(390)
+        foto(page, "%s-%s" % (num, nom), 390, seccio)
+        if prepara:
+            prepara(1280)
         foto(page, "%s-%s" % (num, nom), 1280)
     vistes.append(num)
     page.set_viewport_size({"width": 1280, "height": 900})
+    if prepara:
+        prepara(1280)
 
 def obre(p, url, lang="ca", mida=None):
     ctx = p.chromium.launch().new_context(viewport=mida or {"width": 1280, "height": 900}, locale="ca-ES", permissions=["clipboard-read", "clipboard-write"])
@@ -385,16 +422,16 @@ def _main(procs):
         comprova(page, "27", "replica", "Tria la carpeta")
         page.click("button.set-obrir:has-text('Registre')")
         page.wait_for_timeout(200)
-        comprova(page, "28", "activitat", "No has de fer res aquí")
+        comprova(page, "28", "activitat", "No has de fer res aquí", seccio=".set-obert")
         page.click("button.set-obrir:has-text('Organismes')")
         page.wait_for_timeout(200)
-        comprova(page, "29", "organismes-copies", "Exporta")
+        comprova(page, "29", "organismes-copies", "Exporta", seccio=".set-obert")
         page.click("button.set-obrir:has-text('Apps')")
         page.wait_for_timeout(200)
-        comprova(page, "40", "apps-aprovades", "No has de fer res aquí")
+        comprova(page, "40", "apps-aprovades", "No has de fer res aquí", seccio=".set-obert")
         page.click("button.set-obrir:has-text('Guia inicial')")
         page.wait_for_timeout(200)
-        comprova(page, "41", "guia-aplicacio", "No has de fer res aquí")
+        comprova(page, "41", "guia-aplicacio", "No has de fer res aquí", seccio=".set-obert")
         page.click("button[data-a='com']")
         page.wait_for_selector("dialog[open]")
         comprova(page, "42", "ajuda", "Ajuda")
@@ -406,15 +443,26 @@ def _main(procs):
         })))
         page.goto(url + "?lang=ca#configuracio")
         page.wait_for_selector("text=9xADN a Windows", timeout=8000)
-        comprova(page, "30", "ajustos-windows", "9xADN a Windows")
+        comprova(page, "30", "ajustos-windows", "9xADN a Windows", seccio="#win-windows")
         page.unroute("**/api/windows")
 
         print("31-35 workspaces")
         page.goto(url + "?lang=ca")
         page.wait_for_selector(".ws-lab")
+        def prepara_ws(ample):
+            page.set_viewport_size({"width": ample, "height": 844 if ample < 800 else 900})
+            if ample <= 800:
+                boto_menu = page.locator(".menu-mob")
+                if boto_menu.get_attribute("aria-expanded") != "true":
+                    boto_menu.click()
+                    page.wait_for_timeout(80)
+            if page.locator(".menu").count() == 0:
+                page.click(".ws-lab")
+            page.wait_for_selector(".menu")
+            cal(page.locator(".menu button:has-text('Nou Workspace')").is_visible(), "31: el selector de Workspace funciona a %d" % ample)
         page.click(".ws-lab")
         page.wait_for_selector(".menu")
-        comprova(page, "31", "menu-workspace", "Tria un Workspace")
+        comprova(page, "31", "menu-workspace", "Tria un Workspace", prepara=prepara_ws)
         page.click(".menu button:has-text('Nou Workspace')")
         page.wait_for_selector("dialog[open]")
         comprova(page, "32", "workspace-nou", "Escriu el nom")
@@ -423,11 +471,30 @@ def _main(procs):
         page.wait_for_timeout(800)
         print("  33", page.locator("body").inner_text()[:300].replace("\n", " | "))
         page.wait_for_selector("text=Aquest Workspace és buit", timeout=8000)
+        page.set_viewport_size({"width": 390, "height": 844})
+        if page.locator(".menu-mob").get_attribute("aria-expanded") == "true":
+            page.click(".menu-mob")
+        page.set_viewport_size({"width": 1280, "height": 900})
         comprova(page, "33", "workspace-buit", "Crea el primer organisme")
+        def prepara_org(ample):
+            page.set_viewport_size({"width": ample, "height": 844 if ample < 800 else 900})
+            if ample <= 800:
+                boto_menu = page.locator(".menu-mob")
+                if boto_menu.get_attribute("aria-expanded") != "true":
+                    boto_menu.click()
+                    page.wait_for_timeout(80)
+            if page.locator(".menu").count() == 0:
+                page.click(".org-sw")
+            page.wait_for_selector(".menu")
+            cal(page.locator(".menu").is_visible(), "34: el selector d’organisme funciona a %d" % ample)
         page.click(".org-sw")
         page.wait_for_selector(".menu")
-        comprova(page, "34", "menu-organisme", "Tria un organisme")
+        comprova(page, "34", "menu-organisme", "Tria un organisme", prepara=prepara_org)
         page.keyboard.press("Escape")
+        page.set_viewport_size({"width": 390, "height": 844})
+        if page.locator(".menu-mob").count() and page.locator(".menu-mob").get_attribute("aria-expanded") == "true":
+            page.click(".menu-mob")
+        page.set_viewport_size({"width": 1280, "height": 900})
         # tornar a Personal amb organisme
         page.click(".ws-lab")
         page.click(".menu button:has-text('Personal')")
@@ -621,9 +688,12 @@ def _main(procs):
         ctx, page = obre(p, url)
         page.wait_for_selector("#avis-estat button.pri")
         page.locator("#avis-estat button.pri").focus()
+        abans = page.locator("#avis-estat button.pri").inner_text()
         page.keyboard.press("Enter")
-        page.wait_for_timeout(400)
-        cal(True, "teclat: Enter activa l'acció principal")
+        page.wait_for_timeout(600)
+        despres = page.locator("body").inner_text()
+        ara = page.locator("#avis-estat button.pri").inner_text() if page.locator("#avis-estat button.pri").count() else ""
+        cal(ara != abans or "Copia" in despres or "copiada" in despres or "Connecta" not in abans, "teclat: Enter activa l'acció principal")
         ctx.close(); proc.terminate()
         b.close()
 

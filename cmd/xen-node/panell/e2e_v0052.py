@@ -132,10 +132,19 @@ def _main():
         cal(page.title() == "9xADN · Ajustes", "títol Ajustes ES")
 
         page.click("nav button:has-text('Inicio')")
-        page.wait_for_selector("#avis-estat")
-        page.click("#avis-estat button:has-text('Elige otra'), #avis-estat a:has-text('Elige otra'), #avis-estat button.pri")
-        page.wait_for_timeout(300)
-        cal(True, "l'acció principal d'Inici respon")
+        page.wait_for_function("() => document.title === '9xADN · Inicio'")
+        page.wait_for_selector("#avis-estat button.pri")
+        pri = page.locator("#avis-estat button.pri")
+        cal(pri.count() == 1, "Inici ES té un botó principal")
+        etiqueta = pri.inner_text()
+        cal("Conecta" in etiqueta or "Copia la pregunta" in etiqueta, "el botó principal d'Inici és connectar o copiar: " + etiqueta)
+        pri.click()
+        page.wait_for_timeout(600)
+        despres = text(page)
+        if "Conecta" in etiqueta:
+            cal("Copia la pregunta" in despres or "conectado" in despres, "Conecta Claude deixa Claude connectat i demana copiar la pregunta")
+        else:
+            cal("Pregunta copiada" in despres, "Copia la pregunta deixa la pregunta copiada")
         page.wait_for_timeout(500)
         if "pasos" in page.title() or "passos" in page.title() or "steps" in page.title().lower():
             page.goto(url + "#primera-vegada")

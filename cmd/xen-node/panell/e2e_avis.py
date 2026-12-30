@@ -539,7 +539,7 @@ def _main(procs):
         page.route("**/api/windows", lambda route: route.fulfill(status=200, content_type="application/json", body='{"windows":true,"finestra_propia":true}'))
         page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
         tx = text_avis(page)
-        cal("Tanca" in tx, "C finestra: el botó Tanca amaga la finestra")
+        cal("Tanca" in tx and "pestanya" not in tx, "C finestra: el botó Tanca amaga la finestra")
         foto(page, "after-C-finestra-1280")
         ctx.close(); proc.terminate()
         b.close()
