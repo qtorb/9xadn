@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
@@ -77,9 +78,18 @@ func bucleFinestra(u string) {
 	finestraVista = w
 	hwnd := uintptr(w.Window())
 	finestraWnd = hwnd
+	posaIconaFinestra(hwnd)
 	subclassTancaCapSafata(hwnd)
 	limitaNavegacio(w)
-	w.SetSize(880, 600, webview2.HintMin)
+	w.SetSize(640, 480, webview2.HintMin)
+	encaixaFinestra(hwnd)
+	go func() {
+		time.Sleep(400 * time.Millisecond)
+		w.Dispatch(func() {
+			posaIconaFinestra(hwnd)
+			encaixaFinestra(hwnd)
+		})
+	}()
 	w.Navigate(u)
 	finestraMu.Lock()
 	mostraFinestra = mostraFinestraHWND
@@ -162,14 +172,20 @@ func mostraFinestraHWND(hash string) {
 	}
 	_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swRestoreWin)
 	_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swShowWin)
+	encaixaFinestra(hwnd)
 	_, _, _ = user32win.NewProc("SetForegroundWindow").Call(hwnd)
 	if hash != "" && finestraVista != nil {
 		h := hash
-		if !strings.HasPrefix(h, "#") {
-			h = "#" + h
-		}
 		finestraVista.Dispatch(func() {
-			finestraVista.Eval("location.hash = " + jsonString(h) + ";")
+			switch h {
+			case "lang=en", "lang=ca", "lang=es":
+				finestraVista.Eval("location.search = " + jsonString("?"+h) + ";")
+			default:
+				if !strings.HasPrefix(h, "#") {
+					h = "#" + h
+				}
+				finestraVista.Eval("location.hash = " + jsonString(h) + ";")
+			}
 		})
 	}
 }

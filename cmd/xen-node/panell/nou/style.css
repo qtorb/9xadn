@@ -286,6 +286,13 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
 .s-row:first-child { border-top: 0; }
 .avis-nav { margin: 12px 20px 0; padding: 10px 14px; border-radius: 10px; background: #f3fbfa; color: var(--tinta); }
 .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+@media (max-height: 760px) {
+  .onb { padding: 12px; }
+  .wcard { gap: 10px; padding: 16px 20px 18px; }
+  .w-logo .ic9 { width: 48px; height: 48px; }
+  .w-does { padding: 10px 12px; gap: 6px; }
+  .w-does ul { gap: 4px; }
+}
 
 @media (max-width: 800px) {
   .marc { grid-template-columns: 1fr; }

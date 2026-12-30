@@ -24,6 +24,9 @@ import (
 )
 
 func preparaAppWindows() {
+	// Per monitor: la finestra i la icona es mesuren en píxels reals.
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	_, _, _ = user32.NewProc("SetProcessDpiAwarenessContext").Call(^uintptr(3)) // PER_MONITOR_AWARE_V2 = -4
 	shell32 := windows.NewLazySystemDLL("shell32.dll")
 	_, _, _ = shell32.NewProc("SetCurrentProcessExplicitAppUserModelID").Call(uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(appUserModelID))))
 }
@@ -421,6 +424,15 @@ func modeDesinstallacio(args []string) int {
 		}
 		conserva = tria
 	}
+	// Windows no deixa esborrar l'exe que s'està executant. La desinstal·lació
+	// des de la llista d'aplicacions arrenca una còpia temporal i surt.
+	if exe, err := exeInstallat(); err == nil && mateixExecutable(executableActual(), exe) && os.Getenv("XEN_NODE_UNINSTALL_TEMP") == "" {
+		pas := []string{"--delete-data"}
+		if conserva {
+			pas = []string{"--keep-data"}
+		}
+		return desinstallDesDeCopia(pas)
+	}
 	if arrel, err := carpetaDadesApp(); err == nil {
 		casa := filepath.Join(arrel, "casa")
 		_ = tancaInstanciaSiCal(casa, arrel)
@@ -440,6 +452,23 @@ func modeDesinstallacio(args []string) int {
 		if dir, err := carpetaInstallacio(); err == nil {
 			_ = os.Remove(dir)
 		}
+	}
+	return 0
+}
+
+func desinstallDesDeCopia(args []string) int {
+	jo := executableActual()
+	tmp := filepath.Join(os.TempDir(), "9xadn-desinstall.exe")
+	if err := copiaFitxer(jo, tmp); err != nil {
+		return 1
+	}
+	cmd := exec.Command(tmp, append([]string{"--uninstall"}, args...)...)
+	cmd.Env = append(os.Environ(), "XEN_NODE_UNINSTALL_TEMP=1")
+	amagaOrdre(cmd)
+	err := cmd.Run()
+	_ = os.Remove(tmp)
+	if err != nil {
+		return 1
 	}
 	return 0
 }

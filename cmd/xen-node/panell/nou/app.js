@@ -883,7 +883,7 @@ function configuracio() {
       ((S.defensa && S.defensa.aprovades) || []).length
         ? (S.defensa.aprovades || []).map(a => h('div', { class: 'org-f' }, h('span', null, (a.nom || '') + ' · ' + (a.cami || '')), boto('txt', 'defrevoca', t('def.revoke'), a.cami)))
         : p('petit suau', t('def.noneApproved'))) : null,
-    S.win && S.win.windows ? h('div', { class: 'set-carta s-win' }, h('div', null, h('h2', null, t('win.sec')), p('petit suau', t(S.win.installat ? 'win.secOn' : 'win.notInstalled'))), S.win.installat ? h('span', { class: 'estat-pill' }, h('i'), t('win.installed')) : null) : null,
+    S.win && S.win.windows ? h('div', { class: 'set-carta s-win', id: 'win-windows' }, h('div', null, h('h2', null, t('win.sec')), p('petit suau', t(S.win.installat ? 'win.secOn' : 'win.notInstalled'))), S.win.installat ? h('span', { class: 'estat-pill' }, h('i'), t('win.installed')) : null) : null,
     S.win && S.win.windows ? h('div', { class: 'set-obert s-win-open' },
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.engegada, 'data-a': 'winsetstart', disabled: !S.win.installat }, h('i'))),
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.taskbar')), p('petit suau', t('win.taskbarX')))),
@@ -949,7 +949,7 @@ const assenta = async () => { if (S.primera) await comenca(); };
 const mem = cos => api('/api/memoria', cos);
 const rg = cos => api('/api/organismes/regles', { organisme: S.org, ...cos });
 const explLlest = () => !!(S && S.expl && S.expl.llest);
-const vist = () => { const v = location.hash.slice(1); if (activaId && (!v || v === 'inici')) return 'inici'; return V[v] ? v : pendentOnb() ? 'primera-vegada' : 'inici'; };
+const vist = () => { const brut = location.hash.slice(1); const v = brut === 'configuracio-windows' ? 'configuracio' : brut; if (activaId && (!v || v === 'inici')) return 'inici'; return V[v] ? v : pendentOnb() ? 'primera-vegada' : 'inici'; };
 const ves = v => { if (vist() === v) pinta(); else location.hash = v; };
 const nota = id => S.notes.find(n => n.id === id);
 const dlg = (...x) => { const d = $('#dlg'); d.replaceChildren(...x.flat()); if (!d.open) d.showModal(); };
@@ -1226,6 +1226,7 @@ function pinta() {
   for (const id of oberts) { const e = document.getElementById(id); if (e) e.open = true; }
   if (nova) { scrollTo(0, 0); if (!primerCop) arrel.querySelector('h1')?.focus({ preventScroll: true }); }
   else if (clau) arrel.querySelector(clau)?.focus({ preventScroll: true });
+  if (location.hash.slice(1) === 'configuracio-windows') document.getElementById('win-windows')?.scrollIntoView({ block: 'center' });
   ultima = v;
 }
 addEventListener('hashchange', () => { if (S) pinta(); });

@@ -61,6 +61,8 @@ func netejaInstallacioProva() {
 	}
 }
 
+// TestV0067InstallStartILlista usa crides reals: fitxers, drecera COM i HKCU.
+// LOCALAPPDATA i APPDATA són carpetes temporals de la prova.
 func TestV0067InstallStartILlista(t *testing.T) {
 	aillaWindows(t)
 	if err := installaPerUsuari(false); err != nil {
@@ -179,6 +181,9 @@ func TestV0067DesinstallKeepIDelete(t *testing.T) {
 	}
 }
 
+// TestV0067RellançFocusIActualitza arrenca processos reals, amb
+// XEN_NODE_SENSE_NAVEGADOR=1: no obre finestra. El focus visible i la safata
+// són a TestV0067CamiInstallatFinestraSafataIDesinstallacio.
 func TestV0067RellançFocusIActualitza(t *testing.T) {
 	dades, _, _ := aillaWindows(t)
 	exeProva := filepath.Join(t.TempDir(), "xen-node-windows-amd64.exe")

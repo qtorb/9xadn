@@ -1,0 +1,329 @@
+//go:build windows && !js
+
+package main
+
+// Camí instal·lat de debò al runner Windows: finestra WebView2, POST
+// d'instal·lació (el mateix que el botó), rellanç des de
+// %LOCALAPPDATA%\Programs\9xADN\9xADN.exe, tancar cap a la safata,
+// rellanç que enfoca, i desinstal·lació des de l'exe instal·lat.
+//
+// Crides reals de Windows: registre HKCU, drecera COM, CreateWindow,
+// GetWindowRect, GetMonitorInfo, WM_GETICON, WM_CLOSE, QueryFullProcessImageName.
+// No hi ha dobles. XEN_NODE_SENSE_MCP_HEAL evita tocar configuracions MCP
+// de l'usuari del runner; la instal·lació i la finestra no es simulen.
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+)
+
+func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
+	dades := t.TempDir()
+	t.Setenv("XEN_NODE_DADES", dades)
+	t.Cleanup(func() {
+		aturaPanellProva(dades)
+		netejaInstallacioProva()
+	})
+	netejaInstallacioProva()
+	app := compilaAppAmbIcona(t)
+	env := append(os.Environ(),
+		"XEN_NODE_DADES="+dades,
+		"XEN_NODE_SENSE_MCP_HEAL=1",
+	)
+
+	cru := exec.Command(app)
+	cru.Env = env
+	if err := cru.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cru.Process.Kill(); _, _ = cru.Process.Wait() }()
+
+	u := esperaPanell(t, dades, 20*time.Second)
+	if u == "" {
+		t.Fatal("el .exe sense instal·lar no ha obert el panell")
+	}
+	hwnd := esperaFinestra(t, uint32(cru.Process.Pid), 15*time.Second)
+	if hwnd == 0 {
+		t.Fatal("no hi ha finestra pròpia del .exe sense instal·lar")
+	}
+	comprovaFinestraDinsAreaUtil(t, hwnd)
+	comprovaIconaFinestra(t, hwnd)
+	comprovaExeTeIcona(t, app)
+
+	postaPanell(t, dades, u, "/api/windows/install", `{"engegada":false}`)
+
+	inst, err := exeInstallat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	volgut := filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "9xADN", "9xADN.exe")
+	if !strings.EqualFold(inst, volgut) {
+		t.Fatalf("camí instal·lat %s, volgut %s", inst, volgut)
+	}
+	if esperaPanell(t, dades, 20*time.Second) == "" {
+		t.Fatal("després d'instal·lar, el panell no ha tornat")
+	}
+	pidInst := esperaProces(t, inst, 20*time.Second)
+	if pidInst == 0 {
+		t.Fatal("l'app no s'ha rellançat des de la còpia instal·lada")
+	}
+	hwnd = esperaFinestra(t, pidInst, 15*time.Second)
+	if hwnd == 0 {
+		t.Fatal("la còpia instal·lada no ha obert la finestra")
+	}
+	if cami := camiProces(pidInst); !mateixExecutable(cami, inst) {
+		t.Fatalf("la finestra no és del procés instal·lat: %s", cami)
+	}
+	comprovaFinestraDinsAreaUtil(t, hwnd)
+	comprovaIconaFinestra(t, hwnd)
+	comprovaExeTeIcona(t, inst)
+
+	lnk, _ := camiDreceraInici()
+	if _, err := os.Lstat(lnk); err != nil {
+		t.Fatalf("drecera del menú Inici: %v", err)
+	}
+
+	_, _, _ = windows.NewLazySystemDLL("user32.dll").NewProc("PostMessageW").Call(hwnd, 0x0010, 0, 0) // WM_CLOSE
+	if !esperaVisible(hwnd, false, 5*time.Second) {
+		t.Fatal("tancar la finestra l'havia d'amagar")
+	}
+	if urlPanellViu(dades) == "" {
+		t.Fatal("tancar la finestra no pot aturar el procés de la safata")
+	}
+	if camiProces(pidInst) == "" {
+		t.Fatal("el procés instal·lat ha mort en tancar la finestra")
+	}
+
+	rell := exec.Command(inst)
+	rell.Env = env
+	if out, err := rell.CombinedOutput(); err != nil {
+		t.Fatalf("rellanç de la còpia instal·lada: %v %s", err, out)
+	}
+	if !esperaVisible(hwnd, true, 8*time.Second) {
+		t.Fatal("el rellanç havia d'ensenyar la finestra existent")
+	}
+	if urlPanellViu(dades) == "" {
+		t.Fatal("el rellanç no pot matar la instància")
+	}
+
+	des := exec.Command(inst, "--uninstall", "--keep-data")
+	des.Env = env
+	if out, err := des.CombinedOutput(); err != nil {
+		t.Fatalf("desinstal·lació: %v %s", err, out)
+	}
+	fi := time.Now().Add(15 * time.Second)
+	for time.Now().Before(fi) && installacioPresent() {
+		time.Sleep(200 * time.Millisecond)
+	}
+	if installacioPresent() {
+		t.Fatal("la desinstal·lació havia d'esborrar l'exe instal·lat")
+	}
+	if _, err := os.Lstat(lnk); err == nil {
+		t.Fatal("la drecera del menú Inici havia de marxar")
+	}
+	if _, err := registry.OpenKey(registry.CURRENT_USER, clauDesinstallar, registry.QUERY_VALUE); err == nil {
+		t.Fatal("la clau de desinstal·lació havia de marxar")
+	}
+	if _, err := os.Lstat(filepath.Join(dades, "casa")); err != nil {
+		t.Fatal("conservar dades: la carpeta de dades havia de quedar")
+	}
+}
+
+func compilaAppAmbIcona(t *testing.T) string {
+	t.Helper()
+	res := exec.Command("go", "run", "../../tools/winres", "-version", versioApp, "-ico", "../../assets/windows/9xadn.ico", "-out", "rsrc_windows_amd64.syso")
+	res.Dir = "."
+	if out, err := res.CombinedOutput(); err != nil {
+		t.Fatalf("winres: %v %s", err, out)
+	}
+	app := filepath.Join(t.TempDir(), "xen-node-windows-amd64.exe")
+	build := exec.Command("go", "build", "-o", app, ".")
+	build.Dir = "."
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v %s", err, out)
+	}
+	return app
+}
+
+func postaPanell(t *testing.T, dades, base, ruta, cos string) {
+	t.Helper()
+	base = strings.TrimSuffix(base, "/")
+	req, err := http.NewRequest(http.MethodPost, base+ruta, bytes.NewBufferString(cos))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", base)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("%s: %d %s", ruta, resp.StatusCode, b)
+	}
+	var out map[string]any
+	_ = json.Unmarshal(b, &out)
+	_ = dades
+}
+
+func esperaFinestra(t *testing.T, pid uint32, d time.Duration) uintptr {
+	t.Helper()
+	fi := time.Now().Add(d)
+	for time.Now().Before(fi) {
+		if h := finestraDelProces(pid); h != 0 {
+			return h
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return 0
+}
+
+func finestraDelProces(pid uint32) uintptr {
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	var trobat uintptr
+	cb := windows.NewCallback(func(hwnd uintptr, _ uintptr) uintptr {
+		var p uint32
+		_, _, _ = user32.NewProc("GetWindowThreadProcessId").Call(hwnd, uintptr(unsafe.Pointer(&p)))
+		if p != pid {
+			return 1
+		}
+		tit := titolFinestra(hwnd)
+		if strings.HasPrefix(tit, "9xADN") {
+			trobat = hwnd
+			return 0
+		}
+		return 1
+	})
+	_, _, _ = user32.NewProc("EnumWindows").Call(cb, 0)
+	return trobat
+}
+
+func titolFinestra(hwnd uintptr) string {
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	buf := make([]uint16, 256)
+	n, _, _ := user32.NewProc("GetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	if n == 0 {
+		return ""
+	}
+	return windows.UTF16ToString(buf)
+}
+
+func comprovaFinestraDinsAreaUtil(t *testing.T, hwnd uintptr) {
+	t.Helper()
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	var rc rectWin
+	ok, _, _ := user32.NewProc("GetWindowRect").Call(hwnd, uintptr(unsafe.Pointer(&rc)))
+	if ok == 0 {
+		t.Fatal("GetWindowRect")
+	}
+	var mi monitorInfo
+	mi.Size = uint32(unsafe.Sizeof(mi))
+	mon, _, _ := user32.NewProc("MonitorFromWindow").Call(hwnd, 2)
+	ok, _, _ = user32.NewProc("GetMonitorInfoW").Call(mon, uintptr(unsafe.Pointer(&mi)))
+	if ok == 0 {
+		t.Fatal("GetMonitorInfo")
+	}
+	w := mi.Work
+	if rc.Left < w.Left || rc.Top < w.Top || rc.Right > w.Right || rc.Bottom > w.Bottom {
+		t.Fatalf("finestra fora de l'àrea útil: finestra %+v àrea %+v", rc, w)
+	}
+}
+
+func comprovaIconaFinestra(t *testing.T, hwnd uintptr) {
+	t.Helper()
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	gran, _, _ := user32.NewProc("SendMessageW").Call(hwnd, 0x007F, 1, 0) // WM_GETICON, ICON_BIG
+	petita, _, _ := user32.NewProc("SendMessageW").Call(hwnd, 0x007F, 0, 0)
+	if gran == 0 && petita == 0 {
+		t.Fatal("la finestra no té icona pròpia")
+	}
+}
+
+func comprovaExeTeIcona(t *testing.T, exe string) {
+	t.Helper()
+	p, err := windows.UTF16PtrFromString(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var gran, petita uintptr
+	n, _, _ := windows.NewLazySystemDLL("shell32.dll").NewProc("ExtractIconExW").Call(
+		uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(&gran)), uintptr(unsafe.Pointer(&petita)), 1)
+	if n == 0 || (gran == 0 && petita == 0) {
+		t.Fatalf("%s no porta la icona de 9xADN", exe)
+	}
+}
+
+func esperaVisible(hwnd uintptr, visible bool, d time.Duration) bool {
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	fi := time.Now().Add(d)
+	for time.Now().Before(fi) {
+		v, _, _ := user32.NewProc("IsWindowVisible").Call(hwnd)
+		if (v != 0) == visible {
+			return true
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	return false
+}
+
+func esperaProces(t *testing.T, exe string, d time.Duration) uint32 {
+	t.Helper()
+	fi := time.Now().Add(d)
+	for time.Now().Before(fi) {
+		if pid := pidAmbExe(exe); pid != 0 {
+			return pid
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return 0
+}
+
+func pidAmbExe(exe string) uint32 {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return 0
+	}
+	defer windows.CloseHandle(snap)
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return 0
+	}
+	for {
+		pid := pe.ProcessID
+		if pid != 0 && mateixExecutable(camiProces(pid), exe) {
+			return pid
+		}
+		if windows.Process32Next(snap, &pe) != nil {
+			return 0
+		}
+	}
+}
+
+func camiProces(pid uint32) string {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return ""
+	}
+	defer windows.CloseHandle(h)
+	buf := make([]uint16, windows.MAX_PATH)
+	n := uint32(len(buf))
+	if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &n); err != nil {
+		return ""
+	}
+	return windows.UTF16ToString(buf[:n])
+}

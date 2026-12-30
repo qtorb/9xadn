@@ -92,7 +92,7 @@ jobs:
   # the journey: the .9x, the journal on files and xen-run itself.
   windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,16 +104,19 @@ jobs:
       - run: go test ./adapter/ninex ./adapter/journal/files ./cmd/xen-run
       - name: 9xADN Windows app tests
         working-directory: cmd/xen-node
-        run: go test -count=1 -timeout 12m -v -run "TestV0067|TestModeAppPanellURLVersioAntigaNoReobre" .
-      - name: Screenshots of welcome, window and Settings
+        run: go test -count=1 -timeout 18m -v -run "TestV0067|TestModeAppPanellURLVersioAntigaNoReobre" .
+      - name: Screenshots of welcome, window, Settings, tray and Start
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path dist, captures | Out-Null
+          $ver = (Select-String -Path cmd/xen-node/node.go -Pattern 'versioApp\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          go run ./tools/winres -version $ver
           go build -o dist/xen-node-windows-amd64.exe ./cmd/xen-node
           $dades = Join-Path $PWD 'dades-captura'
           New-Item -ItemType Directory -Force -Path $dades | Out-Null
           $env:XEN_NODE_DADES = $dades
+          $env:XEN_NODE_SENSE_MCP_HEAL = '1'
           $p = Start-Process -FilePath (Join-Path $PWD 'dist\xen-node-windows-amd64.exe') -PassThru
           $ok = $false
           for ($i = 0; $i -lt 40; $i++) {
@@ -123,6 +126,17 @@ jobs:
           if (-not $ok) { throw 'el panell no ha arrencat per a les captures' }
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class CapWin {
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, out RECT r, uint c);
+            public struct RECT { public int L, T, R, B; }
+          }
+          "@
           function Save-Shot($name) {
             $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
@@ -131,21 +145,90 @@ jobs:
             $bmp.Save((Join-Path $PWD "captures\$name"), [System.Drawing.Imaging.ImageFormat]::Png)
             $g.Dispose(); $bmp.Dispose()
           }
+          function Panel-Url {
+            return (Get-Content (Join-Path $dades 'panell.url') -Raw).Trim().TrimEnd('/')
+          }
+          function Panel-Tok {
+            $tokFile = Join-Path $dades 'casa\instancia.token'
+            if (Test-Path $tokFile) { return (Get-Content $tokFile -Raw).Trim() }
+            return ''
+          }
+          function Mostra($hash) {
+            $url = Panel-Url
+            $tok = Panel-Tok
+            Invoke-WebRequest -Uri ($url + '/api/finestra/mostra') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tok } -Body (@{ hash = $hash } | ConvertTo-Json -Compress) | Out-Null
+          }
+          function Assert-FinestraDins {
+            $h = [CapWin]::FindWindow($null, '9xADN')
+            if ($h -eq [IntPtr]::Zero) { $h = [CapWin]::FindWindow($null, '9xADN · Welcome to 9xADN') }
+            if ($h -eq [IntPtr]::Zero) { return }
+            $r = New-Object CapWin+RECT
+            $w = New-Object CapWin+RECT
+            [void][CapWin]::GetWindowRect($h, [ref]$r)
+            [void][CapWin]::SystemParametersInfo(0x0030, 0, [ref]$w, 0)
+            if ($r.L -lt $w.L -or $r.T -lt $w.T -or $r.R -gt $w.R -or $r.B -gt $w.B) {
+              throw ("finestra fora de l'area util: {0},{1}-{2},{3} area {4},{5}-{6},{7}" -f $r.L,$r.T,$r.R,$r.B,$w.L,$w.T,$w.R,$w.B)
+            }
+          }
           Start-Sleep -Seconds 15
           Save-Shot '01-benvinguda.png'
           if ((Get-Item (Join-Path $PWD 'captures\01-benvinguda.png')).Length -lt 40000) {
             Start-Sleep -Seconds 10
             Save-Shot '01-benvinguda.png'
           }
-          $url = (Get-Content (Join-Path $dades 'panell.url') -Raw).Trim().TrimEnd('/')
-          $tokFile = Join-Path $dades 'casa\instancia.token'
-          $tok = if (Test-Path $tokFile) { (Get-Content $tokFile -Raw).Trim() } else { '' }
-          Invoke-WebRequest -Uri ($url + '/api/windows/sense-installar') -Method POST -ContentType 'application/json' -Headers @{ Origin = $url } -Body '{}' | Out-Null
-          Start-Sleep -Seconds 7
+          Assert-FinestraDins
+          Mostra 'lang=ca'
+          Start-Sleep -Seconds 6
+          Save-Shot '01b-benvinguda-ca.png'
+          Mostra 'lang=en'
+          Start-Sleep -Seconds 4
+          $url = Panel-Url
+          Invoke-WebRequest -Uri ($url + '/api/windows/install') -Method POST -ContentType 'application/json' -Headers @{ Origin = $url } -Body '{"engegada":false}' | Out-Null
+          $instal = Join-Path $env:LOCALAPPDATA 'Programs\9xADN\9xADN.exe'
+          $viu = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Milliseconds 500
+            if ((Test-Path $instal) -and (Test-Path (Join-Path $dades 'panell.url'))) { $viu = $true; break }
+          }
+          if (-not $viu) { throw 'la copia instal·lada no ha tornat a obrir el panell' }
+          Start-Sleep -Seconds 8
           Save-Shot '02-finestra.png'
-          Invoke-WebRequest -Uri ($url + '/api/finestra/mostra') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tok } -Body '{"hash":"configuracio"}' | Out-Null
-          Start-Sleep -Seconds 7
-          Save-Shot '03-ajustos.png'
+          Assert-FinestraDins
+          Mostra 'configuracio-windows'
+          Start-Sleep -Seconds 6
+          Save-Shot '03-ajustos-windows.png'
+          $notes = @()
+          $h = [CapWin]::FindWindow($null, '9xADN')
+          if ($h -ne [IntPtr]::Zero) { [void][CapWin]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+          Start-Sleep -Seconds 2
+          $tray = [CapWin]::FindWindow('NineXADNTray', 'NineXADNTray')
+          if ($tray -ne [IntPtr]::Zero) {
+            [void][CapWin]::PostMessage($tray, 0x8001, [IntPtr]::Zero, [IntPtr]0x0205)
+            Start-Sleep -Seconds 2
+            Save-Shot '04-safata.png'
+            [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+            $notes += 'safata: menu obert i capturat'
+          } else {
+            $notes += 'safata: el runner no ha deixat trobar la finestra de la safata'
+          }
+          try {
+            $sh = New-Object -ComObject WScript.Shell
+            $sh.SendKeys('^{ESC}')
+            Start-Sleep -Seconds 2
+            $sh.SendKeys('9xADN')
+            Start-Sleep -Seconds 3
+            Save-Shot '05-inici.png'
+            $sh.SendKeys('{ESC}')
+            $notes += 'inici: cerca del menu Inici capturada'
+          } catch {
+            $notes += ('inici: ' + $_.Exception.Message)
+          }
+          $notes | Set-Content (Join-Path $PWD 'captures\notes.txt')
+          $instExe = Join-Path $env:LOCALAPPDATA 'Programs\9xADN\9xADN.exe'
+          if (Test-Path $instExe) {
+            Start-Process -FilePath $instExe -ArgumentList '--uninstall','--keep-data' -Wait -ErrorAction SilentlyContinue
+          }
+          Get-Process | Where-Object { $_.ProcessName -match 'xen-node|9xADN' } | Stop-Process -Force -ErrorAction SilentlyContinue
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
