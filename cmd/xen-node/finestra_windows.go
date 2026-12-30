@@ -9,6 +9,7 @@ package main
 import (
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -39,6 +40,9 @@ var (
 )
 
 func webview2Disponible() bool {
+	if err := carregaLoaderDeConfianca(); err != nil {
+		return false
+	}
 	v, err := webviewloader.GetInstalledVersion()
 	return err == nil && strings.TrimSpace(v) != ""
 }
@@ -58,16 +62,39 @@ func arrencaFinestraONavegador(u string, mostra bool) {
 
 func bucleFinestra(u string) {
 	runtime.LockOSThread()
+	ample, alt := midaInicialFinestra()
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		Debug:     false,
 		AutoFocus: true,
 		DataPath:  camiDadesWebView(),
+		NavigationGuard: func(uri string) bool {
+			if navegacioPermesa(uri, finestraURL) {
+				return false
+			}
+			if urlExternaPermesa(uri) {
+				obreNavegador(uri)
+			}
+			return true
+		},
+		NewWindowGuard: func(uri string) {
+			if urlExternaPermesa(uri) && !navegacioPermesa(uri, finestraURL) {
+				obreNavegador(uri)
+			}
+		},
+		NavigationDone: func(uri string) {
+			if os.Getenv("XEN_NODE_PROVA_NAV") == "" {
+				return
+			}
+			if arrel, err := carpetaDadesApp(); err == nil {
+				_ = os.WriteFile(filepath.Join(arrel, "nav-prova.txt"), []byte(uri+"\n"), 0o600)
+			}
+		},
 		WindowOptions: webview2.WindowOptions{
 			Title:  "9xADN",
-			Width:  1100,
-			Height: 740,
+			Width:  uint(ample),
+			Height: uint(alt),
 			IconId: 1,
-			Center: true,
+			Center: false,
 		},
 	})
 	if w == nil {
@@ -91,6 +118,20 @@ func bucleFinestra(u string) {
 		})
 	}()
 	w.Navigate(u)
+	if os.Getenv("XEN_NODE_PROVA_NAV") != "" {
+		go func() {
+			time.Sleep(2 * time.Second)
+			w.Dispatch(func() { w.Eval(`location.href = "https://example.com/"`) })
+		}()
+	}
+	if os.Getenv("XEN_NODE_PROVA_BAIXA") != "" {
+		go func() {
+			time.Sleep(2 * time.Second)
+			w.Dispatch(func() {
+				w.Eval(`(function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['{"prova":true}\n'],{type:'application/json'}));a.download='prova-webview2.9x.json';document.body.appendChild(a);a.click();})()`)
+			})
+		}()
+	}
 	finestraMu.Lock()
 	mostraFinestra = mostraFinestraHWND
 	amagaFinestra = amagaFinestraHWND
@@ -108,7 +149,7 @@ func camiDadesWebView() string {
 
 func limitaNavegacio(w webview2.WebView) {
 	_ = w.Bind("obrirExtern", func(raw string) {
-		if u, err := url.Parse(raw); err == nil && (u.Scheme == "http" || u.Scheme == "https") && !esURLPanellLocal(raw) {
+		if urlExternaPermesa(raw) && !navegacioPermesa(raw, finestraURL) {
 			obreNavegador(raw)
 		}
 	})

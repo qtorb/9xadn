@@ -12,7 +12,9 @@ func carpetaInstallacioVisible() string { return "" }
 func engegadaActiva() bool              { return false }
 func installaPerUsuari(bool) error      { return errNoWindows }
 func desaEngegada(bool) error           { return errNoWindows }
-func relleuCapInstallat()               {}
+func relleuCapInstallat() error         { return nil }
+func arrencaInstallatSiCal() error      { return nil }
+func aturaDespresDelRelleu()            {}
 func modeDesinstallacio([]string) int   { return 2 }
 func arrencaFinestraONavegador(u string, mostra bool) {
 	if mostra {

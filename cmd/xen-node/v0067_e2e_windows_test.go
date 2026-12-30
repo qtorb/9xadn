@@ -58,7 +58,7 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	if hwnd == 0 {
 		t.Fatal("no hi ha finestra pròpia del .exe sense instal·lar")
 	}
-	comprovaFinestraDinsAreaUtil(t, hwnd)
+	esperaFinestraDinsAreaUtil(t, hwnd)
 	comprovaIconaFinestra(t, hwnd)
 	comprovaExeTeIcona(t, app)
 
@@ -86,7 +86,7 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	if cami := camiProces(pidInst); !mateixExecutable(cami, inst) {
 		t.Fatalf("la finestra no és del procés instal·lat: %s", cami)
 	}
-	comprovaFinestraDinsAreaUtil(t, hwnd)
+	esperaFinestraDinsAreaUtil(t, hwnd)
 	comprovaIconaFinestra(t, hwnd)
 	comprovaExeTeIcona(t, inst)
 
@@ -220,6 +220,36 @@ func titolFinestra(hwnd uintptr) string {
 		return ""
 	}
 	return windows.UTF16ToString(buf)
+}
+
+func esperaFinestraDinsAreaUtil(t *testing.T, hwnd uintptr) {
+	t.Helper()
+	fi := time.Now().Add(5 * time.Second)
+	for time.Now().Before(fi) {
+		if finestraDinsAreaUtil(hwnd) {
+			return
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	comprovaFinestraDinsAreaUtil(t, hwnd)
+}
+
+func finestraDinsAreaUtil(hwnd uintptr) bool {
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	var rc rectWin
+	ok, _, _ := user32.NewProc("GetWindowRect").Call(hwnd, uintptr(unsafe.Pointer(&rc)))
+	if ok == 0 {
+		return false
+	}
+	var mi monitorInfo
+	mi.Size = uint32(unsafe.Sizeof(mi))
+	mon, _, _ := user32.NewProc("MonitorFromWindow").Call(hwnd, 2)
+	ok, _, _ = user32.NewProc("GetMonitorInfoW").Call(mon, uintptr(unsafe.Pointer(&mi)))
+	if ok == 0 {
+		return false
+	}
+	w := mi.Work
+	return rc.Left >= w.Left && rc.Top >= w.Top && rc.Right <= w.Right && rc.Bottom <= w.Bottom
 }
 
 func comprovaFinestraDinsAreaUtil(t *testing.T, hwnd uintptr) {

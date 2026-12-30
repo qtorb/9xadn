@@ -329,7 +329,7 @@ func senseNavegador() bool {
 
 // obreNavegador obre una URL local al navegador per defecte, sense shell.
 func obreNavegador(u string) {
-	if senseNavegador() || !strings.HasPrefix(u, "http://") {
+	if senseNavegador() || !urlExternaPermesa(u) {
 		return
 	}
 	var c *exec.Cmd

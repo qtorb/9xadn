@@ -182,8 +182,18 @@ jobs:
           Save-Shot '01b-benvinguda-ca.png'
           Mostra 'lang=en'
           Start-Sleep -Seconds 4
-          $url = Panel-Url
-          Invoke-WebRequest -Uri ($url + '/api/windows/install') -Method POST -ContentType 'application/json' -Headers @{ Origin = $url } -Body '{"engegada":false}' | Out-Null
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $arrelUi = [System.Windows.Automation.AutomationElement]::RootElement
+          $boto = $null
+          for ($i = 0; $i -lt 20 -and -not $boto; $i++) {
+            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Install 9xADN')
+            $boto = $arrelUi.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+            if (-not $boto) { Start-Sleep -Milliseconds 500 }
+          }
+          if (-not $boto) { throw 'no s''ha trobat el boto Install 9xADN' }
+          $inv = $boto.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+          $inv.Invoke()
           $instal = Join-Path $env:LOCALAPPDATA 'Programs\9xADN\9xADN.exe'
           $viu = $false
           for ($i = 0; $i -lt 40; $i++) {

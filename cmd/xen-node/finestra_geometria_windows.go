@@ -93,6 +93,16 @@ func carregaIcona(costat int) uintptr {
 	return petita
 }
 
+func midaInicialFinestra() (int, int) {
+	var work rectWin
+	ok, _, _ := user32win.NewProc("SystemParametersInfoW").Call(0x0030, 0, uintptr(unsafe.Pointer(&work)), 0)
+	if ok == 0 {
+		return 900, 640
+	}
+	_, _, w, h := collocaFinestra(int(work.Left), int(work.Top), int(work.Right), int(work.Bottom), 1100, 740)
+	return w, h
+}
+
 func encaixaFinestra(hwnd uintptr) {
 	if hwnd == 0 {
 		return

@@ -150,36 +150,52 @@ type rollbackInstall struct {
 	versioAnt   string
 }
 
-func (r rollbackInstall) desfetes() {
+func (r rollbackInstall) desfetes() error {
+	var errs []error
 	if r.engegada {
-		_ = desaEngegada(false)
+		if err := desaEngegada(false); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	if r.clauNova {
-		_ = registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar)
+		if err := registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar); err != nil && !errors.Is(err, registry.ErrNotExist) {
+			errs = append(errs, err)
+		}
 	} else if r.versioAnt != "" {
-		_ = escriuClauDesinstallar(r.versioAnt)
+		if err := escriuClauDesinstallar(r.versioAnt); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	if r.drecera {
 		if p, err := camiDreceraInici(); err == nil {
-			_ = os.Remove(p)
+			if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+				errs = append(errs, err)
+			}
 		}
 	}
 	exe, err := exeInstallat()
 	if err != nil {
-		return
+		return errors.Join(errs...)
 	}
 	if r.exeAnterior != nil {
-		_ = os.WriteFile(exe, r.exeAnterior, 0o700)
-		return
+		if err := os.WriteFile(exe, r.exeAnterior, 0o700); err != nil {
+			errs = append(errs, err)
+		}
+		return errors.Join(errs...)
 	}
 	if r.exeNou {
-		_ = os.Remove(exe)
+		if err := os.Remove(exe); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
 		_ = os.Remove(exe + ".old")
 	}
 	if r.dirNou {
 		dir, _ := carpetaInstallacio()
-		_ = os.Remove(dir)
+		if err := os.Remove(dir); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
 	}
+	return errors.Join(errs...)
 }
 
 func copiaFitxer(origen, desti string) error {
@@ -246,38 +262,32 @@ func installaDesDe(origen, versio string, engegada bool) error {
 	}
 	if !mateixExecutable(origen, exe) {
 		if err := copiaFitxer(origen, exe); err != nil {
-			rb.desfetes()
-			return err
+			return errors.Join(err, rb.desfetes())
 		}
 	}
 	drecera, err := camiDreceraInici()
 	if err != nil {
-		rb.desfetes()
-		return err
+		return errors.Join(err, rb.desfetes())
 	}
 	if _, err := os.Lstat(drecera); errors.Is(err, os.ErrNotExist) {
 		rb.drecera = true
 	}
 	if err := os.MkdirAll(filepath.Dir(drecera), 0o700); err != nil {
-		rb.desfetes()
-		return err
+		return errors.Join(err, rb.desfetes())
 	}
 	if err := creaDrecera(drecera, exe, dir); err != nil {
-		rb.desfetes()
-		return err
+		return errors.Join(err, rb.desfetes())
 	}
 	if versioInstallada() == "" {
 		rb.clauNova = true
 	}
 	if err := escriuClauDesinstallar(versio); err != nil {
-		rb.desfetes()
-		return err
+		return errors.Join(err, rb.desfetes())
 	}
 	if engegada {
 		if err := desaEngegada(true); err != nil {
 			rb.engegada = true
-			rb.desfetes()
-			return err
+			return errors.Join(err, rb.desfetes())
 		}
 	}
 	_ = os.Remove(exe + ".tmp")
@@ -298,16 +308,25 @@ func escriuClauDesinstallar(versio string) error {
 		return err
 	}
 	defer k.Close()
-	_ = k.SetStringValue("DisplayName", "9xADN")
-	_ = k.SetStringValue("DisplayVersion", versio)
-	_ = k.SetStringValue("Publisher", "Albert Garcia Pujadas")
-	_ = k.SetStringValue("InstallLocation", dir)
-	_ = k.SetStringValue("DisplayIcon", exe)
-	_ = k.SetStringValue("UninstallString", `"`+exe+`" --uninstall`)
-	_ = k.SetDWordValue("NoModify", 1)
-	_ = k.SetDWordValue("NoRepair", 1)
-	_ = k.SetDWordValue("EstimatedSize", midaExeKB(exe))
-	return nil
+	for _, v := range []struct{ nom, valor string }{
+		{"DisplayName", "9xADN"},
+		{"DisplayVersion", versio},
+		{"Publisher", "Albert Garcia Pujadas"},
+		{"InstallLocation", dir},
+		{"DisplayIcon", exe},
+		{"UninstallString", `"` + exe + `" --uninstall`},
+	} {
+		if err := k.SetStringValue(v.nom, v.valor); err != nil {
+			return err
+		}
+	}
+	if err := k.SetDWordValue("NoModify", 1); err != nil {
+		return err
+	}
+	if err := k.SetDWordValue("NoRepair", 1); err != nil {
+		return err
+	}
+	return k.SetDWordValue("EstimatedSize", midaExeKB(exe))
 }
 
 func midaExeKB(exe string) uint32 {
@@ -318,25 +337,38 @@ func midaExeKB(exe string) uint32 {
 	return uint32(fi.Size() / 1024)
 }
 
-func relleuCapInstallat() {
+func arrencaInstallatSiCal() error {
 	exe, err := exeInstallat()
 	if err != nil || !installacioPresent() {
-		return
+		return errors.New("no installat")
 	}
 	if mateixExecutable(executableActual(), exe) {
-		return
+		return nil
 	}
 	cmd := exec.Command(exe)
 	amagaOrdre(cmd)
-	if err := cmd.Start(); err == nil {
-		go func() { _ = cmd.Wait() }()
+	if err := cmd.Start(); err != nil {
+		return err
 	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
+func aturaDespresDelRelleu() {
 	finestraMu.Lock()
 	stop := aturaApp
 	finestraMu.Unlock()
 	if stop != nil {
 		stop()
 	}
+}
+
+func relleuCapInstallat() error {
+	if err := arrencaInstallatSiCal(); err != nil {
+		return err
+	}
+	aturaDespresDelRelleu()
+	return nil
 }
 
 func resolActualitzacioWindows(arrel, casa string) (rellançat bool, err error) {
@@ -416,17 +448,16 @@ func modeDesinstallacio(args []string) int {
 			casa = filepath.Join(arrel, "casa")
 		}
 		if senseNavegador() {
-			return 0
+			return 2
 		}
 		tria, ok := preguntaConservaDades(llenguaCasa(casa))
 		if !ok {
-			return 0
+			return 2
 		}
 		conserva = tria
 	}
-	// Windows no deixa esborrar l'exe que s'està executant. La desinstal·lació
-	// des de la llista d'aplicacions arrenca una còpia temporal i surt.
-	if exe, err := exeInstallat(); err == nil && mateixExecutable(executableActual(), exe) && os.Getenv("XEN_NODE_UNINSTALL_TEMP") == "" {
+	// Windows no deixa esborrar l'exe que s'està executant.
+	if exe, err := exeInstallat(); err == nil && mateixExecutable(executableActual(), exe) {
 		pas := []string{"--delete-data"}
 		if conserva {
 			pas = []string{"--keep-data"}
@@ -435,68 +466,80 @@ func modeDesinstallacio(args []string) int {
 	}
 	if arrel, err := carpetaDadesApp(); err == nil {
 		casa := filepath.Join(arrel, "casa")
-		_ = tancaInstanciaSiCal(casa, arrel)
+		if err := tancaInstanciaSiCal(casa, arrel); err != nil {
+			return 1
+		}
 		if !conserva {
-			_ = os.RemoveAll(arrel)
+			if err := os.RemoveAll(arrel); err != nil {
+				return 1
+			}
 		}
 	}
-	_ = desaEngegada(false)
-	_ = registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar)
+	if err := desaEngegada(false); err != nil {
+		return 1
+	}
+	if err := registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar); err != nil && !errors.Is(err, registry.ErrNotExist) {
+		return 1
+	}
 	if p, err := camiDreceraInici(); err == nil {
-		_ = os.Remove(p)
-	}
-	if exe, err := exeInstallat(); err == nil {
-		_ = os.Remove(exe)
-		_ = os.Remove(exe + ".old")
-		_ = os.Remove(exe + ".tmp")
-		if dir, err := carpetaInstallacio(); err == nil {
-			_ = os.Remove(dir)
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return 1
 		}
 	}
+	exe, err := exeInstallat()
+	if err != nil {
+		return 1
+	}
+	_ = os.Remove(exe + ".old")
+	_ = os.Remove(exe + ".tmp")
+	if err := os.Remove(exe); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return 1
+	}
+	if dir, err := carpetaInstallacio(); err == nil {
+		if err := os.Remove(dir); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return 1
+		}
+	}
+	if _, err := os.Lstat(exe); err == nil {
+		return 1
+	}
+	treuEntradesMCPDelExe(exe)
 	return 0
 }
 
 func desinstallDesDeCopia(args []string) int {
 	jo := executableActual()
-	tmp := filepath.Join(os.TempDir(), "9xadn-desinstall.exe")
+	dir, err := os.MkdirTemp("", "9xadn-des-")
+	if err != nil {
+		return 1
+	}
+	defer os.RemoveAll(dir)
+	tmp := filepath.Join(dir, "9xadn-desinstall.exe")
 	if err := copiaFitxer(jo, tmp); err != nil {
 		return 1
 	}
+	if !mateixContingutFitxer(jo, tmp) {
+		return 1
+	}
 	cmd := exec.Command(tmp, append([]string{"--uninstall"}, args...)...)
-	cmd.Env = append(os.Environ(), "XEN_NODE_UNINSTALL_TEMP=1")
 	amagaOrdre(cmd)
-	err := cmd.Run()
-	_ = os.Remove(tmp)
-	if err != nil {
+	if err := cmd.Run(); err != nil {
+		return 1
+	}
+	if installacioPresent() {
 		return 1
 	}
 	return 0
 }
 
+func mateixContingutFitxer(a, b string) bool {
+	ra, err1 := os.ReadFile(a)
+	rb, err2 := os.ReadFile(b)
+	return err1 == nil && err2 == nil && len(ra) == len(rb) && string(ra) == string(rb)
+}
+
 func preguntaConservaDades(lang string) (conserva bool, ok bool) {
-	pregunta, _, _ := textosDesinstallacio(lang)
-	user32 := syscall.NewLazyDLL("user32.dll")
-	t, err1 := syscall.UTF16PtrFromString(pregunta)
-	c, err2 := syscall.UTF16PtrFromString("9xADN")
-	if err1 != nil || err2 != nil {
-		return true, true
-	}
-	const (
-		mbYesNoCancel  = 0x00000003
-		mbIconQuestion = 0x00000020
-		mbDefButton1   = 0x00000000
-		idYes          = 6
-		idNo           = 7
-	)
-	r, _, _ := user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), mbYesNoCancel|mbIconQuestion|mbDefButton1)
-	switch r {
-	case idYes:
-		return true, true
-	case idNo:
-		return false, true
-	default:
-		return true, false
-	}
+	return preguntaConservaFinestra(lang)
 }
 
 func marcaAvisNavegador(casa string) {

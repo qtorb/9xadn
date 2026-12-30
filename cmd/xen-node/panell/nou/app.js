@@ -887,6 +887,7 @@ function configuracio() {
     S.win && S.win.windows ? h('div', { class: 'set-obert s-win-open' },
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.engegada, 'data-a': 'winsetstart', disabled: !S.win.installat }, h('i'))),
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.taskbar')), p('petit suau', t('win.taskbarX')))),
+      !S.win.installat ? h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.installLater')), p('petit suau', t('win.notInstalled'))), boto('pri', 'wininst', t('win.install'))) : null,
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.uninst')), p('petit suau', t('win.uninstX'))))) : null,
     setCarta('app', t('set.app'), t('set.appWhy')),
     setObert === 'app' ? h('div', { class: 'set-obert' }, accions(boto('sec', 'repeteix', t('set.redo')), viaAmagat() ? boto('sec', 'viamostra', t('set.showJourney')) : null, boto('txt', 'com', t('set.help')), boto('txt', 'surt', t('set.quit'))), p('petit suau', t('set.quitX'))) : null);

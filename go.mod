@@ -2,6 +2,8 @@ module github.com/qtorb/9xadn
 
 go 1.26.12
 
+replace github.com/jchv/go-webview2 => ./third_party/go-webview2
+
 require (
 	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808
 	golang.org/x/crypto v0.62.0

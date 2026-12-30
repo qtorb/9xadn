@@ -171,8 +171,12 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 		e.Engegada = cos.Engegada
 		_ = desaEstatWindows(arrel, e)
 		p.n.autoReparaCamiMCP(p.bustia, p.log)
+		if err := arrencaInstallatSiCal(); err != nil {
+			escriuResp(w, http.StatusConflict, map[string]any{"error": "rellanç", "ok": false, "installat": true})
+			return
+		}
 		escriuResp(w, http.StatusOK, map[string]any{"ok": true, "installat": true})
-		go relleuCapInstallat()
+		go aturaDespresDelRelleu()
 	})
 	m.HandleFunc("POST /api/windows/sense-installar", func(w http.ResponseWriter, r *http.Request) {
 		if runtime.GOOS != "windows" {
