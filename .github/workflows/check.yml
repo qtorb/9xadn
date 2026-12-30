@@ -118,6 +118,7 @@ jobs:
           $env:XEN_NODE_DADES = $dades
           $env:XEN_NODE_SENSE_MCP_HEAL = '1'
           try {
+          Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $logApp = Join-Path $PWD 'captures\app.log'
           $p = Start-Process -FilePath (Join-Path $PWD 'dist\xen-node-windows-amd64.exe') -PassThru -RedirectStandardOutput $logApp -RedirectStandardError (Join-Path $PWD 'captures\app.err.log')
           $ok = $false
@@ -139,6 +140,9 @@ jobs:
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
             public struct RECT { public int L, T, R, B; }
           }
           "@
@@ -166,7 +170,8 @@ jobs:
           function Assert-FinestraDins {
             $h = [CapWin]::FindWindow($null, '9xADN')
             if ($h -eq [IntPtr]::Zero) { $h = [CapWin]::FindWindow($null, '9xADN · Welcome to 9xADN') }
-            if ($h -eq [IntPtr]::Zero) { return }
+            if ($h -eq [IntPtr]::Zero) { throw 'no hi ha finestra 9xADN' }
+            if (-not [CapWin]::IsWindowVisible($h)) { throw 'la finestra 9xADN no es visible' }
             $r = New-Object CapWin+RECT
             $w = New-Object CapWin+RECT
             [void][CapWin]::GetWindowRect($h, [ref]$r)
@@ -217,7 +222,21 @@ jobs:
             if ((Test-Path $instal) -and (Test-Path (Join-Path $dades 'panell.url')) -and $procesInst) { $viu = $true; break }
           }
           if (-not $viu) { throw 'la copia instal·lada no ha tornat a obrir el panell' }
-          Start-Sleep -Seconds 8
+          Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          $finestraInst = $false
+          for ($i = 0; $i -lt 20; $i++) {
+            $hInst = [CapWin]::FindWindow($null, '9xADN')
+            if ($hInst -eq [IntPtr]::Zero) { $hInst = [CapWin]::FindWindow($null, '9xADN · Welcome to 9xADN') }
+            if ($hInst -ne [IntPtr]::Zero -and [CapWin]::IsWindowVisible($hInst)) {
+              $pidFin = [uint32]0
+              [void][CapWin]::GetWindowThreadProcessId($hInst, [ref]$pidFin)
+              $camiFin = (Get-CimInstance Win32_Process -Filter "ProcessId = $pidFin").ExecutablePath
+              if ($camiFin -and ($camiFin -ieq $instal)) { $finestraInst = $true; break }
+            }
+            Start-Sleep -Milliseconds 250
+          }
+          if (-not $finestraInst) { throw 'la copia instal·lada no ha ensenyat la finestra' }
+          if ([CapWin]::GetForegroundWindow() -ne $hInst) { throw 'la finestra instal·lada no es al davant' }
           Save-Shot '02-finestra.png'
           Assert-FinestraDins
           Mostra 'configuracio-windows'
@@ -229,6 +248,16 @@ jobs:
           Start-Sleep -Seconds 2
           $tray = [CapWin]::FindWindow('NineXADNTray', 'NineXADNTray')
           if ($tray -ne [IntPtr]::Zero) {
+            $icona = $null
+            $condIcona = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, '9xADN')
+            foreach ($el in $arrelUi.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condIcona)) {
+              $rIcona = $el.Current.BoundingRectangle
+              if ($rIcona.Width -gt 2 -and $rIcona.Y -gt 600) { $icona = $el; break }
+            }
+            if ($icona) {
+              $rIcona = $icona.Current.BoundingRectangle
+              [void][CapWin]::SetCursorPos([int]($rIcona.X + $rIcona.Width / 2), [int]($rIcona.Y + $rIcona.Height / 2))
+            }
             [void][CapWin]::PostMessage($tray, 0x8001, [IntPtr]::Zero, [IntPtr]0x0205)
             Start-Sleep -Seconds 2
             Save-Shot '04-safata.png'

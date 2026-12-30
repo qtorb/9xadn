@@ -89,6 +89,9 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	if hwnd == 0 {
 		t.Fatal("la còpia instal·lada no ha obert la finestra")
 	}
+	if !esperaVisible(hwnd, true, 8*time.Second) {
+		t.Fatal("la còpia instal·lada ha d'ensenyar la finestra sense cap altra acció")
+	}
 	if cami := camiProces(pidInst); !mateixExecutable(cami, inst) {
 		t.Fatalf("la finestra no és del procés instal·lat: %s", cami)
 	}

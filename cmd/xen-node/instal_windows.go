@@ -355,7 +355,7 @@ func arrencaInstallatSiCal() error {
 		return nil
 	}
 	cmd := exec.Command(exe)
-	amagaOrdre(cmd)
+	arrencaAppVisible(cmd)
 	tanca := desvinculaSortida(cmd)
 	defer tanca()
 	if err := cmd.Start(); err != nil {
@@ -420,7 +420,7 @@ func arrencaInstallat(exe string, safata bool) error {
 		args = append(args, "--safata")
 	}
 	cmd := exec.Command(exe, args...)
-	amagaOrdre(cmd)
+	arrencaAppVisible(cmd)
 	tanca := desvinculaSortida(cmd)
 	defer tanca()
 	return cmd.Start()

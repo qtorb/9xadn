@@ -170,10 +170,8 @@ func finestraCreada(hwnd uintptr) {
 	finestraMuWin.Lock()
 	finestraWnd = hwnd
 	finestraFil = fil
-	visible, _, _ := user32win.NewProc("IsWindowVisible").Call(hwnd)
-	if visible == 0 {
-		volMostrar = false
-	}
+	// No es mira IsWindowVisible: si el procés ha heretat SW_HIDE, la finestra
+	// encara no es veu i, tot i així, cal ensenyar-la quan l'arrencada ho demana.
 	mostrar := volMostrar
 	surt := finestraSurt
 	finestraMuWin.Unlock()
