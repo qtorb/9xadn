@@ -25,6 +25,7 @@ import (
 const (
 	wmCloseWin   = 0x0010
 	wmEncaixa    = 0x8002
+	wmMostra     = 0x8003
 	swHideWin    = 0
 	swShowWin    = 5
 	swRestoreWin = 9
@@ -202,6 +203,13 @@ func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 		encaixaFinestra(hwnd)
 		return 0
 	}
+	if msg == wmMostra {
+		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swRestoreWin)
+		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swShowWin)
+		encaixaFinestra(hwnd)
+		_, _, _ = user32win.NewProc("SetForegroundWindow").Call(hwnd)
+		return 0
+	}
 	if finestraProcAnt != 0 {
 		r, _, _ := user32win.NewProc("CallWindowProcW").Call(finestraProcAnt, hwnd, msg, wParam, lParam)
 		return r
@@ -219,31 +227,24 @@ func mostraFinestraHWND(hash string) {
 		}
 		return
 	}
-	ensenya := func() {
-		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swRestoreWin)
-		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swShowWin)
-		encaixaFinestra(hwnd)
-		_, _, _ = user32win.NewProc("SetForegroundWindow").Call(hwnd)
-		if hash == "" || vista == nil {
-			return
-		}
-		switch hash {
+	// El fil HTTP no crida ShowWindow: envia el missatge a la finestra i el
+	// procediment la torna a ensenyar al fil de la UI, també si era amagada.
+	_, _, _ = user32win.NewProc("PostMessageW").Call(hwnd, wmMostra, 0, 0)
+	if hash == "" || vista == nil {
+		return
+	}
+	h := hash
+	vista.Dispatch(func() {
+		switch h {
 		case "lang=en", "lang=ca", "lang=es":
-			vista.Eval("location.search = " + jsonString("?"+hash) + ";")
+			vista.Eval("location.search = " + jsonString("?"+h) + ";")
 		default:
-			h := hash
 			if !strings.HasPrefix(h, "#") {
 				h = "#" + h
 			}
 			vista.Eval("location.hash = " + jsonString(h) + ";")
 		}
-	}
-	// ShowWindow des del fil HTTP espera el bucle de la finestra. Es fa al fil de la UI.
-	if vista != nil {
-		vista.Dispatch(ensenya)
-		return
-	}
-	ensenya()
+	})
 }
 
 func amagaFinestraHWND() {

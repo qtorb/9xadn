@@ -109,11 +109,12 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 
 	rell := exec.Command(inst)
 	rell.Env = env
-	if out, err := surtAbans(rell, 12*time.Second); err != nil {
+	out, err := surtAbans(rell, 12*time.Second)
+	if err != nil {
 		t.Fatalf("rellanç de la còpia instal·lada: %v %s procés viu=%v panell=%s", err, out, camiProces(pidInst) != "", urlPanellViu(dades))
 	}
 	if !esperaVisible(hwnd, true, 8*time.Second) {
-		t.Fatal("el rellanç havia d'ensenyar la finestra existent")
+		t.Fatalf("el rellanç havia d'ensenyar la finestra existent: procés viu=%v finestra=%v sortida=%s", camiProces(pidInst) != "", finestraDelProces(pidInst), out)
 	}
 	if urlPanellViu(dades) == "" {
 		t.Fatal("el rellanç no pot matar la instància")
