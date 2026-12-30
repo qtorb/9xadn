@@ -399,16 +399,19 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 		return vist.URL, nil
 	}
 	// El procés anterior pot estar alliberant el port. Una sola sonda
-	// fallida no vol dir que hagi sortit: calen diverses sondes seguides
-	// i, si coneixem el procés, que aquell PID amb la mateixa hora de
-	// creació hagi acabat. Mai no es mata cap procés.
+	// fallida no vol dir que hagi sortit. Mai no es mata cap procés.
+	// El termini supera l'aturada legítima: Shutdown (5 s) + WebView2 (5 s) + marge.
 	antic, conegut := identitatProcesPanell(vist.URL)
-	fi := time.Now().Add(8 * time.Second)
+	fi := araRelleu().Add(terminiRelleu)
 	acceptada := false
+	var acceptadaEn time.Time
 	fallides := 0
 	for {
 		if demanaTancaInstancia(casa, vist.URL) {
-			acceptada = true
+			if !acceptada {
+				acceptada = true
+				acceptadaEn = araRelleu()
+			}
 		}
 		if !conegut {
 			if id, ok := identitatProcesPanell(vist.URL); ok {
@@ -421,33 +424,51 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 			fallides = 0
 		}
 		viu := conegut && procesIdentitatViu(antic)
-		if fallides >= sondesMortRelleu && !viu {
+		portLliure := fallides >= sondesMortRelleu
+		if acceptada && portLliure {
+			// Tancament acceptat: el procés pot seguir tancant la finestra.
+			// El port lliure, passada una gràcia curta, basta per continuar.
+			if !viu || !araRelleu().Before(acceptadaEn.Add(graciaRelleuPort)) {
+				return "", nil
+			}
+		}
+		if !acceptada && portLliure && !viu {
 			return "", nil
 		}
-		if time.Now().After(fi) {
-			if sondaURL(vist.URL).URL != "" || viu {
-				if !acceptada {
-					if comparaVersioApp(vist.Versio, versioApp) < 0 {
-						return "", errInstanciaAntiga
-					}
-					// El tancament s'ha refusat i la instància segueix viva:
-					// no n'arranquem una segona.
-					return vist.URL, nil
+		if !araRelleu().Before(fi) {
+			if acceptada {
+				if portLliure || sondaURL(vist.URL).URL == "" {
+					return "", nil
 				}
 				return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
 			}
-			if fallides >= sondesMortRelleu && !viu {
+			if sondaURL(vist.URL).URL != "" || viu {
+				if comparaVersioApp(vist.Versio, versioApp) < 0 {
+					return "", errInstanciaAntiga
+				}
+				// Tancament refusat o sense resposta, i la instància segueix:
+				// no n'arranquem una segona.
+				return vist.URL, nil
+			}
+			if portLliure && !viu {
 				return "", nil
 			}
-			return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
+			return vist.URL, nil
 		}
-		time.Sleep(200 * time.Millisecond)
+		dormRelleu(200 * time.Millisecond)
 	}
 }
 
 // sondesMortRelleu és el nombre de sondes fallides seguides per donar
-// la instància anterior per acabada.
+// el port per alliberat. terminiRelleu supera 5 s + 5 s d'aturada legítima.
 const sondesMortRelleu = 5
+
+var (
+	terminiRelleu    = 15 * time.Second
+	graciaRelleuPort = 1 * time.Second
+	araRelleu        = time.Now
+	dormRelleu       = time.Sleep
+)
 
 type identitatProces struct {
 	pid   uint32

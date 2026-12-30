@@ -10,7 +10,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -291,9 +293,22 @@ func serveiPanellProvaRelleu() {
 	}
 	refusa := os.Getenv("XEN_NODE_PANELL_REFUSA") != ""
 	fallaUnCop := os.Getenv("XEN_NODE_PANELL_FALLA") != ""
+	viuDespres := os.Getenv("XEN_NODE_PANELL_VIU") != ""
+	httpMort := os.Getenv("XEN_NODE_PANELL_HTTP_MORT") != ""
+	retard := time.Duration(0)
+	if ms := os.Getenv("XEN_NODE_PANELL_RETARD_MS"); ms != "" {
+		if n, err := strconv.Atoi(ms); err == nil && n > 0 {
+			retard = time.Duration(n) * time.Millisecond
+		}
+	}
+	var httpAturat atomic.Bool
 	var estats int
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/estat", func(w http.ResponseWriter, _ *http.Request) {
+		if httpAturat.Load() {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
 		estats++
 		// Les primeres sondes han de trobar el panell; una de més tard falla un sol cop.
 		if fallaUnCop && estats == 8 {
@@ -313,14 +328,23 @@ func serveiPanellProvaRelleu() {
 	})
 	tanca := func(w http.ResponseWriter, r *http.Request) {
 		if refusa || (r.Header.Get(capcaleraInstancia) != tok && r.Header.Get(capcaleraRelleu) != tok) {
+			if httpMort {
+				httpAturat.Store(true)
+			}
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
 		w.WriteHeader(http.StatusOK)
 		go func() {
-			time.Sleep(50 * time.Millisecond)
+			espera := 50 * time.Millisecond
+			if retard > 0 {
+				espera = retard
+			}
+			time.Sleep(espera)
 			_ = l.Close()
-			os.Exit(0)
+			if !viuDespres {
+				os.Exit(0)
+			}
 		}()
 	}
 	mux.HandleFunc("/api/instancia/tanca", tanca)

@@ -67,6 +67,7 @@ func arrencaPanellProvaRelleu(t *testing.T, env ...string) (u, casa, arrel strin
 }
 
 func TestV0067RelleuTancaRefusadaProcesViu(t *testing.T) {
+	ambTerminiRelleuCurt(t)
 	u, casa, arrel, cmd := arrencaPanellProvaRelleu(t, "XEN_NODE_PANELL_REFUSA=1")
 	reobrir, err := resolArrencadaApp(arrel, casa)
 	if err != nil {
@@ -84,6 +85,7 @@ func TestV0067RelleuTancaRefusadaProcesViu(t *testing.T) {
 }
 
 func TestV0067RelleuUnaSondaFallidaNoDonaPerMort(t *testing.T) {
+	ambTerminiRelleuCurt(t)
 	u, casa, arrel, _ := arrencaPanellProvaRelleu(t, "XEN_NODE_PANELL_REFUSA=1", "XEN_NODE_PANELL_FALLA=1")
 	reobrir, err := resolArrencadaApp(arrel, casa)
 	if err != nil {
@@ -94,6 +96,61 @@ func TestV0067RelleuUnaSondaFallidaNoDonaPerMort(t *testing.T) {
 	}
 	if sondaURL(u).URL == "" {
 		t.Fatal("la instància anterior ha de seguir responent")
+	}
+}
+
+func ambTerminiRelleuCurt(t *testing.T) {
+	t.Helper()
+	vellT, vellaG := terminiRelleu, graciaRelleuPort
+	terminiRelleu = 1500 * time.Millisecond
+	graciaRelleuPort = 200 * time.Millisecond
+	t.Cleanup(func() {
+		terminiRelleu, graciaRelleuPort = vellT, vellaG
+	})
+}
+
+func TestV0067RelleuAcceptatPortLliureProcesViu(t *testing.T) {
+	ambTerminiRelleuCurt(t)
+	_, casa, arrel, cmd := arrencaPanellProvaRelleu(t, "XEN_NODE_PANELL_VIU=1")
+	reobrir, err := resolArrencadaApp(arrel, casa)
+	if err != nil {
+		t.Fatalf("amb el tancament acceptat i el port lliure s'ha de poder arrencar: %v", err)
+	}
+	if reobrir != "" {
+		t.Fatalf("el procés anterior encara tanca, però el port és lliure: %q", reobrir)
+	}
+	if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
+		t.Fatal("la prova necessita el procés anterior encara viu")
+	}
+}
+
+func TestV0067RelleuAcceptatPortAlliberatDespresDe9s(t *testing.T) {
+	_, casa, arrel, _ := arrencaPanellProvaRelleu(t, "XEN_NODE_PANELL_RETARD_MS=9000")
+	inici := time.Now()
+	reobrir, err := resolArrencadaApp(arrel, casa)
+	if err != nil {
+		t.Fatalf("si el port s'allibera al cap de 9 s, el relleu ha de continuar: %v", err)
+	}
+	if reobrir != "" {
+		t.Fatalf("el relleu havia de deixar arrencar: %q", reobrir)
+	}
+	if time.Since(inici) < 9*time.Second {
+		t.Fatalf("el port no podia estar lliure abans de 9 s: %s", time.Since(inici))
+	}
+}
+
+func TestV0067RelleuRefusatSondesFallidesProcesViu(t *testing.T) {
+	ambTerminiRelleuCurt(t)
+	u, casa, arrel, cmd := arrencaPanellProvaRelleu(t, "XEN_NODE_PANELL_REFUSA=1", "XEN_NODE_PANELL_HTTP_MORT=1")
+	reobrir, err := resolArrencadaApp(arrel, casa)
+	if err == nil && reobrir == "" {
+		t.Fatal("tancament refusat, sondes fallides i procés viu: no s'ha d'arrencar una segona instància")
+	}
+	if reobrir != "" && reobrir != u {
+		t.Fatalf("cal enfocar la instància existent: %q", reobrir)
+	}
+	if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
+		t.Fatal("el procés anterior ha de seguir viu")
 	}
 }
 
