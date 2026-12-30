@@ -284,10 +284,10 @@ func textosSafata(lang string) (estat, obre, ajustos, surt string) {
 func textosDesinstallacio(lang string) (pregunta, conserva, esborra string) {
 	switch lang {
 	case "ca":
-		return "Vols conservar els teus organismes i la memòria en aquest ordinador?", "Conserva les meves dades", "Esborra també les meves dades"
+		return "Vols conservar els teus organismes i la memòria?\r\n«Conserva»: 9xADN s’esborra i les teves dades es queden.\r\n«Esborra també»: s’esborren també els organismes i la memòria.\r\nPer sortir sense desinstal·lar, prem «Cancel·la».", "Conserva les meves dades", "Esborra també les meves dades"
 	case "es":
-		return "¿Quieres conservar tus organismos y la memoria en este ordenador?", "Conservar mis datos", "Borrar también mis datos"
+		return "¿Quieres conservar tus organismos y la memoria?\r\n«Conservar»: 9xADN se borra y tus datos se quedan.\r\n«Borrar también»: se borran también los organismos y la memoria.\r\nPara salir sin desinstalar, pulsa «Cancelar».", "Conservar mis datos", "Borrar también mis datos"
 	default:
-		return "Keep your organisms and memory on this computer?", "Keep my data", "Delete my data too"
+		return "Keep your organisms and memory?\r\n“Keep”: 9xADN is removed and your data stays.\r\n“Delete too”: organisms and memory are also deleted.\r\nTo leave without uninstalling, press “Cancel”.", "Keep my data", "Delete my data too"
 	}
 }

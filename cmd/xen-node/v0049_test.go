@@ -166,7 +166,7 @@ func TestPanellV0049Sidebar(t *testing.T) {
 	}
 	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	text := string(tx)
-	for _, cal := range []string{"'ws.orgN': ['{n} organisms'", "'nav.memory': ['Memory'", "Create organism in this workspace"} {
+	for _, cal := range []string{"'ws.orgN': ['{n} organisms'", "'nav.memory': ['Memory'", "Create an organism in this Workspace"} {
 		if !strings.Contains(text, cal) {
 			t.Errorf("textos sense %s", cal)
 		}

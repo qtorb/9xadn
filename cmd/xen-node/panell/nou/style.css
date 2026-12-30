@@ -107,6 +107,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 /* v0.06.7: «Veure detall» amb la mida dels enllaços secundaris. */
 .txt.detall-petit { font-size: 13px; font-weight: 600; }
 .per { color: var(--perill); }
+.perill { color: var(--perill); background: var(--blanc); box-shadow: inset 0 0 0 1.5px var(--perill); border-radius: 12px; min-height: 42px; padding: 0 18px; font-weight: 650; }
 .accions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 .carta { background: var(--blanc); border: 1px solid var(--linia); border-radius: 16px; padding: 20px 22px; display: grid; gap: 12px; box-shadow: var(--ombra); }
@@ -308,8 +309,31 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
   .cap-i { flex-direction: column; }
 }
 
+.pas-bloc { display: grid; gap: 10px; margin: 0 0 12px; }
+.pas-compact { display: none; border: 2px solid var(--brand-dark); border-radius: 14px; padding: 12px 14px; background: var(--blanc); }
+.pas-compact .pas-n { font: 650 13px/1.2 var(--lletra); letter-spacing: 0; text-transform: none; color: var(--brand-dark); }
+.pas-ara { display: flex; align-items: center; gap: 10px; font: 740 22px/1.2 var(--lletra); letter-spacing: -.02em; margin-top: 6px; }
+.pas-ara .pas-nro { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-dark); color: var(--blanc); display: inline-flex; align-items: center; justify-content: center; font: 700 15px/1 var(--lletra); flex: none; }
+.pas-resta { margin-top: 6px; font: 450 13px/1.35 var(--lletra); color: var(--suau); }
+.pas-fets { font: 740 20px/1.25 var(--lletra); color: var(--brand-dark); }
+.pas-fets-d { margin: 0; }
+.w-path, .mono, .w-does, .onb-carta { overflow-wrap: anywhere; max-width: 100%; }
+code, .repl-conflicte-text, .set-obert { overflow-wrap: anywhere; max-width: 100%; }
+.filtres { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.filtres button { white-space: nowrap; }
 .avis-passos { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; padding: 0; }
 .avis-passos.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.avis-passos.cinc { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.avis-passos.dos, .avis-passos.tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.avis-passos.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.avis-pas-item.opcional { color: var(--suau); }
+.form-bloc { background: var(--blanc); border: 1px solid var(--linia); border-radius: 16px; padding: 16px 18px; display: grid; gap: 10px; margin: 0 0 22px; box-shadow: var(--ombra); }
+.camp-marca { position: relative; }
+.camp-marca textarea, .camp-marca input { color: transparent; caret-color: var(--tinta); }
+.camp-vista { position: absolute; left: 12px; right: 12px; top: 28px; pointer-events: none; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--tinta); }
+.frag2 { background: #fde8ee; color: var(--tinta); border-bottom: 2px solid var(--perill); }
+textarea.malament, input.malament { box-shadow: inset 0 0 0 2px var(--perill); }
+.menu .menu-ajuda { padding: 8px 10px 4px; }
 .avis-pas-item { display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; row-gap: 2px; align-items: center; min-height: 56px; padding: 8px 10px; border: 2px solid var(--linia); border-radius: 12px; background: var(--blanc); color: var(--tinta); cursor: default; }
 .avis-pas-item.fet { font-weight: 450; }
 .avis-pas-item.ara { border-color: var(--brand-dark); background: var(--brand-light); font-weight: 700; }
@@ -343,9 +367,12 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
   .menu-obert .barra .sw-bloc { display: grid; }
   .barra { padding: 10px 12px; gap: 8px; }
   .pag { padding-top: 16px; }
-  .avis-passos, .avis-passos.quatre { grid-template-columns: 1fr; }
+  .avis-passos, .avis-passos.quatre, .avis-passos.cinc, .avis-passos.dos, .avis-passos.tres { grid-template-columns: 1fr; }
   .avis-pas-item { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-rows: auto; }
   .avis-pas-nro { grid-row: auto; }
   .avis-pas-etiq { justify-self: end; }
+  .pas-bloc .avis-passos.cinc, .pas-bloc .avis-passos.quatre { display: none; }
+  .pas-compact { display: block; }
+  .pas-fets-d { display: none; }
 }
 

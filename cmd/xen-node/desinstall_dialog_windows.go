@@ -48,14 +48,14 @@ func preguntaConservaFinestra(lang string) (bool, bool) {
 	hwnd, _, _ := user32.NewProc("CreateWindowExW").Call(
 		0, uintptr(unsafe.Pointer(cls)), uintptr(unsafe.Pointer(titol)),
 		0x00C80000, // WS_CAPTION | WS_SYSMENU
-		200, 200, 520, 220, 0, 0, inst, 0)
+		200, 200, 520, 280, 0, 0, inst, 0)
 	if hwnd == 0 {
 		return true, false
 	}
-	creaControl(user32, hwnd, inst, "STATIC", pregunta, 16, 16, 470, 48, 0)
-	creaControl(user32, hwnd, inst, "BUTTON", conservaTxt, 16, 80, 200, 36, idConserva)
-	creaControl(user32, hwnd, inst, "BUTTON", esborraTxt, 228, 80, 250, 36, idEsborra)
-	creaControl(user32, hwnd, inst, "BUTTON", cancelTxt, 378, 130, 100, 32, idCancel)
+	creaControl(user32, hwnd, inst, "STATIC", pregunta, 16, 16, 470, 110, 0)
+	creaControl(user32, hwnd, inst, "BUTTON", conservaTxt, 16, 140, 200, 36, idConserva)
+	creaControl(user32, hwnd, inst, "BUTTON", esborraTxt, 228, 140, 250, 36, idEsborra)
+	creaControl(user32, hwnd, inst, "BUTTON", cancelTxt, 378, 190, 100, 32, idCancel)
 	_, _, _ = user32.NewProc("ShowWindow").Call(hwnd, 5)
 	dlgConserva, dlgOK, dlgFet = true, false, false
 	var m msg
