@@ -123,6 +123,12 @@ def main():
         cal(p.get_attribute("[data-a=execsw]", "aria-checked") == "true", "l'interruptor de Settings queda engegat")
         shown = p.locator("#arrel").inner_text()
         cal("On for this organism" in shown, "Settings mostra les capacitats engegades")
+        exportat = api(p, "/api/organismes/exporta-complet?id=" + oid)
+        text_export = json.dumps(exportat)
+        if "audit.test" in shown or "https://audit.test/" in shown:
+            cal("audit.test" in shown and "https://audit.test/" in shown, "Settings mostra els dominis audit.test")
+        else:
+            cal("audit.test" in text_export and "https://audit.test/" in text_export, "Settings ja no mostra els dominis; l'exportacio de l'organisme si que porta audit.test i https://audit.test/")
 
         api(p, "/api/memoria", {"accio": "crea", "clau": "client/abast", "valor": "fase 1 <img src=x onerror=window.dolent=1>", "nomes_lectura": True})
         n = nota(p, "client/abast")

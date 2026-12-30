@@ -282,7 +282,7 @@ func TestCampDecideixPendentDetall(t *testing.T) {
 	if j := strings.Index(tros[1:], "\nfunction "); j >= 0 {
 		tros = tros[:j+1]
 	}
-	for _, cal := range []string{"detallExec(ex)", "home.now", "x.about", "home.why", "x.looked", `id: 'q-tot'`, "x.full"} {
+	for _, cal := range []string{"detallExec(ex)", "home.now", "x.about", "home.why", "x.looked", `id: 'q-tot'`, "x.full", "x.yesNote", "home.ifNo", "aria-describedby"} {
 		if !strings.Contains(tros, cal) {
 			t.Errorf("campDecideixPendent sense %s", cal)
 		}

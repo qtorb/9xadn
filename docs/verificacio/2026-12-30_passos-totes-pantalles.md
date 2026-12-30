@@ -20,7 +20,9 @@
 | Playwright `e2e_v0065.py` | passed | `tot ok` |
 | Playwright `e2e_v0066.py` | passed | `tot ok` |
 | Playwright `e2e_execucio.py` | passed | `Tot be` |
-| Playwright `e2e_seguretat_panell.py` | passed | `tot bé`; 1280 i 390 |
+| Playwright `e2e_seguretat_panell.py` | passed | `tot bé`; 1280 i 390; conseqüències de la proposta i esborrany en crear un Workspace |
+| Darrer pas: conseqüències, esborrany i dominis | passed | el diàleg diu què fan Aprova i Rebutja; crear un Workspace pregunta abans; Settings ja no mostra `audit.test`, l’exportació de l’organisme sí |
+| Textos del paquet Linux | not_run | aquest repositori no conté la descripció del `.deb` ni el `Comment` del `.desktop` |
 | Mateixa prova de seguretat contra el binari de `2b2ebf1` | failed | en obrir la proposta el focus era `aprova` i Enter la va aprovar; en esborrar una nota l’avís de proposta pendent va desaparèixer; canviar d’organisme no va obrir el diàleg de l’esborrany |
 | Captures CA 390 i 1280 de les pantalles del panell | passed | 49 pantalles del navegador; la 36 no té captura de navegador |
 | Diàlegs 19, 42 i 47 | passed | «Tanca» tanca el diàleg i es mostra també al navegador |
@@ -30,7 +32,7 @@
 ## Arranjaments visuals
 
 1. 37, 48 i 49: una sola tira de passos; Continua/Salta o Ves a Inici / Comprova el Wi-Fi són al bloc superior.
-2. 11: un títol, el contingut proposat, «Encara no ha canviat res.», «Ara et toca: aprova o rebutja.», Aprova i Rebutja, la petició sencera, reconsiderar i com sortir. No hi ha el títol «Veure detall».
+2. 11: un títol, el contingut proposat, «Encara no ha canviat res.», «Ara et toca: aprova o rebutja.», les frases del que fan Aprova i Rebutja, els botons, la petició sencera, reconsiderar i com sortir. No hi ha el títol «Veure detall».
 3. Els blocs del diàleg queden separats.
 4. L’ajuda 42 mostra els passos numerats.
 5. Al telèfon, el pas actual és turquesa clar.

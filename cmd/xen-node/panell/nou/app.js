@@ -687,9 +687,11 @@ function campDecideixPendent() {
     ev.length ? h('div', null, p('petit suau', t('home.why')), p('petit suau', t('x.looked', { x: ev.join(' · ') }))) : null,
     p('', t('pas.unchanged')),
     h('p', null, h('b', null, t('avis.next')), ' ', t('pas.decideNext')),
+    h('p', { class: 'petit', id: 'q-si' }, t(ex ? 'x.yesExec' : n && n.ll ? 'x.yesNote' : 'x.yes', { ia })),
+    h('p', { class: 'petit', id: 'q-no' }, t(n && !ex ? 'home.ifNo' : 'x.no', { ia })),
     h('div', { class: 'accions decideix-acc' },
-      boto('pri', 'aprova', t('home.approve'), pet.id),
-      boto('sec', 'rebutja', t('home.reject'), pet.id)),
+      boto('pri', 'aprova', t('home.approve'), pet.id, { 'aria-describedby': 'q-si' }),
+      boto('sec', 'rebutja', t('home.reject'), pet.id, { 'aria-describedby': 'q-no' })),
     h('details', { class: 'mes', id: 'q-tot' }, h('summary', null, t('x.full')), h('dl', null, [['x.fullA', m.accio], ['x.fullR', m.recurs], ['x.fullT', m.creada && `${nomDia(dia(m.creada))}, ${hora(m.creada)}`]].map(([k, v]) => v ? h('div', null, h('dt', null, t(k)), h('dd', null, v)) : null))),
     h('label', { class: 'recons' }, t('x.reconsider'), h('input', { id: 'q-re', maxlength: 300, 'data-per': pet.id, autocomplete: 'off', placeholder: t('x.reconsiderX') })),
     avis('camp'));
@@ -1328,17 +1330,17 @@ const A = {
   com: () => dlg(h('p', { class: 'petit' }, t('pas.nothingWin')), h('h2', { id: 'dlg-t' }, t('how')), h('ol', { class: 'ajuda-passos' }, [1, 2, 3].map(i => h('li', null, t('how.' + i)))), accions(boto('sec', 'dlgx', t('close')))),
   llengua: v => { if (!langOk(v)) return; L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } if (edita === null && !regla) { err = null; avisFrag = ''; avisSel = null; } api('/api/idioma', { lang: L }).catch(() => {}); pinta(); },
   wsusa: v => { menu = ''; if (!v || v === S.wsId) { pinta(); return; } return ambEsborrany(() => canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(v), { actiu: true }, false, 'PATCH'))); },
-  wsnou: () => dlg(tiraItems([{ nom: t('pas.wsName'), estat: 'ara' }, { nom: t('pas.wsFirst'), estat: 'pendent' }], null, 'curt'), h('h2', { id: 'dlg-t' }, t('ws.new')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, autocomplete: 'off' })), accions(boto('pri', 'wscrea', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel'))), p('petit suau', t('pas.wsCancel'))),
-  wscrea: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return $('#e-ws') && $('#e-ws').focus(); $('#dlg').close(); menu = ''; await canvia('barra', () => api('/api/workspaces', { nom })); },
+  wsnou: () => ambEsborrany(() => dlg(tiraItems([{ nom: t('pas.wsName'), estat: 'ara' }, { nom: t('pas.wsFirst'), estat: 'pendent' }], null, 'curt'), h('h2', { id: 'dlg-t' }, t('ws.new')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, autocomplete: 'off' })), accions(boto('pri', 'wscrea', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel'))), p('petit suau', t('pas.wsCancel')))),
+  wscrea: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return $('#e-ws') && $('#e-ws').focus(); if (edita !== null || regla) { $('#dlg').close(); return ambEsborrany(() => canvia('barra', () => api('/api/workspaces', { nom }))); } $('#dlg').close(); menu = ''; await canvia('barra', () => api('/api/workspaces', { nom })); },
   wsren: () => dlg(h('h2', { id: 'dlg-t' }, t('ws.rename')), p('', t('pas.renNext')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, value: wsNom().nom, autocomplete: 'off' })), accions(boto('pri', 'wsdesa', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel'))), p('petit suau', t('pas.renCancel'))),
   wsdesa: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return; $('#dlg').close(); await canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(S.wsId), { nom }, false, 'PATCH')); },
-  wsdel: () => {
+  wsdel: () => ambEsborrany(() => {
     const n = nOrgWs();
     if (!n) return canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(S.wsId), undefined, false, 'DELETE'));
     dlg(h('h2', { id: 'dlg-t' }, t('pas.delWs', { n: wsNom().nom })), p('', t('ws.deleteAsk', { n: wsNom().nom })), accions(boto('pri', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' }), boto('perill', 'wsdel1', t('pas.delWsBtn'))), p('petit suau', t('pas.cancelDel')));
-  },
+  }),
   wsdel1: async () => { $('#dlg').close(); await canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(S.wsId) + '?confirma=1', undefined, false, 'DELETE')); },
-  wsmou: () => dlg(h('h2', { id: 'dlg-t' }, t('ws.move')), p('', t('pas.moveAsk', { n: S.nom })), h('div', { class: 'menu' }, ((S.ws && S.ws.workspaces) || []).filter(w => w.id !== S.wsId).map(w => boto('sec', 'wsmoua', w.nom, w.id))), accions(boto('sec', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' })), p('petit suau', t('pas.moveCancel'))),
+  wsmou: () => ambEsborrany(() => dlg(h('h2', { id: 'dlg-t' }, t('ws.move')), p('', t('pas.moveAsk', { n: S.nom })), h('div', { class: 'menu' }, ((S.ws && S.ws.workspaces) || []).filter(w => w.id !== S.wsId).map(w => boto('sec', 'wsmoua', w.nom, w.id))), accions(boto('sec', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' })), p('petit suau', t('pas.moveCancel')))),
   wsmoua: async v => { $('#dlg').close(); await canvia('barra', () => api('/api/organismes/' + encodeURIComponent(S.org) + '/workspace', { workspace_id: v })); },
   met: () => canvia('app', () => api('/api/telemetria', { activa: !S.met.activa })),
   winstart: () => { winEngegada = !winEngegada; pinta(); },
@@ -1487,11 +1489,12 @@ const A = {
   lim: (v, i) => canviaLimit(i, l => { if (v === 'nivell_maxim') l.nivell_maxim = l.nivell_maxim === 'core' ? '' : 'core'; else l[v] = !l[v]; }),
   desconnecta: v => dlg(h('h2', { id: 'dlg-t' }, t('pas.offAsk', { ia: NOM[v] })), p('', t('pas.offX', { ia: NOM[v] })), accions(boto('pri', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' }), boto('perill', 'descon1', t('ai.off'), v)), p('petit suau', t('pas.cancelSafe'))),
   descon1: v => { $('#dlg').close(); return canvia('ia-' + v, () => api('/api/mcp/desconnecta', { client: v }), t('ai.offDone', { ia: NOM[v] }), () => api('/api/mcp/connecta', { client: v })); },
-  orgnou: () => { menu = ''; creaTria = 'multi-llm-context'; ves('nou-organisme'); },
+  orgnou: () => ambEsborrany(() => { menu = ''; creaTria = 'multi-llm-context'; ves('nou-organisme'); }),
   creamarc: v => { creaTria = v; pinta(); },
   creara1: async v => { creaTria = IDS_ACTIVA.includes(v) ? v : creaTria; await A.creara(); },
   activacancel: () => { activaId = ''; history.replaceState(null, '', location.pathname + location.hash); pinta(); },
   creara: async () => {
+    if (edita !== null || regla) return ambEsborrany(() => A.creara());
     const plantilla = PLANTILLES_CREA.some(x => x[0] === creaTria) ? creaTria : 'multi-llm-context';
     let nom = '';
     if (!await fes('crea', async () => { const r = await api('/api/organismes', { plantilla_id: plantilla, idioma: L }); nom = ((r.organismes || []).find(o => o.id === r.id) || {}).nom || r.id || ''; })) { pinta(); return; }
@@ -1507,14 +1510,14 @@ const A = {
   orgdel: v => { const o = S.altres.find(x => x.id === v); dlg(h('h2', { id: 'dlg-t' }, t('set.del', { n: o.nom })), p('', t('set.delX')), accions(boto('pri', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' }), boto('perill', 'orgdel1', t('pas.delOrg'), v)), p('petit suau', t('pas.cancelDel'))); },
   replfocus: () => { const e = $('#e-rpl'); if (!e) return; if (!e.value.trim()) { err = { on: 'repl', x: t('set.replicaEmpty') }; pinta(); $('#e-rpl')?.focus(); return; } e.focus(); e.form && e.form.requestSubmit(); },
   orgdel1: v => { $('#dlg').close(); return canvia('orgs', () => api('/api/organismes/elimina', { id: v })); },
-  importa: () => {
+  importa: () => ambEsborrany(() => {
     const f = h('input', { type: 'file', accept: '.9x,.json,application/json' });
     f.addEventListener('change', async () => {
       const x = f.files[0]; if (!x) return; const abans = S.org; let id;
       await canvia(pendentOnb() ? 'c1' : 'orgs', async () => { const text = await x.text(); if (!pendentOnb()) await assenta(); id = (await api('/api/organismes/importa', text, true)).id; if (!pendentOnb()) await api('/api/organismes/actiu', { id: abans }); }, t('set.imported', { n: x.name }), () => api('/api/organismes/elimina', { id }));
     });
     f.click();
-  },
+  }),
   baixa: async v => { let j; if (!await fes('orgs', async () => { await assenta(); j = await api('/api/organismes/exporta-complet?id=' + encodeURIComponent(v)); })) return; pinta(); baixaFitxer(v + '.9x.json', JSON.stringify(j, null, 2) + '\n'); },
   copia: async v => { const x = v === 'casa' ? S.casa : v === 'parell' ? (S.repl && S.repl.parell) : S.copia[v.slice(4)]; if (await porta(x)) toast(t('copied')); },
   surt: async () => { if (await fes('app', async () => { await api('/api/tanca', {}); tancat = true; })) pinta(); },
