@@ -131,20 +131,20 @@ jobs:
             $bmp.Save((Join-Path $PWD "captures\$name"), [System.Drawing.Imaging.ImageFormat]::Png)
             $g.Dispose(); $bmp.Dispose()
           }
-          Start-Sleep -Seconds 8
+          Start-Sleep -Seconds 15
           Save-Shot '01-benvinguda.png'
+          if ((Get-Item (Join-Path $PWD 'captures\01-benvinguda.png')).Length -lt 40000) {
+            Start-Sleep -Seconds 10
+            Save-Shot '01-benvinguda.png'
+          }
           $url = (Get-Content (Join-Path $dades 'panell.url') -Raw).Trim().TrimEnd('/')
           $tokFile = Join-Path $dades 'casa\instancia.token'
           $tok = if (Test-Path $tokFile) { (Get-Content $tokFile -Raw).Trim() } else { '' }
-          try {
-            Invoke-WebRequest -Uri ($url + '/api/windows/sense-installar') -Method POST -ContentType 'application/json' -Headers @{ Origin = $url } -Body '{}' | Out-Null
-          } catch {}
-          Start-Sleep -Seconds 3
+          Invoke-WebRequest -Uri ($url + '/api/windows/sense-installar') -Method POST -ContentType 'application/json' -Headers @{ Origin = $url } -Body '{}' | Out-Null
+          Start-Sleep -Seconds 7
           Save-Shot '02-finestra.png'
-          try {
-            Invoke-WebRequest -Uri ($url + '/api/finestra/mostra') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tok } -Body '{"hash":"configuracio"}' | Out-Null
-          } catch {}
-          Start-Sleep -Seconds 3
+          Invoke-WebRequest -Uri ($url + '/api/finestra/mostra') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tok } -Body '{"hash":"configuracio"}' | Out-Null
+          Start-Sleep -Seconds 7
           Save-Shot '03-ajustos.png'
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
