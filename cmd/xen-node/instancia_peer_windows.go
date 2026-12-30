@@ -15,10 +15,18 @@ func procesEscoltaDeConfianca(panellURL string) bool {
 		return false
 	}
 	pid := pidEscoltaWindows(uint16(port))
-	if pid == 0 || !mateixUsuariWindows(pid) {
+	if pid == 0 {
 		return false
 	}
-	cami := camiProcesPID(pid)
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(h)
+	if !mateixUsuariHandle(h) {
+		return false
+	}
+	cami := camiDesDeHandle(h)
 	return cami != "" && nomExecutable9xADN(cami)
 }
 
@@ -52,12 +60,7 @@ func pidEscoltaWindows(port uint16) uint32 {
 	return 0
 }
 
-func mateixUsuariWindows(pid uint32) bool {
-	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-	if err != nil {
-		return false
-	}
-	defer windows.CloseHandle(h)
+func mateixUsuariHandle(h windows.Handle) bool {
 	var tok, jo windows.Token
 	if windows.OpenProcessToken(h, windows.TOKEN_QUERY, &tok) != nil {
 		return false
@@ -75,12 +78,7 @@ func mateixUsuariWindows(pid uint32) bool {
 	return windows.EqualSid(u1.User.Sid, u2.User.Sid)
 }
 
-func camiProcesPID(pid uint32) string {
-	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-	if err != nil {
-		return ""
-	}
-	defer windows.CloseHandle(h)
+func camiDesDeHandle(h windows.Handle) string {
 	buf := make([]uint16, windows.MAX_PATH)
 	n := uint32(len(buf))
 	if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &n); err != nil {

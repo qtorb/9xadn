@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -31,12 +32,18 @@ func esEnllacOJunction(cami string) bool {
 }
 
 // netejaCopiesDesinstallacio esborra carpetes 9xadn-des-* deixades per una
-// desinstal·lació anterior. Només mira el temp de l'usuari, sense seguir
-// enllaços ni junctions, i no toca la carpeta des d'on s'està executant.
+// desinstal·lació anterior. Només mira el temp de l'usuari, amb un handle
+// arrelat, sense seguir enllaços ni junctions, i no toca la carpeta pròpia
+// ni una carpeta modificada fa menys de 5 minuts.
 func netejaCopiesDesinstallacio() {
 	tmp := os.TempDir()
+	root, err := os.OpenRoot(tmp)
+	if err != nil {
+		return
+	}
+	defer root.Close()
 	jo, _ := os.Executable()
-	joDir := filepath.Clean(filepath.Dir(jo))
+	joInfo, _ := os.Stat(filepath.Dir(jo))
 	ents, err := os.ReadDir(tmp)
 	if err != nil {
 		return
@@ -45,26 +52,40 @@ func netejaCopiesDesinstallacio() {
 		if !nomCarpetaDesinstallacio(e.Name()) {
 			continue
 		}
-		dir := filepath.Join(tmp, e.Name())
-		if filepath.Clean(dir) == joDir {
+		if esEnllacOJunction(filepath.Join(tmp, e.Name())) {
 			continue
 		}
-		if esEnllacOJunction(dir) {
+		info, err := root.Lstat(e.Name())
+		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 			continue
 		}
-		info, err := os.Lstat(dir)
-		if err != nil || !info.IsDir() {
+		if time.Since(info.ModTime()) < 5*time.Minute {
 			continue
 		}
-		exe := filepath.Join(dir, "9xadn-desinstall.exe")
-		if esEnllacOJunction(exe) {
+		if joInfo != nil {
+			if dir, err := root.Open(e.Name()); err == nil {
+				dirInfo, statErr := dir.Stat()
+				_ = dir.Close()
+				if statErr == nil && os.SameFile(joInfo, dirInfo) {
+					continue
+				}
+			}
+		}
+		sub, err := root.OpenRoot(e.Name())
+		if err != nil {
 			continue
 		}
-		fi, err := os.Lstat(exe)
-		if err != nil || !fi.Mode().IsRegular() {
+		exeInfo, err := sub.Lstat("9xadn-desinstall.exe")
+		if err != nil || !exeInfo.Mode().IsRegular() || exeInfo.Mode()&os.ModeSymlink != 0 {
+			_ = sub.Close()
 			continue
 		}
-		_ = os.Remove(exe)
-		_ = os.Remove(dir)
+		if esEnllacOJunction(filepath.Join(tmp, e.Name(), "9xadn-desinstall.exe")) {
+			_ = sub.Close()
+			continue
+		}
+		_ = sub.Remove("9xadn-desinstall.exe")
+		_ = sub.Close()
+		_ = root.Remove(e.Name())
 	}
 }

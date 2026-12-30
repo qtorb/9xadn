@@ -149,13 +149,13 @@ func (p *panell) registraInstancia(m *http.ServeMux) {
 			escriuResp(w, http.StatusForbidden, map[string]string{"error": "origen"})
 			return
 		}
-		escriuResp(w, http.StatusOK, map[string]string{"mac": macInstancia(tok, nonce)})
+		escriuResp(w, http.StatusOK, map[string]string{"mac": macInstancia(tok, p.host, nonce)})
 	})
 }
 
-func macInstancia(tok, nonce string) string {
+func macInstancia(tok, adreca, nonce string) string {
 	m := hmac.New(sha256.New, []byte(tok))
-	_, _ = m.Write([]byte(nonce))
+	_, _ = m.Write([]byte("9xadn-repte-v1|" + adreca + "|" + nonce))
 	return hex.EncodeToString(m.Sum(nil))
 }
 

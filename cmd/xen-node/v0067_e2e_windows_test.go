@@ -26,6 +26,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/jchv/go-webview2/webviewloader"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
@@ -63,6 +64,20 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	hwnd := esperaFinestra(t, uint32(cru.Process.Pid), 15*time.Second)
 	if hwnd == 0 {
 		t.Fatal("no hi ha finestra pròpia del .exe sense instal·lar")
+	}
+	if v, err := webviewloader.GetInstalledVersion(); err == nil && strings.TrimSpace(v) != "" {
+		resp, err := http.Get(strings.TrimSuffix(u, "/") + "/api/windows")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var vista struct {
+			AvisNavegador bool `json:"avis_navegador"`
+		}
+		_ = json.NewDecoder(resp.Body).Decode(&vista)
+		_ = resp.Body.Close()
+		if vista.AvisNavegador {
+			t.Fatal("WebView2 és disponible i 9xADN ha obert el navegador")
+		}
 	}
 	esperaFinestraDinsAreaUtil(t, hwnd)
 	comprovaIconaFinestra(t, hwnd)

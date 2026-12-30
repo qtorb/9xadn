@@ -31,10 +31,13 @@ func carregaLoaderDeConfianca() error {
 			}
 			return
 		}
-		loaderMod, loaderErr = winloader.LoadFromMemory(webviewloader.WebView2Loader)
-		if loaderErr == nil && !loaderJaCarregat() {
-			loaderErr = windows.ERROR_MOD_NOT_FOUND
+		// LoadFromMemory no registra el mòdul al PEB: GetModuleHandleW després
+		// de carregar torna 0. Si la DLL ja era al procés, no la carreguem.
+		if loaderJaCarregat() {
+			loaderErr = windows.ERROR_ALREADY_EXISTS
+			return
 		}
+		loaderMod, loaderErr = winloader.LoadFromMemory(webviewloader.WebView2Loader)
 	})
 	return loaderErr
 }

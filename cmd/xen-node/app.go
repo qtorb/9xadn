@@ -311,6 +311,10 @@ func panellProvaToken(panellURL, tok string) bool {
 	}
 	nonce := hex.EncodeToString(b[:])
 	base := strings.TrimSuffix(panellURL, "/")
+	adreca, err := adrecaPanell(panellURL)
+	if err != nil {
+		return false
+	}
 	resp, err := clientHandoff().Get(base + "/api/instancia/repte?n=" + nonce)
 	if err != nil {
 		return false
@@ -325,13 +329,29 @@ func panellProvaToken(panellURL, tok string) bool {
 	if json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&e) != nil {
 		return false
 	}
-	return tokenIgual(e.MAC, macInstancia(tok, nonce))
+	return tokenIgual(e.MAC, macInstancia(tok, adreca, nonce))
+}
+
+func adrecaPanell(panellURL string) (string, error) {
+	host, ok := strings.CutPrefix(strings.TrimSuffix(strings.TrimSpace(panellURL), "/"), "http://")
+	if !ok || host == "" {
+		return "", errors.New("adreça")
+	}
+	if _, _, err := net.SplitHostPort(host); err != nil {
+		return "", err
+	}
+	return host, nil
 }
 
 func nomExecutable9xADN(cami string) bool {
 	base := strings.ToLower(filepath.Base(cami))
-	base = strings.TrimSuffix(base, ".exe")
-	if base == "9xadn" || strings.HasPrefix(base, "xen-node") {
+	switch base {
+	case "9xadn", "9xadn.exe",
+		"xen-node", "xen-node.exe",
+		"xen-node-windows-amd64", "xen-node-windows-amd64.exe",
+		"xen-node-linux-amd64", "xen-node-linux-amd64.exe",
+		"xen-node-darwin-amd64", "xen-node-darwin-arm64",
+		"9xadn-macos-apple-silicon", "9xadn-macos-intel":
 		return true
 	}
 	jo, err := os.Executable()

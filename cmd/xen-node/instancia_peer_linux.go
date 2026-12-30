@@ -46,8 +46,12 @@ func inodeEscoltaLinux(port int) string {
 		if len(camps) < 10 || camps[3] != "0A" {
 			continue
 		}
-		_, p, ok := strings.Cut(camps[1], ":")
+		ip, p, ok := strings.Cut(camps[1], ":")
 		if !ok || p != volgut {
+			continue
+		}
+		// 0100007F = 127.0.0.1, 00000000 = qualsevol adreça local.
+		if ip != "0100007F" && ip != "00000000" {
 			continue
 		}
 		return camps[9]
