@@ -46,6 +46,9 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 		fills := descendentsProces(uint32(cmd.Process.Pid))
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
+		// La còpia instal·lada és filla d'aquest procés i ha de continuar viva
+		// després d'instal·lar: cal tancar-la abans d'esperar els fills.
+		aturaPanellProva(dades)
 		esperaFillsWebView(t, fills, 8*time.Second)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
