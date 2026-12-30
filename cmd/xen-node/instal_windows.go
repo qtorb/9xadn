@@ -444,9 +444,12 @@ func tancaInstanciaSiCal(casa, arrel string) error {
 	if !demanaTancaInstancia(casa, u) {
 		return errInstanciaAntiga
 	}
+	inici := time.Now()
 	if !esperaPanellMort(u) {
+		fmt.Fprintf(os.Stderr, "tancament de 9xADN: port encara ocupat després de %s\n", time.Since(inici).Round(time.Millisecond))
 		return errors.New("port ocupat")
 	}
+	fmt.Fprintf(os.Stderr, "port alliberat en %s\n", time.Since(inici).Round(time.Millisecond))
 	return nil
 }
 
@@ -506,12 +509,15 @@ func modeDesinstallacio(args []string) int {
 			return fallaDesinstallacio(textDesinstallacio("tancar"))
 		}
 	}
-	if err := esperaProcesInstallatAturat(vigilats, 15*time.Second); err != nil {
+	iniciTanca := time.Now()
+	if err := esperaProcesInstallatAturat(vigilats, tempsEsperaAturada); err != nil {
+		fmt.Fprintf(os.Stderr, "tancament de 9xADN: %s\n", time.Since(iniciTanca).Round(time.Millisecond))
 		return fallaDesinstallacio(textDesinstallacio("tancar"))
 	}
+	fmt.Fprintf(os.Stderr, "tancament de 9xADN: %s\n", time.Since(iniciTanca).Round(time.Millisecond))
 	if arrel, err := carpetaDadesApp(); err == nil {
 		if !conserva {
-			if err := esborraAmbReintent(arrel, true); err != nil {
+			if err := esborraAmbReintentTemps(arrel, true, tempsEsperaAturada); err != nil {
 				return fallaDesinstallacio(textDesinstallacio("dades"))
 			}
 		}
@@ -544,6 +550,9 @@ func modeDesinstallacio(args []string) int {
 
 func fallaDesinstallacio(msg string) int {
 	fmt.Fprintln(os.Stderr, msg)
+	if arrel, err := carpetaDadesApp(); err == nil {
+		_ = os.WriteFile(filepath.Join(arrel, "desinstall-error.txt"), []byte(msg+"\n"), 0o600)
+	}
 	mostraAvisNatiu(msg)
 	return 1
 }
@@ -713,8 +722,13 @@ func textDesinstallacio(clau string) string {
 }
 
 func esborraAmbReintent(cami string, arbre bool) error {
+	return esborraAmbReintentTemps(cami, arbre, 3*time.Second)
+}
+
+func esborraAmbReintentTemps(cami string, arbre bool, limit time.Duration) error {
+	fi := time.Now().Add(limit)
 	var err error
-	for i := 0; i < 20; i++ {
+	for {
 		if arbre {
 			err = os.RemoveAll(cami)
 		} else {
@@ -723,9 +737,11 @@ func esborraAmbReintent(cami string, arbre bool) error {
 		if err == nil || errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
+		if !time.Now().Before(fi) {
+			return err
+		}
 		time.Sleep(150 * time.Millisecond)
 	}
-	return err
 }
 
 func pidsAmbExecutable(exe string) []uint32 {

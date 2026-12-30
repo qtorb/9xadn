@@ -358,8 +358,16 @@ func nomExecutable9xADN(cami string) bool {
 	return err == nil && mateixExecutable(cami, jo)
 }
 
+// tempsAturadaApp és el sostre d'una aturada legítima: Shutdown 5 s,
+// fil de la finestra 5 s i WebView2 5 s.
+const tempsAturadaApp = 15 * time.Second
+
+// tempsEsperaAturada supera tempsAturadaApp. El fan servir el relleu,
+// la instal·lació, la desinstal·lació i l'actualització.
+const tempsEsperaAturada = tempsAturadaApp + 5*time.Second
+
 func esperaPanellMort(u string) bool {
-	fi := time.Now().Add(3 * time.Second)
+	fi := time.Now().Add(tempsEsperaAturada)
 	for time.Now().Before(fi) {
 		if sondaURL(u).URL == "" {
 			return true
@@ -464,7 +472,7 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 const sondesMortRelleu = 5
 
 var (
-	terminiRelleu    = 15 * time.Second
+	terminiRelleu    = tempsEsperaAturada
 	graciaRelleuPort = 1 * time.Second
 	araRelleu        = time.Now
 	dormRelleu       = time.Sleep

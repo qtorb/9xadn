@@ -92,7 +92,7 @@ jobs:
   # the journey: the .9x, the journal on files and xen-run itself.
   windows:
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,6 +105,12 @@ jobs:
       - name: 9xADN Windows app tests
         working-directory: cmd/xen-node
         run: go test -count=1 -timeout 18m -v -run "TestV0067|TestModeAppPanellURLVersioAntigaNoReobre" .
+      - name: Repeat uninstall, hand-over and installed-path tests
+        working-directory: cmd/xen-node
+        run: |
+          go test -count=1 -timeout 12m -v -run "TestV0067DesinstallAmbAppOberta|TestV0067Relleu|TestV0067CamiInstallatFinestraSafataIDesinstallacio|TestV0067InstallAmbTancaLenta" .
+          go test -count=1 -timeout 12m -v -run "TestV0067DesinstallAmbAppOberta|TestV0067Relleu|TestV0067CamiInstallatFinestraSafataIDesinstallacio|TestV0067InstallAmbTancaLenta" .
+          go test -count=1 -timeout 12m -v -run "TestV0067DesinstallAmbAppOberta|TestV0067Relleu|TestV0067CamiInstallatFinestraSafataIDesinstallacio|TestV0067InstallAmbTancaLenta" .
       - name: Screenshots of welcome, window, Settings, tray and Start
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -245,7 +251,12 @@ jobs:
           if (-not $davant) { throw 'la finestra instal·lada no es al davant' }
           $pintat = $false
           for ($i = 0; $i -lt 40; $i++) {
-            foreach ($nom in @('Home', 'Settings', 'Welcome to 9xADN', '9xADN on Windows', 'Inici', 'Ajustos')) {
+            foreach ($nom in @(
+              'Home', 'Settings', 'Welcome to 9xADN', '9xADN on Windows', 'Inici', 'Ajustos',
+              'What do you want your organism to do?',
+              'Què vols que faci el teu organisme?',
+              '¿Qué quieres que haga tu organismo?'
+            )) {
               $condPanel = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nom)
               $elPanel = $arrelUi.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condPanel)
               if ($elPanel) { $pintat = $true; break }
@@ -253,7 +264,16 @@ jobs:
             if ($pintat) { break }
             Start-Sleep -Milliseconds 250
           }
-          if (-not $pintat) { throw 'el panell instal·lat no ha pintat el contingut' }
+          if (-not $pintat) {
+            Save-Shot '02-finestra.png'
+            $noms = @()
+            foreach ($el in $arrelUi.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+              $n = $el.Current.Name
+              if ($n) { $noms += $n }
+            }
+            Write-Output ('noms UI Automation: ' + (($noms | Select-Object -Unique) -join ' | '))
+            throw 'el panell instal·lat no ha pintat el contingut'
+          }
           Save-Shot '02-finestra.png'
           Assert-FinestraDins
           Mostra 'configuracio-windows'
