@@ -98,10 +98,21 @@ func engegadaActiva() bool {
 }
 
 func desaEngegada(activa bool) error {
-	if !installacioPresent() {
-		if !activa {
-			return nil
+	if !activa {
+		k, err := registry.OpenKey(registry.CURRENT_USER, clauEngegada, registry.SET_VALUE)
+		if err != nil {
+			if errors.Is(err, registry.ErrNotExist) {
+				return nil
+			}
+			return err
 		}
+		defer k.Close()
+		if err := k.DeleteValue(valorEngegada); err != nil && !errors.Is(err, registry.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	if !installacioPresent() {
 		return errors.New("no installat")
 	}
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, clauEngegada, registry.SET_VALUE)
@@ -109,10 +120,6 @@ func desaEngegada(activa bool) error {
 		return err
 	}
 	defer k.Close()
-	if !activa {
-		_ = k.DeleteValue(valorEngegada)
-		return nil
-	}
 	exe, err := exeInstallat()
 	if err != nil {
 		return err
@@ -473,51 +480,55 @@ func modeDesinstallacio(args []string) int {
 	}
 	if os.Getenv("XEN_NODE_UNINSTALL_PARE") != "" {
 		if err := esperaPareUninstall(); err != nil {
-			return fallaDesinstallacio("desinstal·lació: " + err.Error())
+			return fallaDesinstallacio(textDesinstallacio("tancar"))
 		}
 	}
 	exe, err := exeInstallat()
 	if err != nil {
-		return fallaDesinstallacio("desinstal·lació: camí: " + err.Error())
+		return fallaDesinstallacio(textDesinstallacio("exe"))
 	}
+	// Captura abans de demanar el tancament: si el procés principal ja ha
+	// mort, els fills de WebView2 encara es poden esperar pel handle.
+	vigilats := capturaProcesInstallat(exe)
+	defer tancaVigilats(vigilats)
 	// Primer ha de morir el procés instal·lat i els seus fills de WebView2.
 	// Si no, no s'esborra res: la clau i la drecera han de quedar per reintentar.
 	if arrel, err := carpetaDadesApp(); err == nil {
 		casa := filepath.Join(arrel, "casa")
 		if err := tancaInstanciaSiCal(casa, arrel); err != nil {
-			return fallaDesinstallacio("desinstal·lació: no s'ha pogut tancar 9xADN: " + err.Error())
+			return fallaDesinstallacio(textDesinstallacio("tancar"))
 		}
 	}
-	if err := esperaProcesInstallatAturat(exe, 15*time.Second); err != nil {
-		return fallaDesinstallacio("desinstal·lació: " + err.Error())
+	if err := esperaProcesInstallatAturat(vigilats, 15*time.Second); err != nil {
+		return fallaDesinstallacio(textDesinstallacio("tancar"))
 	}
 	if arrel, err := carpetaDadesApp(); err == nil {
 		if !conserva {
 			if err := esborraAmbReintent(arrel, true); err != nil {
-				return fallaDesinstallacio("desinstal·lació: no s'han pogut esborrar les dades: " + err.Error())
+				return fallaDesinstallacio(textDesinstallacio("dades"))
 			}
 		}
 	}
 	_ = os.Remove(exe + ".old")
 	_ = os.Remove(exe + ".tmp")
 	if err := esborraAmbReintent(exe, false); err != nil {
-		return fallaDesinstallacio("desinstal·lació: no s'ha pogut esborrar l'exe: " + err.Error())
+		return fallaDesinstallacio(textDesinstallacio("exe"))
 	}
 	if dir, err := carpetaInstallacio(); err == nil {
 		_ = os.Remove(dir)
 	}
 	if _, err := os.Lstat(exe); err == nil {
-		return fallaDesinstallacio("desinstal·lació: l'exe encara hi és")
+		return fallaDesinstallacio(textDesinstallacio("exe"))
 	}
 	if err := desaEngegada(false); err != nil {
-		return fallaDesinstallacio("desinstal·lació: engegada: " + err.Error())
+		return fallaDesinstallacio(textDesinstallacio("exe"))
 	}
 	if err := registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar); err != nil && !errors.Is(err, registry.ErrNotExist) {
-		return fallaDesinstallacio("desinstal·lació: registre: " + err.Error())
+		return fallaDesinstallacio(textDesinstallacio("exe"))
 	}
 	if p, err := camiDreceraInici(); err == nil {
 		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fallaDesinstallacio("desinstal·lació: drecera: " + err.Error())
+			return fallaDesinstallacio(textDesinstallacio("exe"))
 		}
 	}
 	treuEntradesMCPDelExe(exe)
@@ -530,23 +541,168 @@ func fallaDesinstallacio(msg string) int {
 	return 1
 }
 
-func esperaProcesInstallatAturat(exe string, limit time.Duration) error {
-	pids := pidsAmbExecutable(exe)
-	var fills []uint32
-	for _, pid := range pids {
-		fills = append(fills, descendentsDe(pid)...)
+type procesVigilat struct {
+	pid   uint32
+	h     windows.Handle
+	creat uint64
+}
+
+func capturaProcesInstallat(exe string) []procesVigilat {
+	exclos := antecessorsIJo()
+	var out []procesVigilat
+	vist := map[uint32]bool{}
+	afegeix := func(pid uint32) {
+		if pid == 0 || vist[pid] || exclos[pid] {
+			return
+		}
+		h, creat, ok := obreProcesVigilat(pid)
+		if !ok {
+			return
+		}
+		vist[pid] = true
+		out = append(out, procesVigilat{pid: pid, h: h, creat: creat})
 	}
+	for _, pid := range pidsAmbExecutable(exe) {
+		afegeix(pid)
+		for _, fill := range descendentsDe(pid) {
+			afegeix(fill)
+		}
+	}
+	return out
+}
+
+func esperaProcesInstallatAturat(vigilats []procesVigilat, limit time.Duration) error {
 	fi := time.Now().Add(limit)
 	for time.Now().Before(fi) {
-		if !capPidViu(pids) && !capPidViu(fills) {
+		if !capVigilatViu(vigilats) {
 			return nil
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	if capPidViu(pids) && !capPidViu(fills) {
+	if !capVigilatViu(vigilats) {
 		return nil
 	}
-	return errors.New("9xADN encara s'està tancant; no s'ha esborrat res")
+	return errors.New("still running")
+}
+
+func capVigilatViu(vigilats []procesVigilat) bool {
+	for _, p := range vigilats {
+		if vigiliatViu(p) {
+			return true
+		}
+	}
+	return false
+}
+
+func vigiliatViu(p procesVigilat) bool {
+	if p.h == 0 {
+		return false
+	}
+	var codi uint32
+	if err := windows.GetExitCodeProcess(p.h, &codi); err != nil {
+		return false
+	}
+	if codi != 259 {
+		return false
+	}
+	creat, ok := horaCreacio(p.h)
+	return ok && creat == p.creat
+}
+
+func obreProcesVigilat(pid uint32) (windows.Handle, uint64, bool) {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.SYNCHRONIZE, false, pid)
+	if err != nil {
+		return 0, 0, false
+	}
+	creat, ok := horaCreacio(h)
+	if !ok {
+		_ = windows.CloseHandle(h)
+		return 0, 0, false
+	}
+	return h, creat, true
+}
+
+func horaCreacio(h windows.Handle) (uint64, bool) {
+	var creat, sortida, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &creat, &sortida, &kernel, &user); err != nil {
+		return 0, false
+	}
+	return uint64(creat.HighDateTime)<<32 | uint64(creat.LowDateTime), true
+}
+
+func tancaVigilats(vigilats []procesVigilat) {
+	for _, p := range vigilats {
+		if p.h != 0 {
+			_ = windows.CloseHandle(p.h)
+		}
+	}
+}
+
+func antecessorsIJo() map[uint32]bool {
+	out := map[uint32]bool{uint32(os.Getpid()): true}
+	pares := map[uint32]uint32{}
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return out
+	}
+	defer windows.CloseHandle(snap)
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return out
+	}
+	for {
+		pares[pe.ProcessID] = pe.ParentProcessID
+		if windows.Process32Next(snap, &pe) != nil {
+			break
+		}
+	}
+	pid := uint32(os.Getpid())
+	for i := 0; i < 32; i++ {
+		pare := pares[pid]
+		if pare == 0 || out[pare] {
+			break
+		}
+		out[pare] = true
+		pid = pare
+	}
+	return out
+}
+
+func textDesinstallacio(clau string) string {
+	lang := "en"
+	if arrel, err := carpetaDadesApp(); err == nil {
+		lang = llenguaCasa(filepath.Join(arrel, "casa"))
+	}
+	switch lang {
+	case "ca":
+		switch clau {
+		case "dades":
+			return "No s'han pogut esborrar les dades. Tanca 9xADN i torna-ho a provar."
+		case "exe":
+			return "No s'ha pogut treure 9xADN. Tanca 9xADN i torna-ho a provar."
+		default:
+			return "9xADN encara s'està tancant. Tanca 9xADN i torna-ho a provar."
+		}
+	case "es":
+		switch clau {
+		case "dades":
+			return "No se han podido borrar los datos. Cierra 9xADN y vuelve a intentarlo."
+		case "exe":
+			return "No se ha podido quitar 9xADN. Cierra 9xADN y vuelve a intentarlo."
+		default:
+			return "9xADN todavía se está cerrando. Cierra 9xADN y vuelve a intentarlo."
+		}
+	default:
+		switch clau {
+		case "dades":
+			return "The data could not be deleted. Close 9xADN and try again."
+		case "exe":
+			return "9xADN could not be removed. Close 9xADN and try again."
+		default:
+			return "9xADN is still closing. Close 9xADN and try again."
+		}
+	}
 }
 
 func esborraAmbReintent(cami string, arbre bool) error {
@@ -636,22 +792,6 @@ func camiProcesInstallat(pid uint32) string {
 		return ""
 	}
 	return windows.UTF16ToString(buf[:n])
-}
-
-func capPidViu(pids []uint32) bool {
-	for _, pid := range pids {
-		h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-		if err != nil {
-			continue
-		}
-		var codi uint32
-		err = windows.GetExitCodeProcess(h, &codi)
-		_ = windows.CloseHandle(h)
-		if err == nil && codi == 259 {
-			return true
-		}
-	}
-	return false
 }
 
 func desinstallDesDeCopia(args []string) int {

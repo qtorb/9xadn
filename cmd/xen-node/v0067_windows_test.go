@@ -215,7 +215,12 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = cmd.Process.Kill(); _, _ = cmd.Process.Wait() }()
+	defer func() {
+		fills := descendentsProces(uint32(cmd.Process.Pid))
+		_ = cmd.Process.Kill()
+		_, _ = cmd.Process.Wait()
+		esperaFillsWebView(t, fills, 8*time.Second)
+	}()
 	u := esperaPanell(t, dades, 8*time.Second)
 	if u == "" {
 		t.Fatal("el panell no ha arrencat")
@@ -240,7 +245,12 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 	if err := vell.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = vell.Process.Kill(); _, _ = vell.Process.Wait() }()
+	defer func() {
+		fills := descendentsProces(uint32(vell.Process.Pid))
+		_ = vell.Process.Kill()
+		_, _ = vell.Process.Wait()
+		esperaFillsWebView(t, fills, 8*time.Second)
+	}()
 	if esperaPanell(t, dades, 8*time.Second) == "" {
 		t.Fatal("la versió instal·lada no ha arrencat")
 	}

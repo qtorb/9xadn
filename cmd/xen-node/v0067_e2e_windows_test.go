@@ -49,7 +49,12 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	if err := cru.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = cru.Process.Kill(); _, _ = cru.Process.Wait() }()
+	defer func() {
+		fills := descendentsProces(uint32(cru.Process.Pid))
+		_ = cru.Process.Kill()
+		_, _ = cru.Process.Wait()
+		esperaFillsWebView(t, fills, 8*time.Second)
+	}()
 
 	u := esperaPanell(t, dades, 20*time.Second)
 	if u == "" {
@@ -125,16 +130,20 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 
 	des := exec.Command(inst, "--uninstall", "--keep-data")
 	des.Env = append(append([]string{}, env...), "XEN_NODE_SENSE_NAVEGADOR=1")
-	if out, err := surtAbans(des, 25*time.Second); err != nil {
-		t.Fatalf("desinstal·lació: %v %s", err, out)
+	if err := des.Start(); err != nil {
+		t.Fatal(err)
 	}
-	codi, stderrFill := esperaDesinstalladorTemporal(t, 25*time.Second)
+	codi, acabat := esperaDesinstalladorTemporal(t, 25*time.Second)
+	_ = des.Wait()
+	if !acabat {
+		t.Fatal("la còpia temporal de desinstal·lació no ha acabat")
+	}
 	fi := time.Now().Add(15 * time.Second)
 	for time.Now().Before(fi) && installacioPresent() {
 		time.Sleep(200 * time.Millisecond)
 	}
 	if installacioPresent() {
-		t.Fatalf("la desinstal·lació havia d'esborrar l'exe instal·lat: codi=%d stderr=%s", codi, stderrFill)
+		t.Fatalf("la desinstal·lació havia d'esborrar l'exe instal·lat: codi=%d", codi)
 	}
 	if _, err := os.Lstat(lnk); err == nil {
 		t.Fatal("la drecera del menú Inici havia de marxar")
@@ -455,7 +464,7 @@ func esperaFillsWebView(t *testing.T, fills []uint32, limit time.Duration) {
 	}
 }
 
-func esperaDesinstalladorTemporal(t *testing.T, limit time.Duration) (uint32, string) {
+func esperaDesinstalladorTemporal(t *testing.T, limit time.Duration) (uint32, bool) {
 	t.Helper()
 	fi := time.Now().Add(limit)
 	var pid uint32
@@ -464,23 +473,25 @@ func esperaDesinstalladorTemporal(t *testing.T, limit time.Duration) (uint32, st
 		if pid != 0 {
 			break
 		}
-		if !installacioPresent() {
-			return 0, ""
-		}
 		time.Sleep(50 * time.Millisecond)
 	}
 	if pid == 0 {
-		return 0, ""
+		return 0, false
 	}
 	h, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {
-		return 0, ""
+		return 0, false
 	}
 	defer windows.CloseHandle(h)
-	_, _ = windows.WaitForSingleObject(h, uint32(limit/time.Millisecond))
+	ev, _ := windows.WaitForSingleObject(h, uint32(limit/time.Millisecond))
+	if ev != windows.WAIT_OBJECT_0 {
+		return 0, false
+	}
 	var codi uint32
-	_ = windows.GetExitCodeProcess(h, &codi)
-	return codi, ""
+	if err := windows.GetExitCodeProcess(h, &codi); err != nil || codi == 259 {
+		return 0, false
+	}
+	return codi, true
 }
 
 func pidDesinstalladorTemporal() uint32 {

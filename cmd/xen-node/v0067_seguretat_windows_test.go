@@ -126,10 +126,11 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
+		fills := descendentsProces(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
-		time.Sleep(500 * time.Millisecond)
+		esperaFillsWebView(t, fills, 8*time.Second)
 	}()
 	if esperaPanell(t, dades, 15*time.Second) == "" {
 		t.Fatal("el panell no ha arrencat amb una DLL plantada al costat")
