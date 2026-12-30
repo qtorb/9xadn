@@ -203,34 +203,44 @@ func mesRecent(a, b string) string {
 }
 
 func (n *node) ultimaModificacioOrganisme(orgID string) (string, bool) {
-	if _, err := llegeixPrivat(n.casa, fitxerOrganismes); err != nil {
-		// Sense fitxer, registreInicial() inventa l'hora d'ara a cada lectura.
-		// Això no és una hora de canvi: la lectura no es pot donar per vigent.
+	return n.darreraModificacioOrganisme(orgID, true)
+}
+
+// darreraModificacioOrganisme mira el registre, la memòria i els esborrats.
+// ambMarca afegeix avis-canvis.json. Sense organismes.json, només l'organisme
+// inicial pot derivar l'hora de la memòria: registreInicial() inventa l'hora
+// d'ara i això no és un canvi. Qualsevol altre error de lectura falla tancat.
+func (n *node) darreraModificacioOrganisme(orgID string, ambMarca bool) (string, bool) {
+	ultim := ""
+	_, errFitxer := llegeixPrivat(n.casa, fitxerOrganismes)
+	if errFitxer != nil && !(errors.Is(errFitxer, os.ErrNotExist) && orgID == organismeInicial) {
 		return "", false
 	}
-	reg, err := n.carregaOrganismes()
-	if err != nil {
-		return "", false
-	}
-	o := trobaOrganisme(reg, orgID)
-	if o == nil {
-		return "", false
-	}
-	ultim := o.ActualitzatEl
-	if ultim == "" {
-		ultim = o.CreatEl
-	}
-	if !horaValida(ultim) {
-		return "", false
-	}
-	for _, r := range o.ReglesHumanes {
-		if r.ActualitzatEl == "" {
-			continue
-		}
-		if !horaValida(r.ActualitzatEl) {
+	if errFitxer == nil {
+		reg, err := n.carregaOrganismes()
+		if err != nil {
 			return "", false
 		}
-		ultim = mesRecent(ultim, r.ActualitzatEl)
+		o := trobaOrganisme(reg, orgID)
+		if o == nil {
+			return "", false
+		}
+		ultim = o.ActualitzatEl
+		if ultim == "" {
+			ultim = o.CreatEl
+		}
+		if !horaValida(ultim) {
+			return "", false
+		}
+		for _, r := range o.ReglesHumanes {
+			if r.ActualitzatEl == "" {
+				continue
+			}
+			if !horaValida(r.ActualitzatEl) {
+				return "", false
+			}
+			ultim = mesRecent(ultim, r.ActualitzatEl)
+		}
 	}
 	p := &portaMCP{n: n, ambit: orgID}
 	m, err := p.carregaMemoria()
@@ -253,10 +263,15 @@ func (n *node) ultimaModificacioOrganisme(orgID string) (string, bool) {
 		}
 		ultim = mesRecent(ultim, quan)
 	}
-	if quan, ok := n.horaImportacioMemoria(orgID); !ok {
+	if ambMarca {
+		if quan, ok := n.horaImportacioMemoria(orgID); !ok {
+			return "", false
+		} else if quan != "" {
+			ultim = mesRecent(ultim, quan)
+		}
+	}
+	if ultim == "" || !horaValida(ultim) {
 		return "", false
-	} else if quan != "" {
-		ultim = mesRecent(ultim, quan)
 	}
 	return ultim, true
 }
@@ -280,6 +295,9 @@ func (n *node) horaImportacioMemoria(orgID string) (string, bool) {
 	if json.Unmarshal(raw, &f) != nil || f.Versio != versioMCP {
 		return "", false
 	}
+	if !slugOrganismeValid(orgID) {
+		return "", false
+	}
 	quan := f.Canvis[orgID]
 	if quan == "" {
 		return "", true
@@ -288,6 +306,66 @@ func (n *node) horaImportacioMemoria(orgID string) (string, bool) {
 		return "", false
 	}
 	return quan, true
+}
+
+func (n *node) organismesViusAvis() (map[string]bool, bool) {
+	reg, err := n.carregaOrganismes()
+	if err != nil {
+		return nil, false
+	}
+	vius := map[string]bool{}
+	for _, o := range reg.Organismes {
+		vius[o.ID] = true
+	}
+	return vius, true
+}
+
+func (n *node) expulsioRevalida(orgID string) bool {
+	sense, ok := n.darreraModificacioOrganisme(orgID, false)
+	if !ok {
+		return true
+	}
+	act := (&portaMCP{n: n}).carregaActivitat()
+	for _, c := range act.Clients {
+		lec, hi := c.LecturesOrganisme[orgID]
+		if !hi || !lec.Completa || !horaValida(lec.Quan) {
+			continue
+		}
+		if lecturaVigentOrganisme(avisLecturaClient{Quan: lec.Quan, Completa: true, Conegut: true}, sense) {
+			return true
+		}
+	}
+	return false
+}
+
+func (n *node) netejaCanvisAvis(canvis map[string]string) map[string]string {
+	out := map[string]string{}
+	vius, sapVius := n.organismesViusAvis()
+	for id, quan := range canvis {
+		if !slugOrganismeValid(id) || !horaValida(quan) {
+			continue
+		}
+		if sapVius && !vius[id] {
+			continue
+		}
+		out[id] = quan
+	}
+	for len(out) > maxOrganismesLlista {
+		candidat := ""
+		for id, quan := range out {
+			if candidat == "" || horaAbans(quan, out[candidat]) || (quan == out[candidat] && id < candidat) {
+				if n.expulsioRevalida(id) {
+					continue
+				}
+				candidat = id
+			}
+		}
+		if candidat == "" {
+			break
+		}
+		delete(out, candidat)
+	}
+	return out
 }
 
 func (n *node) marcaImportacioMemoria(orgID string) {
@@ -303,6 +381,11 @@ func (n *node) marcaImportacioMemoria(orgID string) {
 		f.Versio = versioMCP
 	}
 	f.Canvis[orgID] = n.horaEscripturaNota(orgID)
+	f.Canvis = n.netejaCanvisAvis(f.Canvis)
+	if _, ok := f.Canvis[orgID]; !ok {
+		// La marca nova no es pot perdre en acotar el fitxer.
+		f.Canvis[orgID] = n.horaEscripturaNota(orgID)
+	}
 	_ = desaJSON(n.casa, fitxerCanvisAvis, f)
 }
 

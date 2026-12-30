@@ -413,6 +413,209 @@ func TestNotaDesadaDespresDeLaLectura(t *testing.T) {
 	}
 }
 
+func TestReplicaImportDespresDeLecturaInvalida(t *testing.T) {
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/organismes/edita", `{"id":"multi-llm-context","nom":"Organisme inicial"}`); code != 200 {
+		t.Fatalf("persistir: %d %s", code, body)
+	}
+	var abans avisLecturaVista
+	var tq time.Time
+	for intent := 0; intent < 3; intent++ {
+		if time.Now().UTC().Nanosecond() > 800*int(time.Millisecond) {
+			time.Sleep(250 * time.Millisecond)
+		}
+		llegeixClaude(t, o, "")
+		abans = o.n.vistaAvisLectura()
+		if !lecturaVigentOrganisme(abans.Clients["claude"], abans.UltimaModificacio) {
+			t.Fatalf("cal lectura vigent: %+v", abans)
+		}
+		var err error
+		tq, err = time.Parse(time.RFC3339Nano, abans.Clients["claude"].Quan)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tq.Nanosecond() <= 800*int(time.Millisecond) {
+			break
+		}
+	}
+	if tq.Nanosecond() > 800*int(time.Millisecond) {
+		t.Fatal("la lectura ha de caure prou lluny del canvi de segon")
+	}
+	o.n.ara = func() time.Time { return tq.Add(100 * time.Millisecond) }
+	reg, err := o.n.carregaOrganismes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	loc := trobaOrganisme(reg, reg.ActiuID)
+	pay, _ := json.Marshal(payloadReplica{Organismes: []organismeReplica{{
+		ID: loc.ID, Nom: loc.Nom, Missio: loc.Missio, Estat: loc.Estat, ActualitzatEl: loc.ActualitzatEl,
+		Notes: []entradaMemoria{{Clau: "nota-replica", Valor: "arriba tard", Autor: "replica"}},
+	}}})
+	if err := o.n.fusionaInstantania(&instantaniaReplica{DeviceID: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", Payload: pay}); err != nil {
+		t.Fatal(err)
+	}
+	despres := o.n.vistaAvisLectura()
+	if lecturaVigentOrganisme(despres.Clients["claude"], despres.UltimaModificacio) {
+		t.Fatalf("una importació 100 ms després de la lectura no pot deixar-la vigent: %+v", despres)
+	}
+	mem, err := (&portaMCP{n: o.n, ambit: loc.ID}).carregaMemoria()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := mem.Entrades["nota-replica"].Actualitzat; strings.Contains(got, ".") {
+		t.Fatalf("la marca de la rèplica no s'ha de canviar: %s", got)
+	}
+
+	o.n.ara = time.Now
+	time.Sleep(150 * time.Millisecond)
+	llegeixClaude(t, o, "")
+	abans = o.n.vistaAvisLectura()
+	if !lecturaVigentOrganisme(abans.Clients["claude"], abans.UltimaModificacio) {
+		t.Fatalf("cal una lectura nova abans d'acceptar el conflicte: %+v", abans)
+	}
+	tq, err = time.Parse(time.RFC3339Nano, abans.Clients["claude"].Quan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o.n.ara = func() time.Time { return tq.Add(100 * time.Millisecond) }
+	if err := o.n.aplicaConflicteReplica(conflicteReplica{OrganismeID: loc.ID, Mena: "nota", Clau: "nota-replica", Remot: "text acceptat", DeviceID: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"}); err != nil {
+		t.Fatal(err)
+	}
+	despres = o.n.vistaAvisLectura()
+	if lecturaVigentOrganisme(despres.Clients["claude"], despres.UltimaModificacio) {
+		t.Fatalf("acceptar una nota de rèplica no pot deixar la lectura vigent: %+v", despres)
+	}
+}
+
+func TestSyncReglaRemotaAntigaInvalidaLectura(t *testing.T) {
+	o := nouEntornOrg(t)
+	code, body := o.post("/api/organismes", `{"plantilla_id":"personal","idioma":"ca"}`)
+	if code != 200 {
+		t.Fatalf("crea: %d %s", code, body)
+	}
+	var creat struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(body), &creat); err != nil || creat.ID == "" {
+		t.Fatalf("id: %s", body)
+	}
+	if code, body := o.post("/api/organismes/actiu", `{"id":"`+creat.ID+`"}`); code != 200 {
+		t.Fatalf("actiu: %d %s", code, body)
+	}
+	llegeixClaude(t, o, `{"organisme":"`+creat.ID+`"}`)
+	abans := o.n.vistaAvisLectura()
+	if !lecturaVigentOrganisme(abans.Clients["claude"], abans.UltimaModificacio) {
+		t.Fatalf("cal lectura vigent: %+v", abans)
+	}
+	reg, err := o.n.carregaOrganismes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	loc := trobaOrganisme(reg, creat.ID)
+	remot := perimetre.OrganismeSyncMCP{
+		ID: loc.ID, Nom: loc.Nom, Missio: loc.Missio, Estat: loc.Estat, PlantillaOrigen: loc.PlantillaOrigen,
+		CreatEl: loc.CreatEl, ActualitzatEl: loc.ActualitzatEl, NodeOrigen: "zzzz-remot",
+		ReglesHumanes: []perimetre.ReglaSyncMCP{{ID: "r-sync", Regla: "Regla remota.", ActualitzatEl: "2026-01-01T00:00:00Z"}},
+	}
+	if loc.NodeOrigen >= remot.NodeOrigen {
+		t.Fatalf("el desempat ha de deixar guanyar el remot: %s", loc.NodeOrigen)
+	}
+	o.n.sincronitzaOrganismes(&perimetre.EstatColonia{OrganismesMCP: map[string]perimetre.OrganismeSyncMCP{creat.ID: remot}})
+	despres := o.n.vistaAvisLectura()
+	if lecturaVigentOrganisme(despres.Clients["claude"], despres.UltimaModificacio) {
+		t.Fatalf("unes regles remotes amb hora antiga no poden deixar la lectura vigent: %+v", despres)
+	}
+	reg, _ = o.n.carregaOrganismes()
+	if trobaOrganisme(reg, creat.ID).ActualitzatEl != loc.ActualitzatEl {
+		t.Fatal("la sincronització no ha de canviar l'hora de conflicte")
+	}
+}
+
+func TestMemoriaSenseOrganismesJsonPotSerVigent(t *testing.T) {
+	o := nouEntornOrg(t)
+	if _, err := os.Stat(filepath.Join(o.casa, fitxerOrganismes)); !os.IsNotExist(err) {
+		t.Fatalf("la prova necessita una instal·lació sense organismes.json: %v", err)
+	}
+	if code, body := o.post("/api/memoria", `{"accio":"crea","clau":"Nota","valor":"Un fet."}`); code != 200 {
+		t.Fatalf("nota: %d %s", code, body)
+	}
+	if _, err := os.Stat(filepath.Join(o.casa, fitxerOrganismes)); !os.IsNotExist(err) {
+		t.Fatal("desar una nota no ha de crear organismes.json en aquesta prova")
+	}
+	llegeixClaude(t, o, "")
+	vista := o.n.vistaAvisLectura()
+	if !lecturaVigentOrganisme(vista.Clients["claude"], vista.UltimaModificacio) {
+		t.Fatalf("amb memoria.json i sense organismes.json, una lectura sencera ha de poder ser vigent: %+v", vista)
+	}
+}
+
+func TestAvisCanvisAcotatNoRevalida(t *testing.T) {
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/organismes/edita", `{"id":"multi-llm-context","nom":"Organisme inicial"}`); code != 200 {
+		t.Fatalf("persistir: %d %s", code, body)
+	}
+	llegeixClaude(t, o, "")
+	lec := o.n.vistaAvisLectura().Clients["claude"]
+	tq, err := time.Parse(time.RFC3339Nano, lec.Quan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := o.n.carregaOrganismes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseOrg := *trobaOrganisme(reg, reg.ActiuID)
+	for i := 1; i < maxOrganismesLlista; i++ {
+		o2 := baseOrg
+		o2.ID = "org-" + itoaTest(i)
+		o2.Nom = "Org " + itoaTest(i)
+		reg.Organismes = append(reg.Organismes, o2)
+	}
+	if err := o.n.desaOrganismes(reg); err != nil {
+		t.Fatal(err)
+	}
+	canvis := map[string]string{
+		"multi-llm-context": ara(tq.Add(time.Second)),
+		"NO VALID":          ara(tq.Add(2 * time.Second)),
+		"hora-dolenta":      "no-es-una-hora",
+		"ja-esborrat":       ara(tq.Add(3 * time.Second)),
+	}
+	for i := 1; i < maxOrganismesLlista; i++ {
+		canvis["org-"+itoaTest(i)] = ara(tq.Add(time.Duration(i+4) * time.Second))
+	}
+	if err := desaJSON(o.casa, fitxerCanvisAvis, fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: canvis}); err != nil {
+		t.Fatal(err)
+	}
+	o.n.marcaImportacioMemoria("org-1")
+	raw, err := os.ReadFile(filepath.Join(o.casa, fitxerCanvisAvis))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f fitxerCanvisAvisJSON
+	if json.Unmarshal(raw, &f) != nil {
+		t.Fatal(string(raw))
+	}
+	if _, ok := f.Canvis["NO VALID"]; ok {
+		t.Fatal("un id que no és un slug no pot quedar")
+	}
+	if _, ok := f.Canvis["hora-dolenta"]; ok {
+		t.Fatal("una hora il·legible no pot quedar")
+	}
+	if _, ok := f.Canvis["ja-esborrat"]; ok {
+		t.Fatal("un organisme esborrat no pot quedar")
+	}
+	if len(f.Canvis) > maxOrganismesLlista {
+		t.Fatalf("avis-canvis.json no pot passar de %d: %d", maxOrganismesLlista, len(f.Canvis))
+	}
+	vista := o.n.vistaAvisLectura()
+	if lecturaVigentOrganisme(vista.Clients["claude"], vista.UltimaModificacio) {
+		t.Fatalf("podar o expulsar no pot tornar a fer vigent una lectura antiga: %+v fitxer %s", vista, raw)
+	}
+	if _, ok := f.Canvis["multi-llm-context"]; !ok {
+		t.Fatal("la marca que impedeix revalidar la lectura no es pot expulsar")
+	}
+}
+
 func itoaTest(n int) string {
 	if n == 0 {
 		return "0"

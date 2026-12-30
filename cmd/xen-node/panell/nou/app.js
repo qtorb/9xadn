@@ -1131,7 +1131,8 @@ function fragmentSecret(j) {
   return { text: j.fragment, camp: j.fragment_camp, inici: j.fragment_inici, llargada: j.fragment_llargada };
 }
 function campSecret(nom) {
-  const id = ({ valor: 'e-x', clau: 'e-ti', projecte: 'e-pr', regla: 'e-r' })[nom];
+  const camps = { valor: 'e-x', clau: 'e-ti', projecte: 'e-pr', regla: 'e-r' };
+  const id = Object.hasOwn(camps, nom) ? camps[nom] : '';
   if (id) return document.getElementById(id);
   return document.getElementById('e-x') || document.getElementById('e-r') || document.getElementById('e-ti');
 }
