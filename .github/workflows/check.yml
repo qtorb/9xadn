@@ -131,7 +131,7 @@ jobs:
             $bmp.Save((Join-Path $PWD "captures\$name"), [System.Drawing.Imaging.ImageFormat]::Png)
             $g.Dispose(); $bmp.Dispose()
           }
-          Start-Sleep -Seconds 2
+          Start-Sleep -Seconds 8
           Save-Shot '01-benvinguda.png'
           $url = (Get-Content (Join-Path $dades 'panell.url') -Raw).Trim().TrimEnd('/')
           $tokFile = Join-Path $dades 'casa\instancia.token'
@@ -139,12 +139,12 @@ jobs:
           try {
             Invoke-WebRequest -Uri ($url + '/api/windows/sense-installar') -Method POST -ContentType 'application/json' -Headers @{ Origin = $url } -Body '{}' | Out-Null
           } catch {}
-          Start-Sleep -Seconds 1
+          Start-Sleep -Seconds 3
           Save-Shot '02-finestra.png'
           try {
             Invoke-WebRequest -Uri ($url + '/api/finestra/mostra') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tok } -Body '{"hash":"configuracio"}' | Out-Null
           } catch {}
-          Start-Sleep -Seconds 1
+          Start-Sleep -Seconds 3
           Save-Shot '03-ajustos.png'
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

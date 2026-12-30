@@ -63,8 +63,8 @@ func bucleFinestra(u string) {
 		DataPath:  camiDadesWebView(),
 		WindowOptions: webview2.WindowOptions{
 			Title:  "9xADN",
-			Width:  1280,
-			Height: 820,
+			Width:  1100,
+			Height: 740,
 			IconId: 1,
 			Center: true,
 		},
@@ -79,7 +79,7 @@ func bucleFinestra(u string) {
 	finestraWnd = hwnd
 	subclassTancaCapSafata(hwnd)
 	limitaNavegacio(w)
-	w.SetSize(960, 640, webview2.HintMin)
+	w.SetSize(880, 600, webview2.HintMin)
 	w.Navigate(u)
 	finestraMu.Lock()
 	mostraFinestra = mostraFinestraHWND
