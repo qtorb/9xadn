@@ -9,10 +9,12 @@ import (
 // ConteSecret comprova de manera determinista i sense expressions regulars
 // (zero risc de backtracking) si un text sembla contenir una clau o token.
 //
-// Cada prefix exigeix un límit de paraula al davant i una forma creïble de
-// credencial (longitud i alfabet), documentada a cada regla. Davant el dubte
-// es bloqueja. AKIA i ASIA només es reconeixen en majúscules, tal com les
-// emet AWS.
+// Els prefixos distintius (ghp_, github_pat_, AKIA, AIza, PEM, etc.) no
+// exigeixen límit de paraula al davant: la caixa del prefix i la forma del
+// cos ja els separen de la prosa. sk- i xai- sí que el demanen; si van
+// enganxats a una lletra, un dígit o '_', només es bloquegen quan el cos
+// sembla aleatori (vegeu cosAleatoriSK). Davant el dubte es bloqueja.
+// AKIA i ASIA només es reconeixen en majúscules, tal com les emet AWS.
 func ConteSecret(s string) bool {
 	_, ok := TrobaSecret(s)
 	return ok
@@ -28,15 +30,10 @@ func TrobaSecret(s string) (string, bool) {
 	if frag, ok := trobaURLAmbCredencials(s); ok {
 		return frag, true
 	}
-	for i := 0; i < len(s); {
+	for i := 0; i < len(s); i++ {
 		if frag, ok := trobaSecretA(s, i); ok {
 			return retallaFragment(frag), true
 		}
-		_, n := utf8.DecodeRuneInString(s[i:])
-		if n < 1 {
-			n = 1
-		}
-		i += n
 	}
 	return "", false
 }
@@ -55,35 +52,33 @@ func retallaFragment(s string) string {
 }
 
 func trobaSecretA(s string, i int) (string, bool) {
-	if !limitParaulaAbans(s, i) {
-		return "", false
-	}
-	// AWS: només majúscules, límit de paraula i exactament 16 A-Z0-9.
-	if frag, ok := credencialExacta(s, i, "AKIA", 16, esAZ09Maj); ok {
+	// AWS: només majúscules i exactament 16 A-Z0-9. Sense límit esquerre,
+	// perquè «clauAKIA…» continua sent una clau. A la dreta, '_' és límit.
+	if frag, ok := credencialExactaAWS(s, i, "AKIA"); ok {
 		return frag, true
 	}
-	if frag, ok := credencialExacta(s, i, "ASIA", 16, esAZ09Maj); ok {
+	if frag, ok := credencialExactaAWS(s, i, "ASIA"); ok {
 		return frag, true
 	}
 	// GitHub clàssic: prefix en minúscules + 36 [A-Za-z0-9]. Es bloqueja
-	// des de 16 per atrapar un enganxat truncat. El cos sintètic dels tests
-	// pot dur '_'; l'alfabet el permet per no deixar passar un fragment llarg.
+	// des de 16 per atrapar un enganxat truncat. Sense límit esquerre.
 	for _, p := range []string{"ghp_", "gho_", "ghu_", "ghs_", "ghr_"} {
 		if frag, ok := credencialMin(s, i, p, false, 16, 64, esAlnumGuioBaix); ok {
 			return frag, true
 		}
 	}
-	// github_pat_: prefix + 22 alfanumèrics + '_' + 59. Mínim 16 del cos.
+	// github_pat_: prefix + 22 alfanumèrics + '_' + 59 (93 en total). Mínim 16.
 	if frag, ok := credencialMin(s, i, "github_pat_", false, 16, 120, esAlnumGuioBaix); ok {
 		return frag, true
 	}
-	// OpenAI / Anthropic / project keys: "sk-" + cos [A-Za-z0-9_-].
-	// El límit de paraula evita desk-, task- i risk-. Mínim 16 (sk-proj-…).
-	if frag, ok := credencialMin(s, i, "sk-", false, 16, 128, esAlnumGuio); ok {
+	// OpenAI / Anthropic: "sk-" + cos [A-Za-z0-9_-].
+	// Amb límit de paraula: mínim 16 (sk-proj-…). Enganxat a lletra/dígit/_:
+	// només si el cos sembla aleatori, per no bloquejar desk-, task-, risk-
+	// ni slugs kebab-case llargs.
+	if frag, ok := credencialSK(s, i, "sk-"); ok {
 		return frag, true
 	}
-	// xAI: "xai-" + cos alfanumèric. Mínim 16.
-	if frag, ok := credencialMin(s, i, "xai-", false, 16, 128, esAlnumGuio); ok {
+	if frag, ok := credencialSK(s, i, "xai-"); ok {
 		return frag, true
 	}
 	// Slack: xoxb-/xoxp-/xoxa- + cos amb dígits i guions. Mínim 10.
@@ -92,8 +87,8 @@ func trobaSecretA(s string, i int) (string, bool) {
 			return frag, true
 		}
 	}
-	// Google API: "AIza" + 35 [A-Za-z0-9_-]. S'accepta qualsevol caixa del
-	// prefix; el cos mínim és 20.
+	// Google API: "AIza" + 35 [A-Za-z0-9_-]. Qualsevol caixa del prefix;
+	// el cos mínim de 20 evita la prosa (Aizawa, etc.).
 	if frag, ok := credencialMin(s, i, "AIza", true, 20, 64, esAlnumGuio); ok {
 		return frag, true
 	}
@@ -105,7 +100,8 @@ func trobaSecretA(s string, i int) (string, bool) {
 	if frag, ok := credencialMin(s, i, "npm_", false, 20, 64, esAlnum); ok {
 		return frag, true
 	}
-	// Capçalera Authorization: Bearer / Basic + credencial.
+	// Authorization: Bearer / Basic + espai, tabulador o salt de línia.
+	// Sense límit esquerre: «xBearer <token>» continua sent una credencial.
 	if frag, ok := credencialEsquema(s, i, "bearer", 16, esTokenBearer); ok {
 		return frag, true
 	}
@@ -118,44 +114,86 @@ func trobaSecretA(s string, i int) (string, bool) {
 	return "", false
 }
 
-func credencialExacta(s string, i int, prefix string, n int, alfabet func(byte) bool) (string, bool) {
+func credencialExactaAWS(s string, i int, prefix string) (string, bool) {
 	if !tePrefix(s, i, prefix, false) {
 		return "", false
 	}
 	j := i + len(prefix)
+	const n = 16
 	if j+n > len(s) {
 		return "", false
 	}
 	for k := 0; k < n; k++ {
-		if !alfabet(s[j+k]) {
+		if !esAZ09Maj(s[j+k]) {
 			return "", false
 		}
 	}
 	fi := j + n
-	if !limitParaulaDespres(s, fi) {
+	if fi < len(s) && esAZ09Maj(s[fi]) {
 		return "", false
 	}
 	return s[i:fi], true
 }
 
 func credencialMin(s string, i int, prefix string, fold bool, min, max int, alfabet func(byte) bool) (string, bool) {
-	if !tePrefix(s, i, prefix, fold) {
+	cos, fi, ok := llegeixCos(s, i, prefix, fold, max, alfabet)
+	if !ok || len(cos) < min {
 		return "", false
+	}
+	return s[i:fi], true
+}
+
+// credencialSK aplica la regla de sk- i xai-.
+// Límit de paraula al davant: cos de 16 o més.
+// Enganxat a lletra, dígit o '_': cos de 20 o més amb dígit i caixa mixta.
+func credencialSK(s string, i int, prefix string) (string, bool) {
+	cos, fi, ok := llegeixCos(s, i, prefix, false, 256, esAlnumGuio)
+	if !ok {
+		return "", false
+	}
+	if limitParaulaAbans(s, i) {
+		if len(cos) < 16 {
+			return "", false
+		}
+		return s[i:fi], true
+	}
+	if !cosAleatoriSK(cos) {
+		return "", false
+	}
+	return s[i:fi], true
+}
+
+// cosAleatoriSK: almenys 20 caràcters, un dígit, una majúscula i una minúscula.
+// Els slugs kebab-case habituals són minúscules i no passen aquest filtre.
+func cosAleatoriSK(cos string) bool {
+	if len(cos) < 20 {
+		return false
+	}
+	var digit, maj, min bool
+	for i := 0; i < len(cos); i++ {
+		c := cos[i]
+		switch {
+		case c >= '0' && c <= '9':
+			digit = true
+		case c >= 'A' && c <= 'Z':
+			maj = true
+		case c >= 'a' && c <= 'z':
+			min = true
+		}
+	}
+	return digit && maj && min
+}
+
+func llegeixCos(s string, i int, prefix string, fold bool, max int, alfabet func(byte) bool) (string, int, bool) {
+	if !tePrefix(s, i, prefix, fold) {
+		return "", 0, false
 	}
 	j := i + len(prefix)
 	k := 0
 	for j+k < len(s) && k < max && alfabet(s[j+k]) {
 		k++
 	}
-	if k < min {
-		return "", false
-	}
-	fi := j + k
-	// Si el cos arriba al màxim i encara continua l'alfabet, es bloqueja igual.
-	if k < max && !limitParaulaDespres(s, fi) {
-		return "", false
-	}
-	return s[i:fi], true
+	return s[j : j+k], j + k, true
 }
 
 func credencialEsquema(s string, i int, esquema string, min int, alfabet func(byte) bool) (string, bool) {
@@ -163,11 +201,10 @@ func credencialEsquema(s string, i int, esquema string, min int, alfabet func(by
 		return "", false
 	}
 	j := i + len(esquema)
-	if j >= len(s) || s[j] != ' ' {
+	if j >= len(s) || !esSeparadorEsquema(s[j]) {
 		return "", false
 	}
-	j++
-	for j < len(s) && s[j] == ' ' {
+	for j < len(s) && esSeparadorEsquema(s[j]) {
 		j++
 	}
 	k := 0
@@ -177,11 +214,11 @@ func credencialEsquema(s string, i int, esquema string, min int, alfabet func(by
 	if k < min {
 		return "", false
 	}
-	fi := j + k
-	if !limitParaulaDespres(s, fi) {
-		return "", false
-	}
-	return s[i:fi], true
+	return s[i : j+k], true
+}
+
+func esSeparadorEsquema(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
 }
 
 func credencialPEM(s string, i int) (string, bool) {
@@ -250,14 +287,6 @@ func limitParaulaAbans(s string, i int) bool {
 		return true
 	}
 	r, _ := utf8.DecodeLastRuneInString(s[:i])
-	return !esMot(r)
-}
-
-func limitParaulaDespres(s string, i int) bool {
-	if i >= len(s) {
-		return true
-	}
-	r, _ := utf8.DecodeRuneInString(s[i:])
 	return !esMot(r)
 }
 

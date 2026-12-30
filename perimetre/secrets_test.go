@@ -1,8 +1,10 @@
 package perimetre_test
 
 import (
+	"math/rand"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/qtorb/9xadn/perimetre"
 )
@@ -10,20 +12,33 @@ import (
 // Les cadenes es construeixen per concatenació perquè l'escàner de secrets
 // de GitHub no les prengui per credencials reals.
 
-func ghpSintetic() string { return "ghp_" + strings.Repeat("A1b2", 9) }        // 36
-func ghoSintetic() string { return "gho_" + strings.Repeat("C3d4", 9) }        // 36
-func patSintetic() string { return "github_pat_" + strings.Repeat("E5f6", 8) } // 32
-func skSintetic() string  { return "sk-" + strings.Repeat("G7h8", 8) }         // 32
-func skProjSintetic() string {
-	return "sk-" + "proj-" + strings.Repeat("I9j0", 6)
+func ghpSintetic() string { return "ghp_" + strings.Repeat("A1b2", 9) } // 36
+func ghoSintetic() string { return "gho_" + strings.Repeat("C3d4", 9) }
+func ghuSintetic() string { return "ghu_" + strings.Repeat("A1b2", 9) }
+func ghsSintetic() string { return "ghs_" + strings.Repeat("A1b2", 9) }
+func ghrSintetic() string { return "ghr_" + strings.Repeat("A1b2", 9) }
+func patSintetic() string {
+	// github_pat_ (11) + 22 + '_' + 59 = 93
+	return "github_pat_" + strings.Repeat("E5f6", 5) + "E5" + "_" + strings.Repeat("G7h8", 14) + "G7h"
 }
-func xaiSintetic() string  { return "xai-" + strings.Repeat("K1l2", 8) }  // 32
-func xoxbSintetic() string { return "xoxb-" + strings.Repeat("3456", 4) } // 16
-func aizaSintetic() string { return "AIza" + strings.Repeat("M7n8", 9) }  // 36
+func skSintetic() string { return "sk-" + strings.Repeat("G7h8", 8) }
+func skProjSintetic() string {
+	// ~164: sk- + proj- + cos
+	return "sk-" + "proj-" + strings.Repeat("I9j0KlMn", 19) + "I9j0Kl"
+}
+func skAntSintetic() string {
+	// ~108: sk-ant- + cos
+	return "sk-" + "ant-" + "api03-" + strings.Repeat("P9q0Rs", 15) + "P9q0R"
+}
+func xaiSintetic() string  { return "xai-" + strings.Repeat("K1l2MnOp", 10) } // 84
+func xoxbSintetic() string { return "xoxb-" + strings.Repeat("3456", 4) }
+func xoxpSintetic() string { return "xoxp-" + strings.Repeat("7788", 4) }
+func xoxaSintetic() string { return "xoxa-" + strings.Repeat("9900", 4) }
+func aizaSintetic() string { return "AIza" + strings.Repeat("M7n8", 9) }
 func glpatSintetic() string {
 	return "glpat-" + strings.Repeat("P9q0", 5)
 }
-func npmSintetic() string { return "npm_" + strings.Repeat("R1s2", 9) } // 36
+func npmSintetic() string { return "npm_" + strings.Repeat("R1s2", 9) }
 func akiaSintetic() string {
 	return "AKIA" + strings.Repeat("T3U4", 4)
 }
@@ -43,44 +58,56 @@ func urlSintetica() string {
 	return "https://" + "usuari:clau" + "@" + "exemple.test/cami"
 }
 
-func TestConteSecretPositiusSintetics(t *testing.T) {
-	casos := []string{
-		ghpSintetic(),
-		ghoSintetic(),
-		"ghu_" + strings.Repeat("A1b2", 9),
-		"ghs_" + strings.Repeat("A1b2", 9),
-		"ghr_" + strings.Repeat("A1b2", 9),
+func clausSintetiques() []string {
+	return []string{
+		ghpSintetic(), ghoSintetic(), ghuSintetic(), ghsSintetic(), ghrSintetic(),
 		patSintetic(),
-		skSintetic(),
-		skProjSintetic(),
+		skSintetic(), skProjSintetic(), skAntSintetic(),
 		xaiSintetic(),
-		xoxbSintetic(),
-		"xoxp-" + strings.Repeat("7788", 4),
-		"xoxa-" + strings.Repeat("9900", 4),
-		aizaSintetic(),
-		glpatSintetic(),
-		npmSintetic(),
-		akiaSintetic(),
-		asiaSintetic(),
-		bearerSintetic(),
-		basicSintetic(),
+		xoxbSintetic(), xoxpSintetic(), xoxaSintetic(),
+		aizaSintetic(), glpatSintetic(), npmSintetic(),
+		akiaSintetic(), asiaSintetic(),
+		bearerSintetic(), basicSintetic(),
 		pemSintetic(),
 		urlSintetica(),
-		"nota amb " + ghpSintetic() + " al mig",
-		`{"token":"` + skSintetic() + `"}`,
-		"api_key=" + xaiSintetic(),
-		"Authorization: " + bearerSintetic(),
-		"linia1\n" + akiaSintetic() + "\nlinia3",
-		"abans " + urlSintetica() + " despres",
-		"primer https://exemple.test/net i despres " + urlSintetica(),
 	}
-	for _, s := range casos {
+}
+
+func TestConteSecretPositiusSintetics(t *testing.T) {
+	for _, s := range clausSintetiques() {
 		if !perimetre.ConteSecret(s) {
 			t.Errorf("havia de detectar un secret sintètic: %q", s)
 		}
 		frag, ok := perimetre.TrobaSecret(s)
 		if !ok || frag == "" {
 			t.Errorf("TrobaSecret sense fragment: %q", s)
+		}
+	}
+	if n := len(patSintetic()); n != 93 {
+		t.Errorf("github_pat sintètic: llargada %d, volíem 93", n)
+	}
+	if n := len(skProjSintetic()); n < 160 || n > 168 {
+		t.Errorf("sk-proj sintètic: llargada %d, volíem ~164", n)
+	}
+	if n := len(skAntSintetic()); n < 104 || n > 112 {
+		t.Errorf("sk-ant sintètic: llargada %d, volíem ~108", n)
+	}
+	if n := len(xaiSintetic()); n != 84 {
+		t.Errorf("xai sintètic: llargada %d, volíem 84", n)
+	}
+}
+
+func TestConteSecretContextosTotsElsFormats(t *testing.T) {
+	prefixos := []string{"", "=", ":", `"`, "x", "é", "9", "_", "clau", `{"k":"line\n`}
+	sufixos := []string{"", ",", `"`, "_", "."}
+	for _, clau := range clausSintetiques() {
+		for _, pre := range prefixos {
+			for _, suf := range sufixos {
+				s := pre + clau + suf
+				if !perimetre.ConteSecret(s) {
+					t.Errorf("no detectat: prefix=%q sufix=%q clau=%q", pre, suf, retallaTest(clau))
+				}
+			}
 		}
 	}
 }
@@ -98,6 +125,9 @@ func TestConteSecretNegatiusLlenguaNormal(t *testing.T) {
 		"task-list",
 		"risk-based",
 		"el desk-top i el risk-based review",
+		"task-list-for-the-new-project-2026",
+		"risk-based-approach-to-planning",
+		"KEY_task-list-for-the-new-project-2026",
 		"basic plan",
 		"Basic plan for the team",
 		"bearer of news",
@@ -105,6 +135,7 @@ func TestConteSecretNegatiusLlenguaNormal(t *testing.T) {
 		"npm_install",
 		"npm_config",
 		"Aizawa",
+		"la clau aiza no és una clau de Google",
 		"akia-example",
 		"asia pacific",
 		"tokenizar el texto",
@@ -118,12 +149,50 @@ func TestConteSecretNegatiusLlenguaNormal(t *testing.T) {
 		"ASIA" + "CURT",
 		strings.ToLower(akiaSintetic()),
 		strings.ToLower(asiaSintetic()),
+		"El projecte de la masia vol un calendari compartit. L'Asia porta les visites i la fantasia queda fora. El secretari apunta les dates i ningú no hi posa cap clau.",
+		"El proyecto de la masía es demasiado grande para improvisar. En Asia hay otra finca y la fantasía no ayuda. El secretario anota las visitas y no se guarda ninguna clave.",
+		"The masia project needs a shared calendar. Asia is a place name here, not a key, and the fantasy stays out of the notes. The secretary writes the visits; nobody stores a password.",
 	}
 	for _, s := range casos {
 		if perimetre.ConteSecret(s) {
 			frag, _ := perimetre.TrobaSecret(s)
 			t.Errorf("fals positiu: %q fragment=%q", s, frag)
 		}
+	}
+}
+
+func TestConteSecretBearerSeparadors(t *testing.T) {
+	tok := "eyJ" + strings.Repeat("aB1", 8)
+	for _, s := range []string{
+		"Bearer " + tok,
+		"Bearer\t" + tok,
+		"Bearer\n" + tok,
+		"Bearer\r\n" + tok,
+		"xBearer " + tok,
+		"Authorization: Bearer\n" + tok,
+	} {
+		if !perimetre.ConteSecret(s) {
+			t.Errorf("Bearer no detectat: %q", s)
+		}
+	}
+	b64 := strings.Repeat("QWxh", 4)
+	for _, s := range []string{"Basic " + b64, "Basic\t" + b64, "Basic\n" + b64, "xBasic " + b64} {
+		if !perimetre.ConteSecret(s) {
+			t.Errorf("Basic no detectat: %q", s)
+		}
+	}
+}
+
+func TestConteSecretSKEnganxatNomesSiAleatori(t *testing.T) {
+	aleatori := "sk-" + strings.Repeat("A1b2", 6) // 24, dígit i caixa mixta
+	if !perimetre.ConteSecret("KEY_" + aleatori) {
+		t.Fatal("sk- enganxat amb cos aleatori havia de bloquejar")
+	}
+	if perimetre.ConteSecret("KEY_task-list-for-the-new-project-2026") {
+		t.Fatal("un slug kebab-case no és una clau")
+	}
+	if !perimetre.ConteSecret("nota " + "sk-" + "proj-" + strings.Repeat("ab", 8)) {
+		t.Fatal("sk- amb límit de paraula i 16+ havia de bloquejar")
 	}
 }
 
@@ -137,6 +206,9 @@ func TestTrobaSecretContextos(t *testing.T) {
 		`"` + secret + `"`,
 		"{\n  \"valor\": \"" + secret + "\"\n}",
 		"linia\n" + secret + "\nfi",
+		`{"k":"line\n` + secret + `"}`,
+		"x_" + secret,
+		"é" + secret,
 	}
 	for _, s := range textos {
 		frag, ok := perimetre.TrobaSecret(s)
@@ -158,4 +230,64 @@ func TestConteSecretURLSegonaOcurrencia(t *testing.T) {
 	if !perimetre.ConteSecret(s) {
 		t.Fatal("havia de detectar la URL amb credencials després d'una URL neta")
 	}
+}
+
+func TestConteSecretDiferencialIncrustat(t *testing.T) {
+	r := rand.New(rand.NewSource(333))
+	alfabet := []byte("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,;:!?-_")
+	for n := 0; n < 200; n++ {
+		clau := clausSintetiques()[n%len(clausSintetiques())]
+		esq := textAleatori(r, alfabet, r.Intn(40))
+		dre := textAleatori(r, alfabet, r.Intn(40))
+		// Espais al voltant: una clau AWS de 16 no pot créixer amb el text veí.
+		s := esq + " " + clau + " " + dre
+		if !perimetre.ConteSecret(s) {
+			t.Fatalf("clau incrustada no detectada: %q", s)
+		}
+	}
+}
+
+func FuzzConteSecretClauIncrustada(f *testing.F) {
+	f.Add("hola mon", 0, 3)
+	f.Add("text amb espais i signes!", 5, 10)
+	f.Fuzz(func(t *testing.T, text string, idx, cut int) {
+		if !utf8.ValidString(text) {
+			return
+		}
+		claus := clausSintetiques()
+		if idx < 0 {
+			idx = -idx
+		}
+		clau := claus[idx%len(claus)]
+		if cut < 0 {
+			cut = -cut
+		}
+		runes := []rune(text)
+		if len(runes) == 0 {
+			if !perimetre.ConteSecret(clau) {
+				t.Fatalf("clau sola no detectada")
+			}
+			return
+		}
+		cut = cut % (len(runes) + 1)
+		s := string(runes[:cut]) + " " + clau + " " + string(runes[cut:])
+		if !perimetre.ConteSecret(s) {
+			t.Fatalf("clau incrustada no detectada")
+		}
+	})
+}
+
+func textAleatori(r *rand.Rand, alfabet []byte, n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = alfabet[r.Intn(len(alfabet))]
+	}
+	return string(b)
+}
+
+func retallaTest(s string) string {
+	if len(s) <= 24 {
+		return s
+	}
+	return s[:24]
 }
