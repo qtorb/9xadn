@@ -37,7 +37,7 @@ func TestFusionaMemoriaMCPDeterministaISecrets(t *testing.T) {
 	a.MemoriaMCP = map[string]MemoriaMCP{
 		"proj/estat": {Clau: "proj/estat", Valor: "v1", Autor: "claude", NodeOrigen: "dispositiu:pc", Actualitzat: "2026-12-24T06:00:00Z", Versio: 1},
 		"empat":      {Clau: "empat", Valor: "valor-a", Autor: "claude", NodeOrigen: "dispositiu:a", Actualitzat: "2026-12-24T06:05:00Z", Versio: 1},
-		"secret/val": {Clau: "secret/val", Valor: "ghp_" + "prova_secreta", Autor: "claude", NodeOrigen: "dispositiu:pc", Actualitzat: "2026-12-24T06:05:00Z", Versio: 1},
+		"secret/val": {Clau: "secret/val", Valor: "ghp_" + "prova_secreta" + strings.Repeat("A1", 4), Autor: "claude", NodeOrigen: "dispositiu:pc", Actualitzat: "2026-12-24T06:05:00Z", Versio: 1},
 		"api_key":    {Clau: "api_key", Valor: "innocent", Autor: "claude", NodeOrigen: "dispositiu:pc", Actualitzat: "2026-12-24T06:05:00Z", Versio: 1},
 	}
 	b.MemoriaMCP = map[string]MemoriaMCP{
@@ -135,7 +135,7 @@ func TestFusionaIPodaLeasesMCP(t *testing.T) {
 
 	a.LeasesMCP = map[string]ResumLeaseMCP{
 		"docs/a.md": {Recurs: "docs/a.md", Agent: "claude", Node: "dispositiu:pc", Proposit: "edita", Caduca: "2026-12-24T07:00:00Z", Actualitzat: "2026-12-24T06:30:00Z"},
-		"bad/sec":   {Recurs: "bad/sec", Agent: "claude", Node: "dispositiu:pc", Proposit: "sk-" + "prova_secreta", Caduca: "2026-12-24T07:00:00Z", Actualitzat: "2026-12-24T06:30:00Z"},
+		"bad/sec":   {Recurs: "bad/sec", Agent: "claude", Node: "dispositiu:pc", Proposit: "sk-" + "prova_secreta" + strings.Repeat("B2", 4), Caduca: "2026-12-24T07:00:00Z", Actualitzat: "2026-12-24T06:30:00Z"},
 		"caducat":   {Recurs: "caducat", Agent: "claude", Node: "dispositiu:pc", Proposit: "vell", Caduca: "2026-12-24T05:00:00Z", Actualitzat: "2026-12-24T04:30:00Z"},
 	}
 	b.LeasesMCP = map[string]ResumLeaseMCP{

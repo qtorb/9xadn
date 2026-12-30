@@ -199,7 +199,7 @@ func TestNoRepo(t *testing.T) {
 
 func TestAuditaBrancaAmagaSecret(t *testing.T) {
 	dir := nouRepo(t)
-	secret := "ghp_" + "prova_branca_1234"
+	secret := "ghp_" + "prova_branca_1234" + "ABCD"
 	gitT(t, dir, "checkout", "-q", "-b", "claude/fix-"+secret)
 	commit(t, dir, "Albert", "a@example.com", "a.txt", "hola", "canvi normal")
 
