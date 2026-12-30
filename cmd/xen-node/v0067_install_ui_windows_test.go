@@ -107,9 +107,9 @@ function Troba-Boto {
   }
   return $null
 }
-$hwnd = [IntPtr][int64]$Hwnd
-if ($hwnd -eq [IntPtr]::Zero) { throw 'no hi ha finestra 9xADN' }
-[void][ActWin]::SetForegroundWindow($hwnd)
+$finestra = [IntPtr][int64]$Hwnd
+if ($finestra -eq [IntPtr]::Zero) { throw 'no hi ha finestra 9xADN' }
+[void][ActWin]::SetForegroundWindow($finestra)
 Start-Sleep -Milliseconds 300
 if ($Com -eq 'invoke') {
   $boto = Troba-Boto
