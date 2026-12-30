@@ -47,16 +47,17 @@ type browser interface {
 }
 
 type webview struct {
-	hwnd       uintptr
-	mainthread uintptr
-	browser    browser
-	autofocus  bool
-	maxsz      w32.Point
-	minsz      w32.Point
-	m          sync.Mutex
-	bindings   map[string]interface{}
-	dispatchq  []func()
-	closeHides bool
+	hwnd          uintptr
+	mainthread    uintptr
+	browser       browser
+	autofocus     bool
+	maxsz         w32.Point
+	minsz         w32.Point
+	m             sync.Mutex
+	bindings      map[string]interface{}
+	dispatchq     []func()
+	closeHides    bool
+	windowCreated func(hwnd uintptr)
 }
 
 type WindowOptions struct {
@@ -88,6 +89,9 @@ type WebViewOptions struct {
 	NewWindowGuard func(uri string)
 	// NavigationDone is called after a navigation finishes, with the current URI.
 	NavigationDone func(uri string)
+	// WindowCreated es crida al fil de la UI quan la finestra ja existeix i
+	// s'ha mostrat, abans que Embed processi missatges.
+	WindowCreated func(hwnd uintptr)
 
 	// WindowOptions customizes the window that is created to embed the
 	// WebView2 widget.
@@ -127,6 +131,7 @@ func NewWithOptions(options WebViewOptions) WebView {
 
 	w.browser = chromium
 	w.closeHides = options.WindowOptions.CloseHides
+	w.windowCreated = options.WindowCreated
 	w.mainthread, _, _ = w32.Kernel32GetCurrentThreadID.Call()
 	if !w.CreateWithOptions(options.WindowOptions) {
 		return nil
@@ -377,6 +382,9 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 	_, _, _ = w32.User32ShowWindow.Call(w.hwnd, w32.SWShow)
 	_, _, _ = w32.User32UpdateWindow.Call(w.hwnd)
 	_, _, _ = w32.User32SetFocus.Call(w.hwnd)
+	if w.windowCreated != nil {
+		w.windowCreated(w.hwnd)
+	}
 
 	if !w.browser.Embed(w.hwnd) {
 		_, _, _ = w32.User32DestroyWindow.Call(w.hwnd)

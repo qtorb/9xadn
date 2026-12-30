@@ -379,6 +379,81 @@ func pidAmbExe(exe string) uint32 {
 	}
 }
 
+func descendentsProces(arrel uint32) []uint32 {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil
+	}
+	defer windows.CloseHandle(snap)
+	fills := map[uint32][]uint32{}
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return nil
+	}
+	for {
+		fills[pe.ParentProcessID] = append(fills[pe.ParentProcessID], pe.ProcessID)
+		if windows.Process32Next(snap, &pe) != nil {
+			break
+		}
+	}
+	var out []uint32
+	cua := []uint32{arrel}
+	vist := map[uint32]bool{arrel: true}
+	for len(cua) > 0 {
+		pid := cua[0]
+		cua = cua[1:]
+		for _, fill := range fills[pid] {
+			if fill == 0 || vist[fill] {
+				continue
+			}
+			vist[fill] = true
+			out = append(out, fill)
+			cua = append(cua, fill)
+		}
+	}
+	return out
+}
+
+func pidEncaraViu(pid uint32) bool {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(h)
+	var codi uint32
+	if err := windows.GetExitCodeProcess(h, &codi); err != nil {
+		return false
+	}
+	return codi == 259 // STILL_ACTIVE
+}
+
+func esperaFillsWebView(t *testing.T, fills []uint32, limit time.Duration) {
+	t.Helper()
+	fi := time.Now().Add(limit)
+	for time.Now().Before(fi) {
+		vius := 0
+		for _, pid := range fills {
+			if pidEncaraViu(pid) {
+				vius++
+			}
+		}
+		if vius == 0 {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	var queden []uint32
+	for _, pid := range fills {
+		if pidEncaraViu(pid) {
+			queden = append(queden, pid)
+		}
+	}
+	if len(queden) > 0 {
+		t.Errorf("processos de WebView2 encara vius: %v", queden)
+	}
+}
+
 func camiProces(pid uint32) string {
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {

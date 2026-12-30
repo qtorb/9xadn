@@ -149,9 +149,11 @@ func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
+		fills := descendentsProces(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
+		esperaFillsWebView(t, fills, 8*time.Second)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
 		t.Fatal("panell")
@@ -190,9 +192,11 @@ func TestV0067BaixaDinsWebView2(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
+		fills := descendentsProces(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
+		esperaFillsWebView(t, fills, 8*time.Second)
 		_ = os.Remove(baixa)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {

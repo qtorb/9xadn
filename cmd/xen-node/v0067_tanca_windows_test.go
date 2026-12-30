@@ -19,9 +19,11 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 	for _, cas := range []struct {
 		nom      string
 		carregat bool
+		durant   bool
 	}{
-		{"tot-just-oberta", false},
-		{"panel-carregat", true},
+		{"tot-just-oberta", false, false},
+		{"panel-carregat", true, false},
+		{"rellanc-durant-carrega", false, true},
 	} {
 		t.Run(cas.nom, func(t *testing.T) {
 			dades := t.TempDir()
@@ -39,11 +41,13 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 			fet := make(chan error, 1)
 			go func() { fet <- cmd.Wait() }()
 			defer func() {
+				fills := descendentsProces(pid)
 				_ = cmd.Process.Kill()
 				select {
 				case <-fet:
 				case <-time.After(3 * time.Second):
 				}
+				esperaFillsWebView(t, fills, 8*time.Second)
 			}()
 
 			if cas.carregat && esperaPanell(t, dades, 20*time.Second) == "" {
@@ -59,6 +63,20 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 			}
 			if !finestraExisteix(hwnd) {
 				t.Fatalf("la finestra s'ha destruït: %s", stderr.String())
+			}
+			if cas.durant {
+				rell := exec.Command(app)
+				rell.Env = cmd.Env
+				if out, err := surtAbans(rell, 12*time.Second); err != nil {
+					t.Fatalf("rellanç durant la càrrega: %v %s stderr=%s", err, out, stderr.String())
+				}
+				if !esperaVisible(hwnd, true, 8*time.Second) {
+					t.Fatal("el relanç durant la càrrega havia d'ensenyar la mateixa finestra")
+				}
+				if finestraDelProces(pid) != hwnd || camiProces(pid) == "" {
+					t.Fatal("el relanç durant la càrrega ha canviat la finestra o el procés")
+				}
+				return
 			}
 			time.Sleep(2 * time.Second)
 			select {

@@ -37,7 +37,11 @@ var (
 	finestraProcAnt uintptr
 	finestraVista   webview2.WebView
 	finestraURL     string
+	finestraFil     uintptr
 	finestraMuWin   sync.Mutex
+	volMostrar      bool
+	volHash         string
+	finestraSurt    bool
 	user32win       = windows.NewLazySystemDLL("user32.dll")
 )
 
@@ -59,6 +63,15 @@ func arrencaFinestraONavegador(u string, mostra bool) {
 		return
 	}
 	finestraURL = u
+	finestraMuWin.Lock()
+	volMostrar = true
+	volHash = ""
+	finestraSurt = false
+	finestraMuWin.Unlock()
+	finestraMu.Lock()
+	mostraFinestra = demanaMostrarFinestra
+	amagaFinestra = demanaAmagarFinestra
+	finestraMu.Unlock()
 	go bucleFinestra(u)
 }
 
@@ -91,6 +104,7 @@ func bucleFinestra(u string) {
 				_ = os.WriteFile(filepath.Join(arrel, "nav-prova.txt"), []byte(uri+"\n"), 0o600)
 			}
 		},
+		WindowCreated: finestraCreada,
 		WindowOptions: webview2.WindowOptions{
 			Title:      "9xADN",
 			Width:      uint(ample),
@@ -101,15 +115,26 @@ func bucleFinestra(u string) {
 		},
 	})
 	if w == nil {
+		finestraMuWin.Lock()
+		surt := finestraSurt
+		finestraMuWin.Unlock()
+		if surt {
+			return
+		}
 		navegadorFallback.Store(true)
 		obreNavegador(u)
 		return
 	}
+	finestraMuWin.Lock()
 	finestraVista = w
+	hash := volHash
+	mostrar := volMostrar
+	finestraMuWin.Unlock()
 	hwnd := uintptr(w.Window())
-	finestraWnd = hwnd
 	posaIconaFinestra(hwnd)
-	subclassTancaCapSafata(hwnd)
+	if mostrar {
+		demanaMostrarFinestra(hash)
+	}
 	limitaNavegacio(w)
 	w.SetSize(640, 480, webview2.HintMin)
 	encaixaFinestra(hwnd)
@@ -136,11 +161,72 @@ func bucleFinestra(u string) {
 			})
 		}()
 	}
-	finestraMu.Lock()
-	mostraFinestra = mostraFinestraHWND
-	amagaFinestra = amagaFinestraHWND
-	finestraMu.Unlock()
 	w.Run()
+}
+
+func finestraCreada(hwnd uintptr) {
+	fil, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetCurrentThreadId").Call()
+	subclassTancaCapSafata(hwnd)
+	finestraMuWin.Lock()
+	finestraWnd = hwnd
+	finestraFil = fil
+	visible, _, _ := user32win.NewProc("IsWindowVisible").Call(hwnd)
+	if visible == 0 {
+		volMostrar = false
+	}
+	mostrar := volMostrar
+	surt := finestraSurt
+	finestraMuWin.Unlock()
+	if surt {
+		_, _, _ = user32win.NewProc("PostQuitMessage").Call(0)
+		return
+	}
+	if mostrar {
+		_, _, _ = user32win.NewProc("PostMessageW").Call(hwnd, wmMostra, 0, 0)
+	}
+}
+
+func demanaMostrarFinestra(hash string) {
+	finestraMuWin.Lock()
+	volMostrar = true
+	if hash != "" {
+		volHash = hash
+	}
+	hwnd := finestraWnd
+	vista := finestraVista
+	h := volHash
+	finestraMuWin.Unlock()
+	if hwnd != 0 {
+		_, _, _ = user32win.NewProc("PostMessageW").Call(hwnd, wmMostra, 0, 0)
+	}
+	if h != "" && vista != nil {
+		aplicaHashFinestra(vista, h)
+	}
+}
+
+func demanaAmagarFinestra() {
+	finestraMuWin.Lock()
+	volMostrar = false
+	hwnd := finestraWnd
+	finestraMuWin.Unlock()
+	if hwnd != 0 {
+		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swHideWin)
+	}
+}
+
+func aplicaHashFinestra(vista webview2.WebView, hash string) {
+	h := hash
+	vista.Dispatch(func() {
+		switch h {
+		case "lang=en", "lang=ca", "lang=es":
+			vista.Eval("location.search = " + jsonString("?"+h) + ";")
+		default:
+			if !strings.HasPrefix(h, "#") {
+				h = "#" + h
+			}
+			vista.Eval("location.hash = " + jsonString(h) + ";")
+		}
+	})
 }
 
 func camiDadesWebView() string {
@@ -196,6 +282,9 @@ func subclassTancaCapSafata(hwnd uintptr) {
 
 func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 	if msg == wmCloseWin {
+		finestraMuWin.Lock()
+		volMostrar = false
+		finestraMuWin.Unlock()
 		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swHideWin)
 		return 0
 	}
@@ -219,44 +308,18 @@ func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 	return r
 }
 
-func mostraFinestraHWND(hash string) {
-	hwnd := finestraWnd
-	vista := finestraVista
-	if hwnd == 0 {
-		if finestraURL != "" && navegadorFallback.Load() {
-			obreNavegador(finestraURL)
-		}
-		return
-	}
-	// El fil HTTP no crida ShowWindow: envia el missatge a la finestra i el
-	// procediment la torna a ensenyar al fil de la UI, també si era amagada.
-	_, _, _ = user32win.NewProc("PostMessageW").Call(hwnd, wmMostra, 0, 0)
-	if hash == "" || vista == nil {
-		return
-	}
-	h := hash
-	vista.Dispatch(func() {
-		switch h {
-		case "lang=en", "lang=ca", "lang=es":
-			vista.Eval("location.search = " + jsonString("?"+h) + ";")
-		default:
-			if !strings.HasPrefix(h, "#") {
-				h = "#" + h
-			}
-			vista.Eval("location.hash = " + jsonString(h) + ";")
-		}
-	})
-}
-
-func amagaFinestraHWND() {
-	if finestraWnd != 0 {
-		_, _, _ = user32win.NewProc("ShowWindow").Call(finestraWnd, swHideWin)
-	}
-}
-
 func aturaFinestra() {
-	if finestraVista != nil {
-		finestraVista.Dispatch(func() { finestraVista.Terminate() })
+	finestraMuWin.Lock()
+	finestraSurt = true
+	vista := finestraVista
+	fil := finestraFil
+	finestraMuWin.Unlock()
+	if vista != nil {
+		vista.Dispatch(func() { vista.Terminate() })
+		return
+	}
+	if fil != 0 {
+		_, _, _ = user32win.NewProc("PostThreadMessageW").Call(fil, 0x0012, 0, 0) // WM_QUIT
 	}
 }
 
