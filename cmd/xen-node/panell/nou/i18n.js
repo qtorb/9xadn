@@ -600,6 +600,8 @@ const TEXTOS = {
   'avis.copyAgain': ['Copy again', 'Torna a copiar', 'Volver a copiar'],
   'avis.noReply': ['{ia} is not answering well', '{ia} no respon bé', '{ia} no responde bien'],
   'avis.readOk': ['✓ {ia} has read the project.', '✓ {ia} ha llegit el projecte.', '✓ {ia} ha leído el proyecto.'],
+  'avis.readActive': ['✓ {ia} has read the rules and active notes.', '✓ {ia} ha llegit les regles i les notes actives.', '✓ {ia} ha leído las reglas y las notas activas.'],
+  'avis.yourAIs': ['Your AIs', 'Les teves IA', 'Tus IA'],
   'avis.nothing': ['Nothing is pending. You can close.', 'No queda res pendent. Ja pots tancar.', 'No queda nada pendiente. Ya puedes cerrar.'],
   'avis.nothingTab': ['Nothing is pending. You can close this tab.', 'No queda res pendent. Ja pots tancar aquesta pestanya.', 'No queda nada pendiente. Ya puedes cerrar esta pestaña.'],
   'avis.continue': ['If you want to continue, ask {ia} for the first task.', 'Si vols continuar, demana a {ia} la primera feina.', 'Si quieres continuar, pide a {ia} el primer trabajo.'],

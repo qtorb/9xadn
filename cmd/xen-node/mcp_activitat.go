@@ -53,11 +53,13 @@ type registreActivitat struct {
 }
 
 // lecturaOrganisme és una lectura d'un organisme. Completa és fals si la
-// política d'accés ha omès notes o ha redactat camps: llavors no es pot
-// dir que s'hagi llegit tot el projecte.
+// crida ha filtrat, si la política d'accés ha omès notes o ha redactat
+// camps, o si només ha tornat regles i l'organisme té notes. ArxiuOmes és
+// cert si la lectura ha deixat fora notes arxivades.
 type lecturaOrganisme struct {
-	Quan     string `json:"quan"`
-	Completa bool   `json:"completa"`
+	Quan      string `json:"quan"`
+	Completa  bool   `json:"completa"`
+	ArxiuOmes bool   `json:"arxiu_omes,omitempty"`
 }
 
 type fitxerActivitatJSON struct {
@@ -97,7 +99,7 @@ func (p *portaMCP) carregaActivitat() *fitxerActivitatJSON {
 		if !horaValida(lect) {
 			lect = ""
 		}
-		lectures := lecturesOrgNetes(r.LecturesOrganisme)
+		lectures := p.netejaLecturesOrg(r.LecturesOrganisme)
 		if prev, ok := f.Clients[c]; ok {
 			// Dues claus antigues poden normalitzar-se al mateix client:
 			// es conserva la lectura més recent de totes dues i la connexió
@@ -213,12 +215,12 @@ func (p *portaMCP) registraActivitat(client, metode, eina, agent string) {
 // de l'última lectura de memòria del client. Les altres operacions
 // (initialize, 9x_estat, desades…) conserven la lectura anterior.
 func (p *portaMCP) registraActivitatLectura(client, metode, eina, agent string, lectura bool) {
-	p.registraActivitatLecturaOrg(client, metode, eina, agent, lectura, "", false)
+	p.registraActivitatLecturaOrg(client, metode, eina, agent, lectura, "", false, false)
 }
 
 // registraActivitatLecturaOrg és igual que registraActivitatLectura i, si
 // hi ha un id d'organisme vàlid, també desa l'hora d'aquella lectura.
-func (p *portaMCP) registraActivitatLecturaOrg(client, metode, eina, agent string, lectura bool, orgID string, completa bool) {
+func (p *portaMCP) registraActivitatLecturaOrg(client, metode, eina, agent string, lectura bool, orgID string, completa, arxiuOmes bool) {
 	if p.n == nil || p.n.casa == "" {
 		return
 	}
@@ -251,9 +253,13 @@ func (p *portaMCP) registraActivitatLecturaOrg(client, metode, eina, agent strin
 			if lectures == nil {
 				lectures = map[string]lecturaOrganisme{}
 			}
-			if _, hi := lectures[orgID]; hi || len(lectures) < maxOrganismesLectura {
-				lectures[orgID] = lecturaOrganisme{Quan: araStr, Completa: completa}
+			prevLec, hi := lectures[orgID]
+			// Una lectura parcial no revalida l'avís ni esborra una lectura
+			// completa o una lectura de regles i notes actives ja desada.
+			if completa || arxiuOmes || !hi || (!prevLec.Completa && !prevLec.ArxiuOmes) {
+				lectures[orgID] = lecturaOrganisme{Quan: araStr, Completa: completa, ArxiuOmes: arxiuOmes}
 			}
+			lectures = p.netejaLecturesOrg(lectures)
 		}
 	}
 	f.Clients[clau] = registreActivitat{Client: clau, Metode: metodeActivitat(metode), Eina: einaActivitat(eina), Quan: araStr, UltimaLecturaMemoria: lect, ConnectatEl: prev.ConnectatEl, LecturesOrganisme: lectures}
@@ -354,8 +360,8 @@ func (o *portaObservada) Call(ctx context.Context, name string, args json.RawMes
 	if !agentValid(agent) {
 		agent = ""
 	}
-	ok, orgID, completa := lecturaMemoriaDetall(name, r)
-	o.p.registraActivitatLecturaOrg(o.client, "tools/call", name, agent, ok, orgID, completa)
+	ok, orgID, completa, arxiuOmes := o.p.lecturaMemoriaDetall(name, args, r)
+	o.p.registraActivitatLecturaOrg(o.client, "tools/call", name, agent, ok, orgID, completa, arxiuOmes)
 	if !r.Error {
 		client := o.client
 		if client == "" {

@@ -7,15 +7,41 @@ package main
 // no es pot dir que una IA hagi llegit aquest organisme.
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/qtorb/9xadn/adapter/mcp"
 )
 
-const maxOrganismesLectura = 32
+const maxOrganismesLectura = maxOrganismesLlista
+
+func (p *portaMCP) netejaLecturesOrg(in map[string]lecturaOrganisme) map[string]lecturaOrganisme {
+	out := lecturesOrgNetes(in)
+	if p == nil || p.n == nil || len(out) == 0 {
+		return out
+	}
+	reg, err := p.n.carregaOrganismes()
+	if err != nil {
+		return out
+	}
+	vius := map[string]bool{}
+	for _, o := range reg.Organismes {
+		vius[o.ID] = true
+	}
+	for id := range out {
+		if !vius[id] {
+			delete(out, id)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
 
 func lecturesOrgNetes(in map[string]lecturaOrganisme) map[string]lecturaOrganisme {
 	if len(in) == 0 {
@@ -26,10 +52,16 @@ func lecturesOrgNetes(in map[string]lecturaOrganisme) map[string]lecturaOrganism
 		if !slugOrganismeValid(id) || !horaValida(lec.Quan) {
 			continue
 		}
-		if len(out) >= maxOrganismesLectura {
-			break
+		out[id] = lecturaOrganisme{Quan: lec.Quan, Completa: lec.Completa, ArxiuOmes: lec.ArxiuOmes}
+	}
+	for len(out) > maxOrganismesLectura {
+		vell, quan := "", ""
+		for id, lec := range out {
+			if vell == "" || horaAbans(lec.Quan, quan) || (lec.Quan == quan && id < vell) {
+				vell, quan = id, lec.Quan
+			}
 		}
-		out[id] = lecturaOrganisme{Quan: lec.Quan, Completa: lec.Completa}
+		delete(out, vell)
 	}
 	if len(out) == 0 {
 		return nil
@@ -49,12 +81,10 @@ func fusionaLecturesOrg(a, b map[string]lecturaOrganisme) map[string]lecturaOrga
 		}
 		prev, hi := out[id]
 		if !hi || horaAbans(prev.Quan, lec.Quan) {
-			if hi || len(out) < maxOrganismesLectura {
-				out[id] = lec
-			}
+			out[id] = lec
 		}
 	}
-	return out
+	return lecturesOrgNetes(out)
 }
 
 func organismeIDDeResultat(r mcp.Result) string {
@@ -93,14 +123,73 @@ func lecturaFiltrada(m map[string]any) bool {
 	return nombrePositiu(acc["notes_omeses"]) || nombrePositiu(acc["camps_redactats"])
 }
 
+func argumentsLecturaBuits(args json.RawMessage) (buits, inclouArxiu bool) {
+	if len(args) == 0 || string(args) == "null" {
+		return true, false
+	}
+	var in struct {
+		Clau        string  `json:"clau"`
+		Prefix      string  `json:"prefix"`
+		Cerca       string  `json:"cerca"`
+		Projecte    *string `json:"projecte"`
+		AsOf        string  `json:"as_of"`
+		InclouArxiu bool    `json:"inclou_arxiu"`
+	}
+	if json.Unmarshal(args, &in) != nil {
+		return false, false
+	}
+	if strings.TrimSpace(in.Clau) != "" || strings.TrimSpace(in.Prefix) != "" || strings.TrimSpace(in.Cerca) != "" || strings.TrimSpace(in.AsOf) != "" {
+		return false, in.InclouArxiu
+	}
+	if in.Projecte != nil && strings.TrimSpace(*in.Projecte) != "" {
+		return false, in.InclouArxiu
+	}
+	return true, in.InclouArxiu
+}
+
+func totalLectura(m map[string]any) int {
+	switch n := m["total"].(type) {
+	case int:
+		return n
+	case float64:
+		return int(n)
+	}
+	return 0
+}
+
+func (p *portaMCP) organismeSenseNotes(orgID string) bool {
+	if p == nil || p.n == nil || !slugOrganismeValid(orgID) {
+		return false
+	}
+	ambit := p.ambit
+	p.ambit = orgID
+	m, err := p.carregaMemoria()
+	p.ambit = ambit
+	return err == nil && m != nil && len(m.Entrades) == 0
+}
+
 // lecturaMemoriaDetall diu si la crida és una lectura correcta i no buida,
-// de quin organisme, i si la política d'accés no n'ha tret res.
-func lecturaMemoriaDetall(name string, r mcp.Result) (bool, string, bool) {
+// de quin organisme, si cobreix el projecte, i si ha deixat fora l'arxiu.
+func (p *portaMCP) lecturaMemoriaDetall(name string, args json.RawMessage, r mcp.Result) (bool, string, bool, bool) {
 	if !lecturaMemoriaCorrecta(name, r) {
-		return false, "", false
+		return false, "", false, false
 	}
 	m, _ := r.Valor.(map[string]any)
-	return true, organismeIDDeResultat(r), m != nil && !lecturaFiltrada(m)
+	orgID := organismeIDDeResultat(r)
+	if m == nil || lecturaFiltrada(m) {
+		return true, orgID, false, false
+	}
+	buits, inclouArxiu := argumentsLecturaBuits(args)
+	if !buits {
+		return true, orgID, false, false
+	}
+	if totalLectura(m) == 0 && !p.organismeSenseNotes(orgID) {
+		return true, orgID, false, false
+	}
+	if nombrePositiu(m["arxiu_total"]) && !inclouArxiu {
+		return true, orgID, true, true
+	}
+	return true, orgID, true, false
 }
 
 func mesRecent(a, b string) string {
@@ -113,38 +202,146 @@ func mesRecent(a, b string) string {
 	return a
 }
 
-func (n *node) ultimaModificacioOrganisme(orgID string) string {
-	ultim := ""
-	// Si organismes.json encara no existeix, registreInicial() posa l'hora
-	// d'ara a cada lectura: això no és un canvi de l'usuari.
-	if _, err := llegeixPrivat(n.casa, fitxerOrganismes); err == nil {
-		reg, err := n.carregaOrganismes()
-		if err == nil {
-			if o := trobaOrganisme(reg, orgID); o != nil {
-				ultim = mesRecent(ultim, o.ActualitzatEl)
-				for _, r := range o.ReglesHumanes {
-					ultim = mesRecent(ultim, r.ActualitzatEl)
-				}
-			}
+func (n *node) ultimaModificacioOrganisme(orgID string) (string, bool) {
+	if _, err := llegeixPrivat(n.casa, fitxerOrganismes); err != nil {
+		// Sense fitxer, registreInicial() inventa l'hora d'ara a cada lectura.
+		// Això no és una hora de canvi: la lectura no es pot donar per vigent.
+		return "", false
+	}
+	reg, err := n.carregaOrganismes()
+	if err != nil {
+		return "", false
+	}
+	o := trobaOrganisme(reg, orgID)
+	if o == nil {
+		return "", false
+	}
+	ultim := o.ActualitzatEl
+	if ultim == "" {
+		ultim = o.CreatEl
+	}
+	if !horaValida(ultim) {
+		return "", false
+	}
+	for _, r := range o.ReglesHumanes {
+		if r.ActualitzatEl == "" {
+			continue
 		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return ultim
+		if !horaValida(r.ActualitzatEl) {
+			return "", false
+		}
+		ultim = mesRecent(ultim, r.ActualitzatEl)
 	}
 	p := &portaMCP{n: n, ambit: orgID}
 	m, err := p.carregaMemoria()
 	if err != nil {
-		return ultim
+		return "", false
 	}
 	for _, x := range m.Entrades {
+		if !horaValida(x.Actualitzat) {
+			return "", false
+		}
 		ultim = mesRecent(ultim, x.Actualitzat)
 	}
-	return ultim
+	esb, err := p.carregaEsborrades()
+	if err != nil {
+		return "", false
+	}
+	for _, quan := range esb.Esborrades {
+		if !horaValida(quan) {
+			return "", false
+		}
+		ultim = mesRecent(ultim, quan)
+	}
+	if quan, ok := n.horaImportacioMemoria(orgID); !ok {
+		return "", false
+	} else if quan != "" {
+		ultim = mesRecent(ultim, quan)
+	}
+	return ultim, true
+}
+
+const fitxerCanvisAvis = "avis-canvis.json"
+
+type fitxerCanvisAvisJSON struct {
+	Versio int               `json:"versio"`
+	Canvis map[string]string `json:"canvis"`
+}
+
+func (n *node) horaImportacioMemoria(orgID string) (string, bool) {
+	raw, err := llegeixPrivat(n.casa, fitxerCanvisAvis)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", true
+	}
+	if err != nil {
+		return "", false
+	}
+	var f fitxerCanvisAvisJSON
+	if json.Unmarshal(raw, &f) != nil || f.Versio != versioMCP {
+		return "", false
+	}
+	quan := f.Canvis[orgID]
+	if quan == "" {
+		return "", true
+	}
+	if !horaValida(quan) {
+		return "", false
+	}
+	return quan, true
+}
+
+func (n *node) marcaImportacioMemoria(orgID string) {
+	if !slugOrganismeValid(orgID) {
+		return
+	}
+	f := fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: map[string]string{}}
+	if raw, err := llegeixPrivat(n.casa, fitxerCanvisAvis); err == nil {
+		_ = json.Unmarshal(raw, &f)
+		if f.Canvis == nil {
+			f.Canvis = map[string]string{}
+		}
+		f.Versio = versioMCP
+	}
+	f.Canvis[orgID] = n.horaEscripturaNota(orgID)
+	_ = desaJSON(n.casa, fitxerCanvisAvis, f)
 }
 
 type avisLecturaClient struct {
-	Quan     string `json:"quan,omitempty"`
-	Completa bool   `json:"completa"`
-	Conegut  bool   `json:"conegut"`
+	Quan      string `json:"quan,omitempty"`
+	Completa  bool   `json:"completa"`
+	ArxiuOmes bool   `json:"arxiu_omes,omitempty"`
+	Conegut   bool   `json:"conegut"`
+}
+
+func lecturaProjecteVigent(lec avisLecturaClient, ultimaMod string) bool {
+	return lecturaVigentOrganisme(lec, ultimaMod) && !lec.ArxiuOmes
+}
+
+// horaEscripturaNota és estrictament posterior a l'última lectura o canvi
+// desat d'aquest organisme, encara que el rellotge no hagi avançat.
+func (n *node) horaEscripturaNota(orgID string) string {
+	t := n.ara().UTC()
+	avanca := func(s string) {
+		if prev, err := time.Parse(time.RFC3339Nano, s); err == nil && !t.After(prev) {
+			t = prev.Add(time.Millisecond)
+		}
+	}
+	if mod, ok := n.ultimaModificacioOrganisme(orgID); ok {
+		avanca(mod)
+	}
+	p := &portaMCP{n: n, ambit: orgID}
+	if m, err := p.carregaMemoria(); err == nil {
+		for _, x := range m.Entrades {
+			avanca(x.Actualitzat)
+		}
+	}
+	act := (&portaMCP{n: n}).carregaActivitat()
+	for _, c := range act.Clients {
+		if lec, ok := c.LecturesOrganisme[orgID]; ok {
+			avanca(lec.Quan)
+		}
+	}
+	return ara(t)
 }
 
 type avisLecturaVista struct {
@@ -160,13 +357,16 @@ func (n *node) vistaAvisLectura() avisLecturaVista {
 		return out
 	}
 	out.OrganismeID = reg.ActiuID
-	out.UltimaModificacio = n.ultimaModificacioOrganisme(reg.ActiuID)
+	if mod, ok := n.ultimaModificacioOrganisme(reg.ActiuID); ok {
+		out.UltimaModificacio = mod
+	}
 	act := (&portaMCP{n: n}).carregaActivitat()
 	for _, id := range []string{"claude", "cursor"} {
 		c := avisLecturaClient{}
 		if lec, ok := act.Clients[id].LecturesOrganisme[reg.ActiuID]; ok && horaValida(lec.Quan) {
 			c.Quan = lec.Quan
 			c.Completa = lec.Completa
+			c.ArxiuOmes = lec.ArxiuOmes
 			c.Conegut = true
 		}
 		out.Clients[id] = c
@@ -175,19 +375,13 @@ func (n *node) vistaAvisLectura() avisLecturaVista {
 }
 
 func lecturaVigentOrganisme(lec avisLecturaClient, ultimaMod string) bool {
-	if !lec.Conegut || !lec.Completa || lec.Quan == "" {
+	if !lec.Conegut || !lec.Completa || lec.Quan == "" || ultimaMod == "" {
 		return false
-	}
-	if ultimaMod == "" {
-		return true
 	}
 	tq, eq := time.Parse(time.RFC3339Nano, lec.Quan)
 	tm, em := time.Parse(time.RFC3339Nano, ultimaMod)
-	if eq != nil {
+	if eq != nil || em != nil {
 		return false
-	}
-	if em != nil {
-		return true
 	}
 	return !tq.Before(tm)
 }

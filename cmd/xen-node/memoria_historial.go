@@ -286,7 +286,7 @@ func (n *node) restauraVersio(clau string, versio int) (notaPanell, error) {
 		return notaPanell{}, errMemoriaSecret
 	}
 	prev, existeix := m.Entrades[clau]
-	nova := entradaMemoria{Clau: clau, Valor: tria.Valor, Projecte: tria.Projecte, NomesLectura: tria.NomesLectura, Autor: autorHuma, NodeOrigen: n.cfg.Node, Actualitzat: ara(n.ara()), Versio: 1}
+	nova := entradaMemoria{Clau: clau, Valor: tria.Valor, Projecte: tria.Projecte, NomesLectura: tria.NomesLectura, Autor: autorHuma, NodeOrigen: n.cfg.Node, Actualitzat: n.horaEscripturaNota(n.ambitMemoria("")), Versio: 1}
 	if existeix {
 		if mateixContingut(prev, nova) {
 			return notaPanell{}, errRestauraIgual

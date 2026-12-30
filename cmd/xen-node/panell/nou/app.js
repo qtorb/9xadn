@@ -240,11 +240,16 @@ const textCompteAvis = () => {
   return t('avis.counts', { n: ns, r: rs });
 };
 function lecturaOrgVigent(ia) {
-  const lec = ((S.avisL && S.avisL.clients) || {})[ia] || {};
+  if (!S || !S.avisL || !S.org || S.avisL.organisme_id !== S.org) return false;
+  const org = (S.tots || []).find(x => x.id === S.org);
+  if (!org || (org.workspace_id || 'personal') !== S.wsId) return false;
+  const lec = (S.avisL.clients || {})[ia] || {};
   if (!lec.conegut || !lec.completa || !lec.quan) return false;
-  const mod = (S.avisL && S.avisL.ultima_modificacio) || '';
-  if (!mod) return true;
-  return dataHora(lec.quan) >= dataHora(mod);
+  const mod = S.avisL.ultima_modificacio || '';
+  if (!mod) return false;
+  const tq = dataHora(lec.quan).getTime(), tm = dataHora(mod).getTime();
+  if (!Number.isFinite(tq) || !Number.isFinite(tm)) return false;
+  return tq >= tm;
 }
 const potTancarFinestra = () => !!(S && S.win && S.win.finestra_propia);
 function tipusPendent(pet) {
@@ -254,7 +259,7 @@ function tipusPendent(pet) {
   if (!m) return 'unknown';
   const ex = m.execucio || {};
   if (ex.tipus === 'exporta_artefacte') return 'file';
-  if (ex.tipus === 'aplica_nota') return 'note';
+  if (ex.tipus === 'aplica_nota') return notaDe(m) ? 'note' : 'unknown';
   const text = `${m.accio || ''} ${m.resum || ''}`.toLowerCase();
   if (/\b(regla|règle|rule)\b/.test(text)) return 'rule';
   if (/\b(objectiu|objetivo|goal|missio|missió|misión|mission)\b/.test(text)) return 'goal';
@@ -316,8 +321,15 @@ function cartaAvis() {
     cos = [tit(t('avis.pausedOrg')), p('', t('avis.pausedOrgX')), pas(next(t('avis.stoppedNext')), acc(boto('pri', 'pausa', t('avis.resume'))))];
   } else if (a.id === 'G') {
     const pets = a.pets, pet = pets[0], n = pets.length;
-    const ias = [...new Set(pets.map(x => nomIACurt((x.mcp && ((x.mcp.agent || '').toLowerCase().includes('claude') ? 'claude' : 'cursor')) || iaAvis())))];
-    const cap = n === 1 ? t('avis.asks1', { ia: ias[0] || ia }) : (ias.length === 1 ? t('avis.asksN', { ia: ias[0], n }) : t('avis.asksSome', { n }));
+    const iaPendent = pet => {
+      const a = String((pet.mcp && pet.mcp.agent) || '').toLowerCase();
+      if (a.includes('claude')) return 'Claude';
+      if (a.includes('grok') || a.includes('cursor')) return 'Grok Build';
+      return '';
+    };
+    const ias = [...new Set(pets.map(iaPendent))];
+    const nom = ias.length === 1 && ias[0] ? ias[0] : t('avis.yourAIs');
+    const cap = n === 1 ? t('avis.asks1', { ia: nom }) : (ias.length === 1 && ias[0] ? t('avis.asksN', { ia: nom, n }) : t('avis.asksSome', { n }));
     const tip = n > 1 ? t('avis.wantsMany', { n }) : textTipusPendent(tipusPendent(pet));
     cos = [tit(cap), p('', tip), pas(next(t('avis.review')), acc(boto('pri', 'avisrevisa', t('avis.reviewBtn'), pet.id), avisAjorna ? null : boto('txt', 'avislater', t('avis.later'))))];
   } else if (a.id === 'E') {
@@ -329,7 +341,7 @@ function cartaAvis() {
     avisCopiat = false;
     const quan = ((S.avisL && S.avisL.clients) || {})[a.ia];
     const tancar = potTancarFinestra();
-    cos = [tit(t('avis.readOk', { ia })), p('suau', quan && quan.quan ? fa(quan.quan) : t('t.now')),
+    cos = [tit(t(quan && quan.arxiu_omes ? 'avis.readActive' : 'avis.readOk', { ia })), p('suau', quan && quan.quan ? fa(quan.quan) : t('t.now')),
       pas(h('p', null, h('b', null, t(tancar ? 'avis.nothing' : 'avis.nothingTab'))), p('petit suau', t('avis.continue', { ia })),
         tancar ? acc(boto('pri', 'avistanca', t('avis.close')), boto('txt', 'aviscopiatasca', t('avis.copyTask')))
           : acc(boto('pri', 'aviscopiatasca', t('avis.copyTask'))))];

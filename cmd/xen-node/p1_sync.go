@@ -474,6 +474,9 @@ func (n *node) fusionaMemoriaOrganisme(id string, r perimetre.OrganismeSyncMCP) 
 	if esbCanviat {
 		_ = p.desaEsborrades(esb)
 	}
+	if canviat || esbCanviat {
+		n.marcaImportacioMemoria(id)
+	}
 }
 
 // esborraLeasesOrganisme treu el fitxer de leases propi d'un organisme.
