@@ -34,12 +34,7 @@ func TestV0067RelleuPanellURLAmbTancaLenta(t *testing.T) {
 	if err := a.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
-		if a.Process != nil {
-			_ = a.Process.Kill()
-			_, _ = a.Process.Wait()
-		}
-	}()
+	defer tancaAppProva(t, a, dades)
 
 	u := esperaPanell(t, dades, 20*time.Second)
 	if u == "" {
@@ -62,12 +57,7 @@ func TestV0067RelleuPanellURLAmbTancaLenta(t *testing.T) {
 	if err := b.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
-		if b.Process != nil {
-			_ = b.Process.Kill()
-			_, _ = b.Process.Wait()
-		}
-	}()
+	defer tancaAppProva(t, b, dades)
 
 	ub := esperaPanell(t, dades, 20*time.Second)
 	if ub == "" {
@@ -91,4 +81,28 @@ func TestV0067RelleuPanellURLAmbTancaLenta(t *testing.T) {
 	if camiProces(uint32(b.Process.Pid)) == "" {
 		t.Fatal("B ha mort després del tancament lent de A")
 	}
+}
+
+// tancaAppProva demana el tancament normal, espera el procés i els fills de
+// WebView2 capturats, i només mata si no surt. Matar-lo mentre WebView2
+// encara escriu deixa el TempDir sense poder esborrar.
+func tancaAppProva(t *testing.T, cmd *exec.Cmd, dades string) {
+	t.Helper()
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	pid := uint32(cmd.Process.Pid)
+	fills := descendentsCapturats(pid)
+	if cmd.ProcessState == nil {
+		aturaPanellProva(dades)
+		fet := make(chan struct{})
+		go func() { _, _ = cmd.Process.Wait(); close(fet) }()
+		select {
+		case <-fet:
+		case <-time.After(tempsEsperaAturada):
+			_ = cmd.Process.Kill()
+			<-fet
+		}
+	}
+	esperaCapturaWebView(t, fills, tempsEsperaAturada)
 }

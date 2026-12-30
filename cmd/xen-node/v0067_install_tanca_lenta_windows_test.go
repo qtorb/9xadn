@@ -36,11 +36,21 @@ func TestV0067InstallAmbTancaLenta(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		if cru.Process != nil {
-			_ = cru.Process.Kill()
-			_, _ = cru.Process.Wait()
+		tancaAppProva(t, cru, dades)
+		if inst, err := exeInstallat(); err == nil {
+			if pid := pidAmbExe(inst); pid != 0 {
+				fills := descendentsCapturats(pid)
+				aturaPanellProva(dades)
+				fi := time.Now().Add(tempsEsperaAturada)
+				for time.Now().Before(fi) && pidEncaraViu(pid) {
+					time.Sleep(100 * time.Millisecond)
+				}
+				if pidEncaraViu(pid) {
+					tancaCopiaInstalladaPerCami(t)
+				}
+				esperaCapturaWebView(t, fills, tempsEsperaAturada)
+			}
 		}
-		tancaCopiaInstalladaPerCami(t)
 	}()
 
 	u := esperaPanell(t, dades, 20*time.Second)
