@@ -937,7 +937,7 @@ function memoria() {
   });
   const formObert = edita !== null || !!regla;
   const undo = formObert ? null : cartaEsborrada();
-  const avisMem = formObert ? blocFormulari() : undo && avisEstat().id === 'G' ? h('div', null, undo, cartaAvis()) : undo ? undo : !notesHumanes() ? cartaRes(boto('txt', 'nova', t('home.write'))) : cartaAvis();
+    const avisMem = formObert ? h('div', null, avisEstat().id === 'G' ? boto('sec', 'avisrevisa', t('avis.reviewBtn'), avisEstat().pets[0].id) : null, blocFormulari()) : undo && avisEstat().id === 'G' ? h('div', null, undo, cartaAvis()) : undo ? undo : !notesHumanes() ? cartaRes(boto('txt', 'nova', t('home.write'))) : cartaAvis();
   const llegit = connectades().some(lecturaOrgVigent);
   return pag('memoria',
     avisMem,
@@ -1217,8 +1217,24 @@ function focusDialeg(d) {
   d.focus();
 }
 const dlg = (...x) => { const d = $('#dlg'); d.replaceChildren(...x.flat()); if (!d.open) d.showModal(); focusDialeg(d); };
+function valorCamp(id) { const e = document.getElementById(id); return e ? e.value : ''; }
+function esborranyBrut() {
+  if (regla) {
+    const actual = valorCamp('e-r').trim();
+    if (regla === NOVA) return !!actual;
+    const r = (S.regles || []).find(x => x.id === regla);
+    return !r || actual !== String(r.regla || '').trim();
+  }
+  if (edita === null) return false;
+  const ti = valorCamp('e-ti').trim(), x = valorCamp('e-x').trim(), pr = valorCamp('e-pr').trim();
+  if (edita === NOVA) return !!(ti || x || pr);
+  const n = nota(edita);
+  if (!n) return !!(ti || x || pr);
+  return ti !== String(n.ti || '').trim() || x !== String(n.x || '').trim() || pr !== String(n.p || '').trim();
+}
 function ambEsborrany(fn) {
-  if (edita === null && !regla) return fn();
+  if (!esborranyBrut()) return fn();
+  if ($('#dlg') && $('#dlg').open && canviAjornat) return;
   canviAjornat = fn;
   dlg(h('h2', { id: 'dlg-t', tabindex: '-1' }, t('pas.draftAsk')), p('', t('pas.draftAskX')),
     accions(boto('pri', 'draftqueda', t('pas.draftKeep'), null, { 'data-focus': '1' }), boto('sec', 'draftfora', t('pas.draftDrop'))));
@@ -1331,7 +1347,7 @@ const A = {
   llengua: v => { if (!langOk(v)) return; L = v; try { localStorage.setItem(CLAU_LANG, v); } catch (_) { /* sense localStorage */ } if (edita === null && !regla) { err = null; avisFrag = ''; avisSel = null; } api('/api/idioma', { lang: L }).catch(() => {}); pinta(); },
   wsusa: v => { menu = ''; if (!v || v === S.wsId) { pinta(); return; } return ambEsborrany(() => canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(v), { actiu: true }, false, 'PATCH'))); },
   wsnou: () => ambEsborrany(() => dlg(tiraItems([{ nom: t('pas.wsName'), estat: 'ara' }, { nom: t('pas.wsFirst'), estat: 'pendent' }], null, 'curt'), h('h2', { id: 'dlg-t' }, t('ws.new')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, autocomplete: 'off' })), accions(boto('pri', 'wscrea', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel'))), p('petit suau', t('pas.wsCancel')))),
-  wscrea: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return $('#e-ws') && $('#e-ws').focus(); if (edita !== null || regla) { $('#dlg').close(); return ambEsborrany(() => canvia('barra', () => api('/api/workspaces', { nom }))); } $('#dlg').close(); menu = ''; await canvia('barra', () => api('/api/workspaces', { nom })); },
+  wscrea: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return $('#e-ws') && $('#e-ws').focus(); if (esborranyBrut()) { $('#dlg').close(); return ambEsborrany(() => canvia('barra', () => api('/api/workspaces', { nom }))); } $('#dlg').close(); menu = ''; await canvia('barra', () => api('/api/workspaces', { nom })); },
   wsren: () => dlg(h('h2', { id: 'dlg-t' }, t('ws.rename')), p('', t('pas.renNext')), h('label', null, t('ws.name'), h('input', { id: 'e-ws', maxlength: 80, value: wsNom().nom, autocomplete: 'off' })), accions(boto('pri', 'wsdesa', t('mem.save')), boto('txt', 'dlgx', t('mem.cancel'))), p('petit suau', t('pas.renCancel'))),
   wsdesa: async () => { const nom = ($('#e-ws') && $('#e-ws').value.trim()) || ''; if (!nom) return; $('#dlg').close(); await canvia('barra', () => api('/api/workspaces/' + encodeURIComponent(S.wsId), { nom }, false, 'PATCH')); },
   wsdel: () => ambEsborrany(() => {
@@ -1480,7 +1496,7 @@ const A = {
     if (!rang) return;
     try { camp.setSelectionRange(rang[0], rang[1]); } catch (_) { /* el camp no admet selecció */ }
   },
-  avisrevisa: v => { ves('inici'); setTimeout(() => { const el = document.getElementById('aprov'); if (el) el.scrollIntoView({ block: 'start' }); A.detallp(v); }, 0); },
+  avisrevisa: v => ambEsborrany(() => { ves('inici'); setTimeout(() => { if (vist() !== 'inici') return; const el = document.getElementById('aprov'); if (el) el.scrollIntoView({ block: 'start' }); A.detallp(v); }, 0); }),
   avistanca: async () => {
     if (!potTancarFinestra()) return;
     try { await api('/api/finestra/amaga', {}); } catch (_) { /* la finestra pot no existir en aquest sistema */ }
@@ -1494,7 +1510,7 @@ const A = {
   creara1: async v => { creaTria = IDS_ACTIVA.includes(v) ? v : creaTria; await A.creara(); },
   activacancel: () => { activaId = ''; history.replaceState(null, '', location.pathname + location.hash); pinta(); },
   creara: async () => {
-    if (edita !== null || regla) return ambEsborrany(() => A.creara());
+    if (esborranyBrut()) return ambEsborrany(() => A.creara());
     const plantilla = PLANTILLES_CREA.some(x => x[0] === creaTria) ? creaTria : 'multi-llm-context';
     let nom = '';
     if (!await fes('crea', async () => { const r = await api('/api/organismes', { plantilla_id: plantilla, idioma: L }); nom = ((r.organismes || []).find(o => o.id === r.id) || {}).nom || r.id || ''; })) { pinta(); return; }
@@ -1604,7 +1620,21 @@ function marcaCampSecret() {
   const vista = h('div', { class: 'camp-vista', 'aria-hidden': 'true' }, camp.value.slice(0, rang[0]), h('mark', { class: 'frag2' }, camp.value.slice(rang[0], rang[1])), camp.value.slice(rang[1]));
   lab.append(vista);
 }
-addEventListener('hashchange', () => { if (S) pinta(); });
+let hashMem = location.hash || '', restaurantHash = false;
+addEventListener('hashchange', () => {
+  if (!S || restaurantHash) return;
+  const nou = location.hash || '';
+  if (esborranyBrut() && nou !== hashMem) {
+    restaurantHash = true;
+    history.replaceState(null, '', location.pathname + location.search + hashMem);
+    restaurantHash = false;
+    if ($('#dlg') && $('#dlg').open) return;
+    ambEsborrany(() => { hashMem = nou; if ((location.hash || '') !== nou) location.hash = nou ? nou.slice(1) : ''; else pinta(); });
+    return;
+  }
+  hashMem = nou;
+  pinta();
+});
 
 let rel;
 async function vigila() {
