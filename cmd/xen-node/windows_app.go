@@ -234,6 +234,9 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 		_ = json.NewDecoder(r.Body).Decode(&cos)
 		hash = cos.Hash
 		escriuResp(w, http.StatusOK, map[string]bool{"ok": true})
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
 		finestraMu.Lock()
 		fn := mostraFinestra
 		finestraMu.Unlock()

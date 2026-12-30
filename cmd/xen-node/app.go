@@ -220,6 +220,9 @@ func mateixExecutable(a, b string) bool {
 	if rb, err := filepath.EvalSymlinks(bb); err == nil {
 		bb = rb
 	}
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(aa, bb)
+	}
 	return aa == bb
 }
 
@@ -342,6 +345,8 @@ func obreNavegador(u string) {
 		c = exec.Command("xdg-open", u)
 	}
 	amagaOrdre(c)
+	tanca := desvinculaSortida(c)
+	defer tanca()
 	if err := c.Start(); err == nil {
 		go func() { _ = c.Wait() }()
 	}
@@ -362,15 +367,11 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	d, err := preparaApp(arrel)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	// v0.06.6: a Windows, fitxers privats només per a l'usuari actual (ACL NTFS).
-	restringeixArbrePrivat(d.arrel)
+	casa := filepath.Join(arrel, "casa")
+	// El rellanç surt abans de refer ACL ni d'obrir el node: amb la finestra
+	// amagada, WebView2 té fitxers oberts a la carpeta de dades.
 	if runtime.GOOS == "windows" {
-		if rellancat, err := resolActualitzacioWindows(d.arrel, d.casa); err != nil {
+		if rellancat, err := resolActualitzacioWindows(arrel, casa); err != nil {
 			fmt.Fprintln(stderr, err)
 			mostraAvisNatiu(err.Error())
 			return 1
@@ -378,6 +379,28 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 			return 0
 		}
 	}
+	if u, err := resolArrencadaApp(arrel, casa); err != nil {
+		if errors.Is(err, errInstanciaAntiga) {
+			avisInstanciaAntiga(stderr)
+		} else {
+			fmt.Fprintln(stderr, err)
+			mostraAvisNatiu(err.Error())
+		}
+		return 1
+	} else if u != "" {
+		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
+		if mostra {
+			enfocaInstancia(u, "")
+		}
+		return 0
+	}
+	d, err := preparaApp(arrel)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	// v0.06.6: a Windows, fitxers privats només per a l'usuari actual (ACL NTFS).
+	restringeixArbrePrivat(d.arrel)
 	n, err := obreNode(d.casa, "", stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)

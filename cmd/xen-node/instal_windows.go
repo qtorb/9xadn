@@ -348,6 +348,8 @@ func arrencaInstallatSiCal() error {
 	}
 	cmd := exec.Command(exe)
 	amagaOrdre(cmd)
+	tanca := desvinculaSortida(cmd)
+	defer tanca()
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -411,6 +413,8 @@ func arrencaInstallat(exe string, safata bool) error {
 	}
 	cmd := exec.Command(exe, args...)
 	amagaOrdre(cmd)
+	tanca := desvinculaSortida(cmd)
+	defer tanca()
 	return cmd.Start()
 }
 

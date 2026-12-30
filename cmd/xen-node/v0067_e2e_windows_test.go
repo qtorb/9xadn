@@ -15,6 +15,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -108,8 +109,8 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 
 	rell := exec.Command(inst)
 	rell.Env = env
-	if out, err := rell.CombinedOutput(); err != nil {
-		t.Fatalf("rellanç de la còpia instal·lada: %v %s", err, out)
+	if out, err := surtAbans(rell, 12*time.Second); err != nil {
+		t.Fatalf("rellanç de la còpia instal·lada: %v %s procés viu=%v panell=%s", err, out, camiProces(pidInst) != "", urlPanellViu(dades))
 	}
 	if !esperaVisible(hwnd, true, 8*time.Second) {
 		t.Fatal("el rellanç havia d'ensenyar la finestra existent")
@@ -120,7 +121,7 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 
 	des := exec.Command(inst, "--uninstall", "--keep-data")
 	des.Env = env
-	if out, err := des.CombinedOutput(); err != nil {
+	if out, err := surtAbans(des, 25*time.Second); err != nil {
 		t.Fatalf("desinstal·lació: %v %s", err, out)
 	}
 	fi := time.Now().Add(15 * time.Second)
@@ -178,6 +179,25 @@ func postaPanell(t *testing.T, dades, base, ruta, cos string) {
 	var out map[string]any
 	_ = json.Unmarshal(b, &out)
 	_ = dades
+}
+
+func surtAbans(cmd *exec.Cmd, limit time.Duration) ([]byte, error) {
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+	if err := cmd.Start(); err != nil {
+		return out.Bytes(), err
+	}
+	fet := make(chan error, 1)
+	go func() { fet <- cmd.Wait() }()
+	select {
+	case err := <-fet:
+		return out.Bytes(), err
+	case <-time.After(limit):
+		_ = cmd.Process.Kill()
+		<-fet
+		return out.Bytes(), errors.New("el procés no ha sortit a temps")
+	}
 }
 
 func esperaFinestra(t *testing.T, pid uint32, d time.Duration) uintptr {

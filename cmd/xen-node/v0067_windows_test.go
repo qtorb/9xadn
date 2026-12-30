@@ -258,6 +258,14 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 	aturaPanellProva(dades)
 }
 
+func TestV0067MateixExecutableSenseMajuscules(t *testing.T) {
+	a := `C:\Users\tu\AppData\Local\Programs\9xADN\9xADN.exe`
+	b := `c:\users\tu\appdata\local\programs\9xadn\9xadn.exe`
+	if !mateixExecutable(a, b) {
+		t.Fatal("a Windows el mateix exe amb altres majúscules ha de coincidir")
+	}
+}
+
 func esperaPanell(t *testing.T, dades string, d time.Duration) string {
 	t.Helper()
 	fi := time.Now().Add(d)

@@ -212,30 +212,38 @@ func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 
 func mostraFinestraHWND(hash string) {
 	hwnd := finestraWnd
+	vista := finestraVista
 	if hwnd == 0 {
 		if finestraURL != "" && navegadorFallback.Load() {
 			obreNavegador(finestraURL)
 		}
 		return
 	}
-	_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swRestoreWin)
-	_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swShowWin)
-	encaixaFinestra(hwnd)
-	_, _, _ = user32win.NewProc("SetForegroundWindow").Call(hwnd)
-	if hash != "" && finestraVista != nil {
-		h := hash
-		finestraVista.Dispatch(func() {
-			switch h {
-			case "lang=en", "lang=ca", "lang=es":
-				finestraVista.Eval("location.search = " + jsonString("?"+h) + ";")
-			default:
-				if !strings.HasPrefix(h, "#") {
-					h = "#" + h
-				}
-				finestraVista.Eval("location.hash = " + jsonString(h) + ";")
+	ensenya := func() {
+		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swRestoreWin)
+		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swShowWin)
+		encaixaFinestra(hwnd)
+		_, _, _ = user32win.NewProc("SetForegroundWindow").Call(hwnd)
+		if hash == "" || vista == nil {
+			return
+		}
+		switch hash {
+		case "lang=en", "lang=ca", "lang=es":
+			vista.Eval("location.search = " + jsonString("?"+hash) + ";")
+		default:
+			h := hash
+			if !strings.HasPrefix(h, "#") {
+				h = "#" + h
 			}
-		})
+			vista.Eval("location.hash = " + jsonString(h) + ";")
+		}
 	}
+	// ShowWindow des del fil HTTP espera el bucle de la finestra. Es fa al fil de la UI.
+	if vista != nil {
+		vista.Dispatch(ensenya)
+		return
+	}
+	ensenya()
 }
 
 func amagaFinestraHWND() {
