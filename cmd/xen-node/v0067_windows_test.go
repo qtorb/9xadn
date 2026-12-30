@@ -1,0 +1,248 @@
+//go:build windows && !js
+
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"golang.org/x/sys/windows/registry"
+)
+
+func aillaWindows(t *testing.T) (dades, local, roaming string) {
+	t.Helper()
+	arrel := t.TempDir()
+	dades = filepath.Join(arrel, "dades")
+	local = filepath.Join(arrel, "Local")
+	roaming = filepath.Join(arrel, "Roaming")
+	for _, p := range []string{dades, local, roaming} {
+		if err := os.MkdirAll(p, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("XEN_NODE_DADES", dades)
+	t.Setenv("LOCALAPPDATA", local)
+	t.Setenv("APPDATA", roaming)
+	t.Setenv("USERPROFILE", arrel)
+	t.Cleanup(netejaInstallacioProva)
+	return dades, local, roaming
+}
+
+func netejaInstallacioProva() {
+	_ = desaEngegada(false)
+	_ = registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar)
+	if p, err := camiDreceraInici(); err == nil {
+		_ = os.Remove(p)
+	}
+	if exe, err := exeInstallat(); err == nil {
+		_ = os.Remove(exe)
+		_ = os.Remove(exe + ".old")
+		if dir, err := carpetaInstallacio(); err == nil {
+			_ = os.Remove(dir)
+		}
+	}
+}
+
+func TestV0067InstallStartILlista(t *testing.T) {
+	aillaWindows(t)
+	if err := installaPerUsuari(false); err != nil {
+		t.Fatal(err)
+	}
+	exe, _ := exeInstallat()
+	if _, err := os.Lstat(exe); err != nil {
+		t.Fatalf("exe instal·lat: %v", err)
+	}
+	lnk, _ := camiDreceraInici()
+	if _, err := os.Lstat(lnk); err != nil {
+		t.Fatalf("drecera Inici: %v", err)
+	}
+	desk := filepath.Join(os.Getenv("USERPROFILE"), "Desktop", "9xADN.lnk")
+	if _, err := os.Lstat(desk); err == nil {
+		t.Fatal("no s'ha de crear icona a l'escriptori")
+	}
+	k, err := registry.OpenKey(registry.CURRENT_USER, clauDesinstallar, registry.QUERY_VALUE)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	nom, _, _ := k.GetStringValue("DisplayName")
+	ver, _, _ := k.GetStringValue("DisplayVersion")
+	un, _, _ := k.GetStringValue("UninstallString")
+	if nom != "9xADN" || ver != versioApp || !strings.Contains(un, "--uninstall") {
+		t.Fatalf("clau de desinstal·lació: %s %s %s", nom, ver, un)
+	}
+	if engegadaActiva() {
+		t.Fatal("l'engegada ha de quedar apagada per defecte")
+	}
+}
+
+func TestV0067EngegadaOnOff(t *testing.T) {
+	aillaWindows(t)
+	if err := installaPerUsuari(false); err != nil {
+		t.Fatal(err)
+	}
+	if err := desaEngegada(true); err != nil {
+		t.Fatal(err)
+	}
+	if !engegadaActiva() {
+		t.Fatal("engegada no activada")
+	}
+	k, err := registry.OpenKey(registry.CURRENT_USER, clauEngegada, registry.QUERY_VALUE)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, _, _ := k.GetStringValue(valorEngegada)
+	k.Close()
+	if !strings.Contains(v, "--safata") {
+		t.Fatalf("l'engegada ha d'obrir la safata: %s", v)
+	}
+	if err := desaEngegada(false); err != nil {
+		t.Fatal(err)
+	}
+	if engegadaActiva() {
+		t.Fatal("engegada encara activa")
+	}
+}
+
+func TestV0067InstallFallidaRollback(t *testing.T) {
+	_, local, _ := aillaWindows(t)
+	programs := filepath.Join(local, "Programs")
+	if err := os.WriteFile(programs, []byte("no-dir"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := installaPerUsuari(false); err == nil {
+		t.Fatal("havia de fallar")
+	}
+	if installacioPresent() {
+		t.Fatal("no pot quedar una instal·lació a mitges")
+	}
+	if _, err := registry.OpenKey(registry.CURRENT_USER, clauDesinstallar, registry.QUERY_VALUE); err == nil {
+		t.Fatal("la clau de desinstal·lació no s'havia d'escriure")
+	}
+	lnk, _ := camiDreceraInici()
+	if _, err := os.Lstat(lnk); err == nil {
+		t.Fatal("la drecera no s'havia de crear")
+	}
+}
+
+func TestV0067DesinstallKeepIDelete(t *testing.T) {
+	dades, _, _ := aillaWindows(t)
+	if err := os.MkdirAll(filepath.Join(dades, "casa"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	marca := filepath.Join(dades, "casa", "prova-sintetica.txt")
+	if err := os.WriteFile(marca, []byte("sintetic"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := installaPerUsuari(true); err != nil {
+		t.Fatal(err)
+	}
+	if modeDesinstallacio([]string{"--keep-data"}) != 0 {
+		t.Fatal("uninstall keep")
+	}
+	if installacioPresent() {
+		t.Fatal("el programa havia de marxar")
+	}
+	if _, err := os.Lstat(marca); err != nil {
+		t.Fatal("les dades s'havien de conservar")
+	}
+	if engegadaActiva() {
+		t.Fatal("l'engegada havia de marxar")
+	}
+
+	if err := installaPerUsuari(false); err != nil {
+		t.Fatal(err)
+	}
+	if modeDesinstallacio([]string{"--delete-data"}) != 0 {
+		t.Fatal("uninstall delete")
+	}
+	if _, err := os.Lstat(dades); !os.IsNotExist(err) {
+		t.Fatal("les dades s'havien d'esborrar")
+	}
+}
+
+func TestV0067RellançFocusIActualitza(t *testing.T) {
+	dades, _, _ := aillaWindows(t)
+	exeProva := filepath.Join(t.TempDir(), "xen-node-windows-amd64.exe")
+	jo, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(jo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(exeProva, raw, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// El binari de prova de `go test` no és l'app; compilem l'app real.
+	app := filepath.Join(t.TempDir(), "app.exe")
+	build := exec.Command("go", "build", "-o", app, ".")
+	build.Dir = "."
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v %s", err, out)
+	}
+	if err := copiaFitxer(app, exeProva); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("XEN_NODE_SENSE_NAVEGADOR", "1")
+	cmd := exec.Command(exeProva)
+	cmd.Env = append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_SENSE_NAVEGADOR=1")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cmd.Process.Kill(); _, _ = cmd.Process.Wait() }()
+	u := esperaPanell(t, dades, 8*time.Second)
+	if u == "" {
+		t.Fatal("el panell no ha arrencat")
+	}
+	cmd2 := exec.Command(exeProva)
+	cmd2.Env = cmd.Env
+	if out, err := cmd2.CombinedOutput(); err != nil {
+		t.Fatalf("rellanç: %v %s", err, out)
+	}
+	if urlPanellViu(dades) == "" {
+		t.Fatal("el rellanç no pot matar la instància")
+	}
+
+	if err := installaDesDe(app, "0.06.6", false); err != nil {
+		t.Fatal(err)
+	}
+	_ = cmd.Process.Kill()
+	_, _ = cmd.Process.Wait()
+	inst, _ := exeInstallat()
+	vell := exec.Command(inst)
+	vell.Env = cmd.Env
+	if err := vell.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = vell.Process.Kill(); _, _ = vell.Process.Wait() }()
+	if esperaPanell(t, dades, 8*time.Second) == "" {
+		t.Fatal("la versió instal·lada no ha arrencat")
+	}
+	nou := exec.Command(exeProva)
+	nou.Env = cmd.Env
+	if out, err := nou.CombinedOutput(); err != nil {
+		t.Fatalf("actualització: %v %s", err, out)
+	}
+	if versioInstallada() != versioApp {
+		t.Fatalf("versió instal·lada %s", versioInstallada())
+	}
+}
+
+func esperaPanell(t *testing.T, dades string, d time.Duration) string {
+	t.Helper()
+	fi := time.Now().Add(d)
+	for time.Now().Before(fi) {
+		if u := urlPanellViu(dades); u != "" {
+			return u
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	return ""
+}

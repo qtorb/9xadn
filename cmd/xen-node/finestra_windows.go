@@ -1,0 +1,227 @@
+//go:build windows && !js
+
+package main
+
+// Finestra pròpia amb WebView2 (jchv/go-webview2, sense CGO). El procés
+// és el de 9xADN: la barra de tasques agrupa i ancora aquesta identitat.
+// Si el component no hi és, es torna al navegador per defecte.
+
+import (
+	"net/http"
+	"net/url"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"syscall"
+
+	"github.com/jchv/go-webview2"
+	"github.com/jchv/go-webview2/webviewloader"
+	"golang.org/x/sys/windows"
+)
+
+const (
+	wmCloseWin   = 0x0010
+	swHideWin    = 0
+	swShowWin    = 5
+	swRestoreWin = 9
+	gwlpWndProc  = ^uintptr(3) // -4
+)
+
+var (
+	finestraWnd     uintptr
+	finestraProcAnt uintptr
+	finestraVista   webview2.WebView
+	finestraURL     string
+	finestraMuWin   sync.Mutex
+	user32win       = windows.NewLazySystemDLL("user32.dll")
+)
+
+func webview2Disponible() bool {
+	v, err := webviewloader.GetInstalledVersion()
+	return err == nil && strings.TrimSpace(v) != ""
+}
+
+func arrencaFinestraONavegador(u string, mostra bool) {
+	if !mostra || senseNavegador() {
+		return
+	}
+	if !webview2Disponible() {
+		navegadorFallback.Store(true)
+		obreNavegador(u)
+		return
+	}
+	finestraURL = u
+	go bucleFinestra(u)
+}
+
+func bucleFinestra(u string) {
+	runtime.LockOSThread()
+	w := webview2.NewWithOptions(webview2.WebViewOptions{
+		Debug:     false,
+		AutoFocus: true,
+		DataPath:  camiDadesWebView(),
+		WindowOptions: webview2.WindowOptions{
+			Title:  "9xADN",
+			Width:  1280,
+			Height: 820,
+			IconId: 1,
+			Center: true,
+		},
+	})
+	if w == nil {
+		navegadorFallback.Store(true)
+		obreNavegador(u)
+		return
+	}
+	finestraVista = w
+	hwnd := uintptr(w.Window())
+	finestraWnd = hwnd
+	subclassTancaCapSafata(hwnd)
+	limitaNavegacio(w)
+	w.SetSize(960, 640, webview2.HintMin)
+	w.Navigate(u)
+	finestraMu.Lock()
+	mostraFinestra = mostraFinestraHWND
+	amagaFinestra = amagaFinestraHWND
+	finestraMu.Unlock()
+	w.Run()
+}
+
+func camiDadesWebView() string {
+	arrel, err := carpetaDadesApp()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(arrel, "webview2")
+}
+
+func limitaNavegacio(w webview2.WebView) {
+	_ = w.Bind("obrirExtern", func(raw string) {
+		if u, err := url.Parse(raw); err == nil && (u.Scheme == "http" || u.Scheme == "https") && !esURLPanellLocal(raw) {
+			obreNavegador(raw)
+		}
+	})
+	w.Init(`(function(){
+document.addEventListener('click', function(e){
+  var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if(!a) return;
+  try {
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) { e.preventDefault(); obrirExtern(u.href); }
+  } catch(_){}
+}, true);
+var _open = window.open;
+window.open = function(url){
+  try {
+    var u = new URL(url, location.href);
+    if (u.origin !== location.origin) { obrirExtern(u.href); return null; }
+  } catch(_){}
+  return _open.apply(this, arguments);
+};
+})();`)
+}
+
+func esURLPanellLocal(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	if u.Scheme != "http" {
+		return false
+	}
+	h := u.Hostname()
+	return h == "127.0.0.1" || h == "localhost" || h == "::1"
+}
+
+func subclassTancaCapSafata(hwnd uintptr) {
+	proc := syscall.NewCallback(procFinestra)
+	finestraProcAnt, _, _ = user32win.NewProc("SetWindowLongPtrW").Call(hwnd, gwlpWndProc, proc)
+}
+
+func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
+	if msg == wmCloseWin {
+		_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swHideWin)
+		return 0
+	}
+	if finestraProcAnt != 0 {
+		r, _, _ := user32win.NewProc("CallWindowProcW").Call(finestraProcAnt, hwnd, msg, wParam, lParam)
+		return r
+	}
+	r, _, _ := user32win.NewProc("DefWindowProcW").Call(hwnd, msg, wParam, lParam)
+	return r
+}
+
+func mostraFinestraHWND(hash string) {
+	hwnd := finestraWnd
+	if hwnd == 0 {
+		if finestraURL != "" && navegadorFallback.Load() {
+			obreNavegador(finestraURL)
+		}
+		return
+	}
+	_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swRestoreWin)
+	_, _, _ = user32win.NewProc("ShowWindow").Call(hwnd, swShowWin)
+	_, _, _ = user32win.NewProc("SetForegroundWindow").Call(hwnd)
+	if hash != "" && finestraVista != nil {
+		h := hash
+		if !strings.HasPrefix(h, "#") {
+			h = "#" + h
+		}
+		finestraVista.Dispatch(func() {
+			finestraVista.Eval("location.hash = " + jsonString(h) + ";")
+		})
+	}
+}
+
+func amagaFinestraHWND() {
+	if finestraWnd != 0 {
+		_, _, _ = user32win.NewProc("ShowWindow").Call(finestraWnd, swHideWin)
+	}
+}
+
+func aturaFinestra() {
+	if finestraVista != nil {
+		finestraVista.Dispatch(func() { finestraVista.Terminate() })
+	}
+}
+
+func enfocaInstancia(panellURL, hash string) {
+	tok := ""
+	if arrel, err := carpetaDadesApp(); err == nil {
+		tok = llegeixTokenCasa(filepath.Join(arrel, "casa"))
+	}
+	if tok != "" && panellURL != "" {
+		base := strings.TrimSuffix(panellURL, "/")
+		cos := `{"hash":"` + strings.TrimPrefix(hash, "#") + `"}`
+		req, err := http.NewRequest(http.MethodPost, base+"/api/finestra/mostra", strings.NewReader(cos))
+		if err == nil {
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set(capcaleraInstancia, tok)
+			resp, err := clientHandoff().Do(req)
+			if err == nil {
+				_ = resp.Body.Close()
+				if resp.StatusCode == http.StatusOK {
+					return
+				}
+			}
+		}
+	}
+	if panellURL != "" {
+		obreNavegador(panellURL)
+	}
+}
+
+func jsonString(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c == '"' || c == '\\' {
+			b.WriteByte('\\')
+		}
+		b.WriteByte(c)
+	}
+	b.WriteByte('"')
+	return b.String()
+}

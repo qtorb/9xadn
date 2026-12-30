@@ -84,6 +84,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "--help", "-h", "ajuda", "help":
 		fmt.Fprintln(stdout, us)
 		return 0
+	case "--safata", "--tray":
+		return modeAppSafata(stdout, stderr)
+	case "--uninstall":
+		return modeDesinstallacio(args[1:])
 	}
 	cmd, rest := args[0], args[1:]
 	fl := flag.NewFlagSet(cmd, flag.ContinueOnError)

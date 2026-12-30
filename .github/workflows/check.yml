@@ -92,7 +92,7 @@ jobs:
   # the journey: the .9x, the journal on files and xen-run itself.
   windows:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,6 +102,55 @@ jobs:
           go-version: stable
           cache: false
       - run: go test ./adapter/ninex ./adapter/journal/files ./cmd/xen-run
+      - name: 9xADN Windows app tests
+        run: go test -count=1 -timeout 18m ./cmd/xen-node
+      - name: Screenshots of welcome, window and Settings
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist, captures | Out-Null
+          go build -o dist/xen-node-windows-amd64.exe ./cmd/xen-node
+          $dades = Join-Path $PWD 'dades-captura'
+          New-Item -ItemType Directory -Force -Path $dades | Out-Null
+          $env:XEN_NODE_DADES = $dades
+          $p = Start-Process -FilePath (Join-Path $PWD 'dist\xen-node-windows-amd64.exe') -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Milliseconds 500
+            if (Test-Path (Join-Path $dades 'panell.url')) { $ok = $true; break }
+          }
+          if (-not $ok) { throw 'el panell no ha arrencat per a les captures' }
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          function Save-Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save((Join-Path $PWD "captures\$name"), [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+          Start-Sleep -Seconds 2
+          Save-Shot '01-benvinguda.png'
+          $url = (Get-Content (Join-Path $dades 'panell.url') -Raw).Trim().TrimEnd('/')
+          $tokFile = Join-Path $dades 'casa\instancia.token'
+          $tok = if (Test-Path $tokFile) { (Get-Content $tokFile -Raw).Trim() } else { '' }
+          try {
+            Invoke-WebRequest -Uri ($url + '/api/windows/sense-installar') -Method POST -ContentType 'application/json' -Headers @{ Origin = $url } -Body '{}' | Out-Null
+          } catch {}
+          Start-Sleep -Seconds 1
+          Save-Shot '02-finestra.png'
+          try {
+            Invoke-WebRequest -Uri ($url + '/api/finestra/mostra') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tok } -Body '{"hash":"configuracio"}' | Out-Null
+          } catch {}
+          Start-Sleep -Seconds 1
+          Save-Shot '03-ajustos.png'
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: captures-windows-v0.06.7
+          path: captures
+          if-no-files-found: error
   lab:
     runs-on: ubuntu-latest
     timeout-minutes: 25

@@ -101,7 +101,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .pri:active { background: var(--brand-active); }
 .sec { box-shadow: inset 0 0 0 1.5px var(--linia); background: var(--blanc); }
 .txt { min-height: 36px; display: inline-flex; align-items: center; font-weight: 600; color: var(--accent); }
-/* v0.06.6: «Veure detall» amb la mida dels enllaços secundaris. */
+/* v0.06.7: «Veure detall» amb la mida dels enllaços secundaris. */
 .txt.detall-petit { font-size: 13px; font-weight: 600; }
 .per { color: var(--perill); }
 .accions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -264,6 +264,28 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
 .dues { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .diff, .prev { display: grid; gap: 8px; }
 .insig { display: inline-flex; width: fit-content; padding: 4px 10px; border-radius: 999px; background: var(--tinta); color: var(--blanc); font: 650 12px/1.3 var(--lletra); }
+
+.wcard { width: min(600px, 100%); }
+.w-logo { display: flex; justify-content: center; }
+.w-logo .ic9 { border-radius: 16px; box-shadow: 0 0 0 1px var(--linia); }
+.w-head { text-align: center; display: grid; gap: 6px; }
+.w-does { display: grid; gap: 10px; padding: 16px 18px; border-radius: 14px; background: #f7fbfa; box-shadow: inset 0 0 0 1px #d6ece9; }
+.w-does ul { display: grid; gap: 8px; }
+.w-does li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14.5px; line-height: 1.45; }
+.ck-ok { color: var(--brand-dark); font-weight: 750; }
+.w-path { color: var(--suau); margin-top: 2px; }
+.w-start { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
+.w-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.w-btn { min-height: 48px; font-size: 15.5px; }
+.w-foot { text-align: center; }
+.w-err { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 14px 16px; border-radius: 12px; background: #fff1f2; color: #7f1230; }
+.w-err b { display: block; color: var(--perill); }
+.s-win { border-color: #b7ddd8; }
+.s-win-open { display: grid; gap: 0; padding: 4px 20px; }
+.s-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--linia); }
+.s-row:first-child { border-top: 0; }
+.avis-nav { margin: 12px 20px 0; padding: 10px 14px; border-radius: 10px; background: #f3fbfa; color: var(--tinta); }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
 
 @media (max-width: 800px) {
   .marc { grid-template-columns: 1fr; }

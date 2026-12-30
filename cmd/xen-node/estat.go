@@ -86,6 +86,9 @@ func (n *node) connexioMCP(dirBustia string) *connexioMCP {
 	if err != nil {
 		exe = "xen-node"
 	}
+	if pref := executableMCPPreferit(); pref != "" {
+		exe = pref
+	}
 	casa, _ := filepath.Abs(n.casa)
 	b, _ := filepath.Abs(dirBustia)
 	return &connexioMCP{Executable: exe, Casa: casa, Bustia: b, Arguments: []string{"mcp", "--casa", casa, "--bustia", b}, Sistema: runtime.GOOS}

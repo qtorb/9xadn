@@ -17,6 +17,9 @@ on:
       - .github/workflows/windows-exe.yml
       - tools/winres/**
       - assets/windows/**
+      - cmd/xen-node/**
+      - go.mod
+      - go.sum
 
 permissions: {}
 
@@ -65,6 +68,8 @@ jobs:
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath \
             -ldflags "-H=windowsgui" \
             -o dist/xen-node-windows-amd64.exe ./cmd/xen-node
+          ls -l dist/xen-node-windows-amd64.exe
+          wc -c dist/xen-node-windows-amd64.exe
       - name: SHA-256
         id: sum
         run: |

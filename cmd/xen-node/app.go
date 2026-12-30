@@ -348,6 +348,15 @@ func obreNavegador(u string) {
 }
 
 func modeApp(stdout, stderr io.Writer) int {
+	return modeAppAmb(stdout, stderr, true)
+}
+
+func modeAppSafata(stdout, stderr io.Writer) int {
+	return modeAppAmb(stdout, stderr, false)
+}
+
+func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
+	preparaAppWindows()
 	arrel, err := carpetaDadesApp()
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -360,6 +369,15 @@ func modeApp(stdout, stderr io.Writer) int {
 	}
 	// v0.06.6: a Windows, fitxers privats només per a l'usuari actual (ACL NTFS).
 	restringeixArbrePrivat(d.arrel)
+	if runtime.GOOS == "windows" {
+		if rellancat, err := resolActualitzacioWindows(d.arrel, d.casa); err != nil {
+			fmt.Fprintln(stderr, err)
+			mostraAvisNatiu(err.Error())
+			return 1
+		} else if rellancat {
+			return 0
+		}
+	}
 	n, err := obreNode(d.casa, "", stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -375,7 +393,9 @@ func modeApp(stdout, stderr io.Writer) int {
 		return 1
 	} else if u != "" {
 		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
-		obreNavegador(u)
+		if mostra {
+			enfocaInstancia(u, "")
+		}
 		return 0
 	}
 	l, err := escoltaApp()
@@ -395,10 +415,37 @@ func modeApp(stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "9xADN preparat en aquest ordinador.")
 	}
 	fmt.Fprintf(stdout, "9xADN és obert a %s.\n", u)
-	obreNavegador(u)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	iniciaSafata(func() { obreNavegador(u) }, stop)
+	finestraMu.Lock()
+	aturaApp = stop
+	if runtime.GOOS != "windows" {
+		mostraFinestra = func(string) { obreNavegador(u) }
+	}
+	finestraMu.Unlock()
+	iniciaSafata(func() { enfocaInstancia(u, "") }, func() { enfocaInstancia(u, "configuracio") }, stop)
 	defer aturaSafata()
+	defer aturaFinestra()
+	if runtime.GOOS == "windows" {
+		arrencaFinestraONavegador(u, mostra)
+		if navegadorFallback.Load() && mostra {
+			marcaAvisNavegador(d.casa)
+		}
+		go func() {
+			if !mostra {
+				return
+			}
+			time.Sleep(1500 * time.Millisecond)
+			if navegadorFallback.Load() {
+				marcaAvisNavegador(d.casa)
+			} else {
+				e := llegeixEstatWindows(d.arrel)
+				e.FinestraPropia = true
+				_ = desaEstatWindows(d.arrel, e)
+			}
+		}()
+	} else if mostra {
+		obreNavegador(u)
+	}
 	return n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
 }

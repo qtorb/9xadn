@@ -1,4 +1,4 @@
-// 9xADN v0.06.6 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.7 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
@@ -100,6 +100,8 @@ async function refresca(pinta1 = true) {
     try { defensa = await api('/api/defensa'); } catch (_) { defensa = null; }
     let claudeProc = null;
     try { claudeProc = await api('/api/proces-claude'); } catch (_) { claudeProc = null; }
+    let win = { windows: false };
+    try { win = await api('/api/windows'); } catch (_) { win = { windows: false }; }
     const dec = await api('/api/harness-decisions?limit=300&organisme=' + encodeURIComponent(orgs.actiu_id || ''));
     if (meu !== torn) return;
     const wsId = ws.actiu_id || 'personal';
@@ -115,7 +117,7 @@ async function refresca(pinta1 = true) {
         calRe: de(x => !!x.cal_reconnectar), llegit: de(x => x.ultima_lectura_memoria || ''), verif: de(x => x.estat === 'verificada'), copia: de(x => x.ultima_copia || ''),
         act: de(x => x.ultima_activitat || ''), parlat: com.assistents_verificats > 0, met, decisions: [],
         pendents: [], propostes: [], casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: [], execucio: null, execActives: false,
-        onb, re: onb.reconnectar || [], claude: claudeProc, notesN: 0, expl: null, repl: null, defensa: null, ws, wsId, wsBuit: true, tots: orgs.organismes || [] };
+        onb, re: onb.reconnectar || [], claude: claudeProc, notesN: 0, expl: null, repl: null, defensa: null, ws, wsId, wsBuit: true, tots: orgs.organismes || [], win };
     } else {
       S = {
         primera: orgs.primera_vegada, org: o.id, nom: o.nom, estat: o.estat, aturat: est.aturat, pausa: est.aturat || o.estat !== 'actiu',
@@ -131,7 +133,7 @@ async function refresca(pinta1 = true) {
         casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: ((est.auditoria || {}).repos || []).map(r => r.repo),
         execucio: o.execucio || null, execActives: !!(orgs.execucio_actives && orgs.execucio_actives[o.id]),
         onb, re: onb.reconnectar || [], claude: claudeProc, notesN: notes.length,
-        expl, repl, defensa,
+        expl, repl, defensa, win,
       };
     }
   } catch (e) {
@@ -207,7 +209,7 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.6' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.7' }));
 const marcaMot = () => h('span', { class: 'marca' }, h('span', { class: 'marca-9x' }, '9x'), 'ADN');
 const marcaEnllac = () => h('button', { type: 'button', class: 'marca-enllac', 'data-a': 'ves', 'data-v': 'inici', 'aria-label': '9xADN' }, marcaMot());
 const ajuda = (tit, ...xs) => h('details', { class: 'ajuda' }, h('summary', null, tit || t('gui.how')), ...xs);
@@ -224,7 +226,7 @@ function capçalera(onb) {
   if (onb) {
     return h('header', { class: 'capçalera' }, marcaMot(), h('div', { class: 'cap-dreta' }, langs, boto('salta', 'obsalta', t('ob.skipTop'))));
   }
-  if (activaId || (S && S.primera)) {
+  if (activaId || (S && S.primera) || (S && S.win && S.win.mostrar_benvinguda)) {
     return h('header', { class: 'capçalera' }, marcaMot(), h('div', { class: 'cap-dreta' }, langs));
   }
   const tit = { inici: 'nav.home', memoria: 'nav.memory', explora: 'nav.explore', assistents: 'nav.ai', configuracio: 'nav.settings', replica: 'nav.replica', activitat: 'nav.activity', 'nou-organisme': 'org.pickTitle' }[vist()] || 'nav.home';
@@ -395,7 +397,7 @@ function cartesEvidencia() {
   return out;
 }
 
-// v0.06.6: una proposta d'un organisme només surt a l'inici d'aquell organisme.
+// v0.06.7: una proposta d'un organisme només surt a l'inici d'aquell organisme.
 const pendentDelOrg = x => !x.mcp || (x.mcp.organisme_id || 'multi-llm-context') === S.org;
 function peticions() {
   const ia = S.pendents.filter(x => x.mcp && pendentDelOrg(x)).sort((a, b) => dataHora(a.mcp.creada) - dataHora(b.mcp.creada));
@@ -580,7 +582,32 @@ function activaPlantilla() {
       avis('crea'),
       accions(boto('pri', 'creara1', t('org.create'), activaId), boto('txt', 'activacancel', t('act.cancel'))))));
 }
+let winEngegada = false, winError = false;
+function avisNavegador() {
+  return S && S.win && S.win.avis_navegador ? h('p', { class: 'avis-nav', role: 'status' }, t('win.browser')) : null;
+}
+function benvingudaWindows() {
+  const w = S.win || {};
+  const logo = h('div', { class: 'w-logo' }, h('img', { class: 'ic9', src: '/favicon.svg', width: 64, height: 64, alt: '' }));
+  return h('div', null, capçalera(false), avisNavegador(), h('main', { class: 'onb', id: 'cont' },
+    h('section', { class: 'onb-carta wcard' },
+      logo,
+      h('div', { class: 'w-head' }, h1(t('win.title'), 'c-t'), p('suau', t('win.lead'))),
+      winError ? h('div', { class: 'w-err', role: 'alert' }, h('span', { 'aria-hidden': 'true' }, '!'), h('div', null, h('b', null, t('win.errT')), p('', t('win.errX')), w.carpeta ? h('p', { class: 'mono' }, w.carpeta) : null)) : null,
+      h('div', { class: 'w-does' },
+        h('p', { class: 'etiq' }, t('win.does')),
+        h('ul', null, ['win.p1', 'win.p2', 'win.p3', 'win.p4'].map(k => h('li', null, h('span', { class: 'ck-ok' }, '✓'), h('span', null, t(k))))),
+        w.carpeta ? h('p', { class: 'w-path mono' }, t('win.folder', { path: w.carpeta })) : null),
+      h('div', { class: 'w-start' },
+        h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startX'))),
+        h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': winEngegada, 'data-a': 'winstart' }, h('i'))),
+      h('div', { class: 'w-actions' },
+        boto('pri w-btn', winError ? 'winretry' : 'wininst', t(winError ? 'win.retry' : 'win.install')),
+        boto('sec w-btn', 'winskip', t('win.skip'))),
+      p('petit suau w-foot', t('win.foot')))));
+}
 function inici() {
+  if (S.win && S.win.mostrar_benvinguda) return benvingudaWindows();
   if (activaId) return activaPlantilla();
   if (S.primera) return iniciPlantilles();
   if (S.wsBuit) return pag('inici', h1(t('ws.emptyTitle')), p('', t('ws.emptyText')), accions(boto('pri', 'orgnou', t('ws.createHere'))));
@@ -789,7 +816,7 @@ function activitatCos() {
   return dies.size ? [...dies].map(([d, l]) => h('section', null, h('h3', null, nomDia(d)), l.map(x => h('article', { class: 'fet-a' }, h('div', null, h('b', null, x.t), x.sub ? p('petit suau', FORMAT.esEvidencia({ valor: x.sub }) ? t('fmt.explore') : x.sub) : null), h('time', { datetime: x.quan }, hora(x.quan)))))) : p('', t('act.none'));
 }
 
-// v0.06.6: una fila per dispositiu, sense aquest ordinador.
+// v0.06.7: una fila per dispositiu, sense aquest ordinador.
 function dispositiusReplica() {
   const r = S.repl || {}, vist = new Set(r.device_id ? [r.device_id] : []), out = [];
   for (const d of (r.dispositius_vistos || r.dispositius || [])) {
@@ -799,7 +826,7 @@ function dispositiusReplica() {
   }
   return out;
 }
-// v0.06.6: el text del canvi pendent, no el seu identificador.
+// v0.06.7: el text del canvi pendent, no el seu identificador.
 function textConflicteReplica(c) {
   const remot = String(c.remot || '').trim(), local = String(c.local || '').trim();
   return remot || local || (c.mena + ': ' + c.clau);
@@ -856,6 +883,11 @@ function configuracio() {
       ((S.defensa && S.defensa.aprovades) || []).length
         ? (S.defensa.aprovades || []).map(a => h('div', { class: 'org-f' }, h('span', null, (a.nom || '') + ' · ' + (a.cami || '')), boto('txt', 'defrevoca', t('def.revoke'), a.cami)))
         : p('petit suau', t('def.noneApproved'))) : null,
+    S.win && S.win.windows ? h('div', { class: 'set-carta s-win' }, h('div', null, h('h2', null, t('win.sec')), p('petit suau', t(S.win.installat ? 'win.secOn' : 'win.notInstalled'))), S.win.installat ? h('span', { class: 'estat-pill' }, h('i'), t('win.installed')) : null) : null,
+    S.win && S.win.windows ? h('div', { class: 'set-obert s-win-open' },
+      h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.engegada, 'data-a': 'winsetstart', disabled: !S.win.installat }, h('i'))),
+      h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.taskbar')), p('petit suau', t('win.taskbarX')))),
+      h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.uninst')), p('petit suau', t('win.uninstX'))))) : null,
     setCarta('app', t('set.app'), t('set.appWhy')),
     setObert === 'app' ? h('div', { class: 'set-obert' }, accions(boto('sec', 'repeteix', t('set.redo')), viaAmagat() ? boto('sec', 'viamostra', t('set.showJourney')) : null, boto('txt', 'com', t('set.help')), boto('txt', 'surt', t('set.quit'))), p('petit suau', t('set.quitX'))) : null);
 }
@@ -978,6 +1010,11 @@ const A = {
   wsmou: () => dlg(h('h2', { id: 'dlg-t' }, t('ws.move')), h('div', { class: 'menu' }, ((S.ws && S.ws.workspaces) || []).filter(w => w.id !== S.wsId).map(w => boto(null, 'wsmoua', w.nom, w.id))), accions(boto('txt', 'dlgx', t('mem.cancel')))),
   wsmoua: async v => { $('#dlg').close(); await canvia('barra', () => api('/api/organismes/' + encodeURIComponent(S.org) + '/workspace', { workspace_id: v })); },
   met: () => canvia('app', () => api('/api/telemetria', { activa: !S.met.activa })),
+  winstart: () => { winEngegada = !winEngegada; pinta(); },
+  wininst: async () => { try { await api('/api/windows/install', { engegada: winEngegada }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
+  winretry: async () => { try { await api('/api/windows/install', { engegada: winEngegada }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
+  winskip: async () => { await api('/api/windows/sense-installar', {}); winError = false; await refresca(); },
+  winsetstart: () => canvia('app', () => api('/api/windows/engegada', { activa: !S.win.engegada })),
   setob: v => { setObert = setObert === v ? '' : v; pinta(); },
   pausa: v => {
     menu = ''; const repren = S.pausa;

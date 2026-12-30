@@ -315,6 +315,7 @@ func (p *panell) handler() http.Handler {
 	p.registraTelemetria(m)
 	p.registraV0047(m)
 	p.registraDefensa(m)
+	p.registraWindowsApp(m)
 	return p.tanca(m)
 }
 
@@ -331,7 +332,7 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 		h.Set("Cache-Control", "no-store, max-age=0")
 		origin := r.Header.Get("Origin")
 		site := r.Header.Get("Sec-Fetch-Site")
-		instancia := r.URL.Path == "/api/instancia/tanca" || r.URL.Path == "/api/relleu"
+		instancia := r.URL.Path == "/api/instancia/tanca" || r.URL.Path == "/api/relleu" || r.URL.Path == "/api/finestra/mostra"
 		if r.Host != p.host || (origin != "" && origin != "http://"+p.host) ||
 			(strings.HasPrefix(r.URL.Path, "/api/") && site != "" && site != "same-origin") ||
 			(r.Method != http.MethodGet && origin == "" && !instancia) {
