@@ -43,6 +43,7 @@ var (
 	mostraWin       estatMostra
 	volHash         string
 	finestraSurt    bool
+	finestraFet     chan struct{}
 	user32win       = windows.NewLazySystemDLL("user32.dll")
 )
 
@@ -73,7 +74,14 @@ func arrencaFinestraONavegador(u string, mostra bool) {
 	mostraFinestra = demanaMostrarFinestra
 	amagaFinestra = demanaAmagarFinestra
 	finestraMu.Unlock()
-	go bucleFinestra(u)
+	finestraMuWin.Lock()
+	finestraFet = make(chan struct{})
+	fet := finestraFet
+	finestraMuWin.Unlock()
+	go func() {
+		defer close(fet)
+		bucleFinestra(u)
+	}()
 }
 
 func bucleFinestra(u string) {
@@ -135,6 +143,8 @@ func bucleFinestra(u string) {
 	if surtJa {
 		// Ja som al fil de la finestra i encara no hi ha bucle de missatges:
 		// Dispatch no s'executaria mai. Es tanca el navegador aquí mateix.
+		// L'espera dels processos de WebView2 la fa aturaFinestra al fil
+		// principal: esperar aquí bloquejaria el fil de la UI.
 		tancaFinestraSurtJa(vistaSurtJaNativa{w}, destrueixFinestraNativa)
 		finestraMuWin.Lock()
 		finestraVista = nil
@@ -339,19 +349,6 @@ func esperaProcessosWebView(limit time.Duration) {
 	}
 }
 
-func tempsCreacioProces(pid uint32) uint64 {
-	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-	if err != nil {
-		return 0
-	}
-	defer windows.CloseHandle(h)
-	var creat, sortida, kernel, user windows.Filetime
-	if err := windows.GetProcessTimes(h, &creat, &sortida, &kernel, &user); err != nil {
-		return 0
-	}
-	return uint64(creat.HighDateTime)<<32 | uint64(creat.LowDateTime)
-}
-
 func hiHaFillWebView() bool {
 	jo := uint32(windows.GetCurrentProcessId())
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
@@ -394,17 +391,23 @@ func aturaFinestra() {
 			vista.CloseBrowser()
 			vista.Terminate()
 		})
-		esperaProcessosWebView(5 * time.Second)
-		if retardTancaFinestra > 0 {
-			time.Sleep(retardTancaFinestra)
-		}
-		return
+	} else if fil != 0 {
+		_, _, _ = user32win.NewProc("PostThreadMessageW").Call(fil, 0x0012, 0, 0) // WM_QUIT
 	}
+	// La ruta surtJa tanca al fil de la UI i torna sense Run. Cal esperar
+	// aquí, al fil principal, que aquell fil acabi i que surtin els fills.
+	finestraMuWin.Lock()
+	fet := finestraFet
+	finestraMuWin.Unlock()
+	if fet != nil {
+		select {
+		case <-fet:
+		case <-time.After(5 * time.Second):
+		}
+	}
+	esperaProcessosWebView(5 * time.Second)
 	if retardTancaFinestra > 0 {
 		time.Sleep(retardTancaFinestra)
-	}
-	if fil != 0 {
-		_, _, _ = user32win.NewProc("PostThreadMessageW").Call(fil, 0x0012, 0, 0) // WM_QUIT
 	}
 }
 

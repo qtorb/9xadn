@@ -398,24 +398,60 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 	if vist.Versio == versioApp && mateixExecutable(vist.Executable, jo) {
 		return vist.URL, nil
 	}
-	// El procés anterior pot estar alliberant el port. Es reintenta un temps
-	// acotat abans de donar el relleu per fallit.
+	// El procés anterior pot estar alliberant el port. Una sola sonda
+	// fallida no vol dir que hagi sortit: calen diverses sondes seguides
+	// i, si coneixem el procés, que aquell PID amb la mateixa hora de
+	// creació hagi acabat. Mai no es mata cap procés.
+	antic, conegut := identitatProcesPanell(vist.URL)
 	fi := time.Now().Add(8 * time.Second)
+	acceptada := false
+	fallides := 0
 	for {
-		if demanaTancaInstancia(casa, vist.URL) && esperaPanellMort(vist.URL) {
+		if demanaTancaInstancia(casa, vist.URL) {
+			acceptada = true
+		}
+		if !conegut {
+			if id, ok := identitatProcesPanell(vist.URL); ok {
+				antic, conegut = id, true
+			}
+		}
+		if sondaURL(vist.URL).URL == "" {
+			fallides++
+		} else {
+			fallides = 0
+		}
+		viu := conegut && procesIdentitatViu(antic)
+		if fallides >= sondesMortRelleu && !viu {
 			return "", nil
 		}
 		if time.Now().After(fi) {
-			if !demanaTancaInstancia(casa, vist.URL) {
-				return "", errInstanciaAntiga
+			if sondaURL(vist.URL).URL != "" || viu {
+				if !acceptada {
+					if comparaVersioApp(vist.Versio, versioApp) < 0 {
+						return "", errInstanciaAntiga
+					}
+					// El tancament s'ha refusat i la instància segueix viva:
+					// no n'arranquem una segona.
+					return vist.URL, nil
+				}
+				return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
+			}
+			if fallides >= sondesMortRelleu && !viu {
+				return "", nil
 			}
 			return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
 		}
 		time.Sleep(200 * time.Millisecond)
-		if seguent := sondaURL(vist.URL); seguent.URL == "" {
-			return "", nil
-		}
 	}
+}
+
+// sondesMortRelleu és el nombre de sondes fallides seguides per donar
+// la instància anterior per acabada.
+const sondesMortRelleu = 5
+
+type identitatProces struct {
+	pid   uint32
+	creat uint64
 }
 
 // escoltaApp agafa 127.0.0.1:18790 o el primer port lliure següent.
@@ -563,9 +599,9 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	iniciaSafata(func() { enfocaInstancia(u, "") }, func() { enfocaInstancia(u, "configuracio") }, stop)
 	defer aturaSafata()
 	defer aturaFinestra()
-	// Registrat després d'aturaFinestra: en tornar, s'executa abans del
-	// tancament lent de WebView2. Si no, la còpia nova ja hauria reescrit
-	// panell.url i un esborrat tardà el faria desaparèixer.
+	// Segona guarda: panell.url es treu a l'inici de l'aturada, abans
+	// d'alliberar el port. Aquest defer només cobreix un panic; la
+	// identitat del handle impedeix esborrar el fitxer de la instància nova.
 	defer func() { esborraPanellSiNostre(d.arrel, identPanell) }()
 	if runtime.GOOS == "windows" {
 		arrencaFinestraONavegador(u, mostra)

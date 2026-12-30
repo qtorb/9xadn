@@ -9,12 +9,33 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func procesEscoltaDeConfianca(panellURL string) bool {
+func pidEscoltaPanell(panellURL string) uint32 {
 	port := portDePanell(panellURL)
 	if port == 0 {
-		return false
+		return 0
 	}
-	pid := pidEscoltaWindows(uint16(port))
+	return pidEscoltaWindows(uint16(port))
+}
+
+func tempsCreacioProces(pid uint32) uint64 {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return 0
+	}
+	defer windows.CloseHandle(h)
+	var creat, sortida, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &creat, &sortida, &kernel, &user); err != nil {
+		return 0
+	}
+	var codi uint32
+	if err := windows.GetExitCodeProcess(h, &codi); err != nil || codi != 259 {
+		return 0
+	}
+	return uint64(creat.HighDateTime)<<32 | uint64(creat.LowDateTime)
+}
+
+func procesEscoltaDeConfianca(panellURL string) bool {
+	pid := pidEscoltaPanell(panellURL)
 	if pid == 0 {
 		return false
 	}

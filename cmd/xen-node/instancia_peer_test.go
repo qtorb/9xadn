@@ -20,6 +20,10 @@ func TestMain(m *testing.M) {
 		serveiFalsPanell()
 		return
 	}
+	if os.Getenv("XEN_NODE_PANELL_PROVA") != "" {
+		serveiPanellProvaRelleu()
+		return
+	}
 	os.Exit(m.Run())
 }
 
@@ -268,4 +272,58 @@ func TestHandoffAmbPanellRealSegueixTancant(t *testing.T) {
 	if !procesEscoltaDeConfianca("http://" + l.Addr().String() + "/") {
 		t.Fatal("el procés de prova ha de reconèixer el seu propi port")
 	}
+}
+
+func serveiPanellProvaRelleu() {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		os.Exit(2)
+	}
+	_, _ = os.Stdout.WriteString(l.Addr().String() + "\n")
+	tok := os.Getenv("XEN_NODE_PANELL_TOK")
+	versio := os.Getenv("XEN_NODE_PANELL_VERSIO")
+	if versio == "" {
+		versio = versioApp
+	}
+	exe := os.Getenv("XEN_NODE_PANELL_EXE")
+	if exe == "" {
+		exe = filepath.Join(os.TempDir(), "vell", "xen-node")
+	}
+	refusa := os.Getenv("XEN_NODE_PANELL_REFUSA") != ""
+	fallaUnCop := os.Getenv("XEN_NODE_PANELL_FALLA") != ""
+	var estats int
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/estat", func(w http.ResponseWriter, _ *http.Request) {
+		estats++
+		// Les primeres sondes han de trobar el panell; una de més tard falla un sol cop.
+		if fallaUnCop && estats == 8 {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"node": "dispositiu:el-meu-pc", "versio": versio, "executable": exe,
+		})
+	})
+	mux.HandleFunc("/api/instancia/repte", func(w http.ResponseWriter, r *http.Request) {
+		nonce := r.URL.Query().Get("n")
+		adreca := l.Addr().String()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"mac": macInstancia(tok, adreca, nonce)})
+	})
+	tanca := func(w http.ResponseWriter, r *http.Request) {
+		if refusa || (r.Header.Get(capcaleraInstancia) != tok && r.Header.Get(capcaleraRelleu) != tok) {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		go func() {
+			time.Sleep(50 * time.Millisecond)
+			_ = l.Close()
+			os.Exit(0)
+		}()
+	}
+	mux.HandleFunc("/api/instancia/tanca", tanca)
+	mux.HandleFunc("/api/relleu", tanca)
+	_ = http.Serve(l, mux)
 }

@@ -9,23 +9,58 @@ import (
 	"strings"
 )
 
-func procesEscoltaDeConfianca(panellURL string) bool {
+func pidEscoltaPanell(panellURL string) uint32 {
 	port := portDePanell(panellURL)
 	if port == 0 {
-		return false
+		return 0
 	}
 	inode := inodeEscoltaLinux(port)
 	if inode == "" {
-		return false
+		return 0
 	}
 	pid := pidAmbInode(inode)
+	if pid <= 0 {
+		return 0
+	}
+	return uint32(pid)
+}
+
+func tempsCreacioProces(pid uint32) uint64 {
+	raw, err := os.ReadFile(filepath.Join("/proc", strconv.FormatUint(uint64(pid), 10), "stat"))
+	if err != nil {
+		return 0
+	}
+	// El nom del procés pot contenir espais i parèntesis: el camp 22
+	// (starttime) es compta després de l'últim ')'.
+	s := string(raw)
+	i := strings.LastIndex(s, ")")
+	if i < 0 || i+2 >= len(s) {
+		return 0
+	}
+	camps := strings.Fields(s[i+2:])
+	if len(camps) < 20 {
+		return 0
+	}
+	// Un zombie ja ha sortit: el pare encara no l'ha recollit.
+	if camps[0] == "Z" {
+		return 0
+	}
+	n, err := strconv.ParseUint(camps[19], 10, 64)
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+func procesEscoltaDeConfianca(panellURL string) bool {
+	pid := pidEscoltaPanell(panellURL)
 	if pid == 0 {
 		return false
 	}
-	if !mateixUsuariLinux(pid) {
+	if !mateixUsuariLinux(int(pid)) {
 		return false
 	}
-	cami, err := os.Readlink(filepath.Join("/proc", strconv.Itoa(pid), "exe"))
+	cami, err := os.Readlink(filepath.Join("/proc", strconv.Itoa(int(pid)), "exe"))
 	if err != nil {
 		return false
 	}

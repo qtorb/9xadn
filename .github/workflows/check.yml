@@ -243,6 +243,17 @@ jobs:
             Start-Sleep -Milliseconds 250
           }
           if (-not $davant) { throw 'la finestra instal·lada no es al davant' }
+          $pintat = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            foreach ($nom in @('Home', 'Settings', 'Welcome to 9xADN', '9xADN on Windows', 'Inici', 'Ajustos')) {
+              $condPanel = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nom)
+              $elPanel = $arrelUi.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condPanel)
+              if ($elPanel) { $pintat = $true; break }
+            }
+            if ($pintat) { break }
+            Start-Sleep -Milliseconds 250
+          }
+          if (-not $pintat) { throw 'el panell instal·lat no ha pintat el contingut' }
           Save-Shot '02-finestra.png'
           Assert-FinestraDins
           Mostra 'configuracio-windows'
