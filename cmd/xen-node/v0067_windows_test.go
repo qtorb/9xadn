@@ -28,8 +28,22 @@ func aillaWindows(t *testing.T) (dades, local, roaming string) {
 	t.Setenv("LOCALAPPDATA", local)
 	t.Setenv("APPDATA", roaming)
 	t.Setenv("USERPROFILE", arrel)
-	t.Cleanup(netejaInstallacioProva)
+	t.Cleanup(func() {
+		aturaPanellProva(dades)
+		netejaInstallacioProva()
+	})
 	return dades, local, roaming
+}
+
+func aturaPanellProva(dades string) {
+	casa := filepath.Join(dades, "casa")
+	u := urlPanellViu(dades)
+	if u == "" {
+		return
+	}
+	_ = demanaTancaInstancia(casa, u)
+	_ = esperaPanellMort(u)
+	time.Sleep(400 * time.Millisecond)
 }
 
 func netejaInstallacioProva() {
@@ -233,6 +247,10 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 	if versioInstallada() != versioApp {
 		t.Fatalf("versió instal·lada %s", versioInstallada())
 	}
+	if esperaPanell(t, dades, 8*time.Second) == "" {
+		t.Fatal("després d'actualitzar, la còpia instal·lada ha de tornar a obrir el panell")
+	}
+	aturaPanellProva(dades)
 }
 
 func esperaPanell(t *testing.T, dades string, d time.Duration) string {
