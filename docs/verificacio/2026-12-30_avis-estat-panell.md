@@ -6,9 +6,9 @@
 | Prova | Estat | Notes |
 |---|---|---|
 | `go vet ./...` | passed | local, Linux |
-| `go test -race ./cmd/xen-node` | passed | inclou rèplica 100 ms després de la lectura, regles remotes, instal·lació sense organismes.json i avís-canvis acotat |
+| `go test -race ./cmd/xen-node` | passed | inclou L-d1: JSON truncat i fitxer il·legible no revaliden una lectura antiga |
 | `CGO_ENABLED=0` windows/amd64, darwin/amd64, darwin/arm64, linux/amd64, linux/arm64 | passed | local |
-| Playwright `e2e_avis.py` A–H, C de projecte i C d’arxiu, EN/CA/ES, 390 px | passed | local, binari real; `campSecret` usa `Object.hasOwn` |
+| Playwright `e2e_avis.py` A–H, tira de passos, EN/CA/ES, 390/768/1280 | passed | local, binari real; lectura caducada torna la tira a l’estat A |
 | Fusió local amb #333 `e78ff82` | passed | `memoria_panell.go` fusiona sol; no s’ha pujat |
 | D amb fragment de #333 | passed | fragment emmascarat, selecció UTF-16, títol, cos i URL amb credencial |
 | L1 | not_run | es deixa com estava, tal com demana la revisió |

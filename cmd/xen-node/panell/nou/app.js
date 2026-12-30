@@ -301,6 +301,46 @@ function filesAvis() {
     boto('avis-fila', 'vesmem', t('mem.rules') + ' · ' + String((S.regles || []).length), 'regles'),
     boto('avis-fila', 'vesmem', t('mem.notes') + ' · ' + String(notesHumanes()), 'notes'));
 }
+function iaTira(a) {
+  if (a.id === 'F' || (a.id === 'E' && !connectades().length)) {
+    const tria = !S.inst || S.inst.claude || !S.inst.cursor ? 'claude' : 'cursor';
+    return nomIACurt(tria);
+  }
+  return nomIACurt(a.ia || iaAvis()) || 'Claude';
+}
+function tiraPassos() {
+  if (!S || S.primera || S.wsBuit) return null;
+  const a = avisEstat();
+  if (a.id === 'G' || a.id === 'H' || a.id === 'Hp' || a.id === 'off') return null;
+  const ia = iaTira(a);
+  const quatre = a.id === 'F' || (a.id === 'E' && !connectades().length);
+  const noms = quatre
+    ? [t('avis.stepSave'), t('avis.stepConnect', { ia }), t('avis.stepCopy'), t('avis.stepPaste', { ia })]
+    : [t('avis.stepSave'), t('avis.stepCopy'), t('avis.stepPaste', { ia })];
+  let fetFins = 0, ara = 1;
+  if (a.id === 'A') { fetFins = 1; ara = 2; }
+  else if (a.id === 'B') { fetFins = 2; ara = 3; }
+  else if (a.id === 'C') {
+    if (connectades().some(lecturaOrgVigent)) { fetFins = noms.length; ara = 0; }
+    else { fetFins = 1; ara = 2; }
+  }
+  else if (a.id === 'F') { fetFins = 1; ara = 2; }
+  else if (a.id === 'D' || a.id === 'E') { fetFins = 0; ara = 1; }
+  else return null;
+  return h('ol', { class: 'avis-passos' + (quatre ? ' quatre' : ''), id: 'avis-passos', 'aria-label': t('avis.steps') },
+    noms.map((nom, i) => {
+      const n = i + 1;
+      const estat = n <= fetFins ? 'fet' : n === ara ? 'ara' : 'pendent';
+      const marca = estat === 'fet'
+        ? h('span', { class: 'avis-pas-nro' }, h('span', { 'aria-hidden': 'true' }, '✓'), h('span', { class: 'sr' }, t('avis.stepTick')))
+        : h('span', { class: 'avis-pas-nro', 'aria-hidden': 'true' }, String(n));
+      const etiq = estat === 'fet' ? t('avis.stepDone') : estat === 'ara' ? t('avis.stepNow') : '';
+      return h('li', { class: 'avis-pas-item ' + estat, 'aria-current': estat === 'ara' ? 'step' : null },
+        marca,
+        h('span', { class: 'avis-pas-nom' }, nom),
+        h('span', { class: 'avis-pas-etiq' }, etiq));
+    }));
+}
 function cartaAvis() {
   if (!S || S.primera || S.wsBuit) return null;
   const a = avisEstat(), ia = nomIACurt(a.ia || iaAvis());
@@ -758,10 +798,11 @@ function inici() {
     return pag('inici', h1(fet ? (e.clau ? t('home.doneNote', { k: e.clau }) : t('home.doneFile', { p: e.fitxer || '' })) : (e && e.estat === 'obsoleta' ? t('home.obsolete') : t('home.failed'))),
       !fet ? p('', motiuExec(e)) : null, accions(boto('pri', 'segueix', t('home.continue'))));
   }
-  if (canviar && S.notes.some(n => n.id === canviar)) return pag('inici', cartaAvis(), h1(t('home.yes')), p('', t('home.yesText')), accions(boto('pri', 'obrenota', t('home.openNote'), canviar)));
+  if (canviar && S.notes.some(n => n.id === canviar)) return pag('inici', tiraPassos(), cartaAvis(), h1(t('home.yes')), p('', t('home.yesText')), accions(boto('pri', 'obrenota', t('home.openNote'), canviar)));
   const recents = [...S.notes].sort((a, b) => dataHora(b.q || 0) - dataHora(a.q || 0)).slice(0, 6);
   const via = cartaVia();
   return pag('inici',
+    tiraPassos(),
     cartaAvis(),
     filesAvis(),
     h('p', { class: 'petit inici-intro' }, t('home.intro')),
@@ -862,6 +903,7 @@ function memoria() {
     return true;
   });
   return pag('memoria',
+    tiraPassos(),
     cartaAvis(),
     h('div', { class: 'cap' }, h('div', null, h1(t('h.memory')), p('suau sub-pag', t('sub.memory'))), boto('sec', 'nova', t('home.write'))),
     p('petit suau', t('mem.exRule')),

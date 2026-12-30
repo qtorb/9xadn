@@ -616,6 +616,83 @@ func TestAvisCanvisAcotatNoRevalida(t *testing.T) {
 	}
 }
 
+func TestAvisCanvisMalmesNoRevalidaLectura(t *testing.T) {
+	casos := []struct {
+		nom  string
+		posa func(t *testing.T, cami string)
+	}{
+		{"json truncat", func(t *testing.T, cami string) {
+			t.Helper()
+			if err := os.WriteFile(cami, []byte(`{"versio":1,"canvis":{"multi-llm-context":`), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"fitxer illegible", func(t *testing.T, cami string) {
+			t.Helper()
+			if err := os.Chmod(cami, 0); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = os.Chmod(cami, 0o600) })
+		}},
+	}
+	for _, cas := range casos {
+		t.Run(cas.nom, func(t *testing.T) {
+			o := nouEntornOrg(t)
+			if code, body := o.post("/api/organismes/edita", `{"id":"multi-llm-context","nom":"Organisme inicial"}`); code != 200 {
+				t.Fatalf("persistir: %d %s", code, body)
+			}
+			code, body := o.post("/api/organismes", `{"plantilla_id":"personal","idioma":"ca"}`)
+			if code != 200 {
+				t.Fatalf("crea: %d %s", code, body)
+			}
+			var creat struct {
+				ID string `json:"id"`
+			}
+			if err := json.Unmarshal([]byte(body), &creat); err != nil || creat.ID == "" {
+				t.Fatalf("id: %s", body)
+			}
+			if code, body := o.post("/api/organismes/actiu", `{"id":"multi-llm-context"}`); code != 200 {
+				t.Fatalf("actiu: %d %s", code, body)
+			}
+			llegeixClaude(t, o, "")
+			lec := o.n.vistaAvisLectura().Clients["claude"]
+			tq, err := time.Parse(time.RFC3339Nano, lec.Quan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := desaJSON(o.casa, fitxerCanvisAvis, fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: map[string]string{
+				"multi-llm-context": ara(tq.Add(time.Second)),
+			}}); err != nil {
+				t.Fatal(err)
+			}
+			abans := o.n.vistaAvisLectura()
+			if lecturaVigentOrganisme(abans.Clients["claude"], abans.UltimaModificacio) {
+				t.Fatalf("la marca posterior ha de deixar la lectura antiga: %+v", abans)
+			}
+			cami := filepath.Join(o.casa, fitxerCanvisAvis)
+			cas.posa(t, cami)
+			mig := o.n.vistaAvisLectura()
+			if lecturaVigentOrganisme(mig.Clients["claude"], mig.UltimaModificacio) {
+				t.Fatalf("amb el fitxer malmès la lectura no pot ser vigent: %+v", mig)
+			}
+			o.n.marcaImportacioMemoria(creat.ID)
+			_ = os.Chmod(cami, 0o600)
+			despres := o.n.vistaAvisLectura()
+			if lecturaVigentOrganisme(despres.Clients["claude"], despres.UltimaModificacio) {
+				t.Fatalf("reescriure el fitxer no pot tornar a fer vigent la lectura antiga: %+v", despres)
+			}
+			n2, err := obreNode(o.casa, "", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reinici := n2.vistaAvisLectura()
+			if lecturaVigentOrganisme(reinici.Clients["claude"], reinici.UltimaModificacio) {
+				t.Fatalf("després de reiniciar, la lectura antiga no pot ser vigent: %+v", reinici)
+			}
+		})
+	}
+}
+
 func itoaTest(n int) string {
 	if n == 0 {
 		return "0"

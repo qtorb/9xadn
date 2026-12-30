@@ -308,6 +308,18 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
   .cap-i { flex-direction: column; }
 }
 
+.avis-passos { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; padding: 0; }
+.avis-passos.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.avis-pas-item { display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; row-gap: 2px; align-items: center; min-height: 56px; padding: 8px 10px; border: 2px solid var(--linia); border-radius: 12px; background: var(--blanc); color: var(--tinta); cursor: default; }
+.avis-pas-item.fet { font-weight: 450; }
+.avis-pas-item.ara { border-color: var(--brand-dark); background: var(--brand-light); font-weight: 700; }
+.avis-pas-item.pendent { color: var(--suau); font-weight: 450; }
+.avis-pas-nro { grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 13px/1 var(--lletra); }
+.avis-pas-item.fet .avis-pas-nro, .avis-pas-item.ara .avis-pas-nro { background: var(--brand-dark); color: var(--blanc); }
+.avis-pas-item.pendent .avis-pas-nro { border: 1.5px solid var(--suau); color: var(--suau); background: transparent; }
+.avis-pas-nom { font: inherit; line-height: 1.25; overflow-wrap: anywhere; }
+.avis-pas-etiq { font: 650 12px/1.2 var(--lletra); color: var(--brand-dark); min-height: 1.2em; }
+.avis-pas-item.pendent .avis-pas-etiq { color: transparent; }
 .avis-estat { background: var(--blanc); border: 1px solid var(--linia); border-radius: 16px; padding: 18px 20px; display: grid; gap: 8px; margin: 0 0 22px; box-shadow: var(--ombra); }
 .avis-estat .avis-tit { font: 720 20px/1.25 var(--lletra); letter-spacing: -.02em; }
 .avis-estat .avis-pas { border-top: 1px dashed var(--linia); margin-top: 8px; padding-top: 12px; display: grid; gap: 8px; }
@@ -331,5 +343,9 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
   .menu-obert .barra .sw-bloc { display: grid; }
   .barra { padding: 10px 12px; gap: 8px; }
   .pag { padding-top: 16px; }
+  .avis-passos, .avis-passos.quatre { grid-template-columns: 1fr; }
+  .avis-pas-item { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-rows: auto; }
+  .avis-pas-nro { grid-row: auto; }
+  .avis-pas-etiq { justify-self: end; }
 }
 

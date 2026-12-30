@@ -109,6 +109,90 @@ def desa_nota(page, titol, cos):
     page.click(".edit button:has-text('Desa')")
     page.wait_for_selector("#avis-estat >> text=Edita el fragment", timeout=8000)
 
+TEXT_TIRA = {
+    "ca": {"done": "Fet", "now": "Ara", "save": "Desa", "copy": "Copia la pregunta", "paste": "Enganxa-la a ", "connect": "Connecta ", "name": "Passos"},
+    "es": {"done": "Hecho", "now": "Ahora", "save": "Guarda", "copy": "Copia la pregunta", "paste": "Pégala en ", "connect": "Conecta ", "name": "Pasos"},
+    "en": {"done": "Done", "now": "Now", "save": "Save", "copy": "Copy the question", "paste": "Paste it into ", "connect": "Connect ", "name": "Steps"},
+}
+
+def llegeix_tira(page):
+    return page.evaluate("""() => {
+      const ol = document.querySelector('#avis-passos');
+      if (!ol) return null;
+      return {
+        name: ol.getAttribute('aria-label'),
+        tag: ol.tagName,
+        items: [...ol.querySelectorAll(':scope > li')].map(li => ({
+          text: li.innerText,
+          current: li.getAttribute('aria-current'),
+          cls: li.className,
+          tick: li.innerText.includes('✓'),
+          button: li.querySelector('button') !== null,
+          cursor: getComputedStyle(li).cursor,
+        })),
+      };
+    }""")
+
+def comprova_tira(page, lang, esperat, ia, msg):
+    tira = llegeix_tira(page)
+    tx = TEXT_TIRA[lang]
+    cal(tira is not None and tira["tag"] == "OL" and tira["name"] == tx["name"], msg + ": llista ordenada amb nom")
+    if not tira:
+        return
+    cal(len(tira["items"]) == len(esperat), msg + ": nombre de passos")
+    noms = []
+    for i, pas in enumerate(esperat):
+        estat = pas[0] if isinstance(pas, tuple) else pas
+        mena = pas[1] if isinstance(pas, tuple) else ""
+        if mena == "connect" or (not mena and len(esperat) == 4 and i == 1):
+            noms.append(tx["connect"] + ia)
+        elif mena == "paste" or i == len(esperat) - 1:
+            noms.append(tx["paste"] + ia)
+        elif mena == "copy" or (len(esperat) == 3 and i == 1) or (len(esperat) == 4 and i == 2):
+            noms.append(tx["copy"])
+        else:
+            noms.append(tx["save"])
+    for i, pas in enumerate(esperat):
+        estat = pas[0] if isinstance(pas, tuple) else pas
+        if i >= len(tira["items"]):
+            break
+        item = tira["items"][i]
+        cal(noms[i] in item["text"], msg + ": text del pas " + str(i + 1))
+        cal(not item["button"] and item["cursor"] != "pointer", msg + ": el pas " + str(i + 1) + " no és un botó")
+        if estat == "fet":
+            cal(item["tick"] and tx["done"] in item["text"] and item["current"] is None, msg + ": pas " + str(i + 1) + " fet")
+        elif estat == "ara":
+            cal((not item["tick"]) and tx["now"] in item["text"] and item["current"] == "step", msg + ": pas " + str(i + 1) + " actual")
+        else:
+            cal((not item["tick"]) and tx["now"] not in item["text"] and tx["done"] not in item["text"] and item["current"] is None, msg + ": pas " + str(i + 1) + " pendent")
+
+def tira_en_idiomes(page, esperat, ia, msg):
+    for lang in ("ca", "es", "en"):
+        page.click('button[data-a="llengua"][data-v="%s"]' % lang)
+        page.wait_for_timeout(80)
+        if esperat is None:
+            sense_tira(page, msg + " " + lang)
+        else:
+            comprova_tira(page, lang, esperat, ia, msg + " " + lang)
+
+def sense_tira(page, msg):
+    cal(page.locator("#avis-passos").count() == 0, msg + ": sense tira de passos")
+
+def cap_desbordament(page, msg):
+    mal = page.evaluate("""() => {
+      const ample = document.documentElement.clientWidth;
+      if (document.documentElement.scrollWidth > ample + 1) return 'pagina';
+      for (const sel of ['#avis-passos', '#avis-estat', 'header']) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.right > ample + 1 || r.left < -1) return sel;
+        if (el.scrollWidth > el.clientWidth + 1) return sel + ' interior';
+      }
+      return '';
+    }""")
+    cal(mal == "", msg + ": res tallat ni desbordat" + ((" (" + mal + ")") if mal else ""))
+
 def seleccio(page, camp):
     return page.eval_on_selector(camp, "e => [e.selectionStart, e.selectionEnd, e.value]")
 
@@ -169,6 +253,7 @@ def _main(procs):
         page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
         tx = text_avis(page)
         cal("Fet. El projecte està desat." in tx and "1 nota i 2 regles." in tx, "A: desat amb recompte i espai")
+        comprova_tira(page, "ca", ["fet", "ara", "pendent"], "Claude", "A")
         cal(page.locator("#cont .avis-files").count() == 1, "A: a Inici les files porten a Memòria")
         cal(page.locator(".org-nou.pri").count() == 0 and page.locator(".org-nou.sec").count() == 1, "A: Nou organisme és secundari")
         cal("ho pot llegir" in tx and "Claude" in tx, "A: següent pas honest")
@@ -186,12 +271,20 @@ def _main(procs):
         page.wait_for_timeout(200)
         tx = text_avis(page)
         cal("Pregunta copiada." in tx, "B: només si el porta-retalls ha anat bé")
+        comprova_tira(page, "ca", ["fet", "fet", "ara"], "Claude", "B")
+        tira_en_idiomes(page, ["fet", "fet", "ara"], "Claude", "B")
+        page.click('button[data-a="llengua"][data-v="ca"]')
+        cal(not llegeix_tira(page)["items"][2]["tick"], "B: copiar no marca la lectura")
         cal("Esperant Claude" in page.locator("header").inner_text(), "B: estat Esperant Claude")
         foto(page, "after-B-memoria-1280")
+        page.set_viewport_size(MOB); foto(page, "after-B-memoria-390"); page.set_viewport_size(ORD)
         mcp(home, env, "claude-ai", [("9x_memoria_llegeix", {})])
         page.wait_for_selector("#avis-estat >> text=ha llegit el projecte", timeout=8000)
         tx = text_avis(page)
         cal("Claude ha llegit el projecte." in tx, "C: lectura registrada d'aquest organisme")
+        comprova_tira(page, "ca", ["fet", "fet", "fet"], "Claude", "C")
+        tira_en_idiomes(page, ["fet", "fet", "fet"], "Claude", "C")
+        page.click('button[data-a="llengua"][data-v="ca"]')
         foto(page, "after-C-projecte-memoria-1280")
         page.set_viewport_size(MOB); foto(page, "after-C-projecte-memoria-390")
         page.set_viewport_size(ORD)
@@ -216,6 +309,8 @@ def _main(procs):
         page.wait_for_selector("#avis-estat >> text=ho pot llegir", timeout=8000)
         cal("ha llegit el projecte" not in text_avis(page), "una edició nova torna a A")
         cal("Fet. El projecte està desat." in text_avis(page), "després de l'edició torna a l'estat desat pendent de lectura")
+        comprova_tira(page, "ca", ["fet", "ara", "pendent"], "Claude", "lectura caducada")
+        cal(not llegeix_tira(page)["items"][2]["tick"], "lectura caducada: el pas 3 perd el vistiplau")
         ctx.close()
 
         print("un altre organisme no compta")
@@ -238,7 +333,19 @@ def _main(procs):
         tx = text_avis(page)
         cal("encara és buit" in tx and "Escriu la primera nota" in tx, "E: projecte buit")
         cal("Fet." not in tx, "E: no diu Fet")
+        comprova_tira(page, "ca", ["ara", ("pendent", "connect"), ("pendent", "copy"), ("pendent", "paste")], "Claude", "E sense IA")
+        tira_en_idiomes(page, ["ara", ("pendent", "connect"), ("pendent", "copy"), ("pendent", "paste")], "Claude", "E")
+        page.click('button[data-a="llengua"][data-v="ca"]')
         foto(page, "after-E-inici-1280")
+        ctx.close(); proc.terminate()
+
+        print("E amb IA")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        prepara(url, notes=0, regles=0, connecta=True)
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        comprova_tira(page, "ca", ["ara", "pendent", "pendent"], "Claude", "E amb IA")
         ctx.close(); proc.terminate()
 
         print("F sense IA")
@@ -250,7 +357,16 @@ def _main(procs):
         tx = text_avis(page)
         cal("Fet. El projecte està desat." in tx and "cap IA" in tx, "F: desat sense IA")
         cal("Connecta Claude" in tx, "F: connectar la primera")
+        comprova_tira(page, "ca", ["fet", ("ara", "connect"), ("pendent", "copy"), ("pendent", "paste")], "Claude", "F")
+        tira_en_idiomes(page, ["fet", ("ara", "connect"), ("pendent", "copy"), ("pendent", "paste")], "Claude", "F")
+        page.click('button[data-a="llengua"][data-v="ca"]')
+        for ample, alt in [(390, 844), (768, 1024), (1280, 860)]:
+            page.set_viewport_size({"width": ample, "height": alt})
+            page.wait_for_timeout(80)
+            cap_desbordament(page, "F ca %d" % ample)
+        page.set_viewport_size(ORD)
         foto(page, "after-F-inici-1280")
+        page.set_viewport_size(MOB); foto(page, "after-F-inici-390"); page.set_viewport_size(ORD)
         ctx.close(); proc.terminate()
 
         print("D secret")
@@ -263,11 +379,25 @@ def _main(procs):
         desa_nota(page, "Clau de prova", secret)
         tx = text_avis(page)
         cal("El text no s’ha perdut." in tx, "D: el text no s'ha perdut")
+        comprova_tira(page, "ca", ["ara", "pendent", "pendent"], "Claude", "D")
+        foto(page, "after-D-memoria-1280")
+        page.set_viewport_size(MOB); foto(page, "after-D-memoria-390"); page.set_viewport_size(ORD)
+        for lang in ("es", "en"):
+            page.click('button[data-a="llengua"][data-v="%s"]' % lang)
+            page.wait_for_timeout(80)
+            if page.locator("#e-x").count() == 0:
+                page.click("button:has-text('Nova nota'), button:has-text('New note'), button:has-text('Nueva nota')")
+                page.wait_for_selector("#e-x")
+            page.fill("#e-ti", "Clau de prova")
+            page.fill("#e-x", secret)
+            page.click(".edit button:has-text('Desa'), .edit button:has-text('Save'), .edit button:has-text('Guardar')")
+            page.wait_for_function("() => { const t = document.querySelector('#avis-estat'); return t && /Edita el fragment|Edit the fragment|Edita el fragmento/.test(t.innerText); }", timeout=8000)
+            comprova_tira(page, lang, ["ara", "pendent", "pendent"], "Claude", "D " + lang)
+        page.click('button[data-a="llengua"][data-v="ca"]')
         cal("No és cap clau" not in tx, "D: sense l'enllaç d'excepció")
         cal(page.input_value("#e-x").startswith("ghp_"), "D: el camp conserva el text")
         cal(secret_fora(page, secret), "D: el secret sencer no surt de l'avís ni de localStorage")
-        foto(page, "after-D-memoria-1280")
-        page.set_viewport_size(MOB); foto(page, "after-D-memoria-390")
+        page.set_viewport_size(MOB)
         boto = page.locator(".cap button:has-text('Nova nota')").bounding_box()
         cal(boto and boto["height"] < 52, "390: + Nova nota no es parteix")
         ctx.close()
@@ -331,7 +461,11 @@ def _main(procs):
         cal("demana permís" in tx and "Revisa la petició" in tx, "G: pendent d'aprovació")
         cal("No queda res pendent" not in tx, "G: no diu que no queda res pendent")
         cal("objectiu" in tx.lower() and "nota" not in tx.lower(), "G: descriu l'objectiu, no una nota")
+        sense_tira(page, "G")
+        tira_en_idiomes(page, None, "Claude", "G")
+        page.click('button[data-a="llengua"][data-v="ca"]')
         foto(page, "after-G-inici-1280")
+        page.set_viewport_size(MOB); foto(page, "after-G-inici-390"); page.set_viewport_size(ORD)
         ctx.close(); proc.terminate()
 
         print("G agent desconegut")
@@ -356,6 +490,9 @@ def _main(procs):
         tx = text_avis(page)
         cal("Tot està aturat." in tx and "no poden desar ni proposar" in tx, "H: aturat amb frase precisa")
         cal("Torna-ho a engegar" in tx, "H: acció per reprendre")
+        sense_tira(page, "H")
+        tira_en_idiomes(page, None, "Claude", "H")
+        page.click('button[data-a="llengua"][data-v="ca"]')
         foto(page, "after-H-inici-1280")
         ctx.close(); proc.terminate()
 
@@ -367,6 +504,11 @@ def _main(procs):
             ctx.add_init_script("localStorage.setItem('9xadn_lang','%s'); localStorage.setItem('9xadn_onboarding_completed','1');" % lang)
             page = ctx.new_page(); page.goto(url + "?lang=" + lang); page.wait_for_selector("#avis-estat")
             cal(espera in text_avis(page), "idioma " + lang)
+            comprova_tira(page, lang, ["fet", "ara", "pendent"], "Claude", "A " + lang)
+            for ample, alt in [(390, 844), (768, 1024), (1280, 860)]:
+                page.set_viewport_size({"width": ample, "height": alt})
+                page.wait_for_timeout(100)
+                cap_desbordament(page, "A %s %d" % (lang, ample))
             ctx.close()
         ctx = b.new_context(viewport=MOB, locale="ca-ES")
         ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")

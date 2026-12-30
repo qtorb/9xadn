@@ -644,6 +644,14 @@ const TEXTOS = {
   'avis.helpT': ['If the AI does not answer well', 'Si la IA no respon bé', 'Si la IA no responde bien'],
   'avis.help1': ['Check that the AI is open on this computer and that 9xADN is connected in Your AIs.', 'Comprova que la IA és oberta en aquest ordinador i que 9xADN hi és connectat a Les teves IA.', 'Comprueba que la IA está abierta en este ordenador y que 9xADN está conectado en Tus IA.'],
   'avis.help2': ['Paste the question again and ask it to read the organism. This notice changes only after 9xADN records that read.', 'Torna a enganxar la pregunta i demana-li que llegeixi l’organisme. Aquest avís només canvia quan 9xADN registra aquella lectura.', 'Vuelve a pegar la pregunta y pídele que lea el organismo. Este aviso solo cambia cuando 9xADN registra esa lectura.'],
+  'avis.steps': ['Steps', 'Passos', 'Pasos'],
+  'avis.stepDone': ['Done', 'Fet', 'Hecho'],
+  'avis.stepNow': ['Now', 'Ara', 'Ahora'],
+  'avis.stepSave': ['Save', 'Desa', 'Guarda'],
+  'avis.stepCopy': ['Copy the question', 'Copia la pregunta', 'Copia la pregunta'],
+  'avis.stepPaste': ['Paste it into {ia}', 'Enganxa-la a {ia}', 'Pégala en {ia}'],
+  'avis.stepConnect': ['Connect {ia}', 'Connecta {ia}', 'Conecta {ia}'],
+  'avis.stepTick': ['Done', 'Fet', 'Hecho'],
 };
 
 const REGLES_SERIE = [

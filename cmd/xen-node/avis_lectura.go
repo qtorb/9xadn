@@ -269,6 +269,11 @@ func (n *node) darreraModificacioOrganisme(orgID string, ambMarca bool) (string,
 		} else if quan != "" {
 			ultim = mesRecent(ultim, quan)
 		}
+		if perdut, ok := n.horaCanvisPerduts(); !ok {
+			return "", false
+		} else if perdut != "" {
+			ultim = mesRecent(ultim, perdut)
+		}
 	}
 	if ultim == "" || !horaValida(ultim) {
 		return "", false
@@ -281,6 +286,7 @@ const fitxerCanvisAvis = "avis-canvis.json"
 type fitxerCanvisAvisJSON struct {
 	Versio int               `json:"versio"`
 	Canvis map[string]string `json:"canvis"`
+	Perdut string            `json:"perdut,omitempty"`
 }
 
 func (n *node) horaImportacioMemoria(orgID string) (string, bool) {
@@ -308,6 +314,64 @@ func (n *node) horaImportacioMemoria(orgID string) (string, bool) {
 	return quan, true
 }
 
+// horaCanvisPerduts és l'hora a partir de la qual cap lectura anterior pot
+// tornar a ser vigent, després d'un avis-canvis.json malmès o il·legible.
+func (n *node) horaCanvisPerduts() (string, bool) {
+	raw, err := llegeixPrivat(n.casa, fitxerCanvisAvis)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", true
+	}
+	if err != nil {
+		return "", false
+	}
+	var f fitxerCanvisAvisJSON
+	if json.Unmarshal(raw, &f) != nil || f.Versio != versioMCP {
+		return "", false
+	}
+	if f.Perdut == "" {
+		return "", true
+	}
+	if !horaValida(f.Perdut) {
+		return "", false
+	}
+	return f.Perdut, true
+}
+
+func (n *node) horaInvalidacioLectures() string {
+	t := n.ara().UTC()
+	act := (&portaMCP{n: n}).carregaActivitat()
+	for _, c := range act.Clients {
+		for _, lec := range c.LecturesOrganisme {
+			if prev, err := time.Parse(time.RFC3339Nano, lec.Quan); err == nil && !t.After(prev) {
+				t = prev.Add(time.Millisecond)
+			}
+		}
+	}
+	return ara(t)
+}
+
+func (n *node) carregaCanvisAvis() (fitxerCanvisAvisJSON, bool) {
+	f := fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: map[string]string{}}
+	raw, err := llegeixPrivat(n.casa, fitxerCanvisAvis)
+	if errors.Is(err, os.ErrNotExist) {
+		return f, true
+	}
+	if err != nil {
+		return f, false
+	}
+	if json.Unmarshal(raw, &f) != nil || f.Versio != versioMCP {
+		return fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: map[string]string{}}, false
+	}
+	if f.Canvis == nil {
+		f.Canvis = map[string]string{}
+	}
+	if f.Perdut != "" && !horaValida(f.Perdut) {
+		return fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: map[string]string{}}, false
+	}
+	f.Versio = versioMCP
+	return f, true
+}
+
 func (n *node) organismesViusAvis() (map[string]bool, bool) {
 	reg, err := n.carregaOrganismes()
 	if err != nil {
@@ -324,6 +388,11 @@ func (n *node) expulsioRevalida(orgID string) bool {
 	sense, ok := n.darreraModificacioOrganisme(orgID, false)
 	if !ok {
 		return true
+	}
+	if perdut, ok := n.horaCanvisPerduts(); !ok {
+		return true
+	} else if perdut != "" {
+		sense = mesRecent(sense, perdut)
 	}
 	act := (&portaMCP{n: n}).carregaActivitat()
 	for _, c := range act.Clients {
@@ -372,13 +441,10 @@ func (n *node) marcaImportacioMemoria(orgID string) {
 	if !slugOrganismeValid(orgID) {
 		return
 	}
-	f := fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: map[string]string{}}
-	if raw, err := llegeixPrivat(n.casa, fitxerCanvisAvis); err == nil {
-		_ = json.Unmarshal(raw, &f)
-		if f.Canvis == nil {
-			f.Canvis = map[string]string{}
-		}
-		f.Versio = versioMCP
+	f, ok := n.carregaCanvisAvis()
+	if !ok {
+		// No es pot refer el mapa antic: cap lectura d'abans no torna a comptar.
+		f = fitxerCanvisAvisJSON{Versio: versioMCP, Canvis: map[string]string{}, Perdut: n.horaInvalidacioLectures()}
 	}
 	f.Canvis[orgID] = n.horaEscripturaNota(orgID)
 	f.Canvis = n.netejaCanvisAvis(f.Canvis)
