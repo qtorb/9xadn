@@ -102,6 +102,8 @@ func trobaSecretA(s string, i int) (string, bool) {
 	}
 	// Authorization: Bearer / Basic + espai, tabulador o salt de línia.
 	// Sense límit esquerre: «xBearer <token>» continua sent una credencial.
+	// Una paraula plana de com a màxim 24 lletres no es bloqueja, excepte
+	// darrere d'Authorization: o Authorization=.
 	if frag, ok := credencialEsquema(s, i, "bearer", 16, esTokenBearer); ok {
 		return frag, true
 	}
@@ -214,7 +216,73 @@ func credencialEsquema(s string, i int, esquema string, min int, alfabet func(by
 	if k < min {
 		return "", false
 	}
+	tok := s[j : j+k]
+	// Una paraula plana (només lletres, minúscules o només la primera
+	// majúscula, com a màxim 24) no és una credencial, tret que l'esquema
+	// vagi just darrere d'Authorization: o Authorization=.
+	if paraulaPlanaEsquema(tok) && !preceditPerAuthorization(s, i) {
+		return "", false
+	}
 	return s[i : j+k], true
+}
+
+// paraulaPlanaEsquema diu si el token és prosa: lletres ASCII, tot en
+// minúscules o només la primera majúscula, i com a màxim 24 lletres.
+// Un punt final de frase no compta; un punt interior sí que impedeix
+// considerar-lo paraula plana.
+func paraulaPlanaEsquema(tok string) bool {
+	if tok == "" {
+		return false
+	}
+	if tok[len(tok)-1] == '.' {
+		tok = tok[:len(tok)-1]
+	}
+	if tok == "" || len(tok) > 24 {
+		return false
+	}
+	for i := 0; i < len(tok); i++ {
+		c := tok[i]
+		if c >= 'a' && c <= 'z' {
+			continue
+		}
+		if i == 0 && c >= 'A' && c <= 'Z' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+// preceditPerAuthorization: authorization, cometes i espais opcionals, i
+// ':' o '=', just abans de l'esquema. Qualsevol caixa.
+func preceditPerAuthorization(s string, schemeStart int) bool {
+	i := schemeStart
+	i = saltaEspaisEsquema(s, i)
+	if i > 0 && (s[i-1] == '"' || s[i-1] == '\'') {
+		i--
+	}
+	i = saltaEspaisEsquema(s, i)
+	if i == 0 || (s[i-1] != ':' && s[i-1] != '=') {
+		return false
+	}
+	i--
+	i = saltaEspaisEsquema(s, i)
+	if i > 0 && (s[i-1] == '"' || s[i-1] == '\'') {
+		i--
+	}
+	i = saltaEspaisEsquema(s, i)
+	const mot = "authorization"
+	if i < len(mot) {
+		return false
+	}
+	return tePrefix(s, i-len(mot), mot, true)
+}
+
+func saltaEspaisEsquema(s string, i int) int {
+	for i > 0 && (s[i-1] == ' ' || s[i-1] == '\t') {
+		i--
+	}
+	return i
 }
 
 func esSeparadorEsquema(c byte) bool {

@@ -9,6 +9,7 @@
 | Cada format en context: sol, `=`, `:`, cometes, lletra, `é`, dígit, `_`, `\n` escapat, i sufixos `,` `"` `_` `.` | passed | `TestConteSecretContextosTotsElsFormats` |
 | Claus enganxades que la revisió de `4a8219f` deixava passar | passed | reproducció local i `TestTrobaSecretContextos` |
 | Bearer/Basic amb espai, tabulador o salt de línia | passed | `TestConteSecretBearerSeparadors` |
+| Prosa «basic understanding», «Basic configuration», «bearer responsibilities» i variants de títol o punt final no es bloquegen; Authorization: Basic amb lletres sí | passed | `TestConteSecretNegatiusLlenguaNormal`, `TestConteSecretBasicBearerParaulaPlana` |
 | Claus incrustades en text aleatori sempre detectades | passed | `TestConteSecretDiferencialIncrustat`, `FuzzConteSecretClauIncrustada` 5s |
 | `FuzzConteSecret` 5s | passed | local |
 | El panell torna el fragment; MCP no el torna ni el secret | passed | `TestMemoriaPanellFalsosPositiusIFragment` |

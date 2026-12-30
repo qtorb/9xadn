@@ -130,6 +130,17 @@ func TestConteSecretNegatiusLlenguaNormal(t *testing.T) {
 		"KEY_task-list-for-the-new-project-2026",
 		"basic plan",
 		"Basic plan for the team",
+		"basic understanding",
+		"basic requirements",
+		"Basic configuration",
+		"basic infrastructure",
+		"Basic\nRequirements",
+		"the bearer responsibilities",
+		"basic understanding.",
+		"Basic configuration.",
+		"Basic Requirements",
+		"Bearer Responsibilities",
+		"the bearer responsibilities.",
 		"bearer of news",
 		"the bearer of this letter",
 		"npm_install",
@@ -179,6 +190,30 @@ func TestConteSecretBearerSeparadors(t *testing.T) {
 	for _, s := range []string{"Basic " + b64, "Basic\t" + b64, "Basic\n" + b64, "xBasic " + b64} {
 		if !perimetre.ConteSecret(s) {
 			t.Errorf("Basic no detectat: %q", s)
+		}
+	}
+}
+
+func TestConteSecretBasicBearerParaulaPlana(t *testing.T) {
+	mixed := strings.Repeat("QWxh", 4)            // Base64 amb caixa mixta, sense dígit
+	ambDigit := strings.Repeat("QWxh", 3) + "Q1x" // 15, caixa mixta i dígit
+	jwt := "eyJ" + strings.Repeat("aB1", 8)
+	llarg := strings.Repeat("ab", 13) // 26 lletres minúscules
+	for _, s := range []string{
+		"Basic " + mixed,
+		"Basic " + ambDigit,
+		"Bearer " + jwt,
+		"Bearer " + llarg,
+		"Basic " + llarg,
+		"Authorization: Basic " + "abcdefghijkl",
+		"Authorization: Basic " + "Understanding",
+		"authorization=Bearer " + "responsibilities",
+		`"Authorization": "Basic ` + "abcdefghijkl" + `"`,
+		"Basic " + "underStanding1",
+		"Bearer " + "abc.def.ghi.jklmn",
+	} {
+		if !perimetre.ConteSecret(s) {
+			t.Errorf("havia de bloquejar: %q", s)
 		}
 	}
 }
