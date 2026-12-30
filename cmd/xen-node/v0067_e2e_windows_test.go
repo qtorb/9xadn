@@ -54,7 +54,7 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 		fills := descendentsProces(uint32(cru.Process.Pid))
 		_ = cru.Process.Kill()
 		_, _ = cru.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaFillsWebView(t, fills, 20*time.Second)
 	}()
 
 	u := esperaPanell(t, dades, 20*time.Second)

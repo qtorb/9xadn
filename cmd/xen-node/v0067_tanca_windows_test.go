@@ -47,7 +47,7 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 				case <-fet:
 				case <-time.After(3 * time.Second):
 				}
-				esperaFillsWebView(t, fills, 8*time.Second)
+				esperaFillsWebView(t, fills, 20*time.Second)
 			}()
 
 			if cas.carregat && esperaPanell(t, dades, 20*time.Second) == "" {

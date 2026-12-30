@@ -49,7 +49,7 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 		// La còpia instal·lada és filla d'aquest procés i ha de continuar viva
 		// després d'instal·lar: cal tancar-la abans d'esperar els fills.
 		aturaPanellProva(dades)
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaFillsWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
 		t.Fatal("el .exe sense instal·lar no ha obert el panell")

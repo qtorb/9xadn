@@ -106,6 +106,7 @@ jobs:
         working-directory: cmd/xen-node
         run: go test -count=1 -timeout 18m -v -run "TestV0067|TestModeAppPanellURLVersioAntigaNoReobre" .
       - name: Screenshots of welcome, window, Settings, tray and Start
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

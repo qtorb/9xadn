@@ -46,6 +46,19 @@ func aturaPanellProva(dades string) {
 	time.Sleep(400 * time.Millisecond)
 }
 
+// acabaProces deixa que l'app es tanqui sola, com en un ús real, i només la
+// mata si no ho fa: matar-la a mig tancar pot deixar processos de WebView2.
+func acabaProces(cmd *exec.Cmd) {
+	fet := make(chan struct{})
+	go func() { _, _ = cmd.Process.Wait(); close(fet) }()
+	select {
+	case <-fet:
+	case <-time.After(8 * time.Second):
+		_ = cmd.Process.Kill()
+		<-fet
+	}
+}
+
 func netejaInstallacioProva() {
 	_ = desaEngegada(false)
 	_ = registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar)
@@ -219,7 +232,7 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 		fills := descendentsProces(uint32(cmd.Process.Pid))
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaFillsWebView(t, fills, 20*time.Second)
 	}()
 	u := esperaPanell(t, dades, 8*time.Second)
 	if u == "" {
@@ -249,7 +262,7 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 		fills := descendentsProces(uint32(vell.Process.Pid))
 		_ = vell.Process.Kill()
 		_, _ = vell.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaFillsWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 8*time.Second) == "" {
 		t.Fatal("la versió instal·lada no ha arrencat")

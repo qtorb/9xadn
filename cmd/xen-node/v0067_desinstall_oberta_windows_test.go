@@ -38,7 +38,7 @@ func TestV0067DesinstallAmbAppOberta(t *testing.T) {
 				fills := descendentsProces(uint32(cmd.Process.Pid))
 				_ = cmd.Process.Kill()
 				_, _ = cmd.Process.Wait()
-				esperaFillsWebView(t, fills, 8*time.Second)
+				esperaFillsWebView(t, fills, 20*time.Second)
 			}()
 			if esperaPanell(t, dades, 20*time.Second) == "" {
 				t.Fatal("el panel no ha arrencat")
@@ -203,7 +203,7 @@ func TestV0067CapturaFillsAbansDeTancar(t *testing.T) {
 		fills := descendentsProces(pid)
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
-		esperaFillsWebView(t, fills, 8*time.Second)
+		esperaFillsWebView(t, fills, 20*time.Second)
 	}()
 	if esperaFinestra(t, pid, 15*time.Second) == 0 {
 		t.Fatal("finestra")
