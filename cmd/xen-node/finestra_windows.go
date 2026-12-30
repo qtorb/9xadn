@@ -16,6 +16,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unsafe"
 
 	"github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
@@ -310,6 +311,45 @@ func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 	return r
 }
 
+func permetPrimerPla(pid uint32) {
+	if pid == 0 {
+		return
+	}
+	_, _, _ = user32win.NewProc("AllowSetForegroundWindow").Call(uintptr(pid))
+}
+
+func esperaProcessosWebView(limit time.Duration) {
+	fi := time.Now().Add(limit)
+	for time.Now().Before(fi) {
+		if !hiHaFillWebView() {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func hiHaFillWebView() bool {
+	jo := uint32(windows.GetCurrentProcessId())
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(snap)
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return false
+	}
+	for {
+		if pe.ParentProcessID == jo && strings.EqualFold(windows.UTF16ToString(pe.ExeFile[:]), "msedgewebview2.exe") {
+			return true
+		}
+		if windows.Process32Next(snap, &pe) != nil {
+			return false
+		}
+	}
+}
+
 func aturaFinestra() {
 	finestraMuWin.Lock()
 	finestraSurt = true
@@ -317,7 +357,11 @@ func aturaFinestra() {
 	fil := finestraFil
 	finestraMuWin.Unlock()
 	if vista != nil {
-		vista.Dispatch(func() { vista.Terminate() })
+		vista.Dispatch(func() {
+			vista.CloseBrowser()
+			vista.Terminate()
+		})
+		esperaProcessosWebView(5 * time.Second)
 		return
 	}
 	if fil != 0 {

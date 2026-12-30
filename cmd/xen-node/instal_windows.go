@@ -362,6 +362,7 @@ func arrencaInstallatSiCal() error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	permetPrimerPla(uint32(cmd.Process.Pid))
 	go func() { _ = cmd.Wait() }()
 	return nil
 }
@@ -424,7 +425,11 @@ func arrencaInstallat(exe string, safata bool) error {
 	arrencaAppVisible(cmd)
 	tanca := desvinculaSortida(cmd)
 	defer tanca()
-	return cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	permetPrimerPla(uint32(cmd.Process.Pid))
+	return nil
 }
 
 func tancaInstanciaSiCal(casa, arrel string) error {

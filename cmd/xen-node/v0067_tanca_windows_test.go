@@ -41,13 +41,13 @@ func TestV0067TancaFinestraNoMataElProces(t *testing.T) {
 			fet := make(chan error, 1)
 			go func() { fet <- cmd.Wait() }()
 			defer func() {
-				fills := descendentsProces(pid)
+				fills := descendentsCapturats(pid)
 				_ = cmd.Process.Kill()
 				select {
 				case <-fet:
 				case <-time.After(3 * time.Second):
 				}
-				esperaFillsWebView(t, fills, 20*time.Second)
+				esperaCapturaWebView(t, fills, 20*time.Second)
 			}()
 
 			if cas.carregat && esperaPanell(t, dades, 20*time.Second) == "" {

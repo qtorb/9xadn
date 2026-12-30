@@ -43,13 +43,13 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
 		// La còpia instal·lada és filla d'aquest procés i ha de continuar viva
 		// després d'instal·lar: cal tancar-la abans d'esperar els fills.
 		aturaPanellProva(dades)
-		esperaFillsWebView(t, fills, 20*time.Second)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
 		t.Fatal("el .exe sense instal·lar no ha obert el panell")

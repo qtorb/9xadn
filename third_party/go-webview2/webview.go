@@ -432,6 +432,16 @@ func (w *webview) Terminate() {
 	_, _, _ = w32.User32PostQuitMessage.Call(0)
 }
 
+func (w *webview) CloseBrowser() {
+	c, ok := w.browser.(*edge.Chromium)
+	if !ok {
+		return
+	}
+	if ctrl := c.GetController(); ctrl != nil {
+		_ = ctrl.Close()
+	}
+}
+
 func (w *webview) Window() unsafe.Pointer {
 	return unsafe.Pointer(w.hwnd)
 }

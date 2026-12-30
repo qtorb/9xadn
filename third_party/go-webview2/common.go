@@ -33,6 +33,10 @@ type WebView interface {
 	// a background thread.
 	Terminate()
 
+	// CloseBrowser tanca el controlador de WebView2 perquè el procés del
+	// navegador pugui sortir. Cal cridar-lo al fil de la finestra.
+	CloseBrowser()
+
 	// Dispatch posts a function to be executed on the main thread. You normally
 	// do not need to call this function, unless you want to tweak the native
 	// window.

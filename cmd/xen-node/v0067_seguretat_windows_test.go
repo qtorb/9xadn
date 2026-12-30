@@ -126,10 +126,10 @@ func TestV0067LoaderNoCarregaDllAlCostat(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
 		acabaProces(cmd)
-		esperaFillsWebView(t, fills, 20*time.Second)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 15*time.Second) == "" {
 		t.Fatal("el panell no ha arrencat amb una DLL plantada al costat")
@@ -149,10 +149,10 @@ func TestV0067NavegacioExternaNoSurtDelPanell(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
 		acabaProces(cmd)
-		esperaFillsWebView(t, fills, 20*time.Second)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
 		t.Fatal("panell")
@@ -191,10 +191,10 @@ func TestV0067BaixaDinsWebView2(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		fills := descendentsProces(uint32(cmd.Process.Pid))
+		fills := descendentsCapturats(uint32(cmd.Process.Pid))
 		aturaPanellProva(dades)
 		acabaProces(cmd)
-		esperaFillsWebView(t, fills, 20*time.Second)
+		esperaCapturaWebView(t, fills, 20*time.Second)
 		_ = os.Remove(baixa)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
