@@ -124,16 +124,17 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	}
 
 	des := exec.Command(inst, "--uninstall", "--keep-data")
-	des.Env = env
+	des.Env = append(append([]string{}, env...), "XEN_NODE_SENSE_NAVEGADOR=1")
 	if out, err := surtAbans(des, 25*time.Second); err != nil {
 		t.Fatalf("desinstal·lació: %v %s", err, out)
 	}
+	codi, stderrFill := esperaDesinstalladorTemporal(t, 25*time.Second)
 	fi := time.Now().Add(15 * time.Second)
 	for time.Now().Before(fi) && installacioPresent() {
 		time.Sleep(200 * time.Millisecond)
 	}
 	if installacioPresent() {
-		t.Fatal("la desinstal·lació havia d'esborrar l'exe instal·lat")
+		t.Fatalf("la desinstal·lació havia d'esborrar l'exe instal·lat: codi=%d stderr=%s", codi, stderrFill)
 	}
 	if _, err := os.Lstat(lnk); err == nil {
 		t.Fatal("la drecera del menú Inici havia de marxar")
@@ -451,6 +452,56 @@ func esperaFillsWebView(t *testing.T, fills []uint32, limit time.Duration) {
 	}
 	if len(queden) > 0 {
 		t.Errorf("processos de WebView2 encara vius: %v", queden)
+	}
+}
+
+func esperaDesinstalladorTemporal(t *testing.T, limit time.Duration) (uint32, string) {
+	t.Helper()
+	fi := time.Now().Add(limit)
+	var pid uint32
+	for time.Now().Before(fi) {
+		pid = pidDesinstalladorTemporal()
+		if pid != 0 {
+			break
+		}
+		if !installacioPresent() {
+			return 0, ""
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if pid == 0 {
+		return 0, ""
+	}
+	h, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return 0, ""
+	}
+	defer windows.CloseHandle(h)
+	_, _ = windows.WaitForSingleObject(h, uint32(limit/time.Millisecond))
+	var codi uint32
+	_ = windows.GetExitCodeProcess(h, &codi)
+	return codi, ""
+}
+
+func pidDesinstalladorTemporal() uint32 {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return 0
+	}
+	defer windows.CloseHandle(snap)
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return 0
+	}
+	for {
+		cami := camiProces(pe.ProcessID)
+		if strings.Contains(strings.ToLower(cami), "9xadn-desinstall.exe") {
+			return pe.ProcessID
+		}
+		if windows.Process32Next(snap, &pe) != nil {
+			return 0
+		}
 	}
 }
 

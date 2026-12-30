@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -471,58 +472,186 @@ func modeDesinstallacio(args []string) int {
 		return desinstallDesDeCopia(pas)
 	}
 	if os.Getenv("XEN_NODE_UNINSTALL_PARE") != "" {
-		esperaPareUninstall()
-	}
-	if arrel, err := carpetaDadesApp(); err == nil {
-		casa := filepath.Join(arrel, "casa")
-		if err := tancaInstanciaSiCal(casa, arrel); err != nil {
-			fmt.Fprintln(os.Stderr, "desinstal·lació: no s'ha pogut tancar 9xADN:", err)
-			return 1
-		}
-		if !conserva {
-			if err := os.RemoveAll(arrel); err != nil {
-				fmt.Fprintln(os.Stderr, "desinstal·lació: no s'han pogut esborrar les dades:", err)
-				return 1
-			}
-		}
-	}
-	if err := desaEngegada(false); err != nil {
-		fmt.Fprintln(os.Stderr, "desinstal·lació: engegada:", err)
-		return 1
-	}
-	if err := registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar); err != nil && !errors.Is(err, registry.ErrNotExist) {
-		fmt.Fprintln(os.Stderr, "desinstal·lació: registre:", err)
-		return 1
-	}
-	if p, err := camiDreceraInici(); err == nil {
-		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-			fmt.Fprintln(os.Stderr, "desinstal·lació: drecera:", err)
-			return 1
+		if err := esperaPareUninstall(); err != nil {
+			return fallaDesinstallacio("desinstal·lació: " + err.Error())
 		}
 	}
 	exe, err := exeInstallat()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "desinstal·lació: camí:", err)
-		return 1
+		return fallaDesinstallacio("desinstal·lació: camí: " + err.Error())
+	}
+	// Primer ha de morir el procés instal·lat i els seus fills de WebView2.
+	// Si no, no s'esborra res: la clau i la drecera han de quedar per reintentar.
+	if arrel, err := carpetaDadesApp(); err == nil {
+		casa := filepath.Join(arrel, "casa")
+		if err := tancaInstanciaSiCal(casa, arrel); err != nil {
+			return fallaDesinstallacio("desinstal·lació: no s'ha pogut tancar 9xADN: " + err.Error())
+		}
+	}
+	if err := esperaProcesInstallatAturat(exe, 15*time.Second); err != nil {
+		return fallaDesinstallacio("desinstal·lació: " + err.Error())
+	}
+	if arrel, err := carpetaDadesApp(); err == nil {
+		if !conserva {
+			if err := esborraAmbReintent(arrel, true); err != nil {
+				return fallaDesinstallacio("desinstal·lació: no s'han pogut esborrar les dades: " + err.Error())
+			}
+		}
 	}
 	_ = os.Remove(exe + ".old")
 	_ = os.Remove(exe + ".tmp")
-	if err := os.Remove(exe); err != nil && !errors.Is(err, os.ErrNotExist) {
-		fmt.Fprintln(os.Stderr, "desinstal·lació: no s'ha pogut esborrar l'exe:", err)
-		return 1
+	if err := esborraAmbReintent(exe, false); err != nil {
+		return fallaDesinstallacio("desinstal·lació: no s'ha pogut esborrar l'exe: " + err.Error())
 	}
 	if dir, err := carpetaInstallacio(); err == nil {
-		if err := os.Remove(dir); err != nil && !errors.Is(err, os.ErrNotExist) {
-			fmt.Fprintln(os.Stderr, "desinstal·lació: carpeta:", err)
-			return 1
-		}
+		_ = os.Remove(dir)
 	}
 	if _, err := os.Lstat(exe); err == nil {
-		fmt.Fprintln(os.Stderr, "desinstal·lació: l'exe encara hi és")
-		return 1
+		return fallaDesinstallacio("desinstal·lació: l'exe encara hi és")
+	}
+	if err := desaEngegada(false); err != nil {
+		return fallaDesinstallacio("desinstal·lació: engegada: " + err.Error())
+	}
+	if err := registry.DeleteKey(registry.CURRENT_USER, clauDesinstallar); err != nil && !errors.Is(err, registry.ErrNotExist) {
+		return fallaDesinstallacio("desinstal·lació: registre: " + err.Error())
+	}
+	if p, err := camiDreceraInici(); err == nil {
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fallaDesinstallacio("desinstal·lació: drecera: " + err.Error())
+		}
 	}
 	treuEntradesMCPDelExe(exe)
 	return 0
+}
+
+func fallaDesinstallacio(msg string) int {
+	fmt.Fprintln(os.Stderr, msg)
+	mostraAvisNatiu(msg)
+	return 1
+}
+
+func esperaProcesInstallatAturat(exe string, limit time.Duration) error {
+	pids := pidsAmbExecutable(exe)
+	var fills []uint32
+	for _, pid := range pids {
+		fills = append(fills, descendentsDe(pid)...)
+	}
+	fi := time.Now().Add(limit)
+	for time.Now().Before(fi) {
+		if !capPidViu(pids) && !capPidViu(fills) {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if capPidViu(pids) && !capPidViu(fills) {
+		return nil
+	}
+	return errors.New("9xADN encara s'està tancant; no s'ha esborrat res")
+}
+
+func esborraAmbReintent(cami string, arbre bool) error {
+	var err error
+	for i := 0; i < 20; i++ {
+		if arbre {
+			err = os.RemoveAll(cami)
+		} else {
+			err = os.Remove(cami)
+		}
+		if err == nil || errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	return err
+}
+
+func pidsAmbExecutable(exe string) []uint32 {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil
+	}
+	defer windows.CloseHandle(snap)
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return nil
+	}
+	var out []uint32
+	jo := uint32(os.Getpid())
+	for {
+		if pe.ProcessID != 0 && pe.ProcessID != jo && mateixExecutable(camiProcesInstallat(pe.ProcessID), exe) {
+			out = append(out, pe.ProcessID)
+		}
+		if windows.Process32Next(snap, &pe) != nil {
+			return out
+		}
+	}
+}
+
+func descendentsDe(arrel uint32) []uint32 {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil
+	}
+	defer windows.CloseHandle(snap)
+	fills := map[uint32][]uint32{}
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	if windows.Process32First(snap, &pe) != nil {
+		return nil
+	}
+	for {
+		fills[pe.ParentProcessID] = append(fills[pe.ParentProcessID], pe.ProcessID)
+		if windows.Process32Next(snap, &pe) != nil {
+			break
+		}
+	}
+	var out []uint32
+	cua := []uint32{arrel}
+	vist := map[uint32]bool{arrel: true}
+	for len(cua) > 0 {
+		pid := cua[0]
+		cua = cua[1:]
+		for _, fill := range fills[pid] {
+			if fill == 0 || vist[fill] {
+				continue
+			}
+			vist[fill] = true
+			out = append(out, fill)
+			cua = append(cua, fill)
+		}
+	}
+	return out
+}
+
+func camiProcesInstallat(pid uint32) string {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return ""
+	}
+	defer windows.CloseHandle(h)
+	buf := make([]uint16, windows.MAX_PATH)
+	n := uint32(len(buf))
+	if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &n); err != nil {
+		return ""
+	}
+	return windows.UTF16ToString(buf[:n])
+}
+
+func capPidViu(pids []uint32) bool {
+	for _, pid := range pids {
+		h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+		if err != nil {
+			continue
+		}
+		var codi uint32
+		err = windows.GetExitCodeProcess(h, &codi)
+		_ = windows.CloseHandle(h)
+		if err == nil && codi == 259 {
+			return true
+		}
+	}
+	return false
 }
 
 func desinstallDesDeCopia(args []string) int {
@@ -556,17 +685,24 @@ func desinstallDesDeCopia(args []string) int {
 	return 0
 }
 
-func esperaPareUninstall() {
+func esperaPareUninstall() error {
 	pid, err := strconv.Atoi(os.Getenv("XEN_NODE_UNINSTALL_PARE"))
 	if err != nil || pid <= 0 {
-		return
+		return errors.New("falta el procés instal·lat")
 	}
 	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
 	if err != nil {
-		return
+		return nil
 	}
 	defer windows.CloseHandle(h)
-	_, _ = windows.WaitForSingleObject(h, 15000)
+	ev, err := windows.WaitForSingleObject(h, 15000)
+	if err != nil {
+		return err
+	}
+	if ev != windows.WAIT_OBJECT_0 {
+		return errors.New("el procés instal·lat no ha sortit a temps")
+	}
+	return nil
 }
 
 func mateixContingutFitxer(a, b string) bool {
