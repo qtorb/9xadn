@@ -102,6 +102,8 @@ async function refresca(pinta1 = true) {
     try { claudeProc = await api('/api/proces-claude'); } catch (_) { claudeProc = null; }
     let win = { windows: false };
     try { win = await api('/api/windows'); } catch (_) { win = { windows: false }; }
+    let avisL = { organisme_id: '', ultima_modificacio: '', clients: {} };
+    try { avisL = await api('/api/avis-lectura'); } catch (_) { avisL = { organisme_id: '', ultima_modificacio: '', clients: {} }; }
     const dec = await api('/api/harness-decisions?limit=300&organisme=' + encodeURIComponent(orgs.actiu_id || ''));
     if (meu !== torn) return;
     const wsId = ws.actiu_id || 'personal';
@@ -117,7 +119,7 @@ async function refresca(pinta1 = true) {
         calRe: de(x => !!x.cal_reconnectar), llegit: de(x => x.ultima_lectura_memoria || ''), verif: de(x => x.estat === 'verificada'), copia: de(x => x.ultima_copia || ''),
         act: de(x => x.ultima_activitat || ''), parlat: com.assistents_verificats > 0, met, decisions: [],
         pendents: [], propostes: [], casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: [], execucio: null, execActives: false,
-        onb, re: onb.reconnectar || [], claude: claudeProc, notesN: 0, expl: null, repl: null, defensa: null, ws, wsId, wsBuit: true, tots: orgs.organismes || [], win };
+        onb, re: onb.reconnectar || [], claude: claudeProc, notesN: 0, expl: null, repl: null, defensa: null, ws, wsId, wsBuit: true, tots: orgs.organismes || [], win, avisL };
     } else {
       S = {
         primera: orgs.primera_vegada, org: o.id, nom: o.nom, estat: o.estat, aturat: est.aturat, pausa: est.aturat || o.estat !== 'actiu',
@@ -133,7 +135,7 @@ async function refresca(pinta1 = true) {
         casa: est.connexio_mcp.casa, con0: est.connexio_mcp, versio: est.versio, repos: ((est.auditoria || {}).repos || []).map(r => r.repo),
         execucio: o.execucio || null, execActives: !!(orgs.execucio_actives && orgs.execucio_actives[o.id]),
         onb, re: onb.reconnectar || [], claude: claudeProc, notesN: notes.length,
-        expl, repl, defensa, win,
+        expl, repl, defensa, win, avisL,
       };
     }
   } catch (e) {
@@ -141,7 +143,7 @@ async function refresca(pinta1 = true) {
     if (!e.xarxa && !S) err = { on: 'tot', x: t('x.err') };
   }
   sincronitza();
-  const ara = JSON.stringify([S, cam, off, err, Math.floor(Date.now() / 60000), L, obPas, filtreNotes, setObert]);
+  const ara = JSON.stringify([S, cam, off, err, Math.floor(Date.now() / 60000), L, obPas, filtreNotes, setObert, avisCopiat, avisAjorna, avisFrag, avisDesat]);
   if (ara !== signatura) { signatura = ara; if (pinta1) pinta(); }
 }
 const connectades = () => IAS.filter(i => S.con[i]);
@@ -201,6 +203,7 @@ function nomDia(d) {
 }
 
 let menu = '', ob = '', edita = null, regla = '', filtreNotes = 'all', tancat = false, canviar = '', resultatExec = null, setObert = '', filtre = 'all';
+let avisCopiat = false, avisAjorna = false, avisFrag = '', avisDesat = false;
 const avis = on => err && err.on === on ? h('p', { class: 'avis', role: 'alert' }, err.x) : null;
 const barraOff = () => off ? h('div', { class: 'falta', role: 'alert' }, t('e.off')) : null;
 const boto = (classe, accio, x, v, mes) => h('button', { type: 'button', class: classe, 'data-a': accio, 'data-v': v, ...mes }, x);
@@ -220,6 +223,117 @@ const triaWs = () => h('div', { class: 'menu' }, ((S.ws && S.ws.workspaces) || [
 const triaOrg = () => h('div', { class: 'menu' }, (S.altres || []).map(o => boto(null, 'orgusa', o.nom, o.id)), boto(null, 'orgnou', t('org.new')), S.org && ((S.ws && S.ws.workspaces) || []).length > 1 ? boto(null, 'wsmou', t('ws.move')) : null, boto(null, 'ves', t('set.manage'), 'configuracio'));
 const iasNom = () => { const n = connectades().map(i => i === 'claude' ? 'Claude' : 'Grok Build'); return n.length ? n.join(' · ') : t('foot.noAI'); };
 
+const nomIACurt = ia => ia === 'claude' ? 'Claude' : ia === 'cursor' ? 'Grok Build' : '';
+const iaAvis = () => {
+  const c = connectades();
+  if (!c.length) return 'claude';
+  const pendent = c.find(i => !lecturaOrgVigent(i));
+  return pendent || c[0];
+};
+const textCompteAvis = () => {
+  const n = notesHumanes(), r = (S.regles || []).length;
+  const ns = n === 1 ? t('avis.note1') : t('avis.noteN', { n });
+  const rs = r === 1 ? t('avis.rule1') : t('avis.ruleN', { n: r });
+  if (!n && !r) return '';
+  if (!n) return rs + '.';
+  if (!r) return ns + '.';
+  return t('avis.counts', { n: ns, r: rs });
+};
+function lecturaOrgVigent(ia) {
+  const lec = ((S.avisL && S.avisL.clients) || {})[ia] || {};
+  if (!lec.conegut || !lec.completa || !lec.quan) return false;
+  const mod = (S.avisL && S.avisL.ultima_modificacio) || '';
+  if (!mod) return true;
+  return dataHora(lec.quan) >= dataHora(mod);
+}
+const potTancarFinestra = () => !!(S && S.win && S.win.finestra_propia);
+function tipusPendent(pet) {
+  if (!pet) return 'other';
+  if (pet.mcp && pet.mcp.execucio && pet.mcp.execucio.tipus === 'exporta_artefacte') return 'file';
+  if (pet.mcp && (pet.mcp.recurs || (pet.mcp.execucio && pet.mcp.execucio.tipus === 'aplica_nota'))) return 'note';
+  if (pet.mcp) return 'other';
+  return pet.fitxers ? 'file' : 'other';
+}
+function avisEstat() {
+  if (!S) return { id: 'off' };
+  if (err && err.e && err.e.codi === 'secret_detectat' && (err.on === 'nota' || err.on === 'regla')) return { id: 'D' };
+  if (off) return { id: 'off' };
+  if (S.aturat) return { id: 'H' };
+  if (S.estat && S.estat !== 'actiu') return { id: 'Hp' };
+  const pets = typeof peticions === 'function' ? peticions() : [];
+  if (pets.length) return { id: 'G', pets };
+  if (!notesHumanes() && !(S.regles || []).length) return { id: 'E' };
+  if (!connectades().length) return { id: 'F' };
+  const ia = iaAvis();
+  if (lecturaOrgVigent(ia) || connectades().some(lecturaOrgVigent)) return { id: 'C', ia: connectades().find(lecturaOrgVigent) || ia };
+  if (avisCopiat) return { id: 'B', ia };
+  return { id: 'A', ia };
+}
+function avisEstatCurt() {
+  const a = avisEstat(), ia = nomIACurt(a.ia || iaAvis());
+  if (a.id === 'D') return t(err && err.on === 'regla' ? 'avis.st.rule' : 'avis.st.note');
+  if (a.id === 'off') return t('avis.st.off');
+  if (a.id === 'H' || a.id === 'Hp') return t('avis.st.stop');
+  if (a.id === 'G') return a.pets.length === 1 ? t('avis.st.pend1') : t('avis.st.pendN', { n: a.pets.length });
+  if (a.id === 'B') return t('avis.st.wait', { ia });
+  if (a.id === 'C') return t('avis.st.ok');
+  return t(vist() === 'memoria' ? 'avis.st.memory' : 'avis.st.home');
+}
+function filesAvis() {
+  if (!avisDesat && avisEstat().id !== 'A' && avisEstat().id !== 'C' && avisEstat().id !== 'F') return null;
+  const a = avisEstat();
+  if (a.id !== 'A' && a.id !== 'C' && a.id !== 'F') return null;
+  return h('div', { class: 'avis-files' },
+    h('div', { class: 'avis-fila' }, t('mem.rules') + ' · ' + String((S.regles || []).length)),
+    h('div', { class: 'avis-fila' }, t('mem.notes') + ' · ' + String(notesHumanes())));
+}
+function cartaAvis() {
+  if (!S || S.primera || S.wsBuit) return null;
+  const a = avisEstat(), ia = nomIACurt(a.ia || iaAvis());
+  const tit = (x, ...xs) => h('p', { class: 'avis-tit' }, x, ...xs);
+  const pas = (...xs) => h('div', { class: 'avis-pas' }, ...xs);
+  const acc = (pri, sec) => h('div', { class: 'avis-acc' }, pri, sec || null);
+  const next = x => h('p', null, h('b', null, t('avis.next')), ' ', x);
+  let cos = [];
+  if (a.id === 'D') {
+    cos = [tit(t('avis.notSaved')),
+      avisFrag ? pas(p('', t('avis.frag')), h('p', { class: 'avis-frag' }, avisFrag), next(t('avis.removeKey')), acc(boto('pri', 'avisedita', t('avis.editFrag'))))
+        : pas(next(t('avis.removeKey')), acc(boto('pri', 'avisedita', t('avis.editFrag'))))];
+  } else if (a.id === 'off') {
+    cos = [tit(t('avis.offline')), p('', t('avis.offlineX')), pas(next(t('avis.offlineX')), acc(boto('pri', 'avisretry', t('avis.retry'))))];
+  } else if (a.id === 'H') {
+    cos = [tit(t('avis.stopped')), p('', t('avis.stoppedX')), pas(next(t('avis.stoppedNext')), acc(boto('pri', 'pausa', t('avis.resume'))))];
+  } else if (a.id === 'Hp') {
+    cos = [tit(t('avis.pausedOrg')), p('', t('avis.pausedOrgX')), pas(next(t('avis.stoppedNext')), acc(boto('pri', 'pausa', t('avis.resume'))))];
+  } else if (a.id === 'G') {
+    const pets = a.pets, pet = pets[0], n = pets.length;
+    const ias = [...new Set(pets.map(x => nomIACurt((x.mcp && ((x.mcp.agent || '').toLowerCase().includes('claude') ? 'claude' : 'cursor')) || iaAvis())))];
+    const cap = n === 1 ? t('avis.asks1', { ia: ias[0] || ia }) : (ias.length === 1 ? t('avis.asksN', { ia: ias[0], n }) : t('avis.asksSome', { n }));
+    const tip = n > 1 ? t('avis.wantsMany') : t(tipusPendent(pet) === 'file' ? 'avis.wantsFile' : tipusPendent(pet) === 'note' ? 'avis.wantsNote' : 'avis.wantsOther');
+    cos = [tit(cap), p('', tip), pas(next(t('avis.review')), acc(boto('pri', 'avisrevisa', t('avis.reviewBtn'), pet.id), avisAjorna ? null : boto('txt', 'avislater', t('avis.later'))))];
+  } else if (a.id === 'E') {
+    cos = [tit(t('avis.empty')), pas(next(t('avis.explain')), acc(boto('pri', 'nova', t('avis.writeFirst'))))];
+  } else if (a.id === 'F') {
+    const tria = S.inst.claude || !S.inst.cursor ? 'claude' : 'cursor';
+    cos = [tit(t('avis.done')), p('', textCompteAvis()), p('', t('avis.noAI')), pas(next(t('avis.connectFirst')), acc(boto('pri', 'obcon', t('avis.connect', { ia: nomIACurt(tria) }), tria), boto('txt', 'ves', t('avis.otherAI'), 'assistents')))];
+  } else   if (a.id === 'C') {
+    avisCopiat = false;
+    const quan = ((S.avisL && S.avisL.clients) || {})[a.ia];
+    const tancar = potTancarFinestra();
+    cos = [tit(t('avis.readOk', { ia })), p('suau', quan && quan.quan ? fa(quan.quan) : t('t.now')),
+      pas(h('p', null, h('b', null, t('avis.nothing'))), p('petit suau', t('avis.continue', { ia })),
+        tancar ? acc(boto('pri', 'avistanca', t('avis.close')), boto('txt', 'aviscopiatasca', t('avis.copyTask')))
+          : [p('', t('avis.closeTab')), acc(boto('pri', 'aviscopiatasca', t('avis.copyTask')))])];
+  } else if (a.id === 'B') {
+    cos = [tit(t('avis.copied')), pas(h('p', null, h('b', null, t('avis.next'))), p('', t('avis.paste1', { ia })), p('', t('avis.paste2')), p('petit suau', t('avis.willChange', { ia })),
+      acc(boto('pri', 'aviscopy', t('avis.copyAgain')), boto('txt', 'avisajuda', t('avis.noReply', { ia }))))];
+  } else {
+    cos = [tit(t('avis.done')), p('', textCompteAvis()),
+      avisAjorna ? null : pas(next(t('avis.check', { ia })), acc(boto('pri', 'aviscopy', t('avis.copyQ', { ia })), boto('txt', 'avislater', t('avis.later'))))];
+  }
+  return h('section', { class: 'avis-estat', id: 'avis-estat', role: 'status' }, cos);
+}
+
 function capçalera(onb) {
   const langs = h('div', { class: 'lang-q', role: 'group', 'aria-label': t('set.lang') },
     ['en', 'ca', 'es'].flatMap((l, i) => [i ? h('span', { class: 'lang-sep', 'aria-hidden': 'true' }, '·') : null, boto(L === l ? 'on' : null, 'llengua', l.toUpperCase(), l, { lang: l, 'aria-pressed': L === l })]));
@@ -230,6 +344,9 @@ function capçalera(onb) {
     return h('header', { class: 'capçalera' }, marcaMot(), h('div', { class: 'cap-dreta' }, langs));
   }
   const tit = { inici: 'nav.home', memoria: 'nav.memory', explora: 'nav.explore', assistents: 'nav.ai', configuracio: 'nav.settings', replica: 'nav.replica', activitat: 'nav.activity', 'nou-organisme': 'org.pickTitle' }[vist()] || 'nav.home';
+  if (vist() === 'inici' || vist() === 'memoria') {
+    return h('header', { class: 'capçalera' }, h('div', { class: 'vista-ws' }, t('avis.ws', { n: wsNom().nom })), h('div', { class: 'cap-dreta' }, langs, h('span', { class: 'vista-st' }, avisEstatCurt()), h('span', { class: 'ia-punt' + (connectades().length ? '' : ' off') }, h('i'), iasNom())));
+  }
   return h('header', { class: 'capçalera' }, h('div', { class: 'vista-tit' }, t(tit)), h('div', { class: 'cap-dreta' }, langs, h('span', { class: 'ia-punt' + (connectades().length ? '' : ' off') }, h('i'), iasNom())));
 }
 
@@ -449,9 +566,9 @@ function cartaPendent() {
   if (!pet) return null;
   const tit = pet.mcp ? pet.mcp.resum : (pet.fitxers ? t('x.files', { n: pet.fitxers.fitxers }) : t('x.tec'));
   return h('section', { class: 'carta pend', id: 'aprov' },
-    p('petit suau', t('home.pending')), h('h2', null, tit), p('petit suau', t('home.pendingX')),
+    p('petit suau', t('home.pending')), h('h2', null, tit),     p('petit suau', t('home.pendingX')),
     h('div', { class: 'accions' },
-      pet.mcp ? boto('pri', 'aprova', t('home.approve'), pet.id) : boto('pri', 'tecnic', t('x.openTec')),
+      pet.mcp ? boto('sec', 'aprova', t('home.approve'), pet.id) : boto('sec', 'tecnic', t('x.openTec')),
       pet.mcp ? boto('sec', 'rebutja', t('home.reject'), pet.id) : null,
       boto('txt detall-petit', 'detallp', t('home.details'), pet.id)));
 }
@@ -517,7 +634,7 @@ function cartaVia() {
           : h('div', { class: 'via-pas-b' },
             h('span', { class: 'pas-nro', 'aria-hidden': 'true' }, p.fet ? '✓' : String(p.id)),
             h('span', { class: 'via-pas-nom' }, p.tit)),
-        ara && p.cta ? boto('via-cta', p.accio, p.cta, p.v) : null);
+        ara && p.cta ? boto('sec via-cta', p.accio, p.cta, p.v) : null);
     })));
 }
 const META_PLANTILLA = {
@@ -616,17 +733,15 @@ function inici() {
     return pag('inici', h1(fet ? (e.clau ? t('home.doneNote', { k: e.clau }) : t('home.doneFile', { p: e.fitxer || '' })) : (e && e.estat === 'obsoleta' ? t('home.obsolete') : t('home.failed'))),
       !fet ? p('', motiuExec(e)) : null, accions(boto('pri', 'segueix', t('home.continue'))));
   }
-  if (S.pausa) return pag('inici', h1(t('home.paused')), p('', t('home.pausedText')), S.aturat ? p('', t('x.pOld')) : null, accions(boto('pri', 'pausa', t('resume'))));
-  if (canviar && S.notes.some(n => n.id === canviar)) return pag('inici', h1(t('home.yes')), p('', t('home.yesText')), accions(boto('pri', 'obrenota', t('home.openNote'), canviar)));
+  if (canviar && S.notes.some(n => n.id === canviar)) return pag('inici', cartaAvis(), h1(t('home.yes')), p('', t('home.yesText')), accions(boto('pri', 'obrenota', t('home.openNote'), canviar)));
   const recents = [...S.notes].sort((a, b) => dataHora(b.q || 0) - dataHora(a.q || 0)).slice(0, 6);
   const via = cartaVia();
-  const seguent = !via && !connectades().length ? t('home.nextAI') : !via && !teExploracio() ? t('home.nextEx') : !via && !notesHumanes() ? t('home.nextMem') : '';
-  const ctaSeg = !via && !connectades().length ? boto('txt', 'ves', t('home.goAI'), 'assistents') : !via && !notesHumanes() && teExploracio() ? boto('txt', 'ves', t('home.goMem'), 'memoria') : null;
   return pag('inici',
+    cartaAvis(),
+    filesAvis(),
     via,
     h('p', { class: 'petit inici-intro' }, t('home.intro')),
-    seguent ? introPag('', '', seguent, ctaSeg) : null,
-    h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto(via ? 'sec explora-ara' : 'pri explora-ara', 'explara', t('home.exploreNow'))),
+    h('div', { class: 'cap-i' }, h('div', null, p('kicker', t('org.label')), h1(S.nom), p('petit suau sub-pag', subInici())), boto('sec explora-ara', 'explara', t('home.exploreNow'))),
     avis('expl'),
     cartaPendent(),
     S.execucio && !S.execActives ? h('section', { class: 'carta' }, h('h2', null, t('home.exAsk')), p('', t('home.exOn')), accions(boto('sec', 'execact', t('home.activate')), boto('txt', 'execlater', t('home.later')))) : null,
@@ -695,13 +810,13 @@ function onboarding() {
 
 const camp = (id, per, etiqueta, valor, files, mesA) => h('label', null, etiqueta, files ? h('textarea', { id, rows: files, required: true, 'data-per': per, value: valor, ...mesA }) : h('input', { id, required: true, 'data-per': per, value: valor, ...mesA }));
 function formRegla(r) {
-  return h('form', { class: 'edit', 'data-r': r.id }, camp('e-r', r.id, t('mem.ruleText'), r.regla, 2, { maxlength: 500, placeholder: t('mem.rulePh') }), avis('regla'),
-    accions(h('button', { class: 'pri' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel')), r.regla ? boto('txt per', 'treuregla', t('mem.delete'), r.id) : null));
+  return h('form', { class: 'edit', 'data-r': r.id }, camp('e-r', r.id, t('mem.ruleText'), r.regla, 2, { maxlength: 500, placeholder: t('mem.rulePh') }), err && err.on === 'regla' && err.e && err.e.codi === 'secret_detectat' ? null : avis('regla'),
+    accions(h('button', { class: avisEstat().id === 'D' ? 'sec' : 'pri' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel')), r.regla ? boto('txt per', 'treuregla', t('mem.delete'), r.id) : null));
 }
 function formNota(n) {
   return h('form', { class: 'edit', 'data-f': n.id }, camp('e-ti', n.id, t('mem.newTitle'), n.ti, 0, { maxlength: 100 }), camp('e-x', n.id, t('mem.newText'), n.x, 3, { placeholder: t('mem.notePh') }),
-    h('label', null, t('x.proj'), h('input', { id: 'e-pr', 'data-per': n.id, value: n.p || '', maxlength: 100, autocomplete: 'off' })), avis('nota'),
-    accions(h('button', { class: 'pri' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel'))));
+    h('label', null, t('x.proj'), h('input', { id: 'e-pr', 'data-per': n.id, value: n.p || '', maxlength: 100, autocomplete: 'off' })), err && err.on === 'nota' && err.e && err.e.codi === 'secret_detectat' ? null : avis('nota'),
+    accions(h('button', { class: avisEstat().id === 'D' ? 'sec' : 'pri' }, t('mem.save')), boto('txt', 'cancel', t('mem.cancel'))));
 }
 const NOVA = ' nova';
 const CLAU_HINT_DEMO = '9xadn_hint_example_notes';
@@ -722,9 +837,10 @@ function memoria() {
     return true;
   });
   return pag('memoria',
-    h('div', { class: 'cap' }, h('div', null, h1(t('h.memory')), p('suau sub-pag', t('sub.memory'))), boto(edita !== null || regla ? 'sec' : 'pri', 'nova', t('home.write'))),
+    cartaAvis(),
+    filesAvis(),
+    h('div', { class: 'cap' }, h('div', null, h1(t('h.memory')), p('suau sub-pag', t('sub.memory'))), boto('sec', 'nova', t('home.write'))),
     p('petit suau', t('mem.exRule')),
-    p('petit suau', t('mem.next')),
     teNotesExemple() && !hintDemoAmagat() ? h('section', { class: 'carta' }, p('', t('mem.hintDemo')), accions(boto('txt', 'hintdemo', t('mem.hintDemoX')))) : null,
     h('section', { class: 'carta bloc' }, h('h2', null, t('mem.rules')), p('petit suau', t('mem.rulesSub')),
       S.regles.length ? S.regles.map(r => {
@@ -738,7 +854,7 @@ function memoria() {
       h('div', { class: 'filtres', role: 'group' }, [['all', 'mem.filterAll'], ['you', 'mem.you'], ['claude', 'Claude'], ['grok', 'Grok Build']].map(([id, k]) => boto(null, 'filtreNotes', k.includes('.') ? t(k) : k, id, { 'aria-pressed': filtreNotes === id })))),
       avis('notes'), edita === NOVA ? formNota({ id: NOVA, ti: '', x: '' }) : null,
       notes.length || edita === NOVA ? notes.map(n => edita === n.id ? formNota(n) : h('article', { class: 'nota-f' }, h('p', null, n.x || n.ti), h('span', { class: 'petit suau' }, `${nomMem(n.a)}${n.q ? ' · ' + fa(n.q) : ''}${n.ll ? ' · ' + t('mem.lockedNow') : ''}`),
-        h('div', { class: 'accions' }, boto('txt', 'edita', t('mem.edit'), n.id), n.ll ? null : boto('txt', 'protegeix', t('mem.lock'), n.id, { title: t('mem.lockHelp') }), boto('txt', 'versions', t('mem.history'), n.id, { title: t('mem.histHelp') }), boto('txt per', 'esborra', t('mem.delete'), n.id)))) : h('div', null, p('petit suau', t('mem.zero')), p('petit suau', t('mem.exNote')), accions(boto('pri', 'nova', t('home.write'))))));
+        h('div', { class: 'accions' }, boto('txt', 'edita', t('mem.edit'), n.id), n.ll ? null : boto('txt', 'protegeix', t('mem.lock'), n.id, { title: t('mem.lockHelp') }), boto('txt', 'versions', t('mem.history'), n.id, { title: t('mem.histHelp') }), boto('txt per', 'esborra', t('mem.delete'), n.id)))) : h('div', null, p('petit suau', t('mem.zero')), p('petit suau', t('mem.exNote')), accions(boto('sec', 'nova', t('home.write'))))));
 }
 
 function fraseIA(ia) {
@@ -940,9 +1056,10 @@ async function fes(on, fn, desa) {
   try { await fn(); } catch (e) {
     if (e instanceof Error) console.error(e);
     err = { on, x: t(e.codi === 'secret_detectat' ? 'e.secret' : desa ? 'e.save' : 'x.err'), e };
+    avisFrag = e.codi === 'secret_detectat' && e.client && typeof e.client.fragment === 'string' ? e.client.fragment : '';
     ocupat = false; await refresca(false); pinta(); return false;
   }
-  ocupat = false; await refresca(false); return true;
+  ocupat = false; avisFrag = ''; await refresca(false); return true;
 }
 const canvia = async (on, fn, msg, undo) => { if (await fes(on, fn)) { pinta(); if (msg) toast(msg, undo && (() => canvia(on, undo))); } };
 const comenca = regla => api('/api/organismes/comenca', { nom: t('tpln.multi-llm-context'), regla });
@@ -1132,6 +1249,23 @@ const A = {
   protegeix: v => canvia('n:' + v, () => mem({ accio: 'edita', clau: v, nomes_lectura: true }), t('mem.locked'), () => mem({ accio: 'edita', clau: v, nomes_lectura: false })),
   esborra: v => { const n = nota(v); return canvia('n:' + v, () => mem({ accio: 'esborra', clau: v }), `${t('mem.delete')}: ${n.ti}`, async () => restaura(n, (await historial(v))[0].versio)); },
   hintdemo: () => { try { localStorage.setItem(CLAU_HINT_DEMO, '1'); } catch (_) { /* sense localStorage */ } pinta(); },
+  aviscopy: async () => { if (await porta(promptProva())) { avisCopiat = true; toast(t('copied')); pinta(); } },
+  aviscopiatasca: async () => { if (await porta(t('avis.promptTask'))) toast(t('copied')); },
+  avislater: () => { avisAjorna = true; pinta(); },
+  avisajuda: () => dlg(h('h2', { id: 'dlg-t' }, t('avis.helpT')), p('', t('avis.help1')), p('', t('avis.help2')), accions(boto('pri', 'dlgx', t('close')))),
+  avisretry: () => { off = false; refresca(); },
+  avisedita: () => {
+    const camps = ['e-x', 'e-r', 'e-ti', 'e-pr'].map(id => document.getElementById(id)).filter(Boolean);
+    const camp = camps.find(e => avisFrag && e.value.includes(avisFrag)) || camps[0];
+    if (!camp) { if (edita === null && !regla) A.nova(); return; }
+    camp.focus();
+    if (avisFrag) { const i = camp.value.indexOf(avisFrag); if (i >= 0) try { camp.setSelectionRange(i, i + avisFrag.length); } catch (_) { /* no text */ } }
+  },
+  avisrevisa: v => { ves('inici'); setTimeout(() => { const el = document.getElementById('aprov'); if (el) el.scrollIntoView({ block: 'start' }); A.detallp(v); }, 0); },
+  avistanca: async () => {
+    if (!potTancarFinestra()) return;
+    try { await api('/api/finestra/amaga', {}); } catch (_) { /* la finestra pot no existir en aquest sistema */ }
+  },
   filtreNotes: v => { filtreNotes = v; pinta(); }, filtre: v => { filtre = v; pinta(); },
   lim: (v, i) => canviaLimit(i, l => { if (v === 'nivell_maxim') l.nivell_maxim = l.nivell_maxim === 'core' ? '' : 'core'; else l[v] = !l[v]; }),
   desconnecta: v => dlg(h('h2', { id: 'dlg-t' }, t('ai.offAsk', { ia: NOM[v] })), p('', t('ai.offX')), accions(boto('pri', 'descon1', t('ai.off'), v), boto('txt', 'dlgx', t('mem.cancel')))),
@@ -1150,7 +1284,7 @@ const A = {
     toast(t('org.created', { n: nom }));
     ves('inici');
   },
-  orgusa: async v => { menu = ''; const o = S.altres.find(x => x.id === v); if (await fes('orgs', async () => { await assenta(); await api('/api/organismes/actiu', { id: v }); if (o.estat !== 'actiu') await api('/api/organismes/estat', { id: v, estat: 'actiu' }); })) { edita = null; regla = ''; canviar = ''; resultatExec = null; pinta(); toast(o.nom); } },
+  orgusa: async v => { menu = ''; const o = S.altres.find(x => x.id === v); if (await fes('orgs', async () => { await assenta(); await api('/api/organismes/actiu', { id: v }); if (o.estat !== 'actiu') await api('/api/organismes/estat', { id: v, estat: 'actiu' }); })) { edita = null; regla = ''; canviar = ''; resultatExec = null; avisCopiat = false; avisAjorna = false; avisDesat = false; pinta(); toast(o.nom); } },
   orgdel: v => { const o = S.altres.find(x => x.id === v); dlg(h('h2', { id: 'dlg-t' }, t('set.del', { n: o.nom })), p('', t('set.delX')), accions(boto('pri per', 'orgdel1', t('mem.delete'), v), boto('txt', 'dlgx', t('mem.cancel')))); },
   orgdel1: v => { $('#dlg').close(); return canvia('orgs', () => api('/api/organismes/elimina', { id: v })); },
   importa: () => {
@@ -1180,7 +1314,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target.dataset;
   if (f.r) {
     const x = $('#e-r').value.trim(), r = S.regles.find(y => y.id === f.r); if (!x) return;
-    if (await fes('regla', () => r ? rg({ accio: 'edita', id: r.id, titol: r.titol || '', regla: x, excepcio: r.excepcio || '' }) : S.primera ? comenca(x) : rg({ accio: 'crea', regla: x }), true)) { regla = ''; pinta(); toast(t('mem.ruleSaved')); }
+    if (await fes('regla', () => r ? rg({ accio: 'edita', id: r.id, titol: r.titol || '', regla: x, excepcio: r.excepcio || '' }) : S.primera ? comenca(x) : rg({ accio: 'crea', regla: x }), true)) { regla = ''; avisDesat = true; avisCopiat = false; avisAjorna = false; pinta(); toast(t('mem.ruleSaved')); }
   } else if (f.web) {
     const d = apexDom($('#e-web') && $('#e-web').value);
     if (!d) { err = { on: 'expl', x: t('ob.domBad') }; pinta(); return; }
@@ -1194,7 +1328,7 @@ document.addEventListener('submit', async e => {
     if (await fes('repl', () => api('/api/replica/dispositiu', { parell: $('#e-pair').value.trim(), autoritza: true }))) pinta();
   } else if (f.f) {
     const ti = $('#e-ti').value.trim(), x = $('#e-x').value.trim(); if (!ti || !x) return;
-    if (await fes('nota', () => desaNota(f.f, ti, x, $('#e-pr') ? $('#e-pr').value.trim() : (nota(f.f) && nota(f.f).p) || ''), true)) { edita = null; pinta(); toast(t('mem.saved')); }
+    if (await fes('nota', () => desaNota(f.f, ti, x, $('#e-pr') ? $('#e-pr').value.trim() : (nota(f.f) && nota(f.f).p) || ''), true)) { edita = null; avisDesat = true; avisCopiat = false; avisAjorna = false; pinta(); toast(t('mem.saved')); }
   }
 });
 
@@ -1220,7 +1354,7 @@ function pinta() {
   if (tancat) { arrel.replaceChildren(h('main', { class: 'onb' }, h1(t('set.bye')), p('suau', t('set.byeX')))); document.title = '9xADN'; return; }
   if (!S) { arrel.replaceChildren(h('main', { class: 'onb' }, barraOff(), avis('tot'))); return; }
   const v = vist(), nova = v !== ultima, primerCop = !ultima;
-  if (nova) { edita = null; regla = ''; menu = ''; err = null; }
+  if (nova) { edita = null; regla = ''; menu = ''; err = null; avisFrag = ''; }
   const clau = clauFocus(document.activeElement), escrits = nova ? [] : [...arrel.querySelectorAll('input[id], textarea[id]')].map(e => [e.id, e.dataset.per, e.value, e.selectionStart, e.selectionEnd]), oberts = [...arrel.querySelectorAll('details[open]')].map(e => e.id);
   arrel.replaceChildren(V[v]());
   for (const [id, per, valor, a, b] of escrits) { const e = document.getElementById(id); if (e && (!per || e.dataset.per === per)) { e.value = valor; try { e.setSelectionRange(a, b); } catch (_) { /* no text */ } } }
@@ -1237,7 +1371,8 @@ async function vigila() {
   clearTimeout(rel);
   if (tancat) return;
   if (!ocupat && document.visibilityState === 'visible') await refresca();
-  rel = setTimeout(vigila, pendentOnb() && obPas === 'prova_ia' ? 2000 : 5000);
+  const esperaAvis = S && (vist() === 'inici' || vist() === 'memoria') && ['A', 'B'].includes((avisEstat() || {}).id);
+  rel = setTimeout(vigila, (pendentOnb() && obPas === 'prova_ia') || esperaAvis ? 2000 : 5000);
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') vigila(); });
 vigila();

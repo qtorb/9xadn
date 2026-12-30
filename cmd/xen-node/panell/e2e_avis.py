@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Avís d'estat d'Inici i Memòria: pantalles A-H, lectura per organisme i EN/CA/ES.
+Ús: python3 cmd/xen-node/panell/e2e_avis.py /tmp/xn [carpeta-captures]
+Dades sintètiques. No forma part del binari.
+"""
+import json, os, subprocess, sys, tempfile, time, urllib.request
+from playwright.sync_api import sync_playwright
+
+BIN = sys.argv[1] if len(sys.argv) > 1 else "/tmp/xn"
+CAP = sys.argv[2] if len(sys.argv) > 2 else ""
+errors = []
+
+def cal(cond, msg):
+    print(("  ok   " if cond else "  FALLA"), msg)
+    if not cond:
+        errors.append(msg)
+
+def api(url, path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url.rstrip("/") + path, data=data, method="GET" if body is None else "POST")
+    if body is not None:
+        req.add_header("Content-Type", "application/json")
+        req.add_header("Origin", url.rstrip("/"))
+    with urllib.request.urlopen(req) as r:
+        return json.loads(r.read().decode())
+
+def arrenca(claude=True):
+    home = tempfile.mkdtemp(prefix="xn-avis-")
+    dades = os.path.join(home, "dades")
+    if claude:
+        os.makedirs(os.path.join(home, ".config/Claude"), exist_ok=True)
+        with open(os.path.join(home, ".config/Claude/claude_desktop_config.json"), "w") as f:
+            f.write('{"mcpServers":{}}')
+    env = os.environ.copy()
+    env.update(HOME=home, XEN_NODE_DADES=dades, XEN_NODE_SENSE_NAVEGADOR="1", BROWSER="true", DISPLAY="", DO_NOT_TRACK="1")
+    proc = subprocess.Popen([BIN], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    url = ""
+    t0 = time.time()
+    while time.time() - t0 < 12:
+        line = proc.stdout.readline()
+        if "http://" in line:
+            url = line.strip().split()[-1].rstrip(".")
+            if not url.endswith("/"):
+                url += "/"
+            break
+    if not url:
+        proc.kill()
+        raise RuntimeError("el panell no ha arrencat")
+    return proc, url, home, env
+
+def mcp(home, env, nom, crides):
+    f = ".config/Claude/claude_desktop_config.json" if "claude" in nom else ".cursor/mcp.json"
+    s = json.load(open(os.path.join(home, f)))["mcpServers"]["9xadn"]
+    q = subprocess.Popen([s["command"], *s.get("args", [])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True)
+    def envia(i, method, params):
+        q.stdin.write(json.dumps({"jsonrpc": "2.0", **({"id": i} if i else {}), "method": method, "params": params}) + "\n")
+        q.stdin.flush()
+    def rep(i):
+        t0 = time.time()
+        while time.time() - t0 < 10:
+            line = q.stdout.readline()
+            if not line:
+                break
+            j = json.loads(line)
+            if j.get("id") == i:
+                return j
+        raise RuntimeError("sense resposta MCP")
+    envia(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": nom, "version": "1"}})
+    rep(1)
+    envia(0, "notifications/initialized", {})
+    out, n = [], 2
+    for name, args in crides:
+        envia(n, "tools/call", {"name": name, "arguments": args})
+        out.append(rep(n)); n += 1
+    q.stdin.close()
+    try:
+        q.wait(timeout=5)
+    except Exception:
+        q.kill()
+    return out
+
+def foto(page, nom):
+    if not CAP:
+        return
+    os.makedirs(CAP, exist_ok=True)
+    page.evaluate("window.scrollTo(0,0)")
+    page.wait_for_timeout(800)
+    page.screenshot(path=os.path.join(CAP, nom + ".png"), full_page=True)
+
+def text_avis(page):
+    page.wait_for_selector("#avis-estat", timeout=12000)
+    return page.locator("#avis-estat").inner_text()
+
+def obre(p, url, lang, mida):
+    ctx = p.chromium.launch().new_context(viewport=mida, locale="ca-ES", permissions=["clipboard-read", "clipboard-write"])
+    ctx.add_init_script("l => { localStorage.setItem('9xadn_lang', l); localStorage.setItem('9xadn_onboarding_completed','1'); }", lang)
+    page = ctx.new_page()
+    page.goto(url + "?lang=" + lang)
+    page.wait_for_selector("#avis-estat, h1", timeout=15000)
+    return ctx, page
+
+def prepara(url, notes=1, regles=2, connecta=True, nom="Projecte d'exemple"):
+    api(url, "/api/onboarding", {"accio": "salta"})
+    creat = api(url, "/api/organismes", {"plantilla_id": "personal", "idioma": "ca"})
+    oid = creat["id"]
+    api(url, "/api/organismes/edita", {"id": oid, "nom": nom})
+    orgs = api(url, "/api/organismes")
+    org = next(o for o in orgs["organismes"] if o["id"] == oid)
+    while len(org.get("regles_humanes") or []) < regles:
+        api(url, "/api/organismes/regles", {"organisme": oid, "accio": "crea", "regla": "Regla de prova %d." % (len(org.get("regles_humanes") or []) + 1)})
+        orgs = api(url, "/api/organismes")
+        org = next(o for o in orgs["organismes"] if o["id"] == oid)
+    while len(org.get("regles_humanes") or []) > regles:
+        rid = org["regles_humanes"][-1]["id"]
+        api(url, "/api/organismes/regles", {"organisme": oid, "accio": "esborra", "id": rid})
+        orgs = api(url, "/api/organismes")
+        org = next(o for o in orgs["organismes"] if o["id"] == oid)
+    if notes:
+        api(url, "/api/memoria", {"accio": "crea", "clau": "Objectiu del projecte", "valor": "Tenir les notes i les regles a punt."})
+    if connecta:
+        api(url, "/api/mcp/connecta", {"client": "claude"})
+    return oid
+
+def main():
+    procs = []
+    try:
+        _main(procs)
+    finally:
+        for proc in procs:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=4)
+                except Exception:
+                    proc.kill()
+
+def _main(procs):
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        ORD = {"width": 1280, "height": 860}
+        MOB = {"width": 390, "height": 844}
+
+        print("A/B/C i lectura")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        prepara(url)
+        ctx = b.new_context(viewport=ORD, locale="ca-ES", permissions=["clipboard-read", "clipboard-write"])
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        tx = text_avis(page)
+        cal("Fet. El projecte està desat." in tx and "1 nota i 2 regles." in tx, "A: desat amb recompte")
+        cal("ho pot llegir" in tx and "Claude" in tx, "A: següent pas honest")
+        cal("entén" not in tx and "ja ho sap" not in tx, "A: no diu que la IA ho entén")
+        cal(page.locator("#avis-estat [role=status], #avis-estat").count() >= 1, "role=status")
+        cal(page.locator("#avis-estat").get_attribute("role") == "status", "l'avís és role=status")
+        cal(page.locator("#cont button.pri").count() == 1, "A: un sol botó primari a Inici")
+        foto(page, "after-A-inici-1280")
+        page.click('nav button:has-text("Memòria")'); page.wait_for_selector("#avis-estat")
+        foto(page, "after-A-memoria-1280")
+        page.click("#avis-estat button.pri")
+        page.wait_for_timeout(200)
+        tx = text_avis(page)
+        cal("Pregunta copiada." in tx, "B: només si el porta-retalls ha anat bé")
+        cal("Esperant Claude" in page.locator("header").inner_text(), "B: estat Esperant Claude")
+        foto(page, "after-B-memoria-1280")
+        mcp(home, env, "claude-ai", [("9x_memoria_llegeix", {})])
+        page.wait_for_selector("#avis-estat >> text=ha llegit el projecte", timeout=8000)
+        tx = text_avis(page)
+        cal("Claude ha llegit el projecte." in tx, "C: lectura registrada d'aquest organisme")
+        cal("No queda res pendent" in tx, "C: res pendent")
+        cal("Ja pots tancar aquesta pestanya." in tx, "C: al navegador no hi ha botó Tanca mort")
+        cal(page.locator("#avis-estat button.pri").inner_text() == "Copia un primer encàrrec", "C: el primari és copiar l'encàrrec")
+        foto(page, "after-C-memoria-1280")
+        page.click('nav button:has-text("Inici")'); page.wait_for_selector("#avis-estat")
+        foto(page, "after-C-inici-1280")
+        api(url, "/api/memoria", {"accio": "crea", "clau": "Canvi nou", "valor": "Una nota posterior."})
+        page.wait_for_selector("#avis-estat >> text=ho pot llegir", timeout=8000)
+        cal("ha llegit el projecte" not in text_avis(page), "una edició nova torna a A")
+        cal("Fet. El projecte està desat." in text_avis(page), "després de l'edició torna a l'estat desat pendent de lectura")
+        ctx.close()
+
+        print("un altre organisme no compta")
+        altre = api(url, "/api/organismes", {"plantilla_id": "personal", "idioma": "ca"})["id"]
+        api(url, "/api/organismes/actiu", {"id": altre})
+        mcp(home, env, "claude-ai", [("9x_memoria_llegeix", {"organisme": altre})])
+        api(url, "/api/organismes/actiu", {"id": "personal"})
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        cal("ha llegit el projecte" not in text_avis(page), "la lectura d'un altre organisme no posa C")
+        ctx.close(); proc.terminate()
+
+        print("E buit")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        prepara(url, notes=0, regles=0, connecta=False)
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        tx = text_avis(page)
+        cal("encara és buit" in tx and "Escriu la primera nota" in tx, "E: projecte buit")
+        cal("Fet." not in tx, "E: no diu Fet")
+        foto(page, "after-E-inici-1280")
+        ctx.close(); proc.terminate()
+
+        print("F sense IA")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        prepara(url, connecta=False)
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        tx = text_avis(page)
+        cal("Fet. El projecte està desat." in tx and "cap IA" in tx, "F: desat sense IA")
+        cal("Connecta Claude" in tx, "F: connectar la primera")
+        foto(page, "after-F-inici-1280")
+        ctx.close(); proc.terminate()
+
+        print("D secret")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        prepara(url, connecta=False)
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca#memoria"); page.wait_for_selector("#avis-estat")
+        page.click("button:has-text('Nova nota')"); page.wait_for_selector("#e-x")
+        page.fill("#e-ti", "Clau de prova"); page.fill("#e-x", "ghp_" + "abcdefghijklmnopQRSTUV")
+        page.click(".edit button:has-text('Desa')")
+        page.wait_for_selector("#avis-estat >> text=Edita el fragment", timeout=8000)
+        tx = text_avis(page)
+        cal("El text no s’ha perdut." in tx, "D: el text no s'ha perdut")
+        cal("No és cap clau" not in tx, "D: sense l'enllaç d'excepció")
+        cal(page.input_value("#e-x").startswith("ghp_"), "D: el camp conserva el text")
+        foto(page, "after-D-memoria-1280")
+        page.set_viewport_size(MOB); foto(page, "after-D-memoria-390")
+        ctx.close(); proc.terminate()
+
+        print("G pendent")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        oid = prepara(url)
+        api(url, "/api/memoria", {"accio": "edita", "clau": "Objectiu del projecte", "nomes_lectura": True})
+        mcp(home, env, "claude-ai", [("9x_accio_proposa", {"agent": "claude", "accio": "canvi", "resum": "Canviar l'objectiu", "recurs": "Objectiu del projecte", "organisme": oid})])
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        tx = text_avis(page)
+        cal("demana permís" in tx and "Revisa la petició" in tx, "G: pendent d'aprovació")
+        cal("No queda res pendent" not in tx, "G: no diu que no queda res pendent")
+        cal("nota" in tx.lower() or "canviar" in tx, "G: descriu el tipus real")
+        foto(page, "after-G-inici-1280")
+        ctx.close(); proc.terminate()
+
+        print("H aturat")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        prepara(url)
+        api(url, "/api/atura-tot", {})
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        tx = text_avis(page)
+        cal("Tot està aturat." in tx and "no poden desar ni proposar" in tx, "H: aturat amb frase precisa")
+        cal("Torna-ho a engegar" in tx, "H: acció per reprendre")
+        foto(page, "after-H-inici-1280")
+        ctx.close(); proc.terminate()
+
+        print("mides i idiomes")
+        proc, url, home, env = arrenca(); procs.append(proc)
+        prepara(url)
+        for lang, espera in [("en", "Done. The project is saved."), ("ca", "Fet. El projecte està desat."), ("es", "Hecho. El proyecto está guardado.")]:
+            ctx = b.new_context(viewport=ORD, locale="ca-ES")
+            ctx.add_init_script("localStorage.setItem('9xadn_lang','%s'); localStorage.setItem('9xadn_onboarding_completed','1');" % lang)
+            page = ctx.new_page(); page.goto(url + "?lang=" + lang); page.wait_for_selector("#avis-estat")
+            cal(espera in text_avis(page), "idioma " + lang)
+            ctx.close()
+        ctx = b.new_context(viewport=MOB, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca"); page.wait_for_selector("#avis-estat")
+        foto(page, "after-A-inici-390"); page.click('nav button:has-text("Memòria")'); foto(page, "after-A-memoria-390")
+        mcp(home, env, "claude-ai", [("9x_memoria_llegeix", {})])
+        page.wait_for_selector("#avis-estat >> text=ha llegit el projecte", timeout=8000)
+        foto(page, "after-C-memoria-390"); page.click('nav button:has-text("Inici")'); foto(page, "after-C-inici-390")
+        ctx.close(); proc.terminate()
+        b.close()
+
+    if errors:
+        print("FALLADES:", len(errors))
+        sys.exit(1)
+    print("tot bé")
+
+if __name__ == "__main__":
+    main()

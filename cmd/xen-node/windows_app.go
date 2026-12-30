@@ -248,6 +248,25 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 		w.Header().Set("Allow", "POST")
 		escriuResp(w, http.StatusMethodNotAllowed, map[string]string{"error": "metode"})
 	})
+	// Amaga la finestra pròpia, com el botó de tancar: el node continua a la safata.
+	m.HandleFunc("POST /api/finestra/amaga", func(w http.ResponseWriter, r *http.Request) {
+		finestraMu.Lock()
+		fn := amagaFinestra
+		finestraMu.Unlock()
+		if fn == nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": "sense_finestra"})
+			return
+		}
+		escriuResp(w, http.StatusOK, map[string]bool{"ok": true})
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		fn()
+	})
+	m.HandleFunc("/api/finestra/amaga", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Allow", "POST")
+		escriuResp(w, http.StatusMethodNotAllowed, map[string]string{"error": "metode"})
+	})
 }
 
 func textosSafata(lang string) (estat, obre, ajustos, surt string) {

@@ -134,9 +134,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: s
 .via-pas-b { display: grid; gap: 8px; width: 100%; }
 .via-pas-nom { font: 650 13px/1.3 var(--lletra); }
 .via-pas.fet .via-pas-nom { color: var(--ok); }
-.via-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 10px; background: var(--brand-dark); color: var(--blanc); font: 650 12px/1.2 var(--lletra); }
-.via-cta:hover { background: var(--brand-hover); }
-.via-cta:active { background: var(--brand-active); }
+.via-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 10px; background: var(--blanc); color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--linia); font: 650 12px/1.2 var(--lletra); }
+.via-cta:hover { background: var(--boira); }
 .avis { color: var(--perill); font-weight: 650; }
 .falta { background: #fff1f2; color: var(--perill); padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; }
 
@@ -305,3 +304,14 @@ dialog::backdrop { background: rgb(20 23 26 / .35); }
   .via-cap { flex-direction: column; }
   .cap-i { flex-direction: column; }
 }
+
+.avis-estat { background: var(--blanc); border: 1px solid var(--linia); border-radius: 16px; padding: 18px 20px; display: grid; gap: 8px; margin: 0 0 22px; box-shadow: var(--ombra); }
+.avis-estat .avis-tit { font: 720 20px/1.25 var(--lletra); letter-spacing: -.02em; }
+.avis-estat .avis-pas { border-top: 1px dashed var(--linia); margin-top: 8px; padding-top: 12px; display: grid; gap: 8px; }
+.avis-estat .avis-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.avis-frag { font: 650 15px/1.4 var(--lletra); border-bottom: 2px solid var(--tinta); width: fit-content; max-width: 100%; overflow-wrap: anywhere; }
+.avis-files { display: grid; gap: 8px; margin: -8px 0 18px; }
+.avis-fila { border: 1px solid var(--linia); border-radius: 10px; padding: 10px 14px; color: var(--suau); background: var(--blanc); }
+.vista-ws { font: 650 14px/1.2 var(--lletra); color: var(--tinta); }
+.vista-st { font: 550 13px/1 var(--lletra); color: var(--suau); }
+
