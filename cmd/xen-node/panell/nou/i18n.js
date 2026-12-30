@@ -700,6 +700,8 @@ const TEXTOS = {
   'pas.lookReq': ['Look at the request', 'Mira la petició', 'Mira la petición'],
   'pas.decide': ['Approve or reject', 'Aprova o rebutja', 'Aprueba o rechaza'],
   'pas.decideNext': ['approve or reject.', 'aprova o rebutja.', 'aprueba o rechaza.'],
+  'pas.ifApprove': ['If you approve:', 'Si aproves:', 'Si apruebas:'],
+  'pas.ifReject': ['If you reject:', 'Si rebutges:', 'Si rechazas:'],
   'pas.unchanged': ['Nothing has changed yet.', 'Encara no ha canviat res.', 'Todavía no ha cambiado nada.'],
   'pas.draftAsk': ['You have unsaved text.', 'Tens un text sense desar.', 'Tienes un texto sin guardar.'],
   'pas.draftAskX': ['If you change organism or Workspace now, that text stays here. It is not saved to the other organism.', 'Si ara canvies d’organisme o de Workspace, aquest text es queda aquí. No es desa a l’altre organisme.', 'Si ahora cambias de organismo o de Workspace, ese texto se queda aquí. No se guarda en el otro organismo.'],
