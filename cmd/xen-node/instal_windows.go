@@ -550,9 +550,6 @@ func modeDesinstallacio(args []string) int {
 
 func fallaDesinstallacio(msg string) int {
 	fmt.Fprintln(os.Stderr, msg)
-	if arrel, err := carpetaDadesApp(); err == nil {
-		_ = os.WriteFile(filepath.Join(arrel, "desinstall-error.txt"), []byte(msg+"\n"), 0o600)
-	}
 	mostraAvisNatiu(msg)
 	return 1
 }

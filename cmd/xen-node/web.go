@@ -442,7 +442,7 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 		// Primer el fitxer, mentre encara tenim el port: cap altra
 		// instància pot haver escrit la mateixa URL.
 		abansPort()
-		c, ccancel := context.WithTimeout(context.Background(), 5*time.Second)
+		c, ccancel := context.WithTimeout(context.Background(), tempsShutdownPanell)
 		defer ccancel()
 		_ = srv.Shutdown(c)
 	}()

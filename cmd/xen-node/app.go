@@ -358,12 +358,18 @@ func nomExecutable9xADN(cami string) bool {
 	return err == nil && mateixExecutable(cami, jo)
 }
 
-// tempsAturadaApp és el sostre d'una aturada legítima: Shutdown 5 s,
-// fil de la finestra 5 s i WebView2 5 s.
-const tempsAturadaApp = 15 * time.Second
+// Límits del costat que tanca. El sostre és la seva suma, perquè no
+// es puguin separar del temps que esperen els altres costats.
+const (
+	tempsShutdownPanell = 5 * time.Second
+	tempsFilFinestra    = 5 * time.Second
+	tempsWebViewAturada = 5 * time.Second
+	tempsAturadaApp     = tempsShutdownPanell + tempsFilFinestra + tempsWebViewAturada
+)
 
 // tempsEsperaAturada supera tempsAturadaApp. El fan servir el relleu,
-// la instal·lació, la desinstal·lació i l'actualització.
+// la instal·lació, la desinstal·lació i l'actualització. Qui tanca
+// no usa aquest termini.
 const tempsEsperaAturada = tempsAturadaApp + 5*time.Second
 
 func esperaPanellMort(u string) bool {

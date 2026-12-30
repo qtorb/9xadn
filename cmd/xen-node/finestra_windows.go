@@ -402,10 +402,10 @@ func aturaFinestra() {
 	if fet != nil {
 		select {
 		case <-fet:
-		case <-time.After(tempsEsperaAturada):
+		case <-time.After(tempsFilFinestra):
 		}
 	}
-	esperaProcessosWebView(tempsEsperaAturada)
+	esperaProcessosWebView(tempsWebViewAturada)
 	if retardTancaFinestra > 0 {
 		time.Sleep(retardTancaFinestra)
 	}

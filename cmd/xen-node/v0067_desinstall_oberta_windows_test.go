@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -49,11 +50,16 @@ func TestV0067DesinstallAmbAppOberta(t *testing.T) {
 			}
 			des := exec.Command(inst, "--uninstall", cas.flag)
 			des.Env = append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_SENSE_NAVEGADOR=1", "XEN_NODE_SENSE_MCP_HEAL=1")
+			var errDes bytes.Buffer
+			des.Stderr = &errDes
 			if err := des.Start(); err != nil {
 				t.Fatal(err)
 			}
-			codi, acabat := esperaDesinstalladorTemporal(t, 25*time.Second)
+			codi, acabat := esperaDesinstalladorTemporal(t, tempsEsperaAturada+15*time.Second)
 			_ = des.Wait()
+			if errDes.Len() > 0 {
+				t.Logf("desinstal·lació: %s", strings.TrimSpace(errDes.String()))
+			}
 			if !acabat {
 				t.Fatal("la còpia temporal de desinstal·lació no ha acabat")
 			}
@@ -62,8 +68,7 @@ func TestV0067DesinstallAmbAppOberta(t *testing.T) {
 				time.Sleep(150 * time.Millisecond)
 			}
 			if installacioPresent() {
-				motiu := motiuDesinstallacio(dades)
-				t.Fatalf("l'exe instal·lat havia de desaparèixer amb l'app oberta: codi=%d motiu=%s", codi, motiu)
+				t.Fatalf("l'exe instal·lat havia de desaparèixer amb l'app oberta: codi=%d stderr=%s", codi, strings.TrimSpace(errDes.String()))
 			}
 			if codi != 0 {
 				t.Fatalf("la còpia temporal ha sortit amb %d", codi)
@@ -77,14 +82,6 @@ func TestV0067DesinstallAmbAppOberta(t *testing.T) {
 			}
 		})
 	}
-}
-
-func motiuDesinstallacio(dades string) string {
-	raw, err := os.ReadFile(filepath.Join(dades, "desinstall-error.txt"))
-	if err != nil {
-		return "sense motiu desat"
-	}
-	return strings.TrimSpace(string(raw))
 }
 
 func TestV0067DesinstallExeBloquejatConservaEntrada(t *testing.T) {
