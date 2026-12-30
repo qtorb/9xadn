@@ -74,7 +74,8 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 	}
 	pid := esperaProces(t, inst, 20*time.Second)
 	if pid == 0 {
-		t.Fatalf("Install amb %s no ha arrencat la còpia instal·lada\n%s", com, out)
+		_, statErr := os.Lstat(inst)
+		t.Fatalf("Install amb %s no ha arrencat la còpia instal·lada: exe=%v\n%s", com, statErr == nil, out)
 	}
 	hwnd = esperaFinestra(t, pid, 15*time.Second)
 	if hwnd == 0 || !esperaVisible(hwnd, true, 8*time.Second) {
