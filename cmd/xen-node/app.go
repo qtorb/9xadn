@@ -302,6 +302,7 @@ var errInstanciaAntiga = errors.New(msgInstanciaAntiga)
 // autenticada. Si la instància antiga no té el testimoni (p. ex. v0.04.5),
 // torna errInstanciaAntiga perquè modeApp ho mostri de manera visible.
 func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
+	tracaArrencada(arrel, "mira-instancia")
 	vist := instanciaVista{}
 	if live := urlPanellViu(arrel); live != "" {
 		vist = sondaURL(live)
@@ -329,12 +330,15 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 		}
 	}
 	if vist.URL == "" {
+		tracaArrencada(arrel, "cap-instancia")
 		return "", nil
 	}
 	jo, _ := os.Executable()
+	tracaArrencada(arrel, "vista "+vist.Versio+" "+vist.Executable+" jo "+jo)
 	if vist.Versio == versioApp && (vist.Executable == "" || mateixExecutable(vist.Executable, jo)) {
 		return vist.URL, nil
 	}
+	tracaArrencada(arrel, "instancia-diferent")
 	if !demanaTancaInstancia(casa, vist.URL) {
 		return "", errInstanciaAntiga
 	}
@@ -404,9 +408,11 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		return 1
 	}
 	casa := filepath.Join(arrel, "casa")
+	tracaArrencada(arrel, "dades")
 	// El rellanç surt abans de refer ACL ni d'obrir el node: amb la finestra
 	// amagada, WebView2 té fitxers oberts a la carpeta de dades.
 	if runtime.GOOS == "windows" {
+		tracaArrencada(arrel, "mira-installacio")
 		if rellancat, err := resolActualitzacioWindows(arrel, casa); err != nil {
 			fmt.Fprintln(stderr, err)
 			mostraAvisNatiu(err.Error())
@@ -416,6 +422,7 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		}
 	}
 	if u, err := resolArrencadaApp(arrel, casa); err != nil {
+		tracaArrencada(arrel, "instancia-error")
 		if errors.Is(err, errInstanciaAntiga) {
 			avisInstanciaAntiga(stderr)
 		} else {
@@ -424,6 +431,7 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		}
 		return 1
 	} else if u != "" {
+		tracaArrencada(arrel, "reobre "+u)
 		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
 		if mostra {
 			enfocaInstancia(u, "")
@@ -457,6 +465,7 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		}
 		return 0
 	}
+	tracaArrencada(d.arrel, "obre-panell")
 	l, err := escoltaApp()
 	if err != nil {
 		fmt.Fprintln(stderr, "xen-node: no s'ha pogut obrir el panell local:", err)
@@ -507,4 +516,17 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		obreNavegador(u)
 	}
 	return n.serveixPanell(ctx, d.bustia, l, host, opcions{Bateria: -1}, stderr, true)
+}
+
+// tracaArrencada només escriu si la prova ho demana. No porta secrets.
+func tracaArrencada(arrel, pas string) {
+	if os.Getenv("XEN_NODE_PROVA_TRACE") == "" || arrel == "" {
+		return
+	}
+	f, err := os.OpenFile(filepath.Join(arrel, "prova-arrencada.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	_, _ = fmt.Fprintf(f, "%s %s\n", time.Now().Format(time.RFC3339Nano), pas)
 }

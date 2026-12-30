@@ -42,6 +42,7 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	env := append(os.Environ(),
 		"XEN_NODE_DADES="+dades,
 		"XEN_NODE_SENSE_MCP_HEAL=1",
+		"XEN_NODE_PROVA_TRACE=1",
 	)
 
 	cru := exec.Command(app)
@@ -116,7 +117,8 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	rell.Env = env
 	out, err := surtAbans(rell, 12*time.Second)
 	if err != nil {
-		t.Fatalf("rellanç de la còpia instal·lada: %v %s procés viu=%v panell=%s", err, out, camiProces(pidInst) != "", urlPanellViu(dades))
+		traca, _ := os.ReadFile(filepath.Join(dades, "prova-arrencada.txt"))
+		t.Fatalf("rellanç de la còpia instal·lada: %v %s procés viu=%v panell=%s traca=%s", err, out, camiProces(pidInst) != "", urlPanellViu(dades), traca)
 	}
 	if !esperaVisible(hwnd, true, 8*time.Second) {
 		t.Fatalf("el rellanç havia d'ensenyar la finestra existent: procés viu=%v finestra=%v sortida=%s", camiProces(pidInst) != "", finestraDelProces(pidInst), out)
