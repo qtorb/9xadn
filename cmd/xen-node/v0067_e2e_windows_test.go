@@ -276,11 +276,17 @@ func comprovaFinestraDinsAreaUtil(t *testing.T, hwnd uintptr) {
 func comprovaIconaFinestra(t *testing.T, hwnd uintptr) {
 	t.Helper()
 	user32 := windows.NewLazySystemDLL("user32.dll")
-	gran, _, _ := user32.NewProc("SendMessageW").Call(hwnd, 0x007F, 1, 0) // WM_GETICON, ICON_BIG
-	petita, _, _ := user32.NewProc("SendMessageW").Call(hwnd, 0x007F, 0, 0)
-	if gran == 0 && petita == 0 {
-		t.Fatal("la finestra no té icona pròpia")
+	fi := time.Now().Add(5 * time.Second)
+	for time.Now().Before(fi) {
+		gran, _, _ := user32.NewProc("SendMessageW").Call(hwnd, 0x007F, 1, 0) // WM_GETICON, ICON_BIG
+		petita, _, _ := user32.NewProc("SendMessageW").Call(hwnd, 0x007F, 0, 0)
+		classe, _, _ := user32.NewProc("GetClassLongPtrW").Call(hwnd, ^uintptr(13)) // GCLP_HICON
+		if gran != 0 || petita != 0 || classe != 0 {
+			return
+		}
+		time.Sleep(150 * time.Millisecond)
 	}
+	t.Fatal("la finestra no té icona pròpia")
 }
 
 func comprovaExeTeIcona(t *testing.T, exe string) {

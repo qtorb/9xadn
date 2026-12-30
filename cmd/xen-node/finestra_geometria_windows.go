@@ -42,6 +42,18 @@ func posaIconaFinestra(hwnd uintptr) {
 	}
 	gran := carregaIcona(int(granMida))
 	petita := carregaIcona(int(petitaMida))
+	if gran == 0 || petita == 0 {
+		kernel32 := windows.NewLazySystemDLL("kernel32.dll")
+		inst, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
+		if inst != 0 {
+			if gran == 0 {
+				gran, _, _ = user32win.NewProc("LoadIconW").Call(inst, 1)
+			}
+			if petita == 0 {
+				petita = gran
+			}
+		}
+	}
 	if gran == 0 {
 		gran = petita
 	}

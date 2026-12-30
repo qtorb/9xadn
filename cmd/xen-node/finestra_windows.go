@@ -198,6 +198,7 @@ func procFinestra(hwnd, msg, wParam, lParam uintptr) uintptr {
 		return 0
 	}
 	if msg == wmEncaixa {
+		posaIconaFinestra(hwnd)
 		encaixaFinestra(hwnd)
 		return 0
 	}
