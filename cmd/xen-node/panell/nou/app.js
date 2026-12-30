@@ -143,7 +143,7 @@ async function refresca(pinta1 = true) {
     if (!e.xarxa && !S) err = { on: 'tot', x: t('x.err') };
   }
   sincronitza();
-  const ara = JSON.stringify([S, cam, off, err, Math.floor(Date.now() / 60000), L, obPas, filtreNotes, setObert, avisCopiat, avisAjorna, avisFrag, avisDesat]);
+  const ara = JSON.stringify([S, cam, off, err, Math.floor(Date.now() / 60000), L, obPas, filtreNotes, setObert, avisCopiat, avisAjorna, avisFrag, avisSel, avisDesat]);
   if (ara !== signatura) { signatura = ara; if (pinta1) pinta(); }
 }
 const connectades = () => IAS.filter(i => S.con[i]);
@@ -203,7 +203,7 @@ function nomDia(d) {
 }
 
 let menu = '', ob = '', edita = null, regla = '', filtreNotes = 'all', tancat = false, canviar = '', resultatExec = null, setObert = '', filtre = 'all', menuMob = false, viaObert = false;
-let avisCopiat = false, avisAjorna = false, avisFrag = '', avisDesat = false;
+let avisCopiat = false, avisAjorna = false, avisFrag = '', avisSel = null, avisDesat = false;
 const avis = on => err && err.on === on ? h('p', { class: 'avis', role: 'alert' }, err.x) : null;
 const barraOff = () => off ? h('div', { class: 'falta', role: 'alert' }, t('e.off')) : null;
 const boto = (classe, accio, x, v, mes) => h('button', { type: 'button', class: classe, 'data-a': accio, 'data-v': v, ...mes }, x);
@@ -1068,10 +1068,12 @@ async function fes(on, fn, desa) {
   try { await fn(); } catch (e) {
     if (e instanceof Error) console.error(e);
     err = { on, x: t(e.codi === 'secret_detectat' ? 'e.secret' : desa ? 'e.save' : 'x.err'), e };
-    avisFrag = e.codi === 'secret_detectat' && e.client && typeof e.client.fragment === 'string' ? e.client.fragment : '';
+    const frag = e.codi === 'secret_detectat' ? fragmentSecret(e.client) : null;
+    avisFrag = frag ? frag.text : '';
+    avisSel = frag;
     ocupat = false; await refresca(false); pinta(); return false;
   }
-  ocupat = false; avisFrag = ''; await refresca(false); return true;
+  ocupat = false; avisFrag = ''; avisSel = null; await refresca(false); return true;
 }
 const canvia = async (on, fn, msg, undo) => { if (await fes(on, fn)) { pinta(); if (msg) toast(msg, undo && (() => canvia(on, undo))); } };
 const comenca = regla => api('/api/organismes/comenca', { nom: t('tpln.multi-llm-context'), regla });
@@ -1108,6 +1110,58 @@ function clauNova(ti) {
   const base = talla(ti.replace(/\s+/g, ' ').trim(), 128); let k = base;
   for (let i = 2; nota(k); i++) k = `${talla(base, 124)} ${i}`;
   return k;
+}
+function fragmentSecret(j) {
+  if (!j || typeof j.fragment !== 'string' || !j.fragment) return null;
+  if (typeof j.fragment_camp !== 'string' || !j.fragment_camp) return null;
+  if (!Number.isInteger(j.fragment_inici) || !Number.isInteger(j.fragment_llargada)) return null;
+  if (j.fragment_inici < 0 || j.fragment_llargada < 1) return null;
+  return { text: j.fragment, camp: j.fragment_camp, inici: j.fragment_inici, llargada: j.fragment_llargada };
+}
+function campSecret(nom) {
+  const id = ({ valor: 'e-x', clau: 'e-ti', projecte: 'e-pr', regla: 'e-r' })[nom];
+  if (id) return document.getElementById(id);
+  return document.getElementById('e-x') || document.getElementById('e-r') || document.getElementById('e-ti');
+}
+function mapaTrim(raw) {
+  const s = String(raw || ''), lead = s.length - s.trimStart().length, fi = s.trimEnd().length;
+  return { llarg: Math.max(0, fi - lead), a: i => lead + i, b: i => lead + i };
+}
+function mapaClau(raw) {
+  const s = String(raw || ''), lead = s.length - s.trimStart().length, trimmed = s.trim();
+  const orig = [], fins = [];
+  let i = 0, collapsed = '';
+  while (i < trimmed.length) {
+    if (/\s/.test(trimmed.charAt(i))) {
+      const start = i;
+      while (i < trimmed.length && /\s/.test(trimmed.charAt(i))) i++;
+      orig.push(lead + start); fins.push(lead + i); collapsed += ' ';
+    } else {
+      orig.push(lead + i); fins.push(lead + i + 1); collapsed += trimmed.charAt(i); i++;
+    }
+  }
+  const mida = x => new TextEncoder().encode(x).length;
+  let tall = collapsed;
+  while (mida(tall) > 128) tall = [...tall].slice(0, -1).join('');
+  const net = tall.trim();
+  const drop = tall.length - tall.trimStart().length;
+  const keep = net.length;
+  const a = idx => idx <= 0 ? (orig[drop] ?? lead) : idx >= keep ? (fins[drop + keep - 1] ?? s.length) : orig[drop + idx];
+  const b = idx => idx <= 0 ? (orig[drop] ?? lead) : fins[Math.min(drop + idx, orig.length) - 1] ?? s.length;
+  return { llarg: keep, a, b, enviat: net };
+}
+function rangSecret(camp, sel) {
+  if (!camp || !sel) return null;
+  let mapa = sel.camp === 'clau' ? mapaClau(camp.value) : mapaTrim(camp.value);
+  if (sel.camp === 'clau' && sel.inici + sel.llargada > mapa.llarg) {
+    const trim = mapaTrim(camp.value);
+    if (sel.inici + sel.llargada <= trim.llarg) mapa = trim;
+  }
+  if (sel.inici + sel.llargada > mapa.llarg) return null;
+  const a = mapa.a(sel.inici), fi = sel.inici + sel.llargada;
+  const b = mapa.b(fi);
+  if (!(a >= 0 && b >= a && b <= camp.value.length)) return null;
+  return [a, b];
 }
 async function desaNota(id, ti, x, pr) {
   if (id === NOVA) { await assenta(); return mem({ accio: 'crea', clau: clauNova(ti), valor: x, ...(pr ? { projecte: pr } : {}) }); }
@@ -1253,7 +1307,7 @@ const A = {
   regla: v => { edita = null; regla = v; err = null; pinta(); $('#e-r')?.focus(); },
   treuregla: v => { const r = S.regles.find(x => x.id === v); regla = ''; return canvia('regla', () => rg({ accio: 'esborra', id: v }), t('mem.delete'), () => rg({ accio: 'crea', titol: r.titol || '', regla: r.regla, excepcio: r.excepcio || '' })); },
   nova: () => { if (S.wsBuit || !S.org) return; ves('memoria'); setTimeout(() => { regla = ''; edita = NOVA; err = null; pinta(); $('#e-ti')?.focus(); }); },
-  cancel: () => { edita = null; regla = ''; err = null; pinta(); },
+  cancel: () => { edita = null; regla = ''; err = null; avisFrag = ''; avisSel = null; pinta(); },
   edita: v => { if (!nota(v)) return; edita = v; regla = ''; err = null; pinta(); $('#e-x')?.focus(); },
   versions: async v => {
     const n = nota(v); let hi; if (!await fes('n:' + v, async () => { hi = await historial(v); })) return; pinta();
@@ -1270,11 +1324,13 @@ const A = {
   avisajuda: () => dlg(h('h2', { id: 'dlg-t' }, t('avis.helpT')), p('', t('avis.help1')), p('', t('avis.help2')), accions(boto('pri', 'dlgx', t('close')))),
   avisretry: () => { off = false; refresca(); },
   avisedita: () => {
-    const camps = ['e-x', 'e-r', 'e-ti', 'e-pr'].map(id => document.getElementById(id)).filter(Boolean);
-    const camp = camps.find(e => avisFrag && e.value.includes(avisFrag)) || camps[0];
+    const camp = campSecret(avisSel && avisSel.camp);
     if (!camp) { if (edita === null && !regla) A.nova(); return; }
     camp.focus();
-    if (avisFrag) { const i = camp.value.indexOf(avisFrag); if (i >= 0) try { camp.setSelectionRange(i, i + avisFrag.length); } catch (_) { /* no text */ } }
+    if (!avisSel) return;
+    const rang = rangSecret(camp, avisSel);
+    if (!rang) return;
+    try { camp.setSelectionRange(rang[0], rang[1]); } catch (_) { /* el camp no admet selecció */ }
   },
   avisrevisa: v => { ves('inici'); setTimeout(() => { const el = document.getElementById('aprov'); if (el) el.scrollIntoView({ block: 'start' }); A.detallp(v); }, 0); },
   avistanca: async () => {
@@ -1369,7 +1425,7 @@ function pinta() {
   if (tancat) { arrel.replaceChildren(h('main', { class: 'onb' }, h1(t('set.bye')), p('suau', t('set.byeX')))); document.title = '9xADN'; return; }
   if (!S) { arrel.replaceChildren(h('main', { class: 'onb' }, barraOff(), avis('tot'))); return; }
   const v = vist(), nova = v !== ultima, primerCop = !ultima;
-  if (nova) { edita = null; regla = ''; menu = ''; err = null; avisFrag = ''; }
+  if (nova) { edita = null; regla = ''; menu = ''; err = null; avisFrag = ''; avisSel = null; }
   const clau = clauFocus(document.activeElement), escrits = nova ? [] : [...arrel.querySelectorAll('input[id], textarea[id]')].map(e => [e.id, e.dataset.per, e.value, e.selectionStart, e.selectionEnd]), oberts = [...arrel.querySelectorAll('details[open]')].map(e => e.id);
   arrel.replaceChildren(V[v]());
   for (const [id, per, valor, a, b] of escrits) { const e = document.getElementById(id); if (e && (!per || e.dataset.per === per)) { e.value = valor; try { e.setSelectionRange(a, b); } catch (_) { /* no text */ } } }

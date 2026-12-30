@@ -91,6 +91,27 @@ def text_avis(page):
     page.wait_for_selector("#avis-estat", timeout=12000)
     return page.locator("#avis-estat").inner_text()
 
+def u16(s):
+    return len(s.encode("utf-16-le")) // 2
+
+def secret_fora(page, secret):
+    avis = page.locator("#avis-estat").inner_text()
+    html = page.locator("#avis-estat").inner_html()
+    magatzem = page.evaluate("() => JSON.stringify(localStorage)")
+    return secret not in avis and secret not in html and secret not in magatzem
+
+def desa_nota(page, titol, cos):
+    if page.locator("#e-x").count() == 0:
+        page.click("button:has-text('Nova nota')")
+        page.wait_for_selector("#e-x")
+    page.fill("#e-ti", titol)
+    page.fill("#e-x", cos)
+    page.click(".edit button:has-text('Desa')")
+    page.wait_for_selector("#avis-estat >> text=Edita el fragment", timeout=8000)
+
+def seleccio(page, camp):
+    return page.eval_on_selector(camp, "e => [e.selectionStart, e.selectionEnd, e.value]")
+
 def obre(p, url, lang, mida):
     ctx = p.chromium.launch().new_context(viewport=mida, locale="ca-ES", permissions=["clipboard-read", "clipboard-write"])
     ctx.add_init_script("l => { localStorage.setItem('9xadn_lang', l); localStorage.setItem('9xadn_onboarding_completed','1'); }", lang)
@@ -221,16 +242,64 @@ def _main(procs):
         ctx = b.new_context(viewport=ORD, locale="ca-ES")
         ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
         page = ctx.new_page(); page.goto(url + "?lang=ca#memoria"); page.wait_for_selector("#avis-estat")
-        page.click("button:has-text('Nova nota')"); page.wait_for_selector("#e-x")
-        page.fill("#e-ti", "Clau de prova"); page.fill("#e-x", "ghp_" + "abcdefghijklmnopQRSTUV")
-        page.click(".edit button:has-text('Desa')")
-        page.wait_for_selector("#avis-estat >> text=Edita el fragment", timeout=8000)
+        secret = "ghp_" + "abcdefghijklmnopQRSTUV"
+        desa_nota(page, "Clau de prova", secret)
         tx = text_avis(page)
         cal("El text no s’ha perdut." in tx, "D: el text no s'ha perdut")
         cal("No és cap clau" not in tx, "D: sense l'enllaç d'excepció")
         cal(page.input_value("#e-x").startswith("ghp_"), "D: el camp conserva el text")
+        cal(secret_fora(page, secret), "D: el secret sencer no surt de l'avís ni de localStorage")
         foto(page, "after-D-memoria-1280")
         page.set_viewport_size(MOB); foto(page, "after-D-memoria-390")
+        boto = page.locator(".cap button:has-text('Nova nota')").bounding_box()
+        cal(boto and boto["height"] < 52, "390: + Nova nota no es parteix")
+        ctx.close()
+
+        print("D fragment i selecció")
+        ctx = b.new_context(viewport=ORD, locale="ca-ES")
+        ctx.add_init_script("localStorage.setItem('9xadn_lang','ca'); localStorage.setItem('9xadn_onboarding_completed','1');")
+        page = ctx.new_page(); page.goto(url + "?lang=ca#memoria"); page.wait_for_selector("#avis-estat")
+        clau = "ghp_" + ("A1b2" * 9)
+        casos = [
+            ("cos", "Nota amb clau", "  Nota café 😀 " + clau, "#e-x"),
+            ("titol", "  Títol 😀 " + clau, "Cos de la nota sense clau.", "#e-ti"),
+            ("url", "Adreça de prova", "  Enllaç: https://usuari:contrasenya@exemple.test/cami", "#e-x"),
+        ]
+        amb_fragment = None
+        for nom, titol, cos, camp in casos:
+            desa_nota(page, titol, cos)
+            tx = text_avis(page)
+            frag = page.locator("#avis-estat .avis-frag")
+            if amb_fragment is None:
+                amb_fragment = frag.count() == 1
+            if amb_fragment:
+                cal(frag.count() == 1 and frag.inner_text() != "", "D %s: mostra el fragment emmascarat" % nom)
+                cal(clau not in tx and "contrasenya" not in tx, "D %s: l'avís no porta el secret sencer" % nom)
+                cal(secret_fora(page, clau) and secret_fora(page, "contrasenya"), "D %s: secret fora de l'avís i de localStorage" % nom)
+                page.click("#avis-estat button:has-text('Edita el fragment')")
+                page.wait_for_timeout(150)
+                ini, fi, valor = seleccio(page, camp)
+                if nom != "url":
+                    brut = titol if camp == "#e-ti" else cos
+                    pos = brut.find(clau)
+                    cal(pos >= 0 and ini == u16(brut[:pos]) and fi == u16(brut[:pos]) + u16(clau), "D %s: selecciona exactament la clau" % nom)
+                if nom == "url":
+                    triat = valor[ini:fi]
+                    cal(triat == "https://usuari:contrasenya@exemple.test", "D url: selecciona la URL detectada, amb l'espai inicial compensat")
+                    cal(frag.inner_text() == "usuari:…@exemple.test", "D url: el fragment amaga la contrasenya")
+                cal(page.evaluate("() => document.activeElement && document.activeElement.id") == camp[1:], "D %s: el focus és al camp" % nom)
+                if nom == "cos":
+                    foto(page, "after-D-fragment-merge333-1280")
+                    page.set_viewport_size(MOB)
+                    foto(page, "after-D-fragment-merge333-390")
+                    page.set_viewport_size(ORD)
+            else:
+                cal("Aquest fragment sembla una clau" not in tx, "D %s: sense camps de fragment, missatge genèric" % nom)
+                page.click("#avis-estat button:has-text('Edita el fragment')")
+                page.wait_for_timeout(150)
+                cal(page.evaluate("() => document.activeElement && ['e-x','e-ti','e-r','e-pr'].includes(document.activeElement.id)"), "D %s: sense posició, enfoca el camp" % nom)
+            page.click(".edit button:has-text('Cancel·la')")
+            page.wait_for_timeout(150)
         ctx.close(); proc.terminate()
 
         print("G pendent")

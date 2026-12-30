@@ -8,8 +8,9 @@
 | `go vet ./...` | passed | local, Linux |
 | `go test ./cmd/xen-node` | passed | inclou `TestLectura*` i `TestAvisLecturaAPISenseContingut` |
 | `CGO_ENABLED=0` windows/amd64, darwin/amd64, darwin/arm64, linux/amd64, linux/arm64 | passed | local |
-| Playwright `e2e_avis.py` A–H, 3→4, altre organisme, edició nova, EN/CA/ES, 390 px | passed | local, binari real; C de finestra simulada amb `finestra_propia` |
+| Playwright `e2e_avis.py` A–H, 3→4, altre organisme, edició nova, EN/CA/ES, 390 px | passed | local, binari real; C de finestra simulada amb `finestra_propia`. Sense #333, D queda en el missatge genèric i enfoca el camp |
 | `e2e_execucio.py` i `e2e_nou.js` | not_run | fallades prèvies conegudes |
-| `git merge-tree` amb #333 | passed | conflictes només a `app.js` i `i18n.js`; aquesta PR es queda la UI de D |
-| D amb fragment de #333 | passed | fusió local amb el Go de #333; el fragment es mostra com a text |
+| Fusió local amb #333 `e78ff82` | passed | sense conflicte; no s’ha pujat |
+| D amb fragment de #333 | passed | fragment emmascarat com a text; selecció UTF-16 amb accents, emoji, títol, cos i URL amb credencial; l’espai inicial es compensa |
+| `+ Nova nota` a 390 px | passed | el botó no es parteix |
 | `revisio-seguretat` | blocked | cal l’etiqueta `seguretat-revisada`; aquesta PR no la posa |
