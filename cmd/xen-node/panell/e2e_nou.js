@@ -55,7 +55,7 @@ async function ia(c, nom, crides) {
   await foto(q, '01-escriu');
   await q.click('button:has-text("Més tard")'); await q.waitForSelector('.app'); cal(await q.locator('.falta').count() === 0 && await q.locator('.una').count() === 1, 'Més tard: Inici ensenya el mateix pas');
   await va('Memòria'); cal(!/saved in 9xADN|Say which/.test(await text(q)), 'cap regla de sèrie a la vista'); cal(/Et toca/.test(await text(q)), 'la franja diu què falta');
-  await q.click('.falta button'); await q.fill('#c-x', 'ghp_abcdefghijklmnop'); await q.click('button:has-text("Continua")');
+  await q.click('.falta button'); await q.fill('#c-x', 'ghp_' + 'abcdefghijklmnop'); await q.click('button:has-text("Continua")');
   await q.waitForSelector('.avis'); cal(await q.inputValue('#c-x') === 'ghp_abcdefghijklmnop' && /sembla una contrasenya/.test(await text(q)), 'una clau no es desa i el text es queda');
   await q.fill('#c-x', 'Respon-me en català, amb frases curtes.'); await q.waitForTimeout(5600); cal(await q.inputValue('#c-x') === 'Respon-me en català, amb frases curtes.', 'el que s’escriu sobreviu a la consulta periòdica');
   await q.click('button:has-text("Continua")'); await q.waitForSelector('text=Connecta Claude Desktop');

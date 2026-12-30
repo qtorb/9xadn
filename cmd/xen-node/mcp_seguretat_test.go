@@ -25,7 +25,7 @@ func TestMCPSyncPreservaMemoriaLocalIFutur(t *testing.T) {
 		local.Entrades[k] = entradaMemoria{Clau: k, Valor: "meu", Autor: "claude", NodeOrigen: ca.n.cfg.Node, Actualitzat: "2026-12-20T06:00:00Z", Versio: 1}
 	}
 	// Una entrada local amb secret: sí que s'ha de descartar.
-	local.Entrades["local/secret"] = entradaMemoria{Clau: "local/secret", Valor: "ghp_" + "prova_secreta", Autor: "claude", Actualitzat: "2026-12-20T06:00:00Z", Versio: 1}
+	local.Entrades["local/secret"] = entradaMemoria{Clau: "local/secret", Valor: "ghp_" + "prova_secreta" + strings.Repeat("A1", 4), Autor: "claude", Actualitzat: "2026-12-20T06:00:00Z", Versio: 1}
 	if err := desaJSON(ca.n.casa, fitxerMemoria, local); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestMCPSyncImportaRemotDinsMarge(t *testing.T) {
 		"marge":  {Clau: "marge", Valor: "ok", Autor: "grok", NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:04:00Z", Versio: 1},
 		"futur":  {Clau: "futur", Valor: "no", Autor: "grok", NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:06:00Z", Versio: 1},
 		"sha":    {Clau: "sha", Valor: "no", Autor: "grok", NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:00:00Z", Versio: 1, SHA256: "ghp_" + strings.Repeat("a", 60)},
-		"autorS": {Clau: "autorS", Valor: "no", Autor: "sk-" + "prova", NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:00:00Z", Versio: 1},
+		"autorS": {Clau: "autorS", Valor: "no", Autor: "sk-" + "prova" + strings.Repeat("A1", 8), NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:00:00Z", Versio: 1},
 	}
 	if _, _, _, err := ca.n.sincronitzaMCP(est); err != nil {
 		t.Fatal(err)

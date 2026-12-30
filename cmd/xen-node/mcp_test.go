@@ -152,8 +152,8 @@ func TestMCPEines(t *testing.T) {
 		{"clau": "pem", "valor": "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----", "agent": "claude"},
 		{"clau": "password", "valor": "hola", "agent": "claude"},
 		{"clau": "db", "valor": "postgres://usuari:clau@host/db", "agent": "claude"},
-		{"clau": "x", "valor": "Authorization: Bearer abcdef", "agent": "claude"},
-		{"clau": "xai", "valor": "xai-1234567890", "agent": "claude"},
+		{"clau": "x", "valor": "Authorization: Bearer " + "abcdef" + "ghijklmnop", "agent": "claude"},
+		{"clau": "xai", "valor": "xai-" + "1234567890" + "abcdef", "agent": "claude"},
 	} {
 		if codi := c.codi("9x_memoria_desa", cas); codi != errSecret {
 			t.Errorf("%v: %s", cas, codi)
@@ -261,7 +261,7 @@ func TestMCPAccionsIAturada(t *testing.T) {
 	if codi := c.codi("9x_accio_estat", map[string]any{"solicitud": "apr-0000"}); codi != errNoTrobat {
 		t.Fatalf("desconeguda: %s", codi)
 	}
-	if codi := c.codi("9x_accio_proposa", map[string]any{"agent": "grok", "accio": "puja", "resum": "amb sk-abcdef123456"}); codi != errSecret {
+	if codi := c.codi("9x_accio_proposa", map[string]any{"agent": "grok", "accio": "puja", "resum": "amb " + "sk-" + "abcdef123456" + "ABCD"}); codi != errSecret {
 		t.Fatalf("secret a la proposta: %s", codi)
 	}
 

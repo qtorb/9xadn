@@ -372,7 +372,7 @@ const TEXTOS = {
   'how.3': ['If it wants to change something of yours, it asks. You decide in Home.', 'Si vol canviar una cosa teva, t’ho demana. Ho decideixes a Inici.', 'Si quiere cambiar algo tuyo, te lo pide. Lo decides en Inicio.'],
 
   'e.off': ['9xADN is not running. Open it again to continue.', '9xADN no està en marxa. Torna’l a obrir per continuar.', '9xADN no está en marcha. Vuelve a abrirlo para continuar.'],
-  'e.secret': ['This looks like a password or a key. Remove it to continue.', 'Això sembla una contrasenya o una clau. Treu-la per continuar.', 'Esto parece una contraseña o una clave. Quítala para continuar.'],
+  'e.secret': ['This looks like a password or a key. Check this fragment and edit the text. Your text is still here.', 'Això sembla una contrasenya o una clau. Revisa aquest fragment i corregeix el text. El text continua aquí.', 'Esto parece una contraseña o una clave. Revisa este fragmento y corrige el texto. El texto sigue aquí.'],
   'e.save': ['It was not saved. Your text is still here: try again.', 'No s’ha desat. El teu text continua aquí: torna-ho a provar.', 'No se ha guardado. Tu texto sigue aquí: vuelve a intentarlo.'],
   'e.more': ['{n} more waiting', 'N’hi ha {n} més esperant', 'Hay {n} más esperando'],
   'e.old': ['Technical panel', 'Panell tècnic', 'Panel técnico'],

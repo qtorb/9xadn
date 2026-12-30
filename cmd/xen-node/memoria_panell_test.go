@@ -211,4 +211,39 @@ func TestMemoriaNomesLecturaIEsborradaAmbSincronitzacio(t *testing.T) {
 	_ = perimetre.MaxMemoriaMCP
 }
 
+func TestMemoriaPanellFalsosPositiusIFragment(t *testing.T) {
+	e := nouEntorn(t)
+	e.dos()
+	e.ok("pols", "--casa", e.casa("a"), "--bustia", e.bustia)
+	c0 := e.porta("a", true)
+	c0.ok("9x_memoria_desa", map[string]any{"clau": "projecte/objectiu", "valor": "base", "agent": "claude"})
+	cp, tanca := obrePanell(t, e, "a")
+	defer tanca()
+
+	for _, valor := range []string{
+		"La masia de l'Asia és una fantasia.",
+		"Eso es demasiado.",
+		"desk-top, task-list i risk-based",
+		"basic plan",
+		"the bearer of this letter",
+	} {
+		cos := `{"accio":"crea","clau":"nota/` + strings.ReplaceAll(valor[:8], " ", "_") + `","valor":"` + valor + `"}`
+		if code, body := postMemoria(cp, cos); code != 200 {
+			t.Errorf("nota normal refusada %q: %d %s", valor, code, body)
+		}
+	}
+
+	secret := "ghp_" + strings.Repeat("A1b2", 9)
+	code, body := postMemoria(cp, `{"accio":"crea","clau":"api","valor":"`+secret+`"}`)
+	if code != 400 || !strings.Contains(body, errSecret) || !strings.Contains(body, `"fragment"`) || !strings.Contains(body, "ghp_") {
+		t.Fatalf("el panell ha de tornar el fragment: %d %s", code, body)
+	}
+
+	c := e.porta("a", true)
+	_, _, raw := c.crida("9x_memoria_desa", map[string]any{"clau": "api2", "valor": secret, "agent": "claude"})
+	if strings.Contains(raw, "fragment") || strings.Contains(raw, secret) {
+		t.Fatalf("MCP no pot tornar el fragment ni el secret: %s", raw)
+	}
+}
+
 func ptr[T any](v T) *T { return &v }

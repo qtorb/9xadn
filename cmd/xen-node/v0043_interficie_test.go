@@ -37,7 +37,7 @@ func TestComencaPrimeraVegada(t *testing.T) {
 	for cos, vol := range map[string]string{
 		`{"nom":"","regla":"x"}`:                                                         "peticio",
 		`{"nom":"El meu context","regla":"  "}`:                                          "peticio",
-		`{"nom":"El meu context","regla":"ghp_abcdef"}`:                                  errSecret,
+		`{"nom":"El meu context","regla":"ghp_abcdef` + `ghijklmnop"}`:                   errSecret,
 		`{"nom":"El meu context","regla":"` + strings.Repeat("a", maxTextRegla+1) + `"}`: "peticio",
 	} {
 		if code, body := o.post("/api/organismes/comenca", cos); code != 400 || !strings.Contains(body, `"codi":"`+vol+`"`) {

@@ -75,8 +75,16 @@ func codiErrorOrganisme(err error) (int, string) {
 }
 
 func (p *panell) responOrganismes(w http.ResponseWriter, err error, extra map[string]any) {
+	p.responOrganismesText(w, err, extra)
+}
+
+func (p *panell) responOrganismesText(w http.ResponseWriter, err error, extra map[string]any, textos ...string) {
 	if err != nil {
 		st, codi := codiErrorOrganisme(err)
+		if codi == errSecret {
+			escriuResp(w, st, respSecretPanell(err, textos...))
+			return
+		}
 		escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
 		return
 	}
@@ -154,7 +162,7 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if err == nil {
 			p.n.telemetriaOrganismeCreat(cos.PlantillaID)
 		}
-		p.responOrganismes(w, err, map[string]any{"id": id})
+		p.responOrganismesText(w, err, map[string]any{"id": id}, cos.Nom, cos.Missio)
 	})
 	m.HandleFunc("POST /api/organismes/comenca", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
@@ -164,14 +172,34 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		p.responOrganismes(w, p.n.comencaOrganisme(cos.Nom, cos.Regla), nil)
+		regla := ""
+		if cos.Regla != nil {
+			regla = *cos.Regla
+		}
+		p.responOrganismesText(w, p.n.comencaOrganisme(cos.Nom, cos.Regla), nil, cos.Nom, regla)
 	})
 	m.HandleFunc("POST /api/organismes/edita", func(w http.ResponseWriter, r *http.Request) {
 		var cos canvisOrganisme
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		p.responOrganismes(w, p.n.editaOrganisme(cos), nil)
+		textos := []string{}
+		if cos.Nom != nil {
+			textos = append(textos, *cos.Nom)
+		}
+		if cos.Missio != nil {
+			textos = append(textos, *cos.Missio)
+		}
+		if cos.Estil != nil {
+			textos = append(textos, *cos.Estil)
+		}
+		if cos.Temes != nil {
+			textos = append(textos, *cos.Temes...)
+		}
+		if cos.Trets != nil {
+			textos = append(textos, *cos.Trets...)
+		}
+		p.responOrganismesText(w, p.n.editaOrganisme(cos), nil, textos...)
 	})
 	m.HandleFunc("GET /api/organismes/exporta-complet", func(w http.ResponseWriter, r *http.Request) {
 		p.exportaOrganismeComplet(w, r.URL.Query().Get("id"))
@@ -207,7 +235,7 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		p.responOrganismes(w, p.n.canviaReglaHumana(cos.Organisme, cos.Accio, cos.ID, cos.Titol, cos.Regla, cos.Excepcio), nil)
+		p.responOrganismesText(w, p.n.canviaReglaHumana(cos.Organisme, cos.Accio, cos.ID, cos.Titol, cos.Regla, cos.Excepcio), nil, cos.Titol, cos.Regla, cos.Excepcio)
 	})
 	m.HandleFunc("POST /api/organismes/elimina", func(w http.ResponseWriter, r *http.Request) {
 		var cos struct {
@@ -279,6 +307,6 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		if err == nil {
 			p.n.telemetriaOrganismeCreat("custom")
 		}
-		p.responOrganismes(w, err, map[string]any{"id": id})
+		p.responOrganismesText(w, err, map[string]any{"id": id}, string(cos))
 	})
 }

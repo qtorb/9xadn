@@ -331,6 +331,18 @@ func (p *panell) registraMemoria(m *http.ServeMux) {
 			} else if errors.Is(err, errMemoriaExisteix) {
 				codi = "ja_existeix"
 			}
+			if codi == errSecret {
+				valor := ""
+				if cos.Valor != nil {
+					valor = *cos.Valor
+				}
+				proj := ""
+				if cos.Projecte != nil {
+					proj = *cos.Projecte
+				}
+				escriuResp(w, http.StatusBadRequest, respSecretPanell(err, cos.Clau, valor, proj))
+				return
+			}
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "codi": codi})
 			return
 		case errors.Is(err, errMemoriaNoHi):

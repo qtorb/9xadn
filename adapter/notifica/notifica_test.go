@@ -116,9 +116,9 @@ func TestSecretsMaiNoSurten(t *testing.T) {
 	n, _ := notifica.NouNtfy(notifica.Config{URL: srv.URL + "/t", HostsPermesos: []string{host(srv)}, PermetLoopback: true})
 	reg := &notifica.Registre{}
 	for _, mut := range []func(*perimetre.SolicitudAprovacio){
-		func(s *perimetre.SolicitudAprovacio) { s.CucID = "bearer abcdef" },
+		func(s *perimetre.SolicitudAprovacio) { s.CucID = "bearer " + "abcdef" + "ghijklmnop" },
 		func(s *perimetre.SolicitudAprovacio) { s.DestiID = "repo:https://user:pass@example" },
-		func(s *perimetre.SolicitudAprovacio) { s.ID = "basic abcdef" },
+		func(s *perimetre.SolicitudAprovacio) { s.ID = "basic " + "abcdef" + "ghijklmn" },
 		func(s *perimetre.SolicitudAprovacio) { s.CucID = "" },
 		func(s *perimetre.SolicitudAprovacio) { s.DestiID = "a\nb" },
 	} {
