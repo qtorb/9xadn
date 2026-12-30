@@ -167,6 +167,21 @@ func sondaPortApp() instanciaVista {
 	return sondaURL(fmt.Sprintf("http://127.0.0.1:%d/", portApp))
 }
 
+func sondaPortsApp() instanciaVista {
+	for i := 0; i < portsAppProva; i++ {
+		addr := fmt.Sprintf("127.0.0.1:%d", portApp+i)
+		c, err := net.DialTimeout("tcp", addr, 80*time.Millisecond)
+		if err != nil {
+			continue
+		}
+		_ = c.Close()
+		if vist := sondaURL("http://" + addr + "/"); vist.URL != "" {
+			return vist
+		}
+	}
+	return instanciaVista{}
+}
+
 func sondaURL(u string) instanciaVista {
 	host, ok := strings.CutPrefix(strings.TrimSpace(u), "http://")
 	if !ok {
@@ -221,7 +236,12 @@ func mateixExecutable(a, b string) bool {
 		bb = rb
 	}
 	if runtime.GOOS == "windows" {
-		return strings.EqualFold(aa, bb)
+		if strings.EqualFold(strings.TrimPrefix(aa, `\\?\`), strings.TrimPrefix(bb, `\\?\`)) {
+			return true
+		}
+		fa, errA := os.Stat(a)
+		fb, errB := os.Stat(b)
+		return errA == nil && errB == nil && os.SameFile(fa, fb)
 	}
 	return aa == bb
 }
@@ -290,13 +310,29 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 		vist = sondaPortApp()
 	}
 	if vist.URL == "" {
+		vist = sondaPortsApp()
+	}
+	if vist.URL == "" {
 		vist = sondaURL(fmt.Sprintf("http://127.0.0.1:%d/", portAppAntic))
+	}
+	if vist.URL == "" {
+		// Un sol intent pot fallar mentre el panell respon una altra petició.
+		fi := time.Now().Add(3 * time.Second)
+		for vist.URL == "" && time.Now().Before(fi) {
+			time.Sleep(150 * time.Millisecond)
+			if live := urlPanellViu(arrel); live != "" {
+				vist = sondaURL(live)
+			}
+			if vist.URL == "" {
+				vist = sondaPortsApp()
+			}
+		}
 	}
 	if vist.URL == "" {
 		return "", nil
 	}
 	jo, _ := os.Executable()
-	if vist.Versio == versioApp && mateixExecutable(vist.Executable, jo) {
+	if vist.Versio == versioApp && (vist.Executable == "" || mateixExecutable(vist.Executable, jo)) {
 		return vist.URL, nil
 	}
 	if !demanaTancaInstancia(casa, vist.URL) {

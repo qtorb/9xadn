@@ -106,6 +106,11 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	if camiProces(pidInst) == "" {
 		t.Fatal("el procés instal·lat ha mort en tancar la finestra")
 	}
+	if live := urlPanellViu(dades); live != "" {
+		vist := sondaURL(live)
+		jo, _ := os.Executable()
+		t.Logf("abans del rellanç: url=%s versio=%s exe=%s installat=%s test=%s mateix=%v", live, vist.Versio, vist.Executable, inst, jo, mateixExecutable(vist.Executable, inst))
+	}
 
 	rell := exec.Command(inst)
 	rell.Env = env
