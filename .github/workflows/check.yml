@@ -336,6 +336,20 @@ jobs:
           Start-Sleep -Seconds 2
           $minimitza = New-Object -ComObject Shell.Application
           $minimitza.MinimizeAll()
+          Start-Sleep -Seconds 1
+          $dlg = [CapWin]::FindWindow([NullString]::Value, 'System Properties')
+          if ($dlg -ne [IntPtr]::Zero) {
+            [void][CapWin]::PostMessage($dlg, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+            Start-Sleep -Seconds 1
+          }
+          $scDesk = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkDesk)
+          Write-Output ("drecera escriptori desti: {0}" -f $scDesk.TargetPath)
+          Write-Output ("drecera escriptori icona: {0}" -f $scDesk.IconLocation)
+          if (Test-Path $instal) {
+            Write-Output ("exe instal·lat mida: {0}" -f (Get-Item $instal).Length)
+          }
+          Add-Type -Namespace CapShell -Name Notify -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);' -ErrorAction SilentlyContinue
+          [CapShell.Notify]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
           Start-Sleep -Seconds 2
           Save-Shot '02b-escriptori.png'
           Mostra 'configuracio-windows'
