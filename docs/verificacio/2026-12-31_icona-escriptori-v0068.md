@@ -21,6 +21,6 @@
 | Runner Windows: instal·lar, `.lnk` a l’escriptori, toggle, desinstal·lar, captures | passed | commit `ec0cc48`; el job `windows` ha comprovat la drecera, el toggle i la desinstal·lació |
 | Runners macOS arm64 i Intel: crear, toggle, treure i captures | passed | commit `5511b90`; els tests aïllats i les captures de primera arrencada han passat. La captura del bundle ha fallat: `POST /api/installacio` ha tornat 409 |
 | Runner Linux: captura de l’escriptori real amb la icona | passed | commit `5511b90`; `linux-escriptori.png` mostra la icona 9xADN |
-| Còpia del bundle a `~/Applications` i icona a l’escriptori real del runner macOS | failed | commit `6079f81`: la còpia a `~/Applications/9xADN.app` s’ha fet; `POST /api/installacio` ha tornat 409 `icona aliena` perquè el Finder ha deixat `Desktop/9xADN` i no s’ha pogut verificar l’àlies |
+| Còpia del bundle a `~/Applications` i icona a l’escriptori real del runner macOS | failed | commit `e8c7fa2`: `Desktop/9xADN` és un `MacOS Alias file`; l’script antic fallava amb `-1700` en convertir `original item` a alias, i la instal·lació tornava 409 `icona aliena` |
 | Paquet `.deb` / `.mcpb` / Info.plist de la release | not_run | l’empaquetat de release no viu en aquest repositori; el `.desktop` canònic és a `packaging/linux/` |
 | `revisio-seguretat` | blocked | cal l’etiqueta `seguretat-revisada` del propietari; aquesta PR no la posa |

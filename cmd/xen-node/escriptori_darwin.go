@@ -228,23 +228,41 @@ func iconaNostra(p string) bool {
 }
 
 func camiOriginalAlias(p string) string {
-	scripts := []string{
-		fmt.Sprintf(`tell application "Finder" to get POSIX path of ((original item of (POSIX file %q as alias)) as alias)`, p),
-		fmt.Sprintf(`POSIX path of ((original item of (POSIX file %q as alias)) as alias)`, p),
-		fmt.Sprintf(`tell application "System Events" to get POSIX path of (original item of alias file %q)`, p),
-	}
-	for _, script := range scripts {
-		out, err := exec.Command("osascript", "-e", script).Output()
-		if err != nil {
-			continue
-		}
-		t := strings.TrimSpace(string(out))
-		t = strings.TrimRight(t, "/")
-		if t != "" {
+	// original item no es pot convertir a alias: el Finder torna -1700.
+	// Foundation resol l'àlies sense aquesta conversió.
+	js := `ObjC.import("Foundation");
+function run() {
+  var p = $.NSProcessInfo.processInfo.environment.objectForKey("XEN_ALIAS_PATH");
+  if (!p) return "";
+  var url = $.NSURL.fileURLWithPath(p);
+  var resolved = $.NSURL.URLByResolvingAliasFileAtURLOptionsError(url, 0, null);
+  if (!resolved || resolved.isNil()) return "";
+  return ObjC.unwrap(resolved.path);
+}`
+	cmd := exec.Command("osascript", "-l", "JavaScript", "-e", js)
+	cmd.Env = append(os.Environ(), "XEN_ALIAS_PATH="+p)
+	if out, err := cmd.Output(); err == nil {
+		if t := netejaCamiAlias(string(out)); t != "" {
 			return t
 		}
 	}
-	return ""
+	script := fmt.Sprintf(`tell application "Finder"
+  set origItem to original item of (POSIX file %q as alias)
+  try
+    return POSIX path of origItem
+  on error
+    return POSIX path of (origItem as text)
+  end try
+end tell`, p)
+	out, err := exec.Command("osascript", "-e", script).Output()
+	if err != nil {
+		return ""
+	}
+	return netejaCamiAlias(string(out))
+}
+
+func netejaCamiAlias(s string) string {
+	return strings.TrimRight(strings.TrimSpace(s), "/")
 }
 
 // destiNostreMac: el destí és l'app actual, la còpia de ~/Applications o una
