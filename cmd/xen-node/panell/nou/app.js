@@ -825,11 +825,11 @@ function benvingudaWindows() {
       ? cartaGuia(t('win.errTitle'), [t('win.errX')], t('pas.retryNext'), boto('pri w-btn', 'winretry', t('win.retry')), boto('sec w-btn', 'winskip', t('win.skip')), t('pas.errExit'))
       : cartaGuia(t('win.title'), [t('win.lead')], t('pas.installNext'), boto('pri w-btn', 'wininst', t('win.install')), boto('sec w-btn', 'winskip', t('win.skip')), t('pas.closeWelcome')),
     h('section', { class: 'onb-carta wcard' },
+      filaIcona('winicona', winIcona),
       h('div', { class: 'w-does' },
         h('p', { class: 'etiq' }, t('win.does')),
         h('ul', null, ['win.p1', 'win.p2', 'win.p3', 'win.p4'].map(k => h('li', null, h('span', { class: 'ck-ok' }, '✓'), h('span', null, t(k))))),
         w.carpeta ? h('p', { class: 'w-path mono' }, t('win.folder', { path: w.carpeta })) : null),
-      filaIcona('winicona', winIcona),
       h('div', { class: 'w-start' },
         h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startX'))),
         h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': winEngegada, 'data-a': 'winstart' }, h('i'))))));
