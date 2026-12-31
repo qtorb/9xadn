@@ -48,7 +48,7 @@ func TestV0067RelleuPanellURLAmbTancaLenta(t *testing.T) {
 	if !demanaTancaInstancia(casa, u) {
 		t.Fatal("no s'ha pogut demanar l'aturada de A")
 	}
-	if !esperaPanellMort(u) {
+	if !esperaPanellMortSeguit(u) {
 		t.Fatal("A no ha alliberat el port")
 	}
 
@@ -59,16 +59,18 @@ func TestV0067RelleuPanellURLAmbTancaLenta(t *testing.T) {
 	}
 	defer tancaAppProva(t, b, dades)
 
-	ub := esperaPanell(t, dades, 20*time.Second)
+	// B pot esperar el relleu fins a tempsEsperaAturada si encara veu A.
+	// El termini cobreix aquest temps i l'arrencada del panell.
+	ub := esperaPanell(t, dades, tempsEsperaAturada+20*time.Second)
 	if ub == "" {
-		t.Fatal("la instància B no ha obert el panell mentre A encara tancava la finestra")
+		t.Fatalf("la instància B no ha obert el panell mentre A encara tancava la finestra: A viu=%v B viu=%v panell.url=%v", pidEncaraViu(uint32(a.Process.Pid)), pidEncaraViu(uint32(b.Process.Pid)), urlPanellViu(dades) != "")
 	}
 
 	fet := make(chan error, 1)
 	go func() { fet <- a.Wait() }()
 	select {
 	case <-fet:
-	case <-time.After(20 * time.Second):
+	case <-time.After(tempsEsperaAturada + 10*time.Second):
 		t.Fatal("A no ha acabat el tancament lent")
 	}
 
@@ -105,4 +107,23 @@ func tancaAppProva(t *testing.T, cmd *exec.Cmd, dades string) {
 		}
 	}
 	esperaCapturaWebView(t, fills, tempsEsperaAturada)
+}
+
+// esperaPanellMortSeguit exigeix diverses sondes fallides seguides.
+// Una sola sonda fallida no vol dir que el panell de A hagi deixat de respondre.
+func esperaPanellMortSeguit(u string) bool {
+	fi := time.Now().Add(tempsEsperaAturada)
+	fallides := 0
+	for time.Now().Before(fi) {
+		if sondaURL(u).URL == "" {
+			fallides++
+			if fallides >= sondesMortRelleu {
+				return true
+			}
+		} else {
+			fallides = 0
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return fallides >= sondesMortRelleu
 }
