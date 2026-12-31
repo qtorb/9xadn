@@ -35,6 +35,13 @@ import (
 func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	dades := t.TempDir()
 	t.Setenv("XEN_NODE_DADES", dades)
+	// Escriptori propi: una altra prova pot haver deixat XEN_NODE_ESCRIPTORI
+	// apuntant a una carpeta temporal ja esborrada.
+	deskProva := filepath.Join(t.TempDir(), "Desktop")
+	if err := os.MkdirAll(deskProva, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XEN_NODE_ESCRIPTORI", deskProva)
 	t.Cleanup(func() {
 		tancaCopiaInstalladaPerCami(t)
 		tancaCopiaInstalladaProva(t, dades)
