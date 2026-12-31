@@ -349,11 +349,17 @@ jobs:
           $minimitza = New-Object -ComObject Shell.Application
           $minimitza.MinimizeAll()
           Start-Sleep -Seconds 1
-          $dlg = [CapWin]::FindWindow([NullString]::Value, 'System Properties')
-          if ($dlg -ne [IntPtr]::Zero) {
-            [void][CapWin]::PostMessage($dlg, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-            Start-Sleep -Seconds 1
+          foreach ($titolDialeg in @('System Properties', 'Performance Options')) {
+            $dlg = [CapWin]::FindWindow([NullString]::Value, $titolDialeg)
+            if ($dlg -ne [IntPtr]::Zero) {
+              [void][CapWin]::PostMessage($dlg, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+              Start-Sleep -Seconds 1
+            }
           }
+          Get-Process | Where-Object { $_.MainWindowTitle -match 'System Properties|Performance Options|paging file' } | ForEach-Object {
+            [void]$_.CloseMainWindow()
+          }
+          Start-Sleep -Seconds 1
           $scDesk = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkDesk)
           Write-Output ("drecera escriptori desti: {0}" -f $scDesk.TargetPath)
           Write-Output ("drecera escriptori icona: {0}" -f $scDesk.IconLocation)
