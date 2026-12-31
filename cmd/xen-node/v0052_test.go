@@ -58,9 +58,8 @@ func TestPanellV0052TitolIRecorregut(t *testing.T) {
 	}
 	s := string(app)
 	for _, cal := range []string{
-		"document.title", "titolPestanya", "ob.firstSteps", "cartaVia", "9xadn_journey_hidden",
-		"via-prog-", "home.jTitle", "home.jCount", "home.jHide", "vesrepl", "viamostra",
-		"set.showJourney", "teExploracio", "teReplica", "max-width",
+		"document.title", "titolPestanya", "ob.firstSteps", "tiraPassos", "pas.nOf",
+		"pas.allDone", "lecturaOrgVigent", "potTancarFinestra", "vesrepl", "max-width",
 	} {
 		if cal == "max-width" {
 			continue
@@ -78,12 +77,11 @@ func TestPanellV0052TitolIRecorregut(t *testing.T) {
 	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	text := string(tx)
 	for _, cal := range []string{
-		"'home.jTitle': ['Your 9xADN journey', 'El teu recorregut amb 9xADN', 'Tu recorrido con 9xADN']",
-		"'home.jCount': ['{n} of 4 completed', '{n} de 4 completats', '{n} de 4 completados']",
-		"'home.jHide': ['Hide', 'Amaga', 'Ocultar']",
+		"'pas.nOf': ['Step {n} of {t}', 'Pas {n} de {t}', 'Paso {n} de {t}']",
+		"'pas.allDone': ['✓ All steps done', '✓ Tots els passos fets', '✓ Todos los pasos hechos']",
+		"'pas.pick': ['Choose what the organism will do', 'Tria què farà l’organisme', 'Elige qué hará el organismo']",
 		"'ob.firstSteps': ['First steps', 'Primers passos', 'Primeros pasos']",
-		"'set.showJourney': ['Show the journey on Home', 'Mostra el recorregut a Inici', 'Mostrar el recorrido en Inicio']",
-		"'home.j2cta': ['Connect AI →', 'Connecta una IA →', 'Conectar IA →']",
+		"'pas.nothing': ['You have nothing to do here. You can close.', 'No has de fer res aquí. Pots tancar.', 'No tienes que hacer nada aquí. Puedes cerrar.']",
 	} {
 		if !strings.Contains(text, cal) {
 			t.Errorf("i18n sense %s", cal)
@@ -91,9 +89,12 @@ func TestPanellV0052TitolIRecorregut(t *testing.T) {
 	}
 	css, _ := panellNouFS.ReadFile("panell/nou/style.css")
 	full := string(css)
-	for _, cal := range []string{"max-width: 920px", "margin: 0 auto", ".via-prog-1 i { width: 25%; }", ".via-prog-4 i { width: 100%; }", ".via-pas.ara"} {
+	for _, cal := range []string{"max-width: 920px", "margin: 0 auto", ".pas-compact", ".avis-passos.cinc"} {
 		if !strings.Contains(full, cal) {
 			t.Errorf("css sense %s", cal)
 		}
+	}
+	if strings.Contains(s, "El teu recorregut amb 9xADN") || strings.Contains(text, "El teu recorregut amb 9xADN") {
+		t.Fatal("el recorregut antic encara hi és")
 	}
 }

@@ -77,10 +77,13 @@ func TestPanellV0050UINeta(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"ob.s1", "ob.s2", "ob.s3", "ob.promptRead", "ob.waitRead", "ob.readOk", "home.recentMem", "home.pending", "9xadn_onboarding_completed", "set.repl", "Grok Build", "prova_ia", "FORMAT.esEvidencia", "nav.ai", "stepperOnb", "prog-"} {
+	for _, cal := range []string{"ob.s1", "ob.s2", "ob.s3", "ob.promptRead", "ob.waitRead", "ob.readOk", "home.recentMem", "home.pending", "9xadn_onboarding_completed", "set.repl", "Grok Build", "prova_ia", "FORMAT.esEvidencia", "nav.ai", "tiraPassos", "pas-bloc"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
+	}
+	if strings.Contains(s, "stepperOnb") || strings.Contains(s, "pasos-ll") {
+		t.Error("la guia encara té la tira antiga de tres passos")
 	}
 	if strings.Contains(s, "NAV_ORG") || strings.Contains(s, "nav.groupOrg") || strings.Contains(s, "innerHTML") {
 		t.Error("la barra o l'inici encara tenen el disseny anterior")

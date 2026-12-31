@@ -137,9 +137,9 @@ def main():
             pg.wait_for_selector("h1")
             pg.click("nav button:has-text('Ajustes')")
             pg.click("button:has-text('Réplica entre dispositivos')")
-            pg.get_by_role("button", name="Guardar la carpeta", exact=True).wait_for()
+            pg.locator("form[data-rpl] button", has_text="Guardar la carpeta").wait_for()
             pg.locator("#e-rpl").fill(sync)
-            pg.get_by_role("button", name="Guardar la carpeta", exact=True).click()
+            pg.locator("form[data-rpl] button", has_text="Guardar la carpeta").click()
             pg.wait_for_timeout(800)
             pages[nom] = pg
         for me, other in (("a", ub), ("b", ua)):

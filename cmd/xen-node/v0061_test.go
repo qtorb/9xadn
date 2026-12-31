@@ -74,7 +74,7 @@ func TestPanellV0061Pedagogic(t *testing.T) {
 	for _, cal := range []string{
 		"org-nou", "nou-organisme", "nouOrganisme", "creaOrganismePlantilla",
 		"expl.portsWhy", "expl.portsNext", "expl.portsSee", "expl.portsGo", "expl.filtresX", "expl.schedOn", "expl.seenX",
-		"ai.waitWhy", "ai.offX", "ai.promptHow", "ai.sees0", "mem.lockHelp", "mem.histHelp", "mem.hintActs",
+		"ai.waitWhy", "pas.offX", "ai.promptHow", "ai.sees0", "mem.lockHelp", "mem.histHelp", "mem.hintActs",
 		"set.metricsX", "set.replWhy", "foot.metrics", "defports",
 	} {
 		if cal == "creaOrganismePlantilla" {

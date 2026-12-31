@@ -41,7 +41,18 @@ def get_raw(url, path):
 def text(page):
     return page.locator("#arrel").inner_text()
 
+proc = None
+
 def main():
+    global proc
+    try:
+        _main()
+    finally:
+        if proc:
+            proc.kill()
+
+def _main():
+    global proc
     with sync_playwright() as p:
         b = p.chromium.launch()
         proc, url = arrenca()
@@ -69,35 +80,23 @@ def main():
         page.click("button:has-text('EN')")
         page.wait_for_selector("h1:has-text('What do you want your organism to do?')")
         page.locator("article.plantilla-carta").first.locator("button").click()
-        page.wait_for_selector("#via")
+        page.wait_for_function("() => document.title === '9xADN · Home'")
         cal(page.title() == "9xADN · Home", "títol Home EN")
 
-        print("Recorregut de 4 passos")
+        print("Passos de primera vegada, sense el recorregut antic")
         vis = text(page)
-        cal("Your 9xADN journey" in vis, "carta del recorregut visible")
-        cal("1 of 4 completed" in vis or "2 of 4 completed" in vis, "recompte viu del recorregut")
-        cal(page.locator(".via-prog").count() == 1, "barra de progrés")
-        cal(page.locator(".via-pas").count() == 4, "quatre passos")
-        cal("Organism created" in vis and "AI connected" in vis and "First exploration" in vis, "etiquetes dels passos")
-        cal("Replica on another computer" in vis, "pas opcional de rèplica")
-        cal(page.locator(".via-pas.ara").count() == 1, "el pas següent queda marcat")
-        cal(page.locator(".via-cta").count() == 1, "CTA d'un clic al pas següent")
+        cal("Your 9xADN journey" not in vis and "of 4 completed" not in vis, "el recorregut antic no surt a Inici")
+        cal(page.locator("#via").count() == 0, "sense carta del recorregut")
+        cal("Connect Claude" in vis or "Copy the question" in vis, "el pas actual és visible")
+        cal(page.locator("#avis-passos li").count() == 4, "fora de Windows hi ha quatre passos")
         ample = page.locator(".llen").evaluate("e => getComputedStyle(e).maxWidth")
         cal(ample == "920px", "contenidor centrat a 920px")
-        page.click("button:has-text('Hide')")
-        page.wait_for_timeout(200)
-        cal(page.locator("#via").count() == 0, "Ocultar amaga el recorregut")
-        page.reload()
-        page.wait_for_selector("h1")
-        cal(page.locator("#via").count() == 0, "l'ocultació es desa")
         page.click("nav button:has-text('Settings')")
         page.wait_for_selector("h1:has-text('Settings')")
         cal(page.title() == "9xADN · Settings", "títol Settings")
         page.click("button.set-obrir:has-text('Onboarding guide and app')")
-        page.wait_for_selector("button:has-text('Show the journey on Home')")
-        page.click("button:has-text('Show the journey on Home')")
-        page.wait_for_selector("#via")
-        cal("Your 9xADN journey" in text(page), "Ajustos torna a mostrar el recorregut")
+        page.wait_for_selector("button:has-text('Reopen onboarding guide')")
+        cal("Show the journey on Home" not in text(page), "Ajustos ja no ofereix el recorregut antic")
 
         page.click("nav button:has-text('Memory')")
         page.wait_for_selector("h1:text-is('Memory')")
@@ -112,11 +111,13 @@ def main():
         page.click("button:has-text('ES')")
         page.wait_for_timeout(200)
         page.click("nav button:has-text('Inicio')")
-        page.wait_for_selector("#via")
+        page.wait_for_selector("#avis-estat")
+        page.wait_for_function("() => document.title === '9xADN · Inicio'")
         cal(page.title() == "9xADN · Inicio", "títol Inicio ES")
         vis = text(page)
-        cal("Tu recorrido con 9xADN" in vis and "Ocultar" in vis, "recorregut en ES")
+        cal("Tu recorrido con 9xADN" not in vis, "sense recorregut antic en ES")
         cal("Your 9xADN journey" not in vis and "Hide" not in vis, "sense anglès filtrat a Inicio ES")
+        cal("Conecta" in vis or "Copia la pregunta" in vis, "pas actual en ES")
         page.click("nav button:has-text('Memoria')")
         page.wait_for_selector("h1:has-text('Memoria')")
         cal(page.title() == "9xADN · Memoria", "títol Memoria ES")
@@ -131,17 +132,36 @@ def main():
         cal(page.title() == "9xADN · Ajustes", "títol Ajustes ES")
 
         page.click("nav button:has-text('Inicio')")
-        page.wait_for_selector("#via")
-        page.click(".via-cta")
-        page.wait_for_selector("h1:has-text('Tus IA')")
-        cal(True, "el CTA del pas 2 porta a Tus IA")
+        page.wait_for_function("() => document.title === '9xADN · Inicio'")
+        page.wait_for_selector("#avis-estat button.pri")
+        pri = page.locator("#avis-estat button.pri")
+        cal(pri.count() == 1, "Inici ES té un botó principal")
+        etiqueta = pri.inner_text()
+        cal("Conecta" in etiqueta or "Copia la pregunta" in etiqueta, "el botó principal d'Inici és connectar o copiar: " + etiqueta)
+        pri.click()
+        page.wait_for_timeout(600)
+        despres = text(page)
+        if "Conecta" in etiqueta:
+            cal("Copia la pregunta" in despres or "conectado" in despres, "Conecta Claude deixa Claude connectat i demana copiar la pregunta")
+        else:
+            cal("Pregunta copiada" in despres, "Copia la pregunta deixa la pregunta copiada")
+        page.wait_for_timeout(500)
+        if "pasos" in page.title() or "passos" in page.title() or "steps" in page.title().lower():
+            page.goto(url + "#primera-vegada")
+            page.wait_for_selector("button[data-a='obsalta'], button[data-a='obcontinua']")
+            if page.locator("button[data-a='obsalta']").count() == 0:
+                page.click("button[data-a='obcontinua']")
+                page.wait_for_selector("button[data-a='obsalta']")
+            page.click("button[data-a='obsalta']")
+            page.wait_for_function("() => /Inicio|Home|Inici/.test(document.title)")
 
         page.click("button:has-text('CA')")
         page.click("nav button:has-text('Inici')")
-        page.wait_for_selector("#via")
+        page.wait_for_selector("#avis-estat")
         vis = text(page)
         cal(page.title() == "9xADN · Inici", "títol Inici CA")
-        cal("El teu recorregut amb 9xADN" in vis and "Amaga" in vis, "recorregut en CA")
+        cal("El teu recorregut amb 9xADN" not in vis, "sense recorregut antic en CA")
+        cal("Connecta" in vis or "Copia la pregunta" in vis, "pas actual en CA")
 
         cal(not morts, "cap 404: " + ", ".join(u for _, u in morts))
         vis = text(page)
