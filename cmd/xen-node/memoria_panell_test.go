@@ -211,4 +211,47 @@ func TestMemoriaNomesLecturaIEsborradaAmbSincronitzacio(t *testing.T) {
 	_ = perimetre.MaxMemoriaMCP
 }
 
+func TestMemoriaPanellFalsosPositiusIFragment(t *testing.T) {
+	e := nouEntorn(t)
+	e.dos()
+	e.ok("pols", "--casa", e.casa("a"), "--bustia", e.bustia)
+	c0 := e.porta("a", true)
+	c0.ok("9x_memoria_desa", map[string]any{"clau": "projecte/objectiu", "valor": "base", "agent": "claude"})
+	cp, tanca := obrePanell(t, e, "a")
+	defer tanca()
+
+	for _, valor := range []string{
+		"La masia de l'Asia és una fantasia.",
+		"Eso es demasiado.",
+		"desk-top, task-list i risk-based",
+		"basic plan",
+		"the bearer of this letter",
+	} {
+		cos := `{"accio":"crea","clau":"nota/` + strings.ReplaceAll(valor[:8], " ", "_") + `","valor":"` + valor + `"}`
+		if code, body := postMemoria(cp, cos); code != 200 {
+			t.Errorf("nota normal refusada %q: %d %s", valor, code, body)
+		}
+	}
+
+	secret := "ghp_" + strings.Repeat("A1b2", 9)
+	code, body := postMemoria(cp, `{"accio":"crea","clau":"api","valor":"nota `+secret+`"}`)
+	if code != 400 || !strings.Contains(body, errSecret) || !strings.Contains(body, `"fragment":"ghp_A1b2A1b2…"`) || strings.Contains(body, secret) {
+		t.Fatalf("el panell ha de tornar el fragment emmascarat: %d %s", code, body)
+	}
+	if !strings.Contains(body, `"fragment_camp":"valor"`) || !strings.Contains(body, `"fragment_inici":5`) || !strings.Contains(body, `"fragment_llargada":40`) {
+		t.Fatalf("cal la posició UTF-16 del fragment: %s", body)
+	}
+	url := "https://" + "usuari:contrasenya" + "@" + "exemple.test/cami"
+	code, body = postMemoria(cp, `{"accio":"crea","clau":"url","valor":"`+url+`"}`)
+	if code != 400 || !strings.Contains(body, `"fragment":"usuari:…@exemple.test"`) || strings.Contains(body, "contrasenya") {
+		t.Fatalf("la URL no pot mostrar la contrasenya: %d %s", code, body)
+	}
+
+	c := e.porta("a", true)
+	_, _, raw := c.crida("9x_memoria_desa", map[string]any{"clau": "api2", "valor": secret, "agent": "claude"})
+	if strings.Contains(raw, "fragment") || strings.Contains(raw, secret) {
+		t.Fatalf("MCP no pot tornar el fragment ni el secret: %s", raw)
+	}
+}
+
 func ptr[T any](v T) *T { return &v }

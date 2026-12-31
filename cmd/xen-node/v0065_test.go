@@ -2,7 +2,7 @@
 
 package main
 
-// v0.06.6: nom localitzat de «Memoria compartida», una fila per dispositiu a
+// v0.06.5: nom localitzat de «Memoria compartida», una fila per dispositiu a
 // Réplica i text llegible dels canvis pendents de la rèplica.
 
 import (
@@ -14,10 +14,10 @@ import (
 )
 
 func TestVersioApp0065(t *testing.T) {
-	if versioApp != "0.06.6" {
+	if versioApp != "0.06.7" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.6 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.7 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }

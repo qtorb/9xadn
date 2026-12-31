@@ -304,6 +304,7 @@ func (p *panell) handler() http.Handler {
 	p.registraComptadors(m)
 	p.registraDescartes(m)
 	p.registraDiagnostic(m)
+	p.registraAvisLectura(m)
 	p.registraOrganismes(m)
 	p.registraWorkspaces(m)
 	p.registraOnboarding(m)
@@ -315,6 +316,7 @@ func (p *panell) handler() http.Handler {
 	p.registraTelemetria(m)
 	p.registraV0047(m)
 	p.registraDefensa(m)
+	p.registraWindowsApp(m)
 	return p.tanca(m)
 }
 
@@ -331,7 +333,7 @@ func (p *panell) tanca(next http.Handler) http.Handler {
 		h.Set("Cache-Control", "no-store, max-age=0")
 		origin := r.Header.Get("Origin")
 		site := r.Header.Get("Sec-Fetch-Site")
-		instancia := r.URL.Path == "/api/instancia/tanca" || r.URL.Path == "/api/relleu"
+		instancia := r.URL.Path == "/api/instancia/tanca" || r.URL.Path == "/api/relleu" || r.URL.Path == "/api/finestra/mostra"
 		if r.Host != p.host || (origin != "" && origin != "http://"+p.host) ||
 			(strings.HasPrefix(r.URL.Path, "/api/") && site != "" && site != "same-origin") ||
 			(r.Method != http.MethodGet && origin == "" && !instancia) {
@@ -428,15 +430,28 @@ func (n *node) serveixPanell(ctx context.Context, dirBustia string, l net.Listen
 	n.bustiaFons = dirBustia
 	go n.bucleExploracio(ctx, n.explora)
 	go n.bucleReplica(ctx.Done())
+	var unCopPort sync.Once
+	abansPort := func() {
+		unCopPort.Do(func() {
+			if o.AbansAlliberarPort != nil {
+				o.AbansAlliberarPort()
+			}
+		})
+	}
 	go func() {
 		<-ctx.Done()
-		c, ccancel := context.WithTimeout(context.Background(), 5*time.Second)
+		// Primer el fitxer, mentre encara tenim el port: cap altra
+		// instància pot haver escrit la mateixa URL.
+		abansPort()
+		c, ccancel := context.WithTimeout(context.Background(), tempsShutdownPanell)
 		defer ccancel()
 		_ = srv.Shutdown(c)
 	}()
 	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
+		abansPort()
 		fmt.Fprintln(stderr, "xen-node: panell aturat")
 		return 1
 	}
+	abansPort()
 	return 0
 }

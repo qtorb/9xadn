@@ -15,6 +15,9 @@ func avisInstanciaAntiga(stderr io.Writer) {
 }
 
 func mostraAvisNatiu(text string) {
+	if senseNavegador() {
+		return
+	}
 	user32 := syscall.NewLazyDLL("user32.dll")
 	t, err1 := syscall.UTF16PtrFromString(text)
 	c, err2 := syscall.UTF16PtrFromString("9xADN")

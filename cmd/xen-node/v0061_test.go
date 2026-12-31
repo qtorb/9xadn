@@ -9,15 +9,15 @@ import (
 )
 
 func TestVersioApp0061(t *testing.T) {
-	if versioApp != "0.06.6" {
+	if versioApp != "0.06.7" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.6 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.7 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.6"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.7"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -74,7 +74,7 @@ func TestPanellV0061Pedagogic(t *testing.T) {
 	for _, cal := range []string{
 		"org-nou", "nou-organisme", "nouOrganisme", "creaOrganismePlantilla",
 		"expl.portsWhy", "expl.portsNext", "expl.portsSee", "expl.portsGo", "expl.filtresX", "expl.schedOn", "expl.seenX",
-		"ai.waitWhy", "ai.offX", "ai.promptHow", "ai.sees0", "mem.lockHelp", "mem.histHelp", "mem.hintActs",
+		"ai.waitWhy", "pas.offX", "ai.promptHow", "ai.sees0", "mem.lockHelp", "mem.histHelp", "mem.hintActs",
 		"set.metricsX", "set.replWhy", "foot.metrics", "defports",
 	} {
 		if cal == "creaOrganismePlantilla" {

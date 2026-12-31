@@ -8,15 +8,15 @@ import (
 )
 
 func TestVersioApp0050(t *testing.T) {
-	if versioApp != "0.06.6" {
+	if versioApp != "0.06.7" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.6 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.7 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.6"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.7"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -77,10 +77,13 @@ func TestPanellV0050UINeta(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"ob.s1", "ob.s2", "ob.s3", "ob.promptRead", "ob.waitRead", "ob.readOk", "home.recentMem", "home.pending", "9xadn_onboarding_completed", "set.repl", "Grok Build", "prova_ia", "FORMAT.esEvidencia", "nav.ai", "stepperOnb", "prog-"} {
+	for _, cal := range []string{"ob.s1", "ob.s2", "ob.s3", "ob.promptRead", "ob.waitRead", "ob.readOk", "home.recentMem", "home.pending", "9xadn_onboarding_completed", "set.repl", "Grok Build", "prova_ia", "FORMAT.esEvidencia", "nav.ai", "tiraPassos", "pas-bloc"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
+	}
+	if strings.Contains(s, "stepperOnb") || strings.Contains(s, "pasos-ll") {
+		t.Error("la guia encara té la tira antiga de tres passos")
 	}
 	if strings.Contains(s, "NAV_ORG") || strings.Contains(s, "nav.groupOrg") || strings.Contains(s, "innerHTML") {
 		t.Error("la barra o l'inici encara tenen el disseny anterior")

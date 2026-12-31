@@ -200,7 +200,7 @@ func (n *node) canviaMemoriaPanell(in peticioMemoria) error {
 		return err
 	}
 	prev, existeix := m.Entrades[in.Clau]
-	araStr := ara(n.ara())
+	araStr := n.horaEscripturaNota(n.ambitMemoria(""))
 	switch in.Accio {
 	case "crea":
 		if existeix {
@@ -330,6 +330,18 @@ func (p *panell) registraMemoria(m *http.ServeMux) {
 				codi = errSecret
 			} else if errors.Is(err, errMemoriaExisteix) {
 				codi = "ja_existeix"
+			}
+			if codi == errSecret {
+				valor := ""
+				if cos.Valor != nil {
+					valor = *cos.Valor
+				}
+				proj := ""
+				if cos.Projecte != nil {
+					proj = *cos.Projecte
+				}
+				escriuResp(w, http.StatusBadRequest, respSecretPanell(err, campSecret{"clau", cos.Clau}, campSecret{"valor", valor}, campSecret{"projecte", proj}))
+				return
 			}
 			escriuResp(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "codi": codi})
 			return

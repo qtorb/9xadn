@@ -236,7 +236,7 @@ func TestGerminaContencio(t *testing.T) {
 		{"ttl zero", func(s *brot.SolicitudGerminacio) { s.TTLDies = 0 }, perimetre.MotiuPeticioNoValida},
 		{"secret al proposit", func(s *brot.SolicitudGerminacio) { s.Proposit = "url https://usuari:clau@host/x" }, perimetre.MotiuClauExposada},
 		{"secret al subgraf", func(s *brot.SolicitudGerminacio) {
-			s.Coneixement = []perimetre.NodeConegut{{DestiID: vps, ResumEstat: "Bearer abc"}}
+			s.Coneixement = []perimetre.NodeConegut{{DestiID: vps, ResumEstat: "Bearer " + "abc" + "defghijklmnop1"}}
 		}, perimetre.MotiuClauExposada},
 		{"secret als intents", func(s *brot.SolicitudGerminacio) {
 			s.Intents = []perimetre.Intent{{CucID: "x", Tipus: perimetre.TipusExplora, DestiID: vps, ResumEstat: "-----BEGIN PRIVATE KEY-----", Resultat: perimetre.ResultatExit}}

@@ -67,6 +67,10 @@ func (p *panell) registraOnboarding(m *http.ServeMux) {
 		}
 		if err != nil {
 			st, codi := codiErrorOrganisme(err)
+			if codi == errSecret {
+				escriuResp(w, st, respSecretPanell(err, campSecret{"regla", cos.Regla}, campSecret{"domini", cos.Domini}, campSecret{"plantilla", cos.Plantilla}))
+				return
+			}
 			escriuResp(w, st, map[string]string{"error": err.Error(), "codi": codi})
 			return
 		}

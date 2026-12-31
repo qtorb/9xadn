@@ -18,7 +18,8 @@ import (
 // és un binari xen-node. Un embolcall o llançador propi es deixa intacte.
 func esBinariXenNode(cami string) bool {
 	base := strings.ToLower(filepath.Base(strings.ReplaceAll(strings.TrimSpace(cami), "\\", "/")))
-	return base == "xen-node" || base == "xen-node.exe" || strings.HasPrefix(base, "xen-node-")
+	return base == "xen-node" || base == "xen-node.exe" || strings.HasPrefix(base, "xen-node-") ||
+		base == "9xadn" || base == "9xadn.exe"
 }
 
 func teEntrada9xadn(cfg map[string]any) bool {

@@ -99,9 +99,9 @@ func TestAillamentSecretsARTEX(t *testing.T) {
 		{"github_token": "valor-qualsevol"},
 		{"nota": "ghp_1234567890abcdef1234567890abcdef"},
 		{"nota": "sk-proj-secretvalue"},
-		{"nota": "xai-secretkeyvalue"},
+		{"nota": "xai-" + "secretkeyvalue" + "12"},
 		{"nota": "-----BEGIN OPENSSH PRIVATE KEY-----"},
-		{"nota": "Authorization: Bearer eyJhbGciOi"},
+		{"nota": "Authorization: Bearer " + "eyJ" + "hbGciOiJIUzI1NiJ9"},
 		{"url": "https://user:pass@private.example.com/repo"},
 		{"contrasenya_backup": "abc"},
 	}

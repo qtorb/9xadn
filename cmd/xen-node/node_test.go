@@ -279,7 +279,7 @@ func TestGerminaAmbAprovacioExplicitaIDenegacio(t *testing.T) {
 		t.Fatalf("tercer: %d %s", code, out)
 	}
 	// Secret al propòsit: denegat.
-	code, out, _ = cli(t, "germina", "--casa", e.casa("a"), "--bustia", e.bustia, "--desti", "dispositiu:portatil", "--proposit", "fes servir bearer abcdef")
+	code, out, _ = cli(t, "germina", "--casa", e.casa("a"), "--bustia", e.bustia, "--desti", "dispositiu:portatil", "--proposit", "fes servir bearer "+"abcdef"+"ghijklmnop1")
 	if code != 3 || !strings.Contains(out, "clau_exposada") {
 		t.Fatalf("secret: %d %s", code, out)
 	}

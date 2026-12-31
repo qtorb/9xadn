@@ -13,12 +13,12 @@ import (
 )
 
 func TestVersioApp0049Estat(t *testing.T) {
-	if versioApp != "0.06.6" {
+	if versioApp != "0.06.7" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.6"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.7"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -156,7 +156,7 @@ func TestPanellV0049Sidebar(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"/api/workspaces", "ws.createHere", "0.06.6", "versioPeu", "if (S.wsBuit) return buitWs()", "['inici', 'home']", "['memoria', 'memory']", "['explora', 'explore']", "['configuracio', 'settings']"} {
+	for _, cal := range []string{"/api/workspaces", "ws.createHere", "0.06.7", "versioPeu", "if (S.wsBuit) return buitWs()", "['inici', 'home']", "['memoria', 'memory']", "['explora', 'explore']", "['configuracio', 'settings']"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
@@ -166,7 +166,7 @@ func TestPanellV0049Sidebar(t *testing.T) {
 	}
 	tx, _ := panellNouFS.ReadFile("panell/nou/i18n.js")
 	text := string(tx)
-	for _, cal := range []string{"'ws.orgN': ['{n} organisms'", "'nav.memory': ['Memory'", "Create organism in this workspace"} {
+	for _, cal := range []string{"'ws.orgN': ['{n} organisms'", "'nav.memory': ['Memory'", "Create an organism in this Workspace"} {
 		if !strings.Contains(text, cal) {
 			t.Errorf("textos sense %s", cal)
 		}

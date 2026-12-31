@@ -228,6 +228,7 @@ func (n *node) sincronitzaOrganismes(e *perimetre.EstatColonia) {
 	}
 	canviReg := false
 	lapCanvi := false
+	reglesSync := []string{}
 
 	// 1. Làpides remotes: esborren organismes locals més antics.
 	for _, id := range slices.Sorted(maps.Keys(remots)) {
@@ -302,10 +303,14 @@ func (n *node) sincronitzaOrganismes(e *perimetre.EstatColonia) {
 		o.ReglesHumanes = reglesDeSync(r.ReglesHumanes)
 		o.ActualitzatEl, o.NodeOrigen = r.ActualitzatEl, r.NodeOrigen
 		canviReg = true
+		reglesSync = append(reglesSync, id)
 	}
 	if canviReg {
 		if err := n.desaOrganismes(reg); err != nil {
 			return
+		}
+		for _, id := range reglesSync {
+			n.marcaImportacioMemoria(id)
 		}
 	}
 	if lapCanvi {
@@ -473,6 +478,9 @@ func (n *node) fusionaMemoriaOrganisme(id string, r perimetre.OrganismeSyncMCP) 
 	}
 	if esbCanviat {
 		_ = p.desaEsborrades(esb)
+	}
+	if canviat || esbCanviat {
+		n.marcaImportacioMemoria(id)
 	}
 }
 

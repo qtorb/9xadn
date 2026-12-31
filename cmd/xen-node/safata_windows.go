@@ -7,6 +7,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -32,6 +33,10 @@ const (
 	mfString       = 0
 	idOpen         = 1001
 	idQuit         = 1002
+	idSettings     = 1003
+	idStatus       = 1004
+	mfGrayed       = 1
+	mfSeparator    = 0x800
 	wsPopup        = 0x80000000
 	wsExToolwindow = 0x00000080
 	swHide         = 0
@@ -82,17 +87,18 @@ type msg struct {
 }
 
 var (
-	safataUnCop sync.Once
-	safataObre  func()
-	safataSurt  func()
-	safataWnd   atomic.Uintptr
-	safataMu    sync.Mutex
-	safataNID   notifyIconData
+	safataUnCop   sync.Once
+	safataObre    func()
+	safataAjustos func()
+	safataSurt    func()
+	safataWnd     atomic.Uintptr
+	safataMu      sync.Mutex
+	safataNID     notifyIconData
 )
 
-func iniciaSafata(obre, surt func()) {
+func iniciaSafata(obre, ajustos, surt func()) {
 	safataUnCop.Do(func() {
-		safataObre, safataSurt = obre, surt
+		safataObre, safataAjustos, safataSurt = obre, ajustos, surt
 		go bucleSafata()
 	})
 }
@@ -210,6 +216,10 @@ func procSafata(hwnd syscall.Handle, msg uint32, wParam, lParam uintptr) uintptr
 			if safataObre != nil {
 				safataObre()
 			}
+		case idSettings:
+			if safataAjustos != nil {
+				safataAjustos()
+			}
 		case idQuit:
 			if safataSurt != nil {
 				safataSurt()
@@ -230,9 +240,21 @@ func mostraMenuSafata(hwnd syscall.Handle) {
 	if menu == 0 {
 		return
 	}
-	open, _ := syscall.UTF16PtrFromString("Open 9xADN")
-	quit, _ := syscall.UTF16PtrFromString("Quit 9xADN")
+	lang := "en"
+	if arrel, err := carpetaDadesApp(); err == nil {
+		lang = llenguaCasa(filepath.Join(arrel, "casa"))
+	}
+	estat, obreTxt, ajustosTxt, surtTxt := textosSafata(lang)
+	cap, _ := syscall.UTF16PtrFromString("9xADN")
+	st, _ := syscall.UTF16PtrFromString(estat)
+	open, _ := syscall.UTF16PtrFromString(obreTxt)
+	aj, _ := syscall.UTF16PtrFromString(ajustosTxt)
+	quit, _ := syscall.UTF16PtrFromString(surtTxt)
+	_, _, _ = user32.NewProc("AppendMenuW").Call(menu, mfString|mfGrayed, idStatus, uintptr(unsafe.Pointer(cap)))
+	_, _, _ = user32.NewProc("AppendMenuW").Call(menu, mfString|mfGrayed, idStatus, uintptr(unsafe.Pointer(st)))
+	_, _, _ = user32.NewProc("AppendMenuW").Call(menu, mfSeparator, 0, 0)
 	_, _, _ = user32.NewProc("AppendMenuW").Call(menu, mfString, idOpen, uintptr(unsafe.Pointer(open)))
+	_, _, _ = user32.NewProc("AppendMenuW").Call(menu, mfString, idSettings, uintptr(unsafe.Pointer(aj)))
 	_, _, _ = user32.NewProc("AppendMenuW").Call(menu, mfString, idQuit, uintptr(unsafe.Pointer(quit)))
 	var pt point
 	_, _, _ = user32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&pt)))

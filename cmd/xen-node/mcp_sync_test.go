@@ -255,7 +255,7 @@ func TestMCPSyncRebutjaSecretAImport(t *testing.T) {
 	}
 	est.MemoriaMCP = map[string]perimetre.MemoriaMCP{
 		"bona":   {Clau: "bona", Valor: "neta", Autor: "grok", NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:00:00Z", Versio: 1},
-		"dolent": {Clau: "dolent", Valor: "xai_"[:3] + "-prova_secreta", Autor: "grok", NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:00:00Z", Versio: 1},
+		"dolent": {Clau: "dolent", Valor: "xai_"[:3] + "-prova_secreta" + strings.Repeat("C3", 4), Autor: "grok", NodeOrigen: "dispositiu:mac", Actualitzat: "2026-12-24T06:00:00Z", Versio: 1},
 	}
 	if _, _, _, err := ca.n.sincronitzaMCP(est); err != nil {
 		t.Fatal(err)

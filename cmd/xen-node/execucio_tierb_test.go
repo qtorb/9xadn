@@ -136,7 +136,7 @@ func TestProposaExecucioRefusos(t *testing.T) {
 	if codi := e.mcp.codi("9x_accio_proposa", map[string]any{"agent": "grok", "accio": "canvi", "resum": "pujar preu", "organisme": e.id, "execucio": map[string]any{"accio": "nota", "parametres": dolent}}); codi != errArguments {
 		t.Fatalf("camp desconegut: %s", codi)
 	}
-	secret := map[string]any{"clau": "client/preu", "valor_nou": "token sk-abcdef123456", "versio_base": ent.Versio, "sha256_base": ent.SHA256}
+	secret := map[string]any{"clau": "client/preu", "valor_nou": "token " + "sk-" + "abcdef123456" + "ABCD", "versio_base": ent.Versio, "sha256_base": ent.SHA256}
 	if codi := e.mcp.codi("9x_accio_proposa", map[string]any{"agent": "grok", "accio": "canvi", "resum": "pujar preu", "organisme": e.id, "execucio": map[string]any{"accio": "nota", "parametres": secret}}); codi != errSecret {
 		t.Fatalf("secret: %s", codi)
 	}
@@ -284,7 +284,7 @@ func TestAplicaNotaObsoletaSecretIGuardian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	secretPayload, err := jsonCanonic([]byte(`{"clau":"nota/lliure2","sha256_base":"` + ent2.SHA256 + `","valor_nou":"token sk-abcdef123456","versio_base":` + jsonNumber(ent2.Versio) + `}`))
+	secretPayload, err := jsonCanonic([]byte(`{"clau":"nota/lliure2","sha256_base":"` + ent2.SHA256 + `","valor_nou":"token ` + `sk-` + `abcdef123456` + `ABCD","versio_base":` + jsonNumber(ent2.Versio) + `}`))
 	if err != nil {
 		t.Fatal(err)
 	}
