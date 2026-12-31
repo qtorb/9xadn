@@ -83,7 +83,8 @@ if [ "$codi" != 200 ]; then
   echo 'la instal·lació del bundle ha fallat'
   if [ -e "$HOME/Desktop/9xADN" ]; then
     file "$HOME/Desktop/9xADN" || true
-    XEN_ALIAS_PATH="$HOME/Desktop/9xADN" osascript -l JavaScript -e 'ObjC.import("Foundation"); var p = $.NSProcessInfo.processInfo.environment.objectForKey("XEN_ALIAS_PATH"); var resolved = $.NSURL.URLByResolvingAliasFileAtURLOptionsError($.NSURL.fileURLWithPath(p), 0, null); ObjC.unwrap(resolved.path);' || true
+    XEN_ALIAS_PATH="$HOME/Desktop/9xADN" osascript -l JavaScript -e 'ObjC.import("Foundation"); var raw = $.NSProcessInfo.processInfo.environment.objectForKey("XEN_ALIAS_PATH"); var p = raw.js; var err = $(); var resolved = $.NSURL.URLByResolvingAliasFileAtURLOptionsError($.NSURL.fileURLWithPath(p), 0, err); if (!resolved || resolved.isNil()) { "resolve-failed"; } else { ObjC.unwrap(resolved.path); }' || true
+    osascript -e "tell application \"Finder\" to get POSIX path of (original item of (POSIX file \"$HOME/Desktop/9xADN\" as alias))" || true
   fi
   cat captures-macos/bundle.log || true
   exit 1

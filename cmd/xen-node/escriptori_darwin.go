@@ -145,7 +145,7 @@ func creaIconaEscriptori() error {
 	}
 	// Si el Finder ha deixat alguna cosa amb el nostre nom i no és nostra, no es toca.
 	if _, err := os.Lstat(lnk); err == nil {
-		return fmt.Errorf("icona aliena")
+		return fmt.Errorf("icona aliena: %s", camiOriginalAlias(lnk))
 	}
 	if err := os.Symlink(desti, lnk); err != nil {
 		return fmt.Errorf("alias: %v; symlink: %w", aliasErr, err)
@@ -232,10 +232,12 @@ func camiOriginalAlias(p string) string {
 	// Foundation resol l'àlies sense aquesta conversió.
 	js := `ObjC.import("Foundation");
 function run() {
-  var p = $.NSProcessInfo.processInfo.environment.objectForKey("XEN_ALIAS_PATH");
-  if (!p) return "";
+  var raw = $.NSProcessInfo.processInfo.environment.objectForKey("XEN_ALIAS_PATH");
+  if (!raw) return "";
+  var p = raw.js;
   var url = $.NSURL.fileURLWithPath(p);
-  var resolved = $.NSURL.URLByResolvingAliasFileAtURLOptionsError(url, 0, null);
+  var err = $();
+  var resolved = $.NSURL.URLByResolvingAliasFileAtURLOptionsError(url, 0, err);
   if (!resolved || resolved.isNil()) return "";
   return ObjC.unwrap(resolved.path);
 }`
