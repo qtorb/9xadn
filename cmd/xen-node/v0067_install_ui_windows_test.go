@@ -24,7 +24,7 @@ func TestV0067InstallAmbTeclat(t *testing.T) {
 
 func provaInstallDesDelBoto(t *testing.T, com string) {
 	t.Helper()
-	dades := t.TempDir()
+	dades := carpetaDadesProva(t)
 	t.Setenv("XEN_NODE_DADES", dades)
 	t.Cleanup(func() {
 		tancaCopiaInstalladaProva(t, dades)
@@ -40,12 +40,16 @@ func provaInstallDesDelBoto(t *testing.T, com string) {
 	}
 	defer func() {
 		fills := descendentsCapturats(uint32(cmd.Process.Pid))
+		if pid := pidInstallatProva(); pid != 0 {
+			fills = append(fills, descendentsCapturats(pid)...)
+		}
 		_ = cmd.Process.Kill()
 		_, _ = cmd.Process.Wait()
 		// La còpia instal·lada és filla d'aquest procés i ha de continuar viva
 		// després d'instal·lar: cal tancar-la abans d'esperar els fills.
 		tancaCopiaInstalladaProva(t, dades)
 		esperaCapturaWebView(t, fills, 20*time.Second)
+		esborraCarpetaProva(t, dades)
 	}()
 	if esperaPanell(t, dades, 20*time.Second) == "" {
 		t.Fatal("el .exe sense instal·lar no ha obert el panell")

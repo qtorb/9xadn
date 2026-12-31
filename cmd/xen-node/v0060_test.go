@@ -123,7 +123,7 @@ func TestPlantillaIntegralV0060(t *testing.T) {
 				t.Errorf("%s text prohibit %q", idioma, p)
 			}
 		}
-		if !strings.Contains(blob, "9xadn/0.06.7") {
+		if !strings.Contains(blob, "9xadn/0.06.8") {
 			t.Errorf("%s falta User-Agent", idioma)
 		}
 	}
@@ -272,10 +272,10 @@ if (out.includes('[EVIDENCE]') || /[a-f0-9]{64}/.test(out)) { console.error(out)
 }
 
 func TestVersioApp0060(t *testing.T) {
-	if versioApp != "0.06.7" {
+	if versioApp != "0.06.8" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.7 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.8 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 }

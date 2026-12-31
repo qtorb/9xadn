@@ -358,6 +358,21 @@ func nomExecutable9xADN(cami string) bool {
 	return err == nil && mateixExecutable(cami, jo)
 }
 
+func executableActual() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	abs, err := filepath.Abs(exe)
+	if err != nil {
+		return exe
+	}
+	return abs
+}
+
 // Límits del costat que tanca. El sostre és la seva suma, perquè no
 // es puguin separar del temps que esperen els altres costats.
 const (

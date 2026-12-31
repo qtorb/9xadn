@@ -104,7 +104,7 @@ jobs:
       - run: go test ./adapter/ninex ./adapter/journal/files ./cmd/xen-run
       - name: 9xADN Windows app tests
         working-directory: cmd/xen-node
-        run: go test -count=1 -timeout 18m -v -run "TestV0067|TestModeAppPanellURLVersioAntigaNoReobre" .
+        run: go test -count=1 -timeout 18m -v -run "TestV0067|TestV0068|TestCamiIcona|TestModeAppPanellURLVersioAntigaNoReobre" .
       - name: Screenshots of welcome, window, Settings, tray and Start
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -181,6 +181,71 @@ jobs:
               throw ("finestra fora de l'area util: {0},{1}-{2},{3} area {4},{5}-{6},{7}" -f $r.L,$r.T,$r.R,$r.B,$w.L,$w.T,$w.R,$w.B)
             }
           }
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          function Mostra-InterruptorIcona {
+            $noms = @(
+              'Add an icon to the desktop',
+              "Posa una icona a l'escriptori",
+              "Posa una icona a l$([char]0x2019)escriptori",
+              'Pon un icono en el escritorio'
+            )
+            $arrel = [System.Windows.Automation.AutomationElement]::RootElement
+            $el = $null
+            for ($i = 0; $i -lt 16 -and -not $el; $i++) {
+              foreach ($nom in $noms) {
+                $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nom)
+                $el = $arrel.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+                if ($el) { break }
+              }
+              if (-not $el) { Start-Sleep -Milliseconds 400 }
+            }
+            if (-not $el) { throw 'no s''ha trobat l''interruptor de la icona de l''escriptori' }
+            try {
+              $pat = $el.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
+              $pat.ScrollIntoView()
+            } catch {
+              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
+              $r = $el.Current.BoundingRectangle
+              [void][CapWin]::SetCursorPos([int]($r.X + 20), [int]([Math]::Max(80, $r.Y - 200)))
+              for ($k = 0; $k -lt 8; $k++) {
+                [CapWin]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 80
+              }
+            }
+            Start-Sleep -Seconds 1
+            $r = $el.Current.BoundingRectangle
+            $pantalla = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            if ($r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
+              [void][CapWin]::SetCursorPos(500, 360)
+              for ($k = 0; $k -lt 10; $k++) {
+                [CapWin]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 80
+              }
+              Start-Sleep -Seconds 1
+              $r = $el.Current.BoundingRectangle
+            }
+            if ([double]::IsInfinity($r.Y) -or $r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
+              [void][CapWin]::SetCursorPos(180, 280)
+              [CapWin]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+              [CapWin]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+              Start-Sleep -Milliseconds 200
+              [System.Windows.Forms.SendKeys]::SendWait('{END}')
+              Start-Sleep -Seconds 1
+              $r = $el.Current.BoundingRectangle
+            }
+            if ([double]::IsInfinity($r.Y) -or $r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+              throw ("l'interruptor de la icona no es veu sencer: y={0} h={1} pantalla={2}" -f $r.Y, $r.Height, $pantalla.Height)
+            }
+          }
           Start-Sleep -Seconds 15
           Save-Shot '01-benvinguda.png'
           if ((Get-Item (Join-Path $PWD 'captures\01-benvinguda.png')).Length -lt 40000) {
@@ -188,13 +253,15 @@ jobs:
             Save-Shot '01-benvinguda.png'
           }
           Assert-FinestraDins
+          Mostra-InterruptorIcona
+          Save-Shot '01c-benvinguda-icona-en.png'
           Mostra 'lang=ca'
           Start-Sleep -Seconds 6
           Save-Shot '01b-benvinguda-ca.png'
+          Mostra-InterruptorIcona
+          Save-Shot '01d-benvinguda-icona-ca.png'
           Mostra 'lang=en'
           Start-Sleep -Seconds 4
-          Add-Type -AssemblyName UIAutomationClient
-          Add-Type -AssemblyName UIAutomationTypes
           $arrelUi = [System.Windows.Automation.AutomationElement]::RootElement
           $boto = $null
           for ($i = 0; $i -lt 20 -and -not $boto; $i++) {
@@ -223,6 +290,12 @@ jobs:
             if ((Test-Path $instal) -and (Test-Path (Join-Path $dades 'panell.url')) -and $procesInst) { $viu = $true; break }
           }
           if (-not $viu) { throw 'la copia instal·lada no ha tornat a obrir el panell' }
+          $desk = [Environment]::GetFolderPath('Desktop')
+          $lnkDesk = Join-Path $desk '9xADN.lnk'
+          if (-not (Test-Path $lnkDesk)) { throw 'falta 9xADN.lnk a l''escriptori' }
+          $wsh = New-Object -ComObject WScript.Shell
+          $destiLnk = $wsh.CreateShortcut($lnkDesk).TargetPath
+          if ($destiLnk -ine $instal) { throw ("la drecera de l'escriptori apunta a {0}" -f $destiLnk) }
           Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $finestraInst = $false
           for ($i = 0; $i -lt 20; $i++) {
@@ -270,9 +343,42 @@ jobs:
           }
           Save-Shot '02-finestra.png'
           Assert-FinestraDins
+          $hAmaga = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+          if ($hAmaga -ne [IntPtr]::Zero) { [void][CapWin]::PostMessage($hAmaga, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+          Start-Sleep -Seconds 2
+          $minimitza = New-Object -ComObject Shell.Application
+          $minimitza.MinimizeAll()
+          Start-Sleep -Seconds 1
+          foreach ($titolDialeg in @('System Properties', 'Performance Options')) {
+            $dlg = [CapWin]::FindWindow([NullString]::Value, $titolDialeg)
+            if ($dlg -ne [IntPtr]::Zero) {
+              [void][CapWin]::PostMessage($dlg, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+              Start-Sleep -Seconds 1
+            }
+          }
+          Get-Process | Where-Object { $_.MainWindowTitle -match 'System Properties|Performance Options|paging file' } | ForEach-Object {
+            [void]$_.CloseMainWindow()
+          }
+          Start-Sleep -Seconds 1
+          $scDesk = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkDesk)
+          Write-Output ("drecera escriptori desti: {0}" -f $scDesk.TargetPath)
+          Write-Output ("drecera escriptori icona: {0}" -f $scDesk.IconLocation)
+          if (Test-Path $instal) {
+            Write-Output ("exe instal·lat mida: {0}" -f (Get-Item $instal).Length)
+          }
+          Add-Type -Namespace CapShell -Name Notify -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);' -ErrorAction SilentlyContinue
+          [CapShell.Notify]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+          Start-Sleep -Seconds 2
+          Save-Shot '02b-escriptori.png'
           Mostra 'configuracio-windows'
           Start-Sleep -Seconds 6
           Save-Shot '03-ajustos-windows.png'
+          $urlIcona = Panel-Url
+          $tokIcona = Panel-Tok
+          Invoke-WebRequest -Uri ($urlIcona + '/api/installacio/icona') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tokIcona; Origin = $urlIcona } -Body '{"activa":false}' | Out-Null
+          if (Test-Path $lnkDesk) { throw 'el toggle havia de treure la icona de l''escriptori' }
+          Invoke-WebRequest -Uri ($urlIcona + '/api/installacio/icona') -Method POST -ContentType 'application/json' -Headers @{ 'X-9xADN-Instancia' = $tokIcona; Origin = $urlIcona } -Body '{"activa":true}' | Out-Null
+          if (-not (Test-Path $lnkDesk)) { throw 'el toggle havia de tornar a posar la icona de l''escriptori' }
           $notes = @()
           $h = [CapWin]::FindWindow([NullString]::Value, '9xADN')
           if ($h -ne [IntPtr]::Zero) { [void][CapWin]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
@@ -314,6 +420,10 @@ jobs:
           if (Test-Path $instExe) {
             Start-Process -FilePath $instExe -ArgumentList '--uninstall','--keep-data' -Wait -ErrorAction SilentlyContinue
           }
+          $deskFi = [Environment]::GetFolderPath('Desktop')
+          $lnkFi = Join-Path $deskFi '9xADN.lnk'
+          for ($i = 0; $i -lt 20 -and (Test-Path $lnkFi); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $lnkFi) { throw 'la desinstal·lacio havia de treure 9xADN.lnk' }
           Get-Process | Where-Object { $_.ProcessName -match 'xen-node|9xADN' } | Stop-Process -Force -ErrorAction SilentlyContinue
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           }
@@ -349,8 +459,185 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: captures-windows-v0.06.7
+          name: captures-windows-v0.06.8
           path: captures
+          if-no-files-found: warn
+  linux-desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Desktop icon create, toggle, remove
+        run: |
+          set -euo pipefail
+          go test -count=1 -timeout 4m -v -run 'TestCamiIcona|TestIconaEscriptori|TestActualitzacio|TestDesinstallacioTrea|TestInstallacioAPI|TestLinux' ./cmd/xen-node
+      - name: Screenshots of Linux first-run
+        run: |
+          set -euo pipefail
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps chromium
+          go build -o /tmp/xn ./cmd/xen-node
+          python3 - <<'PY'
+          import json, os, subprocess, tempfile, time, urllib.request
+          from playwright.sync_api import sync_playwright
+          home = tempfile.mkdtemp(prefix='xn-linux-cap-')
+          dades = os.path.join(home, 'dades')
+          desk = os.path.join(home, 'Desktop')
+          os.makedirs(desk)
+          env = os.environ.copy()
+          env.update(HOME=home, XEN_NODE_DADES=dades, XEN_NODE_ESCRIPTORI=desk, XEN_NODE_SENSE_NAVEGADOR='1', BROWSER='true', DO_NOT_TRACK='1')
+          proc = subprocess.Popen(['/tmp/xn'], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+          url = ''
+          t0 = time.time()
+          while time.time() - t0 < 12:
+              line = proc.stdout.readline()
+              if 'http://' in line:
+                  url = line.strip().split()[-1].rstrip('.')
+                  if not url.endswith('/'):
+                      url += '/'
+                  break
+          if not url:
+              raise SystemExit('el panell no ha arrencat')
+          os.makedirs('captures-linux', exist_ok=True)
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              for lang, name in (('ca', 'linux-benvinguda-ca.png'), ('en', 'linux-benvinguda-en.png')):
+                  ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+                  ctx.add_init_script(f"localStorage.setItem('9xadn_lang','{lang}');")
+                  page = ctx.new_page()
+                  page.goto(url + '?lang=' + lang)
+                  page.wait_for_selector('text=9xADN', timeout=15000)
+                  page.screenshot(path=os.path.join('captures-linux', name), full_page=True)
+                  ctx.close()
+              b.close()
+          def post(path, body):
+              req = urllib.request.Request(url.rstrip('/') + path, data=json.dumps(body).encode(), method='POST')
+              req.add_header('Content-Type', 'application/json')
+              req.add_header('Origin', url.rstrip('/'))
+              with urllib.request.urlopen(req) as r:
+                  return json.loads(r.read().decode())
+          post('/api/installacio', {'icona_escriptori': True, 'moure_app': False})
+          icon = os.path.join(desk, '9xADN.desktop')
+          assert os.path.isfile(icon), 'falta la icona Linux'
+          post('/api/installacio/icona', {'activa': False})
+          assert not os.path.exists(icon), 'el toggle havia de treure la icona'
+          post('/api/installacio/icona', {'activa': True})
+          assert os.path.isfile(icon), 'el toggle havia de tornar a posar la icona'
+          subprocess.check_call(['/tmp/xn', '--uninstall', '--keep-data'], env=env)
+          assert not os.path.exists(icon), 'la desinstal·lacio havia de treure la icona'
+          proc.terminate()
+          PY
+      - name: Desktop capture with desktop icons
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y pcmanfm xvfb scrot dbus-x11
+          go build -o /tmp/xn ./cmd/xen-node
+          xvfb-run -a -s '-screen 0 1280x800x24' dbus-launch --exit-with-session bash .github/captures/linux-desktop.sh
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: captures-linux-v0.06.8
+          path: captures-linux
+          if-no-files-found: warn
+  macos-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            artifact: captures-macos-arm64-v0.06.8
+          - os: macos-15-intel
+            artifact: captures-macos-intel-v0.06.8
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Desktop icon create, toggle, remove
+        run: |
+          set -euo pipefail
+          go test -count=1 -timeout 4m -v -run 'TestCamiIcona|TestIconaEscriptori|TestActualitzacio|TestDesinstallacioTrea|TestInstallacioAPI' ./cmd/xen-node
+      - name: Screenshots of macOS first-run
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/pw
+          /tmp/pw/bin/pip install playwright==1.62.0
+          /tmp/pw/bin/python -m playwright install chromium
+          go build -o /tmp/xn ./cmd/xen-node
+          /tmp/pw/bin/python - <<'PY'
+          import json, os, subprocess, tempfile, time, urllib.request
+          from playwright.sync_api import sync_playwright
+          home = tempfile.mkdtemp(prefix='xn-mac-cap-')
+          dades = os.path.join(home, 'dades')
+          desk = os.path.join(home, 'Desktop')
+          apps = os.path.join(home, 'Applications')
+          os.makedirs(desk); os.makedirs(apps)
+          env = os.environ.copy()
+          env.update(HOME=home, XEN_NODE_DADES=dades, XEN_NODE_ESCRIPTORI=desk, XEN_NODE_APPS=apps, XEN_NODE_SENSE_NAVEGADOR='1', BROWSER='true', DO_NOT_TRACK='1')
+          proc = subprocess.Popen(['/tmp/xn'], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+          url = ''
+          t0 = time.time()
+          while time.time() - t0 < 12:
+              line = proc.stdout.readline()
+              if 'http://' in line:
+                  url = line.strip().split()[-1].rstrip('.')
+                  if not url.endswith('/'):
+                      url += '/'
+                  break
+          if not url:
+              raise SystemExit('el panell no ha arrencat')
+          os.makedirs('captures-macos', exist_ok=True)
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              for lang, name in (('ca', 'macos-benvinguda-ca.png'), ('en', 'macos-benvinguda-en.png')):
+                  ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+                  ctx.add_init_script(f"localStorage.setItem('9xadn_lang','{lang}');")
+                  page = ctx.new_page()
+                  page.goto(url + '?lang=' + lang)
+                  page.wait_for_selector('text=9xADN', timeout=15000)
+                  page.screenshot(path=os.path.join('captures-macos', name), full_page=True)
+                  ctx.close()
+              b.close()
+          def post(path, body):
+              req = urllib.request.Request(url.rstrip('/') + path, data=json.dumps(body).encode(), method='POST')
+              req.add_header('Content-Type', 'application/json')
+              req.add_header('Origin', url.rstrip('/'))
+              with urllib.request.urlopen(req) as r:
+                  return json.loads(r.read().decode())
+          post('/api/installacio', {'icona_escriptori': True, 'moure_app': False})
+          icon = os.path.join(desk, '9xADN')
+          assert os.path.lexists(icon), 'falta la icona macOS'
+          post('/api/installacio/icona', {'activa': False})
+          assert not os.path.lexists(icon), 'el toggle havia de treure la icona'
+          post('/api/installacio/icona', {'activa': True})
+          assert os.path.lexists(icon), 'el toggle havia de tornar a posar la icona'
+          subprocess.check_call(['/tmp/xn', '--uninstall', '--keep-data'], env=env)
+          assert not os.path.lexists(icon), 'la desinstal·lacio havia de treure la icona'
+          proc.terminate()
+          PY
+      - name: Bundle desktop capture
+        if: ${{ !cancelled() }}
+        run: bash .github/captures/macos-bundle.sh
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ${{ matrix.artifact }}
+          path: captures-macos
           if-no-files-found: warn
   lab:
     runs-on: ubuntu-latest

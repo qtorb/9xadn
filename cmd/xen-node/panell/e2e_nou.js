@@ -17,7 +17,7 @@ function casa(ias) {
 async function obre(c) {
   c.proc = spawn(BIN, [], { env: c.env }); let out = '';
   c.proc.stdout.on('data', d => out += d); c.proc.stderr.on('data', d => out += d);
-  for (let i = 0; i < 100; i++) { const m = /http:\/\/[\d.:]+\//.exec(out); if (m) return c.url = m[0]; await espera(50); }
+  for (let i = 0; i < 100; i++) { const m = /http:\/\/[\d.:]+\//.exec(out); if (m) { c.url = m[0]; try { await fetch(c.url.replace(/\/$/, '') + '/api/installacio/sense', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: c.url.replace(/\/$/, '') }, body: '{}' }); } catch (_) {} return c.url; } await espera(50); }
   throw new Error('no arrenca: ' + out);
 }
 // Una IA que parla amb 9xADN per stdio, com ho fa un client de debò.

@@ -1,4 +1,4 @@
-// 9xADN v0.06.7 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.8 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
@@ -215,7 +215,7 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.7' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.8' }));
 const marcaMot = () => h('span', { class: 'marca' }, h('span', { class: 'marca-9x' }, '9x'), 'ADN');
 const marcaEnllac = () => h('button', { type: 'button', class: 'marca-enllac', 'data-a': 'ves', 'data-v': 'inici', 'aria-label': '9xADN' }, marcaMot());
 const ajuda = (tit, ...xs) => h('details', { class: 'ajuda' }, h('summary', null, tit || t('gui.how')), ...xs);
@@ -320,7 +320,7 @@ function textTanca(clau, vals) {
 function viatge() {
   const ia = iaPas();
   const items = [];
-  if (esWindows()) items.push({ nom: t('pas.install'), estat: winInstallat() ? 'fet' : (S.win && S.win.mostrar_benvinguda ? 'pendent' : 'opcional') });
+  if (S.win && (S.win.windows || S.win.plataforma === 'darwin' || S.win.plataforma === 'linux')) items.push({ nom: t('pas.install'), estat: winInstallat() ? 'fet' : (S.win.mostrar_benvinguda ? 'pendent' : 'opcional') });
   const orgFet = !!(S && S.org && !S.primera && !S.wsBuit);
   items.push({ nom: t('pas.pick'), estat: orgFet ? 'fet' : 'pendent' });
   items.push({ nom: t('pas.connect', { ia }), estat: connectades().length ? 'fet' : 'pendent' });
@@ -808,9 +808,14 @@ function activaPlantilla() {
       p('petit', t('act.ro')),
       avis('crea'))));
 }
-let winEngegada = false, winError = false;
+let winEngegada = false, winError = false, winIcona = true, macMoure = true;
 function avisNavegador() {
   return S && S.win && S.win.avis_navegador ? h('p', { class: 'avis-nav', role: 'status' }, t('win.browser')) : null;
+}
+function filaIcona(accio, checked) {
+  return h('div', { class: 'w-start' },
+    h('div', null, h('b', null, t('desk.icon')), p('petit suau', t('desk.iconX'))),
+    h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!checked, 'aria-label': t('desk.icon'), 'data-a': accio }, h('i')));
 }
 function benvingudaWindows() {
   const w = S.win || {};
@@ -820,6 +825,7 @@ function benvingudaWindows() {
       ? cartaGuia(t('win.errTitle'), [t('win.errX')], t('pas.retryNext'), boto('pri w-btn', 'winretry', t('win.retry')), boto('sec w-btn', 'winskip', t('win.skip')), t('pas.errExit'))
       : cartaGuia(t('win.title'), [t('win.lead')], t('pas.installNext'), boto('pri w-btn', 'wininst', t('win.install')), boto('sec w-btn', 'winskip', t('win.skip')), t('pas.closeWelcome')),
     h('section', { class: 'onb-carta wcard' },
+      filaIcona('winicona', winIcona),
       h('div', { class: 'w-does' },
         h('p', { class: 'etiq' }, t('win.does')),
         h('ul', null, ['win.p1', 'win.p2', 'win.p3', 'win.p4'].map(k => h('li', null, h('span', { class: 'ck-ok' }, '✓'), h('span', null, t(k))))),
@@ -828,8 +834,28 @@ function benvingudaWindows() {
         h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startX'))),
         h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': winEngegada, 'data-a': 'winstart' }, h('i'))))));
 }
+function benvingudaLocal() {
+  const w = S.win || {};
+  const mac = w.plataforma === 'darwin';
+  const punts = mac ? ['desk.macP1', 'desk.macP2'] : ['desk.linuxP1', 'desk.linuxP2'];
+  return h('div', null, capçalera(false), h('main', { class: 'onb', id: 'cont' },
+    tiraPassos(),
+    winError
+      ? cartaGuia(t('win.errTitle'), [t('win.errX')], t('pas.retryNext'), boto('pri w-btn', 'locretry', t('win.retry')), boto('sec w-btn', 'locskip', t('desk.skip')), t('pas.errExit'))
+      : cartaGuia(t('win.title'), [t(mac ? 'desk.macLead' : 'desk.linuxLead')], t('pas.installNext'), boto('pri w-btn', 'locinst', t('desk.continue')), boto('sec w-btn', 'locskip', t('desk.skip')), t('pas.closeWelcome')),
+    h('section', { class: 'onb-carta wcard' },
+      h('div', { class: 'w-does' },
+        h('p', { class: 'etiq' }, t('desk.macDoes')),
+        h('ul', null, punts.map(k => h('li', null, h('span', { class: 'ck-ok' }, '✓'), h('span', null, t(k))))),
+        w.carpeta ? h('p', { class: 'w-path mono' }, t('win.folder', { path: w.carpeta })) : null,
+        mac ? p('petit suau', t('desk.dock')) : p('petit suau', t('desk.linuxMenu'))),
+      mac && w.cal_moure_app ? h('div', { class: 'w-start' },
+        h('div', null, h('b', null, t('desk.macMove')), p('petit suau', t('desk.macMoveX'))),
+        h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': macMoure, 'aria-label': t('desk.macMove'), 'data-a': 'macmoure' }, h('i'))) : null,
+      filaIcona('winicona', winIcona))));
+}
 function inici() {
-  if (S.win && S.win.mostrar_benvinguda) return benvingudaWindows();
+  if (S.win && S.win.mostrar_benvinguda) return S.win.windows ? benvingudaWindows() : benvingudaLocal();
   if (activaId) return activaPlantilla();
   if (S.wsBuit) return buitWs();
   if (S.primera) return iniciPlantilles();
@@ -1120,9 +1146,15 @@ function configuracio() {
     S.win && S.win.windows ? h('div', { class: 'set-carta s-win', id: 'win-windows' }, h('div', null, h('h2', null, t('win.sec')), p('petit suau', t(S.win.installat ? 'win.secOn' : 'win.notInstalled'))), S.win.installat ? h('span', { class: 'estat-pill' }, h('i'), t('win.installed')) : null) : null,
     S.win && S.win.windows ? h('div', { class: 'set-obert s-win-open' },
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.engegada, 'data-a': 'winsetstart', disabled: !S.win.installat }, h('i'))),
+      h('div', { class: 's-row' }, h('div', null, h('b', null, t('desk.icon')), p('petit suau', t('desk.iconSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.icona_escriptori, 'aria-label': t('desk.icon'), 'data-a': 'winseticona', disabled: !S.win.installat }, h('i'))),
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.taskbar')), p('petit suau', t('win.taskbarX')))),
       !S.win.installat ? h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.installLater')), p('petit suau', t('win.notInstalled'))), boto('sec', 'wininst', t('win.install'))) : null,
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.uninst')), p('petit suau', t('win.uninstX'))))) : null,
+    S.win && !S.win.windows && (S.win.plataforma === 'darwin' || S.win.plataforma === 'linux') ? h('div', { class: 'set-carta s-win', id: 'win-windows' }, h('div', null, h('h2', null, t(S.win.plataforma === 'darwin' ? 'desk.macSec' : 'desk.linuxSec')), p('petit suau', t('desk.secOn')))) : null,
+    S.win && !S.win.windows && (S.win.plataforma === 'darwin' || S.win.plataforma === 'linux') ? h('div', { class: 's-win-open' },
+      h('div', { class: 's-row' }, h('div', null, h('b', null, t('desk.icon')), p('petit suau', t('desk.iconSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.icona_escriptori, 'aria-label': t('desk.icon'), 'data-a': 'winseticona' }, h('i'))),
+      S.win.consell_dock ? h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.taskbar')), p('petit suau', t('desk.dock')))) : null,
+      S.win.consell_menu ? h('div', { class: 's-row' }, h('div', null, p('petit suau', t('desk.linuxMenu')))) : null) : null,
     setCarta('app', t('set.app'), t('set.appWhy')),
     setObert === 'app' ? h('div', { class: 'set-obert' }, accions(boto('sec', 'repeteix', t('set.redo')), boto('txt', 'com', t('set.help')), boto('txt', 'surt', t('set.quit'))), p('petit suau', t('set.quitX'))) : null);
 }
@@ -1360,10 +1392,16 @@ const A = {
   wsmoua: async v => { $('#dlg').close(); await canvia('barra', () => api('/api/organismes/' + encodeURIComponent(S.org) + '/workspace', { workspace_id: v })); },
   met: () => canvia('app', () => api('/api/telemetria', { activa: !S.met.activa })),
   winstart: () => { winEngegada = !winEngegada; pinta(); },
-  wininst: async () => { try { await api('/api/windows/install', { engegada: winEngegada }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
-  winretry: async () => { try { await api('/api/windows/install', { engegada: winEngegada }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
+  winicona: () => { winIcona = !winIcona; pinta(); },
+  macmoure: () => { macMoure = !macMoure; pinta(); },
+  wininst: async () => { try { await api('/api/windows/install', { engegada: winEngegada, icona_escriptori: winIcona }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
+  winretry: async () => { try { await api('/api/windows/install', { engegada: winEngegada, icona_escriptori: winIcona }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
   winskip: async () => { await api('/api/windows/sense-installar', {}); winError = false; await refresca(); },
+  locinst: async () => { try { await api('/api/installacio', { icona_escriptori: winIcona, moure_app: macMoure }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
+  locretry: async () => { try { await api('/api/installacio', { icona_escriptori: winIcona, moure_app: macMoure }); winError = false; await refresca(); } catch (_) { winError = true; pinta(); } },
+  locskip: async () => { await api('/api/installacio/sense', {}); winError = false; await refresca(); },
   winsetstart: () => canvia('app', () => api('/api/windows/engegada', { activa: !S.win.engegada })),
+  winseticona: () => canvia('app', () => api('/api/installacio/icona', { activa: !S.win.icona_escriptori }), t(S.win.icona_escriptori ? 'desk.iconOff' : 'desk.iconOn')),
   setob: v => { setObert = setObert === v ? '' : v; pinta(); },
   pausa: v => {
     menu = ''; const repren = S.pausa;

@@ -2,7 +2,7 @@
 
 package main
 
-// v0.06.7: benvinguda i instal·lació de Windows, textos aprovats i API local.
+// v0.06.8: benvinguda i instal·lació de Windows, textos aprovats i API local.
 
 import (
 	"os"
@@ -13,7 +13,7 @@ import (
 )
 
 func TestV0067VersioITextosWindows(t *testing.T) {
-	if versioApp != "0.06.7" {
+	if versioApp != "0.06.8" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
 	app, err := panellNouFS.ReadFile("panell/nou/app.js")
@@ -21,7 +21,7 @@ func TestV0067VersioITextosWindows(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"benvingudaWindows", "win.install", "/api/windows/install", "win.sec", "0.06.7"} {
+	for _, cal := range []string{"benvingudaWindows", "win.install", "/api/windows/install", "win.sec", "0.06.8"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}
@@ -33,8 +33,12 @@ func TestV0067VersioITextosWindows(t *testing.T) {
 		"Install 9xADN", "Instal·la 9xADN", "Instalar 9xADN",
 		"Use it without installing", "Fes-lo servir sense instal·lar", "Usarlo sin instalar",
 		"9xADN on Windows", "9xADN a Windows", "9xADN en Windows",
+		"Add an icon to the desktop", "Posa una icona a l’escriptori", "Pon un icono en el escritorio",
 		"9xADN opened in your browser because the Windows window component is not available.",
 	} {
+		if strings.Contains(text, "Does not add an icon to the desktop") || strings.Contains(text, "No posa cap icona") {
+			t.Fatal("el text antic sense icona d'escriptori no pot quedar")
+		}
 		if !strings.Contains(text, cal) {
 			t.Errorf("i18n sense %s", cal)
 		}
@@ -45,13 +49,13 @@ func TestV0067VersioITextosWindows(t *testing.T) {
 }
 
 func TestV0067ComparaVersioIBinariInstallat(t *testing.T) {
-	if comparaVersioApp("0.06.7", "0.06.6") <= 0 {
-		t.Fatal("0.06.7 ha de ser més nova")
+	if comparaVersioApp("0.06.8", "0.06.7") <= 0 {
+		t.Fatal("0.06.8 ha de ser més nova")
 	}
-	if comparaVersioApp("0.06.6", "0.06.7") >= 0 {
+	if comparaVersioApp("0.06.7", "0.06.8") >= 0 {
 		t.Fatal("no es pot baixar de versió en silenci")
 	}
-	if comparaVersioApp("0.06.7", "0.06.7") != 0 {
+	if comparaVersioApp("0.06.8", "0.06.8") != 0 {
 		t.Fatal("mateixa versió")
 	}
 	if !esBinariXenNode(`C:\Users\tu\AppData\Local\Programs\9xADN\9xADN.exe`) {
@@ -69,8 +73,11 @@ func TestV0067APIWindowsNomesAlSistema(t *testing.T) {
 		t.Fatalf("GET /api/windows: %d %s", code, body)
 	}
 	if runtime.GOOS != "windows" {
-		if !strings.Contains(body, `"windows":false`) || strings.Contains(body, `"mostrar_benvinguda":true`) {
-			t.Fatalf("macOS/Linux no han de veure la benvinguda de Windows: %s", body)
+		if !strings.Contains(body, `"windows":false`) {
+			t.Fatalf("macOS/Linux no han de marcar windows: %s", body)
+		}
+		if !strings.Contains(body, `"plataforma":"`+runtime.GOOS+`"`) {
+			t.Fatalf("cal la plataforma: %s", body)
 		}
 		code, body = o.post("/api/windows/install", `{"engegada":false}`)
 		if code != 404 {

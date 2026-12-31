@@ -29,6 +29,11 @@ func aillaWindows(t *testing.T) (dades, local, roaming string) {
 	t.Setenv("LOCALAPPDATA", local)
 	t.Setenv("APPDATA", roaming)
 	t.Setenv("USERPROFILE", arrel)
+	desk := filepath.Join(arrel, "Desktop")
+	if err := os.MkdirAll(desk, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XEN_NODE_ESCRIPTORI", desk)
 	t.Cleanup(func() {
 		aturaPanellProva(dades)
 		netejaInstallacioProva()
@@ -144,6 +149,7 @@ func netejaInstallacioProva() {
 	if p, err := camiDreceraInici(); err == nil {
 		_ = os.Remove(p)
 	}
+	_ = treuIconaEscriptori()
 	if exe, err := exeInstallat(); err == nil {
 		_ = os.Remove(exe)
 		_ = os.Remove(exe + ".old")
@@ -168,9 +174,19 @@ func TestV0067InstallStartILlista(t *testing.T) {
 	if _, err := os.Lstat(lnk); err != nil {
 		t.Fatalf("drecera Inici: %v", err)
 	}
-	desk := filepath.Join(os.Getenv("USERPROFILE"), "Desktop", "9xADN.lnk")
-	if _, err := os.Lstat(desk); err == nil {
-		t.Fatal("no s'ha de crear icona a l'escriptori")
+	desk, errDesk := camiIconaEscriptori()
+	if errDesk != nil {
+		t.Fatal(errDesk)
+	}
+	if _, err := os.Lstat(desk); err != nil {
+		t.Fatalf("cal la icona a l'escriptori: %v", err)
+	}
+	if !iconaNostra(desk) {
+		t.Fatal("la drecera de l'escriptori ha d'apuntar a l'exe instal·lat")
+	}
+	desti, err := destiDrecera(desk)
+	if err != nil || !mateixExecutable(desti, exe) {
+		t.Fatalf("destí de la drecera: %s %v", desti, err)
 	}
 	k, err := registry.OpenKey(registry.CURRENT_USER, clauDesinstallar, registry.QUERY_VALUE)
 	if err != nil {
@@ -261,6 +277,9 @@ func TestV0067DesinstallKeepIDelete(t *testing.T) {
 	if engegadaActiva() {
 		t.Fatal("l'engegada havia de marxar")
 	}
+	if iconaEscriptoriPresent() {
+		t.Fatal("la icona de l'escriptori havia de marxar")
+	}
 
 	if err := installaPerUsuari(false); err != nil {
 		t.Fatal(err)
@@ -270,6 +289,9 @@ func TestV0067DesinstallKeepIDelete(t *testing.T) {
 	}
 	if _, err := os.Lstat(dades); !os.IsNotExist(err) {
 		t.Fatal("les dades s'havien d'esborrar")
+	}
+	if iconaEscriptoriPresent() {
+		t.Fatal("la icona de l'escriptori havia de marxar també en esborrar dades")
 	}
 }
 

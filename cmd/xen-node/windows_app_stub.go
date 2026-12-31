@@ -6,16 +6,16 @@ import "errors"
 
 var errNoWindows = errors.New("nomes windows")
 
-func preparaAppWindows()                {}
-func installacioPresent() bool          { return false }
-func carpetaInstallacioVisible() string { return "" }
-func engegadaActiva() bool              { return false }
-func installaPerUsuari(bool) error      { return errNoWindows }
-func desaEngegada(bool) error           { return errNoWindows }
-func relleuCapInstallat() error         { return nil }
-func arrencaInstallatSiCal() error      { return nil }
-func aturaDespresDelRelleu()            {}
-func modeDesinstallacio([]string) int   { return 2 }
+func preparaAppWindows()                    {}
+func installacioPresent() bool              { return false }
+func carpetaInstallacioVisible() string     { return "" }
+func engegadaActiva() bool                  { return false }
+func installaPerUsuari(bool) error          { return errNoWindows }
+func installaPerUsuariAmb(bool, bool) error { return errNoWindows }
+func desaEngegada(bool) error               { return errNoWindows }
+func relleuCapInstallat() error             { return nil }
+func arrencaInstallatSiCal() error          { return nil }
+func aturaDespresDelRelleu()                {}
 func arrencaFinestraONavegador(u string, mostra bool) {
 	if mostra {
 		obreNavegador(u)
