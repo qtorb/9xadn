@@ -230,7 +230,19 @@ jobs:
               Start-Sleep -Seconds 1
               $r = $el.Current.BoundingRectangle
             }
-            if ($r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+            if ([double]::IsInfinity($r.Y) -or $r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
+              [void][CapWin]::SetCursorPos(180, 280)
+              [CapWin]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+              [CapWin]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+              Start-Sleep -Milliseconds 200
+              [System.Windows.Forms.SendKeys]::SendWait('{END}')
+              Start-Sleep -Seconds 1
+              $r = $el.Current.BoundingRectangle
+            }
+            if ([double]::IsInfinity($r.Y) -or $r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
               throw ("l'interruptor de la icona no es veu sencer: y={0} h={1} pantalla={2}" -f $r.Y, $r.Height, $pantalla.Height)
             }
           }
