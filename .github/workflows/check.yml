@@ -181,6 +181,59 @@ jobs:
               throw ("finestra fora de l'area util: {0},{1}-{2},{3} area {4},{5}-{6},{7}" -f $r.L,$r.T,$r.R,$r.B,$w.L,$w.T,$w.R,$w.B)
             }
           }
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          function Mostra-InterruptorIcona {
+            $noms = @(
+              'Add an icon to the desktop',
+              "Posa una icona a l'escriptori",
+              "Posa una icona a l$([char]0x2019)escriptori",
+              'Pon un icono en el escritorio'
+            )
+            $arrel = [System.Windows.Automation.AutomationElement]::RootElement
+            $el = $null
+            for ($i = 0; $i -lt 16 -and -not $el; $i++) {
+              foreach ($nom in $noms) {
+                $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nom)
+                $el = $arrel.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+                if ($el) { break }
+              }
+              if (-not $el) { Start-Sleep -Milliseconds 400 }
+            }
+            if (-not $el) { throw 'no s''ha trobat l''interruptor de la icona de l''escriptori' }
+            try {
+              $pat = $el.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
+              $pat.ScrollIntoView()
+            } catch {
+              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
+              $r = $el.Current.BoundingRectangle
+              [void][CapWin]::SetCursorPos([int]($r.X + 20), [int]([Math]::Max(80, $r.Y - 200)))
+              for ($k = 0; $k -lt 8; $k++) {
+                [CapWin]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 80
+              }
+            }
+            Start-Sleep -Seconds 1
+            $r = $el.Current.BoundingRectangle
+            $pantalla = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            if ($r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
+              [void][CapWin]::SetCursorPos(500, 360)
+              for ($k = 0; $k -lt 10; $k++) {
+                [CapWin]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 80
+              }
+              Start-Sleep -Seconds 1
+              $r = $el.Current.BoundingRectangle
+            }
+            if ($r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+              throw ("l'interruptor de la icona no es veu sencer: y={0} h={1} pantalla={2}" -f $r.Y, $r.Height, $pantalla.Height)
+            }
+          }
           Start-Sleep -Seconds 15
           Save-Shot '01-benvinguda.png'
           if ((Get-Item (Join-Path $PWD 'captures\01-benvinguda.png')).Length -lt 40000) {
@@ -188,13 +241,15 @@ jobs:
             Save-Shot '01-benvinguda.png'
           }
           Assert-FinestraDins
+          Mostra-InterruptorIcona
+          Save-Shot '01c-benvinguda-icona-en.png'
           Mostra 'lang=ca'
           Start-Sleep -Seconds 6
           Save-Shot '01b-benvinguda-ca.png'
+          Mostra-InterruptorIcona
+          Save-Shot '01d-benvinguda-icona-ca.png'
           Mostra 'lang=en'
           Start-Sleep -Seconds 4
-          Add-Type -AssemblyName UIAutomationClient
-          Add-Type -AssemblyName UIAutomationTypes
           $arrelUi = [System.Windows.Automation.AutomationElement]::RootElement
           $boto = $null
           for ($i = 0; $i -lt 20 -and -not $boto; $i++) {
@@ -278,6 +333,9 @@ jobs:
           Assert-FinestraDins
           $hAmaga = [CapWin]::FindWindow([NullString]::Value, '9xADN')
           if ($hAmaga -ne [IntPtr]::Zero) { [void][CapWin]::PostMessage($hAmaga, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+          Start-Sleep -Seconds 2
+          $minimitza = New-Object -ComObject Shell.Application
+          $minimitza.MinimizeAll()
           Start-Sleep -Seconds 2
           Save-Shot '02b-escriptori.png'
           Mostra 'configuracio-windows'
@@ -443,6 +501,15 @@ jobs:
           assert not os.path.exists(icon), 'la desinstal·lacio havia de treure la icona'
           proc.terminate()
           PY
+      - name: Desktop capture with desktop icons
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y pcmanfm xvfb scrot dbus-x11
+          go build -o /tmp/xn ./cmd/xen-node
+          xvfb-run -a -s '-screen 0 1280x800x24' dbus-launch --exit-with-session bash .github/captures/linux-desktop.sh
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -530,6 +597,10 @@ jobs:
           assert not os.path.lexists(icon), 'la desinstal·lacio havia de treure la icona'
           proc.terminate()
           PY
+      - name: Bundle desktop capture
+        if: ${{ !cancelled() }}
+        run: bash .github/captures/macos-bundle.sh
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
