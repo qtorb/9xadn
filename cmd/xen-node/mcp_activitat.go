@@ -19,6 +19,8 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -226,6 +228,9 @@ func (p *portaMCP) registraActivitatLecturaOrg(client, metode, eina, agent strin
 	}
 	deixa, err := p.n.pany()
 	if err != nil {
+		// Sense el pany no es pot desar l'activitat: es deixa constància al
+		// registre d'errors, sense cap nom ni contingut.
+		fmt.Fprintln(os.Stderr, "9xADN: no s'ha pogut registrar l'activitat MCP (node ocupat)")
 		return
 	}
 	defer deixa()
@@ -264,7 +269,9 @@ func (p *portaMCP) registraActivitatLecturaOrg(client, metode, eina, agent strin
 	}
 	f.Clients[clau] = registreActivitat{Client: clau, Metode: metodeActivitat(metode), Eina: einaActivitat(eina), Quan: araStr, UltimaLecturaMemoria: lect, ConnectatEl: prev.ConnectatEl, LecturesOrganisme: lectures}
 	f.Darrera = araStr
-	_ = desaJSON(p.n.casa, fitxerActivitatMCP, f)
+	if err := desaJSON(p.n.casa, fitxerActivitatMCP, f); err != nil {
+		fmt.Fprintln(os.Stderr, "9xADN: no s'ha pogut desar el registre d'activitat MCP")
+	}
 }
 
 // lecturaMemoriaCorrecta és cert només si la crida és 9x_memoria_llegeix,
@@ -303,6 +310,7 @@ func (p *portaMCP) marcaConnexioPanell(client string, connectat bool) {
 	}
 	deixa, err := p.n.pany()
 	if err != nil {
+		fmt.Fprintln(os.Stderr, "9xADN: no s'ha pogut registrar la connexió del panell (node ocupat)")
 		return
 	}
 	defer deixa()
@@ -326,7 +334,9 @@ func (p *portaMCP) marcaConnexioPanell(client string, connectat bool) {
 		r.ConnectatEl = ara(p.n.ara())
 		f.Clients[client] = r
 	}
-	_ = desaJSON(p.n.casa, fitxerActivitatMCP, f)
+	if err := desaJSON(p.n.casa, fitxerActivitatMCP, f); err != nil {
+		fmt.Fprintln(os.Stderr, "9xADN: no s'ha pogut desar la connexió del panell")
+	}
 }
 
 // lecturaPosteriorAConnexio diu si la lectura de memòria registrada per a un

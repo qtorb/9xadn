@@ -4,6 +4,9 @@ package main
 
 import (
 	"encoding/binary"
+	"os"
+	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -49,6 +52,86 @@ func procesEscoltaDeConfianca(panellURL string) bool {
 	}
 	cami := camiDesDeHandle(h)
 	return cami != "" && nomExecutable9xADN(cami)
+}
+
+// tancaProcesPanellOS tanca una instància antiga verificada a Windows.
+// Manté obert el HANDLE verificat (mateix SID + executable 9xADN) per evitar
+// qualsevol cursa de reutilització de PID. Prova primer el tancament suau
+// (WM_COMMAND idQuit a NineXADNTray o WM_CLOSE) i només fa TerminateProcess
+// com a últim recurs si no surt dins del termini.
+func tancaProcesPanellOS(panellURL string) bool {
+	pid := pidEscoltaPanell(panellURL)
+	if pid == 0 || pid == uint32(os.Getpid()) {
+		return false
+	}
+	const acces = windows.PROCESS_QUERY_LIMITED_INFORMATION | windows.PROCESS_TERMINATE | windows.SYNCHRONIZE
+	h, err := windows.OpenProcess(acces, false, pid)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(h)
+	if !mateixUsuariHandle(h) {
+		return false
+	}
+	cami := camiDesDeHandle(h)
+	if cami == "" || !nomExecutable9xADN(cami) {
+		return false
+	}
+	var codi uint32
+	if err := windows.GetExitCodeProcess(h, &codi); err != nil || codi != 259 {
+		return true
+	}
+
+	// Primer: tancament suau via finestra de safata (NineXADNTray -> idQuit) o WM_CLOSE.
+	tancaFinestresProcesWindows(pid)
+	ev, err := windows.WaitForSingleObject(h, uint32(terminiTancamentSuauOS/time.Millisecond))
+	if err == nil && ev == windows.WAIT_OBJECT_0 {
+		return true
+	}
+
+	// Últim recurs després del termini: TerminateProcess sobre el mateix HANDLE verificat.
+	if err := windows.TerminateProcess(h, 0); err != nil {
+		if err2 := windows.GetExitCodeProcess(h, &codi); err2 == nil && codi != 259 {
+			return true
+		}
+		return false
+	}
+	ev, err = windows.WaitForSingleObject(h, uint32(terminiTancamentForcatOS/time.Millisecond))
+	return err == nil && ev == windows.WAIT_OBJECT_0
+}
+
+func tancaFinestresProcesWindows(pid uint32) {
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	getPID := user32.NewProc("GetWindowThreadProcessId")
+	getClass := user32.NewProc("GetClassNameW")
+	postMsg := user32.NewProc("PostMessageW")
+	var safates, altres []uintptr
+	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
+		var wpid uint32
+		_, _, _ = getPID.Call(hwnd, uintptr(unsafe.Pointer(&wpid)))
+		if wpid != pid {
+			return 1
+		}
+		var buf [64]uint16
+		n, _, _ := getClass.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+		if n > 0 && windows.UTF16ToString(buf[:n]) == "NineXADNTray" {
+			safates = append(safates, hwnd)
+		} else {
+			altres = append(altres, hwnd)
+		}
+		return 1
+	})
+	_, _, _ = user32.NewProc("EnumWindows").Call(cb, 0)
+	if len(safates) > 0 {
+		for _, hwnd := range safates {
+			_, _, _ = postMsg.Call(hwnd, wmCommand, idQuit, 0)
+		}
+		return
+	}
+	const wmClose = 0x0010
+	for _, hwnd := range altres {
+		_, _, _ = postMsg.Call(hwnd, wmClose, 0, 0)
+	}
 }
 
 func pidEscoltaWindows(port uint16) uint32 {

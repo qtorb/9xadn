@@ -88,7 +88,8 @@ func TestAccesAssistentsFiltreIRedaccio(t *testing.T) {
 	if aa == nil || aa["assistent"] != "claude-desktop" || aa["notes_omeses"] != float64(2) || aa["camps_redactats"].(float64) < 7 {
 		t.Fatalf("acces_aplicat: %v", r["acces_aplicat"])
 	}
-	if r["arxiu_total"] != float64(0) {
+	// v0.06.9: arxiu_total 0 no surt; si surt, ha de ser 0.
+	if v, hi := r["arxiu_total"]; hi && v != float64(0) {
 		t.Fatalf("arxiu_total filtrat: %v", r["arxiu_total"])
 	}
 	// Cerca: no es pot endevinar l'import.

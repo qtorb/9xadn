@@ -103,7 +103,7 @@ func TestMCPEines(t *testing.T) {
 
 	// Estat.
 	st := c.ok("9x_estat", nil)
-	if st["node"] != "nuvol:vps" || st["aturat"] != false || st["memoria_entrades"] != float64(0) && st["memoria_entrades"] != 0 {
+	if st["node"] != "nuvol:vps" || st["aturat"] != nil || st["memoria_entrades"] != float64(0) && st["memoria_entrades"] != 0 {
 		t.Fatalf("estat: %v", st)
 	}
 	stRaw, _ := json.Marshal(st)

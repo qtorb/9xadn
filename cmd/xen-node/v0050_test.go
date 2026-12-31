@@ -8,15 +8,15 @@ import (
 )
 
 func TestVersioApp0050(t *testing.T) {
-	if versioApp != "0.06.8" {
+	if versioApp != "0.06.9" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
-	if userAgentAudit != "9xADN/0.06.8 (+https://9xadn.com)" {
+	if userAgentAudit != "9xADN/0.06.9 (+https://9xadn.com)" {
 		t.Fatalf("User-Agent = %s", userAgentAudit)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.8"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.9"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -100,7 +100,7 @@ func TestPanellV0050UINeta(t *testing.T) {
 		"'nav.settings': ['Settings', 'Ajustos', 'Ajustes']",
 		"'nav.ai': ['Your AIs', 'Les teves IA', 'Tus IA']",
 		"'ob.skipTop': ['Skip', 'Salta', 'Saltar']",
-		"Read my 9xADN organism and tell me what active rules and notes I have.",
+		"Read my 9xADN organism and tell me what rules and notes I have.",
 		"Ask before changing a saved rule",
 		"'ob.st1': ['Organism', 'Organisme', 'Organismo']",
 		"'ob.st2': ['Connect AI', 'Connectar IA', 'Conectar IA']",

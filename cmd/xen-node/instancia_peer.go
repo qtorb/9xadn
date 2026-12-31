@@ -8,6 +8,14 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
+)
+
+var (
+	terminiHandoffAntic     = 1200 * time.Millisecond
+	terminiTancamentSuauOS  = 5 * time.Second
+	terminiTancamentForcatOS = 3 * time.Second
+	terminiAlliberaPortOS   = 2 * time.Second
 )
 
 func fmtPortHex(port int) string {
@@ -51,4 +59,24 @@ func portDePanell(panellURL string) int {
 		return 0
 	}
 	return n
+}
+
+// tancaProcesAnticSegur intenta aturar a nivell de SO una instància antiga
+// (<=0.06.8) quan el handoff HTTP no està disponible o falla. Només actua
+// després de verificar loopback, mateix usuari del SO i executable 9xADN.
+func tancaProcesAnticSegur(panellURL string) bool {
+	if !urlPanellLocal(panellURL) {
+		return false
+	}
+	if !tancaProcesPanellOS(panellURL) {
+		return false
+	}
+	fi := time.Now().Add(terminiAlliberaPortOS)
+	for time.Now().Before(fi) {
+		if sondaURL(panellURL).URL == "" {
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return sondaURL(panellURL).URL == ""
 }

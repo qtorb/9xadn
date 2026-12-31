@@ -285,8 +285,8 @@ func TestModeAppPanellURLVersioAntigaNoReobre(t *testing.T) {
 	if !strings.Contains(stderr.String(), "older version of 9xADN is still running") {
 		t.Fatalf("cal un avís visible, stderr=%q", stderr.String())
 	}
-	if !strings.Contains(stderr.String(), "system tray") {
-		t.Fatalf("cal instruccions de la safata, stderr=%q", stderr.String())
+	if !strings.Contains(stderr.String(), "close it automatically") {
+		t.Fatalf("cal l'avís de tancament automàtic, stderr=%q", stderr.String())
 	}
 }
 

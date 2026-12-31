@@ -1,14 +1,7 @@
-//go:build !windows && !js
+//go:build !windows && !darwin && !linux && !js
 
 package main
 
-import (
-	"fmt"
-	"io"
-)
-
-func avisInstanciaAntiga(stderr io.Writer) {
-	fmt.Fprintln(stderr, msgInstanciaAntiga)
-}
-
 func mostraAvisNatiu(string) {}
+
+func preguntaTancaInstanciaAntiga(string) bool { return false }

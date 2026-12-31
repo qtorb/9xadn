@@ -160,7 +160,7 @@ def _main():
         if "Conecta" in etiqueta:
             cal("Copia la pregunta" in despres or "conectado" in despres, "Conecta Claude deixa Claude connectat i demana copiar la pregunta")
         else:
-            cal("Pregunta copiada" in despres, "Copia la pregunta deixa la pregunta copiada")
+            cal("Ahora pégala en Claude y envíala" in despres or "Ara enganxa-la a Claude i envia-la" in despres, "Copia la pregunta deixa el pas 5: ara enganxa-la i envia-la")
         page.wait_for_timeout(500)
         if "pasos" in page.title() or "passos" in page.title() or "steps" in page.title().lower():
             page.goto(url + "#primera-vegada")

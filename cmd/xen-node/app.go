@@ -344,18 +344,57 @@ func adrecaPanell(panellURL string) (string, error) {
 }
 
 func nomExecutable9xADN(cami string) bool {
-	base := strings.ToLower(filepath.Base(cami))
+	cami = strings.TrimSuffix(strings.TrimSpace(cami), " (deleted)")
+	if cami == "" {
+		return false
+	}
+	base := cami
+	if i := strings.LastIndexAny(base, "/\\"); i >= 0 {
+		base = base[i+1:]
+	}
+	base = strings.ToLower(base)
 	switch base {
-	case "9xadn", "9xadn.exe",
-		"xen-node", "xen-node.exe",
+	case "9xadn", "9xadn.exe", "9xadn.exe.old",
+		"xen-node", "xen-node.exe", "xen-node.exe.old",
 		"xen-node-windows-amd64", "xen-node-windows-amd64.exe",
-		"xen-node-linux-amd64", "xen-node-linux-amd64.exe",
+		"xen-node-linux-amd64", "xen-node-linux-amd64.exe", "xen-node-linux-arm64",
 		"xen-node-darwin-amd64", "xen-node-darwin-arm64",
-		"9xadn-macos-apple-silicon", "9xadn-macos-intel":
+		"9xadn-macos-apple-silicon", "9xadn-macos-intel",
+		"9xadn-windows-amd64.exe", "9xadn-linux-amd64", "9xadn-linux-arm64":
+		return true
+	}
+	if nomExecutable9xADNDuplicat(base) {
 		return true
 	}
 	jo, err := os.Executable()
 	return err == nil && mateixExecutable(cami, jo)
+}
+
+// nomExecutable9xADNDuplicat reconeix còpies numerades pel navegador a
+// Baixades (p. ex. "9xadn (1).exe"), només per a arrels exactes de 9xADN.
+func nomExecutable9xADNDuplicat(base string) bool {
+	if !strings.HasSuffix(base, ").exe") {
+		return false
+	}
+	senseExt := strings.TrimSuffix(base, ").exe")
+	i := strings.LastIndex(senseExt, " (")
+	if i <= 0 {
+		return false
+	}
+	arrel, num := senseExt[:i], senseExt[i+2:]
+	if len(num) == 0 || len(num) > 4 {
+		return false
+	}
+	for j := 0; j < len(num); j++ {
+		if num[j] < '0' || num[j] > '9' {
+			return false
+		}
+	}
+	switch arrel {
+	case "9xadn", "xen-node", "xen-node-windows-amd64", "9xadn-windows-amd64":
+		return true
+	}
+	return false
 }
 
 func executableActual() string {
@@ -398,15 +437,22 @@ func esperaPanellMort(u string) bool {
 	return sondaURL(u).URL == ""
 }
 
-const msgInstanciaAntiga = "An older version of 9xADN is still running. Close it from the system tray icon near the clock (Quit), then open 9xADN again."
+const msgInstanciaAntiga = "An older version of 9xADN is still running. You can close it automatically to continue."
 
 var errInstanciaAntiga = errors.New(msgInstanciaAntiga)
 
-// resolArrencadaApp mira panell.url i el port 18790 ABANS de reobrir res.
-// Mateixa versió i mateix binari: reobre. Versió o ruta diferent: aturada
-// autenticada. Si la instància antiga no té el testimoni (p. ex. v0.04.5),
-// torna errInstanciaAntiga perquè modeApp ho mostri de manera visible.
+// resolArrencadaApp mira panell.url i els ports locals ABANS de reobrir res.
+// - Instància més nova: no la tanca mai, enfoca el seu panell.
+// - Mateixa versió i mateix binari: enfoca el seu panell.
+// - Versió anterior: demana tancament suau autenticat i, si falla (instàncies
+//   <=0.06.8 o sense testimoni), aplica el tancament suau a nivell de SO
+//   verificant usuari i executable abans de rendir-se amb errInstanciaAntiga.
 func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
+	u, _, err := resolArrencadaAppDetall(arrel, casa)
+	return u, err
+}
+
+func resolArrencadaAppDetall(arrel, casa string) (reobrir string, substituit bool, err error) {
 	vist := instanciaVista{}
 	if live := urlPanellViu(arrel); live != "" {
 		vist = sondaURL(live)
@@ -421,17 +467,25 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 		vist = sondaURL(fmt.Sprintf("http://127.0.0.1:%d/", portAppAntic))
 	}
 	if vist.URL == "" {
-		return "", nil
+		return "", false, nil
 	}
 	jo, _ := os.Executable()
-	if vist.Versio == versioApp && mateixExecutable(vist.Executable, jo) {
-		return vist.URL, nil
+	cmp := comparaVersioApp(vist.Versio, versioApp)
+	// Si la instància activa és més nova, no la tanquem mai: obrim el seu panell.
+	if cmp > 0 {
+		return vist.URL, false, nil
+	}
+	// Mateixa versió i mateix executable (o executable desconegut): enfoca el panell.
+	if cmp == 0 && (vist.Executable == "" || mateixExecutable(vist.Executable, jo)) {
+		return vist.URL, false, nil
 	}
 	// El procés anterior pot estar alliberant el port. Una sola sonda
-	// fallida no vol dir que hagi sortit. Mai no es mata cap procés.
+	// fallida no vol dir que hagi sortit.
 	// El termini supera l'aturada legítima: Shutdown (5 s) + WebView2 (5 s) + marge.
 	antic, conegut := identitatProcesPanell(vist.URL)
-	fi := araRelleu().Add(terminiRelleu)
+	inici := araRelleu()
+	fi := inici.Add(terminiRelleu)
+	fiHandoffAntic := inici.Add(terminiHandoffAntic)
 	acceptada := false
 	var acceptadaEn time.Time
 	fallides := 0
@@ -458,35 +512,75 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 			// Tancament acceptat: el procés pot seguir tancant la finestra.
 			// El port lliure, passada una gràcia curta, basta per continuar.
 			if !viu || !araRelleu().Before(acceptadaEn.Add(graciaRelleuPort)) {
-				return "", nil
+				return "", cmp < 0, nil
 			}
 		}
 		if !acceptada && portLliure && !viu {
-			return "", nil
+			return "", cmp < 0, nil
+		}
+		// Fallback per a instàncies anteriors (<=0.06.8) on el handoff HTTP no
+		// existeix o no accepta: no esperem 20 s en va; provem el tancament
+		// suau verificat a nivell de SO.
+		if !acceptada && cmp < 0 && !araRelleu().Before(fiHandoffAntic) {
+			if tancaProcesAnticSegur(vist.URL) {
+				return "", true, nil
+			}
+			return "", false, errInstanciaAntiga
 		}
 		if !araRelleu().Before(fi) {
 			if acceptada {
 				if portLliure || sondaURL(vist.URL).URL == "" {
-					return "", nil
+					return "", cmp < 0, nil
 				}
-				return "", errors.New("xen-node: el port local de 9xADN no s'ha alliberat")
+				if cmp < 0 && tancaProcesAnticSegur(vist.URL) {
+					return "", true, nil
+				}
+				return "", false, errors.New(textPortOcupat(llenguaInstancia(casa)))
 			}
 			if sondaURL(vist.URL).URL != "" || viu {
-				if comparaVersioApp(vist.Versio, versioApp) < 0 {
-					return "", errInstanciaAntiga
+				if cmp < 0 {
+					if tancaProcesAnticSegur(vist.URL) {
+						return "", true, nil
+					}
+					return "", false, errInstanciaAntiga
 				}
 				// Tancament refusat o sense resposta, i la instància segueix:
 				// no n'arranquem una segona.
-				return vist.URL, nil
+				return vist.URL, false, nil
 			}
 			if portLliure && !viu {
-				return "", nil
+				return "", cmp < 0, nil
 			}
-			return vist.URL, nil
+			return vist.URL, false, nil
 		}
 		dormRelleu(200 * time.Millisecond)
 	}
 }
+// resolArrencadaInteractiva executa resolArrencadaAppDetall i, si una instància
+// antiga no s'ha pogut tancar automàticament en mode gràfic, mostra un diàleg
+// localitzat amb un sol botó d'acció per reintentar el tancament i continuar.
+func resolArrencadaInteractiva(arrel, casa string, stderr io.Writer) (reobrir string, substituit bool, err error) {
+	u, sub, err := resolArrencadaAppDetall(arrel, casa)
+	if err == nil {
+		return u, sub, nil
+	}
+	if errors.Is(err, errInstanciaAntiga) {
+		lang := llenguaInstancia(casa)
+		if !senseNavegador() && preguntaTancaInstanciaAntiga(lang) {
+			u2, sub2, err2 := resolArrencadaAppDetall(arrel, casa)
+			if err2 == nil {
+				return u2, sub2 || true, nil
+			}
+			err = err2
+		}
+		avisInstanciaAntiga(stderr, casa)
+		return "", false, err
+	}
+	fmt.Fprintln(stderr, err)
+	mostraAvisNatiu(err.Error())
+	return "", false, err
+}
+
 
 // sondesMortRelleu és el nombre de sondes fallides seguides per donar
 // el port per alliberat. terminiRelleu supera 5 s + 5 s d'aturada legítima.
@@ -575,13 +669,7 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 			return 0
 		}
 	}
-	if u, err := resolArrencadaApp(arrel, casa); err != nil {
-		if errors.Is(err, errInstanciaAntiga) {
-			avisInstanciaAntiga(stderr)
-		} else {
-			fmt.Fprintln(stderr, err)
-			mostraAvisNatiu(err.Error())
-		}
+	if u, substituit, err := resolArrencadaInteractiva(arrel, casa, stderr); err != nil {
 		return 1
 	} else if u != "" {
 		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
@@ -589,6 +677,8 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 			enfocaInstancia(u, "")
 		}
 		return 0
+	} else if substituit {
+		fmt.Fprintln(stdout, textInstanciaSubstituida(llenguaInstancia(casa)))
 	}
 	d, err := preparaApp(arrel)
 	if err != nil {
@@ -602,13 +692,7 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if u, err := resolArrencadaApp(d.arrel, d.casa); err != nil {
-		if errors.Is(err, errInstanciaAntiga) {
-			avisInstanciaAntiga(stderr)
-		} else {
-			fmt.Fprintln(stderr, err)
-			mostraAvisNatiu(err.Error())
-		}
+	if u, substituit, err := resolArrencadaInteractiva(d.arrel, d.casa, stderr); err != nil {
 		return 1
 	} else if u != "" {
 		fmt.Fprintf(stdout, "9xADN ja és obert: %s\n", u)
@@ -616,6 +700,8 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 			enfocaInstancia(u, "")
 		}
 		return 0
+	} else if substituit {
+		fmt.Fprintln(stdout, textInstanciaSubstituida(llenguaInstancia(d.casa)))
 	}
 	l, err := escoltaApp()
 	if err != nil {
