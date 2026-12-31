@@ -367,7 +367,6 @@ textarea.malament, input.malament { box-shadow: inset 0 0 0 2px var(--perill); }
 .cap-dreta { flex: none; }
 @media (max-width: 800px) {
   .capçalera { padding: 0 12px; gap: 8px; }
-  .ia-punt { display: none; }
   .barra > .marca-enllac { display: none; }
   .barra .menu-mob { display: inline-flex; }
   .barra .nav, .barra .peu, .barra .sw-bloc, .barra .org-nou { display: none; }
@@ -387,3 +386,10 @@ textarea.malament, input.malament { box-shadow: inset 0 0 0 2px var(--perill); }
   .pas-fets-d { display: none; }
 }
 
+
+/* v0.06.9: pas 5, «Ara enganxa-la a {ia} i envia-la». */
+.avis-estat .avis-engancha { margin-top: -4px; }
+.avis-estat.avis-pas5 > .avis-pas { border-top: 0; margin-top: 4px; padding-top: 0; }
+.avis-estat .avis-espera { border-top: 1px solid var(--linia); padding-top: 10px; margin-top: 4px; }
+.avis-estat .pas5-tasca { font-size: 17px; }
+.avis-estat #pas5-text { user-select: all; }

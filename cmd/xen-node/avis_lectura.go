@@ -115,15 +115,35 @@ func nombrePositiu(v any) bool {
 	return false
 }
 
-func lecturaFiltrada(m map[string]any) bool {
-	acc, ok := m["acces_aplicat"].(map[string]any)
-	if !ok || acc == nil {
+// margeAsOfAra és la diferència màxima entre un «as_of» amb hora i l'hora
+// actual perquè es consideri «ara» (rellotges una mica desfasats).
+const margeAsOfAra = 5 * time.Minute
+
+// asOfActual diu si un «as_of» demana l'estat d'avui o d'ara, és a dir, el
+// mateix que una lectura sense «as_of»: una data AAAA-MM-DD igual a avui (en
+// hora local o UTC), o una hora RFC3339 del dia d'avui (local o UTC) que no
+// sigui futura. Un «as_of» històric (o futur) és un filtre triat per la IA.
+func asOfActual(s string, araT time.Time) bool {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return true
+	}
+	t, ok := instantMemoria(s)
+	if !ok {
 		return false
 	}
-	return nombrePositiu(acc["notes_omeses"]) || nombrePositiu(acc["camps_redactats"])
+	if len(s) == 10 {
+		return s == araT.Format("2006-01-02") || s == araT.UTC().Format("2006-01-02")
+	}
+	// Una hora RFC3339 d'avui (en hora local o UTC) equival a llegir l'estat
+	// d'avui; una hora fins a margeAsOfAra en el futur cobreix rellotges desfasats.
+	if t.After(araT.Add(margeAsOfAra)) {
+		return false
+	}
+	return t.In(araT.Location()).Format("2006-01-02") == araT.Format("2006-01-02") || t.UTC().Format("2006-01-02") == araT.UTC().Format("2006-01-02") || araT.Sub(t) <= margeAsOfAra
 }
 
-func argumentsLecturaBuits(args json.RawMessage) (buits, inclouArxiu bool) {
+func argumentsLecturaBuits(args json.RawMessage, araT time.Time) (buits, inclouArxiu bool) {
 	if len(args) == 0 || string(args) == "null" {
 		return true, false
 	}
@@ -138,7 +158,7 @@ func argumentsLecturaBuits(args json.RawMessage) (buits, inclouArxiu bool) {
 	if json.Unmarshal(args, &in) != nil {
 		return false, false
 	}
-	if strings.TrimSpace(in.Clau) != "" || strings.TrimSpace(in.Prefix) != "" || strings.TrimSpace(in.Cerca) != "" || strings.TrimSpace(in.AsOf) != "" {
+	if strings.TrimSpace(in.Clau) != "" || strings.TrimSpace(in.Prefix) != "" || strings.TrimSpace(in.Cerca) != "" || !asOfActual(in.AsOf, araT) {
 		return false, in.InclouArxiu
 	}
 	if in.Projecte != nil && strings.TrimSpace(*in.Projecte) != "" {
@@ -176,10 +196,18 @@ func (p *portaMCP) lecturaMemoriaDetall(name string, args json.RawMessage, r mcp
 	}
 	m, _ := r.Valor.(map[string]any)
 	orgID := organismeIDDeResultat(r)
-	if m == nil || lecturaFiltrada(m) {
+	// Els límits d'accés que ha posat el propietari (notes omeses o camps
+	// redactats, acces_aplicat) no fan incompleta la lectura: la IA ha llegit
+	// tot el que el propietari li deixa veure. Només els filtres que tria la
+	// IA (clau, prefix, cerca, projecte, un as_of històric) la fan parcial.
+	if m == nil {
 		return true, orgID, false, false
 	}
-	buits, inclouArxiu := argumentsLecturaBuits(args)
+	araT := time.Now()
+	if p != nil && p.n != nil && p.n.ara != nil {
+		araT = p.n.ara()
+	}
+	buits, inclouArxiu := argumentsLecturaBuits(args, araT)
 	if !buits {
 		return true, orgID, false, false
 	}
@@ -460,6 +488,11 @@ type avisLecturaClient struct {
 	Completa  bool   `json:"completa"`
 	ArxiuOmes bool   `json:"arxiu_omes,omitempty"`
 	Conegut   bool   `json:"conegut"`
+	// VersioAntiga és cert si aquest client ha llegit la memòria després de
+	// l'últim canvi, però amb una versió de 9xADN anterior a la 0.06.7, que
+	// no desa lectures_organisme. No acredita cap lectura: només serveix per
+	// avisar que cal reiniciar l'assistent.
+	VersioAntiga bool `json:"versio_antiga,omitempty"`
 }
 
 func lecturaProjecteVigent(lec avisLecturaClient, ultimaMod string) bool {
@@ -518,9 +551,27 @@ func (n *node) vistaAvisLectura() avisLecturaVista {
 			c.ArxiuOmes = lec.ArxiuOmes
 			c.Conegut = true
 		}
+		if !c.Conegut {
+			c.VersioAntiga = lecturaDeVersioAntiga(act.Clients[id], out.UltimaModificacio)
+		}
 		out.Clients[id] = c
 	}
 	return out
+}
+
+// lecturaDeVersioAntiga detecta un procés MCP antic (≤ 0.06.6) que encara
+// fa servir l'assistent: ha desat ultima_lectura_memoria després de l'últim
+// canvi de l'organisme, però no té cap lectures_organisme (camp afegit a la
+// 0.06.7). Si hi ha lectures_organisme, encara que sigui d'un altre
+// organisme, el procés és nou.
+func lecturaDeVersioAntiga(c registreActivitat, ultimaMod string) bool {
+	if c.UltimaLecturaMemoria == "" || !horaValida(c.UltimaLecturaMemoria) || ultimaMod == "" {
+		return false
+	}
+	if len(c.LecturesOrganisme) > 0 {
+		return false
+	}
+	return !horaAbans(c.UltimaLecturaMemoria, ultimaMod)
 }
 
 func lecturaVigentOrganisme(lec avisLecturaClient, ultimaMod string) bool {

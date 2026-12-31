@@ -28,7 +28,7 @@ import (
 )
 
 // instruccionsMCP és el text del camp «instructions» (≤ 500 caràcters).
-const instruccionsMCP = "Before drafting, editing, or answering about a user's project, call `9x_memoria_llegeix` (pass `projecte` when you know the project name) to read the user's current rules and exceptions stored in 9xADN. Follow every exception strictly. Never overwrite protected (read-only) notes. `regles_humanes` are read-only human rules: respect them; you cannot edit them. When proposing a meaningful change or action through 9xADN, call `9x_accio_proposa` and wait for the user's approval."
+const instruccionsMCP = "Before drafting, editing, or answering about a user's project, call `9x_memoria_llegeix` (pass `projecte` when you know the project name) to read the user's current rules and exceptions stored in 9xADN. Follow every exception strictly. Never overwrite protected notes (the AI can't edit them). Answer plainly. `regles_humanes` are read-only human rules: respect them. When proposing a meaningful change or action through 9xADN, call `9x_accio_proposa` and wait for the user's approval."
 
 const (
 	promptConsultaCriteris     = "consulta_criteris"

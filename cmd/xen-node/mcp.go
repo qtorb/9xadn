@@ -201,8 +201,8 @@ var (
 
 func (p *portaMCP) Tools() []mcp.Tool {
 	return []mcp.Tool{
-		{Name: "9x_estat", Description: "Estat del node: identificador, si Atura tot és actiu, brots actius, aprovacions pendents, leases d'intents actius i entrades de memòria. Mai claus ni continguts. Amb «organisme» (opcional; per defecte, l'actiu) mostra els leases i la memòria d'aquell organisme digital.", InputSchema: esquema(map[string]any{"organisme": propText})},
-		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau, text contingut i/o projecte. Amb «projecte», només torna les entrades d'aquell projecte (el del criteri estructurat «Projecte: …» o el desat amb la nota); «-» torna només les que no tenen projecte. Cada entrada indica nomes_lectura: si és true, el propietari l'ha marcada com a regla fixa i no es pot canviar. Torna també l'organisme digital actiu (o el demanat amb «organisme») i les seves regles_humanes, marcades read_only: true, que cal respectar i que cap assistent pot canviar. Torna també els descartes recents d'aquell organisme (propostes que el propietari ha rebutjat, amb la condició «reconsidera_si» si la va escriure). Amb «as_of» (YYYY-MM-DD o RFC3339) només torna les entrades vigents en aquella data; sense «as_of», les entrades amb valid_until passat es marquen caducada: true i les substituïdes, substituida: true (mai no s'esborren). Memòria core/archive: per defecte només torna les entrades core i indica arxiu_total (entrades arxivades); les de l'arxiu surten amb «inclou_arxiu»: true o quan es cerca per «clau», «prefix» o «cerca».", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText, "clau": propText, "inclou_arxiu": map[string]any{"type": "boolean"}, "projecte": propText, "organisme": propText, "as_of": propText})},
+		{Name: "9x_estat", Description: "Estat del node: identificador, si Atura tot és actiu, brots actius, aprovacions pendents, leases d'intents actius i entrades de memòria. Mai claus ni continguts. Amb «organisme» (opcional; per defecte, l'actiu) mostra els leases i la memòria d'aquell organisme digital. Respon a l'usuari en llenguatge planer: no esmentis seccions buides ni camps interns (bustia_configurada, cadena, node, leases, brots) si no t'ho demana.", InputSchema: esquema(map[string]any{"organisme": propText})},
+		{Name: "9x_memoria_llegeix", Description: "Llegeix la memòria compartida entre agents i sessions. Filtra per prefix de clau, text contingut i/o projecte. Amb «projecte», només torna les entrades d'aquell projecte (el del criteri estructurat «Projecte: …» o el desat amb la nota); «-» torna només les que no tenen projecte. Cada entrada indica nomes_lectura: si és true, és una nota protegida (la IA no la pot editar).  Torna també l'organisme digital actiu (o el demanat amb «organisme») i les seves regles_humanes, marcades read_only: true, que cal respectar i que cap assistent pot canviar. Torna també els descartes recents d'aquell organisme (propostes que el propietari ha rebutjat, amb la condició «reconsidera_si» si la va escriure). Amb «as_of» (YYYY-MM-DD o RFC3339) només torna les entrades vigents en aquella data; sense «as_of», les entrades amb valid_until passat es marquen caducada: true i les substituïdes, substituida: true (mai no s'esborren). Respon en llenguatge planer: no esmentis seccions buides ni camps interns (plantilla_origen, sha256, node_origen, bustia_configurada, cadena, node) si no t'ho demana; a les notes nomes_lectura, digues-ne «notes protegides (la IA no les pot editar)». Memòria core/archive: per defecte només torna les entrades core i indica arxiu_total (entrades arxivades); les de l'arxiu surten amb «inclou_arxiu»: true o quan es cerca per «clau», «prefix» o «cerca».", InputSchema: esquema(map[string]any{"prefix": propText, "cerca": propText, "clau": propText, "inclou_arxiu": map[string]any{"type": "boolean"}, "projecte": propText, "organisme": propText, "as_of": propText})},
 		{Name: "9x_memoria_desa", Description: "Desa o actualitza una entrada de la memòria compartida. Refusa secrets, tokens i claus, queda bloquejat si Atura tot és actiu i no pot sobreescriure un bloc marcat com a només lectura pel propietari. Amb «projecte» (opcional) assigna la nota a un projecte; si no es dona, conserva el projecte que ja tenia. Amb «organisme» (opcional) desa a la memòria d'aquell organisme digital. Camps bi-temporals opcionals: «valid_from» i «valid_until» (YYYY-MM-DD o RFC3339) i «superseded_by» (clau que substitueix aquesta entrada); si no es donen, es conserven els que ja tenia. Amb «tier» («core» o «archive») tries el nivell de memòria; si no es dona, es conserva. Si l'organisme vigila contradiccions (Project / Client Guardian), sobreescriure una decisió activa de preu, abast, termini o decisió amb un valor diferent es refusa amb contradiccio_detectada: proposa el canvi amb 9x_accio_proposa i evidències.", InputSchema: esquema(map[string]any{"clau": propText, "valor": propText, "agent": propText, "projecte": propText, "organisme": propText, "valid_from": propText, "valid_until": propText, "superseded_by": propText, "tier": propText}, "clau", "valor", "agent")},
 		{Name: "9x_intent_reclama", Description: "Reclama un lease d'intent sobre un recurs (p. ex. un fitxer) perquè dos agents no hi treballin alhora. Si un altre agent el té vigent, torna conflicte. Amb «organisme» (opcional) el lease és d'aquell organisme digital: cada organisme té els seus leases i no xoquen entre ells.", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "proposit": propText, "ttl_minuts": propEnter, "organisme": propText}, "recurs", "agent", "proposit")},
 		{Name: "9x_intent_allibera", Description: "Allibera un lease d'intent; només el pot alliberar l'agent que el té (i amb el token, si es dona). Amb «organisme» (opcional) allibera el lease d'aquell organisme digital.", InputSchema: esquema(map[string]any{"recurs": propText, "agent": propText, "token": propText, "organisme": propText}, "recurs", "agent")},
@@ -495,12 +495,20 @@ func (p *portaMCP) estat(ctx context.Context, args json.RawMessage) mcp.Result {
 		if perimetre.VerificaCadena(e.Registre) != nil {
 			cadena = "alterada"
 		}
-		out["aturat"] = at
-		out["brots_actius"] = actius
-		out["aprovacions_pendents"] = pendents
-		out["cadena"] = cadena
-	} else {
-		out["aturat"] = nil
+		// v0.06.9: les seccions opcionals buides o a zero no surten, perquè la
+		// IA no les llegeixi a l'usuari. «cadena» només surt si està alterada.
+		if at {
+			out["aturat"] = true
+		}
+		if actius > 0 {
+			out["brots_actius"] = actius
+		}
+		if pendents > 0 {
+			out["aprovacions_pendents"] = pendents
+		}
+		if cadena != "verificada" {
+			out["cadena"] = cadena
+		}
 	}
 	ls, err := p.carregaLeases()
 	if err != nil {
@@ -545,7 +553,9 @@ func (p *portaMCP) estat(ctx context.Context, args json.RawMessage) mcp.Result {
 	for _, k := range slices.Sorted(maps.Keys(leasesMap)) {
 		leases = append(leases, leasesMap[k])
 	}
-	out["leases_actius"] = leases
+	if len(leases) > 0 {
+		out["leases_actius"] = leases
+	}
 	out["memoria_entrades"] = len(m.Entrades)
 	p.afegeixExecucioMCP(out, org)
 	return ambOrganismeDe(reixit(out), org)
@@ -679,15 +689,20 @@ func (p *portaMCP) memoriaLlegeix(args json.RawMessage) mcp.Result {
 		}
 		out = append(out, el)
 	}
-	res := map[string]any{"entrades": out, "total": len(out), "arxiu_total": arxiuTotal, "inclou_arxiu": ambArxiu}
+	res := map[string]any{"entrades": out, "total": len(out), "inclou_arxiu": ambArxiu}
+	if arxiuTotal > 0 {
+		res["arxiu_total"] = arxiuTotal
+	}
 	if filtre != "" {
 		res["projecte"] = filtre
 	}
 	if ambAsOf {
 		res["as_of"] = strings.TrimSpace(in.AsOf)
 	}
-	res["descartes"] = p.descartesPerAssistent(org.ID, 10)
-	res["descartes_nota"] = "descartes are proposals the owner rejected for this digital organism. Learn from them and respect each «reconsidera_si» (reconsider if) condition before proposing something similar again."
+	if ds := p.descartesPerAssistent(org.ID, 10); len(ds) > 0 {
+		res["descartes"] = ds
+		res["descartes_nota"] = "descartes are proposals the owner rejected for this digital organism. Learn from them and respect each «reconsidera_si» (reconsider if) condition before proposing something similar again."
+	}
 	resOrg := map[string]any{"id": org.ID, "nom": org.Nom, "missio": org.Missio, "estat": org.Estat, "plantilla_origen": org.PlantillaOrigen}
 	if org.Estil != "" {
 		resOrg["estil"] = amagaSecretRegla(org.Estil)

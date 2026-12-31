@@ -100,7 +100,7 @@ func TestPanellV0050UINeta(t *testing.T) {
 		"'nav.settings': ['Settings', 'Ajustos', 'Ajustes']",
 		"'nav.ai': ['Your AIs', 'Les teves IA', 'Tus IA']",
 		"'ob.skipTop': ['Skip', 'Salta', 'Saltar']",
-		"Read my 9xADN organism and tell me what active rules and notes I have.",
+		"Read my 9xADN organism and tell me what rules and notes I have.",
 		"Ask before changing a saved rule",
 		"'ob.st1': ['Organism', 'Organisme', 'Organismo']",
 		"'ob.st2': ['Connect AI', 'Connectar IA', 'Conectar IA']",

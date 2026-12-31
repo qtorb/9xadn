@@ -269,7 +269,7 @@ def _main(procs):
         page.wait_for_selector("#avis-estat")
         comprova(page, "07", "inici-claude-connectat", "Copia la pregunta per a Claude")
         page.click("#avis-estat button.pri")
-        page.wait_for_selector("#avis-estat >> text=Pregunta copiada", timeout=8000)
+        page.wait_for_selector("#avis-estat >> text=Enganxa-la a Claude i envia-la", timeout=8000)
         comprova(page, "08", "inici-pregunta-copiada", "Enganxa-la a Claude")
         mcp(home, env, "claude-ai", [("9x_memoria_llegeix", {})])
         page.wait_for_selector("#avis-estat >> text=ha llegit", timeout=8000)

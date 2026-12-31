@@ -30,8 +30,9 @@ func TestLecturaMemoriaDetallOrganismeIFiltre(t *testing.T) {
 	}
 	r.Valor.(map[string]any)["acces_aplicat"] = map[string]any{"notes_omeses": 1, "camps_redactats": 0}
 	ok, id, completa, _ = (&portaMCP{}).lecturaMemoriaDetall("9x_memoria_llegeix", nil, r)
-	if !ok || id != "personal" || completa {
-		t.Fatalf("lectura filtrada havia de ser incompleta: %v %s %v", ok, id, completa)
+	// v0.06.9: els límits d'accés del propietari no fan incompleta la lectura.
+	if !ok || id != "personal" || !completa {
+		t.Fatalf("els límits d'accés del propietari no han de fer incompleta la lectura: %v %s %v", ok, id, completa)
 	}
 }
 
@@ -102,7 +103,7 @@ func TestLecturaOrganismeRegistreAnticIAltreOrganisme(t *testing.T) {
 	}
 }
 
-func TestLecturaOrganismeFiltradaNoEsCompleta(t *testing.T) {
+func TestLecturaOrganismeAmbLimitsDelPropietariEsCompleta(t *testing.T) {
 	o := nouEntornOrg(t)
 	m := o.e.porta("b", true)
 	m.ok("9x_memoria_desa", map[string]any{"clau": "preu", "valor": "Pressupost 1.200 €", "agent": "huma", "projecte": "Web"})
@@ -118,11 +119,12 @@ func TestLecturaOrganismeFiltradaNoEsCompleta(t *testing.T) {
 	}
 	vista := o.n.vistaAvisLectura()
 	lec := vista.Clients["claude"]
-	if !lec.Conegut || lec.Completa {
-		t.Fatalf("una lectura filtrada no pot ser completa: %+v", lec)
+	// v0.06.9: la IA ha llegit tot el que el propietari li deixa veure.
+	if !lec.Conegut || !lec.Completa {
+		t.Fatalf("una lectura amb límits del propietari ha de ser completa: %+v", lec)
 	}
-	if lecturaVigentOrganisme(lec, vista.UltimaModificacio) {
-		t.Fatal("una lectura filtrada no pot deixar l'avís en verd")
+	if !lecturaVigentOrganisme(lec, vista.UltimaModificacio) {
+		t.Fatal("una lectura amb límits del propietari ha de deixar l'avís en verd")
 	}
 }
 
@@ -705,4 +707,95 @@ func itoaTest(n int) string {
 		n /= 10
 	}
 	return string(b[i:])
+}
+
+func TestAsOfAvuiOAraEsLecturaCompleta(t *testing.T) {
+	araT := time.Date(2026, 12, 31, 14, 0, 0, 0, time.UTC)
+	casos := map[string]bool{
+		"":                     true,
+		"2026-12-31":           true,
+		"2026-12-30":           false,
+		"2027-01-02":           false,
+		"2026-12-31T13:58:00Z": true,
+		"2026-12-31T10:00:00Z": true,
+		"2026-12-31T14:03:00Z": true,
+		"2026-12-31T15:00:00Z": false,
+		"2026-12-30T23:00:00Z": false,
+		"ahir":                 false,
+	}
+	for s, vol := range casos {
+		if got := asOfActual(s, araT); got != vol {
+			t.Errorf("asOfActual(%q) = %v, vol %v", s, got, vol)
+		}
+	}
+
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/memoria", `{"accio":"crea","clau":"Nota","valor":"Un fet."}`); code != 200 {
+		t.Fatalf("nota: %d %s", code, body)
+	}
+	avui := time.Now().Format("2006-01-02")
+	llegeixClaude(t, o, `{"as_of":"`+avui+`"}`)
+	lec := o.n.vistaAvisLectura().Clients["claude"]
+	if !lec.Conegut || !lec.Completa {
+		t.Fatalf("as_of = avui ha de ser una lectura completa: %+v", lec)
+	}
+}
+
+func TestLecturaVersioAntigaNoAcreditaPeroAvisa(t *testing.T) {
+	o := nouEntornOrg(t)
+	if code, body := o.post("/api/memoria", `{"accio":"crea","clau":"Nota","valor":"Un fet."}`); code != 200 {
+		t.Fatalf("nota: %d %s", code, body)
+	}
+	mod, ok := o.n.ultimaModificacioOrganisme(o.n.vistaAvisLectura().OrganismeID)
+	if !ok {
+		t.Fatal("sense última modificació")
+	}
+	tm, _ := time.Parse(time.RFC3339Nano, mod)
+	posterior := tm.Add(time.Second).UTC().Format(time.RFC3339Nano)
+	// Registre escrit per un procés MCP ≤ 0.06.6: ultima_lectura_memoria, sense lectures_organisme.
+	vell := fitxerActivitatJSON{Versio: versioMCP, Clients: map[string]registreActivitat{
+		"claude": {Client: "claude", Metode: "tools/call", Eina: "9x_memoria_llegeix", Quan: posterior, UltimaLecturaMemoria: posterior},
+	}}
+	if err := desaJSON(o.casa, fitxerActivitatMCP, vell); err != nil {
+		t.Fatal(err)
+	}
+	vista := o.n.vistaAvisLectura()
+	c := vista.Clients["claude"]
+	if c.Conegut || c.Completa {
+		t.Fatalf("una lectura d'una versió antiga no pot acreditar l'organisme: %+v", c)
+	}
+	if !c.VersioAntiga {
+		t.Fatalf("cal detectar la versió antiga: %+v", vista)
+	}
+	// Lectura antiga anterior a l'últim canvi: cap avís.
+	abans := tm.Add(-time.Hour).UTC().Format(time.RFC3339Nano)
+	vell.Clients["claude"] = registreActivitat{Client: "claude", Metode: "tools/call", Eina: "9x_memoria_llegeix", Quan: abans, UltimaLecturaMemoria: abans}
+	if err := desaJSON(o.casa, fitxerActivitatMCP, vell); err != nil {
+		t.Fatal(err)
+	}
+	if o.n.vistaAvisLectura().Clients["claude"].VersioAntiga {
+		t.Fatal("una lectura antiga anterior a l'últim canvi no ha d'avisar")
+	}
+	// Un procés nou que ha llegit un altre organisme no és una versió antiga.
+	llegeixClaude(t, o, "")
+	if o.n.vistaAvisLectura().Clients["claude"].VersioAntiga {
+		t.Fatal("un procés nou no és una versió antiga")
+	}
+}
+
+func TestEstatMCPOmetSeccionsBuides(t *testing.T) {
+	o := nouEntornOrg(t)
+	c := o.e.porta("b", true)
+	st := c.ok("9x_estat", nil)
+	for _, k := range []string{"aturat", "brots_actius", "aprovacions_pendents", "leases_actius", "cadena"} {
+		if _, hi := st[k]; hi {
+			t.Errorf("9x_estat no ha de mostrar %s buit o a zero: %v", k, st)
+		}
+	}
+	r := c.ok("9x_memoria_llegeix", nil)
+	for _, k := range []string{"descartes", "descartes_nota"} {
+		if _, hi := r[k]; hi {
+			t.Errorf("9x_memoria_llegeix no ha de mostrar %s buit: %v", k, r)
+		}
+	}
 }
