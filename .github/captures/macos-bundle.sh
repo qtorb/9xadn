@@ -67,6 +67,7 @@ if [ -f "$dades/casa/instancia.token" ]; then tok=$(tr -d '\r\n' < "$dades/casa/
 echo "escriptori osascript: $(osascript -e 'POSIX path of (path to desktop folder)' 2>&1 || true)"
 echo "HOME=$HOME"
 ls -lad "$HOME/Desktop" "$HOME/Applications" || true
+ls -la "$HOME/Desktop" || true
 if ! touch "$HOME/Desktop/.9xadn-ci-write"; then
   echo 'no es pot escriure a l’escriptori del runner'
 else

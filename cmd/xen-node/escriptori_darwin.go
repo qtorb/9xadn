@@ -127,7 +127,7 @@ func creaIconaEscriptori() error {
 	}
 	if _, err := os.Lstat(lnk); err == nil {
 		if !iconaNostra(lnk) {
-			return fmt.Errorf("icona aliena")
+			return fmt.Errorf("icona aliena: %s", camiOriginalAlias(lnk))
 		}
 		// Només es treu la icona que ja és nostra.
 		if err := os.Remove(lnk); err != nil {
@@ -159,14 +159,15 @@ func creaAliasFinder(lnk, desti string) error {
 	script := `on run argv
   set desti to POSIX file (item 1 of argv)
   set nom to item 2 of argv
+  set carpeta to POSIX file (item 3 of argv)
   tell application "Finder"
-    set escr to desktop
+    set escr to folder carpeta
     if exists (item nom of escr) then error "ja hi ha un element amb aquest nom"
     set nou to make alias file to desti at escr
     set name of nou to nom
   end tell
 end run`
-	cmd := exec.Command("osascript", "-", desti, nomFitxerIcona())
+	cmd := exec.Command("osascript", "-", desti, nomFitxerIcona(), filepath.Dir(lnk))
 	cmd.Stdin = strings.NewReader(script)
 	out, err := cmd.CombinedOutput()
 	// El Finder pot crear l'àlies i tot i així tornar un error en reanomenar-lo.
