@@ -475,10 +475,11 @@ jobs:
       - name: Screenshots of macOS first-run
         run: |
           set -euo pipefail
-          python3 -m pip install playwright==1.62.0
-          python3 -m playwright install chromium
+          python3 -m venv /tmp/pw
+          /tmp/pw/bin/pip install playwright==1.62.0
+          /tmp/pw/bin/python -m playwright install chromium
           go build -o /tmp/xn ./cmd/xen-node
-          python3 - <<'PY'
+          /tmp/pw/bin/python - <<'PY'
           import json, os, subprocess, tempfile, time, urllib.request
           from playwright.sync_api import sync_playwright
           home = tempfile.mkdtemp(prefix='xn-mac-cap-')

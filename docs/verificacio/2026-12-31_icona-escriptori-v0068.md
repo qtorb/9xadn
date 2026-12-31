@@ -19,6 +19,6 @@
 | Captures Linux CA/EN de la primera arrencada | passed | `/opt/cursor/artifacts/linux-benvinguda-ca.png`, `linux-benvinguda-en.png` |
 | Captures simulades Windows CA/EN | passed | `/opt/cursor/artifacts/install-windows-sim-ca.png`, `install-windows-sim-en.png` |
 | Runner Windows: instal·lar, `.lnk` a l’escriptori, toggle, desinstal·lar, captures | not_run | ho ha de fer el job `windows` d’aquesta PR |
-| Runners macOS arm64 i Intel: crear, toggle, treure i captures | not_run | jobs `macos-desktop` d’aquesta PR |
+| Runners macOS arm64 i Intel: crear, toggle, treure i captures | not_run | el primer `macos-15` ha fallat perquè `pip install` del Python de Homebrew és extern; el workflow passa a un venv. Els tests d’icona d’aquell runner sí que han passat |
 | Paquet `.deb` / `.mcpb` / Info.plist de la release | not_run | l’empaquetat de release no viu en aquest repositori; el `.desktop` canònic és a `packaging/linux/` |
 | `revisio-seguretat` | blocked | cal l’etiqueta `seguretat-revisada` del propietari; aquesta PR no la posa |
