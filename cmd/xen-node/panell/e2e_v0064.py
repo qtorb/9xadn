@@ -9,6 +9,21 @@ from playwright.sync_api import sync_playwright
 BIN = sys.argv[1] if len(sys.argv) > 1 else "/tmp/xn"
 errors = []
 
+def api(url, path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url.rstrip("/") + path, data=data, method="GET" if body is None else "POST")
+    if body is not None:
+        req.add_header("Content-Type", "application/json")
+        req.add_header("Origin", url.rstrip("/"))
+    with urllib.request.urlopen(req) as r:
+        return json.loads(r.read().decode())
+
+def salta_benvinguda(url):
+    try:
+        api(url, "/api/installacio/sense", {})
+    except Exception:
+        pass
+
 def cal(cond, msg):
     print(("  ok   " if cond else "  FALLA"), msg)
     if not cond:
@@ -25,13 +40,14 @@ def arrenca():
     while time.time() - t0 < 8:
         line = proc.stdout.readline()
         if "http://" in line:
-            url = line.strip().split()[-1]
+            url = line.strip().split()[-1].rstrip(".")
             if not url.endswith("/"):
                 url += "/"
             break
     if not url:
         proc.kill()
         raise RuntimeError("el panell no ha arrencat")
+    salta_benvinguda(url)
     return proc, url
 
 def main():

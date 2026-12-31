@@ -9,6 +9,12 @@ from playwright.sync_api import sync_playwright
 BIN = sys.argv[1] if len(sys.argv) > 1 else "/tmp/xn"
 CAP = sys.argv[2] if len(sys.argv) > 2 else ""
 errors = []
+
+def salta_benvinguda(url):
+    try:
+        api(url, "/api/installacio/sense", {})
+    except Exception:
+        pass
 vistes = []
 
 def cal(cond, msg):
@@ -51,6 +57,7 @@ def arrenca(claude=True, grok=False):
     if not url:
         proc.kill()
         raise RuntimeError("el panell no ha arrencat")
+    salta_benvinguda(url)
     return proc, url, home, env
 
 def mcp(home, env, nom, crides):
@@ -208,13 +215,18 @@ def _main(procs):
         page = ctx.new_page()
         page.route("**/api/windows", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps({
             "windows": True, "mostrar_benvinguda": True, "installat": False, "carpeta": "C:\\\\Users\\\\albert\\\\AppData\\\\Local\\\\Programs\\\\9xADN",
-            "engegada": False, "finestra_propia": True, "avis_navegador": False, "pot_installar": True
+            "engegada": False, "finestra_propia": True, "avis_navegador": False, "pot_installar": True,
+            "plataforma": "windows", "icona_escriptori": False, "icona_volguda": True
         })))
         page.goto(url + "?lang=ca")
         page.wait_for_selector("text=Benvingut a 9xADN", timeout=15000)
         comprova(page, "01", "windows-benvinguda", "Pas 1 de 5")
         cal("Instal·la 9xADN" in page.locator("body").inner_text(), "01: botó d'instal·lar")
+        cal("Posa una icona a l’escriptori" in page.locator("body").inner_text(), "01: opció d'icona a l'escriptori")
+        cal(page.locator("button.int[aria-label=\"Posa una icona a l’escriptori\"]").get_attribute("aria-checked") == "true", "01: icona marcada per defecte")
+        cal("No posa cap icona" not in page.locator("body").inner_text(), "01: ja no diu que no hi ha icona")
         cal(page.locator("button.pri").count() == 1, "01: un primari")
+        cal("Pots tancar" in page.locator("body").inner_text(), "01: línia de tancar")
         page.route("**/api/windows/install", lambda route: route.fulfill(status=500, content_type="application/json", body='{"codi":"error"}'))
         page.click("button:has-text('Instal·la 9xADN')")
         page.wait_for_selector("text=No s’ha pogut instal·lar", timeout=8000)
@@ -239,15 +251,15 @@ def _main(procs):
         comprova(page, "05", "detall-plantilla", "Un enllaç del web només ha triat la plantilla")
         ctx.close(); proc.terminate()
 
-        print("06 sense IA, 4 passos fora de Windows")
+        print("06 sense IA, 5 passos amb instal·lació opcional")
         proc, url, home, env = arrenca(); procs.append(proc)
         prepara(url, connecta=False)
         ctx, page = obre(p, url)
         page.wait_for_selector("#avis-estat")
         vis = page.locator("body").inner_text()
         comprova(page, "06", "inici-sense-ia", "Connecta Claude")
-        cal("Pas 2 de 4" in vis or page.locator("#avis-passos li").count() == 4, "06: quatre passos fora de Windows")
-        cal("Instal·la" not in vis, "06: sense el pas d'instal·lar")
+        cal("Pas 2 de 5" in vis or page.locator("#avis-passos li").count() == 5, "06: cinc passos amb instal·lació")
+        cal("Instal·la" in vis, "06: el pas d'instal·lar hi és")
         ctx.close(); proc.terminate()
 
         print("07-09 Claude")
@@ -439,11 +451,13 @@ def _main(procs):
 
         page.route("**/api/windows", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps({
             "windows": True, "mostrar_benvinguda": False, "installat": True, "carpeta": "C:\\\\Users\\\\albert\\\\AppData\\\\Local\\\\Programs\\\\9xADN",
-            "engegada": False, "finestra_propia": False, "avis_navegador": False, "pot_installar": False
+            "engegada": False, "finestra_propia": False, "avis_navegador": False, "pot_installar": False,
+            "plataforma": "windows", "icona_escriptori": True, "icona_volguda": True
         })))
         page.goto(url + "?lang=ca#configuracio")
         page.wait_for_selector("text=9xADN a Windows", timeout=8000)
         comprova(page, "30", "ajustos-windows", "9xADN a Windows", seccio="#win-windows")
+        cal("Posa una icona a l’escriptori" in page.locator("#win-windows").locator("xpath=..").inner_text() or "Posa una icona a l’escriptori" in page.locator("body").inner_text(), "30: interruptor d'icona a Ajustos")
         page.unroute("**/api/windows")
 
         print("31-35 workspaces")

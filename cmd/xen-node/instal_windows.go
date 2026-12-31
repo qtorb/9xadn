@@ -6,7 +6,7 @@ package main
 //   %LOCALAPPDATA%\Programs\9xADN\9xADN.exe
 //   drecera al menú Inici de l'usuari
 //   HKCU\...\Uninstall\9xADN
-// Cap icona a l'escriptori. Les dades continuen a %LOCALAPPDATA%\9xADN.
+// Icona a l'escriptori per usuari, activada per defecte. Les dades continuen a %LOCALAPPDATA%\9xADN.
 
 import (
 	"errors"
@@ -128,21 +128,6 @@ func desaEngegada(activa bool) error {
 	return k.SetStringValue(valorEngegada, `"`+exe+`" --safata`)
 }
 
-func executableActual() string {
-	exe, err := os.Executable()
-	if err != nil {
-		return ""
-	}
-	if real, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = real
-	}
-	abs, err := filepath.Abs(exe)
-	if err != nil {
-		return exe
-	}
-	return abs
-}
-
 func executableMCPPreferit() string {
 	if exe, err := exeInstallat(); err == nil && installacioPresent() {
 		return exe
@@ -245,7 +230,14 @@ func copiaFitxer(origen, desti string) error {
 }
 
 func installaPerUsuari(engegada bool) error {
-	return installaDesDe(executableActual(), versioApp, engegada)
+	return installaPerUsuariAmb(engegada, true)
+}
+
+func installaPerUsuariAmb(engegada, icona bool) error {
+	if err := installaDesDe(executableActual(), versioApp, engegada); err != nil {
+		return err
+	}
+	return aplicaIconaEscriptori(icona, true)
 }
 
 func installaDesDe(origen, versio string, engegada bool) error {
@@ -409,6 +401,12 @@ func resolActualitzacioWindows(arrel, casa string) (rellançat bool, err error) 
 		if err := installaDesDe(jo, versioApp, engegadaActiva()); err != nil {
 			return false, err
 		}
+		if arrel, err := carpetaDadesApp(); err == nil {
+			e := llegeixEstatWindows(arrel)
+			if e.IconaEscriptori != nil {
+				_ = aplicaIconaEscriptori(*e.IconaEscriptori, false)
+			}
+		}
 		_ = tancaInstanciaSiCal(casa, arrel)
 		return true, arrencaInstallat(inst, false)
 	}
@@ -544,6 +542,7 @@ func modeDesinstallacio(args []string) int {
 			return fallaDesinstallacio(textDesinstallacio("exe"))
 		}
 	}
+	_ = treuIconaEscriptori()
 	treuEntradesMCPDelExe(exe)
 	return 0
 }

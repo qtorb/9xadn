@@ -11,6 +11,12 @@ BIN = sys.argv[1] if len(sys.argv) > 1 else "/tmp/xn"
 CAP = sys.argv[2] if len(sys.argv) > 2 else ""
 errors = []
 
+def salta_benvinguda(url):
+    try:
+        api(url, "/api/installacio/sense", {})
+    except Exception:
+        pass
+
 def cal(cond, msg):
     print(("  ok   " if cond else "  FALLA"), msg)
     if not cond:
@@ -41,13 +47,14 @@ def arrenca_defecte():
     while time.time() - t0 < 8:
         line = proc.stdout.readline()
         if "http://" in line:
-            url = line.strip().split()[-1]
+            url = line.strip().split()[-1].rstrip(".")
             if not url.endswith("/"):
                 url += "/"
             break
     if not url:
         proc.kill()
         raise RuntimeError("el panell no ha arrencat")
+    salta_benvinguda(url)
     return proc, url
 
 def arrenca_instancia(nom):
@@ -64,6 +71,7 @@ def arrenca_instancia(nom):
             api(url, "/api/estat"); break
         except Exception:
             time.sleep(0.15)
+    salta_benvinguda(url)
     return proc, url
 
 def foto(page, nom):

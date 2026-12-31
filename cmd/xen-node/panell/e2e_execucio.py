@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 """Panell nou: activació de capacitats i targeta Tier B. Dades sintètiques."""
-import hashlib, json, os, subprocess, sys, tempfile, time
+import hashlib, json, os, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 BIN = sys.argv[1]
 errors = []
+
+def salta_benvinguda(url):
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/api/installacio/sense", data=b"{}", method="POST")
+        req.add_header("Content-Type", "application/json")
+        req.add_header("Origin", url.rstrip("/"))
+        urllib.request.urlopen(req).read()
+    except Exception:
+        pass
 
 def cal(c, x):
     if not c:
@@ -67,10 +76,11 @@ def main():
         line = proc.stdout.readline()
         buf += line
         if "http://" in buf:
-            url = [x for x in buf.replace("\n", " ").split() if x.startswith("http://")][0]
+            url = [x for x in buf.replace("\n", " ").split() if x.startswith("http://")][0].rstrip(".")
             break
     if not url:
         raise SystemExit("no arrenca: " + buf)
+    salta_benvinguda(url)
     casa, bustia = os.path.join(dades, "casa"), os.path.join(dades, "bustia")
     plantilla = {
         "format": "9xadn-organism-template", "schema_version": 1,

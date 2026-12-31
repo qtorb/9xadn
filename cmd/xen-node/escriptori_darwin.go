@@ -1,0 +1,268 @@
+//go:build darwin && !js
+
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+func nomFitxerIcona() string { return "9xADN" }
+
+func carpetaEscriptoriSistema() (string, error) {
+	if out, err := exec.Command("osascript", "-e", "POSIX path of (path to desktop folder)").Output(); err == nil {
+		p := strings.TrimSpace(string(out))
+		if p != "" && filepath.IsAbs(p) {
+			return strings.TrimRight(p, "/"), nil
+		}
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, "Desktop"), nil
+}
+
+func carpetaAppsUsuari() (string, error) {
+	if d := strings.TrimSpace(os.Getenv(envAppsMac)); d != "" {
+		return filepath.Abs(d)
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, "Applications"), nil
+}
+
+func bundleActual() string {
+	exe := executableActual()
+	if exe == "" {
+		return ""
+	}
+	// .../9xADN.app/Contents/MacOS/xen-node
+	macOS := filepath.Dir(exe)
+	contents := filepath.Dir(macOS)
+	app := filepath.Dir(contents)
+	if filepath.Base(macOS) == "MacOS" && filepath.Base(contents) == "Contents" && strings.HasSuffix(app, ".app") {
+		return app
+	}
+	return ""
+}
+
+func appEnAplicacions(app string) bool {
+	if app == "" {
+		return false
+	}
+	net := filepath.Clean(app)
+	if strings.HasPrefix(net, "/Applications/") {
+		return true
+	}
+	apps, err := carpetaAppsUsuari()
+	if err != nil {
+		return false
+	}
+	return strings.HasPrefix(net, filepath.Clean(apps)+string(os.PathSeparator))
+}
+
+func calMoureAppMac() bool {
+	app := bundleActual()
+	if app == "" {
+		return false
+	}
+	return !appEnAplicacions(app)
+}
+
+func installacioLocalPresent() bool {
+	if app := bundleActual(); app != "" && appEnAplicacions(app) {
+		return true
+	}
+	apps, err := carpetaAppsUsuari()
+	if err != nil {
+		return false
+	}
+	_, err = os.Lstat(filepath.Join(apps, "9xADN.app"))
+	return err == nil
+}
+
+func carpetaInstallacioVisibleLocal() string {
+	if app := bundleActual(); app != "" {
+		return app
+	}
+	return executableActual()
+}
+
+func destiAppMac() string {
+	if app := bundleActual(); app != "" {
+		if appEnAplicacions(app) {
+			return app
+		}
+		apps, err := carpetaAppsUsuari()
+		if err == nil {
+			candidat := filepath.Join(apps, "9xADN.app")
+			if _, err := os.Lstat(candidat); err == nil {
+				return candidat
+			}
+		}
+		return app
+	}
+	return executableActual()
+}
+
+func creaIconaEscriptori() error {
+	desti := destiAppMac()
+	if desti == "" {
+		return fmt.Errorf("sense app")
+	}
+	lnk, err := camiIconaEscriptori()
+	if err != nil {
+		return err
+	}
+	if err := asseguraCarpeta(filepath.Dir(lnk)); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(lnk); err == nil && !iconaNostra(lnk) {
+		return fmt.Errorf("icona aliena")
+	}
+	_ = os.Remove(lnk)
+	if err := creaAliasFinder(lnk, desti); err == nil {
+		return nil
+	}
+	return os.Symlink(desti, lnk)
+}
+
+func creaAliasFinder(lnk, desti string) error {
+	script := `on run argv
+  set desti to POSIX file (item 1 of argv)
+  set nom to item 2 of argv
+  tell application "Finder"
+    set escr to desktop
+    try
+      delete (every item of escr whose name is nom)
+    end try
+    set nou to make alias file to desti at escr
+    set name of nou to nom
+  end tell
+end run`
+	cmd := exec.Command("osascript", "-", desti, nomFitxerIcona())
+	cmd.Stdin = strings.NewReader(script)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("alias: %v %s", err, out)
+	}
+	if _, err := os.Lstat(lnk); err != nil {
+		// Finder pot desar «9xADN alias».
+		alt := lnk + " alias"
+		if _, err2 := os.Lstat(alt); err2 == nil {
+			return os.Rename(alt, lnk)
+		}
+		return err
+	}
+	return nil
+}
+
+func iconaNostra(p string) bool {
+	fi, err := os.Lstat(p)
+	if err != nil {
+		return false
+	}
+	desti := destiAppMac()
+	if desti == "" {
+		return false
+	}
+	if fi.Mode()&os.ModeSymlink != 0 {
+		t, err := os.Readlink(p)
+		if err != nil {
+			return false
+		}
+		if !filepath.IsAbs(t) {
+			t = filepath.Join(filepath.Dir(p), t)
+		}
+		return mateixCamiIcona(t, desti) || strings.HasSuffix(filepath.Clean(t), "9xADN.app") || strings.Contains(t, "9xADN.app")
+	}
+	if !fi.Mode().IsRegular() {
+		return false
+	}
+	// Àlies del Finder: el nom és el nostre i el destí es comprova amb osascript.
+	if filepath.Base(p) != nomFitxerIcona() && filepath.Base(p) != "9xADN alias" {
+		return false
+	}
+	out, err := exec.Command("osascript", "-e", fmt.Sprintf(`POSIX path of ((original item of (POSIX file %q as alias)) as alias)`, p)).Output()
+	if err != nil {
+		// Si no es pot llegir l'àlies, només el considerem nostre si el nom és 9xADN
+		// i el fitxer és petit (un àlies no és l'app).
+		return fi.Size() < 1<<20
+	}
+	t := strings.TrimSpace(string(out))
+	return mateixCamiIcona(t, desti) || strings.Contains(t, "9xADN.app")
+}
+
+func preparaInstallacioLocal(moure bool) error {
+	if !moure || !calMoureAppMac() {
+		return nil
+	}
+	origen := bundleActual()
+	if origen == "" {
+		return nil
+	}
+	apps, err := carpetaAppsUsuari()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(apps, 0o755); err != nil {
+		return err
+	}
+	desti := filepath.Join(apps, "9xADN.app")
+	if mateixCamiIcona(origen, desti) {
+		return nil
+	}
+	_ = os.RemoveAll(desti)
+	return copiaArbre(origen, desti)
+}
+
+func treuInstallacioLocal() {}
+
+func copiaArbre(origen, desti string) error {
+	return filepath.Walk(origen, func(cami string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(origen, cami)
+		if err != nil {
+			return err
+		}
+		fora := filepath.Join(desti, rel)
+		if info.IsDir() {
+			return os.MkdirAll(fora, info.Mode())
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			t, err := os.Readlink(cami)
+			if err != nil {
+				return err
+			}
+			_ = os.Remove(fora)
+			return os.Symlink(t, fora)
+		}
+		if err := os.MkdirAll(filepath.Dir(fora), 0o755); err != nil {
+			return err
+		}
+		in, err := os.Open(cami)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.OpenFile(fora, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, info.Mode())
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(out, in)
+		cerr := out.Close()
+		if err != nil {
+			return err
+		}
+		return cerr
+	})
+}

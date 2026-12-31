@@ -2,8 +2,9 @@
 
 package main
 
-// v0.06.7: estat de la benvinguda i de la instal·lació per usuari a Windows.
-// A macOS i Linux aquest fitxer només exposa API buida: el comportament no canvia.
+// v0.06.8: estat de la benvinguda, la instal·lació i la icona de l'escriptori.
+// A Windows la instal·lació és per usuari. A macOS i Linux la primera arrencada
+// ofereix la icona de l'escriptori; la resta del comportament d'aquells sistemes es manté.
 
 import (
 	"encoding/json"
@@ -26,10 +27,11 @@ const (
 )
 
 type estatWindowsApp struct {
-	Benvinguda     string `json:"benvinguda"` // "", "instal·lat", "sense"
-	Engegada       bool   `json:"engegada"`
-	AvisNavegador  bool   `json:"avis_navegador"`
-	FinestraPropia bool   `json:"finestra_propia"`
+	Benvinguda      string `json:"benvinguda"` // "", "instal·lat", "sense"
+	Engegada        bool   `json:"engegada"`
+	AvisNavegador   bool   `json:"avis_navegador"`
+	FinestraPropia  bool   `json:"finestra_propia"`
+	IconaEscriptori *bool  `json:"icona_escriptori,omitempty"`
 }
 
 type vistaWindowsApp struct {
@@ -41,6 +43,12 @@ type vistaWindowsApp struct {
 	FinestraPropia    bool   `json:"finestra_propia"`
 	AvisNavegador     bool   `json:"avis_navegador"`
 	PotInstallar      bool   `json:"pot_installar"`
+	Plataforma        string `json:"plataforma,omitempty"`
+	IconaEscriptori   bool   `json:"icona_escriptori"`
+	IconaVolguda      bool   `json:"icona_volguda"`
+	CalMoureApp       bool   `json:"cal_moure_app"`
+	ConsellDock       bool   `json:"consell_dock"`
+	ConsellMenu       bool   `json:"consell_menu"`
 }
 
 var (
@@ -148,7 +156,7 @@ func vistaWindowsActual(casa string) vistaWindowsApp {
 
 func (p *panell) registraWindowsApp(m *http.ServeMux) {
 	m.HandleFunc("GET /api/windows", func(w http.ResponseWriter, r *http.Request) {
-		escriuResp(w, http.StatusOK, vistaWindowsActual(p.n.casa))
+		escriuResp(w, http.StatusOK, vistaInstallacioActual(p.n.casa))
 	})
 	m.HandleFunc("POST /api/windows/install", func(w http.ResponseWriter, r *http.Request) {
 		if runtime.GOOS != "windows" {
@@ -156,12 +164,17 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 			return
 		}
 		var cos struct {
-			Engegada bool `json:"engegada"`
+			Engegada        bool  `json:"engegada"`
+			IconaEscriptori *bool `json:"icona_escriptori"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
 		}
-		if err := installaPerUsuari(cos.Engegada); err != nil {
+		icona := true
+		if cos.IconaEscriptori != nil {
+			icona = *cos.IconaEscriptori
+		}
+		if err := installaPerUsuariAmb(cos.Engegada, icona); err != nil {
 			escriuResp(w, http.StatusConflict, map[string]any{"error": "install", "ok": false})
 			return
 		}
@@ -169,6 +182,7 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 		e := llegeixEstatWindows(arrel)
 		e.Benvinguda = "instal·lat"
 		e.Engegada = cos.Engegada
+		e.IconaEscriptori = &icona
 		_ = desaEstatWindows(arrel, e)
 		p.n.autoReparaCamiMCP(p.bustia, p.log)
 		if err := arrencaInstallatSiCal(); err != nil {
@@ -215,7 +229,79 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 		e := llegeixEstatWindows(arrel)
 		e.Engegada = *cos.Activa
 		_ = desaEstatWindows(arrel, e)
-		escriuResp(w, http.StatusOK, vistaWindowsActual(p.n.casa))
+		escriuResp(w, http.StatusOK, vistaInstallacioActual(p.n.casa))
+	})
+	m.HandleFunc("POST /api/installacio", func(w http.ResponseWriter, r *http.Request) {
+		if runtime.GOOS == "windows" {
+			escriuResp(w, http.StatusNotFound, map[string]string{"error": "usa windows"})
+			return
+		}
+		var cos struct {
+			IconaEscriptori *bool `json:"icona_escriptori"`
+			MoureApp        *bool `json:"moure_app"`
+		}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		icona := true
+		if cos.IconaEscriptori != nil {
+			icona = *cos.IconaEscriptori
+		}
+		moure := true
+		if cos.MoureApp != nil {
+			moure = *cos.MoureApp
+		}
+		if err := preparaInstallacioLocal(moure); err != nil {
+			escriuResp(w, http.StatusConflict, map[string]any{"error": "install", "ok": false})
+			return
+		}
+		if err := aplicaIconaEscriptori(icona, true); err != nil {
+			escriuResp(w, http.StatusConflict, map[string]any{"error": "icona", "ok": false})
+			return
+		}
+		arrel := arrelDeCasa(p.n.casa)
+		e := llegeixEstatWindows(arrel)
+		e.Benvinguda = "instal·lat"
+		e.IconaEscriptori = &icona
+		_ = desaEstatWindows(arrel, e)
+		escriuResp(w, http.StatusOK, map[string]any{"ok": true, "installat": true})
+	})
+	m.HandleFunc("POST /api/installacio/sense", func(w http.ResponseWriter, r *http.Request) {
+		if runtime.GOOS == "windows" {
+			escriuResp(w, http.StatusNotFound, map[string]string{"error": "usa windows"})
+			return
+		}
+		var cos struct{}
+		if !cosJSON(w, r, &cos) {
+			return
+		}
+		arrel := arrelDeCasa(p.n.casa)
+		e := llegeixEstatWindows(arrel)
+		e.Benvinguda = "sense"
+		_ = desaEstatWindows(arrel, e)
+		escriuResp(w, http.StatusOK, map[string]any{"ok": true})
+	})
+	m.HandleFunc("POST /api/installacio/icona", func(w http.ResponseWriter, r *http.Request) {
+		var cos struct {
+			Activa *bool `json:"activa"`
+		}
+		if !cosJSON(w, r, &cos) || cos.Activa == nil {
+			if cos.Activa == nil {
+				escriuResp(w, http.StatusBadRequest, map[string]string{"error": "activa"})
+			}
+			return
+		}
+		if runtime.GOOS == "windows" && !installacioPresent() {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": "no installat"})
+			return
+		}
+		if err := aplicaIconaEscriptori(*cos.Activa, true); err != nil {
+			escriuResp(w, http.StatusConflict, map[string]string{"error": "icona"})
+			return
+		}
+		arrel := arrelDeCasa(p.n.casa)
+		_ = desaTriaIcona(arrel, *cos.Activa)
+		escriuResp(w, http.StatusOK, vistaInstallacioActual(p.n.casa))
 	})
 	m.HandleFunc("POST /api/finestra/mostra", func(w http.ResponseWriter, r *http.Request) {
 		if !peticioLoopback(r) {

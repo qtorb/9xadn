@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=9xADN
+Comment=Digital organisms that give the AIs you already use your rules and memory, under your control.
+Comment[ca]=Organismes digitals que donen a les IA que ja fas servir les teves regles i memòria, sota el teu control.
+Comment[es]=Organismos digitales que dan a las IA que ya usas tus reglas y memoria, bajo tu control.
+Exec=xen-node
+Icon=9xadn
+Terminal=false
+Categories=Utility;

@@ -10,6 +10,12 @@ BIN = sys.argv[1] if len(sys.argv) > 1 else "/tmp/xn"
 CAP = sys.argv[2] if len(sys.argv) > 2 else ""
 errors = []
 
+def salta_benvinguda(url):
+    try:
+        api(url, "/api/installacio/sense", {})
+    except Exception:
+        pass
+
 def cal(cond, msg):
     print(("  ok   " if cond else "  FALLA"), msg)
     if not cond:
@@ -46,6 +52,7 @@ def arrenca(claude=True):
     if not url:
         proc.kill()
         raise RuntimeError("el panell no ha arrencat")
+    salta_benvinguda(url)
     return proc, url, home, env
 
 def mcp(home, env, nom, crides):
@@ -110,9 +117,9 @@ def desa_nota(page, titol, cos):
     page.wait_for_selector("button:has-text('Edita el fragment')", timeout=8000)
 
 TEXT_TIRA = {
-    "ca": {"done": "Fet", "now": "Ara", "pick": "Tria què farà l’organisme", "copy": "Copia la pregunta", "paste": "Enganxa-la a ", "connect": "Connecta ", "name": "Passos"},
-    "es": {"done": "Hecho", "now": "Ahora", "pick": "Elige qué hará el organismo", "copy": "Copia la pregunta", "paste": "Pégala en ", "connect": "Conecta ", "name": "Pasos"},
-    "en": {"done": "Done", "now": "Now", "pick": "Choose what the organism will do", "copy": "Copy the question", "paste": "Paste it into ", "connect": "Connect ", "name": "Steps"},
+    "ca": {"done": "Fet", "now": "Ara", "pick": "Tria què farà l’organisme", "copy": "Copia la pregunta", "paste": "Enganxa-la a ", "connect": "Connecta ", "install": "Instal·la", "optional": "opcional", "name": "Passos"},
+    "es": {"done": "Hecho", "now": "Ahora", "pick": "Elige qué hará el organismo", "copy": "Copia la pregunta", "paste": "Pégala en ", "connect": "Conecta ", "install": "Instala", "optional": "opcional", "name": "Pasos"},
+    "en": {"done": "Done", "now": "Now", "pick": "Choose what the organism will do", "copy": "Copy the question", "paste": "Paste it into ", "connect": "Connect ", "install": "Install", "optional": "optional", "name": "Steps"},
 }
 
 def llegeix_tira(page):
@@ -139,16 +146,20 @@ def comprova_tira(page, lang, esperat, ia, msg):
     cal(tira is not None and tira["tag"] == "OL" and tira["name"] == tx["name"], msg + ": llista ordenada amb nom")
     if not tira:
         return
+    if len(tira["items"]) == 5 and len(esperat) == 4:
+        esperat = ["opcional"] + list(esperat)
     cal(len(tira["items"]) == len(esperat), msg + ": nombre de passos")
     noms = []
     for i, pas in enumerate(esperat):
         estat = pas[0] if isinstance(pas, tuple) else pas
         mena = pas[1] if isinstance(pas, tuple) else ""
-        if mena == "connect" or (not mena and len(esperat) == 4 and i == 1):
+        if len(esperat) == 5 and i == 0:
+            noms.append(tx["install"])
+        elif mena == "connect" or (not mena and i == len(esperat) - 3):
             noms.append(tx["connect"] + ia)
         elif mena == "paste" or i == len(esperat) - 1:
             noms.append(tx["paste"] + ia)
-        elif mena == "copy" or (len(esperat) == 4 and i == 2):
+        elif mena == "copy" or i == len(esperat) - 2:
             noms.append(tx["copy"])
         else:
             noms.append(tx["pick"])
@@ -163,6 +174,8 @@ def comprova_tira(page, lang, esperat, ia, msg):
             cal(item["tick"] and tx["done"] in item["text"] and item["current"] is None, msg + ": pas " + str(i + 1) + " fet")
         elif estat == "ara":
             cal((not item["tick"]) and tx["now"] in item["text"] and item["current"] == "step", msg + ": pas " + str(i + 1) + " actual")
+        elif estat == "opcional":
+            cal(tx["optional"] in item["text"] and item["current"] is None, msg + ": pas " + str(i + 1) + " opcional")
         else:
             cal((not item["tick"]) and tx["now"] not in item["text"] and tx["done"] not in item["text"] and item["current"] is None, msg + ": pas " + str(i + 1) + " pendent")
 
@@ -274,7 +287,7 @@ def _main(procs):
         comprova_tira(page, "ca", ["fet", "fet", "fet", "ara"], "Claude", "B")
         tira_en_idiomes(page, ["fet", "fet", "fet", "ara"], "Claude", "B")
         page.click('button[data-a="llengua"][data-v="ca"]')
-        cal(not llegeix_tira(page)["items"][3]["tick"], "B: copiar no marca la lectura")
+        cal(not llegeix_tira(page)["items"][-1]["tick"], "B: copiar no marca la lectura")
         cal("Esperant Claude" in page.locator("header").inner_text(), "B: estat Esperant Claude")
         foto(page, "after-B-memoria-1280")
         page.set_viewport_size(MOB); foto(page, "after-B-memoria-390"); page.set_viewport_size(ORD)
@@ -311,7 +324,7 @@ def _main(procs):
         cal("Claude ha llegit" not in text_avis(page), "una edició nova torna a A")
         cal("Claude està connectat." in text_avis(page), "després de l'edició torna a l'estat connectat pendent de lectura")
         comprova_tira(page, "ca", ["fet", "fet", "ara", "pendent"], "Claude", "lectura caducada")
-        cal(not llegeix_tira(page)["items"][3]["tick"], "lectura caducada: el pas d'enganxar perd el vistiplau")
+        cal(not llegeix_tira(page)["items"][-1]["tick"], "lectura caducada: el pas d'enganxar perd el vistiplau")
         ctx.close()
 
         print("un altre organisme no compta")

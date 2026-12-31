@@ -122,6 +122,16 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	if _, err := os.Lstat(lnk); err != nil {
 		t.Fatalf("drecera del menú Inici: %v", err)
 	}
+	desk, err := camiIconaEscriptori()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(desk); err != nil {
+		t.Fatalf("drecera de l'escriptori: %v", err)
+	}
+	if desti, err := destiDrecera(desk); err != nil || !mateixExecutable(desti, inst) {
+		t.Fatalf("la drecera de l'escriptori ha d'apuntar a %s: %s %v", inst, desti, err)
+	}
 
 	_, _, _ = windows.NewLazySystemDLL("user32.dll").NewProc("PostMessageW").Call(hwnd, 0x0010, 0, 0) // WM_CLOSE
 	if !esperaVisible(hwnd, false, 5*time.Second) {
@@ -169,6 +179,9 @@ func TestV0067CamiInstallatFinestraSafataIDesinstallacio(t *testing.T) {
 	}
 	if _, err := os.Lstat(lnk); err == nil {
 		t.Fatal("la drecera del menú Inici havia de marxar")
+	}
+	if _, err := os.Lstat(desk); err == nil {
+		t.Fatal("la drecera de l'escriptori havia de marxar")
 	}
 	if _, err := registry.OpenKey(registry.CURRENT_USER, clauDesinstallar, registry.QUERY_VALUE); err == nil {
 		t.Fatal("la clau de desinstal·lació havia de marxar")

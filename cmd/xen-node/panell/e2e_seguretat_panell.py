@@ -9,6 +9,12 @@ from playwright.sync_api import sync_playwright
 BIN = sys.argv[1] if len(sys.argv) > 1 else "/tmp/xn"
 errors = []
 
+def salta_benvinguda(url):
+    try:
+        api(url, "/api/installacio/sense", {})
+    except Exception:
+        pass
+
 def cal(cond, msg):
     print(("  ok   " if cond else "  FALLA"), msg)
     if not cond:
@@ -44,6 +50,7 @@ def arrenca():
     if not url:
         proc.kill()
         raise RuntimeError("el panell no ha arrencat")
+    salta_benvinguda(url)
     return proc, url, home, env
 
 def mcp(home, env, crides):
