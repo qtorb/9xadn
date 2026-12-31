@@ -15,11 +15,16 @@ import (
 func nomFitxerIcona() string { return "9xADN.lnk" }
 
 func carpetaEscriptoriSistema() (string, error) {
-	p, err := windows.KnownFolderPath(windows.FOLDERID_Desktop, windows.KF_FLAG_DEFAULT)
-	if err != nil || p == "" {
-		return "", fmt.Errorf("escriptori: %w", err)
+	// KF_FLAG_DONT_VERIFY: torna el camí encara que la carpeta no existeixi;
+	// creaIconaEscriptori la crea si cal.
+	p, err := windows.KnownFolderPath(windows.FOLDERID_Desktop, windows.KF_FLAG_DONT_VERIFY)
+	if err == nil && p != "" {
+		return p, nil
 	}
-	return p, nil
+	if u := os.Getenv("USERPROFILE"); u != "" && filepath.IsAbs(u) {
+		return filepath.Join(u, "Desktop"), nil
+	}
+	return "", fmt.Errorf("escriptori: %w", err)
 }
 
 func installacioLocalPresent() bool { return installacioPresent() }

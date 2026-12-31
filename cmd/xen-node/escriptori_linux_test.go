@@ -76,3 +76,61 @@ func TestLinuxNoDuplicaMenuSiJaHiEs(t *testing.T) {
 		t.Fatal("no s'ha de reescriure un menú que ja hi és")
 	}
 }
+
+func TestLinuxNoTocaFitxerAlieNiEnllac(t *testing.T) {
+	_, desk := aillaEscriptori(t)
+	usuari := filepath.Join(desk, "9xADN.desktop")
+	orig := "[Desktop Entry]\nType=Application\nName=9xADN notes\nExec=/usr/bin/gedit\n"
+	if err := os.WriteFile(usuari, []byte(orig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := creaIconaEscriptori(); err == nil {
+		t.Fatal("no s'ha de sobreescriure un fitxer que no és nostre")
+	}
+	if err := treuIconaEscriptori(); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(usuari); string(raw) != orig {
+		t.Fatal("el fitxer de l'usuari ha canviat")
+	}
+	if modeDesinstallacio([]string{"--keep-data"}) != 0 {
+		t.Fatal("uninstall")
+	}
+	if raw, _ := os.ReadFile(usuari); string(raw) != orig {
+		t.Fatal("la desinstal·lació ha esborrat un fitxer de l'usuari")
+	}
+	if err := os.Remove(usuari); err != nil {
+		t.Fatal(err)
+	}
+	fora := filepath.Join(t.TempDir(), "fora.txt")
+	contingut := "[Desktop Entry]\nName=9xADN\nComment=" + comentariDesktopEN + "\nExec=/x/xen-node\n"
+	if err := os.WriteFile(fora, []byte(contingut), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(fora, usuari); err != nil {
+		t.Fatal(err)
+	}
+	_ = creaIconaEscriptori()
+	_ = treuIconaEscriptori()
+	if raw, _ := os.ReadFile(fora); string(raw) != contingut {
+		t.Fatal("s'ha escrit a través d'un enllaç simbòlic")
+	}
+	if fi, err := os.Lstat(usuari); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Fatal("l'enllaç simbòlic de l'usuari s'havia de quedar")
+	}
+}
+
+func TestLinuxExecEscapat(t *testing.T) {
+	casos := map[string]string{
+		"/usr/bin/xen-node":   "/usr/bin/xen-node",
+		"/home/a b/xen-node":  "\"/home/a b/xen-node\"",
+		"/home/a$b/xen-node":  "\"/home/a\\\\$b/xen-node\"",
+		"/home/a\"b/xen-node": "\"/home/a\\\\\"b/xen-node\"",
+		"/home/a%b/xen-node":  "/home/a%%b/xen-node",
+	}
+	for in, out := range casos {
+		if got := citaExecDesktop(in); got != out {
+			t.Errorf("citaExecDesktop(%q) = %q, volgut %q", in, got, out)
+		}
+	}
+}

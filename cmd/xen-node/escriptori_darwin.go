@@ -124,25 +124,37 @@ func creaIconaEscriptori() error {
 	if err := asseguraCarpeta(filepath.Dir(lnk)); err != nil {
 		return err
 	}
-	if _, err := os.Lstat(lnk); err == nil && !iconaNostra(lnk) {
-		return fmt.Errorf("icona aliena")
+	if _, err := os.Lstat(lnk); err == nil {
+		if !iconaNostra(lnk) {
+			return fmt.Errorf("icona aliena")
+		}
+		// Només es treu la icona que ja és nostra.
+		if err := os.Remove(lnk); err != nil {
+			return err
+		}
 	}
-	_ = os.Remove(lnk)
 	if err := creaAliasFinder(lnk, desti); err == nil {
 		return nil
+	}
+	// Si el Finder ha deixat alguna cosa amb el nostre nom i no és nostra, no es toca.
+	if _, err := os.Lstat(lnk); err == nil {
+		if !iconaNostra(lnk) {
+			return fmt.Errorf("icona aliena")
+		}
+		_ = os.Remove(lnk)
 	}
 	return os.Symlink(desti, lnk)
 }
 
 func creaAliasFinder(lnk, desti string) error {
+	// No esborra res de l'escriptori del Finder: si ja hi ha un element amb
+	// aquest nom que no és nostre, la creació falla i no es toca.
 	script := `on run argv
   set desti to POSIX file (item 1 of argv)
   set nom to item 2 of argv
   tell application "Finder"
     set escr to desktop
-    try
-      delete (every item of escr whose name is nom)
-    end try
+    if exists (item nom of escr) then error "ja hi ha un element amb aquest nom"
     set nou to make alias file to desti at escr
     set name of nou to nom
   end tell
@@ -156,7 +168,7 @@ end run`
 	if _, err := os.Lstat(lnk); err != nil {
 		// Finder pot desar «9xADN alias».
 		alt := lnk + " alias"
-		if _, err2 := os.Lstat(alt); err2 == nil {
+		if _, err2 := os.Lstat(alt); err2 == nil && iconaNostra(alt) {
 			return os.Rename(alt, lnk)
 		}
 		return err
@@ -181,23 +193,38 @@ func iconaNostra(p string) bool {
 		if !filepath.IsAbs(t) {
 			t = filepath.Join(filepath.Dir(p), t)
 		}
-		return mateixCamiIcona(t, desti) || strings.HasSuffix(filepath.Clean(t), "9xADN.app") || strings.Contains(t, "9xADN.app")
+		return destiNostreMac(t, desti)
 	}
 	if !fi.Mode().IsRegular() {
 		return false
 	}
 	// Àlies del Finder: el nom és el nostre i el destí es comprova amb osascript.
+	// Si no es pot llegir el destí, no es considera nostre i no s'esborra.
 	if filepath.Base(p) != nomFitxerIcona() && filepath.Base(p) != "9xADN alias" {
 		return false
 	}
 	out, err := exec.Command("osascript", "-e", fmt.Sprintf(`POSIX path of ((original item of (POSIX file %q as alias)) as alias)`, p)).Output()
 	if err != nil {
-		// Si no es pot llegir l'àlies, només el considerem nostre si el nom és 9xADN
-		// i el fitxer és petit (un àlies no és l'app).
-		return fi.Size() < 1<<20
+		return false
 	}
 	t := strings.TrimSpace(string(out))
-	return mateixCamiIcona(t, desti) || strings.Contains(t, "9xADN.app")
+	return t != "" && destiNostreMac(t, desti)
+}
+
+// destiNostreMac: el destí és l'app actual, la còpia de ~/Applications o una
+// 9xADN.app dins d'una carpeta Applications.
+func destiNostreMac(t, desti string) bool {
+	if mateixCamiIcona(t, desti) {
+		return true
+	}
+	if app := bundleActual(); app != "" && mateixCamiIcona(t, app) {
+		return true
+	}
+	if apps, err := carpetaAppsUsuari(); err == nil && mateixCamiIcona(t, filepath.Join(apps, "9xADN.app")) {
+		return true
+	}
+	net := filepath.Clean(t)
+	return filepath.Base(net) == "9xADN.app" && filepath.Base(filepath.Dir(net)) == "Applications"
 }
 
 func preparaInstallacioLocal(moure bool) error {

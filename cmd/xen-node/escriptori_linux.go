@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 //go:embed recursos/9xadn.svg
@@ -117,13 +118,40 @@ func desaIconaLinux() (string, error) {
 	return p, nil
 }
 
+// citaExecDesktop escriu un camí com a un sol argument de la clau Exec.
+// Dins de cometes dobles cal escapar \ " ` $ amb una barra invertida, i
+// cada barra invertida es dobla un altre cop per l'escapament de cadenes del
+// fitxer .desktop. Un % és un codi de camp i s'escriu %%.
+func citaExecDesktop(cami string) string {
+	cami = strings.ReplaceAll(cami, "%", "%%")
+	if cami != "" && !strings.ContainsAny(cami, " \t\n\"'`\\><~|&;$*?#()") {
+		return cami
+	}
+	var b strings.Builder
+	b.WriteByte('"')
+	for _, c := range cami {
+		switch c {
+		case '\\':
+			b.WriteString(`\\\\`)
+		case '`', '$':
+			b.WriteString(`\\`)
+			b.WriteRune(c)
+		case '"':
+			b.WriteString(`\\`)
+			b.WriteRune(c)
+		default:
+			b.WriteRune(c)
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
 func textDesktop(execPath, icona string) string {
 	if execPath == "" {
 		execPath = executableActual()
 	}
-	if strings.ContainsAny(execPath, " \t\"'") {
-		execPath = `"` + strings.ReplaceAll(execPath, `"`, `\"`) + `"`
-	}
+	execPath = citaExecDesktop(execPath)
 	if icona == "" {
 		icona = "9xadn"
 	}
@@ -148,7 +176,20 @@ func escriuDesktop(cami, execPath, icona string, executable bool) error {
 	if executable {
 		mode = 0o755
 	}
-	return os.WriteFile(cami, []byte(textDesktop(execPath, icona)), mode)
+	// No segueix un enllaç simbòlic: si algú ha posat un enllaç amb aquest
+	// nom, no s'escriu a través seu.
+	f, err := os.OpenFile(cami, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, mode)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write([]byte(textDesktop(execPath, icona)))
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func asseguraMenuLinux() error {
@@ -177,8 +218,14 @@ func creaIconaEscriptori() error {
 	if err := asseguraCarpeta(filepath.Dir(lnk)); err != nil {
 		return err
 	}
-	if _, err := os.Lstat(lnk); err == nil && !iconaNostra(lnk) {
-		return fmt.Errorf("icona aliena")
+	if fi, err := os.Lstat(lnk); err == nil {
+		if !fi.Mode().IsRegular() || !iconaNostra(lnk) {
+			return fmt.Errorf("icona aliena")
+		}
+		// Es treu la nostra i es crea de nou, sense obrir un fitxer existent.
+		if err := os.Remove(lnk); err != nil {
+			return err
+		}
 	}
 	icona, _ := desaIconaLinux()
 	if err := escriuDesktop(lnk, executableActual(), icona, true); err != nil {
@@ -188,20 +235,45 @@ func creaIconaEscriptori() error {
 	return nil
 }
 
+// iconaNostra només accepta un fitxer regular que hagi escrit 9xADN: el
+// mateix contingut que genera textDesktop, amb el nostre comentari i un
+// Exec que apunta a un executable 9xADN. Un fitxer de l'usuari amb el
+// mateix nom, o un enllaç simbòlic, no es toca.
 func iconaNostra(p string) bool {
+	fi, err := os.Lstat(p)
+	if err != nil || !fi.Mode().IsRegular() || fi.Size() > 64<<10 {
+		return false
+	}
 	raw, err := os.ReadFile(p)
 	if err != nil {
 		return false
 	}
-	text := string(raw)
-	if !strings.Contains(text, "[Desktop Entry]") || !strings.Contains(text, "Name=9xADN") {
+	return desktopNostre(string(raw))
+}
+
+func desktopNostre(text string) bool {
+	if !strings.HasPrefix(text, "[Desktop Entry]\n") || !strings.Contains(text, "\nName=9xADN\n") {
 		return false
 	}
-	exe := executableActual()
-	if exe != "" && strings.Contains(text, exe) {
-		return true
+	if !strings.Contains(text, "\nComment="+comentariDesktopEN+"\n") {
+		return false
 	}
-	return strings.Contains(text, "xen-node") || strings.Contains(text, "9xADN")
+	exec := ""
+	for _, linia := range strings.Split(text, "\n") {
+		if strings.HasPrefix(linia, "Exec=") {
+			exec = strings.TrimPrefix(linia, "Exec=")
+			break
+		}
+	}
+	if exec == "" {
+		return false
+	}
+	cami := exec
+	if strings.HasPrefix(cami, "\"") && strings.HasSuffix(cami, "\"") && len(cami) >= 2 {
+		cami = cami[1 : len(cami)-1]
+	}
+	base := filepath.Base(cami)
+	return base == "xen-node" || base == "9xADN" || base == "9xadn" || mateixCamiIcona(cami, executableActual())
 }
 
 func preparaInstallacioLocal(moure bool) error {
@@ -214,7 +286,11 @@ func treuInstallacioLocal() {
 		return
 	}
 	if p, err := camiMenuLinux(); err == nil {
-		if raw, err := os.ReadFile(p); err == nil && strings.Contains(string(raw), "Name=9xADN") {
+		fi, err := os.Lstat(p)
+		if err != nil || !fi.Mode().IsRegular() {
+			return
+		}
+		if raw, err := os.ReadFile(p); err == nil && desktopNostre(string(raw)) {
 			_ = os.Remove(p)
 		}
 	}

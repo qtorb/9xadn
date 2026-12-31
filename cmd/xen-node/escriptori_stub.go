@@ -11,3 +11,4 @@ func creaIconaEscriptori() error                { return errNoWindows }
 func iconaNostra(string) bool                   { return false }
 func preparaInstallacioLocal(bool) error        { return nil }
 func treuInstallacioLocal()                     {}
+func modeDesinstallacio([]string) int           { return 2 }
