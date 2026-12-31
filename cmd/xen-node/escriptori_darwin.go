@@ -169,18 +169,30 @@ end run`
 	cmd := exec.Command("osascript", "-", desti, nomFitxerIcona())
 	cmd.Stdin = strings.NewReader(script)
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("alias: %v %s", err, out)
+	// El Finder pot crear l'àlies i tot i així tornar un error en reanomenar-lo.
+	if iconaNostra(lnk) {
+		return nil
 	}
-	if _, err := os.Lstat(lnk); err != nil {
-		// Finder pot desar «9xADN alias».
-		alt := lnk + " alias"
-		if _, err2 := os.Lstat(alt); err2 == nil && iconaNostra(alt) {
-			return os.Rename(alt, lnk)
+	for _, alt := range []string{lnk + " alias", lnk + ".app alias"} {
+		if iconaNostra(alt) {
+			if _, statErr := os.Lstat(lnk); statErr == nil {
+				return fmt.Errorf("icona aliena")
+			}
+			if renErr := os.Rename(alt, lnk); renErr != nil {
+				return renErr
+			}
+			if iconaNostra(lnk) {
+				return nil
+			}
 		}
-		return err
 	}
-	return nil
+	if err != nil {
+		return fmt.Errorf("alias: %v %s", err, strings.TrimSpace(string(out)))
+	}
+	if _, statErr := os.Lstat(lnk); statErr != nil {
+		return statErr
+	}
+	return fmt.Errorf("alias no verificat")
 }
 
 func iconaNostra(p string) bool {
@@ -207,15 +219,32 @@ func iconaNostra(p string) bool {
 	}
 	// Àlies del Finder: el nom és el nostre i el destí es comprova amb osascript.
 	// Si no es pot llegir el destí, no es considera nostre i no s'esborra.
-	if filepath.Base(p) != nomFitxerIcona() && filepath.Base(p) != "9xADN alias" {
+	base := filepath.Base(p)
+	if base != nomFitxerIcona() && base != "9xADN alias" && base != "9xADN.app alias" {
 		return false
 	}
-	out, err := exec.Command("osascript", "-e", fmt.Sprintf(`POSIX path of ((original item of (POSIX file %q as alias)) as alias)`, p)).Output()
-	if err != nil {
-		return false
-	}
-	t := strings.TrimSpace(string(out))
+	t := camiOriginalAlias(p)
 	return t != "" && destiNostreMac(t, desti)
+}
+
+func camiOriginalAlias(p string) string {
+	scripts := []string{
+		fmt.Sprintf(`tell application "Finder" to get POSIX path of ((original item of (POSIX file %q as alias)) as alias)`, p),
+		fmt.Sprintf(`POSIX path of ((original item of (POSIX file %q as alias)) as alias)`, p),
+		fmt.Sprintf(`tell application "System Events" to get POSIX path of (original item of alias file %q)`, p),
+	}
+	for _, script := range scripts {
+		out, err := exec.Command("osascript", "-e", script).Output()
+		if err != nil {
+			continue
+		}
+		t := strings.TrimSpace(string(out))
+		t = strings.TrimRight(t, "/")
+		if t != "" {
+			return t
+		}
+	}
+	return ""
 }
 
 // destiNostreMac: el destí és l'app actual, la còpia de ~/Applications o una

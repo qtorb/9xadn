@@ -81,6 +81,10 @@ ls -la "$HOME/Desktop" || true
 ls -la "$HOME/Applications" || true
 if [ "$codi" != 200 ]; then
   echo 'la instal·lació del bundle ha fallat'
+  if [ -e "$HOME/Desktop/9xADN" ]; then
+    file "$HOME/Desktop/9xADN" || true
+    osascript -e "tell application \"Finder\" to get POSIX path of ((original item of (POSIX file \"$HOME/Desktop/9xADN\" as alias)) as alias)" || true
+  fi
   cat captures-macos/bundle.log || true
   exit 1
 fi
