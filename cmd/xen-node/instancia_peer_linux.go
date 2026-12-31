@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 )
 
 func pidEscoltaPanell(panellURL string) uint32 {
@@ -52,8 +54,7 @@ func tempsCreacioProces(pid uint32) uint64 {
 	return n
 }
 
-func procesEscoltaDeConfianca(panellURL string) bool {
-	pid := pidEscoltaPanell(panellURL)
+func procesDeConfiancaPIDLinux(pid uint32) bool {
 	if pid == 0 {
 		return false
 	}
@@ -67,12 +68,73 @@ func procesEscoltaDeConfianca(panellURL string) bool {
 	return nomExecutable9xADN(cami)
 }
 
+func procesEscoltaDeConfianca(panellURL string) bool {
+	pid := pidEscoltaPanell(panellURL)
+	return procesDeConfiancaPIDLinux(pid)
+}
+
+func tancaProcesPanellOS(panellURL string) bool {
+	pid := pidEscoltaPanell(panellURL)
+	if pid == 0 || pid == uint32(os.Getpid()) {
+		return false
+	}
+	if !procesDeConfiancaPIDLinux(pid) {
+		return false
+	}
+	creat := tempsCreacioProces(pid)
+	if creat == 0 {
+		return false
+	}
+	id := identitatProces{pid: pid, creat: creat}
+
+	// Primer: senyal de tancament suau (SIGTERM).
+	if !procesIdentitatViu(id) || !procesDeConfiancaPIDLinux(pid) {
+		return !procesIdentitatViu(id)
+	}
+	if err := syscall.Kill(int(pid), syscall.SIGTERM); err != nil && err != syscall.ESRCH {
+		return false
+	}
+	fi := time.Now().Add(terminiTancamentSuauOS)
+	for time.Now().Before(fi) {
+		if !procesIdentitatViu(id) {
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if !procesIdentitatViu(id) {
+		return true
+	}
+
+	// Últim recurs després del termini: SIGKILL, re-verificant identitat, usuari i executable.
+	if !procesIdentitatViu(id) || !procesDeConfiancaPIDLinux(pid) {
+		return !procesIdentitatViu(id)
+	}
+	if err := syscall.Kill(int(pid), syscall.SIGKILL); err != nil && err != syscall.ESRCH {
+		return false
+	}
+	fiForcat := time.Now().Add(terminiTancamentForcatOS)
+	for time.Now().Before(fiForcat) {
+		if !procesIdentitatViu(id) {
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return !procesIdentitatViu(id)
+}
+
 func inodeEscoltaLinux(port int) string {
-	raw, err := os.ReadFile("/proc/net/tcp")
+	volgut := fmtPortHex(port)
+	if in := inodeEnTaulaLinux("/proc/net/tcp", volgut, "0100007F", "00000000"); in != "" {
+		return in
+	}
+	return inodeEnTaulaLinux("/proc/net/tcp6", volgut, "00000000000000000000000001000000", "00000000000000000000000000000000")
+}
+
+func inodeEnTaulaLinux(fitxer, portHex, loopbackIP, anyIP string) string {
+	raw, err := os.ReadFile(fitxer)
 	if err != nil {
 		return ""
 	}
-	volgut := fmtPortHex(port)
 	for i, linia := range strings.Split(string(raw), "\n") {
 		if i == 0 {
 			continue
@@ -82,11 +144,10 @@ func inodeEscoltaLinux(port int) string {
 			continue
 		}
 		ip, p, ok := strings.Cut(camps[1], ":")
-		if !ok || p != volgut {
+		if !ok || p != portHex {
 			continue
 		}
-		// 0100007F = 127.0.0.1, 00000000 = qualsevol adreça local.
-		if ip != "0100007F" && ip != "00000000" {
+		if ip != loopbackIP && ip != anyIP {
 			continue
 		}
 		return camps[9]
@@ -123,12 +184,14 @@ func mateixUsuariLinux(pid int) bool {
 	if err != nil {
 		return false
 	}
+	meu := strconv.Itoa(os.Getuid())
 	for _, linia := range strings.Split(string(raw), "\n") {
 		if !strings.HasPrefix(linia, "Uid:") {
 			continue
 		}
 		camps := strings.Fields(linia)
-		return len(camps) >= 2 && camps[1] == strconv.Itoa(os.Getuid())
+		// camps[1] = real UID, camps[2] = effective UID.
+		return len(camps) >= 3 && camps[1] == meu && camps[2] == meu
 	}
 	return false
 }

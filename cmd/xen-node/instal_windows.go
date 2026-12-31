@@ -398,6 +398,9 @@ func resolActualitzacioWindows(arrel, casa string) (rellançat bool, err error) 
 		return true, arrencaInstallat(inst, false)
 	}
 	if cmp > 0 {
+		// Tanquem primer la instància antiga perquè 9xADN.exe quedi lliure
+		// abans de sobreescriure'l i evitar bloquejos o .exe.old pendents.
+		_ = tancaInstanciaSiCal(casa, arrel)
 		if err := installaDesDe(jo, versioApp, engegadaActiva()); err != nil {
 			return false, err
 		}
@@ -433,22 +436,25 @@ func arrencaInstallat(exe string, safata bool) error {
 func tancaInstanciaSiCal(casa, arrel string) error {
 	u := urlPanellViu(arrel)
 	if u == "" {
-		vist := sondaPortApp()
-		u = vist.URL
+		u = sondaPortApp().URL
+	}
+	if u == "" {
+		u = sondaPortsApp().URL
 	}
 	if u == "" {
 		return nil
 	}
-	if !demanaTancaInstancia(casa, u) {
-		return errInstanciaAntiga
-	}
 	inici := time.Now()
-	if !esperaPanellMort(u) {
-		fmt.Fprintf(os.Stderr, "tancament de 9xADN: port encara ocupat després de %s\n", time.Since(inici).Round(time.Millisecond))
-		return errors.New("port ocupat")
+	if demanaTancaInstancia(casa, u) && esperaPanellMort(u) {
+		fmt.Fprintf(os.Stderr, "port alliberat en %s\n", time.Since(inici).Round(time.Millisecond))
+		return nil
 	}
-	fmt.Fprintf(os.Stderr, "port alliberat en %s\n", time.Since(inici).Round(time.Millisecond))
-	return nil
+	if tancaProcesAnticSegur(u) {
+		fmt.Fprintf(os.Stderr, "port alliberat per fallback de SO en %s\n", time.Since(inici).Round(time.Millisecond))
+		return nil
+	}
+	fmt.Fprintf(os.Stderr, "tancament de 9xADN: port encara ocupat després de %s\n", time.Since(inici).Round(time.Millisecond))
+	return errInstanciaAntiga
 }
 
 func modeDesinstallacio(args []string) int {

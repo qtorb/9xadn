@@ -18,7 +18,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleDisplayName</key><string>9xADN</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.06.8</string>
+  <key>CFBundleShortVersionString</key><string>0.06.9</string>
 </dict>
 </plist>
 PLIST
