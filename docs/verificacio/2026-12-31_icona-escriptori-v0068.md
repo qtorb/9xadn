@@ -18,7 +18,9 @@
 | `e2e_nou.js` | failed | espera el títol antic «What should your AIs know?»; la pantalla actual diu «What do you want your organism to do?». No forma part del CI de navegador |
 | Captures Linux CA/EN de la primera arrencada | passed | `/opt/cursor/artifacts/linux-benvinguda-ca.png`, `linux-benvinguda-en.png` |
 | Captures simulades Windows CA/EN | passed | `/opt/cursor/artifacts/install-windows-sim-ca.png`, `install-windows-sim-en.png` |
-| Runner Windows: instal·lar, `.lnk` a l’escriptori, toggle, desinstal·lar, captures | not_run | ho ha de fer el job `windows` d’aquesta PR |
-| Runners macOS arm64 i Intel: crear, toggle, treure i captures | not_run | el primer `macos-15` ha fallat perquè `pip install` del Python de Homebrew és extern; el workflow passa a un venv. Els tests d’icona d’aquell runner sí que han passat |
+| Runner Windows: instal·lar, `.lnk` a l’escriptori, toggle, desinstal·lar, captures | passed | commit `ec0cc48`; el job `windows` ha comprovat la drecera, el toggle i la desinstal·lació |
+| Runners macOS arm64 i Intel: crear, toggle, treure i captures | passed | commit `5511b90`; els tests aïllats i les captures de primera arrencada han passat. La captura del bundle ha fallat: `POST /api/installacio` ha tornat 409 |
+| Runner Linux: captura de l’escriptori real amb la icona | passed | commit `5511b90`; `linux-escriptori.png` mostra la icona 9xADN |
+| Còpia del bundle a `~/Applications` i icona a l’escriptori real del runner macOS | not_run | el 409 no deia si fallava la còpia o la icona; la resposta ara inclou `detall` i la captura el mostra |
 | Paquet `.deb` / `.mcpb` / Info.plist de la release | not_run | l’empaquetat de release no viu en aquest repositori; el `.desktop` canònic és a `packaging/linux/` |
 | `revisio-seguretat` | blocked | cal l’etiqueta `seguretat-revisada` del propietari; aquesta PR no la posa |

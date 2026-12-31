@@ -252,11 +252,11 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 			moure = *cos.MoureApp
 		}
 		if err := preparaInstallacioLocal(moure); err != nil {
-			escriuResp(w, http.StatusConflict, map[string]any{"error": "install", "ok": false})
+			escriuResp(w, http.StatusConflict, map[string]any{"error": "install", "ok": false, "detall": err.Error()})
 			return
 		}
 		if err := aplicaIconaEscriptori(icona, true); err != nil {
-			escriuResp(w, http.StatusConflict, map[string]any{"error": "icona", "ok": false})
+			escriuResp(w, http.StatusConflict, map[string]any{"error": "icona", "ok": false, "detall": err.Error()})
 			return
 		}
 		arrel := arrelDeCasa(p.n.casa)

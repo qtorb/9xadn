@@ -64,10 +64,27 @@ with sync_playwright() as p:
 PY
 tok=""
 if [ -f "$dades/casa/instancia.token" ]; then tok=$(tr -d '\r\n' < "$dades/casa/instancia.token"); fi
-curl -fsS -X POST "$url/api/installacio" -H 'Content-Type: application/json' -H "Origin: $url" -H "X-9xADN-Instancia: $tok" --data '{"icona_escriptori":true,"moure_app":true}'
+echo "escriptori osascript: $(osascript -e 'POSIX path of (path to desktop folder)' 2>&1 || true)"
+echo "HOME=$HOME"
+ls -lad "$HOME/Desktop" "$HOME/Applications" || true
+if ! touch "$HOME/Desktop/.9xadn-ci-write"; then
+  echo 'no es pot escriure a l’escriptori del runner'
+else
+  rm -f "$HOME/Desktop/.9xadn-ci-write"
+fi
+cos=$(mktemp)
+codi=$(curl -sS -o "$cos" -w '%{http_code}' -X POST "$url/api/installacio" -H 'Content-Type: application/json' -H "Origin: $url" -H "X-9xADN-Instancia: $tok" --data '{"icona_escriptori":true,"moure_app":true}')
+echo "installacio HTTP $codi"
+cat "$cos"
 echo
 ls -la "$HOME/Desktop" || true
 ls -la "$HOME/Applications" || true
+if [ "$codi" != 200 ]; then
+  echo 'la instal·lació del bundle ha fallat'
+  cat captures-macos/bundle.log || true
+  exit 1
+fi
+test -e "$HOME/Desktop/9xADN" || test -L "$HOME/Desktop/9xADN"
 /tmp/pw/bin/python - <<'PY'
 import os
 from playwright.sync_api import sync_playwright

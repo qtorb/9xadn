@@ -117,6 +117,7 @@ func creaIconaEscriptori() error {
 	if desti == "" {
 		return fmt.Errorf("sense app")
 	}
+	var aliasErr error
 	lnk, err := camiIconaEscriptori()
 	if err != nil {
 		return err
@@ -135,15 +136,21 @@ func creaIconaEscriptori() error {
 	}
 	if err := creaAliasFinder(lnk, desti); err == nil {
 		return nil
+	} else {
+		aliasErr = err
+	}
+	// Si el Finder ha deixat la nostra icona, la instal·lació ja és correcta.
+	if iconaNostra(lnk) {
+		return nil
 	}
 	// Si el Finder ha deixat alguna cosa amb el nostre nom i no és nostra, no es toca.
 	if _, err := os.Lstat(lnk); err == nil {
-		if !iconaNostra(lnk) {
-			return fmt.Errorf("icona aliena")
-		}
-		_ = os.Remove(lnk)
+		return fmt.Errorf("icona aliena")
 	}
-	return os.Symlink(desti, lnk)
+	if err := os.Symlink(desti, lnk); err != nil {
+		return fmt.Errorf("alias: %v; symlink: %w", aliasErr, err)
+	}
+	return nil
 }
 
 func creaAliasFinder(lnk, desti string) error {
@@ -244,6 +251,10 @@ func preparaInstallacioLocal(moure bool) error {
 	}
 	desti := filepath.Join(apps, "9xADN.app")
 	if mateixCamiIcona(origen, desti) {
+		return nil
+	}
+	_ = os.RemoveAll(desti)
+	if err := exec.Command("ditto", origen, desti).Run(); err == nil {
 		return nil
 	}
 	_ = os.RemoveAll(desti)
