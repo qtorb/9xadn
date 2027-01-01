@@ -57,7 +57,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force handover | Out-Null
-          git fetch --no-tags --depth=1 origin 7e9d94a
+          git fetch --no-tags --unshallow origin main
           git worktree add --detach ../src-069 7e9d94a
           Push-Location ../src-069
           $env:CGO_ENABLED = '0'
