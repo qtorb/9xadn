@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TEST ONLY: MSIX packaging trial for 9xADN 0.06.10. Placeholder identity;
+     Partner Center assigns the real identity and publisher on submission. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  IgnorableNamespaces="uap uap5 rescap desktop6">
+  <Identity Name="9xADN.Test" Publisher="CN=9xADN test" Version="0.6.10.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>9xADN</DisplayName>
+    <PublisherDisplayName>9xADN test</PublisherDisplayName>
+    <Description>9xADN</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <!--VIRTUALIZATION-->
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="ca-es" />
+    <Resource Language="es-es" />
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="9xADN.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="9xADN" Description="9xADN" BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="xen-node.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <!--UNVIRTUALIZED-->
+  </Capabilities>
+</Package>
