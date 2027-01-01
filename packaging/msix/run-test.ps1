@@ -6,7 +6,9 @@ param(
   [Parameter(Mandatory)][string]$Msix,
   [Parameter(Mandatory)][string]$MsixUpdate,
   [Parameter(Mandatory)][string]$Cer,
-  [string]$IdentityName = '9xADN.Test'
+  [string]$IdentityName = '9xADN.Test',
+  [string]$OldExe = '',    # unpackaged web exe of an older version (e.g. 0.06.9)
+  [string]$NewerExe = ''   # unpackaged web exe of a newer version (e.g. 0.06.12)
 )
 $ErrorActionPreference = 'Continue'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -204,13 +206,62 @@ if ($si) { L "shortcut target after update: $($si.Target)"; Check "shortcut stil
 Check "self-install copy still absent after the update" (-not (Test-Path $programs))
 
 # ---------- 3. handover between Store and web exe ----------
-# A web exe of the same build must not close a newer Store instance? Same
-# version here: just record what happens. Then an older web exe is replaced.
-L "######## HANDOVER"
-if ($u) {
-  $st = Api $u GET '/api/estat' ''
-  L "Store instance estat: $($st.Substring(0, [Math]::Min(200, $st.Length)))"
+function Panel-Version {
+  $cand = Join-Path $realData 'panell.url'
+  if (-not (Test-Path $cand)) { return '' }
+  $b = (Get-Content $cand -Raw).Trim().TrimEnd('/')
+  try { return [string]((Invoke-WebRequest -UseBasicParsing "$b/api/estat" -TimeoutSec 5).Content | ConvertFrom-Json).versio } catch { return '' }
 }
+function Start-Exe([string]$exe) {
+  $psi = New-Object Diagnostics.ProcessStartInfo
+  $psi.FileName = $exe; $psi.UseShellExecute = $false
+  try { $null = [Diagnostics.Process]::Start($psi); L "started $exe" } catch { L "start FAILED $exe : $($_.Exception.Message)" }
+}
+function Wait-Version([string]$v, [int]$secs = 40) {
+  for ($i = 0; $i -lt $secs; $i++) { if ((Panel-Version) -eq $v) { Start-Sleep 2; return ((Panel-Version) -eq $v) }; Start-Sleep 1 }
+  return $false
+}
+function Procs { Get-Process | Where-Object { $_.ProcessName -in @('9xADN', 'xen-node') } | ForEach-Object { L "   running: pid=$($_.Id) name=$($_.ProcessName) path=$($_.Path)" } }
+
+if ($OldExe -and $NewerExe) {
+  L "######## HANDOVER Store <-> web exe"
+  # a) older web exe 0.06.9 running, Store 0.06.10 starts -> older replaced
+  Stop-App
+  Start-Exe $OldExe
+  Check "older web exe 0.06.9 running" (Wait-Version '0.06.9')
+  Start-Exe $alias
+  Check "Store 0.06.10 replaces the older running web exe 0.06.9" (Wait-Version '0.06.10')
+  Procs
+
+  # b) Store 0.06.10 running, older web exe 0.06.9 starts -> newer Store stays
+  Stop-App
+  Start-Exe $alias
+  Check "Store 0.06.10 running" (Wait-Version '0.06.10')
+  Start-Exe $OldExe
+  Start-Sleep 12
+  L "panel version after starting older web exe: $(Panel-Version)"
+  Check "older web exe 0.06.9 does not close the newer Store instance" ((Panel-Version) -eq '0.06.10')
+  Procs
+
+  # c) Store 0.06.10 running, newer web exe 0.06.12 starts -> Store replaced
+  Stop-App
+  Start-Exe $alias
+  Check "Store 0.06.10 running (again)" (Wait-Version '0.06.10')
+  Start-Exe $NewerExe
+  Check "newer web exe 0.06.12 replaces the older Store instance" (Wait-Version '0.06.12')
+  Procs
+
+  # d) newer web exe 0.06.12 running, Store 0.06.10 starts -> newer stays
+  Stop-App
+  Start-Exe $NewerExe
+  Check "newer web exe 0.06.12 running" (Wait-Version '0.06.12')
+  Start-Exe $alias
+  Start-Sleep 12
+  L "panel version after starting Store: $(Panel-Version)"
+  Check "Store 0.06.10 does not close a newer running web exe 0.06.12" ((Panel-Version) -eq '0.06.12')
+  Procs
+  Check "Claude config still the stable alias after handovers" ((Config-Command) -ieq $alias)
+} else { L "handover test skipped (no OldExe/NewerExe)" }
 
 Clean-State
 L "######## RESULT: $script:fails failed checks"
