@@ -13,7 +13,7 @@ import (
 )
 
 func TestV0067VersioITextosWindows(t *testing.T) {
-	if versioApp != "0.06.10" {
+	if versioApp != "0.06.11" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
 	app, err := panellNouFS.ReadFile("panell/nou/app.js")
@@ -21,7 +21,7 @@ func TestV0067VersioITextosWindows(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"benvingudaWindows", "win.install", "/api/windows/install", "win.sec", "0.06.10"} {
+	for _, cal := range []string{"benvingudaWindows", "win.install", "/api/windows/install", "win.sec", "0.06.11"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}

@@ -71,7 +71,7 @@ jobs:
           Pop-Location
           $node = Get-Content cmd/xen-node/node.go -Raw
           try {
-            [IO.File]::WriteAllText("$PWD/cmd/xen-node/node.go", $node.Replace('versioApp    = "0.06.10"', 'versioApp    = "0.06.12"'))
+            [IO.File]::WriteAllText("$PWD/cmd/xen-node/node.go", $node.Replace('versioApp    = "0.06.11"', 'versioApp    = "0.06.12"'))
             if (-not (Select-String -Path cmd/xen-node/node.go -Pattern 'versioApp\s*=\s*"0.06.12"' -Quiet)) { throw "versioApp not changed" }
             go build -trimpath -ldflags "-H=windowsgui" -o handover/nou/9xADN.exe ./cmd/xen-node
             if ($LASTEXITCODE -ne 0) { throw "build 0.06.12 failed" }
