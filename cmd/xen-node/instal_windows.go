@@ -139,6 +139,11 @@ func desaEngegada(activa bool) error {
 
 func executableMCPPreferit() string {
 	if executaEmpaquetat() {
+		// La còpia fora del paquet: la drecera d'execució de WindowsApps no
+		// connecta l'entrada/sortida quan la llança un Claude Desktop empaquetat.
+		if c := camiCopiaMCPPaquet(); c != "" {
+			return c
+		}
 		return aliasPaquetMCP()
 	}
 	if exe, err := exeInstallat(); err == nil && installacioPresent() {

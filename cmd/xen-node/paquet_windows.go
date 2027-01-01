@@ -4,10 +4,12 @@ package main
 
 // Microsoft Store (MSIX). Quan 9xADN s'executa dins d'un paquet, la carpeta
 // C:\Program Files\WindowsApps\<paquet>_<versió>_... canvia a cada
-// actualització de la Store. Per això Claude rep la drecera fixa
-// %LOCALAPPDATA%\Microsoft\WindowsApps\xen-node.exe (AppExecutionAlias),
-// la icona de l'escriptori hi apunta i la instal·lació pròpia per usuari
-// queda desactivada: les actualitzacions les fa la Store.
+// actualització de la Store. Per això Claude rep una còpia estable de l'exe
+// fora del paquet, %LOCALAPPDATA%\9xADN\bin\xen-node.exe (vegeu
+// paquet_copia_windows.go); la drecera fixa
+// %LOCALAPPDATA%\Microsoft\WindowsApps\xen-node.exe (AppExecutionAlias)
+// només la fa servir la icona de l'escriptori, que hi apunta,
+// i la instal·lació pròpia per usuari queda desactivada: les actualitzacions les fa la Store.
 
 import (
 	"encoding/binary"
@@ -174,7 +176,10 @@ func camiDelPaquetFamilia(cami, fam string) bool {
 }
 
 // camiMCPAnticDelPaquet: un camí amb versió dins de WindowsApps és nostre
-// i s'ha de reparar cap a la drecera estable.
+// i s'ha de reparar cap al camí MCP actual (la còpia fora del paquet).
+// La drecera d'execució de WindowsApps que escrivien les versions de prova
+// anteriors també es repara: el seu nom és xen-node.exe i esBinariXenNode
+// ja l'accepta com a camí a actualitzar.
 func camiMCPAnticDelPaquet(cami string) bool {
 	return executaEmpaquetat() && camiWindowsAppsAmbVersio(cami)
 }
