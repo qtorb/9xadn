@@ -34,8 +34,8 @@ func TestCopiaMCPPaquetRefrescaIEsIdentica(t *testing.T) {
 	if b, _ := os.ReadFile(cami); string(b) != "versio 1" {
 		t.Fatalf("contingut %q", b)
 	}
-	if ok, sddl, err := nomesUsuariActual(dir); err != nil || !ok {
-		t.Fatalf("la carpeta bin no és només de l'usuari: %s %v", sddl, err)
+	if ok, err := daclProtegidaNomesUsuari(dir); err != nil || !ok {
+		t.Fatalf("la carpeta bin no és només de l'usuari: %v", err)
 	}
 	fi1, _ := os.Stat(cami)
 
