@@ -1196,13 +1196,13 @@ function configuracio() {
       ((S.defensa && S.defensa.aprovades) || []).length
         ? (S.defensa.aprovades || []).map(a => h('div', { class: 'org-f' }, h('span', null, (a.nom || '') + ' · ' + (a.cami || '')), boto('txt', 'defrevoca', t('def.revoke'), a.cami)))
         : p('petit suau', t('def.noneApproved'))) : null,
-    S.win && S.win.windows ? h('div', { class: 'set-carta s-win', id: 'win-windows' }, h('div', null, h('h2', null, t('win.sec')), p('petit suau', t(S.win.installat ? 'win.secOn' : 'win.notInstalled'))), S.win.installat ? h('span', { class: 'estat-pill' }, h('i'), t('win.installed')) : null) : null,
+    S.win && S.win.windows ? h('div', { class: 'set-carta s-win', id: 'win-windows' }, h('div', null, h('h2', null, t('win.sec')), p('petit suau', t(S.win.botiga ? 'win.storeX' : (S.win.installat ? 'win.secOn' : 'win.notInstalled')))), S.win.installat ? h('span', { class: 'estat-pill' }, h('i'), t('win.installed')) : null) : null,
     S.win && S.win.windows ? h('div', { class: 'set-obert s-win-open' },
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.start')), p('petit suau', t('win.startSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.engegada, 'data-a': 'winsetstart', disabled: !S.win.installat }, h('i'))),
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('desk.icon')), p('petit suau', t('desk.iconSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.icona_escriptori, 'aria-label': t('desk.icon'), 'data-a': 'winseticona', disabled: !S.win.installat }, h('i'))),
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.taskbar')), p('petit suau', t('win.taskbarX')))),
       !S.win.installat ? h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.installLater')), p('petit suau', t('win.notInstalled'))), boto('sec', 'wininst', t('win.install'))) : null,
-      h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.uninst')), p('petit suau', t('win.uninstX'))))) : null,
+      h('div', { class: 's-row' }, h('div', null, h('b', null, t('win.uninst')), p('petit suau', t(S.win.botiga ? 'win.storeUninstX' : 'win.uninstX'))))) : null,
     S.win && !S.win.windows && (S.win.plataforma === 'darwin' || S.win.plataforma === 'linux') ? h('div', { class: 'set-carta s-win', id: 'win-windows' }, h('div', null, h('h2', null, t(S.win.plataforma === 'darwin' ? 'desk.macSec' : 'desk.linuxSec')), p('petit suau', t('desk.secOn')))) : null,
     S.win && !S.win.windows && (S.win.plataforma === 'darwin' || S.win.plataforma === 'linux') ? h('div', { class: 's-win-open' },
       h('div', { class: 's-row' }, h('div', null, h('b', null, t('desk.icon')), p('petit suau', t('desk.iconSetX'))), h('button', { type: 'button', class: 'int', role: 'switch', 'aria-checked': !!S.win.icona_escriptori, 'aria-label': t('desk.icon'), 'data-a': 'winseticona' }, h('i'))),

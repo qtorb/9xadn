@@ -113,22 +113,39 @@ func desaEngegada(activa bool) error {
 		}
 		return nil
 	}
-	if !installacioPresent() {
-		return errors.New("no installat")
+	exe := ""
+	if executaEmpaquetat() {
+		// Paquet MSIX: l'engegada apunta a la drecera estable del paquet.
+		exe = aliasPaquetMCP()
+		if exe == "" {
+			return errors.New("no installat")
+		}
+	} else {
+		if !installacioPresent() {
+			return errors.New("no installat")
+		}
+		var err error
+		if exe, err = exeInstallat(); err != nil {
+			return err
+		}
 	}
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, clauEngegada, registry.SET_VALUE)
 	if err != nil {
 		return err
 	}
 	defer k.Close()
-	exe, err := exeInstallat()
-	if err != nil {
-		return err
-	}
 	return k.SetStringValue(valorEngegada, `"`+exe+`" --safata`)
 }
 
 func executableMCPPreferit() string {
+	if executaEmpaquetat() {
+		// La còpia fora del paquet: la drecera d'execució de WindowsApps no
+		// connecta l'entrada/sortida quan la llança un Claude Desktop empaquetat.
+		if c := camiCopiaMCPPaquet(); c != "" {
+			return c
+		}
+		return aliasPaquetMCP()
+	}
 	if exe, err := exeInstallat(); err == nil && installacioPresent() {
 		return exe
 	}
@@ -377,6 +394,11 @@ func relleuCapInstallat() error {
 }
 
 func resolActualitzacioWindows(arrel, casa string) (rellançat bool, err error) {
+	// Dins d'un paquet MSIX la Store instal·la i actualitza: no es copia mai
+	// res a %LOCALAPPDATA%\Programs\9xADN ni s'obre la còpia instal·lada.
+	if executaEmpaquetat() {
+		return false, nil
+	}
 	jo := executableActual()
 	inst, err := exeInstallat()
 	if err != nil {

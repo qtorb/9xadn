@@ -34,6 +34,13 @@ func carpetaInstallacioVisibleLocal() string { return carpetaInstallacioVisible(
 func calMoureAppMac() bool { return false }
 
 func destiIconaEscriptori() (exe, treball string, err error) {
+	if executaEmpaquetat() {
+		// La drecera estable del paquet: no canvia quan la Store actualitza.
+		if a := aliasPaquetMCP(); a != "" {
+			return a, filepath.Dir(a), nil
+		}
+		return "", "", fmt.Errorf("drecera d'execució del paquet no disponible")
+	}
 	exe, err = exeInstallat()
 	if err != nil {
 		return "", "", err
@@ -51,7 +58,8 @@ func creaIconaEscriptori() error {
 	if err != nil {
 		return err
 	}
-	if _, err := os.Lstat(exe); err != nil {
+	// La drecera d'execució d'un paquet pot no ser visible amb Lstat.
+	if _, err := os.Lstat(exe); err != nil && !(executaEmpaquetat() && mateixCamiIcona(exe, aliasPaquetMCP())) {
 		return err
 	}
 	if err := asseguraCarpeta(filepath.Dir(lnk)); err != nil {
@@ -75,11 +83,33 @@ func iconaNostra(p string) bool {
 	if err != nil || desti == "" {
 		return false
 	}
+	if executaEmpaquetat() {
+		return iconaDelPaquet(desti)
+	}
 	exe, err := exeInstallat()
 	if err != nil {
 		return false
 	}
 	return mateixCamiIcona(desti, exe)
+}
+
+// iconaDelPaquet: la icona és nostra si apunta a la drecera estable del
+// paquet o a l'executable del paquet (també amb una versió anterior).
+func iconaDelPaquet(desti string) bool {
+	if a := aliasPaquetMCP(); a != "" && mateixCamiIcona(desti, a) {
+		return true
+	}
+	if camiWindowsAppsAmbVersio(desti) {
+		return true
+	}
+	if exe, err := os.Executable(); err == nil && mateixCamiIcona(desti, exe) {
+		return true
+	}
+	// Una icona de la instal·lació per usuari (exe de la web) es reaprofita.
+	if exe, err := exeInstallat(); err == nil && mateixCamiIcona(desti, exe) {
+		return true
+	}
+	return false
 }
 
 func destiDrecera(lnk string) (string, error) {

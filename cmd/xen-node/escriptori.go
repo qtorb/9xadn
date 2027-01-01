@@ -119,7 +119,7 @@ func vistaInstallacioActual(casa string) vistaWindowsApp {
 	v.IconaVolguda = iconaEscriptoriVolguda(e)
 	if runtime.GOOS == "windows" {
 		v.MostrarBenvinguda = e.Benvinguda == ""
-		return v
+		return marcaBotiga(v)
 	}
 	v.Windows = false
 	v.MostrarBenvinguda = e.Benvinguda == ""
@@ -129,5 +129,20 @@ func vistaInstallacioActual(casa string) vistaWindowsApp {
 	v.ConsellDock = runtime.GOOS == "darwin"
 	v.ConsellMenu = runtime.GOOS == "linux"
 	v.Carpeta = carpetaInstallacioVisibleLocal()
+	return v
+}
+
+// marcaBotiga: dins d'un paquet MSIX no hi ha instal·lació pròpia ni
+// benvinguda d'instal·lació; la Store instal·la i actualitza. Es presenta
+// com a instal·lat perquè l'interruptor de la icona de l'escriptori funcioni.
+func marcaBotiga(v vistaWindowsApp) vistaWindowsApp {
+	if !executaEmpaquetat() {
+		return v
+	}
+	v.Botiga = true
+	v.Installat = true
+	v.PotInstallar = false
+	v.MostrarBenvinguda = false
+	v.Carpeta = ""
 	return v
 }

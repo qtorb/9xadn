@@ -710,6 +710,12 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	}
 	host := l.Addr().String()
 	u := "http://" + host + "/"
+	if runtime.GOOS == "windows" {
+		preparaIconaPaquet(d.arrel)
+		// Còpia de l'exe del paquet fora de WindowsApps per als clients MCP.
+		// Només quan aquesta instància ha agafat el control; mai no fa fallar l'arrencada.
+		preparaCopiaMCPPaquet(stderr)
+	}
 	// Si no es pot desar panell.url, el panell continua: el port encara
 	// respon i un doble clic no té consola. Sortir aquí deixaria l'usuari
 	// sense cap senyal.

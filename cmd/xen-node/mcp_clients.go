@@ -81,7 +81,9 @@ func rutaConfigClientReal(client string) (string, error) {
 func (n *node) servidorMCP(dirBustia string) map[string]any {
 	c := n.connexioMCP(dirBustia)
 	exe := c.Executable
-	if real, err := filepath.EvalSymlinks(exe); err == nil {
+	// Dins d'un paquet MSIX el camí ja és la drecera estable; resoldre-la
+	// portaria a la carpeta amb versió de WindowsApps, que canvia en actualitzar.
+	if real, err := filepath.EvalSymlinks(exe); err == nil && !executaEmpaquetat() {
 		exe = real
 	}
 	args := make([]any, len(c.Arguments))
