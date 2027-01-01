@@ -125,7 +125,7 @@ function Shortcut-Info {
 function Mcp-Tools([string]$exe = $alias) {
   $ini = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"claude-desktop-sim","version":"0"}}}' + "`n" + '{"jsonrpc":"2.0","method":"notifications/initialized"}' + "`n" + '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' + "`n"
   $m = Invoke-Alias 'mcp' $ini 40000 $exe
-  L "mcp via $exe: exit=$($m.Code) err=$($m.Err.Trim())"
+  L "mcp via ${exe}: exit=$($m.Code) err=$($m.Err.Trim())"
   $tools = @(); $init = $false
   $m.Out -split "\r?\n" | Where-Object { $_.Trim() } | ForEach-Object {
     try { $o = $_ | ConvertFrom-Json; if ($o.id -eq 1 -and $o.result) { $init = $true; L "   initialize -> $($o.result.serverInfo | ConvertTo-Json -Compress)" }; if ($o.id -eq 2) { $tools = @($o.result.tools | ForEach-Object { $_.name }) } } catch { L "   raw: $_" }
