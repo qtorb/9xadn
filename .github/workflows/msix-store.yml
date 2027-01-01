@@ -18,6 +18,10 @@ on:
         description: "Placeholder Publisher (must match the test certificate subject)"
         default: "CN=9xADN test"
         type: string
+      publisher_display:
+        description: "PublisherDisplayName (Partner Center assigns the real one)"
+        default: "9xADN test"
+        type: string
   pull_request:
     paths:
       - packaging/msix/**
@@ -34,6 +38,7 @@ jobs:
     env:
       IDENTITY_NAME: ${{ inputs.identity_name || '9xADN.Test' }}
       PUBLISHER: ${{ inputs.publisher || 'CN=9xADN test' }}
+      PUBLISHER_DISPLAY: ${{ inputs.publisher_display || '9xADN test' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,12 +51,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          ./packaging/msix/build-msix.ps1 -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -OutDir msix-build
+          ./packaging/msix/build-msix.ps1 -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -PublisherDisplay $env:PUBLISHER_DISPLAY -OutDir msix-build
           $thumb = (Get-ChildItem Cert:\CurrentUser\My | Where-Object FriendlyName -eq '9xADN MSIX test' | Select-Object -First 1).Thumbprint
           $app = (Select-String -Path cmd/xen-node/node.go -Pattern 'versioApp\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
           $p = $app.Split('.')
           $next = '{0}.{1}.{2}.0' -f [int]$p[0], [int]$p[1], ([int]$p[2] + 1)
-          ./packaging/msix/build-msix.ps1 -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -PackageVersion $next -OutDir msix-update -CertThumbprint $thumb
+          ./packaging/msix/build-msix.ps1 -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -PublisherDisplay $env:PUBLISHER_DISPLAY -PackageVersion $next -OutDir msix-update -CertThumbprint $thumb
       - name: Build unpackaged web exes for the handover test (0.06.9 and 0.06.12)
         shell: pwsh
         run: |
