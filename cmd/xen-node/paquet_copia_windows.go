@@ -118,6 +118,44 @@ func carpetaNormalSenseEnllac(p string) bool {
 	return ok && a&windows.FILE_ATTRIBUTE_REPARSE_POINT == 0 && a&windows.FILE_ATTRIBUTE_DIRECTORY != 0
 }
 
+// daclProtegidaNomesUsuari comprova que la DACL és protegida i té una sola
+// entrada, d'accés permès, per a l'usuari actual. Compara el SID de l'entrada
+// directament: la forma de text (SDDL) abreuja alguns SID, com el de
+// l'administrador local (LA), i llavors una comparació de text falla.
+func daclProtegidaNomesUsuari(cami string) (bool, error) {
+	sd, err := windows.GetNamedSecurityInfo(cami, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		return false, err
+	}
+	ctrl, _, err := sd.Control()
+	if err != nil {
+		return false, err
+	}
+	if ctrl&windows.SE_DACL_PROTECTED == 0 {
+		return false, nil
+	}
+	dacl, _, err := sd.DACL()
+	if err != nil {
+		return false, err
+	}
+	if dacl == nil || dacl.AceCount != 1 {
+		return false, nil
+	}
+	var ace *windows.ACCESS_ALLOWED_ACE
+	if err := windows.GetAce(dacl, 0, &ace); err != nil {
+		return false, err
+	}
+	if ace.Header.AceType != windows.ACCESS_ALLOWED_ACE_TYPE {
+		return false, nil
+	}
+	sid, err := sidUsuariActual()
+	if err != nil {
+		return false, err
+	}
+	aceSID := (*windows.SID)(unsafe.Pointer(&ace.SidStart))
+	return aceSID.Equals(sid), nil
+}
+
 func carpetaBinMCPPaquet() string {
 	base, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, windows.KF_FLAG_DONT_VERIFY)
 	if err != nil || base == "" || !filepath.IsAbs(base) {
@@ -193,7 +231,7 @@ func preparaCarpetaBinMCP(dir string) error {
 	if err := restringeixPrivatACL(dir, true); err != nil {
 		return err
 	}
-	if ok, _, err := nomesUsuariActual(dir); err != nil || !ok {
+	if ok, err := daclProtegidaNomesUsuari(dir); err != nil || !ok {
 		return errors.New("la carpeta bin no és només de l'usuari actual")
 	}
 	return nil

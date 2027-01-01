@@ -248,7 +248,7 @@ $cmd = Config-Command
 if (Test-Path $realClaude) { Get-Content $realClaude -Raw -split "\r?\n" | ForEach-Object { L "   | $_" } }
 L "config command after update: $cmd"
 Check "Claude config points to the MCP copy after the update" (Es-Copia $cmd)
-Check "MCP copy path exists after the update" (Test-Path -LiteralPath $cmd)
+Check "the path in the Claude config exists after the update" ((Es-Copia $cmd) -and (Test-Path -LiteralPath $cmd))
 Copia-Info "update:" $pkg2.InstallLocation
 $mcp = Mcp-Tools
 Check "MCP tools/list via alias returns 8 tools after the update" ($mcp.Tools.Count -eq 8)
