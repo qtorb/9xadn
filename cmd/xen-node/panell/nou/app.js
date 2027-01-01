@@ -1212,7 +1212,7 @@ function configuracio() {
     setObert === 'app' ? h('div', { class: 'set-obert' }, accions(boto('sec', 'repeteix', t('set.redo')), boto('txt', 'com', t('set.help')), boto('txt', 'surt', t('set.quit'))), p('petit suau', t('set.quitX'))) : null);
 }
 
-let creaTria = 'multi-llm-context';
+let creaTria = 'multi-llm-context', creaNom = '';
 const PLANTILLES_CREA = [
   ['multi-llm-context', 'ob.pickMulti', 'ob.pickMultiX'],
   ['integral-defense', 'ob.pickInt', 'ob.pickIntX'],
@@ -1229,6 +1229,9 @@ function nouOrganisme() {
       imgOrg(id),
       h('span', { class: 'org-card-boto' }, h('b', null, nom), h('span', { class: 'org-start' }, t(v.start))));
   };
+  const campNom = h('div', { class: 'org-nom-camp' },
+    h('label', { for: 'e-org-nom' }, t('org.nameLabel'),
+      h('input', { id: 'e-org-nom', type: 'text', maxlength: 80, value: creaNom, placeholder: t('org.namePh'), autocomplete: 'off' })));
   const cap = h('div', null,
     S.primera ? tiraPassos() : tiraItems([{ nom: t('pas.orgTpl'), estat: 'ara' }, { nom: t('pas.orgMake'), estat: 'pendent' }], 'avis-passos', 'curt'),
     cartaGuia(S.primera ? t('pas.tplMarked') : t('pas.orgNone'), [], S.primera ? t('pas.tplNext') : t('pas.orgNext'),
@@ -1238,12 +1241,14 @@ function nouOrganisme() {
       h('section', { class: 'onb-carta onb-ample-c' },
         h1(t('org.pickTitle'), 'c-t'),
         p('suau', t('org.pickLead')),
+        campNom,
         h('div', { class: 'graella-plantilles' }, PLANTILLES_CREA.map(([id, n]) => tria(id, t(n)))),
         avis('crea'))));
   }
   return pag('nou-organisme', cap,
     h1(t('org.pickTitle')),
     introPag(t('org.pickLead'), t('org.pickWhy'), t('org.newHint')),
+    campNom,
     h('div', { class: 'graella-plantilles' }, PLANTILLES_CREA.map(([id, n]) => tria(id, t(n)))),
     avis('crea'));
 }
@@ -1365,7 +1370,7 @@ function fragmentSecret(j) {
   return { text: j.fragment, camp: j.fragment_camp, inici: j.fragment_inici, llargada: j.fragment_llargada };
 }
 function campSecret(nom) {
-  const camps = { valor: 'e-x', clau: 'e-ti', projecte: 'e-pr', regla: 'e-r' };
+  const camps = { valor: 'e-x', clau: 'e-ti', projecte: 'e-pr', regla: 'e-r', nom: 'e-org-nom' };
   const id = Object.hasOwn(camps, nom) ? camps[nom] : '';
   if (id) return document.getElementById(id);
   return document.getElementById('e-x') || document.getElementById('e-r') || document.getElementById('e-ti');
@@ -1606,17 +1611,24 @@ const A = {
   lim: (v, i) => canviaLimit(i, l => { if (v === 'nivell_maxim') l.nivell_maxim = l.nivell_maxim === 'core' ? '' : 'core'; else l[v] = !l[v]; }),
   desconnecta: v => dlg(h('h2', { id: 'dlg-t' }, t('pas.offAsk', { ia: NOM[v] })), p('', t('pas.offX', { ia: NOM[v] })), accions(boto('pri', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' }), boto('perill', 'descon1', t('ai.off'), v)), p('petit suau', t('pas.cancelSafe'))),
   descon1: v => { $('#dlg').close(); return canvia('ia-' + v, () => api('/api/mcp/desconnecta', { client: v }), t('ai.offDone', { ia: NOM[v] }), () => api('/api/mcp/connecta', { client: v })); },
-  orgnou: () => ambEsborrany(() => { menu = ''; creaTria = 'multi-llm-context'; ves('nou-organisme'); }),
-  creamarc: v => { creaTria = v; pinta(); },
+  orgnou: () => ambEsborrany(() => { menu = ''; creaTria = 'multi-llm-context'; creaNom = ''; ves('nou-organisme'); }),
+  creamarc: v => { creaNom = valorCamp('e-org-nom'); creaTria = v; pinta(); },
   creara1: async v => { creaTria = IDS_ACTIVA.includes(v) ? v : creaTria; await A.creara(); },
   activacancel: () => { activaId = ''; history.replaceState(null, '', location.pathname + location.hash); pinta(); },
   creara: async () => {
     if (esborranyBrut()) return ambEsborrany(() => A.creara());
     const plantilla = PLANTILLES_CREA.some(x => x[0] === creaTria) ? creaTria : 'multi-llm-context';
+    const nomInput = valorCamp('e-org-nom').trim();
+    creaNom = nomInput;
     let nom = '';
-    if (!await fes('crea', async () => { const r = await api('/api/organismes', { plantilla_id: plantilla, idioma: L }); nom = ((r.organismes || []).find(o => o.id === r.id) || {}).nom || r.id || ''; })) { pinta(); return; }
+    const cos = { plantilla_id: plantilla, idioma: L, ...(nomInput ? { nom: nomInput } : {}) };
+    if (!await fes('crea', async () => { const r = await api('/api/organismes', cos); nom = ((r.organismes || []).find(o => o.id === r.id) || {}).nom || r.id || ''; })) { pinta(); return; }
+    creaNom = '';
     activaId = '';
-    history.replaceState(null, '', location.pathname);
+    const q = new URLSearchParams(location.search); q.delete('activa');
+    const qs = q.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#inici');
+    hashMem = '#inici';
     desaOnbFet();
     toast(t('org.created', { n: nom }));
     ves('inici');

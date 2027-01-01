@@ -147,8 +147,8 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		}
 		var id string
 		var err error
-		if plantillaCreaGuiada(cos.PlantillaID) && cos.Nom == "" && cos.Missio == "" {
-			id, err = p.n.creaOrganismePlantilla(cos.PlantillaID, cos.Idioma)
+		if plantillaCreaGuiada(cos.PlantillaID) {
+			id, err = p.n.creaOrganismePlantillaAmbNom(cos.PlantillaID, cos.Idioma, cos.Nom, cos.Missio)
 		} else {
 			id, err = p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
 		}

@@ -5,16 +5,70 @@ package main
 // v0.06.1: crear un organisme des d'una plantilla, sense reobrir l'onboarding
 // ni sobreescriure l'organisme actiu. Només dades; l'exploració queda apagada.
 
+import (
+	"strconv"
+	"strings"
+	"unicode/utf8"
+)
+
 func plantillaCreaGuiada(id string) bool {
 	return id == plantillaMultiLLM || plantillaV0044Valida(id)
 }
 
+func nomOrganismeOcupat(reg *registreOrganismes, nom string) bool {
+	for _, o := range reg.Organismes {
+		if strings.EqualFold(strings.TrimSpace(o.Nom), nom) {
+			return true
+		}
+	}
+	return false
+}
+
+// nomLliure evita dos organismes amb el mateix nom visible quan es crea des
+// d'una plantilla sense nom propi (p. ex. "Personal" -> "Personal 2").
+func nomLliure(reg *registreOrganismes, base string) string {
+	base = netejaText(base)
+	if !nomOrganismeOcupat(reg, base) {
+		return base
+	}
+	for i := 2; i < 1000; i++ {
+		sufix := " " + strconv.Itoa(i)
+		cand := base
+		for utf8.RuneCountInString(cand)+utf8.RuneCountInString(sufix) > maxNomOrganisme {
+			_, mida := utf8.DecodeLastRuneInString(cand)
+			if mida <= 0 {
+				break
+			}
+			cand = strings.TrimSpace(cand[:len(cand)-mida])
+		}
+		cand += sufix
+		if !nomOrganismeOcupat(reg, cand) {
+			return cand
+		}
+	}
+	return base
+}
+
 func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) {
+	return n.creaOrganismePlantillaAmbNom(plantilla, idioma, "", "")
+}
+
+func (n *node) creaOrganismePlantillaAmbNom(plantilla, idioma, nom, missio string) (string, error) {
 	if idioma == "" {
 		idioma = "en"
 	}
 	if !idiomaPlantillaValid(idioma) || !plantillaCreaGuiada(plantilla) {
 		return "", errOrgPeticio
+	}
+	nom, missio = netejaText(nom), netejaText(missio)
+	if nom != "" && !textOrganismeValid(nom, maxNomOrganisme, false) {
+		return "", errOrgPeticio
+	}
+	if missio != "" && !textOrganismeValid(missio, maxMissioOrganisme, true) {
+		return "", errOrgPeticio
+	}
+	if teSecretOrganisme(nom, missio) {
+		return "", errOrgSecret
 	}
 
 	var f *fitxerPlantilla
@@ -48,6 +102,12 @@ func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) 
 			return "", err
 		}
 	}
+	if nom != "" {
+		f.Organism.Nom = nom
+	}
+	if missio != "" {
+		f.Organism.Missio = missio
+	}
 
 	id := ""
 	pany := n.ambPanyOrganismes
@@ -66,13 +126,17 @@ func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) 
 		for _, r := range f.Organism.ReglesHumanes {
 			regles = append(regles, reglaHumana{ID: idReglaNou(), Titol: r.Titol, Regla: r.Regla, Excepcio: r.Excepcio, ActualitzatEl: araStr})
 		}
-		base := slugDesDeNom(f.Organism.Nom)
-		if f.Organism.PlantillaOrigen != "" && f.Organism.PlantillaOrigen != "custom" {
+		nomFinal := f.Organism.Nom
+		if nom == "" {
+			nomFinal = nomLliure(reg, nomFinal)
+		}
+		base := slugDesDeNom(nomFinal)
+		if nom == "" && f.Organism.PlantillaOrigen != "" && f.Organism.PlantillaOrigen != "custom" {
 			base = f.Organism.PlantillaOrigen
 		}
 		id = idLliure(reg, base)
 		reg.Organismes = append(reg.Organismes, organisme{
-			ID: id, Nom: f.Organism.Nom, Missio: f.Organism.Missio, Estat: estatOrgActiu,
+			ID: id, Nom: nomFinal, Missio: f.Organism.Missio, Estat: estatOrgActiu,
 			PlantillaOrigen: f.Organism.PlantillaOrigen, ReglesHumanes: regles,
 			CreatEl: araStr, ActualitzatEl: araStr, WorkspaceID: n.workspaceActiuID(),
 			Governanca: governancaImportada(f.Organism.Governanca, f.Organism.PlantillaOrigen),
