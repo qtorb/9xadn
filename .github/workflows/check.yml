@@ -191,60 +191,147 @@ jobs:
               'Pon un icono en el escritorio'
             )
             $arrel = [System.Windows.Automation.AutomationElement]::RootElement
-            $el = $null
-            for ($i = 0; $i -lt 16 -and -not $el; $i++) {
-              foreach ($nom in $noms) {
-                $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nom)
-                $el = $arrel.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-                if ($el) { break }
+            $pantalla = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
+            function Get-InterruptorsIcona {
+              $trobats = New-Object System.Collections.Generic.List[System.Windows.Automation.AutomationElement]
+              for ($i = 0; $i -lt 16; $i++) {
+                $trobats.Clear()
+                foreach ($nom in $noms) {
+                  $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nom)
+                  $all = $arrel.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+                  foreach ($e in $all) { [void]$trobats.Add($e) }
+                }
+                if ($trobats.Count -gt 0) { break }
+                Start-Sleep -Milliseconds 400
               }
-              if (-not $el) { Start-Sleep -Milliseconds 400 }
+              return $trobats
             }
-            if (-not $el) { throw 'no s''ha trobat l''interruptor de la icona de l''escriptori' }
+
+            function Get-RectSegur($el) {
+              try { return $el.Current.BoundingRectangle } catch { return $null }
+            }
+
+            function Test-RectMesurable($r) {
+              if ($null -eq $r) { return $false }
+              try {
+                if ($null -eq $r.Y -or $null -eq $r.Height -or $null -eq $r.Width) { return $false }
+                $y = [double]$r.Y
+                $h = [double]$r.Height
+                $w = [double]$r.Width
+                if ([double]::IsInfinity($y) -or [double]::IsInfinity($h) -or [double]::IsNaN($y) -or [double]::IsNaN($h)) { return $false }
+                if ($h -lt 2 -or $w -lt 2) { return $false }
+                return $true
+              } catch { return $false }
+            }
+
+            function Test-ForaDePantalla($el) {
+              try { return [bool]$el.Current.IsOffscreen } catch { return $true }
+            }
+
+            function Get-Descripcio($el) {
+              $r = Get-RectSegur $el
+              $tipus = ''
+              try { $tipus = $el.Current.ControlType.ProgrammaticName } catch { $tipus = '?' }
+              $off = Test-ForaDePantalla $el
+              $y = if ($null -eq $r) { 'null' } else { [string]$r.Y }
+              $h = if ($null -eq $r) { 'null' } else { [string]$r.Height }
+              $rt = if ($null -eq $r) { 'null' } else { $r.GetType().FullName }
+              return ("tipus={0} offscreen={1} y={2} h={3} rect={4}" -f $tipus, $off, $y, $h, $rt)
+            }
+
+            function Test-InterruptorVisible($el) {
+              $r = Get-RectSegur $el
+              if (Test-RectMesurable $r) {
+                $dins = ($r.Y -ge 0) -and (($r.Y + $r.Height) -le ($pantalla.Height - 40)) -and ($r.X -ge -2)
+                return $dins
+              }
+              # Sense rectangle usable, UI Automation no diu que sigui sota el plec.
+              # A 768 px l'interruptor de la benvinguda ja es veu sencer des de dalt.
+              return -not (Test-ForaDePantalla $el)
+            }
+
+            function Select-Interruptor($llista) {
+              $millor = $null
+              $millorPes = -1
+              foreach ($e in $llista) {
+                $pes = 0
+                try {
+                  if ($e.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button) { $pes += 4 }
+                } catch {}
+                if (Test-InterruptorVisible $e) { $pes += 2 }
+                if (Test-RectMesurable (Get-RectSegur $e)) { $pes += 1 }
+                if ($pes -gt $millorPes) { $millorPes = $pes; $millor = $e }
+              }
+              return $millor
+            }
+
+            function Get-Finestra9xADN {
+              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
+              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+              return $hwnd
+            }
+
+            function Send-Rodeta([int]$delta) {
+              $hwnd = Get-Finestra9xADN
+              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
+              [void][CapWin]::SetCursorPos(500, 360)
+              $data = [uint32]$delta
+              for ($k = 0; $k -lt 6; $k++) {
+                [CapWin]::mouse_event(0x0800, 0, 0, $data, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 80
+              }
+              Start-Sleep -Milliseconds 400
+            }
+
+            $llista = Get-InterruptorsIcona
+            if ($llista.Count -eq 0) { throw 'no s''ha trobat l''interruptor de la icona de l''escriptori' }
+            $el = Select-Interruptor $llista
+            if (Test-InterruptorVisible $el) {
+              Write-Output ("interruptor de la icona visible: " + (Get-Descripcio $el))
+              return
+            }
+
             try {
               $pat = $el.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
               $pat.ScrollIntoView()
-            } catch {
-              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
-              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
-              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
-              $r = $el.Current.BoundingRectangle
-              [void][CapWin]::SetCursorPos([int]($r.X + 20), [int]([Math]::Max(80, $r.Y - 200)))
-              for ($k = 0; $k -lt 8; $k++) {
-                [CapWin]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero)
-                Start-Sleep -Milliseconds 80
+              Start-Sleep -Milliseconds 500
+            } catch {}
+
+            $llista = Get-InterruptorsIcona
+            if ($llista.Count -gt 0) { $el = Select-Interruptor $llista }
+            if (Test-InterruptorVisible $el) {
+              Write-Output ("interruptor de la icona visible despres de ScrollIntoView: " + (Get-Descripcio $el))
+              return
+            }
+
+            $r = Get-RectSegur $el
+            if (Test-RectMesurable $r) {
+              if ($r.Y -lt 0) {
+                # Ha quedat per damunt: puja el contingut.
+                Send-Rodeta 120
+              } elseif (($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
+                Send-Rodeta -120
               }
-            }
-            Start-Sleep -Seconds 1
-            $r = $el.Current.BoundingRectangle
-            $pantalla = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            if ($r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
-              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
-              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
+            } else {
+              # No baixis a cegues: a la benvinguda l'interruptor es veu des de dalt,
+              # i la rodeta cap avall o la tecla Fi el treuen de la pantalla.
+              $hwnd = Get-Finestra9xADN
               if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
-              [void][CapWin]::SetCursorPos(500, 360)
-              for ($k = 0; $k -lt 10; $k++) {
-                [CapWin]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero)
-                Start-Sleep -Milliseconds 80
-              }
+              [System.Windows.Forms.SendKeys]::SendWait('{HOME}')
               Start-Sleep -Seconds 1
-              $r = $el.Current.BoundingRectangle
             }
-            if ([double]::IsInfinity($r.Y) -or $r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
-              $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN')
-              if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [CapWin]::FindWindow([NullString]::Value, '9xADN · Welcome to 9xADN') }
-              if ($hwnd -ne [IntPtr]::Zero) { [void][CapWin]::SetForegroundWindow($hwnd) }
-              [void][CapWin]::SetCursorPos(180, 280)
-              [CapWin]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-              [CapWin]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-              Start-Sleep -Milliseconds 200
-              [System.Windows.Forms.SendKeys]::SendWait('{END}')
-              Start-Sleep -Seconds 1
-              $r = $el.Current.BoundingRectangle
+
+            $llista = Get-InterruptorsIcona
+            if ($llista.Count -gt 0) { $el = Select-Interruptor $llista }
+            if (-not (Test-InterruptorVisible $el)) {
+              $detall = if ($el) { Get-Descripcio $el } else { 'cap element' }
+              $r = if ($el) { Get-RectSegur $el } else { $null }
+              $y = if ($null -eq $r -or $null -eq $r.Y) { 'null' } else { [string]$r.Y }
+              $h = if ($null -eq $r -or $null -eq $r.Height) { 'null' } else { [string]$r.Height }
+              throw ("l'interruptor de la icona no es veu sencer: y={0} h={1} pantalla={2} {3}" -f $y, $h, $pantalla.Height, $detall)
             }
-            if ([double]::IsInfinity($r.Y) -or $r.Height -lt 2 -or $r.Y -lt 0 -or ($r.Y + $r.Height) -gt ($pantalla.Height - 40)) {
-              throw ("l'interruptor de la icona no es veu sencer: y={0} h={1} pantalla={2}" -f $r.Y, $r.Height, $pantalla.Height)
-            }
+            Write-Output ("interruptor de la icona visible despres de desplacar: " + (Get-Descripcio $el))
           }
           Start-Sleep -Seconds 15
           Save-Shot '01-benvinguda.png'
