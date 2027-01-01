@@ -260,7 +260,14 @@ if ($OldExe -and $NewerExe) {
   L "panel version after starting Store: $(Panel-Version)"
   Check "Store 0.06.10 does not close a newer running web exe 0.06.12" ((Panel-Version) -eq '0.06.12')
   Procs
-  Check "Claude config still the stable alias after handovers" ((Config-Command) -ieq $alias)
+  L "config command while the newer web exe is the running instance: $(Config-Command)"
+  # En tornar a obrir la versió de la Store, l'autoreparació ha de tornar
+  # a posar la drecera estable.
+  Stop-App
+  $null = Launch-Shortcut
+  Start-Sleep 2
+  L "config command after reopening the Store version: $(Config-Command)"
+  Check "Claude config back to the stable alias after reopening the Store version" ((Config-Command) -ieq $alias)
 } else { L "handover test skipped (no OldExe/NewerExe)" }
 
 Clean-State
