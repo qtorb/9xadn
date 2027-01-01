@@ -35,7 +35,19 @@ $desktop = [Environment]::GetFolderPath('Desktop')
 $lnk = Join-Path $desktop '9xADN.lnk'
 $programs = Join-Path $env:LOCALAPPDATA 'Programs\9xADN'
 
-function Stop-App { Get-Process | Where-Object { $_.ProcessName -in @('9xADN', 'xen-node') } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 2 }
+function Stop-App {
+  # Also the WebView2 processes started by the packaged app: if one is still
+  # closing, the Store-style update fails with 0x80073D02 (resources in use).
+  for ($i = 0; $i -lt 15; $i++) {
+    $ps = @(Get-Process | Where-Object { $_.ProcessName -in @('9xADN', 'xen-node') })
+    $wv = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match '(?i)9xADN' })
+    if ($ps.Count -eq 0 -and $wv.Count -eq 0) { break }
+    $ps | Stop-Process -Force -ErrorAction SilentlyContinue
+    $wv | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep 1
+  }
+  Start-Sleep 2
+}
 function Clean-State {
   Stop-App
   Get-AppxPackage -Name $IdentityName | Remove-AppxPackage -ErrorAction SilentlyContinue
@@ -237,7 +249,11 @@ Check "WindowsApps execution alias migrated to the MCP copy" ($cmd -ieq $copia)
 # ---------- 2. update to a higher version ----------
 L "######## UPDATE $MsixUpdate"
 Stop-App
-try { Add-AppxPackage -Path $MsixUpdate; L "Add-AppxPackage (update) OK" } catch { L "Add-AppxPackage (update) FAILED: $($_.Exception.Message)" }
+$updated = $false
+for ($try = 1; $try -le 3 -and -not $updated; $try++) {
+  try { Add-AppxPackage -Path $MsixUpdate -ErrorAction Stop; $updated = $true; L "Add-AppxPackage (update) OK (attempt $try)" }
+  catch { L "Add-AppxPackage (update) attempt $try FAILED: $($_.Exception.Message)"; Stop-App; Start-Sleep 3 }
+}
 $pkg2 = Get-AppxPackage -Name $IdentityName
 L "after update: PackageFullName=$($pkg2.PackageFullName) InstallLocation=$($pkg2.InstallLocation)"
 Check "updated to a higher package version" ($pkg2 -and $pkg2.PackageFullName -ne $pkg.PackageFullName)
