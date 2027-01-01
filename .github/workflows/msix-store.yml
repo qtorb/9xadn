@@ -1,0 +1,76 @@
+name: msix-store
+
+# Builds a TEST MSIX of 9xADN for the Microsoft Store from this branch and
+# checks it on a Windows runner: real Claude config with the stable alias,
+# MCP through the alias, desktop shortcut, and a Store-style update.
+# Publishes nothing, releases nothing, submits nothing to the Store.
+# The signing certificate is a throwaway self-signed one created in the job;
+# only its public part (.cer) is uploaded.
+
+on:
+  workflow_dispatch:
+    inputs:
+      identity_name:
+        description: "Placeholder Identity Name (Partner Center assigns the real one)"
+        default: "9xADN.Test"
+        type: string
+      publisher:
+        description: "Placeholder Publisher (must match the test certificate subject)"
+        default: "CN=9xADN test"
+        type: string
+  pull_request:
+    paths:
+      - packaging/msix/**
+      - .github/workflows/msix-store.yml
+      - cmd/xen-node/**
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      IDENTITY_NAME: ${{ inputs.identity_name || '9xADN.Test' }}
+      PUBLISHER: ${{ inputs.publisher || 'CN=9xADN test' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build test MSIX and a higher-version update
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./packaging/msix/build-msix.ps1 -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -OutDir msix-build
+          $thumb = (Get-ChildItem Cert:\CurrentUser\My | Where-Object FriendlyName -eq '9xADN MSIX test' | Select-Object -First 1).Thumbprint
+          $app = (Select-String -Path cmd/xen-node/node.go -Pattern 'versioApp\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $p = $app.Split('.')
+          $next = '{0}.{1}.{2}.0' -f [int]$p[0], [int]$p[1], ([int]$p[2] + 1)
+          ./packaging/msix/build-msix.ps1 -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -PackageVersion $next -OutDir msix-update -CertThumbprint $thumb
+      - name: Test MSIX (install, Claude, shortcut, update)
+        shell: pwsh
+        run: |
+          $base = Get-ChildItem msix-build -Filter *.msix | Select-Object -First 1
+          $upd = Get-ChildItem msix-update -Filter *.msix | Select-Object -First 1
+          ./packaging/msix/run-test.ps1 -Msix $base.FullName -MsixUpdate $upd.FullName -Cer (Join-Path $PWD 'msix-build/9xADN-msix-test.cer') -IdentityName $env:IDENTITY_NAME
+      - name: Prepare artifacts (test MSIX and public .cer only)
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force msix-artifact | Out-Null
+          Get-ChildItem msix-build -Filter *.msix | Copy-Item -Destination msix-artifact
+          Copy-Item msix-build/9xADN-msix-test.cer msix-artifact/
+          Get-ChildItem msix-artifact | ForEach-Object { "$($_.Name) $($_.Length)" }
+          if (Get-ChildItem msix-artifact -Include *.pfx, *.pvk -Recurse) { throw "private key in artifacts" }
+      - name: Upload test MSIX and public certificate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msix-store-test
+          path: msix-artifact/
+          if-no-files-found: warn

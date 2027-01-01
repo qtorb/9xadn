@@ -221,6 +221,8 @@ const TEXTOS = {
   'win.browser': ['9xADN opened in your browser because the Windows window component is not available.', '9xADN s’ha obert al navegador perquè el component de finestres de Windows no està disponible.', '9xADN se ha abierto en el navegador porque el componente de ventanas de Windows no está disponible.'],
   'win.sec': ['9xADN on Windows', '9xADN a Windows', '9xADN en Windows'],
   'win.secOn': ['Installed for this user. It is in the Start menu and in the Windows list of installed apps.', 'Instal·lat per a aquest usuari. És al menú Inici i a la llista d’aplicacions de Windows.', 'Instalado para este usuario. Está en el menú Inicio y en la lista de aplicaciones de Windows.'],
+  'win.storeX': ['Installed from the Microsoft Store. The Microsoft Store installs updates.', 'Instal·lat des de la Microsoft Store. Les actualitzacions les instal·la la Microsoft Store.', 'Instalado desde Microsoft Store. Las actualizaciones las instala Microsoft Store.'],
+  'win.storeUninstX': ['From Windows Settings › Apps › Installed apps. Your organisms and memory stay in your user folder.', 'Des de Configuració de Windows › Aplicacions › Aplicacions instal·lades. Els teus organismes i la memòria es queden a la teva carpeta d’usuari.', 'Desde Configuración de Windows › Aplicaciones › Aplicaciones instaladas. Tus organismos y la memoria se quedan en tu carpeta de usuario.'],
   'win.installed': ['Installed', 'Instal·lat', 'Instalado'],
   'win.notInstalled': ['Not installed. You can install it from here.', 'No està instal·lat. El pots instal·lar des d’aquí.', 'No está instalado. Puedes instalarlo desde aquí.'],
   'win.installLater': ['Install 9xADN', 'Instal·la 9xADN', 'Instalar 9xADN'],

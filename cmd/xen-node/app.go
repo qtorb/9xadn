@@ -692,6 +692,9 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	if runtime.GOOS == "windows" {
+		preparaIconaPaquet(d.arrel)
+	}
 	if u, substituit, err := resolArrencadaInteractiva(d.arrel, d.casa, stderr); err != nil {
 		return 1
 	} else if u != "" {

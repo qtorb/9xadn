@@ -49,6 +49,7 @@ type vistaWindowsApp struct {
 	CalMoureApp       bool   `json:"cal_moure_app"`
 	ConsellDock       bool   `json:"consell_dock"`
 	ConsellMenu       bool   `json:"consell_menu"`
+	Botiga            bool   `json:"botiga,omitempty"`
 }
 
 var (
@@ -161,6 +162,11 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 	m.HandleFunc("POST /api/windows/install", func(w http.ResponseWriter, r *http.Request) {
 		if runtime.GOOS != "windows" {
 			escriuResp(w, http.StatusNotFound, map[string]string{"error": "nomes windows"})
+			return
+		}
+		if executaEmpaquetat() {
+			// La versió de la Store ja està instal·lada i l'actualitza la Store.
+			escriuResp(w, http.StatusConflict, map[string]any{"error": "botiga", "ok": false})
 			return
 		}
 		var cos struct {
@@ -291,7 +297,7 @@ func (p *panell) registraWindowsApp(m *http.ServeMux) {
 			}
 			return
 		}
-		if runtime.GOOS == "windows" && !installacioPresent() {
+		if runtime.GOOS == "windows" && !installacioPresent() && !executaEmpaquetat() {
 			escriuResp(w, http.StatusConflict, map[string]string{"error": "no installat"})
 			return
 		}

@@ -50,7 +50,7 @@ func (n *node) autoReparaCamiMCP(dirBustia string, log io.Writer) []string {
 			continue
 		}
 		cmd := comandament9xadn(cfg)
-		if cmd == "" || mateixCamiBinari(cmd, cmdActual) || !esBinariXenNode(cmd) {
+		if cmd == "" || mateixCamiBinari(cmd, cmdActual) || !(esBinariXenNode(cmd) || camiMCPAnticDelPaquet(cmd)) {
 			continue
 		}
 		if n.reparaCamiClient(c.ID, ruta, cmdActual) {
