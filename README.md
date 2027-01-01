@@ -66,6 +66,8 @@ Home shows your progress with a progress bar. For more guided starting points, s
 
 ## Connect your AI
 
+[![9xADN MCP server](https://mcprush.com/badge/9xadn-mcp/card.svg)](https://mcprush.com/to/9xadn-mcp?ref=badge)
+
 ### Claude Desktop
 
 1. Download [**9xADN-0.06.10.mcpb**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.10/9xADN-0.06.10.mcpb).
