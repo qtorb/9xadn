@@ -39,6 +39,7 @@ func destiIconaEscriptori() (exe, treball string, err error) {
 		if a := aliasPaquetMCP(); a != "" {
 			return a, filepath.Dir(a), nil
 		}
+		return "", "", fmt.Errorf("drecera d'execució del paquet no disponible")
 	}
 	exe, err = exeInstallat()
 	if err != nil {

@@ -32,6 +32,7 @@ type estatWindowsApp struct {
 	AvisNavegador   bool   `json:"avis_navegador"`
 	FinestraPropia  bool   `json:"finestra_propia"`
 	IconaEscriptori *bool  `json:"icona_escriptori,omitempty"`
+	IconaPaquet     bool   `json:"icona_paquet,omitempty"`
 }
 
 type vistaWindowsApp struct {

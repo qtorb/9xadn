@@ -692,9 +692,6 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if runtime.GOOS == "windows" {
-		preparaIconaPaquet(d.arrel)
-	}
 	if u, substituit, err := resolArrencadaInteractiva(d.arrel, d.casa, stderr); err != nil {
 		return 1
 	} else if u != "" {
@@ -713,6 +710,9 @@ func modeAppAmb(stdout, stderr io.Writer, mostra bool) int {
 	}
 	host := l.Addr().String()
 	u := "http://" + host + "/"
+	if runtime.GOOS == "windows" {
+		preparaIconaPaquet(d.arrel)
+	}
 	// Si no es pot desar panell.url, el panell continua: el port encara
 	// respon i un doble clic no té consola. Sortir aquí deixaria l'usuari
 	// sense cap senyal.

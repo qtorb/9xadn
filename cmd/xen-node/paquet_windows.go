@@ -10,10 +10,11 @@ package main
 // queda desactivada: les actualitzacions les fa la Store.
 
 import (
-	"os"
+	"encoding/binary"
 	"path/filepath"
 	"strings"
 	"sync"
+	"unicode/utf16"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -76,35 +77,100 @@ func nomFamiliaPaquet() string {
 	return paquetFam
 }
 
-// aliasPaquetMCP és la drecera d'execució estable del paquet.
+// aliasPaquetMCP és la drecera d'execució estable del paquet. La carpeta
+// ve de Windows (KnownFolderPath), no d'una variable d'entorn. Si l'àlies
+// no existeix o no pertany a aquest paquet, no es fa servir.
 func aliasPaquetMCP() string {
-	base := os.Getenv("LOCALAPPDATA")
-	if base == "" || !filepath.IsAbs(base) {
+	a := camiAliasPaquet()
+	if a == "" || !aliasEsDelPaquet(a, nomFamiliaPaquet()) {
+		return ""
+	}
+	return a
+}
+
+func camiAliasPaquet() string {
+	base, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, windows.KF_FLAG_DONT_VERIFY)
+	if err != nil || base == "" || !filepath.IsAbs(base) {
 		return ""
 	}
 	return filepath.Join(base, "Microsoft", "WindowsApps", "xen-node.exe")
 }
 
-// camiWindowsAppsAmbVersio reconeix un camí dins de
-// ...\WindowsApps\<nom>_<versió>_<arquitectura>_<recurs>_<editor>\...
-// com el que les versions de prova escrivien a la configuració de Claude.
+// aliasEsDelPaquet llegeix el reparse point de l'àlies sense seguir-lo i
+// comprova que conté l'AUMID <família>!App del paquet actual.
+func aliasEsDelPaquet(a, fam string) bool {
+	if fam == "" {
+		return false
+	}
+	nom, err := windows.UTF16PtrFromString(a)
+	if err != nil {
+		return false
+	}
+	h, err := windows.CreateFile(nom, windows.GENERIC_READ,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil, windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(h)
+	buf := make([]byte, 16*1024)
+	var n uint32
+	if err := windows.DeviceIoControl(h, windows.FSCTL_GET_REPARSE_POINT, nil, 0, &buf[0], uint32(len(buf)), &n, nil); err != nil {
+		return false
+	}
+	return dadesAliasDeFamilia(buf[:n], fam)
+}
+
+func dadesAliasDeFamilia(b []byte, fam string) bool {
+	if fam == "" || len(b) < 12 || binary.LittleEndian.Uint32(b[:4]) != 0x8000001B {
+		return false
+	}
+	fi := 8 + int(binary.LittleEndian.Uint16(b[4:6]))
+	if fi > len(b) || fi < 12 {
+		return false
+	}
+	var u []uint16
+	for i := 12; i+1 < fi; i += 2 {
+		c := binary.LittleEndian.Uint16(b[i : i+2])
+		if c != 0 {
+			u = append(u, c)
+			continue
+		}
+		if len(u) > 0 && strings.EqualFold(string(utf16.Decode(u)), fam+"!App") {
+			return true
+		}
+		u = u[:0]
+	}
+	return false
+}
+
+// camiWindowsAppsAmbVersio reconeix un camí d'una versió d'aquest mateix
+// paquet: ...\WindowsApps\<nom>_<versió>_<arquitectura>_<recurs>_<editor>\9xADN.exe
 func camiWindowsAppsAmbVersio(cami string) bool {
-	c := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(cami), "/", "\\"))
-	i := strings.Index(c, "\\windowsapps\\")
-	if i < 0 {
+	return camiDelPaquetFamilia(cami, nomFamiliaPaquet())
+}
+
+func camiDelPaquetFamilia(cami, fam string) bool {
+	if fam == "" {
 		return false
 	}
-	resta := c[i+len("\\windowsapps\\"):]
-	parts := strings.SplitN(resta, "\\", 2)
-	if len(parts) != 2 {
+	c := strings.ReplaceAll(strings.TrimSpace(cami), "/", "\\")
+	if !filepath.IsAbs(c) {
 		return false
 	}
-	camps := strings.Split(parts[0], "_")
-	if len(camps) < 5 {
+	c = filepath.Clean(c)
+	dir, base := filepath.Dir(c), filepath.Base(c)
+	if !strings.EqualFold(base, "9xADN.exe") && !strings.EqualFold(base, "xen-node.exe") {
 		return false
 	}
-	base := parts[1]
-	return base == "9xadn.exe" || base == "xen-node.exe"
+	if !strings.EqualFold(filepath.Base(filepath.Dir(dir)), "WindowsApps") {
+		return false
+	}
+	camps := strings.Split(filepath.Base(dir), "_")
+	if len(camps) != 5 || camps[1] == "" {
+		return false
+	}
+	return strings.EqualFold(camps[0]+"_"+camps[4], fam)
 }
 
 // camiMCPAnticDelPaquet: un camí amb versió dins de WindowsApps és nostre

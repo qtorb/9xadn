@@ -104,7 +104,7 @@ jobs:
       - run: go test ./adapter/ninex ./adapter/journal/files ./cmd/xen-run
       - name: 9xADN Windows app tests
         working-directory: cmd/xen-node
-        run: go test -count=1 -timeout 18m -v -run "TestV0067|TestV0068|TestCamiIcona|TestModeAppPanellURLVersioAntigaNoReobre" .
+        run: go test -count=1 -timeout 18m -v -run "TestV0067|TestV0068|TestCamiIcona|TestModeAppPanellURLVersioAntigaNoReobre|TestCamiWindowsAppsAmbVersio|TestCamiPaquetAlie|TestNoEmpaquetatAlRunner" .
       - name: Screenshots of welcome, window, Settings, tray and Start
         if: ${{ !cancelled() }}
         shell: pwsh
