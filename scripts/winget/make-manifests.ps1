@@ -17,13 +17,13 @@
 #   pwsh scripts/winget/make-manifests.ps1 -Version 0.04.3
 #   pwsh scripts/winget/make-manifests.ps1 -Version 0.04.3 -Sha256Sums dist/SHA256SUMS.txt
 #
-# ManifestVersion 1.10.0, as in the reference: the winget client on the
-# windows-latest runner validates it without warnings.
+# ManifestVersion 1.28.0, as requested by the winget-pkgs moderators
+# (microsoft/winget-pkgs#523367); minimum accepted there is 1.12.
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Sha256Sums,
     [string]$OutRoot = (Join-Path $PSScriptRoot '..\..\packaging\winget'),
-    [string]$ManifestVersion = '1.10.0'
+    [string]$ManifestVersion = '1.28.0'
 )
 
 $ErrorActionPreference = 'Stop'
