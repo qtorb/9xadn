@@ -472,6 +472,8 @@ const TEXTOS = {
   'org.pickTitle': ['Create a new organism', 'Crea un organisme nou', 'Crear un organismo nuevo'],
   'org.pickLead': ['An organism is a named set of rules and notes that your AIs can read. Choose the starting point that matches what you want to do.', 'Un organisme és un conjunt de regles i notes amb nom que les teves IA poden llegir. Tria el punt de partida que encaixi amb el que vols fer.', 'Un organismo es un conjunto de reglas y notas con nombre que tus IA pueden leer. Elige el punto de partida que encaje con lo que quieres hacer.'],
   'org.pickWhy': ['Each template already includes rules for that job. You can edit them later in Memory.', 'Cada plantilla ja porta regles per a aquella feina. Les pots editar després a Memòria.', 'Cada plantilla ya trae reglas para ese trabajo. Puedes editarlas después en Memoria.'],
+  'org.nameLabel': ['Organism name (optional)', 'Nom de l’organisme (opcional)', 'Nombre del organismo (opcional)'],
+  'org.namePh': ['e.g. Digital preparedness', 'p. ex. Preparacionisme digital', 'p. ej. Preparacionismo digital'],
   'org.create': ['Create this organism', 'Crea aquest organisme', 'Crear este organismo'],
   'org.created': ['Organism created: {n}', 'Organisme creat: {n}', 'Organismo creado: {n}'],
   'org.blank': ['Start blank', 'Comença en blanc', 'Empezar en blanco'],
