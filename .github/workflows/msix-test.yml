@@ -6,6 +6,8 @@ name: msix-test
 
 on:
   workflow_dispatch:
+  push:
+    branches: [test/msix]
 
 permissions:
   contents: read
