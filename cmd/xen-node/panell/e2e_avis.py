@@ -315,9 +315,19 @@ def _main(procs):
         api(url, "/api/memoria", {"accio": "crea", "clau": "Nota arxivada", "valor": "Una nota antiga."})
         api(url, "/api/memoria", {"accio": "edita", "clau": "Nota arxivada", "tier": "archive"})
         mcp(home, env, "claude-ai", [("9x_memoria_llegeix", {})])
-        page.wait_for_selector("#avis-estat >> text=notes actives", timeout=8000)
+        page.wait_for_selector("#avis-estat >> text=Claude ha llegit les regles i les notes.", timeout=8000)
         tx = text_avis(page)
-        cal("Claude ha llegit les regles i les notes actives." in tx, "C arxiu: diu regles i notes actives")
+        cal("Claude ha llegit les regles i les notes actives." not in tx, "C arxiu: no diu notes actives")
+        cal("Claude ha llegit les regles i les notes." in tx, "C arxiu: diu regles i notes")
+        for lang, esperat in (
+            ("en", "✓ Claude has read the rules and the notes."),
+            ("ca", "✓ Claude ha llegit les regles i les notes."),
+            ("es", "✓ Claude ha leído las reglas y las notas."),
+        ):
+            page.click('button[data-a="llengua"][data-v="%s"]' % lang)
+            page.wait_for_timeout(80)
+            cal(esperat in text_avis(page), "C arxiu: text senzill en " + lang)
+        page.click('button[data-a="llengua"][data-v="ca"]')
         cal("ha llegit el projecte" not in tx, "C arxiu: no diu que ha llegit el projecte")
         page.click('nav button:has-text("Memòria")'); page.wait_for_selector("#avis-estat")
         foto(page, "after-C-arxiu-memoria-1280")
