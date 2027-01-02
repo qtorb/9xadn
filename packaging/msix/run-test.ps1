@@ -12,7 +12,7 @@ param(
   [Parameter(Mandatory)][string]$Cer,
   [string]$IdentityName = '9xADN.Test',
   [string]$OldExe = '',    # unpackaged web exe of an older version (e.g. 0.06.9)
-  [string]$NewerExe = ''   # unpackaged web exe of a newer version (e.g. 0.06.12)
+  [string]$NewerExe = ''   # unpackaged web exe of a newer version (e.g. 0.06.13)
 )
 $ErrorActionPreference = 'Continue'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -299,40 +299,40 @@ if ($OldExe -and $NewerExe) {
   # The copy must survive the handover and still match the Store package.
   Copia-Info "before handover:" $pkg2.InstallLocation
 
-  # a) older web exe 0.06.9 running, Store 0.06.11 starts -> older replaced
+  # a) older web exe 0.06.9 running, Store 0.06.12 starts -> older replaced
   Stop-App
   Start-Exe $OldExe
   Check "older web exe 0.06.9 running" (Wait-Version '0.06.9')
   Start-Exe $alias
-  Check "Store 0.06.11 replaces the older running web exe 0.06.9" (Wait-Version '0.06.11')
+  Check "Store 0.06.12 replaces the older running web exe 0.06.9" (Wait-Version '0.06.12')
   Procs
 
-  # b) Store 0.06.11 running, older web exe 0.06.9 starts -> newer Store stays
+  # b) Store 0.06.12 running, older web exe 0.06.9 starts -> newer Store stays
   Stop-App
   Start-Exe $alias
-  Check "Store 0.06.11 running" (Wait-Version '0.06.11')
+  Check "Store 0.06.12 running" (Wait-Version '0.06.12')
   Start-Exe $OldExe
   Start-Sleep 12
   L "panel version after starting older web exe: $(Panel-Version)"
-  Check "older web exe 0.06.9 does not close the newer Store instance" ((Panel-Version) -eq '0.06.11')
+  Check "older web exe 0.06.9 does not close the newer Store instance" ((Panel-Version) -eq '0.06.12')
   Procs
 
-  # c) Store 0.06.11 running, newer web exe 0.06.12 starts -> Store replaced
+  # c) Store 0.06.12 running, newer web exe 0.06.13 starts -> Store replaced
   Stop-App
   Start-Exe $alias
-  Check "Store 0.06.11 running (again)" (Wait-Version '0.06.11')
+  Check "Store 0.06.12 running (again)" (Wait-Version '0.06.12')
   Start-Exe $NewerExe
-  Check "newer web exe 0.06.12 replaces the older Store instance" (Wait-Version '0.06.12')
+  Check "newer web exe 0.06.13 replaces the older Store instance" (Wait-Version '0.06.13')
   Procs
 
-  # d) newer web exe 0.06.12 running, Store 0.06.11 starts -> newer stays
+  # d) newer web exe 0.06.13 running, Store 0.06.12 starts -> newer stays
   Stop-App
   Start-Exe $NewerExe
-  Check "newer web exe 0.06.12 running" (Wait-Version '0.06.12')
+  Check "newer web exe 0.06.13 running" (Wait-Version '0.06.13')
   Start-Exe $alias
   Start-Sleep 12
   L "panel version after starting Store: $(Panel-Version)"
-  Check "Store 0.06.11 does not close a newer running web exe 0.06.12" ((Panel-Version) -eq '0.06.12')
+  Check "Store 0.06.12 does not close a newer running web exe 0.06.13" ((Panel-Version) -eq '0.06.13')
   Procs
   L "config command while the newer web exe is the running instance: $(Config-Command)"
   # En tornar a obrir la versió de la Store, l'autoreparació ha de tornar

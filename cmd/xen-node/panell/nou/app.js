@@ -1,4 +1,4 @@
-// 9xADN v0.06.11 · panel local. Habla solo con la API de este binario.
+// 9xADN v0.06.12 · panel local. Habla solo con la API de este binario.
 // Todo el texto entra con nodos de texto: las notas las escriben las IA.
 'use strict';
 {
@@ -226,7 +226,7 @@ const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
 const NAV = [['inici', 'home'], ['organismes', 'organisms'], ['plantilles', 'templates'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
-const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.11' }));
+const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.12' }));
 const marcaMot = () => h('span', { class: 'marca' }, h('span', { class: 'marca-9x' }, '9x'), 'ADN');
 const marcaEnllac = () => h('button', { type: 'button', class: 'marca-enllac', 'data-a': 'ves', 'data-v': 'inici', 'aria-label': '9xADN' }, marcaMot());
 const ajuda = (tit, ...xs) => h('details', { class: 'ajuda' }, h('summary', null, tit || t('gui.how')), ...xs);
