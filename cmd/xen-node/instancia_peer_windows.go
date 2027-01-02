@@ -136,14 +136,25 @@ func tancaFinestresProcesWindows(pid uint32) {
 
 func pidEscoltaWindows(port uint16) uint32 {
 	iphlpapi := windows.NewLazySystemDLL("iphlpapi.dll")
+	proc := iphlpapi.NewProc("GetExtendedTcpTable")
 	var mida uint32
-	_, _, _ = iphlpapi.NewProc("GetExtendedTcpTable").Call(0, uintptr(unsafe.Pointer(&mida)), 0, windows.AF_INET, 3, 0)
+	_, _, _ = proc.Call(0, uintptr(unsafe.Pointer(&mida)), 0, windows.AF_INET, 3, 0)
 	if mida == 0 {
 		return 0
 	}
-	buf := make([]byte, mida)
-	r, _, _ := iphlpapi.NewProc("GetExtendedTcpTable").Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&mida)), 0, windows.AF_INET, 3, 0)
-	if r != 0 || len(buf) < 4 {
+	var buf []byte
+	for intents := 0; intents < 3; intents++ {
+		buf = make([]byte, mida)
+		r, _, _ := proc.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&mida)), 0, windows.AF_INET, 3, 0)
+		if r == 0 {
+			break
+		}
+		if r != errorInsufficientBuffer || mida == 0 {
+			return 0
+		}
+		buf = nil
+	}
+	if len(buf) < 4 {
 		return 0
 	}
 	n := binary.LittleEndian.Uint32(buf[:4])

@@ -173,3 +173,31 @@ func TestCopiaMCPNoEmpaquetat(t *testing.T) {
 		t.Fatal("fora d'un paquet no hi ha d'haver còpia MCP")
 	}
 }
+
+func TestCopiaMCPActualitzaInstalladaSiExisteix(t *testing.T) {
+	dades := t.TempDir()
+	t.Setenv("XEN_NODE_DADES", dades)
+	origen := filepath.Join(t.TempDir(), "9xADN.exe")
+	escriu(t, origen, "versio 0.06.12")
+
+	// Sense còpia MCP prèvia, no es crea la carpeta bin.
+	actualitzaCopiaMCPInstallada(origen, nil)
+	dir := filepath.Join(dades, "bin")
+	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+		t.Fatalf("no s'havia de crear bin quan no hi havia còpia MCP prèvia: %v", err)
+	}
+
+	// Amb còpia MCP prèvia (p. ex. 0.06.10), s'actualitza al binari nou.
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	desti := filepath.Join(dir, nomCopiaMCPPaquet)
+	escriu(t, desti, "versio 0.06.10")
+	actualitzaCopiaMCPInstallada(origen, nil)
+	if b, err := os.ReadFile(desti); err != nil || string(b) != "versio 0.06.12" {
+		t.Fatalf("còpia MCP no actualitzada: %q %v", b, err)
+	}
+	if ok, err := daclProtegidaNomesUsuari(dir); err != nil || !ok {
+		t.Fatalf("la carpeta bin ha de quedar només per a l'usuari actual: %v", err)
+	}
+}

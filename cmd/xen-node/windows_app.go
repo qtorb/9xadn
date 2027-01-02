@@ -139,6 +139,35 @@ func partsVersio(v string) [3]int {
 	return out
 }
 
+type accioActualitzacioWindows int
+
+const (
+	accioActualitzaRes accioActualitzacioWindows = iota
+	accioActualitzaObreInstallat
+	accioActualitzaSubstitueix
+)
+
+// decideixActualitzacioWindows decideix què fa un .exe descarregat quan ja hi
+// ha una còpia instal·lada. Mai no tanca ni baixa una instància activa més
+// nova, i sempre substitueix si el .exe és més nou que la versió instal·lada o
+// si la versió del registre coincideix però corre una instància més antiga.
+func decideixActualitzacioWindows(versioActual, versioInst string, hiHaActiva bool, versioActiva string) accioActualitzacioWindows {
+	if hiHaActiva && comparaVersioApp(versioActiva, versioActual) > 0 {
+		return accioActualitzaRes
+	}
+	if strings.TrimSpace(versioInst) == "" {
+		versioInst = "0.0.0"
+	}
+	cmpInst := comparaVersioApp(versioActual, versioInst)
+	if cmpInst > 0 {
+		return accioActualitzaSubstitueix
+	}
+	if cmpInst == 0 && hiHaActiva && comparaVersioApp(versioActiva, versioActual) < 0 {
+		return accioActualitzaSubstitueix
+	}
+	return accioActualitzaObreInstallat
+}
+
 func vistaWindowsActual(casa string) vistaWindowsApp {
 	v := vistaWindowsApp{Windows: runtime.GOOS == "windows"}
 	if !v.Windows {

@@ -16,6 +16,33 @@ import (
 	"time"
 )
 
+func TestDecideixActualitzacioWindows(t *testing.T) {
+	casos := []struct {
+		nom          string
+		versioActual string
+		versioInst   string
+		hiHaActiva   bool
+		versioActiva string
+		want         accioActualitzacioWindows
+	}{
+		{"nova contra antiga activa", "0.06.12", "0.06.11", true, "0.06.11", accioActualitzaSubstitueix},
+		{"nova contra antiga aturada", "0.06.12", "0.06.11", false, "", accioActualitzaSubstitueix},
+		{"registre desincronitzat amb antiga activa", "0.06.12", "0.06.12", true, "0.06.11", accioActualitzaSubstitueix},
+		{"registre buit amb antiga activa", "0.06.12", "", true, "0.06.11", accioActualitzaSubstitueix},
+		{"instancia activa mes nova no es tanca", "0.06.12", "0.06.11", true, "0.06.13", accioActualitzaRes},
+		{"exe mes antic no baixa de versio", "0.06.11", "0.06.12", false, "", accioActualitzaObreInstallat},
+		{"mateixa versio activa enfoca installada", "0.06.12", "0.06.12", true, "0.06.12", accioActualitzaObreInstallat},
+		{"mateixa versio aturada obre installada", "0.06.12", "0.06.12", false, "", accioActualitzaObreInstallat},
+		{"antiga sense versio al panell", "0.06.12", "0.06.12", true, "", accioActualitzaSubstitueix},
+	}
+	for _, c := range casos {
+		got := decideixActualitzacioWindows(c.versioActual, c.versioInst, c.hiHaActiva, c.versioActiva)
+		if got != c.want {
+			t.Errorf("%s: got %d, want %d", c.nom, got, c.want)
+		}
+	}
+}
+
 func TestComparaVersioAppCasos(t *testing.T) {
 	casos := []struct {
 		a, b string
@@ -48,6 +75,9 @@ func TestNomExecutable9xADNSegur(t *testing.T) {
 		`C:\Users\u\AppData\Local\Programs\9xADN\9xADN.exe.old`,
 		`C:\Users\u\Downloads\9xADN (1).exe`,
 		`C:\Users\u\Downloads\xen-node-windows-amd64 (2).exe`,
+		`C:\Users\u\Downloads\xen-node-windows-amd64 (25).exe`,
+		`C:\Users\u\Downloads\xen-node-windows-amd64.exe.old`,
+		`C:\Users\u\Downloads\9xADN-windows-amd64.exe.old`,
 		"/tmp/9xADN-macos-apple-silicon",
 		"/tmp/9xADN-macos-intel",
 		"/tmp/xen-node-linux-arm64",

@@ -382,6 +382,83 @@ func TestV0067RellançFocusIActualitza(t *testing.T) {
 	aturaPanellProva(dades)
 }
 
+func TestV0067ActualitzacioDesDeBaixadesNumeradesIMCP(t *testing.T) {
+	dades, _, _ := aillaWindows(t)
+	app := filepath.Join(t.TempDir(), "app.exe")
+	build := exec.Command("go", "build", "-o", app, ".")
+	build.Dir = "."
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v %s", err, out)
+	}
+	exeBaixades := filepath.Join(t.TempDir(), "xen-node-windows-amd64 (25).exe")
+	if err := copiaFitxer(app, exeBaixades); err != nil {
+		t.Fatal(err)
+	}
+	// Simulem una còpia MCP antiga (%LOCALAPPDATA%\9xADN\bin\xen-node.exe) com la de v0.06.10.
+	dirBin := filepath.Join(dades, "bin")
+	if err := os.MkdirAll(dirBin, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	copiaMCP := filepath.Join(dirBin, nomCopiaMCPPaquet)
+	if err := os.WriteFile(copiaMCP, []byte("old-mcp-0.06.10"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := installaDesDe(app, "0.06.11", false); err != nil {
+		t.Fatal(err)
+	}
+	// Tornem a deixar la còpia MCP antiga per comprovar que el relleu la refresca.
+	if err := os.WriteFile(copiaMCP, []byte("old-mcp-0.06.10"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("XEN_NODE_SENSE_NAVEGADOR", "1")
+	env := append(os.Environ(), "XEN_NODE_DADES="+dades, "XEN_NODE_SENSE_NAVEGADOR=1", "XEN_NODE_SENSE_MCP_HEAL=1")
+	inst, _ := exeInstallat()
+	vell := exec.Command(inst)
+	vell.Env = env
+	if err := vell.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		fills := descendentsCapturats(uint32(vell.Process.Pid))
+		_ = vell.Process.Kill()
+		_, _ = vell.Process.Wait()
+		esperaCapturaWebView(t, fills, 20*time.Second)
+		aturaPanellProva(dades)
+	}()
+	if esperaPanell(t, dades, 12*time.Second) == "" {
+		t.Fatal("la versió instal·lada no ha arrencat")
+	}
+
+	nou := exec.Command(exeBaixades)
+	nou.Env = env
+	if out, err := nou.CombinedOutput(); err != nil {
+		t.Fatalf("actualització des de Baixades numerades: %v %s", err, out)
+	}
+	if versioInstallada() != versioApp {
+		t.Fatalf("versió instal·lada %q, volia %q", versioInstallada(), versioApp)
+	}
+	u := esperaPanell(t, dades, 15*time.Second)
+	if u == "" {
+		t.Fatal("després d'actualitzar, el panell no ha tornat")
+	}
+	if vist := sondaURL(u); vist.Versio != versioApp {
+		t.Fatalf("versió al panell %q, volia %q", vist.Versio, versioApp)
+	}
+	hInst, err := hashFitxer(inst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hMCP, err := hashFitxer(copiaMCP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hMCP != hInst {
+		t.Fatalf("la còpia MCP no s'ha actualitzat: hash %s != %s", hMCP, hInst)
+	}
+	aturaPanellProva(dades)
+}
+
 func TestV0067MateixExecutableSenseMajuscules(t *testing.T) {
 	a := `C:\Users\tu\AppData\Local\Programs\9xADN\9xADN.exe`
 	b := `c:\users\tu\appdata\local\programs\9xadn\9xadn.exe`
