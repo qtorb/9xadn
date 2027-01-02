@@ -10,7 +10,7 @@ Each **digital organism** lives on your devices and holds a mission, your rules 
 
 [**Download**](#download-9xadn) · [**Get started**](#your-first-organism-in-4-steps) · [**Connect your AI**](#connect-your-ai) · [**Website**](https://9xadn.com/en/) · [**Català**](https://9xadn.com/ca/) · [**Español**](https://9xadn.com/es/)
 
-![9xADN v0.06.11 showing colourful templates for creating a digital organism](docs/images/9xadn-templates-en.png)
+![9xADN v0.06.12 showing colourful templates for creating a digital organism](docs/images/9xadn-templates-en.png)
 
 </div>
 
@@ -18,11 +18,11 @@ Each **digital organism** lives on your devices and holds a mission, your rules 
 
 ## Download 9xADN
 
-Current release: [**v0.06.11**](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.11) (test release).
+Current release: [**v0.06.12**](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.12) (test release).
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [**Download for Windows**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.11/xen-node-windows-amd64.exe) (64-bit) | [**Download for Apple Silicon**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.11/9xADN-macos-apple-silicon.zip)<br>[**Download for Intel**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.11/9xADN-macos-intel.zip) | [**Download for Debian / Ubuntu**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.11/9xADN-linux-amd64.deb)<br>[**Download for other Linux**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.11/9xADN-linux-amd64.tar.gz) |
+| [**Download for Windows**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.12/xen-node-windows-amd64.exe) (64-bit) | [**Download for Apple Silicon**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.12/9xADN-macos-apple-silicon.zip)<br>[**Download for Intel**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.12/9xADN-macos-intel.zip) | [**Download for Debian / Ubuntu**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.12/9xADN-linux-amd64.deb)<br>[**Download for other Linux**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.12/9xADN-linux-amd64.tar.gz) |
 | Open the downloaded `.exe`. | Unzip and move **9xADN.app** to Applications. | x64. For Debian or Ubuntu: `sudo apt install ./9xADN-linux-amd64.deb`. Otherwise, extract the archive and run `install-desktop.sh`. |
 
 **macOS, first open:** 9xADN is signed with Apple Developer ID and notarized by Apple, so it opens normally.
@@ -32,7 +32,7 @@ Current release: [**v0.06.11**](https://github.com/qtorb/9xadn-web/releases/tag/
 <details>
 <summary>Verify your download</summary>
 
-Compare your file with [SHA256SUMS.txt](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.11/SHA256SUMS.txt).
+Compare your file with [SHA256SUMS.txt](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.12/SHA256SUMS.txt).
 
 - macOS or Linux: `shasum -a 256 <file>` (or `sha256sum <file>` on Linux)
 - Windows PowerShell: `Get-FileHash .\xen-node-windows-amd64.exe -Algorithm SHA256`
@@ -43,7 +43,7 @@ The Windows executable also has a GitHub build provenance attestation:
 gh attestation verify xen-node-windows-amd64.exe --repo qtorb/9xadn
 ```
 
-Standalone command-line binaries are on the [release page](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.11). The executable's technical name is `xen-node`.
+Standalone command-line binaries are on the [release page](https://github.com/qtorb/9xadn-web/releases/tag/xen-node-v0.06.12). The executable's technical name is `xen-node`.
 
 </details>
 
@@ -70,7 +70,7 @@ Home shows your progress with a progress bar. For more guided starting points, s
 
 ### Claude Desktop
 
-1. Download [**9xADN-0.06.11.mcpb**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.11/9xADN-0.06.11.mcpb).
+1. Download [**9xADN-0.06.12.mcpb**](https://github.com/qtorb/9xadn-web/releases/download/xen-node-v0.06.12/9xADN-0.06.12.mcpb).
 2. Double-click the file, or open it with Claude Desktop, and choose **Install**.
 3. Start a conversation and ask Claude to read your 9xADN rules.
 
