@@ -54,6 +54,13 @@ func (n *node) creaOrganismePlantilla(plantilla, idioma string) (string, error) 
 }
 
 func (n *node) creaOrganismePlantillaAmbNom(plantilla, idioma, nom, missio string) (string, error) {
+	return n.creaOrganismePlantillaAmbRegles(plantilla, idioma, nom, missio, nil)
+}
+
+// creaOrganismePlantillaAmbRegles crea l'organisme de la plantilla. Si
+// incloses no és nil, només es desen les regles humanes amb aquests índexs
+// (base 0, en l'ordre de la plantilla): la persona les tria abans de crear.
+func (n *node) creaOrganismePlantillaAmbRegles(plantilla, idioma, nom, missio string, incloses []int) (string, error) {
 	if idioma == "" {
 		idioma = "en"
 	}
@@ -107,6 +114,23 @@ func (n *node) creaOrganismePlantillaAmbNom(plantilla, idioma, nom, missio strin
 	}
 	if missio != "" {
 		f.Organism.Missio = missio
+	}
+	if incloses != nil {
+		totes := f.Organism.ReglesHumanes
+		vist := map[int]bool{}
+		triades := make([]reglaPlantilla, 0, len(incloses))
+		for _, i := range incloses {
+			if i < 0 || i >= len(totes) || vist[i] {
+				return "", errOrgPeticio
+			}
+			vist[i] = true
+		}
+		for i, r := range totes {
+			if vist[i] {
+				triades = append(triades, r)
+			}
+		}
+		f.Organism.ReglesHumanes = triades
 	}
 
 	id := ""

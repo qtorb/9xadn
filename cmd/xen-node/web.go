@@ -306,6 +306,7 @@ func (p *panell) handler() http.Handler {
 	p.registraDiagnostic(m)
 	p.registraAvisLectura(m)
 	p.registraOrganismes(m)
+	p.registraPlantillesDetall(m)
 	p.registraWorkspaces(m)
 	p.registraOnboarding(m)
 	p.registraProcesClaude(m)
