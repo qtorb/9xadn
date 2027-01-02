@@ -358,6 +358,50 @@ func actualitzaCopiaMCP(origen, dir string) (string, error) {
 	return "", errors.New("no s'ha pogut desar la còpia MCP")
 }
 
+// teCopiaMCPExistenta comprova si la carpeta bin ja té una còpia MCP
+// (p. ex. creada per una instal·lació anterior de la Store o per a Claude).
+func teCopiaMCPExistenta(dir string) bool {
+	if !carpetaNormalSenseEnllac(dir) {
+		return false
+	}
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	for _, e := range ents {
+		if esNomCopiaMCP(e.Name()) && fitxerNormalSenseEnllac(filepath.Join(dir, e.Name())) {
+			return true
+		}
+	}
+	return false
+}
+
+// actualitzaCopiaMCPInstallada refresca %LOCALAPPDATA%\9xADN\bin\xen-node.exe
+// quan ja existeix una còpia MCP prèvia, perquè no quedi encallada en una
+// versió antiga després d'instal·lar o actualitzar l'exe web. Mai no fa fallar
+// la instal·lació.
+func actualitzaCopiaMCPInstallada(origen string, log io.Writer) {
+	if origen == "" || !fitxerNormalSenseEnllac(origen) {
+		return
+	}
+	arrel, err := carpetaDadesApp()
+	if err != nil || arrel == "" {
+		return
+	}
+	dir := filepath.Join(arrel, "bin")
+	if !teCopiaMCPExistenta(dir) {
+		return
+	}
+	cami, err := actualitzaCopiaMCP(origen, dir)
+	if log != nil {
+		if err != nil {
+			_, _ = io.WriteString(log, "9xADN: no s'ha pogut actualitzar la còpia MCP: "+err.Error()+"\n")
+		} else {
+			_, _ = io.WriteString(log, "9xADN: còpia MCP actualitzada a "+cami+"\n")
+		}
+	}
+}
+
 // preparaCopiaMCPPaquet fa la còpia si aquest procés és l'app empaquetada.
 // Mai no fa fallar l'arrencada: si no es pot, es registra i prou.
 func preparaCopiaMCPPaquet(log io.Writer) {

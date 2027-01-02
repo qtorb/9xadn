@@ -356,11 +356,11 @@ func nomExecutable9xADN(cami string) bool {
 	switch base {
 	case "9xadn", "9xadn.exe", "9xadn.exe.old",
 		"xen-node", "xen-node.exe", "xen-node.exe.old",
-		"xen-node-windows-amd64", "xen-node-windows-amd64.exe",
+		"xen-node-windows-amd64", "xen-node-windows-amd64.exe", "xen-node-windows-amd64.exe.old",
 		"xen-node-linux-amd64", "xen-node-linux-amd64.exe", "xen-node-linux-arm64",
 		"xen-node-darwin-amd64", "xen-node-darwin-arm64",
 		"9xadn-macos-apple-silicon", "9xadn-macos-intel",
-		"9xadn-windows-amd64.exe", "9xadn-linux-amd64", "9xadn-linux-arm64":
+		"9xadn-windows-amd64.exe", "9xadn-windows-amd64.exe.old", "9xadn-linux-amd64", "9xadn-linux-arm64":
 		return true
 	}
 	if nomExecutable9xADNDuplicat(base) {
@@ -428,13 +428,34 @@ const tempsEsperaAturada = tempsAturadaApp + 5*time.Second
 
 func esperaPanellMort(u string) bool {
 	fi := time.Now().Add(tempsEsperaAturada)
+	fallides := 0
 	for time.Now().Before(fi) {
 		if sondaURL(u).URL == "" {
-			return true
+			fallides++
+			if fallides >= sondesMortRelleu {
+				return true
+			}
+		} else {
+			fallides = 0
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return sondaURL(u).URL == ""
+	return fallides >= sondesMortRelleu
+}
+
+func sondaInstanciaActiva(arrel string) instanciaVista {
+	if live := urlPanellViu(arrel); live != "" {
+		if vist := sondaURL(live); vist.URL != "" {
+			return vist
+		}
+	}
+	if vist := sondaPortApp(); vist.URL != "" {
+		return vist
+	}
+	if vist := sondaPortsApp(); vist.URL != "" {
+		return vist
+	}
+	return sondaURL(fmt.Sprintf("http://127.0.0.1:%d/", portAppAntic))
 }
 
 const msgInstanciaAntiga = "An older version of 9xADN is still running. You can close it automatically to continue."
@@ -453,19 +474,7 @@ func resolArrencadaApp(arrel, casa string) (reobrir string, err error) {
 }
 
 func resolArrencadaAppDetall(arrel, casa string) (reobrir string, substituit bool, err error) {
-	vist := instanciaVista{}
-	if live := urlPanellViu(arrel); live != "" {
-		vist = sondaURL(live)
-	}
-	if vist.URL == "" {
-		vist = sondaPortApp()
-	}
-	if vist.URL == "" {
-		vist = sondaPortsApp()
-	}
-	if vist.URL == "" {
-		vist = sondaURL(fmt.Sprintf("http://127.0.0.1:%d/", portAppAntic))
-	}
+	vist := sondaInstanciaActiva(arrel)
 	if vist.URL == "" {
 		return "", false, nil
 	}

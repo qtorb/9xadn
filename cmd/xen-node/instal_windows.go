@@ -310,6 +310,7 @@ func installaDesDe(origen, versio string, engegada bool) error {
 		}
 	}
 	_ = os.Remove(exe + ".tmp")
+	actualitzaCopiaMCPInstallada(exe, nil)
 	return nil
 }
 
@@ -410,33 +411,42 @@ func resolActualitzacioWindows(arrel, casa string) (rellançat bool, err error) 
 	if mateixExecutable(jo, inst) {
 		return false, nil
 	}
-	instVer := versioInstallada()
-	if instVer == "" {
-		instVer = "0.0.0"
-	}
-	cmp := comparaVersioApp(versioApp, instVer)
-	if cmp < 0 {
-		// Mai una baixada silenciosa: s'obre la còpia instal·lada.
-		return true, arrencaInstallat(inst, false)
-	}
-	if cmp > 0 {
-		// Tanquem primer la instància antiga perquè 9xADN.exe quedi lliure
-		// abans de sobreescriure'l i evitar bloquejos o .exe.old pendents.
-		_ = tancaInstanciaSiCal(casa, arrel)
+	vist := sondaInstanciaActiva(arrel)
+	switch decideixActualitzacioWindows(versioApp, versioInstallada(), vist.URL != "", vist.Versio) {
+	case accioActualitzaRes:
+		// Hi ha una instància activa estrictament més nova: no la tanquem
+		// ni toquem la còpia instal·lada; el flux normal l'enfocarà.
+		return false, nil
+	case accioActualitzaSubstitueix:
+		// Capturem els processos instal·lats (i fills WebView2) abans de
+		// tancar per esperar que surtin de debò abans de substituir el binari.
+		vigilats := capturaProcesInstallat(inst)
+		defer tancaVigilats(vigilats)
+		if err := tancaInstanciaSiCal(casa, arrel); err != nil {
+			return false, err
+		}
+		if len(vigilats) > 0 {
+			if err := esperaProcesInstallatAturat(vigilats, tempsEsperaAturada); err != nil {
+				if !tancaProcessosInstallatsSegur(vigilats, inst) {
+					return false, errInstanciaAntiga
+				}
+			}
+		}
 		if err := installaDesDe(jo, versioApp, engegadaActiva()); err != nil {
 			return false, err
 		}
-		if arrel, err := carpetaDadesApp(); err == nil {
-			e := llegeixEstatWindows(arrel)
-			if e.IconaEscriptori != nil {
-				_ = aplicaIconaEscriptori(*e.IconaEscriptori, false)
-			}
+		e := llegeixEstatWindows(arrel)
+		if e.IconaEscriptori != nil {
+			_ = aplicaIconaEscriptori(*e.IconaEscriptori, false)
 		}
-		_ = tancaInstanciaSiCal(casa, arrel)
+		if err := tancaInstanciaSiCal(casa, arrel); err != nil {
+			return false, err
+		}
+		return true, arrencaInstallat(inst, false)
+	default:
+		// Mateixa versió o inferior: mai una baixada silenciosa, s'obre la instal·lada.
 		return true, arrencaInstallat(inst, false)
 	}
-	// Mateixa versió, un altre camí (p. ex. Baixades): s'obre la instal·lada.
-	return true, arrencaInstallat(inst, false)
 }
 
 func arrencaInstallat(exe string, safata bool) error {
@@ -456,13 +466,7 @@ func arrencaInstallat(exe string, safata bool) error {
 }
 
 func tancaInstanciaSiCal(casa, arrel string) error {
-	u := urlPanellViu(arrel)
-	if u == "" {
-		u = sondaPortApp().URL
-	}
-	if u == "" {
-		u = sondaPortsApp().URL
-	}
+	u := sondaInstanciaActiva(arrel).URL
 	if u == "" {
 		return nil
 	}
@@ -477,6 +481,43 @@ func tancaInstanciaSiCal(casa, arrel string) error {
 	}
 	fmt.Fprintf(os.Stderr, "tancament de 9xADN: port encara ocupat després de %s\n", time.Since(inici).Round(time.Millisecond))
 	return errInstanciaAntiga
+}
+
+// tancaProcessosInstallatsSegur tanca processos instal·lats que segueixin vius
+// després de tancar el panell HTTP, verificant hora de creació, SID d'usuari
+// i executable exacte abans d'enviar cap senyal o TerminateProcess.
+func tancaProcessosInstallatsSegur(vigilats []procesVigilat, inst string) bool {
+	const acces = windows.PROCESS_QUERY_LIMITED_INFORMATION | windows.PROCESS_TERMINATE | windows.SYNCHRONIZE
+	for _, p := range vigilats {
+		if !vigiliatViu(p) {
+			continue
+		}
+		h, err := windows.OpenProcess(acces, false, p.pid)
+		if err != nil {
+			continue
+		}
+		func() {
+			defer windows.CloseHandle(h)
+			if creat, ok := horaCreacio(h); !ok || creat != p.creat {
+				return
+			}
+			if !mateixUsuariHandle(h) {
+				return
+			}
+			if !mateixExecutable(camiDesDeHandle(h), inst) {
+				return
+			}
+			tancaFinestresProcesWindows(p.pid)
+			ev, err := windows.WaitForSingleObject(h, uint32(terminiTancamentSuauOS/time.Millisecond))
+			if err == nil && ev == windows.WAIT_OBJECT_0 {
+				return
+			}
+			if err := windows.TerminateProcess(h, 0); err == nil {
+				_, _ = windows.WaitForSingleObject(h, uint32(terminiTancamentForcatOS/time.Millisecond))
+			}
+		}()
+	}
+	return esperaProcesInstallatAturat(vigilats, terminiAlliberaPortOS) == nil
 }
 
 func modeDesinstallacio(args []string) int {
