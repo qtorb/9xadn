@@ -13,12 +13,12 @@ import (
 )
 
 func TestVersioApp0049Estat(t *testing.T) {
-	if versioApp != "0.06.11" {
+	if versioApp != "0.06.12" {
 		t.Fatalf("versioApp = %s", versioApp)
 	}
 	o := nouEntornOrg(t)
 	code, body := o.get("/api/estat")
-	if code != 200 || !strings.Contains(body, `"versio":"0.06.11"`) {
+	if code != 200 || !strings.Contains(body, `"versio":"0.06.12"`) {
 		t.Fatalf("GET /api/estat: %d %s", code, body)
 	}
 }
@@ -156,7 +156,7 @@ func TestPanellV0049Sidebar(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(app)
-	for _, cal := range []string{"/api/workspaces", "ws.createHere", "0.06.11", "versioPeu", "if (S.wsBuit) return buitWs()", "['inici', 'home']", "['memoria', 'memory']", "['explora', 'explore']", "['configuracio', 'settings']"} {
+	for _, cal := range []string{"/api/workspaces", "ws.createHere", "0.06.12", "versioPeu", "if (S.wsBuit) return buitWs()", "['inici', 'home']", "['memoria', 'memory']", "['explora', 'explore']", "['configuracio', 'settings']"} {
 		if !strings.Contains(s, cal) {
 			t.Errorf("app.js sense %s", cal)
 		}

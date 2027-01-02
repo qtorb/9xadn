@@ -546,7 +546,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: captures-windows-v0.06.11
+          name: captures-windows-v0.06.12
           path: captures
           if-no-files-found: warn
   linux-desktop:
@@ -632,7 +632,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: captures-linux-v0.06.11
+          name: captures-linux-v0.06.12
           path: captures-linux
           if-no-files-found: warn
   macos-desktop:
@@ -641,9 +641,9 @@ jobs:
       matrix:
         include:
           - os: macos-15
-            artifact: captures-macos-arm64-v0.06.11
+            artifact: captures-macos-arm64-v0.06.12
           - os: macos-15-intel
-            artifact: captures-macos-intel-v0.06.11
+            artifact: captures-macos-intel-v0.06.12
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
