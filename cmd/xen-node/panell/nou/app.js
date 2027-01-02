@@ -34,6 +34,8 @@ function nodeSVG(nom, atributs, ...fills) {
 const ic = (d, gran) => nodeSVG('svg', { class: gran ? 'ic ic-lg' : 'ic', viewBox: '0 0 20 20', 'aria-hidden': 'true' }, nodeSVG('path', { d }));
 const ICO = {
   home: 'M3 9.5 10 3.5l7 6V16.5H3z',
+  organisms: 'M3.5 3.5h5v5h-5zM11.5 3.5h5v5h-5zM3.5 11.5h5v5h-5zM11.5 11.5h5v5h-5z',
+  templates: 'M4 3.5h9l3 3v10H4zM13 3.5v3h3M7 10h6M7 13h4',
   memory: 'M5 3.5h10v13H5zM8 7h4M8 10h4M8 13h3',
   explore: 'M8.5 8.5a4.5 4.5 0 1 1 0 .01M12.2 12.2 16.5 16.5',
   ai: 'M4 14.5c.6-2.6 2.4-4 6-4s5.4 1.4 6 4M10 8.2A2.4 2.4 0 1 0 10 3.4a2.4 2.4 0 0 0 0 4.8',
@@ -223,7 +225,7 @@ const accions = (...x) => h('div', { class: 'accions' }, ...x);
 const p = (classe, ...x) => h('p', classe ? { class: classe } : null, ...x);
 const h1 = (x, id) => h('h1', { tabindex: '-1', id }, x);
 
-const NAV = [['inici', 'home'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
+const NAV = [['inici', 'home'], ['organismes', 'organisms'], ['plantilles', 'templates'], ['memoria', 'memory'], ['explora', 'explore'], ['assistents', 'ai'], ['configuracio', 'settings']];
 const versioPeu = () => h('p', { class: 'versio-peu' }, t('foot.version', { v: S.versio || '0.06.11' }));
 const marcaMot = () => h('span', { class: 'marca' }, h('span', { class: 'marca-9x' }, '9x'), 'ADN');
 const marcaEnllac = () => h('button', { type: 'button', class: 'marca-enllac', 'data-a': 'ves', 'data-v': 'inici', 'aria-label': '9xADN' }, marcaMot());
@@ -378,6 +380,8 @@ function tiraItems(items, id, mena) {
 }
 function tiraPassos() {
   if (!S) return null;
+  // A partir del segon organisme, la tira global de primers passos no surt.
+  if ((S.tots || []).length > 1) return null;
   const v = viatge();
   return tiraItems(v.items, 'avis-passos', 'viatge');
 }
@@ -523,7 +527,7 @@ function capçalera(onb) {
   if (activaId || (S && S.primera) || (S && S.win && S.win.mostrar_benvinguda)) {
     return h('header', { class: 'capçalera' }, marcaMot(), h('div', { class: 'cap-dreta' }, langs));
   }
-  const tit = { inici: 'nav.home', memoria: 'nav.memory', explora: 'nav.explore', assistents: 'nav.ai', configuracio: 'nav.settings', replica: 'nav.replica', activitat: 'nav.activity', 'nou-organisme': 'org.pickTitle' }[vist()] || 'nav.home';
+  const tit = { inici: 'nav.home', memoria: 'nav.memory', explora: 'nav.explore', assistents: 'nav.ai', configuracio: 'nav.settings', replica: 'nav.replica', activitat: 'nav.activity', 'nou-organisme': 'fx.createTitle', organismes: 'fx.orgsTitle', plantilles: 'fx.tplTitle', 'plantilla-previa': 'fx.tplTitle', 'plantilla-confirma': 'fx.tplTitle', 'plantilla-feta': 'fx.tplTitle', 'organisme-creat': 'fx.orgsTitle' }[vist()] || 'nav.home';
   if (vist() === 'inici' || vist() === 'memoria') {
     // Les IA connectades surten una sola vegada, al costat del punt.
     return h('header', { class: 'capçalera' }, h('div', { class: 'vista-ws' }, t('avis.ws', { n: wsNom().nom })), h('div', { class: 'cap-dreta' }, langs, h('span', { class: 'ia-punt' + (connectades().length ? '' : ' off') }, h('i'), iasNom())));
@@ -543,7 +547,7 @@ function barra() {
     h('div', { class: 'peu' }, versioPeu()));
 }
 
-const pag = (on, ...cos) => h('div', { class: menuMob ? 'menu-obert' : null }, capçalera(false), h('div', { class: 'marc' }, barra(), h('main', { class: 'pag', id: 'cont' }, barraOff(), avis('barra'), h('div', { class: on === 'inici' ? 'llen' : 'pag-ample' }, cos))));
+const pag = (on, ...cos) => h('div', { class: menuMob ? 'menu-obert' : null }, capçalera(false), h('div', { class: 'marc' }, barra(), h('main', { class: 'pag', id: 'cont' }, barraOff(), avis('barra'), h('div', { class: on === 'inici' ? 'llen' : FX_VISTES.includes(on) || on === 'nou-organisme' ? 'pag-ample fx-ample' : 'pag-ample' }, cos))));
 
 let defFiltre = 'all';
 function cartaDefensa(parsed) {
@@ -1212,7 +1216,7 @@ function configuracio() {
     setObert === 'app' ? h('div', { class: 'set-obert' }, accions(boto('sec', 'repeteix', t('set.redo')), boto('txt', 'com', t('set.help')), boto('txt', 'surt', t('set.quit'))), p('petit suau', t('set.quitX'))) : null);
 }
 
-let creaTria = 'multi-llm-context', creaNom = '';
+let creaTria = 'personal', creaNom = '';
 const PLANTILLES_CREA = [
   ['multi-llm-context', 'ob.pickMulti', 'ob.pickMultiX'],
   ['integral-defense', 'ob.pickInt', 'ob.pickIntX'],
@@ -1611,7 +1615,7 @@ const A = {
   lim: (v, i) => canviaLimit(i, l => { if (v === 'nivell_maxim') l.nivell_maxim = l.nivell_maxim === 'core' ? '' : 'core'; else l[v] = !l[v]; }),
   desconnecta: v => dlg(h('h2', { id: 'dlg-t' }, t('pas.offAsk', { ia: NOM[v] })), p('', t('pas.offX', { ia: NOM[v] })), accions(boto('pri', 'dlgx', t('mem.cancel'), null, { 'data-focus': '1' }), boto('perill', 'descon1', t('ai.off'), v)), p('petit suau', t('pas.cancelSafe'))),
   descon1: v => { $('#dlg').close(); return canvia('ia-' + v, () => api('/api/mcp/desconnecta', { client: v }), t('ai.offDone', { ia: NOM[v] }), () => api('/api/mcp/connecta', { client: v })); },
-  orgnou: () => ambEsborrany(() => { menu = ''; creaTria = 'multi-llm-context'; creaNom = ''; ves('nou-organisme'); }),
+  orgnou: () => ambEsborrany(() => { menu = ''; creaTria = 'personal'; creaNom = ''; ves('nou-organisme'); }),
   creamarc: v => { creaNom = valorCamp('e-org-nom'); creaTria = v; pinta(); },
   creara1: async v => { creaTria = IDS_ACTIVA.includes(v) ? v : creaTria; await A.creara(); },
   activacancel: () => { activaId = ''; history.replaceState(null, '', location.pathname + location.hash); pinta(); },
@@ -1718,6 +1722,8 @@ function pinta() {
   else if (clau) arrel.querySelector(clau)?.focus({ preventScroll: true });
   if (location.hash.slice(1) === 'configuracio-windows') document.getElementById('win-windows')?.scrollIntoView({ block: 'center' });
   marcaCampSecret();
+  if (nova && v === 'nou-organisme') $('#fx-nom')?.focus({ preventScroll: true });
+  if (nova && v === 'plantilla-confirma') $('#fx-tpl-nom')?.focus({ preventScroll: true });
   ultima = v;
 }
 function marcaCampSecret() {
@@ -1759,4 +1765,571 @@ async function vigila() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') vigila(); });
 vigila();
+
+// ---- fluxos: crear organisme, plantilles, graella ----
+// Fluxos aprovats: crear un organisme, galeria de plantilles i graella d'Organismes.
+// Cap organisme es crea sense una confirmació explícita.
+
+const FX = {
+  det: null, detLang: '', detErr: false,
+  tria: 'personal', nom: '',
+  tpl: 'integral-defense', tplNom: '', incloses: null,
+  creat: null, filtre: 'tots', nouId: '', menuOrg: '',
+  imp: null, torna: 'organismes', editantRegla: '', reglaText: '',
+};
+const FX_ORDRE = ['integral-defense', 'multi-llm-context', 'seo-technical-guardian', 'geo-entity-authority', 'google-ads-performance', 'digital-defense-explorer', 'personal'];
+const FX_DESTACADES = ['personal', 'multi-llm-context', 'integral-defense', 'seo-technical-guardian'];
+const FX_VISTES = ['organismes', 'plantilles', 'plantilla-previa', 'plantilla-confirma', 'plantilla-feta', 'organisme-creat'];
+
+async function fxCarregaDetalls() {
+  if (FX.det && FX.detLang === L) return;
+  try {
+    const r = await api('/api/plantilles/detall?idioma=' + encodeURIComponent(L));
+    FX.det = Object.fromEntries((r.plantilles || []).map(d => [d.id, d]));
+    FX.detLang = L; FX.detErr = false;
+  } catch (_) { FX.detErr = true; }
+}
+const fxDet = id => (FX.det && FX.det[id]) || null;
+const fxNomTpl = id => { if (id === 'personal') return t('fx.n.personal'); const d = fxDet(id); return d ? d.nom : id; };
+const fxNRegles = id => { const d = fxDet(id); return d ? d.regles.length : 0; };
+const fxPlural = (n, k1, kn) => n + ' ' + t(n === 1 ? k1 : kn);
+const fxOrganismes = () => (S.tots || []).filter(x => (x.workspace_id || 'personal') === (S.wsId || 'personal'));
+
+function fxPas(n, nom, estat) {
+  return h('li', { class: 'fx-pas ' + estat, 'aria-current': estat === 'ara' ? 'step' : null },
+    h('span', { class: 'fx-num', 'aria-hidden': 'true' }, estat === 'fet' ? '✓' : String(n)),
+    h('span', null, nom));
+}
+function fxStepper(mena, actual) {
+  const noms = mena === 'crea' ? ['fx.s1', 'fx.s2', 'fx.s3'] : ['fx.t1', 'fx.t2', 'fx.t3', 'fx.t4'];
+  const items = [];
+  noms.forEach((k, i) => {
+    if (i) items.push(h('li', { class: 'fx-linia' + (i < actual ? ' fet' : ''), 'aria-hidden': 'true' }));
+    items.push(fxPas(i + 1, t(k), i + 1 < actual ? 'fet' : i + 1 === actual ? 'ara' : ''));
+  });
+  return h('ol', { class: 'fx-stepper', 'aria-label': t(mena === 'crea' ? 'fx.stepsCreate' : 'fx.stepsTpl') }, items);
+}
+function fxPeu(...botons) {
+  return h('footer', { class: 'fx-peu' }, h('p', { class: 'fx-peu-nota' }, t('fx.escHint')), h('div', { class: 'fx-peu-btns' }, botons));
+}
+function fxPeuConfirmacio(...botons) {
+  return h('footer', { class: 'fx-peu fx-peu-fix' }, h('p', { class: 'fx-peu-nota' }, t('fx.confirmFoot')), h('div', { class: 'fx-peu-btns' }, botons));
+}
+function fxEtiqueta(id) {
+  const d = fxDet(id);
+  const llegeix = d && d.comprovacions.length;
+  return h('span', { class: 'fx-tags' },
+    h('span', { class: 'fx-tag' + (llegeix ? ' pc' : '') }, t(id === 'digital-defense-explorer' ? 'fx.tagWifi' : llegeix ? 'fx.tagPC' : 'fx.tagLocal')),
+    d ? h('span', { class: 'fx-tag gris' }, fxPlural(d.regles.length, 'fx.rule1', 'fx.rulesN')) : null);
+}
+function fxImatge(id) {
+  const v = VISTA_ORG[id] || VISTA_ORG.personal;
+  return h('img', { class: 'fx-img', src: '/nou/img/' + v.img + '.webp', alt: '', width: '360', height: '200', loading: 'lazy' });
+}
+function fxImatgeOrg(o) {
+  const org = o.plantilla_origen || '';
+  if (VISTA_ORG[org] && org !== 'custom') return fxImatge(org);
+  const tipus = ((o.execucio && o.execucio.comprovacions) || []).map(c => c.tipus);
+  if (o.plantilla_origen === 'integral-defense' || tipus.includes('ai_ports') || tipus.includes('ai_processes')) return fxImatge('integral-defense');
+  if (tipus.includes('wifi_posture')) return fxImatge('digital-defense-explorer');
+  const n = String(o.nom || '').toLowerCase();
+  if (/\bseo\b/.test(n)) return fxImatge('seo-technical-guardian');
+  if (/\bgeo\b/.test(n)) return fxImatge('geo-entity-authority');
+  if (/ads/.test(n)) return fxImatge('google-ads-performance');
+  if (/memoria|memòria|memory|multi-llm/.test(n)) return fxImatge('multi-llm-context');
+  return fxImatge('personal');
+}
+
+// ---------- Pantalla 1: nom i plantilla ----------
+function fxNomProposat() {
+  const n = FX.nom.trim();
+  if (n) return n;
+  return fxNomTpl(FX.tria);
+}
+function vistaNouOrganisme() {
+  if (!FX.det || FX.detLang !== L) fxCarregaDetalls().then(() => { if (vist() === 'nou-organisme') pinta(); });
+  const nom = FX.nom;
+  const camp = h('div', { class: 'fx-camp' },
+    h('div', { class: 'fx-camp-cap' }, h('label', { for: 'fx-nom' }, t('fx.nameQ')), h('span', { class: 'fx-cnt', id: 'fx-cnt' }, t('fx.chars', { n: nom.length }))),
+    h('input', { id: 'fx-nom', type: 'text', maxlength: 80, value: nom, autocomplete: 'off', placeholder: t('fx.namePh'), 'aria-describedby': 'fx-nom-ajuda' }));
+  const dup = nom.trim() && fxOrganismes().some(o => o.nom.trim().toLowerCase() === nom.trim().toLowerCase());
+  const cartes = FX_DESTACADES.map(id => h('button', { type: 'button', class: 'fx-card' + (FX.tria === id ? ' on' : ''), 'data-a': 'fxtria', 'data-v': id, 'aria-pressed': FX.tria === id ? 'true' : 'false' },
+    fxImatge(id),
+    FX.tria === id ? h('span', { class: 'fx-sel' }, '✓ ' + t('fx.selected')) : null,
+    h('span', { class: 'fx-card-cos' },
+      h('b', null, t('fx.n.' + id)),
+      h('span', { class: 'fx-desc' }, t('fx.d.' + id)),
+      fxEtiqueta(id))));
+  return pag('nou-organisme',
+    fxStepper('crea', 1),
+    h('div', { class: 'fx-cap' },
+      h('div', null, h('h1', { tabindex: '-1' }, t('fx.createTitle')), p('fx-lead', t('fx.whatIs'))),
+      boto('sec fx-sm', 'fximporta', t('fx.importFile'))),
+    h('section', { class: 'fx-nom-bloc' },
+      camp,
+      h('div', { class: 'fx-ajuda', id: 'fx-nom-ajuda' },
+        p('', h('b', null, t('fx.nameHelpB')), ' ', t('fx.nameHelp')),
+        dup ? p('fx-dup', t('fx.nameDup')) : null,
+        avis('crea'))),
+    FX.imp ? fxImportPrevia() : null,
+    h('div', { class: 'fx-sec-tit' }, h('h2', null, t('fx.chooseStart')), h('p', { class: 'fx-sec-nota' }, t('fx.clickSelects'), ' · ', boto('txt', 'fxplantilles', t('fx.seeAll7')))),
+    FX.detErr ? p('avis', t('fx.detErr')) : null,
+    h('div', { class: 'fx-cards quatre' }, cartes),
+    fxPeu(boto('sec', 'fxcancella', t('fx.cancel')), boto('pri', 'fxcrea', t('fx.createNamed', { n: fxNomProposat() }))));
+}
+
+// ---------- Pantalla 2: creat ----------
+function fxCreat() {
+  const c = FX.creat;
+  if (!c) return vistaOrganismes();
+  const o = (S.tots || []).find(x => x.id === c.id);
+  const nom = o ? o.nom : c.nom;
+  const regles = o ? (o.regles_humanes || []).length : 0;
+  const notes = (S.quantes && S.quantes[c.id]) || 0;
+  const expl = o && o.execucio && o.execucio.exploracio && o.execucio.exploracio.activa;
+  const potDesfer = (S.tots || []).length > 1;
+  return pag('organisme-creat',
+    fxStepper('crea', 2),
+    h('div', { class: 'fx-cap' },
+      h('div', null, h('h1', { tabindex: '-1' }, t('fx.createdTitle', { n: nom })), p('fx-lead', t('fx.createdLead'))),
+      potDesfer ? boto('txt', 'fxdesfer', t('fx.undo')) : null),
+    h('div', { class: 'fx-creat-graella' },
+      h('section', { class: 'fx-creat-carta' },
+        h('span', { class: 'fx-pill' }, '✓ ' + t('fx.savedReady')),
+        h('div', { class: 'fx-creat-org' }, fxImatgeOrg(o || { plantilla_origen: c.plantilla, nom }),
+          h('div', null, h('h2', null, nom),
+            p('petit suau', t('fx.baseLine', { b: fxNomTpl(c.plantilla), r: fxPlural(regles, 'fx.ruleActive1', 'fx.rulesActiveN'), n: notes, e: t(expl ? 'fx.explOn' : 'fx.explOff') })),
+            h('div', { class: 'fx-tags' }, h('span', { class: 'fx-tag' }, t('fx.localOnly')), h('span', { class: 'fx-tag gris' }, 'ID: ' + c.id)))),
+        h('div', { class: 'fx-seguent' },
+          h('p', { class: 'fx-kicker' }, t('fx.onlyNext')),
+          h('h3', null, t(regles <= 1 ? 'fx.nextRule' : 'fx.nextReview', { n: nom })),
+          p('', t('fx.nextRuleX')),
+          h('div', { class: 'fx-acc' }, boto('pri', 'fxobre', t('fx.openNamed', { n: nom }), c.id), boto('sec', 'fxorganismes', t('fx.goAll'))))),
+      h('aside', { class: 'fx-lateral' },
+        h('h3', null, t('fx.canClose')),
+        p('', t('fx.canCloseX', { n: nom })),
+        h('ul', { class: 'fx-checks' },
+          h('li', null, t('fx.chkName')),
+          h('li', null, t('fx.chkExpl')),
+          connectades().length ? h('li', null, t('fx.chkAI', { ia: connectades().map(i => NOM[i]).join(', ') })) : null))),
+    h('footer', { class: 'fx-peu' }, h('span'), h('div', { class: 'fx-peu-btns' }, boto('sec', 'fxnou', t('fx.createAnother')), boto('sec', 'fxorganismes', t('fx.backOrgs')))));
+}
+
+// ---------- Pantalla 3: graella ----------
+function fxPendents(o) {
+  const props = (S.propostes || []).filter(x => x.organisme_id === o.id && (!x.estat || x.estat === 'pendent')).length;
+  const canvis = (o.execucio && o.execucio.exploracio && o.execucio.exploracio.canvis_pendents) || 0;
+  return props + canvis;
+}
+function fxClasse(o) {
+  if (o.estat !== 'actiu') return 'pausat';
+  if (fxPendents(o)) return 'atencio';
+  if (o.execucio && o.execucio.exploracio && o.execucio.exploracio.activa) return 'funciona';
+  return 'preparat';
+}
+function fxHora(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const avui = new Date(), ahir = new Date(Date.now() - 86400000);
+  const hm = d.toLocaleTimeString(L, { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === avui.toDateString()) return hm;
+  if (d.toDateString() === ahir.toDateString()) return t('fx.yesterday', { h: hm });
+  return d.toLocaleDateString(L, { day: 'numeric', month: 'short' }) + ' ' + hm;
+}
+function fxLinia(o, cl) {
+  const regles = (o.regles_humanes || []).length;
+  const notes = (S.quantes && S.quantes[o.id]) || 0;
+  const x = o.execucio && o.execucio.exploracio;
+  if (cl === 'pausat') return t('fx.pausedBy', { r: fxPlural(regles, 'fx.rule1', 'fx.rulesN') });
+  if (x && x.darrera_execucio) {
+    let s = t('fx.last', { h: fxHora(x.darrera_execucio) });
+    if (x.activa && o.estat === 'actiu' && x.interval_minuts) {
+      const prox = new Date(new Date(x.darrera_execucio).getTime() + x.interval_minuts * 60000);
+      if (!isNaN(prox)) s += ' · ' + t('fx.next', { h: fxHora(prox.toISOString()) });
+    }
+    return s;
+  }
+  if (o.id === FX.nouId) return fxPlural(regles, 'fx.rule1', 'fx.rulesN') + ' · ' + fxPlural(notes, 'fx.note1', 'fx.notesN') + ' · ' + t('fx.noRuns');
+  return fxPlural(regles, 'fx.rule1', 'fx.rulesN') + ' · ' + fxPlural(notes, 'fx.note1', 'fx.notesN');
+}
+function vistaOrganismes() {
+  const tots = fxOrganismes();
+  const cl = Object.fromEntries(tots.map(o => [o.id, fxClasse(o)]));
+  const compte = k => tots.filter(o => cl[o.id] === k).length;
+  const pend = tots.reduce((a, o) => a + fxPendents(o), 0);
+  const kpi = (n, tit, sub, cls) => h('div', { class: 'fx-kpi' + (cls ? ' ' + cls : '') }, h('b', null, String(n)), h('div', null, h('span', null, tit), h('small', null, sub)));
+  const filtres = [['tots', 'fx.fAll'], ['funciona', 'fx.fRunning'], ['preparat', 'fx.fReady'], ['pausat', 'fx.fPaused']];
+  const visibles = tots.filter(o => FX.filtre === 'tots' || cl[o.id] === FX.filtre || (FX.filtre === 'atencio' && cl[o.id] === 'atencio'))
+    .sort((a, b) => (b.id === FX.nouId) - (a.id === FX.nouId));
+  const etiqueta = { atencio: 'fx.stAttention', funciona: 'fx.stRunning', preparat: 'fx.stReady', pausat: 'fx.stPaused' };
+  const cartes = visibles.map(o => {
+    const c = cl[o.id], nou = o.id === FX.nouId;
+    const pendO = fxPendents(o);
+    let accio;
+    if (c === 'pausat') accio = boto('fx-card-cta', 'fxrepren', t('fx.resume'), o.id);
+    else if (pendO) accio = boto('fx-card-cta ple', 'fxobre', t('fx.reviewPending'), o.id);
+    else if (nou && (o.regles_humanes || []).length <= 1) accio = boto('fx-card-cta ple', 'fxregla', t('fx.addFirstRule'), o.id);
+    else accio = boto('fx-card-cta', 'fxobre', t('fx.openOrg'), o.id);
+    const menu = FX.menuOrg === o.id ? h('div', { class: 'fx-menu', role: 'menu' },
+      boto(null, 'fxobre', t('fx.openOrg'), o.id),
+      boto(null, 'fxrenomena', t('fx.rename'), o.id),
+      boto(null, 'fxexporta', t('fx.export'), o.id),
+      o.estat === 'actiu' ? boto(null, 'fxpausa', t('fx.pause'), o.id) : boto(null, 'fxrepren', t('fx.resume'), o.id),
+      tots.length > 1 && o.id !== S.org ? boto('per', 'fxelimina', t('fx.delete'), o.id) : null) : null;
+    return h('article', { class: 'fx-org' + (nou ? ' nou' : '') + (o.id === S.org ? ' actiu' : '') },
+      h('div', { class: 'fx-org-img' }, fxImatgeOrg(o),
+        nou ? h('span', { class: 'fx-bandera' }, t('fx.createdNow')) : null,
+        o.id === S.org ? h('span', { class: 'fx-en-us' }, t('fx.inUse')) : null,
+        h('span', { class: 'fx-estat ' + c }, '● ' + (nou ? t('fx.stNew') + ' · ' : '') + t(etiqueta[c]))),
+      h('div', { class: 'fx-org-cos' },
+        h('h2', null, o.nom),
+        p('fx-org-linia', fxLinia(o, c) + (pendO ? ' · ' + fxPlural(pendO, 'fx.pending1', 'fx.pendingN') : '')),
+        h('div', { class: 'fx-org-acc' }, accio, h('button', { type: 'button', class: 'fx-mes', 'data-a': 'fxmenu', 'data-v': o.id, 'aria-expanded': FX.menuOrg === o.id ? 'true' : 'false', 'aria-label': t('fx.more', { n: o.nom }) }, '⋯'), menu)));
+  });
+  const nou = FX.nouId && tots.find(o => o.id === FX.nouId);
+  return pag('organismes',
+    h('div', { class: 'fx-cap' }, h('h1', { tabindex: '-1' }, t('fx.orgsTitle')), boto('pri', 'fxnou', t('fx.newOrg'))),
+    h('div', { class: 'fx-kpis' },
+      kpi(pend, t('fx.kAttention'), pend ? fxPlural(pend, 'fx.kAttention1', 'fx.kAttentionN') : t('fx.kAttention0'), pend ? 'alerta' : ''),
+      kpi(compte('funciona'), t('fx.stRunning'), t('fx.kRunningX')),
+      kpi(compte('preparat') + compte('atencio'), t('fx.kReady'), t('fx.kReadyX')),
+      kpi(compte('pausat'), t('fx.stPaused'), t('fx.kPausedX'))),
+    h('div', { class: 'fx-filtres', role: 'group', 'aria-label': t('fx.filter') },
+      filtres.map(([k, key]) => h('button', { type: 'button', class: 'fx-filtre' + (FX.filtre === k ? ' on' : ''), 'data-a': 'fxfiltre', 'data-v': k, 'aria-pressed': FX.filtre === k ? 'true' : 'false' },
+        k === 'tots' ? t(key, { n: tots.length }) : t(key))),
+      nou ? h('span', { class: 'fx-afegit' }, '✓ ' + t('fx.addedNow', { n: nou.nom })) : null),
+    visibles.length ? null : p('fx-buit', t('fx.emptyFilter')),
+    h('div', { class: 'fx-graella' }, cartes,
+      h('button', { type: 'button', class: 'fx-org fx-org-nou', 'data-a': 'fxnou' }, h('span', { class: 'fx-mes-gran', 'aria-hidden': 'true' }, '+'), h('b', null, t('fx.newOrgTile')), h('span', null, t('fx.newOrgTileX')))));
+}
+
+// ---------- Plantilles 1: explora ----------
+function vistaPlantilles() {
+  if (!FX.det || FX.detLang !== L) fxCarregaDetalls().then(() => { if (vist() === 'plantilles') pinta(); });
+  const cartes = FX_ORDRE.map(id => h('button', { type: 'button', class: 'fx-card' + (FX.tpl === id ? ' on' : ''), 'data-a': 'fxtpl', 'data-v': id, 'aria-pressed': FX.tpl === id ? 'true' : 'false' },
+    fxImatge(id),
+    id === 'integral-defense' ? h('span', { class: 'fx-recom' }, t('fx.recommended')) : null,
+    h('span', { class: 'fx-card-cos' }, h('b', null, t('fx.n.' + id)), h('span', { class: 'fx-desc' }, t('fx.g.' + id)), fxEtiqueta(id))));
+  return pag('plantilles',
+    fxStepper('tpl', 1),
+    h('div', { class: 'fx-cap' },
+      h('div', null, h('h1', { tabindex: '-1' }, t('fx.tplTitle')), p('fx-lead', t('fx.tplLead'))),
+      boto('sec fx-sm', 'fximporta', t('fx.importTpl'))),
+    FX.detErr ? p('avis', t('fx.detErr')) : null,
+    FX.imp ? fxImportPrevia() : null,
+    h('div', { class: 'fx-cards quatre' }, cartes,
+      h('button', { type: 'button', class: 'fx-card fx-import-card', 'data-a': 'fximporta' }, h('span', { class: 'fx-fletxa', 'aria-hidden': 'true' }, '↓'), h('b', null, t('fx.importFile')), h('span', { class: 'fx-desc' }, t('fx.importPreview')))),
+    fxPeu(h('span', { class: 'fx-peu-esq' }, t('fx.tplFoot')), boto('pri', 'fxtplprev', t('fx.previewNamed', { n: t('fx.n.' + FX.tpl) }), FX.tpl)));
+}
+
+// ---------- Plantilles 2: previsualitza ----------
+function fxReglaFila(r, i, extra) {
+  return h('li', { class: 'fx-regla' },
+    h('div', null, h('b', null, (i + 1) + '. ' + (r.titol || r.regla)), r.titol ? h('span', null, r.regla) : null, r.excepcio ? h('span', { class: 'fx-exc' }, r.excepcio) : null),
+    extra || null);
+}
+function vistaPlantillaPrevia() {
+  const id = FX.tpl, d = fxDet(id);
+  if (!d) { fxCarregaDetalls().then(() => pinta()); }
+  const comps = d ? d.comprovacions : [];
+  const fa = {
+    'integral-defense': ['fx.do.int1', 'fx.do.int2', 'fx.do.int3'],
+    'digital-defense-explorer': ['fx.do.wifi'],
+    'multi-llm-context': ['fx.do.mem'],
+  }[id] || ['fx.do.mem'];
+  const noFa = ['fx.not1', 'fx.not2', comps.length ? 'fx.not3' : 'fx.not3b'];
+  return pag('plantilla-previa',
+    fxStepper('tpl', 2),
+    h('div', { class: 'fx-prev' },
+      h('section', { class: 'fx-prev-esq' },
+        h('div', { class: 'fx-prev-hero' }, fxImatge(id), h('div', { class: 'fx-prev-hero-txt' }, h('h1', { tabindex: '-1' }, t('fx.n.' + id)), p('', d ? d.missio : ''))),
+        h('div', { class: 'fx-dofa' },
+          h('div', { class: 'fx-do' }, h('b', null, '✓ ' + t('fx.willDo')), h('ul', null, (comps.length ? fa : ['fx.do.mem']).map(k => h('li', null, '• ' + t(k))))),
+          h('div', { class: 'fx-nofa' }, h('b', null, '✕ ' + t('fx.wontDo')), h('ul', null, noFa.map(k => h('li', null, '• ' + t(k)))))),
+        h('div', { class: 'fx-metrics' },
+          h('div', null, h('b', null, String(d ? d.regles.length : '–')), h('span', null, t('fx.mRules'))),
+          h('div', null, h('b', null, String(comps.length)), h('span', null, t('fx.mChecks'))),
+          h('div', null, h('b', null, '0'), h('span', null, t('fx.mAuto')))),
+        d && d.dominis_exemple ? p('petit suau fx-dom', t('fx.domainNote')) : null,
+        p('fx-peraqui', h('b', null, t('fx.forWhom')), ' ', t('fx.w.' + id))),
+      h('section', { class: 'fx-prev-dreta' },
+        h('div', { class: 'fx-prev-cap' }, h('h2', null, t('fx.rulesIncluded', { n: d ? d.regles.length : '' })), h('span', { class: 'fx-tag' }, t('fx.roAI'))),
+        p('petit suau', t('fx.rulesIncludedX')),
+        h('ol', { class: 'fx-regles' }, d ? d.regles.map((r, i) => fxReglaFila(r, i)) : null))),
+    fxPeu(h('span', { class: 'fx-peu-esq' }, t('fx.prevFoot')), boto('sec', 'fxplantilles', '← ' + t('fx.allTpl')), boto('pri', 'fxusa', t('fx.useTpl'))));
+}
+
+// ---------- Plantilles 3: nom i confirma ----------
+function fxIncloses() {
+  const d = fxDet(FX.tpl);
+  if (!d) return [];
+  if (!FX.incloses || FX.incloses.id !== FX.tpl) FX.incloses = { id: FX.tpl, set: new Set(d.regles.map((_, i) => i)) };
+  return d.regles;
+}
+function vistaPlantillaConfirma() {
+  const id = FX.tpl, d = fxDet(id);
+  if (!d) fxCarregaDetalls().then(() => pinta());
+  const regles = fxIncloses();
+  const n = FX.incloses ? FX.incloses.set.size : regles.length;
+  if (!FX.tplNom && d) FX.tplNom = d.nom;
+  const nom = FX.tplNom;
+  const nomFinal = nom.trim() || fxNomTpl(id);
+  const altres = fxOrganismes().map(o => o.nom);
+  return pag('plantilla-confirma',
+    fxStepper('tpl', 3),
+    h('div', { class: 'fx-cap' }, h('div', null, h('h1', { tabindex: '-1' }, t('fx.confirmTitle')), p('fx-lead', t('fx.confirmLead', { n: t('fx.n.' + id) })))),
+    h('div', { class: 'fx-conf' },
+      h('div', { class: 'fx-conf-esq' },
+        h('section', { class: 'fx-caixa' },
+          h('div', { class: 'fx-camp-cap' }, h('label', { for: 'fx-tpl-nom' }, t('fx.orgName')), h('span', { class: 'fx-cnt', id: 'fx-cnt' }, t('fx.chars', { n: nom.length }))),
+          h('input', { id: 'fx-tpl-nom', type: 'text', maxlength: 80, value: nom, autocomplete: 'off' }),
+          p('petit suau', t('fx.renameLater')),
+          avis('crea')),
+        h('section', { class: 'fx-caixa' },
+          h('h2', null, t('fx.whatHappens', { b: t('fx.createActivate', { n: nomFinal }) })),
+          h('ul', { class: 'fx-checks' },
+            h('li', null, t('fx.wh1', { n: nomFinal, w: wsNom().nom })),
+            h('li', { id: 'fx-wh2' }, t(n === 1 ? 'fx.wh2one' : 'fx.wh2', { n })),
+            h('li', null, t(d && d.comprovacions.length ? 'fx.wh3checks' : 'fx.wh3')),
+            h('li', null, altres.length ? t('fx.wh4', { l: altres.slice(0, 4).join(', ') }) : t('fx.wh4none'))))),
+      h('section', { class: 'fx-caixa fx-conf-dreta', tabindex: '0', role: 'region', 'aria-labelledby': 'fx-incl-tit' },
+        h('div', { class: 'fx-prev-cap' }, h('h2', { id: 'fx-incl-tit' }, t('fx.rulesToInclude', { n, t: regles.length })), h('span', { class: 'fx-tag gris' }, t('fx.beforeCreate'))),
+        h('ul', { class: 'fx-regles' }, regles.map((r, i) => {
+          const on = FX.incloses.set.has(i);
+          return h('li', { class: 'fx-regla' + (on ? '' : ' fora') },
+            h('div', null, h('b', null, r.titol || r.regla), r.titol ? h('span', null, r.regla) : null),
+            h('button', { type: 'button', class: 'fx-sw', role: 'switch', 'aria-checked': on ? 'true' : 'false', 'data-a': 'fxinclou', 'data-v': String(i), 'aria-label': r.titol || r.regla }, h('i')));
+        })))),
+    fxPeuConfirmacio(boto('sec', 'fxtplprev', '← ' + t('fx.back'), id), boto('sec', 'fxcancella', t('fx.cancel')), boto('pri', 'fxcreaactiva', t('fx.createActivate', { n: nomFinal }))));
+}
+
+// ---------- Plantilles 4: revisa i ajusta ----------
+function vistaPlantillaFeta() {
+  const c = FX.creat;
+  if (!c) return vistaOrganismes();
+  const o = (S.tots || []).find(x => x.id === c.id);
+  if (!o) return vistaOrganismes();
+  const regles = o.regles_humanes || [];
+  const comps = (o.execucio && o.execucio.comprovacions) || [];
+  const actiu = S.org === o.id;
+  const fila = r => {
+    if (actiu && FX.editantRegla === r.id) {
+      return h('li', { class: 'fx-regla edit' },
+        h('textarea', { id: 'fx-regla-txt', rows: 3, maxlength: 500, 'aria-label': t('fx.edit') }, r.regla),
+        h('div', { class: 'fx-acc' }, boto('sec fx-sm', 'fxreglacanc', t('fx.cancel')), boto('pri fx-sm', 'fxregladesa', t('fx.save'), r.id)),
+        avis('regla'));
+    }
+    return h('li', { class: 'fx-regla' },
+      h('div', null, h('b', null, r.titol || r.regla), h('span', null, (r.titol ? r.regla + ' · ' : '') + t('fx.ruleActive'))),
+      actiu ? boto('sec fx-sm', 'fxreglaed', t('fx.edit'), r.id) : null);
+  };
+  const nova = actiu && FX.editantRegla === 'nova' ? h('li', { class: 'fx-regla edit' },
+    h('textarea', { id: 'fx-regla-txt', rows: 3, maxlength: 500, 'aria-label': t('fx.addRule'), placeholder: t('fx.rulePh') }),
+    h('div', { class: 'fx-acc' }, boto('sec fx-sm', 'fxreglacanc', t('fx.cancel')), boto('pri fx-sm', 'fxregladesa', t('fx.save'), 'nova')),
+    avis('regla')) : null;
+  return pag('plantilla-feta',
+    fxStepper('tpl', 4),
+    h('div', { class: 'fx-cap' },
+      h('div', null, h('h1', { tabindex: '-1' }, t('fx.readyTitle', { n: o.nom }), h('span', { class: 'fx-tag gris fx-resum' }, fxPlural(regles.length, 'fx.rule1', 'fx.rulesN') + (comps.length ? ' · ' + fxPlural(comps.length, 'fx.checkReady1', 'fx.checksReadyN') : ''))),
+        p('fx-lead', t('fx.readyLead'))),
+      h('div', { class: 'fx-acc' }, boto('sec fx-sm', 'fxrenomena', t('fx.rename'), o.id), boto('sec fx-sm', 'fxexporta', t('fx.export'), o.id))),
+    h('div', { class: 'fx-feta' },
+      h('section', { class: 'fx-caixa' },
+        h('div', { class: 'fx-prev-cap' }, h('h2', null, t('fx.activeRules')), actiu && !nova ? boto('sec fx-sm', 'fxreglanova', '+ ' + t('fx.addRule')) : null),
+        regles.length ? h('ul', { class: 'fx-regles' }, regles.map(fila), nova) : h('div', null, p('petit suau', t('fx.noRules')), nova)),
+      h('section', { class: 'fx-caixa fx-feta-dreta' },
+        comps.length ? h('div', null, h('h2', null, t('fx.checksReady')),
+          h('ul', { class: 'fx-regles' }, comps.map(cp => h('li', { class: 'fx-regla' }, h('div', null, h('b', null, t('fx.c.' + cp.tipus)), h('span', null, t('fx.checkPrepared'))), h('span', { class: 'fx-tag' }, t('fx.readOnly')))))) : null,
+        h('div', { class: 'fx-seguent' },
+          h('p', { class: 'fx-kicker' }, t('fx.nextReco')),
+          h('h3', null, t(comps.length ? 'fx.runFirst' : regles.length <= 1 ? 'fx.nextRule' : 'fx.reviewRules', { n: o.nom })),
+          p('', t(comps.length ? 'fx.runFirstX' : 'fx.nextRuleX')),
+          h('div', { class: 'fx-acc' },
+            comps.length ? boto('pri', 'fxcomprova', t('fx.runFirstBtn'), o.id) : boto('pri', 'fxobre', t('fx.openNamed', { n: o.nom }), o.id),
+            boto('sec', 'fxorganismes', t('fx.later')))))),
+    h('footer', { class: 'fx-peu' }, h('p', { class: 'fx-peu-nota' }, t('fx.closeSafe', { n: o.nom })), h('div', { class: 'fx-peu-btns' }, boto('sec', 'fxorganismes', t('fx.backOrgs')))));
+}
+
+// ---------- Importació amb previsualització ----------
+function fxImportPrevia() {
+  const im = FX.imp;
+  return h('section', { class: 'fx-caixa fx-import', role: 'region', 'aria-label': t('fx.importPreview') },
+    h('h2', null, t('fx.importTitle', { f: im.fitxer })),
+    im.error ? p('avis', im.error) : h('div', null,
+      p('', h('b', null, im.nom || t('fx.unnamed')), ' · ', fxPlural(im.regles.length, 'fx.rule1', 'fx.rulesN'))),
+      !im.error && im.regles.length ? h('ul', { class: 'fx-regles curt' }, im.regles.slice(0, 6).map((r, i) => fxReglaFila(r, i))) : null,
+      !im.error && im.regles.length > 6 ? p('petit suau', t('fx.andMore', { n: im.regles.length - 6 })) : null,
+    p('petit suau', t('fx.importNothing')),
+    h('div', { class: 'fx-acc' }, boto('sec', 'fximpcanc', t('fx.cancel')), im.error ? null : boto('pri', 'fximpok', t('fx.importConfirm'))));
+}
+function fxLlegeixImport(text, nomFitxer) {
+  let j;
+  try { j = JSON.parse(text); } catch (_) { return { fitxer: nomFitxer, text, error: t('fx.importBad') }; }
+  const o = j && (j.organism || j.organisme) || {};
+  const regles = (o.regles_humanes || o.human_rules || []).map(r => typeof r === 'string' ? { regla: r } : { titol: r.titol || r.title || '', regla: r.regla || r.rule || '' });
+  if (!j || typeof j !== 'object' || (!o.nom && !o.name && !regles.length)) return { fitxer: nomFitxer, text, error: t('fx.importBad') };
+  return { fitxer: nomFitxer, text, nom: o.nom || o.name || '', regles };
+}
+
+async function fxCrea(plantilla, nom, incloses, desti) {
+  const anterior = S.org;
+  let id = '';
+  const cos = { plantilla_id: plantilla, idioma: L, ...(nom ? { nom } : {}), ...(incloses ? { regles_incloses: incloses } : {}) };
+  if (!await fes('crea', async () => { const r = await api('/api/organismes', cos); id = r.id || ''; })) { pinta(); return; }
+  await refresca(false);
+  const o = (S.tots || []).find(x => x.id === id);
+  FX.creat = { id, nom: o ? o.nom : nom || id, plantilla, anterior };
+  FX.nouId = id;
+  FX.nom = ''; FX.tplNom = '';
+  activaId = '';
+  const q = new URLSearchParams(location.search); q.delete('activa');
+  const qs = q.toString();
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  ves(desti);
+  pinta();
+}
+
+Object.assign(A, {
+  fxnou: () => ambEsborrany(() => { menu = ''; FX.tria = 'personal'; FX.nom = ''; FX.imp = null; FX.torna = vist() === 'plantilles' ? 'plantilles' : 'organismes'; creaTria = 'personal'; creaNom = ''; if (vist() === 'nou-organisme') pinta(); else ves('nou-organisme'); setTimeout(() => $('#fx-nom')?.focus(), 0); }),
+  fxtria: v => { FX.nom = $('#fx-nom') ? $('#fx-nom').value : FX.nom; FX.tria = v; creaTria = v; pinta(); },
+  fxcancella: () => { FX.nom = ''; FX.imp = null; FX.tplNom = ''; ves(FX.torna === 'plantilles' ? 'plantilles' : 'organismes'); },
+  fxorganismes: () => { FX.menuOrg = ''; ves('organismes'); },
+  fxplantilles: () => { FX.imp = null; ves('plantilles'); },
+  fxcrea: async () => {
+    const nom = ($('#fx-nom') ? $('#fx-nom').value : FX.nom).trim();
+    FX.nom = nom;
+    await fxCrea(FX.tria, nom, null, 'organisme-creat');
+  },
+  fxdesfer: async () => {
+    const c = FX.creat; if (!c) return;
+    if (!await fes('crea', async () => { await api('/api/organismes/elimina', { id: c.id }); if (c.anterior) await api('/api/organismes/actiu', { id: c.anterior }); })) { pinta(); return; }
+    FX.creat = null; FX.nouId = '';
+    toast(t('fx.undone', { n: c.nom }));
+    ves('organismes'); pinta();
+  },
+  fxobre: async v => {
+    FX.menuOrg = '';
+    const o = (S.tots || []).find(x => x.id === v); if (!o) return;
+    if (v !== S.org) { if (!await fes('orgs', () => api('/api/organismes/actiu', { id: v }))) { pinta(); return; } }
+    ves('inici'); pinta();
+  },
+  fxregla: async v => {
+    if (v !== S.org && !await fes('orgs', () => api('/api/organismes/actiu', { id: v }))) { pinta(); return; }
+    ves('memoria');
+    setTimeout(() => { regla = NOVA; edita = null; pinta(); $('#e-r')?.focus(); }, 0);
+  },
+  fxmenu: v => { FX.menuOrg = FX.menuOrg === v ? '' : v; pinta(); },
+  fxfiltre: v => { FX.filtre = v; pinta(); },
+  fxpausa: v => { FX.menuOrg = ''; return canvia('orgs', () => api('/api/organismes/estat', { id: v, estat: 'pausat' }), t('fx.pausedDone')); },
+  fxrepren: v => { FX.menuOrg = ''; return canvia('orgs', () => api('/api/organismes/estat', { id: v, estat: 'actiu' }), t('fx.resumedDone')); },
+  fxrenomena: v => {
+    FX.menuOrg = '';
+    const o = (S.tots || []).find(x => x.id === v); if (!o) return;
+    dlg(h('h2', { id: 'dlg-t' }, t('fx.rename')),
+      h('label', { for: 'fx-renom' }, t('fx.orgName'), h('input', { id: 'fx-renom', type: 'text', maxlength: 80, value: o.nom, autocomplete: 'off' })),
+      avis('renom'),
+      accions(boto('sec', 'dlgx', t('fx.cancel')), boto('pri', 'fxrenomdesa', t('fx.save'), v)));
+    setTimeout(() => $('#fx-renom')?.focus(), 0);
+  },
+  fxrenomdesa: async v => {
+    const nom = ($('#fx-renom')?.value || '').trim();
+    if (!nom) return;
+    if (!await fes('renom', () => api('/api/organismes/edita', { id: v, nom }))) { pinta(); return; }
+    $('#dlg').close();
+    if (FX.creat && FX.creat.id === v) FX.creat.nom = nom;
+    toast(t('fx.renamed')); pinta();
+  },
+  fxexporta: async v => { FX.menuOrg = ''; await A.baixa(v); },
+  fxelimina: v => {
+    FX.menuOrg = '';
+    const o = (S.tots || []).find(x => x.id === v); if (!o) return;
+    dlg(h('h2', { id: 'dlg-t' }, t('set.del', { n: o.nom })), p('', t('set.delX')), accions(boto('pri', 'dlgx', t('fx.cancel'), null, { 'data-focus': '1' }), boto('perill', 'fxelimina1', t('fx.delete'), v)));
+  },
+  fxelimina1: async v => { $('#dlg').close(); if (FX.nouId === v) FX.nouId = ''; return canvia('orgs', () => api('/api/organismes/elimina', { id: v }), t('fx.deleted')); },
+  fxtpl: v => { FX.tpl = v; pinta(); },
+  fxtplprev: v => { if (v && IDS_ACTIVA.includes(v)) FX.tpl = v; FX.imp = null; ves('plantilla-previa'); },
+  fxusa: () => { const d = fxDet(FX.tpl); FX.tplNom = d ? d.nom : ''; FX.incloses = null; ves('plantilla-confirma'); setTimeout(() => $('#fx-tpl-nom')?.focus(), 0); },
+  fxinclou: v => {
+    fxIncloses();
+    const i = Number(v);
+    if (FX.incloses.set.has(i)) FX.incloses.set.delete(i); else FX.incloses.set.add(i);
+    FX.tplNom = $('#fx-tpl-nom') ? $('#fx-tpl-nom').value : FX.tplNom;
+    pinta();
+  },
+  fxcreaactiva: async () => {
+    const d = fxDet(FX.tpl); if (!d) return;
+    fxIncloses();
+    const nom = ($('#fx-tpl-nom') ? $('#fx-tpl-nom').value : FX.tplNom).trim();
+    const idx = [...FX.incloses.set].sort((a, b) => a - b);
+    const totes = idx.length === d.regles.length;
+    await fxCrea(FX.tpl, nom, totes ? null : idx, 'plantilla-feta');
+  },
+  fxreglaed: v => { FX.editantRegla = v; pinta(); setTimeout(() => $('#fx-regla-txt')?.focus(), 0); },
+  fxreglanova: () => { FX.editantRegla = 'nova'; pinta(); setTimeout(() => $('#fx-regla-txt')?.focus(), 0); },
+  fxreglacanc: () => { FX.editantRegla = ''; err = null; pinta(); },
+  fxregladesa: async v => {
+    const x = ($('#fx-regla-txt')?.value || '').trim(); if (!x) return;
+    const r = (S.regles || []).find(y => y.id === v);
+    const cos = v === 'nova' ? { accio: 'crea', regla: x } : { accio: 'edita', id: v, titol: (r && r.titol) || '', regla: x, excepcio: (r && r.excepcio) || '' };
+    if (!await fes('regla', () => rg(cos), true)) { pinta(); return; }
+    FX.editantRegla = ''; toast(t('fx.ruleSaved')); pinta();
+  },
+  fxcomprova: async v => {
+    if (v !== S.org && !await fes('orgs', () => api('/api/organismes/actiu', { id: v }))) { pinta(); return; }
+    ves('explora'); pinta();
+  },
+  fximporta: () => {
+    const f = h('input', { type: 'file', accept: '.9x,.json,application/json' });
+    f.addEventListener('change', async () => {
+      const x = f.files[0]; if (!x) return;
+      const text = await x.text();
+      FX.imp = fxLlegeixImport(text, x.name);
+      if (vist() !== 'plantilles' && vist() !== 'nou-organisme') ves('plantilles'); else pinta();
+    });
+    f.click();
+  },
+  fximpcanc: () => { FX.imp = null; pinta(); },
+  fximpok: async () => {
+    const im = FX.imp; if (!im || im.error) return;
+    const anterior = S.org; let id = '';
+    if (!await fes('crea', async () => { id = (await api('/api/organismes/importa', im.text, true)).id; })) { pinta(); return; }
+    FX.imp = null;
+    await refresca(false);
+    const o = (S.tots || []).find(x => x.id === id);
+    FX.creat = { id, nom: o ? o.nom : im.nom, plantilla: 'personal', anterior };
+    FX.nouId = id;
+    ves('organisme-creat'); pinta();
+  },
+});
+
+// orgnou i creara1: sempre la pantalla de creació o la previsualització; mai crear en un clic.
+Object.assign(V, { organismes: vistaOrganismes, plantilles: vistaPlantilles, 'plantilla-previa': vistaPlantillaPrevia, 'plantilla-confirma': vistaPlantillaConfirma, 'plantilla-feta': vistaPlantillaFeta, 'organisme-creat': fxCreat, 'nou-organisme': vistaNouOrganisme });
+A.orgnou = A.fxnou;
+A.creara1 = async v => { FX.tpl = IDS_ACTIVA.includes(v) ? v : 'integral-defense'; FX.torna = 'plantilles'; ves('plantilla-previa'); };
+A.creara = A.fxcrea;
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'fx-nom') {
+    FX.nom = e.target.value;
+    const c = $('#fx-cnt'); if (c) c.textContent = t('fx.chars', { n: FX.nom.length });
+    const b = document.querySelector('.fx-peu [data-a="fxcrea"]'); if (b) b.textContent = t('fx.createNamed', { n: fxNomProposat() });
+  } else if (e.target.id === 'fx-tpl-nom') {
+    FX.tplNom = e.target.value;
+    const c = $('#fx-cnt'); if (c) c.textContent = t('fx.chars', { n: FX.tplNom.length });
+    const nomFinal = FX.tplNom.trim() || fxNomTpl(FX.tpl);
+    const b = document.querySelector('[data-a="fxcreaactiva"]'); if (b) b.textContent = t('fx.createActivate', { n: nomFinal });
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.target.id === 'fx-nom' || e.target.id === 'fx-tpl-nom')) { e.preventDefault(); return; }
+  if (e.key !== 'Escape' || ($('#dlg') && $('#dlg').open)) return;
+  const v = vist();
+  if (FX.menuOrg) { FX.menuOrg = ''; pinta(); return; }
+  if (FX.imp && (v === 'plantilles' || v === 'nou-organisme')) { FX.imp = null; pinta(); return; }
+  if (FX.editantRegla && v === 'plantilla-feta') { FX.editantRegla = ''; pinta(); return; }
+  if (v === 'nou-organisme' || v === 'plantilla-confirma') A.fxcancella();
+  else if (v === 'plantilla-previa') ves('plantilles');
+  else if (v === 'organisme-creat' || v === 'plantilla-feta' || v === 'plantilles') ves('organismes');
+});
+
 }

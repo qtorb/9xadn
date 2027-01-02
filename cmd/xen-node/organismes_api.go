@@ -133,6 +133,9 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 			PlantillaID string `json:"plantilla_id"`
 			WorkspaceID string `json:"workspace_id"`
 			Idioma      string `json:"idioma"`
+			// ReglesIncloses: índexs (base 0) de les regles de la plantilla que
+			// es desen. Absent = totes. Només per a plantilles guiades.
+			ReglesIncloses []int `json:"regles_incloses"`
 		}
 		if !cosJSON(w, r, &cos) {
 			return
@@ -147,8 +150,12 @@ func (p *panell) registraOrganismes(m *http.ServeMux) {
 		}
 		var id string
 		var err error
+		if cos.ReglesIncloses != nil && !plantillaCreaGuiada(cos.PlantillaID) {
+			escriuResp(w, http.StatusBadRequest, map[string]string{"error": errOrgPeticio.Error(), "codi": "peticio"})
+			return
+		}
 		if plantillaCreaGuiada(cos.PlantillaID) {
-			id, err = p.n.creaOrganismePlantillaAmbNom(cos.PlantillaID, cos.Idioma, cos.Nom, cos.Missio)
+			id, err = p.n.creaOrganismePlantillaAmbRegles(cos.PlantillaID, cos.Idioma, cos.Nom, cos.Missio, cos.ReglesIncloses)
 		} else {
 			id, err = p.n.creaOrganisme(cos.Nom, cos.Missio, cos.PlantillaID)
 		}
