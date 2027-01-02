@@ -556,3 +556,27 @@ textarea.malament, input.malament { box-shadow: inset 0 0 0 2px var(--perill); }
 .pag-ample.fx-ample { max-width: 1180px; }
 .fx-prev { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
 .fx-feta .fx-regla span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Pas 3 de plantilles: les accions queden sempre visibles, amb tantes regles com hi hagi. */
+.fx-peu.fx-peu-fix { position: sticky; bottom: 0; z-index: 4; margin-top: 12px; padding: 12px 16px; background: #fff; border-top: 1px solid var(--linia); box-shadow: 0 -8px 16px rgb(255 255 255 / .95); }
+.fx-peu-fix .fx-peu-btns { flex-wrap: nowrap; justify-content: flex-end; min-width: 0; }
+.fx-peu-fix .fx-peu-btns button { flex: none; }
+.fx-peu-fix .fx-peu-btns .pri { flex: 0 1 auto; min-width: 0; display: block; line-height: 1.2; padding: 11px 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+@media (min-width: 901px) {
+  .pag:has(.fx-peu-fix) { padding-bottom: 16px; }
+  .fx-peu.fx-peu-fix { margin-top: auto; }
+  .pag-ample:has(.fx-peu-fix) { display: flex; flex-direction: column; height: calc(100vh - var(--cap) - 36px - 16px); min-height: 420px; }
+  .fx-conf { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .fx-conf-dreta { min-height: 0; max-height: 100%; overflow-y: auto; }
+  .fx-conf-esq { min-height: 0; overflow-y: auto; align-content: start; padding: 4px; margin: -4px; }
+}
+@media (min-width: 901px) and (max-height: 800px) {
+  .pag:has(.fx-peu-fix) { padding-top: 18px; padding-bottom: 16px; }
+  .pag-ample:has(.fx-peu-fix) { height: calc(100vh - var(--cap) - 18px - 16px); }
+  .pag-ample:has(.fx-peu-fix) .fx-stepper { margin-bottom: 10px; }
+  .pag-ample:has(.fx-peu-fix) .fx-cap { margin-bottom: 12px; }
+}
+@media (max-width: 900px) {
+  .fx-peu-fix { flex-wrap: wrap; gap: 6px; }
+  .fx-peu-fix .fx-peu-btns { flex-wrap: wrap; width: 100%; }
+}

@@ -1812,6 +1812,9 @@ function fxStepper(mena, actual) {
 function fxPeu(...botons) {
   return h('footer', { class: 'fx-peu' }, h('p', { class: 'fx-peu-nota' }, t('fx.escHint')), h('div', { class: 'fx-peu-btns' }, botons));
 }
+function fxPeuConfirmacio(...botons) {
+  return h('footer', { class: 'fx-peu fx-peu-fix' }, h('p', { class: 'fx-peu-nota' }, t('fx.confirmFoot')), h('div', { class: 'fx-peu-btns' }, botons));
+}
 function fxEtiqueta(id) {
   const d = fxDet(id);
   const llegeix = d && d.comprovacions.length;
@@ -2089,7 +2092,7 @@ function vistaPlantillaConfirma() {
             h('li', { id: 'fx-wh2' }, t(n === 1 ? 'fx.wh2one' : 'fx.wh2', { n })),
             h('li', null, t(d && d.comprovacions.length ? 'fx.wh3checks' : 'fx.wh3')),
             h('li', null, altres.length ? t('fx.wh4', { l: altres.slice(0, 4).join(', ') }) : t('fx.wh4none'))))),
-      h('section', { class: 'fx-caixa fx-conf-dreta' },
+      h('section', { class: 'fx-caixa fx-conf-dreta', tabindex: '0', role: 'region', 'aria-labelledby': 'fx-incl-tit' },
         h('div', { class: 'fx-prev-cap' }, h('h2', { id: 'fx-incl-tit' }, t('fx.rulesToInclude', { n, t: regles.length })), h('span', { class: 'fx-tag gris' }, t('fx.beforeCreate'))),
         h('ul', { class: 'fx-regles' }, regles.map((r, i) => {
           const on = FX.incloses.set.has(i);
@@ -2097,7 +2100,7 @@ function vistaPlantillaConfirma() {
             h('div', null, h('b', null, r.titol || r.regla), r.titol ? h('span', null, r.regla) : null),
             h('button', { type: 'button', class: 'fx-sw', role: 'switch', 'aria-checked': on ? 'true' : 'false', 'data-a': 'fxinclou', 'data-v': String(i), 'aria-label': r.titol || r.regla }, h('i')));
         })))),
-    fxPeu(h('span', { class: 'fx-peu-esq' }, t('fx.confirmFoot')), boto('sec', 'fxtplprev', '← ' + t('fx.back'), id), boto('sec', 'fxcancella', t('fx.cancel')), boto('pri', 'fxcreaactiva', t('fx.createActivate', { n: nomFinal }))));
+    fxPeuConfirmacio(boto('sec', 'fxtplprev', '← ' + t('fx.back'), id), boto('sec', 'fxcancella', t('fx.cancel')), boto('pri', 'fxcreaactiva', t('fx.createActivate', { n: nomFinal }))));
 }
 
 // ---------- Plantilles 4: revisa i ajusta ----------
